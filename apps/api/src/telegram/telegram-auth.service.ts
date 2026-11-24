@@ -110,6 +110,28 @@ export class TelegramAuthService {
   ) {
     const existing = await tx.user.findUnique({ where: { telegramUserId: input.telegramUserId } });
     if (existing) return existing;
+    // An account that connected this Telegram chat in Settings (a one-time link the person opened
+    // while signed in) is the same person: a private chat's id is the Telegram user id.
+    const linked = await tx.telegramLink.findUnique({
+      where: { chatId: input.telegramUserId },
+      include: { user: true },
+    });
+    if (linked && linked.user.telegramUserId === null && !linked.user.deletedAt) {
+      await tx.$queryRaw`SELECT set_config('app.user_id', ${linked.userId}, true)`;
+      const adopted = await tx.user.update({
+        where: { id: linked.userId },
+        data: { telegramUserId: input.telegramUserId, telegramUsername: input.username },
+      });
+      await this.audit.record(tx, {
+        organizationId: null,
+        actor: userActor(linked.userId),
+        action: 'user.telegram_adopt',
+        entity: 'user',
+        entityId: linked.userId,
+        after: { telegramUserId: input.telegramUserId.toString() },
+      });
+      return adopted;
+    }
     const id = randomUUID();
     try {
       const user = await tx.user.create({
@@ -168,7 +190,11 @@ export class TelegramAuthService {
     const open = await this.openMembership(tx, userId);
     const setting = await tx.platformSetting.findUnique({ where: { key: BOOTSTRAP_KEY } });
     if (!setting) {
-      if (!open) return this.createBootstrapOrganization(tx, userId);
+      if (!open) {
+        // The bakery may already exist, made from the web sign-up: never make a second one.
+        if (await this.existingIntendedBakery(tx)) return 'skipped_other_organization';
+        return this.createBootstrapOrganization(tx, userId);
+      }
       if (!this.isIntendedBakery(open.organization)) return 'skipped_other_organization';
       await tx.platformSetting.create({ data: { key: BOOTSTRAP_KEY, value: open.organizationId } });
       return this.ensureBootstrapAdmin(tx, userId, open);
@@ -255,8 +281,19 @@ export class TelegramAuthService {
 
   private isIntendedBakery(organization: { name: string; type: string }): boolean {
     return (
-      organization.type === 'provider' && organization.name === env().TELEGRAM_BOOTSTRAP_ORG_NAME
+      organization.type === 'provider' &&
+      sameName(organization.name, env().TELEGRAM_BOOTSTRAP_ORG_NAME)
     );
+  }
+
+  private async existingIntendedBakery(tx: Tx): Promise<boolean> {
+    const rows = await tx.$queryRaw<{ found: boolean }[]>`
+      SELECT EXISTS (
+        SELECT 1 FROM organizations
+        WHERE type = 'provider'
+          AND lower(btrim(name)) = lower(btrim(${env().TELEGRAM_BOOTSTRAP_ORG_NAME}))
+      ) AS found`;
+    return rows[0]?.found === true;
   }
 
   private openMembership(tx: Tx, userId: string): Promise<OpenMembership | null> {
@@ -341,4 +378,8 @@ function localeOf(languageCode: string | undefined): 'en' | 'ko' | 'uz' {
   const base = languageCode?.toLowerCase().split('-')[0];
   if (base === 'ko' || base === 'uz') return base;
   return 'en';
+}
+
+function sameName(left: string, right: string): boolean {
+  return left.trim().toLowerCase() === right.trim().toLowerCase();
 }
