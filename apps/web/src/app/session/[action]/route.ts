@@ -7,7 +7,7 @@ import { NextResponse } from 'next/server';
  */
 const API = `${process.env.API_ORIGIN ?? 'http://localhost:3001'}/api/v1`;
 const COOKIE = 'manorg_rt';
-const ACTIONS = new Set(['login', 'register', 'refresh', 'logout']);
+const ACTIONS = new Set(['login', 'register', 'refresh', 'logout', 'telegram']);
 
 interface Tokens {
   accessToken: string;

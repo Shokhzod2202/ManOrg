@@ -1,7 +1,10 @@
-import { Controller, Delete, Get, Headers, HttpCode, Post } from '@nestjs/common';
+import { Controller, Delete, Get, Headers, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { z } from 'zod';
 import { type AuthUser, CurrentUser, Public } from '../common/request-context';
 import { ZodBody } from '../common/zod';
+import { TelegramAuthService } from './telegram-auth.service';
+import { type TelegramLoginInput, telegramLoginSchema } from './telegram.schemas';
 import { TelegramService } from './telegram.service';
 
 /** Telegram's update, reduced to what the bot reads; other fields are dropped. */
@@ -52,5 +55,19 @@ export class TelegramController {
     this.telegram.verifyWebhook(secret);
     await this.telegram.handleUpdate(update);
     return { ok: true };
+  }
+}
+
+/** Mini App sign-in. Rate-limited with the other sign-in routes. There is no dev bypass. */
+@Public()
+@UseGuards(ThrottlerGuard)
+@Controller('auth')
+export class TelegramAuthController {
+  constructor(private readonly telegramAuth: TelegramAuthService) {}
+
+  @Post('telegram')
+  @HttpCode(200)
+  login(@ZodBody(telegramLoginSchema) body: TelegramLoginInput) {
+    return this.telegramAuth.login(body.initData);
   }
 }

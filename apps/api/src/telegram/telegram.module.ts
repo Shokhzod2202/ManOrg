@@ -1,10 +1,13 @@
 import { Module } from '@nestjs/common';
-import { TelegramController } from './telegram.controller';
+import { AuthModule } from '../auth/auth.module';
+import { TelegramAuthService } from './telegram-auth.service';
+import { TelegramAuthController, TelegramController } from './telegram.controller';
 import { TelegramService } from './telegram.service';
 
 @Module({
-  controllers: [TelegramController],
-  providers: [TelegramService],
+  imports: [AuthModule],
+  controllers: [TelegramController, TelegramAuthController],
+  providers: [TelegramService, TelegramAuthService],
   exports: [TelegramService],
 })
 export class TelegramModule {}

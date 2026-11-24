@@ -77,6 +77,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const tg = (window as { Telegram?: { WebApp?: { ready?: () => void; expand?: () => void } } })
+      .Telegram?.WebApp;
+    tg?.ready?.();
+    tg?.expand?.();
     void reload();
   }, [reload]);
 

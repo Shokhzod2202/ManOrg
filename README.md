@@ -29,7 +29,7 @@ cp .env.example .env              # then set JWT_ACCESS_SECRET and JWT_REFRESH_S
                                   #   openssl rand -hex 32
 pnpm infra:up                     # PostgreSQL 16 and Redis (infra/docker-compose.yml)
 pnpm db:migrate                   # apply migrations
-pnpm db:seed                      # Sunrise Bakery + City Cafe, password Password123!
+pnpm db:seed                      # development only: Sunrise Bakery + City Cafe, password Password123!
 pnpm dev                          # API :3001, web :3000, Expo dev server
 pnpm db:demo                      # optional, with the API running: products, contractors, orders
 pnpm test                         # unit, integration and tenant-isolation suites
@@ -94,6 +94,12 @@ pnpm --filter @manorg/web e2e     # browser checks (API and web running); loads 
 #   AUTH_RATE_LIMIT_PER_MINUTE=100000 PORT=3002 pnpm --filter @manorg/api dev &  node scripts/perf.mjs
 ```
 
+## Production on Windows
+
+The public Mini App is the Docker stack in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). It listens
+on `127.0.0.1:4317` only. PostgreSQL and Redis stay on the compose network and are not published
+on the host.
+
 ## Status
 
 Phases 0, 1, 2 and 3 are done in code: the API and one responsive web app for admins, employees
@@ -104,3 +110,6 @@ Korean and Uzbek. The checks from spec section 13 run for all of it (requirement
 tenant isolation, browser flows, performance). What is left before launch needs accounts, hosting
 or the pilot day; see `docs/PHASE1.md`, `docs/PHASE2.md` and `docs/PHASE3.md`. Every default and
 choice the code relies on is in `docs/DECISIONS.md`.
+
+On the Windows production host (`infra/production`, `docs/DEPLOYMENT.md`) the same web app
+also opens as a Telegram Mini App and signs in with Telegram.

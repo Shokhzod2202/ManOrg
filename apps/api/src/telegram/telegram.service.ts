@@ -124,7 +124,22 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
     const chatId = BigInt(msg.chat.id);
     if (command === '/start' && arg) return this.link(chatId, arg, msg.from?.username ?? null);
     if (command === '/stop') return this.stop(chatId);
-    await this.say(chatId, HELP);
+    await this.sayWithApp(chatId);
+  }
+
+  /** /start and anything else: a button that opens the Mini App, when it has a public URL. */
+  private async sayWithApp(chatId: bigint): Promise<void> {
+    const url = this.config.TELEGRAM_WEBAPP_URL;
+    if (!url?.startsWith('https://') || !this.client) return this.say(chatId, HELP);
+    try {
+      await this.client.call('sendMessage', {
+        chat_id: chatId.toString(),
+        text: 'Press the button below to open the bakery app. Your shifts, tasks, orders and notifications are there.',
+        reply_markup: { inline_keyboard: [[{ text: 'Open the app', web_app: { url } }]] },
+      });
+    } catch (error) {
+      this.logger.warn(error instanceof Error ? error.message : 'Telegram reply failed');
+    }
   }
 
   private async link(chatId: bigint, code: string, username: string | null): Promise<void> {

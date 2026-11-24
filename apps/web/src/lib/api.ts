@@ -67,17 +67,42 @@ export interface CallOptions {
 
 let refreshing: Promise<boolean> | null = null;
 
-async function refreshOnce(): Promise<boolean> {
+/** The Telegram Mini App's signed launch data, when this page runs inside Telegram. */
+export function telegramInitData(): string | null {
+  if (typeof window === 'undefined') return null;
+  const tg = (window as { Telegram?: { WebApp?: { initData?: string } } }).Telegram;
+  return tg?.WebApp?.initData || null;
+}
+
+async function cookieRefresh(): Promise<string | null> {
   const res = await fetch('/session/refresh', {
     method: 'POST',
     headers: SESSION_HEADER,
     credentials: 'same-origin',
   }).catch(() => null);
-  if (!res?.ok) {
-    accessToken = null;
-    return false;
-  }
-  accessToken = ((await res.json()) as { accessToken: string | null }).accessToken;
+  if (!res?.ok) return null;
+  return ((await res.json()) as { accessToken: string | null }).accessToken;
+}
+
+/**
+ * Inside Telegram the signed initData signs the person in again when there is no cookie (first
+ * launch, or Telegram's desktop client, which frames the app and drops SameSite cookies).
+ */
+async function telegramSignIn(): Promise<string | null> {
+  const initData = telegramInitData();
+  if (!initData) return null;
+  const res = await fetch('/session/telegram', {
+    method: 'POST',
+    headers: { ...SESSION_HEADER, 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ initData }),
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  return ((await res.json()) as { accessToken?: string | null }).accessToken ?? null;
+}
+
+async function refreshOnce(): Promise<boolean> {
+  accessToken = (await cookieRefresh()) ?? (await telegramSignIn());
   return accessToken !== null;
 }
 
@@ -190,7 +215,7 @@ export function formatTime(iso: string | null | undefined, timeZone = 'Asia/Seou
 
 /** Sign-in, registration and sign-out go through the web server, which keeps the cookie. */
 export async function sessionCall(
-  action: 'login' | 'register' | 'logout',
+  action: 'login' | 'register' | 'logout' | 'telegram',
   body?: unknown,
 ): Promise<void> {
   let res: Response;
