@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { AuthFrame } from '../components/auth-frame';
 import { Icon, Loading } from '../components/ui';
 import { useSession } from '../lib/session';
 import { LanguagePicker, t } from '../lib/i18n';
@@ -48,6 +49,29 @@ export default function Landing() {
     if (s.ready && s.me) router.replace(s.membership ? '/app' : '/start');
   }, [s.ready, s.me, s.membership, router]);
   if (!s.ready || s.me) return <Loading />;
+
+  if (s.telegramGuest) {
+    return (
+      <AuthFrame title="Sign in or create an account">
+        <p className="muted" style={{ marginTop: 0, textAlign: 'center' }}>
+          {t('Welcome, {name}', { name: s.telegramGuest.name })}
+        </p>
+        <p className="muted" style={{ textAlign: 'center' }}>
+          {t(
+            'You are not signed in yet. Sign in or create an account to continue. After that, opening the app in Telegram will sign you in automatically.',
+          )}
+        </p>
+        <div className="stack">
+          <Link className="btn big" href="/register">
+            {t('Create an account')}
+          </Link>
+          <Link className="btn ghost big" href="/login">
+            {t('Sign in')}
+          </Link>
+        </div>
+      </AuthFrame>
+    );
+  }
 
   return (
     <main className="landing">

@@ -10,7 +10,19 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { get, patch, refresh, type Schemas, session, sessionCall } from './api';
+import {
+  clearTelegramGuest,
+  get,
+  getTelegramGuest,
+  patch,
+  post,
+  refresh,
+  type Schemas,
+  session,
+  sessionCall,
+  telegramInitData,
+  type TelegramGuest,
+} from './api';
 import { linkPhoneApp, phoneAppOrg, phoneAppSignedOut } from './native';
 
 type Me = Schemas['Me'];
@@ -32,6 +44,10 @@ interface SessionValue {
   setOrdersView: (view: 'list' | 'matrix' | 'products') => Promise<void>;
   /** Changes the language here and, when signed in, on the account (phase 3). */
   setLanguage: (locale: Locale) => void;
+  /** Present inside Telegram when this Telegram is not yet connected to an account. */
+  telegramGuest: TelegramGuest | null;
+  /** After email sign-in, if this Telegram could not be connected. */
+  telegramLinkWarning: string | null;
 }
 
 const Ctx = createContext<SessionValue | null>(null);
@@ -40,6 +56,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
   const [orgId, setOrgId] = useState<string | null>(null);
+  const [telegramGuest, setTelegramGuest] = useState<TelegramGuest | null>(null);
+  const [telegramLinkWarning, setTelegramLinkWarning] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     // Tokens written by older versions of this app are removed from browser storage.
@@ -50,11 +68,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     if (!session.access() && !(await refresh())) {
       setMe(null);
+      setTelegramGuest(getTelegramGuest());
       setReady(true);
       return;
     }
     try {
       let data = await get<Me>('/me', { org: null });
+      const initData = telegramInitData();
+      if (initData && !data.telegramUserId) {
+        await post('/auth/telegram/link', { initData }, { org: null }).catch(() => undefined);
+        data = await get<Me>('/me', { org: null }).catch(() => data);
+      }
+      setTelegramGuest(null);
+      clearTelegramGuest();
       // A language chosen on the sign-in or register page is saved to the account; otherwise the
       // account's language applies on this device.
       const picked = takePicked() ? storedLocale() : null;
@@ -100,13 +126,26 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       membership,
       actor,
       orgId,
+      telegramGuest,
+      telegramLinkWarning,
       reload,
       signIn: async (email, password) => {
-        await sessionCall('login', { email, password });
+        const warning = await sessionCall('login', {
+          email,
+          password,
+          initData: telegramInitData() ?? undefined,
+        });
+        setTelegramLinkWarning(warning ?? null);
         await reload();
       },
       register: async (name, email, password) => {
-        await sessionCall('register', { name, email, password });
+        const warning = await sessionCall('register', {
+          name,
+          email,
+          password,
+          initData: telegramInitData() ?? undefined,
+        });
+        setTelegramLinkWarning(warning ?? null);
         // A new account starts in the language this browser shows.
         markPicked();
         await reload();
@@ -117,6 +156,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         session.setOrg(null);
         setMe(null);
         setOrgId(null);
+        setTelegramLinkWarning(null);
+        setTelegramGuest(getTelegramGuest());
       },
       chooseOrg: (id) => {
         phoneAppOrg(id);
@@ -139,7 +180,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             .catch(() => undefined);
       },
     };
-  }, [ready, me, orgId, reload]);
+  }, [ready, me, orgId, reload, telegramGuest, telegramLinkWarning]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

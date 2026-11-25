@@ -78,6 +78,11 @@ export default function StartPage() {
 
   return (
     <AuthFrame title={t('Welcome, {name}', { name: s.me.name })}>
+      {!s.me.email || !s.me.hasPassword ? (
+        <p className="alert">
+          {t('Add an email and password in Settings → Account so you can sign in again later.')}
+        </p>
+      ) : null}
       <div className="stack">
         <ErrorBox error={error} inlineFields />
         {active.length ? (

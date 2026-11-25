@@ -168,19 +168,17 @@ paths:
   /auth/telegram:
     post:
       operationId: loginWithTelegram
-      summary: Sign in with Telegram Mini App initData
+      summary: Sign in with Telegram Mini App initData, or report that it is not linked yet
       description: |
         Send the raw `Telegram.WebApp.initData` string. The server checks the HMAC with the bot
         token and the auth_date. A user id, username, or forged initData is not accepted, and there
-        is no development bypass. The account is keyed by the Telegram user id. Email and password
-        stay empty until the person sets them in Settings.
+        is no development bypass.
 
-        Only Telegram user ids listed in the server's bootstrap admin list become admin of the one
-        bootstrap bakery. A pending or active employee membership in that bakery is promoted to
-        active admin. A pending or active membership in a different organization is left unchanged.
-        Removing that admin in the app is sticky: a later sign-in does not grant the role again.
-        Email and display name are not accepted as proof. Every other Telegram user gets an
-        ordinary account with no membership.
+        If this Telegram id is already linked to an account, the person is signed in. If it is
+        not linked, no account, session or membership is created: the response is `not_linked`
+        and includes the verified Telegram name so the app can say welcome and ask them to sign
+        in or create an account with email and password. Linking happens afterwards at
+        `POST /auth/telegram/link`.
       tags: [auth]
       security: []
       requestBody:
@@ -190,12 +188,38 @@ paths:
             schema: { $ref: '#/components/schemas/TelegramLoginRequest' }
       responses:
         '200':
-          description: Signed in.
+          description: Signed in, or not yet linked.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TelegramAuthResult' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /auth/telegram/link:
+    post:
+      operationId: linkTelegram
+      summary: Connect a verified Telegram Mini App identity to the signed-in account
+      description: |
+        Send the raw `Telegram.WebApp.initData` string. The Telegram user id is taken from the
+        checked payload only. A Telegram id already linked to a different account is rejected,
+        as is an account that is already connected to a different Telegram.
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TelegramLoginRequest' }
+      responses:
+        '200':
+          description: Linked.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TelegramLinkResult' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
@@ -3712,20 +3736,30 @@ components:
         user: { $ref: '#/components/schemas/UserSummary' }
         tokens: { $ref: '#/components/schemas/TokenPair' }
     TelegramAuthResult:
+      oneOf:
+        - type: object
+          required: [status, user, tokens]
+          properties:
+            status: { type: string, const: signed_in }
+            user: { $ref: '#/components/schemas/UserSummary' }
+            tokens: { $ref: '#/components/schemas/TokenPair' }
+        - type: object
+          required: [status, telegram]
+          properties:
+            status: { type: string, const: not_linked }
+            telegram: { $ref: '#/components/schemas/TelegramGuest' }
+    TelegramLinkResult:
       type: object
-      required: [user, tokens, provisioning]
+      required: [status, user]
       properties:
+        status: { type: string, const: linked }
         user: { $ref: '#/components/schemas/UserSummary' }
-        tokens: { $ref: '#/components/schemas/TokenPair' }
-        provisioning:
-          type: string
-          enum:
-            - not_bootstrap_admin
-            - created_organization
-            - joined_organization
-            - already_member
-            - promoted_admin
-            - skipped_other_organization
+    TelegramGuest:
+      type: object
+      required: [name, username]
+      properties:
+        name: { type: string }
+        username: { type: [string, 'null'] }
     TelegramWebhookResult:
       type: object
       required: [ok]

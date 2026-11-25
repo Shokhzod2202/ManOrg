@@ -84,9 +84,25 @@ async function cookieRefresh(): Promise<string | null> {
   return ((await res.json()) as { accessToken: string | null }).accessToken;
 }
 
+export interface TelegramGuest {
+  name: string;
+  username: string | null;
+}
+
+let telegramGuest: TelegramGuest | null = null;
+
+export function getTelegramGuest(): TelegramGuest | null {
+  return telegramGuest;
+}
+
+export function clearTelegramGuest(): void {
+  telegramGuest = null;
+}
+
 /**
- * Inside Telegram the signed initData signs the person in again when there is no cookie (first
- * launch, or Telegram's desktop client, which frames the app and drops SameSite cookies).
+ * Inside Telegram, a linked account is signed in again when there is no cookie (Telegram's
+ * desktop client frames the app and drops SameSite cookies). A first visit is not signed in:
+ * the guest name is kept so the page can say welcome and ask them to sign in or register.
  */
 async function telegramSignIn(): Promise<string | null> {
   const initData = telegramInitData();
@@ -98,7 +114,17 @@ async function telegramSignIn(): Promise<string | null> {
     body: JSON.stringify({ initData }),
   }).catch(() => null);
   if (!res?.ok) return null;
-  return ((await res.json()) as { accessToken?: string | null }).accessToken ?? null;
+  const data = (await res.json()) as {
+    accessToken?: string | null;
+    status?: string;
+    telegram?: TelegramGuest;
+  };
+  if (data.status === 'not_linked' && data.telegram?.name) {
+    telegramGuest = { name: data.telegram.name, username: data.telegram.username ?? null };
+    return null;
+  }
+  telegramGuest = null;
+  return data.accessToken ?? null;
 }
 
 async function refreshOnce(): Promise<boolean> {
@@ -217,7 +243,7 @@ export function formatTime(iso: string | null | undefined, timeZone = 'Asia/Seou
 export async function sessionCall(
   action: 'login' | 'register' | 'logout' | 'telegram',
   body?: unknown,
-): Promise<void> {
+): Promise<string | undefined> {
   let res: Response;
   try {
     res = await fetch(`/session/${action}`, {
@@ -239,6 +265,7 @@ export async function sessionCall(
   }
   const data = (await res.json().catch(() => null)) as {
     accessToken?: string;
+    telegramLinkError?: { code: string; message: string };
     error?: { code: string; message: string; fields?: Record<string, string[]> };
   } | null;
   if (!res.ok || !data?.accessToken) {
@@ -251,4 +278,7 @@ export async function sessionCall(
     );
   }
   accessToken = data.accessToken;
+  if (data.telegramLinkError) {
+    throw new ApiError(409, data.telegramLinkError.code, data.telegramLinkError.message);
+  }
 }

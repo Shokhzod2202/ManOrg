@@ -22,6 +22,8 @@ export const uz: Record<string, string> = {
   'Add a product…': 'Mahsulot qoʻshish…',
   'Add a punch for {name} on {date}': '{date} kuni {name} uchun belgi qoʻshish',
   'Add admins and change roles': 'Admin qoʻshish va rollarni oʻzgartirish',
+  'Add an email and password in Settings → Account so you can sign in again later.':
+    'Keyin qayta kirish uchun Sozlamalar → Hisob boʻlimida email va parol qoʻshing.',
   'Add ingredient': 'Masalliq qoʻshish',
   'Add ingredients first.': 'Avval masalliqlarni qoʻshing.',
   'Add period': 'Davr qoʻshish',
@@ -451,6 +453,7 @@ export const uz: Record<string, string> = {
     'Tashkilotingiz uchun smenalar, natija, vazifalar, buyurtmalar va yetkazish.',
   'Sign in': 'Kirish',
   'Sign in again.': 'Qayta kiring.',
+  'Sign in or create an account': 'Kirish yoki hisob yarating',
   'Sign in to continue.': 'Davom etish uchun kiring.',
   'Sign out': 'Chiqish',
   'Signing in…': 'Kirilmoqda…',
@@ -496,6 +499,10 @@ export const uz: Record<string, string> = {
   'The phone app reminds employees “You came to work. Start shift” when they arrive within the radius before a planned shift. It never punches by itself, and employees’ locations are never stored.':
     'Xodimlar rejadagi smenadan oldin radius ichiga kelganda telefon ilovasi “Ishga keldingiz. Smenani boshlang” deb eslatadi. U oʻzi belgi qoʻymaydi, xodimlar joylashuvi saqlanmaydi.',
   'The request is not valid.': 'Soʻrov notoʻgʻri.',
+  'This Telegram account is already connected to a different account. Sign in with that account, or use a different Telegram.':
+    'Bu Telegram allaqachon boshqa hisobga ulangan. Oʻsha hisob bilan kiring yoki boshqa Telegram ishlating.',
+  'This account is already connected to a different Telegram.':
+    'Bu hisob allaqachon boshqa Telegramga ulangan.',
   'This bakery has no products to order yet.':
     'Bu novvoyxonada hali buyurtma qilinadigan mahsulot yoʻq.',
   'This contractor has no delivery left to pay.': 'Bu mijozda toʻlanmagan yetkazish qolmagan.',
@@ -560,6 +567,8 @@ export const uz: Record<string, string> = {
   You: 'Siz',
   'You are in the team. Choose who works with you:':
     'Siz jamoadasiz. Siz bilan kim ishlashini tanlang:',
+  'You are not signed in yet. Sign in or create an account to continue. After that, opening the app in Telegram will sign you in automatically.':
+    'Siz hali tizimga kirmagansiz. Davom etish uchun tizimga kiring yoki hisob yarating. Shundan soʻng Telegramda ilovani ochganingizda avtomatik kirasiz.',
   'You can pay part of it.': 'Bir qismini toʻlashingiz mumkin.',
   'You do not have permission to do this.': 'Buni qilishga ruxsatingiz yoʻq.',
   'You have a new task.': 'Sizda yangi vazifa bor.',

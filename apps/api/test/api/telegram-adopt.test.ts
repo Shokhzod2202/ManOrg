@@ -62,10 +62,10 @@ describe('Telegram sign-in when the bakery was made on the web', () => {
     const owner = await api.register('Owner');
     const bakeryId = await api.createOrganization(owner, 'SHOHONA BAKERY');
 
-    // Not connected yet: an ordinary account, and no second bakery.
+    // Not connected yet: no account is created, and no second bakery.
     const stranger = await login(OTHER_ADMIN_TELEGRAM_ID);
-    expect(stranger.body.provisioning).toBe('skipped_other_organization');
-    expect(stranger.body.user.id).not.toBe(owner.userId);
+    expect(stranger.body.status).toBe('not_linked');
+    expect(stranger.body.tokens).toBeUndefined();
     const orgs = await asOwner({ organizationId: null, userId: owner.userId }, (tx) =>
       tx.organization.count(),
     );
@@ -76,8 +76,8 @@ describe('Telegram sign-in when the bakery was made on the web', () => {
       tx.telegramLink.create({ data: { userId: owner.userId, chatId: BigInt(ADMIN_TELEGRAM_ID) } }),
     );
     const first = await login(ADMIN_TELEGRAM_ID);
+    expect(first.body.status).toBe('signed_in');
     expect(first.body.user.id).toBe(owner.userId);
-    expect(first.body.provisioning).toBe('already_member');
     const me = await api.http
       .get('/api/v1/me')
       .set('Authorization', `Bearer ${first.body.tokens.accessToken}`)
@@ -91,6 +91,7 @@ describe('Telegram sign-in when the bakery was made on the web', () => {
     ]);
 
     const again = await login(ADMIN_TELEGRAM_ID);
+    expect(again.body.status).toBe('signed_in');
     expect(again.body.user.id).toBe(owner.userId);
     const count = await asOwner({ organizationId: null, userId: owner.userId }, (tx) =>
       tx.organization.count(),

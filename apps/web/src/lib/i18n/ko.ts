@@ -21,6 +21,8 @@ export const ko: Record<string, string> = {
   'Add a product…': '제품 추가…',
   'Add a punch for {name} on {date}': '{date} {name} 출퇴근 기록 추가',
   'Add admins and change roles': '관리자 추가 및 역할 변경',
+  'Add an email and password in Settings → Account so you can sign in again later.':
+    '나중에 다시 로그인할 수 있도록 설정 → 계정에서 이메일과 비밀번호를 추가하세요.',
   'Add ingredient': '재료 추가',
   'Add ingredients first.': '먼저 재료를 추가하세요.',
   'Add period': '기간 추가',
@@ -444,6 +446,7 @@ export const ko: Record<string, string> = {
     '조직의 근무, 생산량, 업무, 주문, 배송.',
   'Sign in': '로그인',
   'Sign in again.': '다시 로그인하세요.',
+  'Sign in or create an account': '로그인하거나 계정을 만드세요',
   'Sign in to continue.': '계속하려면 로그인하세요.',
   'Sign out': '로그아웃',
   'Signing in…': '로그인 중…',
@@ -489,6 +492,10 @@ export const ko: Record<string, string> = {
   'The phone app reminds employees “You came to work. Start shift” when they arrive within the radius before a planned shift. It never punches by itself, and employees’ locations are never stored.':
     '계획된 근무 전에 직원이 반경 안에 도착하면 휴대폰 앱이 “출근했어요. 근무를 시작하세요”라고 알려 줍니다. 출퇴근을 스스로 기록하지 않으며 직원 위치는 저장되지 않습니다.',
   'The request is not valid.': '요청이 올바르지 않습니다.',
+  'This Telegram account is already connected to a different account. Sign in with that account, or use a different Telegram.':
+    '이 텔레그램은 이미 다른 계정에 연결되어 있습니다. 그 계정으로 로그인하거나 다른 텔레그램을 사용하세요.',
+  'This account is already connected to a different Telegram.':
+    '이 계정은 이미 다른 텔레그램에 연결되어 있습니다.',
   'This bakery has no products to order yet.': '이 빵집에는 아직 주문할 제품이 없습니다.',
   'This contractor has no delivery left to pay.': '이 거래처는 결제할 배송이 남아 있지 않습니다.',
   'This device cannot share its location.': '이 기기는 위치를 공유할 수 없습니다.',
@@ -552,6 +559,8 @@ export const ko: Record<string, string> = {
   You: '나',
   'You are in the team. Choose who works with you:':
     '당신은 팀에 포함됩니다. 함께 일하는 사람을 고르세요:',
+  'You are not signed in yet. Sign in or create an account to continue. After that, opening the app in Telegram will sign you in automatically.':
+    '아직 로그인되어 있지 않습니다. 계속하려면 로그인하거나 계정을 만드세요. 그다음에는 텔레그램에서 앱을 열면 자동으로 로그인됩니다.',
   'You can pay part of it.': '일부만 결제할 수도 있습니다.',
   'You do not have permission to do this.': '이 작업을 할 권한이 없습니다.',
   'You have a new task.': '새 업무가 있습니다.',

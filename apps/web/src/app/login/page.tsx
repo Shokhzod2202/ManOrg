@@ -37,7 +37,17 @@ export default function LoginPage() {
   return (
     <AuthFrame title={t('Sign in')}>
       <form className="stack" onSubmit={submit}>
+        {s.telegramGuest ? (
+          <p className="muted" style={{ marginTop: 0, textAlign: 'center' }}>
+            {t('Welcome, {name}', { name: s.telegramGuest.name })}
+            <br />
+            {t(
+              'You are not signed in yet. Sign in or create an account to continue. After that, opening the app in Telegram will sign you in automatically.',
+            )}
+          </p>
+        ) : null}
         <ErrorBox error={error} inlineFields />
+        {s.telegramLinkWarning ? <p className="alert">{s.telegramLinkWarning}</p> : null}
         <Field label={t('Email')} error={error?.fields?.email}>
           <input
             type="email"

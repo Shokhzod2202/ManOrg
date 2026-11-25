@@ -120,20 +120,40 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sign in with Telegram Mini App initData
+         * Sign in with Telegram Mini App initData, or report that it is not linked yet
          * @description Send the raw `Telegram.WebApp.initData` string. The server checks the HMAC with the bot
          *     token and the auth_date. A user id, username, or forged initData is not accepted, and there
-         *     is no development bypass. The account is keyed by the Telegram user id. Email and password
-         *     stay empty until the person sets them in Settings.
+         *     is no development bypass.
          *
-         *     Only Telegram user ids listed in the server's bootstrap admin list become admin of the one
-         *     bootstrap bakery. A pending or active employee membership in that bakery is promoted to
-         *     active admin. A pending or active membership in a different organization is left unchanged.
-         *     Removing that admin in the app is sticky: a later sign-in does not grant the role again.
-         *     Email and display name are not accepted as proof. Every other Telegram user gets an
-         *     ordinary account with no membership.
+         *     If this Telegram id is already linked to an account, the person is signed in. If it is
+         *     not linked, no account, session or membership is created: the response is `not_linked`
+         *     and includes the verified Telegram name so the app can say welcome and ask them to sign
+         *     in or create an account with email and password. Linking happens afterwards at
+         *     `POST /auth/telegram/link`.
          */
         post: operations["loginWithTelegram"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/telegram/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect a verified Telegram Mini App identity to the signed-in account
+         * @description Send the raw `Telegram.WebApp.initData` string. The Telegram user id is taken from the
+         *     checked payload only. A Telegram id already linked to a different account is rejected,
+         *     as is an account that is already connected to a different Telegram.
+         */
+        post: operations["linkTelegram"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2238,10 +2258,23 @@ export interface components {
             tokens: components["schemas"]["TokenPair"];
         };
         TelegramAuthResult: {
+            /** @constant */
+            status: "signed_in";
             user: components["schemas"]["UserSummary"];
             tokens: components["schemas"]["TokenPair"];
-            /** @enum {string} */
-            provisioning: "not_bootstrap_admin" | "created_organization" | "joined_organization" | "already_member" | "promoted_admin" | "skipped_other_organization";
+        } | {
+            /** @constant */
+            status: "not_linked";
+            telegram: components["schemas"]["TelegramGuest"];
+        };
+        TelegramLinkResult: {
+            /** @constant */
+            status: "linked";
+            user: components["schemas"]["UserSummary"];
+        };
+        TelegramGuest: {
+            name: string;
+            username: string | null;
         };
         TelegramWebhookResult: {
             /** @constant */
@@ -3721,7 +3754,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Signed in. */
+            /** @description Signed in, or not yet linked. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3732,6 +3765,35 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    linkTelegram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Linked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramLinkResult"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };

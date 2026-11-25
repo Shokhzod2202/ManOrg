@@ -147,7 +147,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Icon name="bell" />
         </Link>
       </header>
-      <main className="main">{children}</main>
+      <main className="main">
+        {!s.me.email || !s.me.hasPassword ? (
+          <p className="alert" style={{ marginBottom: 16 }}>
+            {t('Add an email and password in Settings → Account so you can sign in again later.')}{' '}
+            <Link href="/app/settings">{t('Account')}</Link>
+          </p>
+        ) : null}
+        {children}
+      </main>
       <nav className="tabbar" aria-label={t('Main')}>
         {tabs.map((i) => (
           <Link

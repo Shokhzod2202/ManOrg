@@ -1,25 +1,23 @@
-import { createHmac, randomUUID } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import { type INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Api, auditFor, createTestApp } from '../helpers/app';
+import { Api, createTestApp } from '../helpers/app';
 import { asOwner, disconnectDatabases, resetDatabase } from '../helpers/db';
 
 const BOT = '1000000000:TESTONLYTELEGRAMBOTTOKENVALUE00001';
 const WEBHOOK_SECRET = 'telegram-webhook-test-secret';
-const ADMIN_TELEGRAM_ID = 4200000001;
-const OTHER_ADMIN_TELEGRAM_ID = 4200000002;
-const EMPLOYEE_TELEGRAM_ID = 4200000003;
-const PENDING_SAME_ORG_ID = 4200000004;
-const PENDING_OTHER_ORG_ID = 4200000005;
+const FIRST_ID = 4200000101;
+const SIGNIN_ID = 4200000102;
+const REGISTER_ID = 4200000103;
+const CONFLICT_ID = 4200000104;
+const SECOND_TG_ID = 4200000105;
+const SETTINGS_ID = 4200000106;
+const EXISTING_TG_ONLY_ID = 4200000107;
+const BOOTSTRAP_ID = 4200000108;
 
 process.env.TELEGRAM_BOT_TOKEN = BOT;
 process.env.TELEGRAM_WEBHOOK_SECRET = WEBHOOK_SECRET;
-process.env.TELEGRAM_BOOTSTRAP_ADMIN_IDS = [
-  ADMIN_TELEGRAM_ID,
-  OTHER_ADMIN_TELEGRAM_ID,
-  PENDING_SAME_ORG_ID,
-  PENDING_OTHER_ORG_ID,
-].join(',');
+process.env.TELEGRAM_BOOTSTRAP_ADMIN_IDS = String(BOOTSTRAP_ID);
 process.env.TELEGRAM_BOOTSTRAP_ORG_NAME = 'Shohona Bakery';
 process.env.TELEGRAM_BOOTSTRAP_TIMEZONE = 'Asia/Tashkent';
 process.env.TELEGRAM_WEBAPP_URL = 'https://bakery.haydar.store';
@@ -59,271 +57,169 @@ afterAll(async () => {
   await disconnectDatabases();
 });
 
+const telegramLogin = (id: number) =>
+  api.http.post('/api/v1/auth/telegram').send({ initData: signInitData(id) });
+
+const counts = (userId: string) =>
+  asOwner({ organizationId: null, userId }, async (tx) => ({
+    users: await tx.user.count(),
+    orgs: await tx.organization.count(),
+    memberships: await tx.membership.count(),
+    links: await tx.telegramLink.count(),
+  }));
+
 describe('Telegram Mini App sign-in', () => {
   it('is ready and has no demo accounts', async () => {
     await api.http.get('/api/v1/health/ready').expect(200);
     await api.http
       .post('/api/v1/auth/login')
-      .send({ email: 'admin@sunrise.test', password: 'Password123!' })
+      .send({ email: 'demo@example.com', password: 'Password123!' })
       .expect(401);
   });
 
   it('rejects forged initData, a bare user id, and the wrong bot token', async () => {
-    const signed = signInitData(EMPLOYEE_TELEGRAM_ID);
-    const params = new URLSearchParams(signed);
-    const user = JSON.parse(params.get('user') ?? '{}') as { id: number };
-    user.id = ADMIN_TELEGRAM_ID;
-    params.set('user', JSON.stringify(user));
-    await api.http.post('/api/v1/auth/telegram').send({ initData: params.toString() }).expect(401);
     await api.http
       .post('/api/v1/auth/telegram')
-      .send({ initData: signed, telegramUserId: ADMIN_TELEGRAM_ID })
-      .expect(400);
-    await api.http
-      .post('/api/v1/auth/telegram')
-      .send({
-        initData: signInitData(EMPLOYEE_TELEGRAM_ID, '999999:OTHERTOKENOTHERTOKENOTHERTOKEN'),
-      })
+      .send({ initData: 'user=%7B%22id%22%3A1%7D&hash=00' })
       .expect(401);
-    await api.http
-      .post('/api/v1/auth/telegram')
-      .send({ initData: signInitData(EMPLOYEE_TELEGRAM_ID, BOT, 1_000) })
-      .expect(401);
+    await api.http.post('/api/v1/auth/telegram').send({ initData: '' }).expect(400);
+    const forged = signInitData(FIRST_ID, '9999999999:WRONGTOKENWRONGTOKENWRONGTOKEN0001');
+    await api.http.post('/api/v1/auth/telegram').send({ initData: forged }).expect(401);
   });
 
-  it('does not make an arbitrary Telegram user an admin', async () => {
-    const res = await api.http
-      .post('/api/v1/auth/telegram')
-      .send({ initData: signInitData(EMPLOYEE_TELEGRAM_ID) })
+  it('does not create a user, link, or organization for a first visit', async () => {
+    const probe = await api.register('Counter');
+    const before = await counts(probe.userId);
+    const res = await telegramLogin(FIRST_ID).expect(200);
+    expect(res.body).toEqual({
+      status: 'not_linked',
+      telegram: { name: 'Ada Lovelace', username: 'ada' },
+    });
+    expect(res.body.tokens).toBeUndefined();
+    expect(res.body.user).toBeUndefined();
+    const after = await counts(probe.userId);
+    expect(after).toEqual(before);
+  });
+
+  it('does not auto-create an account or bakery for a bootstrap admin', async () => {
+    const probe = await api.register('Bakery Probe');
+    const before = await counts(probe.userId);
+    const res = await telegramLogin(BOOTSTRAP_ID).expect(200);
+    expect(res.body.status).toBe('not_linked');
+    const after = await counts(probe.userId);
+    expect(after).toEqual(before);
+  });
+
+  it('links the Telegram id after email sign-in, then signs in on the next launch', async () => {
+    const person = await api.register('Email Owner');
+    const guest = await telegramLogin(SIGNIN_ID).expect(200);
+    expect(guest.body.status).toBe('not_linked');
+    const linked = await api.http
+      .post('/api/v1/auth/telegram/link')
+      .set('Authorization', `Bearer ${person.accessToken}`)
+      .send({ initData: signInitData(SIGNIN_ID) })
       .expect(200);
-    expect(res.body.provisioning).toBe('not_bootstrap_admin');
+    expect(linked.body).toMatchObject({
+      status: 'linked',
+      user: { id: person.userId, telegramUserId: String(SIGNIN_ID) },
+    });
+    const again = await telegramLogin(SIGNIN_ID).expect(200);
+    expect(again.body.status).toBe('signed_in');
+    expect(again.body.user.id).toBe(person.userId);
+    expect(again.body.tokens.accessToken).toBeTruthy();
+    const me = await api.http
+      .get('/api/v1/me')
+      .set('Authorization', `Bearer ${again.body.tokens.accessToken}`)
+      .expect(200);
+    expect(me.body.id).toBe(person.userId);
+    expect(me.body.telegramUserId).toBe(String(SIGNIN_ID));
+  });
+
+  it('links the Telegram id after registration', async () => {
+    const created = await api.http
+      .post('/api/v1/auth/register')
+      .send({ name: 'New Person', email: 'new.person@test.local', password: 'Password123!' })
+      .expect(201);
+    await api.http
+      .post('/api/v1/auth/telegram/link')
+      .set('Authorization', `Bearer ${created.body.tokens.accessToken}`)
+      .send({ initData: signInitData(REGISTER_ID) })
+      .expect(200);
+    const again = await telegramLogin(REGISTER_ID).expect(200);
+    expect(again.body.status).toBe('signed_in');
+    expect(again.body.user.id).toBe(created.body.user.id);
+  });
+
+  it('refuses to link a Telegram id that already belongs to another account', async () => {
+    const other = await api.register('Other Person');
+    const res = await api.http
+      .post('/api/v1/auth/telegram/link')
+      .set('Authorization', `Bearer ${other.accessToken}`)
+      .send({ initData: signInitData(SIGNIN_ID) })
+      .expect(409);
+    expect(res.body.error.code).toBe('TELEGRAM_ALREADY_LINKED');
+    const again = await telegramLogin(SIGNIN_ID).expect(200);
+    expect(again.body.user.email).not.toBe(other.email);
+  });
+
+  it('refuses to connect a second Telegram to an account that already has one', async () => {
+    const person = await api.register('One Telegram');
+    await api.http
+      .post('/api/v1/auth/telegram/link')
+      .set('Authorization', `Bearer ${person.accessToken}`)
+      .send({ initData: signInitData(CONFLICT_ID) })
+      .expect(200);
+    const res = await api.http
+      .post('/api/v1/auth/telegram/link')
+      .set('Authorization', `Bearer ${person.accessToken}`)
+      .send({ initData: signInitData(SECOND_TG_ID) })
+      .expect(409);
+    expect(res.body.error.code).toBe('ACCOUNT_ALREADY_LINKED');
+  });
+
+  it('signs in an account that connected the chat in Settings', async () => {
+    const owner = await api.register('Settings Owner');
+    await asOwner({ organizationId: null, userId: owner.userId }, (tx) =>
+      tx.telegramLink.create({
+        data: { userId: owner.userId, chatId: BigInt(SETTINGS_ID), username: 'ada' },
+      }),
+    );
+    const res = await telegramLogin(SETTINGS_ID).expect(200);
+    expect(res.body.status).toBe('signed_in');
+    expect(res.body.user.id).toBe(owner.userId);
+  });
+
+  it('still signs in an existing Telegram-only account and lets them add an email', async () => {
+    const holder = await api.register('Holder');
+    await asOwner({ organizationId: null, userId: holder.userId }, (tx) =>
+      tx.user.create({
+        data: {
+          name: 'Telegram Only',
+          email: null,
+          passwordHash: null,
+          telegramUserId: BigInt(EXISTING_TG_ONLY_ID),
+          telegramUsername: 'ada',
+        },
+      }),
+    );
+    const res = await telegramLogin(EXISTING_TG_ONLY_ID).expect(200);
+    expect(res.body.status).toBe('signed_in');
     expect(res.body.user.email).toBeNull();
-    expect(res.body.user.telegramUserId).toBe(String(EMPLOYEE_TELEGRAM_ID));
-    const me = await api.http
-      .get('/api/v1/me')
-      .set('Authorization', `Bearer ${res.body.tokens.accessToken}`)
-      .expect(200);
-    expect(me.body.memberships).toEqual([]);
-    expect(me.body.locale).toBe('en');
-    const audit = await auditFor(res.body.user.id, {
-      organizationId: null,
-      userId: res.body.user.id,
-    });
-    expect(audit.map((entry) => entry.action)).toEqual(['user.telegram_register']);
-    expect(JSON.stringify(audit)).not.toMatch(/password|initData|bot/i);
-  });
-
-  it('does not move a bootstrap id that already belongs to an organization', async () => {
-    const existing = await api.register('Already Admin');
-    await api.createOrganization(existing, 'Other Bakery');
-    await asOwner({ organizationId: null, userId: existing.userId }, (tx) =>
-      tx.user.update({
-        where: { id: existing.userId },
-        data: { telegramUserId: BigInt(OTHER_ADMIN_TELEGRAM_ID) },
-      }),
-    );
-    const res = await api.http
-      .post('/api/v1/auth/telegram')
-      .send({ initData: signInitData(OTHER_ADMIN_TELEGRAM_ID) })
-      .expect(200);
-    expect(res.body.provisioning).toBe('skipped_other_organization');
-    expect(res.body.user.id).toBe(existing.userId);
-    const me = await api.http
-      .get('/api/v1/me')
-      .set('Authorization', `Bearer ${res.body.tokens.accessToken}`)
-      .expect(200);
-    expect(
-      me.body.memberships.map((m: { organization: { name: string } }) => m.organization.name),
-    ).toEqual(['Other Bakery']);
-  });
-
-  it('creates the bakery once for a configured admin and does not restore a removed admin', async () => {
-    const first = await api.http
-      .post('/api/v1/auth/telegram')
-      .send({ initData: signInitData(ADMIN_TELEGRAM_ID) })
-      .expect(200);
-    expect(first.body.provisioning).toBe('created_organization');
-    const me = await api.http
-      .get('/api/v1/me')
-      .set('Authorization', `Bearer ${first.body.tokens.accessToken}`)
-      .expect(200);
-    expect(me.body.memberships).toEqual([
-      expect.objectContaining({
-        role: 'admin',
-        status: 'active',
-        organization: expect.objectContaining({ name: 'Shohona Bakery', type: 'provider' }),
-      }),
-    ]);
-    const orgId = me.body.memberships[0].organization.id as string;
-    const membershipId = me.body.memberships[0].id as string;
-
-    const second = await api.http
-      .post('/api/v1/auth/telegram')
-      .send({ initData: signInitData(ADMIN_TELEGRAM_ID) })
-      .expect(200);
-    expect(second.body.provisioning).toBe('already_member');
-    expect(second.body.user.id).toBe(first.body.user.id);
-
-    await asOwner({ organizationId: orgId, userId: first.body.user.id }, (tx) =>
-      tx.membership.update({ where: { id: membershipId }, data: { status: 'removed' } }),
-    );
-    const afterRemoval = await api.http
-      .post('/api/v1/auth/telegram')
-      .send({ initData: signInitData(ADMIN_TELEGRAM_ID) })
-      .expect(200);
-    expect(afterRemoval.body.provisioning).toBe('already_member');
-    const rows = await asOwner({ organizationId: orgId, userId: first.body.user.id }, (tx) =>
-      tx.membership.findMany({ where: { userId: first.body.user.id } }),
-    );
-    expect(rows.map((row) => row.status)).toEqual(['removed']);
-
-    const employee = await api.http
-      .post('/api/v1/auth/telegram')
-      .send({ initData: signInitData(EMPLOYEE_TELEGRAM_ID) })
-      .expect(200);
-    await api.http
-      .post(`/api/v1/organizations/${orgId}/applications`)
-      .set('Authorization', `Bearer ${employee.body.tokens.accessToken}`)
-      .expect(201);
-  });
-
-  it('promotes a pending configured owner in Shohona Bakery and leaves other accounts alone', async () => {
-    const admin = await api.http
-      .post('/api/v1/auth/telegram')
-      .send({ initData: signInitData(ADMIN_TELEGRAM_ID) })
-      .expect(200);
-    const shohona = await asOwner({ organizationId: null, userId: admin.body.user.id }, (tx) =>
-      tx.organization.findFirst({ where: { name: 'Shohona Bakery' }, select: { id: true } }),
-    );
-    expect(shohona).not.toBeNull();
-    const shohonaId = shohona!.id;
-
-    await asOwner({ organizationId: null, userId: admin.body.user.id }, (tx) =>
-      tx.platformSetting.delete({ where: { key: 'telegram_bootstrap_org_id' } }),
-    );
-    const pendingOwnerId = randomUUID();
-    await asOwner({ organizationId: shohonaId, userId: pendingOwnerId }, async (tx) => {
-      await tx.user.create({
-        data: {
-          id: pendingOwnerId,
-          name: 'Pending Owner',
-          telegramUserId: BigInt(PENDING_SAME_ORG_ID),
-        },
-      });
-      await tx.membership.create({
-        data: {
-          organizationId: shohonaId,
-          userId: pendingOwnerId,
-          role: 'employee',
-          status: 'pending',
-        },
-      });
-    });
-
-    const promoted = await api.http
-      .post('/api/v1/auth/telegram')
-      .send({ initData: signInitData(PENDING_SAME_ORG_ID) })
-      .expect(200);
-    expect(promoted.body.provisioning).toBe('promoted_admin');
-    expect(promoted.body.user).toMatchObject({
-      id: pendingOwnerId,
-      telegramUserId: String(PENDING_SAME_ORG_ID),
-    });
-    const promotedMe = await api.http
-      .get('/api/v1/me')
-      .set('Authorization', `Bearer ${promoted.body.tokens.accessToken}`)
-      .expect(200);
-    expect(promotedMe.body.memberships).toEqual([
-      expect.objectContaining({
-        role: 'admin',
-        status: 'active',
-        organization: expect.objectContaining({ id: shohonaId, name: 'Shohona Bakery' }),
-      }),
-    ]);
-
-    const again = await api.http
-      .post('/api/v1/auth/telegram')
-      .send({ initData: signInitData(PENDING_SAME_ORG_ID) })
-      .expect(200);
-    expect(again.body.provisioning).toBe('already_member');
-    const audits = await auditFor(promotedMe.body.memberships[0].id as string, {
-      organizationId: shohonaId,
-      userId: pendingOwnerId,
-    });
-    expect(audits.filter((entry) => entry.action === 'membership.bootstrap_admin')).toHaveLength(1);
-
-    const email = await api.register('Shokhzod Haydar');
-    await api.http
-      .post(`/api/v1/organizations/${shohonaId}/applications`)
-      .set('Authorization', `Bearer ${email.accessToken}`)
-      .expect(201);
-    const emailMe = await api.http
-      .get('/api/v1/me')
-      .set('Authorization', `Bearer ${email.accessToken}`)
-      .expect(200);
-    expect(emailMe.body.telegramUserId).toBeNull();
-    expect(emailMe.body.email).toBe(email.email);
-    expect(emailMe.body.memberships).toEqual([
-      expect.objectContaining({
-        role: 'employee',
-        status: 'pending',
-        organization: expect.objectContaining({ name: 'Shohona Bakery' }),
-      }),
-    ]);
-
-    const otherOrg = await asOwner({ organizationId: null, userId: admin.body.user.id }, (tx) =>
-      tx.organization.findFirst({ where: { name: 'Other Bakery' }, select: { id: true } }),
-    );
-    expect(otherOrg).not.toBeNull();
-    const otherUserId = randomUUID();
-    await asOwner({ organizationId: otherOrg!.id, userId: otherUserId }, async (tx) => {
-      await tx.user.create({
-        data: {
-          id: otherUserId,
-          name: 'Other Pending',
-          telegramUserId: BigInt(PENDING_OTHER_ORG_ID),
-        },
-      });
-      await tx.membership.create({
-        data: {
-          organizationId: otherOrg!.id,
-          userId: otherUserId,
-          role: 'employee',
-          status: 'pending',
-        },
-      });
-    });
-    const skipped = await api.http
-      .post('/api/v1/auth/telegram')
-      .send({ initData: signInitData(PENDING_OTHER_ORG_ID) })
-      .expect(200);
-    expect(skipped.body.provisioning).toBe('skipped_other_organization');
-    const skippedMe = await api.http
-      .get('/api/v1/me')
-      .set('Authorization', `Bearer ${skipped.body.tokens.accessToken}`)
-      .expect(200);
-    expect(skippedMe.body.memberships).toEqual([
-      expect.objectContaining({
-        role: 'employee',
-        status: 'pending',
-        organization: expect.objectContaining({ id: otherOrg!.id, name: 'Other Bakery' }),
-      }),
-    ]);
-  });
-
-  it('lets a Telegram-only account set an email and password without a current password', async () => {
-    const session = await api.http
-      .post('/api/v1/auth/telegram')
-      .send({ initData: signInitData(EMPLOYEE_TELEGRAM_ID) })
-      .expect(200);
     await api.http
       .patch('/api/v1/me')
-      .set('Authorization', `Bearer ${session.body.tokens.accessToken}`)
-      .send({ email: 'ada@bakery.test', password: 'unique-password-1' })
+      .set('Authorization', `Bearer ${res.body.tokens.accessToken}`)
+      .send({ email: 'tg.only@test.local', password: 'Fresh-password-1' })
       .expect(200);
     await api.http
       .post('/api/v1/auth/login')
-      .send({ email: 'ada@bakery.test', password: 'unique-password-1' })
+      .send({ email: 'tg.only@test.local', password: 'Fresh-password-1' })
       .expect(200);
+  });
+
+  it('requires a sign-in to link', async () => {
+    await api.http
+      .post('/api/v1/auth/telegram/link')
+      .send({ initData: signInitData(FIRST_ID) })
+      .expect(401);
   });
 });

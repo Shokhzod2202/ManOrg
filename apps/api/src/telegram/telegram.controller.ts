@@ -58,16 +58,25 @@ export class TelegramController {
   }
 }
 
-/** Mini App sign-in. Rate-limited with the other sign-in routes. There is no dev bypass. */
-@Public()
+/**
+ * Mini App Telegram routes. Sign-in is public and rate-limited; linking requires a signed-in
+ * session and uses the same rate limit.
+ */
 @UseGuards(ThrottlerGuard)
 @Controller('auth')
 export class TelegramAuthController {
   constructor(private readonly telegramAuth: TelegramAuthService) {}
 
+  @Public()
   @Post('telegram')
   @HttpCode(200)
   login(@ZodBody(telegramLoginSchema) body: TelegramLoginInput) {
     return this.telegramAuth.login(body.initData);
+  }
+
+  @Post('telegram/link')
+  @HttpCode(200)
+  link(@CurrentUser() user: AuthUser, @ZodBody(telegramLoginSchema) body: TelegramLoginInput) {
+    return this.telegramAuth.link(user, body.initData);
   }
 }

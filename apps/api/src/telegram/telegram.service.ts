@@ -134,7 +134,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
     try {
       await this.client.call('sendMessage', {
         chat_id: chatId.toString(),
-        text: 'Press the button below to open the bakery app. Your shifts, tasks, orders and notifications are there.',
+        text: 'Press the button below to open the bakery app. If this is your first time, sign in or create an account. After that, the app will remember you.',
         reply_markup: { inline_keyboard: [[{ text: 'Open the app', web_app: { url } }]] },
       });
     } catch (error) {
