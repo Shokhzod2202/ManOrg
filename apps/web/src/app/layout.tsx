@@ -8,7 +8,21 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Haydar · Organization Management',
   description: 'Shifts, output, tasks, orders and deliveries for your organization.',
-  icons: { icon: '/logo.png' },
+  applicationName: 'HAYDAR SYSTEMS',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    title: 'HAYDAR SYSTEMS',
+    statusBarStyle: 'default',
+  },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: { url: '/apple-touch-icon.png', sizes: '180x180' },
+  },
 };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0b3a8c' };
