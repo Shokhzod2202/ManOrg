@@ -633,6 +633,186 @@ async function as(b, email, vp = { width: 1280, height: 900 }) {
   log('20 admin switched on to work shifts gets a punch card:', card);
   if (!card) throw new Error('Admin punch card missing');
 
+  // 21. Decided 2026-11-28. A shared team holds Mina and the newcomer; the newcomer is removed
+  // from Sunrise. The team shows them as removed; the admin edits the team and takes them off
+  // without an error, then clears their remaining shifts and teams from Removed members.
+  const pairName = `Pair ${Date.now() % 100000}`;
+  await boss.goto(`${W}/app/people`);
+  const teamsCard = boss.locator('section:has(h2:has-text("Teams"))');
+  await teamsCard.locator('button:has-text("New team")').click();
+  await teamsCard.locator('label:has-text("Team name") input').fill(pairName);
+  await teamsCard.locator('label.chip', { hasText: 'Mina Park' }).locator('input').check();
+  await teamsCard.locator('label.chip', { hasText: newcomerName }).locator('input').check();
+  await teamsCard.locator('button:has-text("Save team")').click();
+  await teamsCard.locator(`text=${pairName}`).waitFor();
+  boss.once('dialog', (d) => void d.accept());
+  await boss
+    .locator('section:has(h2:has-text("Members")) tr', { hasText: newcomerName })
+    .locator('button:has-text("Remove")')
+    .click();
+  await boss.locator('section:has(h2:has-text("Removed members"))').waitFor();
+  const teamRow = teamsCard.locator('div.row', { hasText: pairName }).first();
+  const shownRemoved = await teamRow
+    .filter({ hasText: '(removed)' })
+    .waitFor({ timeout: 8000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  await teamRow.locator('button:has-text("Edit")').click();
+  await teamsCard.locator('label.chip.removed input').uncheck();
+  // Two members are needed for a shared team: add Joon in the removed person's place.
+  await teamsCard.locator('label.chip', { hasText: 'Joon Kim' }).locator('input').check();
+  await teamsCard.locator('button:has-text("Save team")').click();
+  // The list reloads after the save: wait for the row without the removed person.
+  const editedRow = teamsCard.locator('div.row', { hasText: pairName }).first();
+  const takenOff = await editedRow
+    .filter({ hasText: 'Joon Kim' })
+    .waitFor({ timeout: 8000 })
+    .then(
+      async () => !(await editedRow.innerText()).includes(newcomerName),
+      () => false,
+    );
+  const teamError = await boss.locator('section:has(h2:has-text("Teams")) .error').count();
+  const removedCard = boss.locator('section:has(h2:has-text("Removed members"))');
+  boss.once('dialog', (d) => void d.accept());
+  await removedCard
+    .locator('div.stack', { hasText: newcomerName })
+    .locator('button:has-text("Remove from shifts and teams")')
+    .click();
+  await removedCard.locator('.pill.ok:has-text("Done")').first().waitFor();
+  log(
+    '21 removed member shown as removed on the team:',
+    shownRemoved,
+    '| taken off without an error:',
+    teamError === 0 && takenOff,
+    '| cleared from shifts and teams',
+  );
+  if (!shownRemoved || teamError !== 0 || !takenOff)
+    throw new Error('Editing a team after removing someone failed');
+
+  // 22. Decided 2026-11-29. The admin gives Mina a name and title for this organization; the
+  // shift plan shows them. Then cleared, so other steps find "Mina Park" again.
+  await boss.goto(`${W}/app/people`);
+  const minaRow = boss.locator('section:has(h2:has-text("Members")) tr', { hasText: 'Mina Park' });
+  await minaRow.locator('button:has-text("Edit")').first().click();
+  const nameForm = boss.locator(
+    'section:has(h2:has-text("Members")) form:has(label:has-text("Name in this organization"))',
+  );
+  await nameForm
+    .locator('label:has-text("Name in this organization") input')
+    .fill('Mina the Baker');
+  await nameForm.locator('label:has-text("Title") input').fill('Head baker');
+  await nameForm.locator('button:has-text("Save")').click();
+  await boss.goto(`${W}/app/shifts`);
+  const named = await boss.waitForSelector('text=Mina the Baker', { timeout: 10000 }).then(
+    async () =>
+      (await boss.locator('option', { hasText: 'Mina the Baker · Head baker' }).count()) > 0,
+    () => false,
+  );
+  await boss.goto(`${W}/app/people`);
+  const renamedRow = boss.locator('section:has(h2:has-text("Members")) tr', {
+    hasText: 'Mina the Baker',
+  });
+  await renamedRow.locator('button:has-text("Edit")').first().click();
+  await nameForm.locator('label:has-text("Name in this organization") input').fill('');
+  await nameForm.locator('label:has-text("Title") input').fill('');
+  await nameForm.locator('button:has-text("Save")').click();
+  await boss
+    .locator('section:has(h2:has-text("Members")) tr', { hasText: 'Mina Park' })
+    .first()
+    .waitFor();
+  log('22 name and title given by the admin show in the shift plan:', named);
+  if (!named) throw new Error('Organization name and title not shown');
+
+  // Forgot password: the newcomer asks for a link, opens it, sets a new password and signs in.
+  // Without a mail server the API writes the email to its log (API_LOG names the file).
+  if (process.env.API_LOG) {
+    const fs = require('node:fs');
+    const visitor = await b.newPage({ viewport: { width: 390, height: 844 } });
+    await visitor.goto(`${W}/login`);
+    await visitor.click('a:has-text("Forgot your password?")');
+    await visitor.waitForURL('**/forgot-password');
+    await visitor.waitForSelector('button:has-text("Send reset link")');
+    await visitor.fill('input[type=email]', email);
+    await visitor.click('button:has-text("Send reset link")');
+    await visitor.waitForSelector('text=we sent it a link');
+    let link = null;
+    for (let i = 0; i < 20 && !link; i += 1) {
+      const logText = fs.readFileSync(process.env.API_LOG, 'utf8');
+      // One email per "Email to" block, so a message without a link never reaches the next one.
+      const mine = logText
+        .split('Email to ')
+        .filter((block) => block.startsWith(`${email}:`))
+        .map((block) => /(http\S*\/reset-password\?token=[\w-]+)/.exec(block)?.[1])
+        .filter(Boolean)
+        .at(-1);
+      link = mine ? mine.replace(/^http:\/\/localhost:3000/, W) : null;
+      if (!link) await visitor.waitForTimeout(500);
+    }
+    if (!link) throw new Error('No reset email in the API log');
+    await visitor.goto(link);
+    const fields = visitor.locator('.password input');
+    await fields.nth(0).fill('Reset-pass-2026!');
+    await fields.nth(1).fill('Reset-pass-2026!');
+    await visitor.click('button:has-text("Save new password")');
+    await visitor.waitForSelector('text=Your password is changed');
+    await visitor.goto(`${W}/login`);
+    await visitor.fill('input[type=email]', email);
+    await visitor.fill('.password input', 'Reset-pass-2026!');
+    await visitor.click('button.btn.big');
+    await visitor.waitForURL('**/app', { timeout: 15000 });
+    log('22 forgot password: link emailed, new password set, signed in with it');
+  } else {
+    log('22 forgot password: skipped (set API_LOG to the API log file to run it)');
+  }
+
+  // 23. Decided 2026-11-30. A product type made while adding a product; "By type" shows it as a
+  // heading; in "Custom order" the admin drags a product to the top and the order is kept.
+  const oshName = `Osh ${Date.now() % 100000}`;
+  const typeName = `Meal ${Date.now() % 100000}`;
+  await boss.goto(`${W}/app/products`);
+  await boss.click('button:has-text("New product")');
+  await boss.fill('form label:has-text("Name") input', oshName);
+  await boss.selectOption('form .field:has-text("Type") select', '__new');
+  await boss.fill('input[aria-label="New type name"]', typeName);
+  await boss.click('form .field:has-text("Type") button:has-text("Add")');
+  await boss.waitForSelector(`form .field:has-text("Type") select option:has-text("${typeName}")`, {
+    state: 'attached',
+  });
+  await boss.click('button:has-text("Add product")');
+  await boss.waitForSelector(`text=${oshName}`);
+  await boss.click('[role=tab]:has-text("By type")');
+  const heading = await boss
+    .waitForSelector(`tr.group th:has-text("${typeName}")`, { timeout: 8000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  await boss.click('[role=tab]:has-text("Custom order")');
+  const rowsLoc = boss.locator('table.products tbody tr:not(.group)');
+  await rowsLoc.nth(1).waitFor();
+  const secondName = (await rowsLoc.nth(1).locator('td[data-label="Name"]').innerText()).trim();
+  const handle = rowsLoc.nth(1).locator('.drag-handle');
+  await handle.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const from = await handle.boundingBox();
+  const to = await rowsLoc.first().boundingBox();
+  await boss.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await boss.mouse.down();
+  await boss.mouse.move(from.x + from.width / 2, to.y + 2, { steps: 12 });
+  await boss.mouse.up();
+  await boss.waitForTimeout(1500);
+  await boss.reload();
+  await rowsLoc.first().waitFor();
+  const firstName = (await rowsLoc.first().locator('td[data-label="Name"]').innerText()).trim();
+  log(
+    '23 type heading shown:',
+    heading,
+    '| dragged to the top and kept:',
+    firstName === secondName,
+  );
+  if (!heading || firstName !== secondName) throw new Error('Product types or custom order failed');
+
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));

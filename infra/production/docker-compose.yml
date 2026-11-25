@@ -159,6 +159,9 @@ services:
       STORAGE_DRIVER: local
       STORAGE_LOCAL_DIR: /data/files
       LLM_PROVIDER: ${LLM_PROVIDER:-}
+      # Forgot-password email. Leave SMTP_URL empty to write the message to the API log.
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-Haydar Systems <no-reply@haydar.store>}
     volumes:
       - files-data:/data/files
     depends_on:

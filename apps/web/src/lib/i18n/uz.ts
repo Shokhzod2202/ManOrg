@@ -723,4 +723,60 @@ export const uz: Record<string, string> = {
     'Voz kechishdan oldin boshqa birovni egasi qiling.',
   'Owners can only stop being an owner themselves.':
     'Egalikdan faqat egasining oʻzi voz kecha oladi.',
+  'Done: {shifts} shift days, {teams} teams, {tasks} tasks, {rules} repeating tasks, {ingredients} ingredients, {products} products.':
+    'Bajarildi: {shifts} smena kuni, {teams} jamoa, {tasks} vazifa, {rules} takrorlanadigan vazifa, {ingredients} masalliq, {products} mahsulot.',
+  'Give {name}’s weekly shifts, teams, open and repeating tasks, ingredient ordering and products to {to}? Their past work stays as it is.':
+    '{name} ning haftalik smenalari, jamoalari, ochiq va takrorlanadigan vazifalari, masalliq buyurtmasi va mahsulotlari {to} ga oʻtkazilsinmi? Oʻtgan ishlari oʻzgarmaydi.',
+  'Hand over to': 'Kimga oʻtkazish',
+  'Hand over to…': 'Kimga oʻtkazish…',
+  'Hand over': 'Oʻtkazish',
+  'Remove from shifts and teams': 'Smena va jamoalardan chiqarish',
+  'Removed members': 'Chiqarilgan aʼzolar',
+  Removed: 'Chiqarilgan',
+  'Take {name} out of the weekly shifts, teams, open and repeating tasks, ingredient ordering and products? Their past work stays as it is.':
+    '{name} ni haftalik smenalar, jamoalar, ochiq va takrorlanadigan vazifalar, masalliq buyurtmasi va mahsulotlardan chiqarasizmi? Oʻtgan ishlari oʻzgarmaydi.',
+  'Their past shifts, punches, output and tasks stay, marked removed. Clear what they still had for the future, or give it to another employee.':
+    'Oʻtgan smenalari, belgilari, natijalari va vazifalari “chiqarilgan” belgisi bilan qoladi. Kelgusidagi ishlarini tozalang yoki boshqa xodimga oʻtkazing.',
+  'removed {date}': '{date} da chiqarilgan',
+  '{name} (removed {date})': '{name} ({date} da chiqarilgan)',
+  '{name} (removed)': '{name} (chiqarilgan)',
+  'Choose another person.': 'Boshqa odamni tanlang.',
+  'Account: {name}': 'Hisob: {name}',
+  'Ask for a new link': 'Yangi havola soʻrash',
+  'Back to sign in': 'Kirishga qaytish',
+  'Choose a new password': 'Yangi parol tanlash',
+  'Edit name and title of {name}': '{name} ning ismi va lavozimini tahrirlash',
+  'Enter the email you sign in with. We will email you a link to choose a new password.':
+    'Kirishda foydalanadigan emailingizni kiriting. Yangi parol tanlash uchun havolani emailga yuboramiz.',
+  'Forgot your password?': 'Parolni unutdingizmi?',
+  'If an account uses {email}, we sent it a link to choose a new password. The link works for 30 minutes. Check your spam folder too.':
+    'Agar {email} bilan hisob boʻlsa, unga yangi parol tanlash havolasini yubordik. Havola 30 daqiqa ishlaydi. Spam papkasini ham tekshiring.',
+  'Name in this organization': 'Shu tashkilotdagi ismi',
+  'Save new password': 'Yangi parolni saqlash',
+  'Saving…': 'Saqlanmoqda…',
+  'Send it again': 'Yana yuborish',
+  'Send reset link': 'Tiklash havolasini yuborish',
+  'This link is not complete. Open the link from the email again, or ask for a new one.':
+    'Havola toʻliq emas. Emaildagi havolani qayta oching yoki yangisini soʻrang.',
+  'Your password is changed, and you were signed out on every device. Sign in with the new password.':
+    'Parolingiz oʻzgardi va barcha qurilmalardan chiqarildingiz. Yangi parol bilan kiring.',
+  'e.g. Head baker': 'masalan: Bosh novvoy',
+  "{name}'s products": '{name} mahsulotlari',
+  'This reset link has expired or was already used. Ask for a new one.':
+    'Bu tiklash havolasi eskirgan yoki ishlatilgan. Yangisini soʻrang.',
+  '+ New type…': '+ Yangi tur…',
+  'A to Z': 'A dan Z gacha',
+  'By type': 'Turi boʻyicha',
+  'Custom order': 'Maxsus tartib',
+  'Drag {name} to a new place': '{name} ni yangi joyga sudrash',
+  'Drag ⠿ (or use the arrows) to set the order. Everyone who chooses Custom order sees products in this order.':
+    'Tartibni belgilash uchun ⠿ ni suring (yoki strelkalardan foydalaning). “Maxsus tartib”ni tanlagan har kim mahsulotlarni shu tartibda koʻradi.',
+  'Move {name} down': '{name} ni pastga',
+  'Move {name} up': '{name} ni yuqoriga',
+  'New type name': 'Yangi tur nomi',
+  'No type': 'Tursiz',
+  'Sort products': 'Mahsulotlarni saralash',
+  'e.g. Meal, Bakery': 'masalan: Taom, Non mahsuloti',
+  'Not a product type here.': 'Bu yerdagi mahsulot turi emas.',
+  'Another type has this name.': 'Bu nomli boshqa tur bor.',
 };

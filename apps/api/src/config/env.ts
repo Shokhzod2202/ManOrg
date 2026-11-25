@@ -76,6 +76,12 @@ const schema = z
     TELEGRAM_WEBAPP_URL: z.string().optional(),
     TELEGRAM_INIT_DATA_MAX_AGE_SECONDS: z.coerce.number().int().positive().max(86_400).default(900),
     TELEGRAM_API_BASE: z.string().default('https://api.telegram.org'),
+    /**
+     * Decided 2026-11-29: email (password reset links). An SMTP URL such as
+     * smtps://user:password@smtp.example.com:465. Not set: emails are written to the API log.
+     */
+    SMTP_URL: z.string().optional(),
+    MAIL_FROM: z.string().default('Haydar Systems <no-reply@haydar.local>'),
   })
   .superRefine((data, ctx) => {
     const adminIds = readAdminIds(data.TELEGRAM_BOOTSTRAP_ADMIN_IDS);
@@ -167,6 +173,7 @@ const schema = z
       TELEGRAM_BOT_TOKEN: blankToUndefined(data.TELEGRAM_BOT_TOKEN),
       TELEGRAM_WEBHOOK_SECRET: blankToUndefined(data.TELEGRAM_WEBHOOK_SECRET),
       TELEGRAM_WEBAPP_URL: blankToUndefined(data.TELEGRAM_WEBAPP_URL),
+      SMTP_URL: blankToUndefined(data.SMTP_URL),
       bootstrapAdminIds: adminIds.ok ? adminIds.ids : [],
       bootstrapTimeZone: timezone && isTimeZone(timezone) ? timezone : data.APP_TIMEZONE_DEFAULT,
     };

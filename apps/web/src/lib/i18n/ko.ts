@@ -714,4 +714,60 @@ export const ko: Record<string, string> = {
   'Make someone else an owner before you stop being one.':
     '소유자를 그만두기 전에 다른 사람을 소유자로 지정하세요.',
   'Owners can only stop being an owner themselves.': '소유자는 본인만 소유자를 그만둘 수 있습니다.',
+  'Done: {shifts} shift days, {teams} teams, {tasks} tasks, {rules} repeating tasks, {ingredients} ingredients, {products} products.':
+    '완료: 근무일 {shifts}일, 팀 {teams}개, 업무 {tasks}개, 반복 업무 {rules}개, 재료 {ingredients}개, 제품 {products}개.',
+  'Give {name}’s weekly shifts, teams, open and repeating tasks, ingredient ordering and products to {to}? Their past work stays as it is.':
+    '{name}님의 주간 근무, 팀, 진행 중·반복 업무, 재료 주문, 제품을 {to}님에게 넘길까요? 지난 기록은 그대로 남습니다.',
+  'Hand over to': '넘겨받을 사람',
+  'Hand over to…': '넘겨받을 사람…',
+  'Hand over': '넘기기',
+  'Remove from shifts and teams': '근무와 팀에서 빼기',
+  'Removed members': '삭제된 구성원',
+  Removed: '삭제됨',
+  'Take {name} out of the weekly shifts, teams, open and repeating tasks, ingredient ordering and products? Their past work stays as it is.':
+    '{name}님을 주간 근무, 팀, 진행 중·반복 업무, 재료 주문, 제품에서 뺄까요? 지난 기록은 그대로 남습니다.',
+  'Their past shifts, punches, output and tasks stay, marked removed. Clear what they still had for the future, or give it to another employee.':
+    '지난 근무, 출퇴근 기록, 생산량, 업무는 삭제됨으로 표시되어 남습니다. 앞으로의 일은 지우거나 다른 직원에게 넘기세요.',
+  'removed {date}': '{date} 삭제됨',
+  '{name} (removed {date})': '{name} ({date} 삭제됨)',
+  '{name} (removed)': '{name} (삭제됨)',
+  'Choose another person.': '다른 사람을 선택하세요.',
+  'Account: {name}': '계정: {name}',
+  'Ask for a new link': '새 링크 요청',
+  'Back to sign in': '로그인으로 돌아가기',
+  'Choose a new password': '새 비밀번호 정하기',
+  'Edit name and title of {name}': '{name}의 이름과 직함 수정',
+  'Enter the email you sign in with. We will email you a link to choose a new password.':
+    '로그인할 때 쓰는 이메일을 입력하세요. 새 비밀번호를 정할 링크를 이메일로 보내 드립니다.',
+  'Forgot your password?': '비밀번호를 잊으셨나요?',
+  'If an account uses {email}, we sent it a link to choose a new password. The link works for 30 minutes. Check your spam folder too.':
+    '{email}을(를) 쓰는 계정이 있다면 새 비밀번호를 정할 링크를 보냈습니다. 링크는 30분 동안 유효합니다. 스팸함도 확인하세요.',
+  'Name in this organization': '이 조직에서 쓰는 이름',
+  'Save new password': '새 비밀번호 저장',
+  'Saving…': '저장 중…',
+  'Send it again': '다시 보내기',
+  'Send reset link': '재설정 링크 보내기',
+  'This link is not complete. Open the link from the email again, or ask for a new one.':
+    '링크가 완전하지 않습니다. 이메일의 링크를 다시 열거나 새 링크를 요청하세요.',
+  'Your password is changed, and you were signed out on every device. Sign in with the new password.':
+    '비밀번호가 변경되었고 모든 기기에서 로그아웃되었습니다. 새 비밀번호로 로그인하세요.',
+  'e.g. Head baker': '예: 수석 제빵사',
+  "{name}'s products": '{name}의 제품',
+  'This reset link has expired or was already used. Ask for a new one.':
+    '재설정 링크가 만료되었거나 이미 사용되었습니다. 새 링크를 요청하세요.',
+  '+ New type…': '+ 새 종류…',
+  'A to Z': '가나다순',
+  'By type': '종류별',
+  'Custom order': '지정 순서',
+  'Drag {name} to a new place': '{name}을(를) 끌어서 옮기기',
+  'Drag ⠿ (or use the arrows) to set the order. Everyone who chooses Custom order sees products in this order.':
+    '⠿를 끌거나 화살표로 순서를 정하세요. ‘지정 순서’를 고른 모든 사람이 이 순서로 제품을 봅니다.',
+  'Move {name} down': '{name} 아래로',
+  'Move {name} up': '{name} 위로',
+  'New type name': '새 종류 이름',
+  'No type': '종류 없음',
+  'Sort products': '제품 정렬',
+  'e.g. Meal, Bakery': '예: 식사, 베이커리',
+  'Not a product type here.': '이 조직의 제품 종류가 아닙니다.',
+  'Another type has this name.': '같은 이름의 종류가 있습니다.',
 };

@@ -70,6 +70,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forgot password: email a reset link
+         * @description If an account uses the email, a one-time link to the web app's /reset-password page is emailed; it works for 30 minutes and once, and replaces earlier links. The answer is the same whether or not the email is known (decided 2026-11-29). Rate-limited like sign-in.
+         */
+        post: operations["requestPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password-reset/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a new password with the emailed link
+         * @description The token from the link and the new password. Every session of the account ends; the person is told by email. Expired, used or unknown links answer 400 RESET_LINK_INVALID.
+         */
+        post: operations["confirmPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/refresh": {
         parameters: {
             query?: never;
@@ -442,6 +482,64 @@ export interface paths {
         put?: never;
         /** Discard a proposal */
         post: operations["cancelBotProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/product-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Product types (decided 2026-11-30) */
+        get: operations["listProductTypes"];
+        put?: never;
+        /**
+         * Add a product type, e.g. Meal or Bakery
+         * @description The same name again (any letter case) returns the existing type. Audited.
+         */
+        post: operations["createProductType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/product-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a product type */
+        patch: operations["renameProductType"];
+        trace?: never;
+    };
+    "/products/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the custom product order
+         * @description The product ids in the wanted order, first first (drag and drop on Products). Products left out keep their order after them. Audited (decided 2026-11-30).
+         */
+        put: operations["setProductOrder"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2187,6 +2285,26 @@ export interface paths {
         patch: operations["updateMember"];
         trace?: never;
     };
+    "/members/{id}/hand-over": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear a person's future work, or hand it to another employee
+         * @description For admins. Takes the person out of the weekly shift plan, teams, open and repeating tasks, ingredient ordering and the products they log; with toUserId, the other active member takes all of it (shift days the other person already works stay theirs). Punches, output, finished tasks and the audit log never change. Audited.
+         */
+        post: operations["handOverMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/members/{id}/owner": {
         parameters: {
             query?: never;
@@ -2334,6 +2452,9 @@ export interface components {
                 owner: boolean;
                 /** @description Has a punch card and shows in shift lists (always true for employees). */
                 worksShifts: boolean;
+                /** @description The name this organization's admins gave you. */
+                displayName: string | null;
+                title: string | null;
                 organization: components["schemas"]["OrganizationSummary"];
             }[];
         };
@@ -2695,6 +2816,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** @description The product's type, e.g. Meal or Bakery (decided 2026-11-30). */
+            type: components["schemas"]["ProductType"] | null;
+            /** @description Place in the admin's custom order. */
+            sortOrder: number;
             imageKey: string;
             /** @description Short-lived link to the picture. */
             imageUrl: string;
@@ -2722,6 +2847,11 @@ export interface components {
             ingredients: components["schemas"]["ProductIngredientInput"][];
             /** @description Whole won per unit (F-001). Needs prices.manage. */
             unitPrice?: number;
+            /**
+             * Format: uuid
+             * @description The product's type (from /product-types); null for none.
+             */
+            typeId?: string | null;
             /** @default true */
             available: boolean;
         };
@@ -2730,6 +2860,11 @@ export interface components {
             imageKey?: string;
             minutesPer10?: number;
             ingredients?: components["schemas"]["ProductIngredientInput"][];
+            /**
+             * Format: uuid
+             * @description The product's type (from /product-types); null for none.
+             */
+            typeId?: string | null;
             available?: boolean;
         };
         /** @enum {string} */
@@ -2762,7 +2897,10 @@ export interface components {
         PersonRef: {
             /** Format: uuid */
             id: string;
+            /** @description Inside an organization, the name its admins gave the person, else their account name (decided 2026-11-29). */
             name: string;
+            /** @description The person's title in the organization, where it is shown. */
+            title?: string | null;
         };
         ShiftPlan: {
             employee: components["schemas"]["PersonRef"];
@@ -2866,6 +3004,11 @@ export interface components {
             to: string;
             employees: {
                 employee: components["schemas"]["PersonRef"];
+                /**
+                 * Format: date
+                 * @description Set when the person was removed (decided 2026-11-28); days after it are not shown.
+                 */
+                removedOn: string | null;
                 /** @description Colour slot 0 to 7; red is never used for people. */
                 color: number;
                 days: components["schemas"]["TimesheetDay"][];
@@ -2928,7 +3071,13 @@ export interface components {
             name: string;
             /** @description Made by an admin and seen by every member. */
             shared?: boolean;
-            members: components["schemas"]["PersonRef"][];
+            members: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @description Removed from the organization (decided 2026-11-28); kept on the team until an admin takes them off, with no share of later output. */
+                removed: boolean;
+            }[];
             version: number;
             /** Format: date-time */
             createdAt: string;
@@ -2998,6 +3147,11 @@ export interface components {
             date: string;
             employees: {
                 employee: components["schemas"]["PersonRef"];
+                /**
+                 * Format: date
+                 * @description Set when the person was removed (decided 2026-11-28); days after it are not shown.
+                 */
+                removedOn: string | null;
                 workedMinutes: number;
                 flags: components["schemas"]["Flag"][];
                 output: components["schemas"]["OutputDay"];
@@ -3212,6 +3366,10 @@ export interface components {
             id: string;
             name: string;
             imageUrl: string;
+            /** @description The product's type, e.g. Meal or Bakery (decided 2026-11-30). */
+            type: components["schemas"]["ProductType"] | null;
+            /** @description Place in the admin's custom order. */
+            sortOrder: number;
             /** @description F-001: price per unit delivered, in won. */
             unitPrice: number | null;
         };
@@ -3414,6 +3572,8 @@ export interface components {
                 /** Format: uuid */
                 productId: string;
                 productName: string;
+                sortOrder: number;
+                typeName: string | null;
                 quantity: number;
             }[];
         };
@@ -3421,6 +3581,10 @@ export interface components {
             /** Format: uuid */
             productId: string;
             productName: string;
+            /** @description Place in the admin's custom order (decided 2026-11-30). */
+            sortOrder: number;
+            /** @description The product's type. */
+            typeName: string | null;
             quantity: number;
             madeQuantity: number;
             done: boolean;
@@ -3481,7 +3645,17 @@ export interface components {
             contractorId?: string;
             made: boolean;
         };
+        ProductType: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         Preferences: {
+            /**
+             * @description How product lists are sorted: the admin's custom order (default), A to Z, or by type (decided 2026-11-30).
+             * @enum {string}
+             */
+            productSort?: "custom" | "name" | "type";
             /**
              * @description How the person sees orders; stays until they change it. Default products.
              * @enum {string}
@@ -3502,6 +3676,15 @@ export interface components {
             owner: boolean;
             /** @description Has a punch card and shows in shift lists (always true for employees). */
             worksShifts: boolean;
+            /**
+             * Format: date-time
+             * @description When the person was removed (decided 2026-11-28).
+             */
+            removedAt: string | null;
+            /** @description The name the organization's admins gave the person; shown instead of the account name (user.name) everywhere inside the organization. */
+            displayName: string | null;
+            /** @description The person's title here, e.g. Head baker. */
+            title: string | null;
             /** @description Send as If-Match when editing. */
             version: number;
             user: components["schemas"]["UserSummary"];
@@ -3518,6 +3701,10 @@ export interface components {
             role?: components["schemas"]["MembershipRole"];
             /** @description For admins only; any admin may switch it, for themselves or others. */
             worksShifts?: boolean;
+            /** @description The name shown for the person inside this organization; empty or null clears it. Any admin may set it. */
+            displayName?: string | null;
+            /** @description The person's title here; empty or null clears it. Any admin may set it. */
+            title?: string | null;
             /** @constant */
             status?: "removed";
         };
@@ -3720,6 +3907,65 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    requestPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Accepted. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        sent: true;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    confirmPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Password changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
         };
     };
@@ -4359,6 +4605,139 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listProductTypes: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A to Z. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ProductType"][];
+                        nextCursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createProductType: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The type. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductType"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    renameProductType: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The type. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductType"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    setProductOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    productIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description The whole order now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        productIds: string[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     setProductPrice: {
@@ -7857,6 +8236,56 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
             428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    handOverMember: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description The person who takes it over; null to just clear it.
+                     */
+                    toUserId: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description What was moved or cleared. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        toUserId: string | null;
+                        shiftDays: number;
+                        /** @description Days the other person already worked; their own shift stays. */
+                        shiftDaysKept: number;
+                        teams: number;
+                        tasks: number;
+                        repeatingTasks: number;
+                        ingredients: number;
+                        products: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     addOwner: {

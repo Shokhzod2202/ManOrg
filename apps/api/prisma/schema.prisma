@@ -186,11 +186,28 @@ model User {
 
   memberships       Membership[]
   refreshTokens     RefreshToken[]
+  passwordResets    PasswordReset[]
   deviceTokens      DeviceToken[]
   telegramLink      TelegramLink?
   telegramLinkCodes TelegramLinkCode[]
 
   @@map("users")
+}
+
+/// Decided 2026-11-29: "Forgot password". A one-time link sent by email; only its hash is stored.
+/// It works for 30 minutes and once; a new request replaces earlier unused links.
+model PasswordReset {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_resets")
 }
 
 /// Refresh tokens are stored hashed and rotated on every use; a reused token revokes its family.
@@ -257,6 +274,7 @@ model Organization {
   punchEvents                PunchEvent[]
   punchChangeRequests        PunchChangeRequest[]
   products                   Product[]
+  productTypes               ProductType[]
   ingredients                Ingredient[]
   productIngredients         ProductIngredient[]
   employeeProducts           EmployeeProduct[]
@@ -298,6 +316,13 @@ model Membership {
   status         MembershipStatus
   decidedById    String?          @map("decided_by") @db.Uuid
   decidedAt      DateTime?        @map("decided_at") @db.Timestamptz(3)
+  /// Decided 2026-11-29: the name the organization's admins give this person, shown instead of
+  /// their account name everywhere inside the organization; and their job title.
+  displayName    String?          @map("display_name")
+  title          String?
+  /// Decided 2026-11-28: when the person was removed. Their data before it stays visible, marked
+  /// removed; from it on they are out of shifts, team credit and lists.
+  removedAt      DateTime?        @map("removed_at") @db.Timestamptz(3)
   /// Decided 2026-11-26: the organization's owner, an admin with power over the other admins.
   /// Several owners may share it (decided 2026-11-27); there is always at least one.
   owner          Boolean          @default(false)
@@ -415,12 +440,17 @@ model Product {
   /// Minutes an employee needs to prepare 10 units.
   minutesPer10   Int       @map("minutes_per_10")
   available      Boolean   @default(true)
+  /// Decided 2026-11-30: the product's type (e.g. Meal, Bakery), and its place in the admin's
+  /// custom order.
+  typeId         String?   @map("type_id") @db.Uuid
+  sortOrder      Int       @default(0) @map("sort_order")
   deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
   version        Int       @default(1)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  type             ProductType?        @relation(fields: [typeId], references: [id], onDelete: SetNull)
   ingredients      ProductIngredient[]
   employeeProducts EmployeeProduct[]
   outputEntries    OutputEntry[]
@@ -428,6 +458,22 @@ model Product {
 
   @@unique([id, organizationId])
   @@map("products")
+}
+
+/// Decided 2026-11-30: kinds of product an organization sells, e.g. Meal (osh, moshkichir) or
+/// Bakery (bread, somsa). Admins create them while adding or editing products.
+model ProductType {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  name           String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  products     Product[]
+
+  @@unique([organizationId, name])
+  @@map("product_types")
 }
 
 /// Ordering time schedule: weekly day and time (open question 14), e.g. Tuesday 18:00.
