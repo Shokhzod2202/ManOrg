@@ -15,6 +15,19 @@ async function as(b, email, vp = { width: 1280, height: 900 }) {
   await signIn(page, W, email);
   return page;
 }
+// Decided 2026-11-30: confirmations are shown inside the page, not as browser pop-ups.
+async function confirmInPage(page) {
+  await page.locator('.confirm-box button:not(.ghost)').click();
+  await page.locator('.confirm-box').waitFor({ state: 'detached' });
+}
+// Opens the ⋯ menu on a member's row, picks the action and confirms it.
+async function rowAction(page, rowText, action) {
+  const row = page.locator('section:has(h2:has-text("Members")) tr', { hasText: rowText }).first();
+  await row.locator('.more-btn').click();
+  await row.locator(`.more-list button:has-text("${action}")`).click();
+  await confirmInPage(page);
+}
+
 (async () => {
   const b = await chromium.launch();
   // 1. Admin records City Cafe's delivery and completes it.
@@ -596,25 +609,31 @@ async function as(b, email, vp = { width: 1280, height: 900 }) {
   if (!demoted || ownerPill !== 1) throw new Error('Demotion or owner label failed');
   // Decided 2026-11-27: ownership is shared. The owner makes the newcomer an owner too; the
   // newcomer then stops being one themselves; the owner then makes them an employee again.
+  // Decided 2026-11-30: these actions sit in the row's ⋯ menu and ask for confirmation in the page.
   await boss.goto(`${W}/app/people`);
-  boss.once('dialog', (d) => void d.accept());
-  await boss
-    .locator('section:has(h2:has-text("Members")) tr', { hasText: newcomerName })
-    .locator('button:has-text("Make owner")')
-    .click();
+  await rowAction(boss, newcomerName, 'Make owner');
   await boss.waitForTimeout(1000);
   const owners = await boss
     .locator('section:has(h2:has-text("Members")) .pill:has-text("Owner")')
     .count();
+  const undoOwner = await boss
+    .locator('section:has(h2:has-text("Members")) tr', { hasText: newcomerName })
+    .locator('button:has-text("Undo")')
+    .count();
   await newcomer.goto(`${W}/app/people`);
-  newcomer.once('dialog', (d) => void d.accept());
-  await newcomer.click('button:has-text("Stop being an owner")');
-  await newcomer.waitForSelector('button:has-text("Stop being an owner")', { state: 'detached' });
+  await rowAction(newcomer, 'You', 'Stop being an owner');
+  await newcomer.waitForTimeout(1000);
   await boss.goto(`${W}/app/people`);
   await roleSelect().selectOption('employee');
   await boss.waitForTimeout(800);
-  log('20 ownership shared: owners shown =', owners, '| the new owner stepped down themselves');
-  if (owners !== 2) throw new Error('Shared ownership failed');
+  log(
+    '20 ownership shared: owners shown =',
+    owners,
+    '| undo offered:',
+    undoOwner === 1,
+    '| the new owner stepped down themselves',
+  );
+  if (owners !== 2 || undoOwner !== 1) throw new Error('Shared ownership failed');
   await boss.goto(`${W}/app/settings`);
   const mine = boss.locator('section:has(h2:has-text("Admins who work shifts")) label', {
     hasText: 'You',
@@ -645,12 +664,17 @@ async function as(b, email, vp = { width: 1280, height: 900 }) {
   await teamsCard.locator('label.chip', { hasText: newcomerName }).locator('input').check();
   await teamsCard.locator('button:has-text("Save team")').click();
   await teamsCard.locator(`text=${pairName}`).waitFor();
-  boss.once('dialog', (d) => void d.accept());
-  await boss
-    .locator('section:has(h2:has-text("Members")) tr', { hasText: newcomerName })
-    .locator('button:has-text("Remove")')
-    .click();
+  await rowAction(boss, newcomerName, 'Remove');
   await boss.locator('section:has(h2:has-text("Removed members"))').waitFor();
+  const undoRemove = await boss
+    .locator('section:has(h2:has-text("Removed members")) div.stack', { hasText: newcomerName })
+    .locator('button:has-text("Undo remove")')
+    .first()
+    .waitFor({ timeout: 8000 })
+    .then(
+      () => 1,
+      () => 0,
+    );
   const teamRow = teamsCard.locator('div.row', { hasText: pairName }).first();
   const shownRemoved = await teamRow
     .filter({ hasText: '(removed)' })
@@ -675,20 +699,21 @@ async function as(b, email, vp = { width: 1280, height: 900 }) {
     );
   const teamError = await boss.locator('section:has(h2:has-text("Teams")) .error').count();
   const removedCard = boss.locator('section:has(h2:has-text("Removed members"))');
-  boss.once('dialog', (d) => void d.accept());
   await removedCard
     .locator('div.stack', { hasText: newcomerName })
     .locator('button:has-text("Remove from shifts and teams")')
     .click();
+  await confirmInPage(boss);
   await removedCard.locator('.pill.ok:has-text("Done")').first().waitFor();
   log(
     '21 removed member shown as removed on the team:',
     shownRemoved,
     '| taken off without an error:',
     teamError === 0 && takenOff,
-    '| cleared from shifts and teams',
+    '| cleared from shifts and teams | undo offered:',
+    undoRemove === 1,
   );
-  if (!shownRemoved || teamError !== 0 || !takenOff)
+  if (!shownRemoved || teamError !== 0 || !takenOff || undoRemove !== 1)
     throw new Error('Editing a team after removing someone failed');
 
   // 22. Decided 2026-11-29. The admin gives Mina a name and title for this organization; the
@@ -784,15 +809,17 @@ async function as(b, email, vp = { width: 1280, height: 900 }) {
   await boss.waitForSelector(`text=${oshName}`);
   await boss.click('[role=tab]:has-text("By type")');
   const heading = await boss
-    .waitForSelector(`tr.group th:has-text("${typeName}")`, { timeout: 8000 })
+    .waitForSelector(`.plist-type:has-text("${typeName}")`, { timeout: 8000 })
     .then(
       () => true,
       () => false,
     );
   await boss.click('[role=tab]:has-text("Custom order")');
-  const rowsLoc = boss.locator('table.products tbody tr:not(.group)');
+  const rowsLoc = boss.locator('.plist .prow');
+  const nameOf = (row) =>
+    row.locator('.prow-name').evaluate((el) => el.firstChild.textContent.trim());
   await rowsLoc.nth(1).waitFor();
-  const secondName = (await rowsLoc.nth(1).locator('td[data-label="Name"]').innerText()).trim();
+  const secondName = await nameOf(rowsLoc.nth(1));
   const handle = rowsLoc.nth(1).locator('.drag-handle');
   await handle.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const from = await handle.boundingBox();
@@ -804,7 +831,7 @@ async function as(b, email, vp = { width: 1280, height: 900 }) {
   await boss.waitForTimeout(1500);
   await boss.reload();
   await rowsLoc.first().waitFor();
-  const firstName = (await rowsLoc.first().locator('td[data-label="Name"]').innerText()).trim();
+  const firstName = await nameOf(rowsLoc.first());
   log(
     '23 type heading shown:',
     heading,
@@ -812,6 +839,136 @@ async function as(b, email, vp = { width: 1280, height: 900 }) {
     firstName === secondName,
   );
   if (!heading || firstName !== secondName) throw new Error('Product types or custom order failed');
+
+  // 24. Decided 2026-11-30. Admins see what the orders due next are worth (folded until opened):
+  // the total equals the contractors' amounts; By day prices each line with an order total.
+  const wonOf = (txt) => Number(txt.replace(/[^0-9]/g, ''));
+  await boss.goto(`${W}/app/orders`);
+  await boss.waitForSelector('.value-panel summary');
+  if (!(await boss.locator('.value-panel').evaluate((el) => el.open)))
+    await boss.click('.value-panel summary');
+  const grand = wonOf(await boss.textContent('[data-testid=orders-value]'));
+  const byContractor = boss.locator('.value-grid > div').first().locator('tbody td:last-child');
+  await byContractor.first().waitFor();
+  const parts = (await byContractor.allInnerTexts()).map(wonOf);
+  const sumOk = grand > 0 && parts.reduce((n, x) => n + x, 0) === grand;
+  await boss.click('[role=tab]:has-text("By day")');
+  const orderTotal = await boss
+    .waitForSelector('table.valued tr.sum td.amt b', { timeout: 10000 })
+    .then(
+      (el) => el.innerText(),
+      () => '',
+    );
+  log(
+    '24 order value adds up:',
+    sumOk,
+    `(₩${grand}) | by day order total:`,
+    orderTotal || 'missing',
+  );
+  if (!sumOk || !orderTotal) throw new Error('Order value failed');
+
+  // 25. Decided 2026-11-30. Work hours (in More): the admin logs an avans for Mina, confirms it
+  // in the page, sees it beside her month, then cancels it.
+  const minaHours = boss.locator('details.hours-person', { hasText: 'Mina Park' });
+  await boss.goto(`${W}/app/hours`);
+  await minaHours.waitFor();
+  if (!(await minaHours.evaluate((el) => el.open))) await minaHours.locator('summary').click();
+  await minaHours.locator('input[type=number]').fill('12345');
+  await minaHours.locator('button:has-text("Log avans")').click();
+  await confirmInPage(boss);
+  const logged = await minaHours
+    .locator('tr:not(.cancelled)', { hasText: '₩12,345' })
+    .first()
+    .waitFor({ timeout: 8000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  await minaHours
+    .locator('tr:not(.cancelled)', { hasText: '₩12,345' })
+    .first()
+    .locator('button')
+    .click();
+  await confirmInPage(boss);
+  const cancelled = await minaHours
+    .locator('tr.cancelled', { hasText: '₩12,345' })
+    .first()
+    .waitFor({ timeout: 8000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  log('25 avans logged beside the hours:', logged, '| cancelled and kept as cancelled:', cancelled);
+  if (!logged || !cancelled) throw new Error('Avans failed');
+
+  // 26. Decided 2026-12-01. Products are quiet rows; Edit sets what one batch needs and how many
+  // it makes, and "more" shows the batch with its cost from today's ingredient prices.
+  await boss.goto(`${W}/app/products`);
+  const oshRow = boss.locator('.prow', { hasText: oshName });
+  await oshRow.waitFor();
+  await oshRow.locator('button:has-text("Edit")').click();
+  await oshRow.locator('label:has-text("One batch makes") input').fill('20');
+  const pick = oshRow.locator('select[aria-label="Add an ingredient"]');
+  const firstIngredient = await pick
+    .locator('option:not([value=""])')
+    .first()
+    .getAttribute('value');
+  await pick.selectOption(firstIngredient);
+  await oshRow.locator('.batch-line input').first().fill('2');
+  await oshRow.locator('button:has-text("Save")').click();
+  await oshRow.locator('form').waitFor({ state: 'detached' });
+  await oshRow.locator('.prow-more-btn').click();
+  const batch = await oshRow
+    .locator('h4:has-text("makes 20")')
+    .waitFor({ timeout: 8000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  const amount = await oshRow.locator('.batch-list li b').first().innerText();
+  const costText = await oshRow.locator('dd').nth(1).innerText();
+  log('26 batch saved:', batch, `| amount: ${amount} | cost: ${costText.replace(/\s+/g, ' ')}`);
+  if (!batch || !amount.startsWith('2 ')) throw new Error('Batch ingredients failed');
+
+  // 27. Decided 2026-12-01. On a phone a finger held still on a product picks it up and drags it
+  // (real touch events, as in the Telegram app); a quick swipe still scrolls.
+  const touchCtx = await b.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const tp = await touchCtx.newPage();
+  await signIn(tp, W, 'admin@sunrise.test');
+  await tp.goto(`${W}/app/products`);
+  await tp.waitForSelector('.plist.can-drag .prow');
+  const cdp = await touchCtx.newCDPSession(tp);
+  const touch = (type, x, y) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+    });
+  const phoneNames = () =>
+    tp.$$eval('.plist .prow .prow-name', (els) => els.map((e) => e.firstChild.textContent.trim()));
+  await tp.locator('.prow').nth(2).scrollIntoViewIfNeeded();
+  const beforeTouch = await phoneNames();
+  const held = await tp.locator('.prow-name').nth(2).boundingBox();
+  const firstRow = await tp.locator('.prow').first().boundingBox();
+  await touch('touchStart', held.x + 10, held.y + held.height / 2);
+  await tp.waitForTimeout(500);
+  for (let y = held.y + held.height / 2; y > firstRow.y + 5; y -= 8) {
+    await touch('touchMove', held.x + 10, y);
+  }
+  await touch('touchEnd');
+  await tp.waitForTimeout(1500);
+  await tp.reload();
+  await tp.waitForSelector('.prow');
+  const afterTouch = await phoneNames();
+  await touchCtx.close();
+  log(
+    '27 finger hold-and-drag moved the third product to the top:',
+    afterTouch[0] === beforeTouch[2],
+  );
+  if (afterTouch[0] !== beforeTouch[2]) throw new Error('Touch drag failed');
 
   await b.close();
 })().catch((e) => {

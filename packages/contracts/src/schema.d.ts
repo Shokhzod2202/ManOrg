@@ -1263,6 +1263,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/work-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Worked hours and advances for one month
+         * @description Decided 2026-11-30. Hours come from punch cards only, never the shift plan: a shift counts once ended, on the local date it started, paused time left out. Admins see everyone who works shifts (removed people only for months they worked or were paid in); anyone else sees only themselves (403 for another person).
+         */
+        get: operations["getWorkHours"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/salary-advances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log an advance on salary (avans)
+         * @description Admins log it when they transfer the money (decided 2026-11-30). paidOn defaults to today and may not be in the future. Audited. Never edited or deleted; cancel a mistake instead.
+         */
+        post: operations["createSalaryAdvance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/salary-advances/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a mistaken advance
+         * @description It stays listed as cancelled and no longer counts. Audited. 409 ALREADY_CANCELLED.
+         */
+        post: operations["cancelSalaryAdvance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/punch-change-requests": {
         parameters: {
             query?: never;
@@ -2305,6 +2365,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/members/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo a removal
+         * @description Within 3 days of the removal (409 UNDO_EXPIRED after that; 409 ALREADY_MEMBER if they have applied or joined again). Admins need an owner. Work already handed over stays with its new person. Audited. Decided 2026-11-30.
+         */
+        post: operations["restoreMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/members/{id}/owner": {
         parameters: {
             query?: never;
@@ -2321,7 +2401,7 @@ export interface paths {
         post: operations["addOwner"];
         /**
          * Stop being an owner
-         * @description For your own membership only; owners never take ownership from each other. At least one owner stays (409 LAST_OWNER). You stay an admin. Audited.
+         * @description For your own membership, you stay an admin. Owners never take ownership from each other, except that for 3 days the owner who made someone an owner may undo it and the person returns to their earlier role (409 UNDO_EXPIRED after that; decided 2026-11-30). At least one owner stays (409 LAST_OWNER). Audited.
          */
         delete: operations["leaveOwnership"];
         options?: never;
@@ -2809,8 +2889,10 @@ export interface components {
         ProductIngredientInput: {
             /** Format: uuid */
             ingredientId: string;
-            /** @description Optional amount for 10 units, in the ingredient's pack unit (assumption, spec section 7). */
-            quantityPer10?: number;
+            /** @description How much one batch needs, in `unit` (decided 2026-12-01). Optional; null clears it; left out keeps the amount already saved. */
+            quantity?: number | null;
+            /** @description Defaults to the ingredient's pack unit; must be the same kind (g or kg, mL or L, pc). */
+            unit?: components["schemas"]["PackUnit"];
         };
         Product: {
             /** Format: uuid */
@@ -2832,8 +2914,23 @@ export interface components {
                 /** Format: uuid */
                 id: string;
                 name: string;
-                quantityPer10: number | null;
+                /** @description Per batch (decided 2026-12-01). */
+                quantity: number | null;
+                unit: components["schemas"]["PackUnit"] | null;
+                packUnit: components["schemas"]["PackUnit"];
+                /** @description Admins only. This line's cost at today's ingredient price, whole won; null without an amount or a price. */
+                cost?: number | null;
             }[];
+            /** @description How many pieces one batch makes (decided 2026-12-01). */
+            batchYield?: number | null;
+            /** @description Admins only (prices.manage). What one batch costs at today's ingredient prices. */
+            cost?: {
+                perBatch: number | null;
+                /** @description Needs batchYield. */
+                perPiece: number | null;
+                /** @description Ingredients without an amount or a price */
+                missing: number;
+            };
             version: number;
             /** Format: date-time */
             createdAt: string;
@@ -2852,6 +2949,8 @@ export interface components {
              * @description The product's type (from /product-types); null for none.
              */
             typeId?: string | null;
+            /** @description How many pieces one batch makes. */
+            batchYield?: number | null;
             /** @default true */
             available: boolean;
         };
@@ -2865,6 +2964,7 @@ export interface components {
              * @description The product's type (from /product-types); null for none.
              */
             typeId?: string | null;
+            batchYield?: number | null;
             available?: boolean;
         };
         /** @enum {string} */
@@ -2893,6 +2993,63 @@ export interface components {
             endTime: string;
             /** @description True for a night shift: it ends on the day after it starts. */
             endsNextDay: boolean;
+        };
+        SalaryAdvance: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            /** @description Whole won. */
+            amount: number;
+            /**
+             * Format: date
+             * @description The day the money was sent.
+             */
+            paidOn: string;
+            note: string | null;
+            /** Format: uuid */
+            createdById: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            cancelledAt: string | null;
+            cancelReason: string | null;
+        };
+        WorkHoursMonth: {
+            /** @example 2026-11 */
+            month: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date */
+            today: string;
+            timezone: string;
+            people: {
+                employee: components["schemas"]["PersonRef"];
+                /** Format: date */
+                removedOn: string | null;
+                /** @description Finished shifts only. */
+                minutes: number;
+                daysWorked: number;
+                /** @description Shifts still open or never ended; counted once ended. */
+                unfinished: number;
+                days: {
+                    /** Format: date */
+                    date: string;
+                    minutes: number;
+                    shifts: number;
+                }[];
+                advances: {
+                    /** @description Cancelled advances do not count. */
+                    total: number;
+                    items: components["schemas"]["SalaryAdvance"][];
+                };
+            }[];
+            totals: {
+                minutes: number;
+                advances: number;
+            };
         };
         PersonRef: {
             /** Format: uuid */
@@ -3421,6 +3578,26 @@ export interface components {
             /** @description The standing approximate delivery time for this contractor (DTM-4). */
             approxTime?: components["schemas"]["ApproxTime"] | null;
             version: number;
+            /** @description Decided 2026-11-30: what the order is worth. Only in the provider's order list, for people who may see finance; null for a cancelled order. */
+            value?: components["schemas"]["OrderValue"] | null;
+        };
+        /** @description An estimate (ordered quantity at today's price) until the delivery is completed, then the real amount the delivery recorded (delivered quantity at the price copied then, F-001). */
+        OrderValue: {
+            /** @enum {string} */
+            kind: "estimate" | "actual";
+            /** @description Whole won; unpriced products count as 0. */
+            amount: number;
+            /** @description Products in the order without a price. */
+            unpriced: number;
+            lines: {
+                /** Format: uuid */
+                productId: string;
+                productName: string;
+                /** @description Ordered (estimate) or delivered (actual). */
+                quantity: number;
+                unitPrice: number | null;
+                amount: number | null;
+            }[];
         };
         OrderTotals: {
             /** Format: date */
@@ -3575,7 +3752,13 @@ export interface components {
                 sortOrder: number;
                 typeName: string | null;
                 quantity: number;
+                /** @description Today's price; null without finance access or without a price. */
+                unitPrice: number | null;
+                /** @description Estimated value, quantity times today's price (decided 2026-11-30). */
+                amount: number | null;
             }[];
+            /** @description Estimated value of the order; null without finance access. */
+            amount: number | null;
         };
         ProductTotal: {
             /** Format: uuid */
@@ -3588,15 +3771,31 @@ export interface components {
             quantity: number;
             madeQuantity: number;
             done: boolean;
+            /** @description Today's price. */
+            unitPrice: number | null;
+            /** @description Estimated value; null without finance access or without a price. */
+            amount: number | null;
         };
         DueNextOrders: {
             orders: components["schemas"]["DueNextOrder"][];
             totals: components["schemas"]["ProductTotal"][];
+            /** @description Estimated value of all orders due next (decided 2026-11-30); null without finance access. The delivery records the real amount when it is completed. */
+            amount: number | null;
+            /** @description Products due without a price. */
+            unpriced: number;
+            /** @description Only on the full board: the estimated value of each person's assigned products. A shared product counts in full for each person. Empty without finance access. */
+            byEmployee?: {
+                employee: components["schemas"]["PersonRef"];
+                amount: number;
+            }[];
         };
         EmployeeDueNextOrders: {
             employee: components["schemas"]["PersonRef"];
             orders: components["schemas"]["DueNextOrder"][];
             totals: components["schemas"]["ProductTotal"][];
+            /** @description Estimated value of these products. */
+            amount: number | null;
+            unpriced: number;
         };
         TodayDashboard: {
             /** Format: date */
@@ -3678,9 +3877,16 @@ export interface components {
             worksShifts: boolean;
             /**
              * Format: date-time
-             * @description When the person was removed (decided 2026-11-28).
+             * @description When the person was removed (decided 2026-11-28). The removal can be undone for 3 days (decided 2026-11-30).
              */
             removedAt: string | null;
+            /**
+             * Format: uuid
+             * @description The owner who made this person an owner; that owner may undo it for 3 days after ownerGrantedAt (decided 2026-11-30).
+             */
+            ownerGrantedBy?: string | null;
+            /** Format: date-time */
+            ownerGrantedAt?: string | null;
             /** @description The name the organization's admins gave the person; shown instead of the account name (user.name) everywhere inside the organization. */
             displayName: string | null;
             /** @description The person's title here, e.g. Head baker. */
@@ -6332,6 +6538,111 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    getWorkHours: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM; defaults to the current month in the organization's time zone. */
+                month?: string;
+                employee_id?: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The month. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkHoursMonth"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createSalaryAdvance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    employeeId: string;
+                    /** @description Whole won. */
+                    amount: number;
+                    /** Format: date */
+                    paidOn?: string;
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The advance. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryAdvance"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    cancelSalaryAdvance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The cancelled advance. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryAdvance"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     listPunchChangeRequests: {
         parameters: {
             query?: {
@@ -8286,6 +8597,35 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    restoreMember: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The member, active again. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     addOwner: {

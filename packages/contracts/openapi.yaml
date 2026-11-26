@@ -2171,6 +2171,97 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /work-hours:
+    get:
+      operationId: getWorkHours
+      x-tenant-scoped: true
+      summary: Worked hours and advances for one month
+      description: >-
+        Decided 2026-11-30. Hours come from punch cards only, never the shift plan: a shift counts
+        once ended, on the local date it started, paused time left out. Admins see everyone who
+        works shifts (removed people only for months they worked or were paid in); anyone else sees
+        only themselves (403 for another person).
+      tags: [shifts]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: month
+          in: query
+          description: YYYY-MM; defaults to the current month in the organization's time zone.
+          schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' }
+        - name: employee_id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The month.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkHoursMonth' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /salary-advances:
+    post:
+      operationId: createSalaryAdvance
+      summary: Log an advance on salary (avans)
+      description: >-
+        Admins log it when they transfer the money (decided 2026-11-30). paidOn defaults to today
+        and may not be in the future. Audited. Never edited or deleted; cancel a mistake instead.
+      tags: [shifts]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [employeeId, amount]
+              properties:
+                employeeId: { type: string, format: uuid }
+                amount: { type: integer, minimum: 1, maximum: 100000000, description: Whole won. }
+                paidOn: { type: string, format: date }
+                note: { type: string, maxLength: 200 }
+      responses:
+        '201':
+          description: The advance.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SalaryAdvance' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /salary-advances/{id}/cancel:
+    post:
+      operationId: cancelSalaryAdvance
+      summary: Cancel a mistaken advance
+      description: It stays listed as cancelled and no longer counts. Audited. 409 ALREADY_CANCELLED.
+      tags: [shifts]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: The cancelled advance.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SalaryAdvance' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /punch-change-requests:
     post:
       operationId: requestPunchChange
@@ -3776,6 +3867,25 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /members/{id}/restore:
+    post:
+      operationId: restoreMember
+      summary: Undo a removal
+      description: Within 3 days of the removal (409 UNDO_EXPIRED after that; 409 ALREADY_MEMBER if they have applied or joined again). Admins need an owner. Work already handed over stays with its new person. Audited. Decided 2026-11-30.
+      tags: [members]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The member, active again.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Member' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /members/{id}/owner:
     post:
       operationId: addOwner
@@ -3797,7 +3907,7 @@ paths:
     delete:
       operationId: leaveOwnership
       summary: Stop being an owner
-      description: For your own membership only; owners never take ownership from each other. At least one owner stays (409 LAST_OWNER). You stay an admin. Audited.
+      description: For your own membership, you stay an admin. Owners never take ownership from each other, except that for 3 days the owner who made someone an owner may undo it and the person returns to their earlier role (409 UNDO_EXPIRED after that; decided 2026-11-30). At least one owner stays (409 LAST_OWNER). Audited.
       tags: [members]
       parameters:
         - $ref: '#/components/parameters/IdPath'
@@ -4561,10 +4671,14 @@ components:
       required: [ingredientId]
       properties:
         ingredientId: { type: string, format: uuid }
-        quantityPer10:
-          type: number
+        quantity:
+          type: [number, 'null']
           exclusiveMinimum: 0
-          description: Optional amount for 10 units, in the ingredient's pack unit (assumption, spec section 7).
+          maximum: 1000000
+          description: How much one batch needs, in `unit` (decided 2026-12-01). Optional; null clears it; left out keeps the amount already saved.
+        unit:
+          $ref: '#/components/schemas/PackUnit'
+          description: Defaults to the ingredient's pack unit; must be the same kind (g or kg, mL or L, pc).
     Product:
       type: object
       required:
@@ -4603,11 +4717,35 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, quantityPer10]
+            required: [id, name, quantity, unit, packUnit]
             properties:
               id: { type: string, format: uuid }
               name: { type: string }
-              quantityPer10: { type: [number, 'null'] }
+              quantity: { type: [number, 'null'], description: Per batch (decided 2026-12-01). }
+              unit:
+                oneOf:
+                  - $ref: '#/components/schemas/PackUnit'
+                  - type: 'null'
+              packUnit: { $ref: '#/components/schemas/PackUnit' }
+              cost:
+                type: [integer, 'null']
+                description: Admins only. This line's cost at today's ingredient price, whole won; null without an amount or a price.
+        batchYield:
+          type: [integer, 'null']
+          description: How many pieces one batch makes (decided 2026-12-01).
+        cost:
+          type: object
+          description: Admins only (prices.manage). What one batch costs at today's ingredient prices.
+          required: [perBatch, perPiece, missing]
+          properties:
+            perBatch: { type: [integer, 'null'] }
+            perPiece: { type: [integer, 'null'], description: Needs batchYield. }
+            missing:
+              {
+                type: integer,
+                description: Ingredients without an amount or a price,
+                left out of the cost.,
+              }
         version: { type: integer }
         createdAt: { type: string, format: date-time }
     CreateProductRequest:
@@ -4634,6 +4772,11 @@ components:
           type: [string, 'null']
           format: uuid
           description: The product's type (from /product-types); null for none.
+        batchYield:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 1000000
+          description: How many pieces one batch makes.
         available: { type: boolean, default: true }
     UpdateProductRequest:
       type: object
@@ -4651,6 +4794,7 @@ components:
           type: [string, 'null']
           format: uuid
           description: The product's type (from /product-types); null for none.
+        batchYield: { type: [integer, 'null'], minimum: 1, maximum: 1000000 }
         available: { type: boolean }
 
     BotAccessSwitch:
@@ -4694,6 +4838,63 @@ components:
             type: boolean,
             description: 'True for a night shift: it ends on the day after it starts.',
           }
+    SalaryAdvance:
+      type: object
+      required:
+        [id, employeeId, amount, paidOn, note, createdById, createdAt, cancelledAt, cancelReason]
+      properties:
+        id: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        amount: { type: integer, description: Whole won. }
+        paidOn: { type: string, format: date, description: The day the money was sent. }
+        note: { type: [string, 'null'] }
+        createdById: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        cancelledAt: { type: [string, 'null'], format: date-time }
+        cancelReason: { type: [string, 'null'] }
+    WorkHoursMonth:
+      type: object
+      required: [month, from, to, today, timezone, people, totals]
+      properties:
+        month: { type: string, example: '2026-11' }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        today: { type: string, format: date }
+        timezone: { type: string }
+        people:
+          type: array
+          items:
+            type: object
+            required: [employee, removedOn, minutes, daysWorked, unfinished, days, advances]
+            properties:
+              employee: { $ref: '#/components/schemas/PersonRef' }
+              removedOn: { type: [string, 'null'], format: date }
+              minutes: { type: integer, description: Finished shifts only. }
+              daysWorked: { type: integer }
+              unfinished:
+                type: integer
+                description: Shifts still open or never ended; counted once ended.
+              days:
+                type: array
+                items:
+                  type: object
+                  required: [date, minutes, shifts]
+                  properties:
+                    date: { type: string, format: date }
+                    minutes: { type: integer }
+                    shifts: { type: integer }
+              advances:
+                type: object
+                required: [total, items]
+                properties:
+                  total: { type: integer, description: Cancelled advances do not count. }
+                  items: { type: array, items: { $ref: '#/components/schemas/SalaryAdvance' } }
+        totals:
+          type: object
+          required: [minutes, advances]
+          properties:
+            minutes: { type: integer }
+            advances: { type: integer }
     PersonRef:
       type: object
       required: [id, name]
@@ -5380,6 +5581,34 @@ components:
             - $ref: '#/components/schemas/ApproxTime'
             - type: 'null'
         version: { type: integer }
+        value:
+          description: >-
+            Decided 2026-11-30: what the order is worth. Only in the provider's order list, for
+            people who may see finance; null for a cancelled order.
+          oneOf:
+            - $ref: '#/components/schemas/OrderValue'
+            - type: 'null'
+    OrderValue:
+      type: object
+      description: >-
+        An estimate (ordered quantity at today's price) until the delivery is completed, then the
+        real amount the delivery recorded (delivered quantity at the price copied then, F-001).
+      required: [kind, amount, unpriced, lines]
+      properties:
+        kind: { type: string, enum: [estimate, actual] }
+        amount: { type: integer, description: Whole won; unpriced products count as 0. }
+        unpriced: { type: integer, description: Products in the order without a price. }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [productId, productName, quantity, unitPrice, amount]
+            properties:
+              productId: { type: string, format: uuid }
+              productName: { type: string }
+              quantity: { type: integer, description: Ordered (estimate) or delivered (actual). }
+              unitPrice: { type: [integer, 'null'] }
+              amount: { type: [integer, 'null'] }
     OrderTotals:
       type: object
       required: [deliveryDate, items]
@@ -5570,7 +5799,7 @@ components:
         reason: { type: string, minLength: 1, maxLength: 500 }
     DueNextOrder:
       type: object
-      required: [orderId, contractor, deliveryDate, approxTime, deliveryStatus, lines]
+      required: [orderId, contractor, deliveryDate, approxTime, deliveryStatus, lines, amount]
       properties:
         orderId: { type: string, format: uuid }
         contractor: { $ref: '#/components/schemas/PersonRef' }
@@ -5584,7 +5813,18 @@ components:
           type: array
           items:
             type: object
-            required: [lineId, productId, productName, sortOrder, typeName, quantity, madeQuantity]
+            required:
+              [
+                lineId,
+                productId,
+                productName,
+                sortOrder,
+                typeName,
+                quantity,
+                madeQuantity,
+                unitPrice,
+                amount,
+              ]
             properties:
               lineId: { type: string, format: uuid }
               madeQuantity: { type: integer }
@@ -5593,9 +5833,29 @@ components:
               sortOrder: { type: integer }
               typeName: { type: [string, 'null'] }
               quantity: { type: integer }
+              unitPrice:
+                type: [integer, 'null']
+                description: Today's price; null without finance access or without a price.
+              amount:
+                type: [integer, 'null']
+                description: Estimated value, quantity times today's price (decided 2026-11-30).
+        amount:
+          type: [integer, 'null']
+          description: Estimated value of the order; null without finance access.
     ProductTotal:
       type: object
-      required: [productId, productName, sortOrder, typeName, quantity, madeQuantity, done]
+      required:
+        [
+          productId,
+          productName,
+          sortOrder,
+          typeName,
+          quantity,
+          madeQuantity,
+          done,
+          unitPrice,
+          amount,
+        ]
       properties:
         productId: { type: string, format: uuid }
         productName: { type: string }
@@ -5606,19 +5866,42 @@ components:
         quantity: { type: integer }
         madeQuantity: { type: integer }
         done: { type: boolean }
+        unitPrice: { type: [integer, 'null'], description: Today's price. }
+        amount:
+          type: [integer, 'null']
+          description: Estimated value; null without finance access or without a price.
     DueNextOrders:
       type: object
-      required: [orders, totals]
+      required: [orders, totals, amount, unpriced]
       properties:
         orders: { type: array, items: { $ref: '#/components/schemas/DueNextOrder' } }
         totals: { type: array, items: { $ref: '#/components/schemas/ProductTotal' } }
+        amount:
+          type: [integer, 'null']
+          description: >-
+            Estimated value of all orders due next (decided 2026-11-30); null without finance
+            access. The delivery records the real amount when it is completed.
+        unpriced: { type: integer, description: Products due without a price. }
+        byEmployee:
+          description: >-
+            Only on the full board: the estimated value of each person's assigned products. A
+            shared product counts in full for each person. Empty without finance access.
+          type: array
+          items:
+            type: object
+            required: [employee, amount]
+            properties:
+              employee: { $ref: '#/components/schemas/PersonRef' }
+              amount: { type: integer }
     EmployeeDueNextOrders:
       type: object
-      required: [employee, orders, totals]
+      required: [employee, orders, totals, amount, unpriced]
       properties:
         employee: { $ref: '#/components/schemas/PersonRef' }
         orders: { type: array, items: { $ref: '#/components/schemas/DueNextOrder' } }
         totals: { type: array, items: { $ref: '#/components/schemas/ProductTotal' } }
+        amount: { type: [integer, 'null'], description: Estimated value of these products. }
+        unpriced: { type: integer }
     TodayDashboard:
       type: object
       required:
@@ -5731,7 +6014,12 @@ components:
         removedAt:
           type: [string, 'null']
           format: date-time
-          description: When the person was removed (decided 2026-11-28).
+          description: When the person was removed (decided 2026-11-28). The removal can be undone for 3 days (decided 2026-11-30).
+        ownerGrantedBy:
+          type: [string, 'null']
+          format: uuid
+          description: The owner who made this person an owner; that owner may undo it for 3 days after ownerGrantedAt (decided 2026-11-30).
+        ownerGrantedAt: { type: [string, 'null'], format: date-time }
         displayName:
           type: [string, 'null']
           description: The name the organization's admins gave the person; shown instead of the account name (user.name) everywhere inside the organization.

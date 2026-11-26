@@ -1120,3 +1120,343 @@ tr.group th {
 .order-cell * {
   touch-action: none;
 }
+
+/* Decided 2026-11-30: order value, quiet until wanted. */
+.value-panel {
+  gap: 10px;
+}
+.value-panel summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  min-height: 32px;
+}
+.value-panel summary b {
+  font-variant-numeric: tabular-nums;
+}
+.value-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+table.t.valued td.amt {
+  text-align: right;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  width: 1%;
+}
+table.t.valued tr.sum td {
+  border-bottom: 0;
+}
+table.t.valued tr.sum td.amt {
+  color: inherit;
+  font-size: 14px;
+}
+.value-foot {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.value-panel summary::-webkit-details-marker {
+  display: none;
+}
+.value-more {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.value-panel[open] .value-more svg {
+  transform: rotate(180deg);
+}
+
+/* Decided 2026-11-30: confirmations inside the page (Telegram does not show browser pop-ups). */
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(10, 20, 40, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.confirm-box {
+  background: var(--bg);
+  border-radius: 16px;
+  padding: 20px;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+.confirm-box p {
+  margin: 0;
+}
+.confirm-message {
+  font-weight: 600;
+  font-size: 16px;
+}
+.btn.danger {
+  background: var(--flag);
+  border-color: var(--flag);
+  color: #fff;
+}
+.more-menu {
+  position: relative;
+  display: inline-flex;
+}
+.more-btn {
+  min-width: 44px;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: 1px;
+}
+.more-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 50;
+  min-width: 190px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+.more-list button {
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 10px 12px;
+  min-height: 44px;
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.more-list button:hover,
+.more-list button:focus-visible {
+  background: var(--soft);
+}
+.more-list button.danger {
+  color: var(--flag);
+}
+
+/* Decided 2026-11-30: Work hours. */
+.month-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.month-switch b {
+  min-width: 140px;
+  text-align: center;
+}
+.hours-person summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  cursor: pointer;
+  min-height: 36px;
+  list-style: none;
+}
+.hours-person summary::-webkit-details-marker {
+  display: none;
+}
+.hours-person[open] summary svg {
+  transform: rotate(180deg);
+}
+.hours-figures {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.hours-h {
+  font-size: 14px;
+  margin: 0 0 6px;
+}
+.hours-person table.t tr.sum td {
+  border-bottom: 0;
+}
+.hours-person tr.cancelled td {
+  color: var(--muted);
+}
+.avans-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.avans-form input:nth-child(3) {
+  grid-column: 1 / -1;
+}
+.avans-form .btn {
+  grid-column: 1 / -1;
+}
+.hours-person .grid2 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.avans-form .input {
+  width: 100%;
+  min-width: 0;
+}
+.hours-figures svg {
+  margin-left: auto;
+}
+
+/* Decided 2026-12-01: products as quiet rows; details open on demand. */
+.plist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.plist-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.plist-type {
+  margin: 8px 0 0;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.prow {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.prow.dragging {
+  border-color: var(--primary);
+  box-shadow: 0 6px 18px rgba(11, 58, 140, 0.18);
+}
+.prow-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.prow-main .drag-handle {
+  touch-action: none;
+}
+.prow-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.prow-price {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.prow-price.none {
+  color: var(--flag);
+  font-size: 13px;
+}
+.prow-more-btn svg {
+  transition: transform 0.15s;
+}
+.prow-more-btn[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.prow-more {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.prow-facts {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.prow-facts dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  min-width: 0;
+}
+.prow-facts dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.prow-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.prow-h {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.batch-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.batch-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid #eef1f6;
+  font-variant-numeric: tabular-nums;
+}
+.batch-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.batch-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 72px 44px;
+  gap: 6px;
+  align-items: center;
+}
+.batch-line .input {
+  min-width: 0;
+  width: 100%;
+}
+/* Decided 2026-12-01: hold a product row to drag it; no text selection or callout meanwhile. */
+.plist.can-drag .prow-main {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.prow.dragging {
+  transform: scale(1.02);
+  position: relative;
+  z-index: 2;
+}
+/* Decided 2026-12-01: a missing batch size is called out in red. */
+.hint-bad {
+  display: block;
+  color: var(--flag);
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 4px;
+}
