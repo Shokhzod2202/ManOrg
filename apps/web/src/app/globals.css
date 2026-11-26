@@ -1460,3 +1460,103 @@ table.t.valued tr.sum td.amt {
   font-weight: 500;
   margin-top: 4px;
 }
+/* Decided 2026-11-26: removed members who still hold work first; cleared ones folded away. */
+.removed-row {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+details.cleared summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+details.cleared .removed-row {
+  padding: 8px 0;
+}
+/* Decided 2026-11-26: a night shift from the day before, pointed out on Output. */
+button.carried {
+  display: block;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.open-shifts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+.worked-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.worked-cell button.carried {
+  text-align: right;
+}
+@media (min-width: 761px) {
+  .worked-cell {
+    align-items: flex-start;
+  }
+  .worked-cell button.carried {
+    text-align: left;
+  }
+}
+
+/* Decided 2026-11-26: an employee's month of output economics. */
+.eff-head {
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+.eff-big {
+  font: 700 34px var(--heading);
+  font-variant-numeric: tabular-nums;
+}
+.eff-big.pos,
+b.pos {
+  color: var(--ok);
+}
+.eff-big.neg,
+b.neg {
+  color: var(--flag);
+}
+.eff-kpis {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  font-variant-numeric: tabular-nums;
+}
+.eff-kpis > span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  color: var(--muted);
+}
+.eff-kpis b {
+  color: var(--ink);
+}
+.no-output {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.no-output .chip {
+  cursor: pointer;
+  border: 0;
+  font: inherit;
+}
