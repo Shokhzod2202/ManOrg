@@ -1224,6 +1224,109 @@ async function rowAction(page, rowText, action) {
   log('33 plan hidden and kept after reload:', keptOff, '| no plan lines:', planLinesHidden);
   if (!keptOff || !planLinesHidden) throw new Error('Hiding planned shifts failed');
 
+  // 34. Decided 2026-11-28. A private wall-screen link: the admin makes two, anyone with a link
+  // opens it without signing in and picks how it looks (kept in that browser); deleting one link
+  // stops only that one.
+  // A fresh sign-in: earlier steps leave the first admin page in another state.
+  const wallAdmin = await as(b, 'admin@sunrise.test');
+  await wallAdmin.goto(`${W}/app/settings`);
+  const wl = wallAdmin.locator('[data-testid="wall-links"]');
+  await wl.waitFor();
+  const makeLink = async (name) => {
+    await wl.locator('input[aria-label="Link name"]').fill(name);
+    await wl.locator('button:has-text("Create link")').click();
+    const box = wl.locator('[data-testid="wall-link-url"]');
+    await wallAdmin.waitForFunction(
+      (n) => document.querySelector('.wall-made b')?.textContent?.includes(n),
+      name,
+    );
+    return (await box.inputValue()).replace(/^http:\/\/localhost:3000/, W);
+  };
+  const stamp = Date.now().toString(36);
+  const tvUrl = await makeLink(`Kitchen TV ${stamp}`);
+  const hallUrl = await makeLink(`Hall ${stamp}`);
+  const viewer = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  await viewer.goto(tvUrl);
+  await viewer.locator('.wall-head h1').waitFor();
+  const faces = {};
+  for (const f of ['Products', 'List', 'Matrix', 'Overview']) {
+    await viewer.locator(`.wall-controls [role="tab"]:has-text("${f}")`).click();
+    await viewer.waitForTimeout(300);
+    faces[f] =
+      (await viewer.locator(`[data-testid="face-${f.toLowerCase()}"]`).count()) +
+      (await viewer.locator('.empty').count());
+    await viewer.screenshot({ path: `${OUT}/34-wall-${f.toLowerCase()}.png` });
+  }
+  await viewer.reload();
+  await viewer.locator('.wall-head h1').waitFor();
+  const faceKept =
+    (
+      await viewer.locator('.wall-controls [role="tab"][aria-selected="true"]').innerText()
+    ).trim() === 'Overview';
+  const noMoney = !/₩|won|salary/i.test(await viewer.locator('main').innerText());
+  // Delete the TV link: it stops at once; the hall link keeps working.
+  const tvRow = wl.locator('[data-testid="wall-link"]', { hasText: `Kitchen TV ${stamp}` });
+  await tvRow.locator('.more-btn').click();
+  await tvRow.locator('.more-list button:has-text("Delete link")').click();
+  await confirmInPage(wallAdmin);
+  await tvRow.waitFor({ state: 'detached' });
+  await viewer.reload();
+  const tvGone = await viewer
+    .locator('text=This screen link no longer works.')
+    .waitFor({ timeout: 8000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  await viewer.goto(hallUrl);
+  const hallWorks = await viewer
+    .locator('.wall-head h1')
+    .waitFor({ timeout: 8000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  // Tidy up the hall link too.
+  const hallRow = wl.locator('[data-testid="wall-link"]', { hasText: `Hall ${stamp}` });
+  await hallRow.locator('.more-btn').click();
+  await hallRow.locator('.more-list button:has-text("Delete link")').click();
+  await confirmInPage(wallAdmin);
+  log(
+    '34 wall link opens without account, faces:',
+    JSON.stringify(faces),
+    '| face kept:',
+    faceKept,
+    '| no money:',
+    noMoney,
+    '| deleted link stops:',
+    tvGone,
+    '| other link still works:',
+    hallWorks,
+  );
+  if (Object.values(faces).some((n) => !n) || !faceKept || !noMoney || !tvGone || !hallWorks)
+    throw new Error('Wall screen links failed');
+
+  // 35. Decided 2026-11-29. Shifts on a phone: the page fits the screen, and names stay on the
+  // left while the month's days scroll sideways.
+  const phoneAdmin = await as(b, 'admin@sunrise.test', { width: 390, height: 844 });
+  await phoneAdmin.goto(`${W}/app/shifts`);
+  await phoneAdmin.locator('[role="tab"]:has-text("Month")').click();
+  await phoneAdmin.locator('.cal > .cal-name').nth(1).waitFor();
+  await phoneAdmin.waitForTimeout(1000);
+  const pageWidth = await phoneAdmin.evaluate(() => document.documentElement.scrollWidth);
+  const nameBefore = (await phoneAdmin.locator('.cal > .cal-name').nth(1).boundingBox()).x;
+  await phoneAdmin.locator('.cal-scroll').evaluate((e) => (e.scrollLeft = 0));
+  await phoneAdmin.locator('.cal-scroll').evaluate((e) => (e.scrollLeft = 400));
+  await phoneAdmin.waitForTimeout(300);
+  const nameAfter = (await phoneAdmin.locator('.cal > .cal-name').nth(1).boundingBox()).x;
+  log(
+    '35 phone month: page width',
+    pageWidth,
+    '| name stays:',
+    Math.abs(nameAfter - nameBefore) < 2,
+  );
+  if (pageWidth > 390 || Math.abs(nameAfter - nameBefore) >= 2)
+    throw new Error('Shifts on a phone failed');
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));
