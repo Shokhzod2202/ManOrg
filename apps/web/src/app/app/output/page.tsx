@@ -17,8 +17,9 @@ import {
 } from '../../../lib/api';
 import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';
-import { flagText, getLocale, INTL, t } from '../../../lib/i18n';
+import { flagText, t } from '../../../lib/i18n';
 import { won } from '../../../components/orders/value';
+import { EmployeeDays, monthLabel, shiftMonth } from '../../../components/output/employee-days';
 import Link from 'next/link';
 
 type Product = Schemas['Product'];
@@ -221,6 +222,13 @@ function MyOutput() {
 function AdminOutput() {
   const [who, setWho] = useState('');
   const [view, setView] = useState<'latest' | 'day'>('latest');
+  // Decided 2026-11-28: an employee opens on their output day by day; Efficiency is one tab over.
+  const [personView, setPersonView] = useState<'days' | 'efficiency'>('days');
+  const pick = (id: string, next: 'days' | 'efficiency') => {
+    setWho(id);
+    setPersonView(next);
+    window.scrollTo({ top: 0 });
+  };
   const members = useApi<{ items: Schemas['Member'][] }>('/members');
   const employees = (members.data?.items ?? []).filter(
     (m) => m.role === 'employee' && m.status === 'active',
@@ -244,6 +252,26 @@ function AdminOutput() {
             </option>
           ))}
         </select>
+        {who ? (
+          <div className="tabs" role="tablist">
+            <button
+              role="tab"
+              aria-selected={personView === 'days'}
+              className={personView === 'days' ? 'on' : ''}
+              onClick={() => setPersonView('days')}
+            >
+              {t('Day by day')}
+            </button>
+            <button
+              role="tab"
+              aria-selected={personView === 'efficiency'}
+              className={personView === 'efficiency' ? 'on' : ''}
+              onClick={() => setPersonView('efficiency')}
+            >
+              {t('Efficiency')}
+            </button>
+          </div>
+        ) : null}
         {!who ? (
           <div className="tabs" role="tablist">
             <button
@@ -265,10 +293,15 @@ function AdminOutput() {
           </div>
         ) : null}
       </PageHead>
-      {who ? (
+      {who && personView === 'days' ? (
+        <EmployeeDays key={who} employeeId={who} onBack={() => setWho('')} />
+      ) : who ? (
         <Efficiency key={who} employeeId={who} onBack={() => setWho('')} />
       ) : view === 'latest' ? (
-        <LatestOutput onPick={setWho} />
+        <LatestOutput
+          onDays={(id) => pick(id, 'days')}
+          onEfficiency={(id) => pick(id, 'efficiency')}
+        />
       ) : (
         <DayOutput />
       )}
@@ -277,7 +310,13 @@ function AdminOutput() {
 }
 
 /** Decided 2026-11-26: each employee's latest day with output, latest first. */
-function LatestOutput({ onPick }: { onPick: (id: string) => void }) {
+function LatestOutput({
+  onDays,
+  onEfficiency,
+}: {
+  onDays: (id: string) => void;
+  onEfficiency: (id: string) => void;
+}) {
   const { data, error, loading, reload } = useApi<Schemas['LatestOutput']>(
     '/dashboard/output-latest',
     60_000,
@@ -306,10 +345,19 @@ function LatestOutput({ onPick }: { onPick: (id: string) => void }) {
             .map((e) => (
               <tr key={e.employee.id}>
                 <td data-label={t('Name')}>
-                  <b>{e.employee.name}</b>
-                  {e.employee.title ? (
-                    <span className="muted small"> · {e.employee.title}</span>
-                  ) : null}
+                  {/* Decided 2026-11-28: the name opens their output day by day. */}
+                  <button
+                    type="button"
+                    className="name-link"
+                    onClick={() => onDays(e.employee.id)}
+                    aria-label={t('{name}: output day by day', { name: e.employee.name })}
+                  >
+                    <b>{e.employee.name}</b>
+                    {e.employee.title ? (
+                      <span className="muted small"> · {e.employee.title}</span>
+                    ) : null}
+                    <span aria-hidden="true"> ›</span>
+                  </button>
                 </td>
                 <td data-label={t('Last output')}>
                   {e.date ? (
@@ -337,7 +385,7 @@ function LatestOutput({ onPick }: { onPick: (id: string) => void }) {
                   <button
                     type="button"
                     className="btn ghost small-btn"
-                    onClick={() => onPick(e.employee.id)}
+                    onClick={() => onEfficiency(e.employee.id)}
                   >
                     {t('Efficiency')}
                   </button>
@@ -357,7 +405,7 @@ function LatestOutput({ onPick }: { onPick: (id: string) => void }) {
                 key={e.employee.id}
                 type="button"
                 className="chip"
-                onClick={() => onPick(e.employee.id)}
+                onClick={() => onDays(e.employee.id)}
               >
                 {e.employee.name}
               </button>
@@ -368,11 +416,6 @@ function LatestOutput({ onPick }: { onPick: (id: string) => void }) {
   );
 }
 
-const shiftMonth = (month: string, by: number) => {
-  const [y, m] = month.split('-').map(Number) as [number, number];
-  return new Date(Date.UTC(y, m - 1 + by, 1)).toISOString().slice(0, 7);
-};
-
 /**
  * Decided 2026-11-26: one employee's month. For each product they made: price minus ingredient
  * cost minus their labor (owners only; others see it before labor), by day, and per hour worked.
@@ -381,6 +424,8 @@ function Efficiency({ employeeId, onBack }: { employeeId: string; onBack: () => 
   const { membership } = useSession();
   const owner = membership?.owner === true;
   const [month, setMonth] = useState<string | null>(null);
+  // Decided 2026-11-28: day by day first; the month's totals are one tap over.
+  const [scope, setScope] = useState<'day' | 'month'>('day');
   const { data, error, loading, reload } = useApi<Schemas['Efficiency']>(
     `/output/efficiency?employee_id=${employeeId}${month ? `&month=${month}` : ''}`,
   );
@@ -388,6 +433,44 @@ function Efficiency({ employeeId, onBack }: { employeeId: string; onBack: () => 
   const thisMonth = today().slice(0, 7);
   const money = (n: number | null | undefined) => (n == null ? '—' : won(n));
   const tone = (n: number) => (n < 0 ? 'neg' : 'pos');
+  // What is missing from the figures, shown above both views.
+  const notes =
+    data &&
+    (!data.labor || data.missing.daysWithoutHours || data.missing.prices || data.missing.costs) ? (
+      <>
+        {!data.labor ? (
+          owner ? (
+            <Link className="hint-bad" href="/app/hours">
+              {t('Set {name}’s hourly cost in Work hours to include labor.', {
+                name: data.employee.name,
+              })}
+            </Link>
+          ) : (
+            <span className="muted small">{t('Labor cost is shown to owners only.')}</span>
+          )
+        ) : null}
+        {data.missing.daysWithoutHours ? (
+          <span className="hint-bad">
+            {t(
+              '{n} days have output but no finished shift, so their labor is not counted. End those shifts in Shifts.',
+              { n: data.missing.daysWithoutHours },
+            )}
+          </span>
+        ) : null}
+        {data.missing.prices ? (
+          <span className="hint-bad">
+            {t('{n} products have no price and count as ₩0.', { n: data.missing.prices })}
+          </span>
+        ) : null}
+        {data.missing.costs ? (
+          <Link className="hint-bad" href="/app/products">
+            {t('{n} products have no ingredient cost yet (set it in Products).', {
+              n: data.missing.costs,
+            })}
+          </Link>
+        ) : null}
+      </>
+    ) : null;
   return (
     <div className="stack" style={{ gap: 14 }}>
       <div className="viewbar">
@@ -418,153 +501,185 @@ function Efficiency({ employeeId, onBack }: { employeeId: string; onBack: () => 
       <ErrorBox error={error} onRetry={reload} />
       {data && !loading ? (
         <>
-          <section className="card eff-head">
-            <span className="muted">
-              {t('{name} brought in', { name: data.employee.name })}
-              {!data.labor ? ` (${t('before labor cost')})` : ''}
-            </span>
-            <b className={`eff-big ${tone(data.totals.contribution)}`} data-testid="eff-total">
-              {won(data.totals.contribution)}
-            </b>
-            <span className="muted small">
-              {data.totals.perHour != null
-                ? t('{amount} per hour · {hours} worked', {
-                    amount: won(data.totals.perHour),
-                    hours: formatMinutes(data.minutes),
-                  })
-                : t('No finished shifts this month.')}
-            </span>
-            <div className="eff-kpis">
-              <span>
-                {t('Pieces')} <b>{data.totals.quantity}</b>
-              </span>
-              <span>
-                {t('Sales value')} <b>{won(data.totals.revenue)}</b>
-              </span>
-              <span>
-                {t('Ingredients')} <b>−{won(data.totals.ingredientCost)}</b>
-              </span>
-              {data.labor ? (
-                <span>
-                  {t('Labor')} <b>−{money(data.totals.laborCost)}</b>
-                  {data.hourlyRate != null ? (
-                    <span className="muted small">
-                      {' '}
-                      ({t('{amount}/h', { amount: won(data.hourlyRate) })})
+          <div className="tabs" role="tablist" style={{ alignSelf: 'center' }}>
+            <button
+              role="tab"
+              aria-selected={scope === 'day'}
+              className={scope === 'day' ? 'on' : ''}
+              onClick={() => setScope('day')}
+            >
+              {t('By day')}
+            </button>
+            <button
+              role="tab"
+              aria-selected={scope === 'month'}
+              className={scope === 'month' ? 'on' : ''}
+              onClick={() => setScope('month')}
+            >
+              {t('Month')}
+            </button>
+          </div>
+          {notes ? <section className="card eff-notes">{notes}</section> : null}
+          {scope === 'day' ? (
+            <>
+              <p className="muted small" style={{ margin: 0, textAlign: 'center' }}>
+                {t('{month}: {amount} in all', {
+                  month: monthLabel(data.month),
+                  amount: won(data.totals.contribution),
+                })}
+                {!data.labor ? ` (${t('before labor cost')})` : ''}
+              </p>
+              {!data.days.length ? <Empty>{t('No output this month.')}</Empty> : null}
+              {[...data.days].reverse().map((d) => (
+                <section key={d.date} className="card eff-day" data-testid="eff-day">
+                  <div className="row between wrap">
+                    <h3 className="day-title">
+                      {formatDate(d.date)}
+                      {d.date === today() ? (
+                        <span className="muted small"> · {t('today')}</span>
+                      ) : null}
+                    </h3>
+                    <b className={`eff-day-total ${tone(d.contribution)}`}>{won(d.contribution)}</b>
+                  </div>
+                  <span className="muted small">
+                    {[
+                      formatMinutes(d.minutes),
+                      t('{n} pieces', { n: d.quantity }),
+                      d.perHour != null ? t('{amount}/h', { amount: won(d.perHour) }) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                  {d.products.length ? (
+                    <table className="t eff-lines">
+                      <tbody>
+                        {d.products.map((p) => (
+                          <tr key={p.productId}>
+                            <td>{p.name}</td>
+                            <td className="qty-col">
+                              <b>{p.quantity}</b>
+                            </td>
+                            <td className="money-col">
+                              <span className={tone(p.contribution)}>{won(p.contribution)}</span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ) : (
+                    <span className="muted small">{t('Hours without output logged.')}</span>
+                  )}
+                  <div className="eff-kpis small-kpis">
+                    <span>
+                      {t('Sales value')} <b>{won(d.revenue)}</b>
+                    </span>
+                    <span>
+                      {t('Ingredients')} <b>−{won(d.ingredientCost)}</b>
+                    </span>
+                    {data.labor ? (
+                      <span>
+                        {t('Labor')} <b>−{money(d.laborCost)}</b>
+                      </span>
+                    ) : null}
+                  </div>
+                  {d.minutes === 0 && d.products.length ? (
+                    <span className="hint-bad">
+                      {t('No finished shift this day: hours count once the shift is ended.')}
                     </span>
                   ) : null}
+                </section>
+              ))}
+            </>
+          ) : (
+            <>
+              <section className="card eff-head">
+                <span className="muted">
+                  {t('{name} brought in', { name: data.employee.name })}
+                  {!data.labor ? ` (${t('before labor cost')})` : ''}
                 </span>
-              ) : null}
-            </div>
-            {!data.labor ? (
-              owner ? (
-                <Link className="hint-bad" href="/app/hours">
-                  {t('Set {name}’s hourly cost in Work hours to include labor.', {
-                    name: data.employee.name,
-                  })}
-                </Link>
-              ) : (
-                <span className="muted small">{t('Labor cost is shown to owners only.')}</span>
-              )
-            ) : null}
-            {data.missing.daysWithoutHours ? (
-              <span className="hint-bad">
-                {t(
-                  '{n} days have output but no finished shift, so their labor is not counted. End those shifts in Shifts.',
-                  { n: data.missing.daysWithoutHours },
-                )}
-              </span>
-            ) : null}
-            {data.missing.prices ? (
-              <span className="hint-bad">
-                {t('{n} products have no price and count as ₩0.', { n: data.missing.prices })}
-              </span>
-            ) : null}
-            {data.missing.costs ? (
-              <Link className="hint-bad" href="/app/products">
-                {t('{n} products have no ingredient cost yet (set it in Products).', {
-                  n: data.missing.costs,
-                })}
-              </Link>
-            ) : null}
-          </section>
-          <section className="card">
-            <h2>{t('By product')}</h2>
-            {!data.products.length ? <Empty>{t('No output this month.')}</Empty> : null}
-            <table className="t cards">
-              <thead>
-                <tr>
-                  <th>{t('Product')}</th>
-                  <th>{t('Pieces')}</th>
-                  <th>{t('Sales value')}</th>
-                  <th>{t('Ingredients')}</th>
-                  {data.labor ? <th>{t('Labor')}</th> : null}
-                  <th>{t('Result')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.products.map((p) => (
-                  <tr key={p.productId}>
-                    <td data-label={t('Product')}>
-                      <b>{p.name}</b>
-                      {p.unitPrice != null ? (
-                        <span className="muted small"> · {won(p.unitPrice)}</span>
+                <b className={`eff-big ${tone(data.totals.contribution)}`} data-testid="eff-total">
+                  {won(data.totals.contribution)}
+                </b>
+                <span className="muted small">
+                  {data.totals.perHour != null
+                    ? t('{amount} per hour · {hours} worked', {
+                        amount: won(data.totals.perHour),
+                        hours: formatMinutes(data.minutes),
+                      })
+                    : t('No finished shifts this month.')}
+                </span>
+                <div className="eff-kpis">
+                  <span>
+                    {t('Pieces')} <b>{data.totals.quantity}</b>
+                  </span>
+                  <span>
+                    {t('Sales value')} <b>{won(data.totals.revenue)}</b>
+                  </span>
+                  <span>
+                    {t('Ingredients')} <b>−{won(data.totals.ingredientCost)}</b>
+                  </span>
+                  {data.labor ? (
+                    <span>
+                      {t('Labor')} <b>−{money(data.totals.laborCost)}</b>
+                      {data.hourlyRate != null ? (
+                        <span className="muted small">
+                          {' '}
+                          ({t('{amount}/h', { amount: won(data.hourlyRate) })})
+                        </span>
                       ) : null}
-                    </td>
-                    <td data-label={t('Pieces')}>{p.quantity}</td>
-                    <td data-label={t('Sales value')}>{won(p.revenue)}</td>
-                    <td data-label={t('Ingredients')}>−{won(p.ingredientCost)}</td>
-                    {data.labor ? <td data-label={t('Labor')}>−{money(p.laborCost)}</td> : null}
-                    <td data-label={t('Result')}>
-                      <b className={tone(p.contribution)}>{won(p.contribution)}</b>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {data.labor && data.totals.unassignedLabor ? (
-              <span className="muted small">
-                {t('Hours on days without output cost {amount}; they are in the total.', {
-                  amount: won(data.totals.unassignedLabor),
-                })}
-              </span>
-            ) : null}
-          </section>
-          <section className="card">
-            <h2>{t('By day')}</h2>
-            {!data.days.length ? <Empty>{t('No output this month.')}</Empty> : null}
-            <table className="t">
-              <tbody>
-                {data.days.map((d) => (
-                  <tr key={d.date}>
-                    <td>{formatDate(d.date)}</td>
-                    <td className="muted small">{formatMinutes(d.minutes)}</td>
-                    <td className="muted small">{t('{n} pieces', { n: d.quantity })}</td>
-                    <td style={{ textAlign: 'right' }}>
-                      <b className={tone(d.contribution)}>{won(d.contribution)}</b>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <span className="muted small">
-              {t(
-                'At today’s prices and ingredient costs; labor at the hourly cost of each day. Team output is shared equally.',
-              )}
-            </span>
-          </section>
+                    </span>
+                  ) : null}
+                </div>
+              </section>
+              <section className="card">
+                <h2>{t('By product')}</h2>
+                {!data.products.length ? <Empty>{t('No output this month.')}</Empty> : null}
+                <table className="t cards">
+                  <thead>
+                    <tr>
+                      <th>{t('Product')}</th>
+                      <th>{t('Pieces')}</th>
+                      <th>{t('Sales value')}</th>
+                      <th>{t('Ingredients')}</th>
+                      {data.labor ? <th>{t('Labor')}</th> : null}
+                      <th>{t('Result')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.products.map((p) => (
+                      <tr key={p.productId}>
+                        <td data-label={t('Product')}>
+                          <b>{p.name}</b>
+                          {p.unitPrice != null ? (
+                            <span className="muted small"> · {won(p.unitPrice)}</span>
+                          ) : null}
+                        </td>
+                        <td data-label={t('Pieces')}>{p.quantity}</td>
+                        <td data-label={t('Sales value')}>{won(p.revenue)}</td>
+                        <td data-label={t('Ingredients')}>−{won(p.ingredientCost)}</td>
+                        {data.labor ? <td data-label={t('Labor')}>−{money(p.laborCost)}</td> : null}
+                        <td data-label={t('Result')}>
+                          <b className={tone(p.contribution)}>{won(p.contribution)}</b>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {data.labor && data.totals.unassignedLabor ? (
+                  <span className="muted small">
+                    {t('Hours on days without output cost {amount}; they are in the total.', {
+                      amount: won(data.totals.unassignedLabor),
+                    })}
+                  </span>
+                ) : null}
+              </section>
+            </>
+          )}
         </>
       ) : null}
     </div>
   );
 }
-
-const monthLabel = (month: string) =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleDateString(INTL[getLocale()], {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
 
 /** DSH-3: who made what on one day, with hours and flags. */
 function DayOutput() {
