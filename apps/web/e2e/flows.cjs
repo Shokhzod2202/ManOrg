@@ -75,6 +75,47 @@ async function rowAction(page, rowText, action) {
     path: require('node:path').join(OUT, 'flow-cafe-confirmed.png'),
     fullPage: true,
   });
+  // 2b. Decided 2026-11-28. After confirming, the contractor still reports something wrong; the
+  // bakery approves. Then the bakery asks to correct it back; the contractor approves.
+  const dayIso = await admin.locator('input[aria-label="Delivery date"]').inputValue();
+  const dayLabel = new Date(`${dayIso}T00:00:00Z`).toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+  const cafeCard = cafe.locator('section.card', { hasText: dayLabel }).first();
+  await cafeCard.locator('button:has-text("Something is wrong")').click();
+  const cafeQty = cafeCard.locator('input[aria-label$="delivered"]').first();
+  const deliveredBefore = Number(await cafeQty.inputValue());
+  await cafeQty.fill(String(Math.max(0, deliveredBefore - 1)));
+  await cafeCard.locator('textarea').fill('One was missing.');
+  await cafeCard.locator('button:has-text("Send to the bakery")').click();
+  await cafeCard.locator('[data-testid=pending-change]:has-text("waiting")').waitFor();
+  // The page opens on the next delivery due; this one is done, so open its day.
+  await admin.goto(`${W}/app/deliveries?date=${dayIso}`);
+  await admin.locator(`button:has-text("${picked}")`).first().click();
+  const askBox = admin.locator('[data-testid=pending-change]:has-text("asks for a correction")');
+  await askBox.waitFor({ timeout: 10000 });
+  await askBox.locator('button:has-text("Approve")').click();
+  await askBox.waitFor({ state: 'detached', timeout: 10000 });
+  await admin.locator('button:has-text("Ask for a correction")').click();
+  const fixQty = admin.locator('.change-box input[aria-label$="delivered"]').first();
+  await fixQty.fill(String(deliveredBefore));
+  await admin.locator('.change-box textarea').fill('Recounted: all were there.');
+  await admin.locator('.change-box button:has-text("Send to")').click();
+  await admin.locator('[data-testid=pending-change]:has-text("waiting")').waitFor();
+  await cafe.reload();
+  const backBox = cafe
+    .locator('section.card', { hasText: dayLabel })
+    .first()
+    .locator('[data-testid=pending-change]:has-text("asks for a correction")');
+  await backBox.waitFor({ timeout: 10000 });
+  await backBox.locator('button:has-text("Approve")').click();
+  await backBox.waitFor({ state: 'detached', timeout: 10000 });
+  log(
+    '2b correction after confirming: contractor asked, bakery approved; bakery asked, contractor approved',
+  );
   // 3. Admin creates a task for Mina.
   await admin.goto(`${W}/app/tasks`);
   await admin.click('button:has-text("New task")');
@@ -146,7 +187,7 @@ async function rowAction(page, rowText, action) {
   await deli.fill('input[aria-label="Scone quantity"]', '6');
   // One order per contractor per day: try the following days until one is free.
   for (let days = 3; ; days += 1) {
-    if (days > 40) throw new Error('No free delivery date found');
+    if (days > 400) throw new Error('No free delivery date found');
     await deli.fill(
       'input[type=date]',
       new Date(Date.now() + days * 86400000).toISOString().slice(0, 10),
@@ -986,7 +1027,9 @@ async function rowAction(page, rowText, action) {
   await minaRate.waitFor();
   if (!(await minaRate.evaluate((el) => el.open))) await minaRate.locator('summary').click();
   // A different rate each run (an unchanged rate cannot be saved again).
-  const rate = 10000 + (Date.now() % 50) * 100;
+  const currentRate = Number(await minaRate.locator('.owner-rate input').inputValue()) || 0;
+  let rate = 10000 + (Date.now() % 50) * 100;
+  if (rate === currentRate) rate += 100;
   await minaRate.locator('.owner-rate input').fill(String(rate));
   await minaRate.locator('.owner-rate button:has-text("Save")').click();
   await minaRate.locator('.owner-rate .pill.ok').waitFor();
@@ -1099,6 +1142,87 @@ async function rowAction(page, rowText, action) {
     searched,
   );
   if (!histDays || !searched) throw new Error('Output history failed');
+
+  // 31. Decided 2026-11-28. Tapping "On shift now" on Today lists who is on shift, since when
+  // and for how long.
+  await boss.goto(`${W}/app`);
+  await boss.locator('button.kpi:has-text("On shift now")').click();
+  const onShiftPanel = await boss
+    .locator('[data-testid=on-shift-now]')
+    .waitFor({ timeout: 8000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  log('31 On shift now opens the list:', onShiftPanel);
+  if (!onShiftPanel) throw new Error('On shift now did not open');
+
+  // 32. Decided 2026-11-28. An ingredient card is Ask to order, Edit and ⋯. Edit changes the
+  // price (and anything else) in one form; ⋯ → Price history shows it.
+  await boss.goto(`${W}/app/ingredients`);
+  const ingCard = boss.locator('.ing-card').first();
+  await ingCard.waitFor();
+  const cardButtons = await ingCard.locator('.ing-actions > button').count();
+  await ingCard.locator('button:has-text("Edit")').click();
+  const priceBox = ingCard.locator('label:has-text("Price per pack") input');
+  const oldPrice = Number(await priceBox.inputValue()) || 1000;
+  await priceBox.fill(String(oldPrice + 100));
+  await ingCard.locator('.ing-edit button:has-text("Save")').click();
+  await ingCard.locator('.pill.ok').waitFor();
+  await ingCard.locator('.more-btn').click();
+  await ingCard.locator('.more-list button:has-text("Price history")').click();
+  const historyRows = await ingCard
+    .locator('table.t tr')
+    .first()
+    .waitFor({ timeout: 8000 })
+    .then(
+      () => ingCard.locator('table.t tr').count(),
+      () => 0,
+    );
+  log(
+    '32 ingredient card buttons:',
+    cardButtons,
+    '| price saved from Edit | history rows:',
+    historyRows,
+  );
+  if (cardButtons > 2 || historyRows < 2) throw new Error('Ingredient card failed');
+  // Decided 2026-11-28: what is thrown away per pack shows on the card; then back to none.
+  await ingCard.locator('button:has-text("Edit")').click();
+  await ingCard.locator('label:has-text("Thrown away") input').fill('1');
+  await ingCard.locator('.ing-edit button:has-text("Save")').click();
+  const wasteShown = await ingCard
+    .locator('text=thrown away')
+    .first()
+    .waitFor({ timeout: 8000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  await ingCard.locator('button:has-text("Edit")').click();
+  await ingCard.locator('label:has-text("Thrown away") input').fill('');
+  await ingCard.locator('.ing-edit button:has-text("Save")').click();
+  await ingCard.locator('.ing-edit').waitFor({ state: 'detached' });
+  log('32 thrown away per pack shown on the card:', wasteShown);
+  if (!wasteShown) throw new Error('Thrown away per pack failed');
+
+  // 33. Decided 2026-11-28. Planned shifts can be hidden on Shifts (kept on the account), leaving
+  // the punches; then shown again.
+  await boss.goto(`${W}/app/shifts`);
+  const planBox = boss.locator('.plan-toggle input');
+  await planBox.waitFor();
+  if (!(await planBox.isChecked())) await planBox.check();
+  await boss.waitForTimeout(800);
+  await planBox.uncheck();
+  await boss.waitForTimeout(800);
+  await boss.reload();
+  await boss.locator('.plan-toggle input').waitFor();
+  await boss.waitForTimeout(800);
+  const keptOff = !(await boss.locator('.plan-toggle input').isChecked());
+  const planLinesHidden = (await boss.locator('.plan-line').count()) === 0;
+  await boss.locator('.plan-toggle input').check();
+  await boss.waitForTimeout(800);
+  log('33 plan hidden and kept after reload:', keptOff, '| no plan lines:', planLinesHidden);
+  if (!keptOff || !planLinesHidden) throw new Error('Hiding planned shifts failed');
 
   await b.close();
 })().catch((e) => {

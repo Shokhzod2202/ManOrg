@@ -2205,8 +2205,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Ask to change a confirmed delivery (DEL-6)
-         * @description The delivery stays unchanged until the provider admin approves.
+         * Ask to correct a recorded delivery (DEL-6)
+         * @description Decided 2026-11-28: either side (the provider admin or the contractor admin) asks to correct some products of a completed or confirmed delivery. The delivery stays unchanged until the other side decides. One request at a time (409 CHANGE_PENDING); a draft is edited instead (409 NOT_RECORDED). Audited; the other side is notified.
          */
         post: operations["requestDeliveryChange"];
         delete?: never;
@@ -2225,8 +2225,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Approve or reject a delivery change (DEL-6)
-         * @description Approval applies the requested numbers. Audited; the contractor is notified.
+         * Approve or reject a delivery correction (DEL-6)
+         * @description By the side that did not ask (403 otherwise). Approval applies the numbers, re-prices the delivery with the prices copied at completion (a closed settlement period gets an adjustment in the open one) and counts it as confirmed; rejection puts the delivery back to how it was. Audited; the side that asked is notified.
          */
         post: operations["decideDeliveryChange"];
         delete?: never;
@@ -2932,9 +2932,13 @@ export interface components {
             /** @description How much one pack contains */
             packQuantity: number;
             packUnit: components["schemas"]["PackUnit"];
+            /** @description How much of one pack is thrown away (peel, trimmings), in packUnit (decided 2026-11-28). */
+            wasteQuantity: number;
+            /** @description packQuantity minus wasteQuantity; product costs use this. */
+            usableQuantity: number;
             /** @description Current price per pack in whole won. Only for callers allowed to read prices. */
             packPrice?: number | null;
-            /** @description packPrice divided by packQuantity, rounded to 0.01 won. Only with packPrice. */
+            /** @description packPrice divided by usableQuantity (the cost of one usable unit), rounded to 0.01 won. Only with packPrice. */
             unitPrice?: number | null;
             /** Format: date-time */
             priceEffectiveFrom?: string | null;
@@ -2956,6 +2960,8 @@ export interface components {
             orderSchedule?: components["schemas"]["OrderSchedule"] | null;
             packQuantity: number;
             packUnit: components["schemas"]["PackUnit"];
+            /** @description How much of one pack is thrown away, in packUnit; less than packQuantity (decided 2026-11-28). */
+            wasteQuantity?: number;
             /** @description Whole won per pack. */
             packPrice?: number;
         };
@@ -2965,6 +2971,8 @@ export interface components {
             orderSchedule?: components["schemas"]["OrderSchedule"] | null;
             packQuantity?: number;
             packUnit?: components["schemas"]["PackUnit"];
+            /** @description How much of one pack is thrown away, in packUnit; less than packQuantity (decided 2026-11-28). */
+            wasteQuantity?: number;
         };
         ProductIngredientInput: {
             /** Format: uuid */
@@ -3902,6 +3910,11 @@ export interface components {
                 reason?: string | null;
                 /** Format: date-time */
                 createdAt?: string;
+                /**
+                 * @description Which side asked; the other side decides (decided 2026-11-28).
+                 * @enum {string}
+                 */
+                requestedBy?: "provider" | "contractor";
             } | null;
             /** Format: date-time */
             completedAt: string | null;
@@ -4038,6 +4051,8 @@ export interface components {
             name: string;
         };
         Preferences: {
+            /** @description Whether the Shifts page shows planned shifts and their flags (default true; decided 2026-11-28). */
+            showShiftPlan?: boolean;
             /**
              * @description How product lists are sorted: the admin's custom order (default), A to Z, or by type (decided 2026-11-30).
              * @enum {string}
