@@ -1056,5 +1056,4 @@ export const ko: Record<string, string> = {
   'Workplace location': '근무지 위치',
   'Remove {name}': '{name} 빼기',
   'Add a product that is not on this delivery…': '이 배송에 없는 제품 추가…',
-  'not ordered': '주문 안 함',
 };

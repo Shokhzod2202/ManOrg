@@ -1069,5 +1069,4 @@ export const uz: Record<string, string> = {
   'Workplace location': 'Ish joyi manzili',
   'Remove {name}': '{name}ni olib tashlash',
   'Add a product that is not on this delivery…': 'Bu yetkazishda yoʻq mahsulotni qoʻshish…',
-  'not ordered': 'buyurtma qilinmagan',
 };
