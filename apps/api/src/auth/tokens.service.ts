@@ -21,6 +21,9 @@ interface AccessPayload {
  * Short-lived access tokens (JWT) plus opaque refresh tokens that rotate on every use.
  * A refresh token that was already used revokes its whole family (stolen-token detection).
  */
+/** Decided 2026-11-29: how long a just-replaced refresh token may still be presented. */
+export const LOST_ANSWER_GRACE_MS = 10_000;
+
 @Injectable()
 export class TokensService {
   constructor(private readonly jwt: JwtService) {}
@@ -76,6 +79,13 @@ export class TokensService {
       data: { revokedAt: new Date() },
     });
     if (revoked.count !== 1) {
+      // Decided 2026-11-29 (product owner): a token presented again within 10 seconds of being
+      // replaced, while its replacement is still live, is a lost answer (the page was reloaded,
+      // closed or left while refreshing), not theft: the session goes on with a new pair. After
+      // sign-out or a new password the replacement is revoked too, so this cannot get round them.
+      if (await this.lostAnswer(tx, row.id)) {
+        return { userId: row.userId, pair: await this.issuePair(tx, row.userId, row.familyId) };
+      }
       await tx.refreshToken.updateMany({
         where: { familyId: row.familyId, revokedAt: null },
         data: { revokedAt: new Date() },
@@ -89,6 +99,20 @@ export class TokensService {
     });
     await tx.refreshToken.update({ where: { id: row.id }, data: { replacedBy: next.id } });
     return { userId: row.userId, pair };
+  }
+
+  private async lostAnswer(tx: Tx, id: string): Promise<boolean> {
+    const used = await tx.refreshToken.findUnique({
+      where: { id },
+      select: { revokedAt: true, replacedBy: true },
+    });
+    if (!used?.revokedAt || !used.replacedBy) return false;
+    if (Date.now() - used.revokedAt.getTime() > LOST_ANSWER_GRACE_MS) return false;
+    const next = await tx.refreshToken.findUnique({
+      where: { id: used.replacedBy },
+      select: { revokedAt: true },
+    });
+    return next !== null && next.revokedAt === null;
   }
 
   /** Sign-out: ends the token's whole family (this browser's session). Unknown tokens are ignored. */

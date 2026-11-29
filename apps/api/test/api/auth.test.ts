@@ -2,7 +2,16 @@ import { type INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Api, auditFor, createTestApp } from '../helpers/app';
-import { disconnectDatabases, resetDatabase } from '../helpers/db';
+import { asOwner, disconnectDatabases, resetDatabase } from '../helpers/db';
+
+/** Moves a person's used refresh tokens past the 10-second grace (decided 2026-11-29). */
+const pastGrace = (userId: string) =>
+  asOwner({ organizationId: null, userId }, (tx) =>
+    tx.refreshToken.updateMany({
+      where: { userId, revokedAt: { not: null } },
+      data: { revokedAt: new Date(Date.now() - 60_000) },
+    }),
+  );
 
 let app: INestApplication;
 let api: Api;
@@ -116,6 +125,7 @@ describe('POST /auth/refresh', () => {
       .send({ refreshToken: session.refreshToken })
       .expect(200);
     expect(first.body.tokens.refreshToken).not.toBe(session.refreshToken);
+    await pastGrace(session.userId);
     await api.http
       .post('/api/v1/auth/refresh')
       .send({ refreshToken: session.refreshToken })
@@ -128,7 +138,8 @@ describe('POST /auth/refresh', () => {
       .post('/api/v1/auth/refresh')
       .send({ refreshToken: session.refreshToken })
       .expect(200);
-    // An attacker replays the stolen first token...
+    // An attacker replays the stolen first token after the grace...
+    await pastGrace(session.userId);
     await api.http
       .post('/api/v1/auth/refresh')
       .send({ refreshToken: session.refreshToken })
@@ -137,6 +148,45 @@ describe('POST /auth/refresh', () => {
     await api.http
       .post('/api/v1/auth/refresh')
       .send({ refreshToken: next.body.tokens.refreshToken })
+      .expect(401);
+  });
+
+  it('keeps the session when an answer was lost: the same token again within seconds', async () => {
+    // Decided 2026-11-29 (product owner): the page was reloaded while refreshing, so the browser
+    // never got the new token and sends the old one again.
+    const session = await api.register('Reloader');
+    const first = await api.http
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: session.refreshToken })
+      .expect(200);
+    const again = await api.http
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: session.refreshToken })
+      .expect(200);
+    // Both new tokens are live in the same session.
+    await api.http
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: again.body.tokens.refreshToken })
+      .expect(200);
+    await api.http
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: first.body.tokens.refreshToken })
+      .expect(200);
+  });
+
+  it('gives no grace after sign-out', async () => {
+    const session = await api.register('Leaver');
+    const next = await api.http
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: session.refreshToken })
+      .expect(200);
+    await api.http
+      .post('/api/v1/auth/logout')
+      .send({ refreshToken: next.body.tokens.refreshToken })
+      .expect(204);
+    await api.http
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: session.refreshToken })
       .expect(401);
   });
 
