@@ -1110,4 +1110,7 @@ export const uz: Record<string, string> = {
   'Name of {name}': '{name} nomi',
   'Delete {name}': '{name}ni oʻchirish',
   'Any colour': 'Istalgan rang',
+  'Waiting for an answer': 'Javob kutilmoqda',
+  'You asked; {name} decides': 'Siz soʻradingiz; {name} hal qiladi',
+  '{name} asked; you decide': '{name} soʻradi; siz hal qilasiz',
 };

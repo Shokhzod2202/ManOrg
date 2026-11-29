@@ -1096,4 +1096,7 @@ export const ko: Record<string, string> = {
   'Name of {name}': '{name} 이름',
   'Delete {name}': '{name} 삭제',
   'Any colour': '다른 색상',
+  'Waiting for an answer': '답변 대기 중',
+  'You asked; {name} decides': '내가 요청함 · {name}이(가) 결정',
+  '{name} asked; you decide': '{name}이(가) 요청함 · 내가 결정',
 };

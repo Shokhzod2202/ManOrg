@@ -2094,3 +2094,22 @@ button.kpi.on {
   opacity: 1;
   border-color: var(--primary);
 }
+
+/* Decided 2026-11-29: a row that opens something, inside a card. */
+.link-row {
+  width: 100%;
+  border: 0;
+  background: #fff;
+  border-radius: 8px;
+  padding: 8px 10px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.link-row:hover,
+.link-row:focus-visible {
+  background: var(--soft);
+}

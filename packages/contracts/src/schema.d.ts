@@ -8970,6 +8970,8 @@ export interface operations {
                 from: string;
                 to: string;
                 contractor_id?: string;
+                /** @description Only deliveries in this state, e.g. change_requested (decided 2026-11-29). */
+                status?: "draft" | "completed" | "confirmed" | "change_requested";
             };
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */

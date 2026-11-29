@@ -3837,6 +3837,11 @@ paths:
           in: query
           required: false
           schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          required: false
+          description: Only deliveries in this state, e.g. change_requested (decided 2026-11-29).
+          schema: { type: string, enum: [draft, completed, confirmed, change_requested] }
       responses:
         '200':
           description: OK.
