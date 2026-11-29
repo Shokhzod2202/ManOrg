@@ -1561,6 +1561,11 @@ async function rowAction(page, rowText, action) {
   };
   const worker = async (label) => {
     const page = await b.newPage({ viewport: { width: 390, height: 844 } });
+    // Shows why a page lost its session, if it ever does.
+    page.on('response', (r) => {
+      if ((r.url().includes('/api/v1') || r.url().includes('/session/')) && r.status() >= 400)
+        log(`  ${label} page`, r.status(), r.request().method(), r.url().replace(W, ''));
+    });
     const name = `${label} ${Date.now() % 100000}`;
     await page.goto(`${W}/register`);
     await page.fill('label:has-text("Your name") input', name);
@@ -1581,7 +1586,7 @@ async function rowAction(page, rowText, action) {
     await page.goto(`${W}/app`);
     await page.waitForURL('**/app');
     const me = await callAs(token, 'GET', '/me');
-    return { page, name, id: me.id, token };
+    return { page, name, id: me.id, token, email };
   };
   const aziz = await worker('Aziz');
   const bek = await worker('Bek');
@@ -1764,7 +1769,10 @@ async function rowAction(page, rowText, action) {
       () => true,
       () => false,
     );
-  if (!cardShown) await dil.page.reload();
+  if (!cardShown) {
+    log('  41: the new worker page showed no punch card at', dil.page.url(), '- signing in again');
+    await signIn(dil.page, W, dil.email);
+  }
   await dil.page.locator('button:has-text("Start shift")').click();
   const tooFar = await dil.page
     .locator('text=/m from the bakery/')
