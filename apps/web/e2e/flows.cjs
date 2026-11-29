@@ -2345,6 +2345,48 @@ async function rowAction(page, rowText, action) {
   if (!saved47 || !onProducts47 || cards47 < 2 || !rang47 || !/done/.test(upNext47))
     throw new Error('Recipes failed');
 
+  // 48. Decided 2026-11-30: a repeating task can be edited (name, who, how often).
+  const today48 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+  const name48 = `Clean the oven ${Date.now() % 100000}`;
+  await callAs(sunriseOrg, 'POST', '/recurring-tasks', {
+    title: name48,
+    forAll: true,
+    frequency: 'weekly',
+    weekdays: [0, 2],
+    startDate: today48,
+  });
+  await boss47.goto(`${W}/app/tasks`);
+  await boss47.locator('[role=tab]:has-text("Repeating")').click();
+  const card48 = boss47.locator('section.card', { hasText: name48 });
+  await card48.locator('button:has-text("Edit")').click();
+  await card48
+    .locator('[data-testid=task-form] label:has-text("Title") input')
+    .fill(`${name48} well`);
+  await card48
+    .locator('[data-testid=task-form] label:has-text("Repeat") select')
+    .selectOption('daily');
+  await card48.locator('[data-testid=task-form] button:has-text("Save")').click();
+  await boss47
+    .locator('[data-testid=toast]:has-text("Repeating task saved")')
+    .waitFor({ timeout: 10000 });
+  const rule48 = (await callAs(sunriseOrg, 'GET', '/recurring-tasks')).items.find((r) =>
+    r.title.startsWith(name48),
+  );
+  // Pause it so test runs do not pile up tasks.
+  await fetch(`${W}/api/v1/recurring-tasks/${rule48.id}`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${sunriseOrg}`,
+      'Content-Type': 'application/json',
+      'X-Organization-Id': sunriseId,
+      'If-Match': String(rule48.version),
+    },
+    body: JSON.stringify({ active: false, endDate: today48 }),
+  });
+  log('48 repeating task edited ->', rule48?.title, '|', rule48?.frequency);
+  if (rule48?.title !== `${name48} well` || rule48?.frequency !== 'daily')
+    throw new Error('Editing a repeating task failed');
+
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));

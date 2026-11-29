@@ -1335,4 +1335,7 @@ export const ko: Record<string, string> = {
   'This cook is already finished.': '이 요리는 이미 끝났습니다.',
   'Give the step a short name.': '단계에 짧은 이름을 붙이세요.',
   'Enter the ingredient.': '재료를 입력하세요.',
+  'Repeating task saved': '반복 작업이 저장되었습니다',
+  'Task created': '작업이 만들어졌습니다',
+  'Task saved': '작업이 저장되었습니다',
 };

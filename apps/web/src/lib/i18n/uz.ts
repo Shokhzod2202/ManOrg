@@ -1356,4 +1356,7 @@ export const uz: Record<string, string> = {
   'This cook is already finished.': 'Bu pishirish allaqachon tugagan.',
   'Give the step a short name.': 'Bosqichga qisqa nom bering.',
   'Enter the ingredient.': 'Masalliqni kiriting.',
+  'Repeating task saved': 'Takrorlanuvchi vazifa saqlandi',
+  'Task created': 'Vazifa yaratildi',
+  'Task saved': 'Vazifa saqlandi',
 };

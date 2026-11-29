@@ -15,6 +15,7 @@ import {
 import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';
 import { t } from '../../../lib/i18n';
+import { toast } from '../../../lib/toast';
 
 type Task = Schemas['Task'];
 type Member = Schemas['Member'];
@@ -133,6 +134,7 @@ function TaskList({
 function RepeatingTasks() {
   const { data, error, loading, reload } = useApi<{ items: Rule[] }>('/recurring-tasks');
   const [err, setErr] = useState<ApiError | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
 
   async function change(r: Rule, body: Partial<Pick<Rule, 'active' | 'endDate'>>) {
     setErr(null);
@@ -178,8 +180,22 @@ function RepeatingTasks() {
                 ? ` · ${t('last made {date}', { date: formatDate(r.lastMade.date) })} (${r.lastMade.status === 'done' ? t('done') : t('open')})`
                 : ''}
             </span>
-            {ended ? null : (
+            {editing === r.id ? (
+              <TaskForm
+                key={r.version}
+                rule={r}
+                onDone={() => {
+                  setEditing(null);
+                  reload();
+                }}
+                onCancel={() => setEditing(null)}
+              />
+            ) : null}
+            {ended || editing === r.id ? null : (
               <div className="row wrap">
+                <button className="btn ghost" onClick={() => setEditing(r.id)}>
+                  {t('Edit')}
+                </button>
                 <button className="btn ghost" onClick={() => void change(r, { active: !r.active })}>
                   {r.active ? t('Pause') : t('Resume')}
                 </button>
@@ -396,24 +412,33 @@ function WhoPicker({
 const whoBody = (forAll: boolean, chosen: string[]) =>
   forAll ? { forAll: true } : { assigneeIds: chosen };
 
-/** New task (or repeating task), or editing an open one. */
+/**
+ * New task (or repeating task), or editing an open one. Decided 2026-11-30: a repeating task is
+ * edited here too (name, details, who, how often, from when); tasks it already made stay as they
+ * are, and the next ones follow the change.
+ */
 function TaskForm({
   task,
+  rule,
   onDone,
   onCancel,
 }: {
   task?: Task;
+  rule?: Rule;
   onDone: () => void;
   onCancel?: () => void;
 }) {
-  const [open, setOpen] = useState(Boolean(task));
-  const [title, setTitle] = useState(task?.title ?? '');
-  const [description, setDescription] = useState(task?.description ?? '');
-  const [forAll, setForAll] = useState(task?.forAll ?? false);
-  const [chosen, setChosen] = useState<string[]>(task?.assignees.map((p) => p.id) ?? []);
-  const [dueDate, setDueDate] = useState(task?.dueDate ?? today());
-  const [repeat, setRepeat] = useState<'none' | Rule['frequency']>('none');
-  const [weekdays, setWeekdays] = useState<number[]>([]);
+  const editing = Boolean(task ?? rule);
+  const [open, setOpen] = useState(editing);
+  const [title, setTitle] = useState(task?.title ?? rule?.title ?? '');
+  const [description, setDescription] = useState(task?.description ?? rule?.description ?? '');
+  const [forAll, setForAll] = useState(task?.forAll ?? rule?.forAll ?? false);
+  const [chosen, setChosen] = useState<string[]>(
+    (task?.assignees ?? rule?.assignees ?? []).map((p) => p.id),
+  );
+  const [dueDate, setDueDate] = useState(task?.dueDate ?? rule?.startDate ?? today());
+  const [repeat, setRepeat] = useState<'none' | Rule['frequency']>(rule?.frequency ?? 'none');
+  const [weekdays, setWeekdays] = useState<number[]>(rule?.weekdays ?? []);
   const [err, setErr] = useState<ApiError | null>(null);
 
   async function submit(e: FormEvent) {
@@ -431,8 +456,24 @@ function TaskForm({
           { ...common, description: description.trim() || null, dueDate },
           { ifMatch: task.version },
         );
+        toast.ok(t('Task saved'), title.trim());
+      } else if (rule) {
+        await patch(
+          `/recurring-tasks/${rule.id}`,
+          {
+            ...common,
+            description: description.trim() || null,
+            frequency: repeat === 'none' ? rule.frequency : repeat,
+            startDate: dueDate,
+            ...(repeat === 'weekly' ? { weekdays } : {}),
+            ...(repeat === 'monthly' ? { dayOfMonth: Number(dueDate.slice(8, 10)) } : {}),
+          },
+          { ifMatch: rule.version },
+        );
+        toast.ok(t('Repeating task saved'), title.trim());
       } else if (repeat === 'none') {
         await post('/tasks', { ...common, dueDate });
+        toast.ok(t('Task created'), title.trim());
       } else {
         await post('/recurring-tasks', {
           ...common,
@@ -462,8 +503,8 @@ function TaskForm({
       </button>
     );
   return (
-    <form className={task ? 'stack' : 'card'} onSubmit={submit}>
-      {task ? null : <h2>{t('New task')}</h2>}
+    <form className={editing ? 'stack' : 'card'} onSubmit={submit} data-testid="task-form">
+      {editing ? null : <h2>{t('New task')}</h2>}
       <ErrorBox error={err} />
       <label className="field">
         {t('Title')}
@@ -491,7 +532,7 @@ function TaskForm({
           <input
             type="date"
             required
-            min={task ? undefined : today()}
+            min={editing ? undefined : today()}
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
           />
@@ -509,7 +550,7 @@ function TaskForm({
                 setWeekdays([new Date(`${dueDate}T00:00:00Z`).getUTCDay()]);
             }}
           >
-            <option value="none">{t('Does not repeat')}</option>
+            {rule ? null : <option value="none">{t('Does not repeat')}</option>}
             <option value="daily">{t('Every day')}</option>
             <option value="weekly">{t('Every week on…')}</option>
             <option value="monthly">
@@ -549,7 +590,7 @@ function TaskForm({
           className="btn"
           disabled={(repeat === 'weekly' && !weekdays.length) || (!forAll && !chosen.length)}
         >
-          {task ? t('Save') : repeat === 'none' ? t('Create task') : t('Start repeating task')}
+          {editing ? t('Save') : repeat === 'none' ? t('Create task') : t('Start repeating task')}
         </button>
         <button
           type="button"
