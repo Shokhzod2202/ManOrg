@@ -104,7 +104,7 @@ export class DeliveriesService {
           ...(await this.contractorAdmins(tx, contractorId, org.organizationId)),
         ],
         type: 'delivery.approx_time_changed',
-        payload: { contractorId, start: input.start, end: input.end },
+        payload: { contractorId, start: input.start, end: input.end, byId: user.userId },
       });
       return { contractor: { id: contractorId }, approxTime: input };
     });
@@ -236,7 +236,7 @@ export class DeliveriesService {
           organizationId: org.organizationId,
           userIds: await this.contractorAdmins(tx, d.contractorOrgId, org.organizationId),
           type: 'delivery.completed',
-          payload: { deliveryId: d.id, deliveryDate: isoOf(d.deliveryDate) },
+          payload: { deliveryId: d.id, deliveryDate: isoOf(d.deliveryDate), byId: user.userId },
         });
       },
     );

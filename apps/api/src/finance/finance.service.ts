@@ -1040,6 +1040,7 @@ export class FinanceService {
       });
       await this.tellContractor(tx, period, 'settlement.closed', {
         periodId,
+        byId: user.userId,
         startDate: iso(period.startDate),
         endDate: iso(period.endDate),
         closingBalance: live.closingBalance,

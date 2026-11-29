@@ -1206,4 +1206,27 @@ export const ko: Record<string, string> = {
   'Mark all read': '모두 읽음으로 표시',
   'Mark as unread': '읽지 않음으로 표시',
   'Mark as read': '읽음으로 표시',
+  '{contractor} applied to order from you.': '{contractor}이(가) 거래처로 주문을 신청했습니다.',
+  '{who} applied to join as an employee.': '{who}님이 직원으로 가입을 신청했습니다.',
+  '{contractor} placed an order for {date}.': '{contractor}이(가) {date} 주문을 넣었습니다.',
+  '{contractor} asked to change the order for {date}.':
+    '{contractor}이(가) {date} 주문 변경을 요청했습니다.',
+  'The order for {date} was changed.': '{date} 주문이 변경되었습니다.',
+  'Order change accepted: {item}.': '주문 변경 수락: {item}.',
+  'Order change not accepted: {item}.': '주문 변경 거절: {item}.',
+  '{contractor} asked to change the delivery of {date}.':
+    '{contractor}이(가) {date} 배송 변경을 요청했습니다.',
+  'Your change to the delivery of {date} was approved.': '{date} 배송 변경이 승인되었습니다.',
+  'Your change to the delivery of {date} was not approved.':
+    '{date} 배송 변경이 승인되지 않았습니다.',
+  'Delivery for {date} is waiting for your confirmation.':
+    '{date} 배송이 확인을 기다리고 있습니다.',
+  '{contractor} confirmed a payment.': '{contractor}이(가) 결제를 확인했습니다.',
+  'New task: {item}': '새 작업: {item}',
+  '{who} finished the task: {item}': '{who}님이 작업을 완료했습니다: {item}',
+  '{who} asked to order {item}.': '{who}님이 {item} 주문을 요청했습니다.',
+  '{item} was bought.': '{item} 구매 완료.',
+  'for {date}': '{date} 배송',
+  'The order of {contractor} for {date} was changed.':
+    '{contractor}의 {date} 주문이 변경되었습니다.',
 };

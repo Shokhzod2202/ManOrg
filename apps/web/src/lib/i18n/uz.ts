@@ -1225,4 +1225,29 @@ export const uz: Record<string, string> = {
   'Mark all read': 'Hammasini oʻqilgan deb belgilash',
   'Mark as unread': 'Oʻqilmagan deb belgilash',
   'Mark as read': 'Oʻqilgan deb belgilash',
+  '{contractor} applied to order from you.':
+    '{contractor} sizdan buyurtma berish uchun ariza berdi.',
+  '{who} applied to join as an employee.': '{who} xodim sifatida qoʻshilish uchun ariza berdi.',
+  '{contractor} placed an order for {date}.': '{contractor} {date} uchun buyurtma berdi.',
+  '{contractor} asked to change the order for {date}.':
+    '{contractor} {date} buyurtmasini oʻzgartirishni soʻradi.',
+  'The order for {date} was changed.': '{date} buyurtmasi oʻzgartirildi.',
+  'Order change accepted: {item}.': 'Buyurtma oʻzgarishi qabul qilindi: {item}.',
+  'Order change not accepted: {item}.': 'Buyurtma oʻzgarishi qabul qilinmadi: {item}.',
+  '{contractor} asked to change the delivery of {date}.':
+    '{contractor} {date} yetkazib berishini oʻzgartirishni soʻradi.',
+  'Your change to the delivery of {date} was approved.':
+    '{date} yetkazib berishidagi oʻzgarishingiz tasdiqlandi.',
+  'Your change to the delivery of {date} was not approved.':
+    '{date} yetkazib berishidagi oʻzgarishingiz tasdiqlanmadi.',
+  'Delivery for {date} is waiting for your confirmation.':
+    '{date} yetkazib berishi tasdiqlashingizni kutmoqda.',
+  '{contractor} confirmed a payment.': '{contractor} toʻlovni tasdiqladi.',
+  'New task: {item}': 'Yangi vazifa: {item}',
+  '{who} finished the task: {item}': '{who} vazifani bajardi: {item}',
+  '{who} asked to order {item}.': '{who} {item} buyurtma qilishni soʻradi.',
+  '{item} was bought.': '{item} sotib olindi.',
+  'for {date}': '{date} uchun',
+  'The order of {contractor} for {date} was changed.':
+    '{contractor}ning {date} buyurtmasi oʻzgartirildi.',
 };

@@ -68,14 +68,92 @@ export function notificationPage(n: N): string {
   return pages[area ?? ''] ?? '/app';
 }
 
+/**
+ * Decided 2026-11-30: say exactly who did what, in one short sentence: the contractor, the
+ * person and the delivery day, from the details the server looked up. Without them, the general
+ * sentence.
+ */
+export function noticeTitle(n: N): string {
+  const d = n.details;
+  const p = n.payload as Record<string, unknown>;
+  const date = d?.deliveryDate ? formatDate(d.deliveryDate) : null;
+  const c = d?.contractor ?? null;
+  const v = { contractor: c ?? '', date: date ?? '', who: d?.by ?? '', item: d?.item ?? '' };
+  switch (n.type) {
+    case 'application.created':
+      if (p.kind === 'contractor' && c) return t('{contractor} applied to order from you.', v);
+      if (d?.by || p.name)
+        return t('{who} applied to join as an employee.', { who: d?.by ?? String(p.name) });
+      break;
+    case 'order.placed':
+      if (c && date) return t('{contractor} placed an order for {date}.', v);
+      break;
+    case 'order.change_requested':
+      if (c && date) return t('{contractor} asked to change the order for {date}.', v);
+      break;
+    case 'order.edited':
+      if (c && date) return t('The order of {contractor} for {date} was changed.', v);
+      if (date) return t('The order for {date} was changed.', v);
+      break;
+    case 'order.change_accepted':
+      if (d?.item) return t('Order change accepted: {item}.', v);
+      break;
+    case 'order.change_rejected':
+      if (d?.item) return t('Order change not accepted: {item}.', v);
+      break;
+    case 'delivery.change_requested':
+      if (c && date) return t('{contractor} asked to change the delivery of {date}.', v);
+      break;
+    case 'delivery.change_approved':
+      if (date) return t('Your change to the delivery of {date} was approved.', v);
+      break;
+    case 'delivery.change_rejected':
+      if (date) return t('Your change to the delivery of {date} was not approved.', v);
+      break;
+    case 'delivery.completed':
+      if (date) return t('Delivery for {date} is waiting for your confirmation.', v);
+      break;
+    case 'payment.submitted':
+      if (c) return t('{contractor} confirmed a payment.', v);
+      break;
+    case 'task.assigned':
+      if (d?.item) return t('New task: {item}', v);
+      break;
+    case 'task.completed':
+      if (d?.item && d.by) return t('{who} finished the task: {item}', v);
+      break;
+    case 'ingredient.ordered':
+      if (d?.item && d.by) return t('{who} asked to order {item}.', v);
+      break;
+    case 'ingredient.fulfilled':
+      if (d?.item) return t('{item} was bought.', v);
+      break;
+  }
+  return t(TEXT[n.type] ?? n.type);
+}
+
+/** "for Tue 1 Dec · by Aziz": what the title does not already say. */
+function byLine(n: N, title: string): string {
+  const d = n.details;
+  if (!d) return '';
+  const parts = [
+    d.contractor && !title.includes(d.contractor) && n.type !== 'application.created'
+      ? d.contractor
+      : null,
+    d.deliveryDate && !title.includes(formatDate(d.deliveryDate))
+      ? t('for {date}', { date: formatDate(d.deliveryDate) })
+      : null,
+    d.by && !title.includes(d.by) ? t('by {name}', { name: d.by }) : null,
+  ].filter(Boolean);
+  return parts.join(' · ');
+}
+
 /** The specifics people need at a glance, for the notices that carry them. */
 function detail(n: N): string {
   const p = n.payload as Record<string, unknown>;
-  if (n.type === 'application.created' && p.name)
-    return `${String(p.name)} · ${p.kind === 'contractor' ? t('Contractor') : t('Employee')}`;
+  if (n.type === 'application.created') return '';
   if (n.type === 'punch.flagged')
     return `${String(p.name ?? '')}, ${String(p.date ?? '')}: ${t(String(p.message ?? ''))}`;
-  if (n.type === 'task.assigned' && p.title) return String(p.title);
   if (n.type === 'punch.outside')
     return `${String(p.name ?? '')}: ${flagText({
       code: 'OUTSIDE_BAKERY',
@@ -87,8 +165,6 @@ function detail(n: N): string {
     return `${t('{amount} won', { amount: Number(p.amount).toLocaleString() })}${p.reason ? ` · ${String(p.reason)}` : ''}`;
   if (n.type === 'settlement.closed') return `${String(p.startDate)} – ${String(p.endDate)}`;
   if (n.type === 'ingredient.due' && p.name) return String(p.name);
-  if (n.type === 'delivery.completed' && p.deliveryDate)
-    return t('Delivery for {date}', { date: formatDate(String(p.deliveryDate)) });
   return '';
 }
 
@@ -167,17 +243,13 @@ export default function NotificationsPage() {
             type="button"
             className="notice-open"
             onClick={() => void open(n)}
-            aria-label={`${t(TEXT[n.type] ?? n.type)} · ${t('Open')}`}
+            aria-label={`${noticeTitle(n)} · ${t('Open')}`}
           >
-            {isRead(n) ? (
-              <span>{t(TEXT[n.type] ?? n.type)}</span>
-            ) : (
-              <b>{t(TEXT[n.type] ?? n.type)}</b>
-            )}
-            {detail(n) ? (
+            {isRead(n) ? <span>{noticeTitle(n)}</span> : <b>{noticeTitle(n)}</b>}
+            {[detail(n), byLine(n, noticeTitle(n))].filter(Boolean).length ? (
               <>
                 <br />
-                <span>{detail(n)}</span>
+                <span>{[detail(n), byLine(n, noticeTitle(n))].filter(Boolean).join(' · ')}</span>
               </>
             ) : null}
             <br />

@@ -6464,6 +6464,22 @@ components:
         organizationId: { type: [string, 'null'], format: uuid }
         type: { type: string, example: task.assigned }
         payload: { type: object }
+        details:
+          description: >-
+            Decided 2026-11-30: who did what, looked up when the list is read (also for older
+            notices). Any field may be null.
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [by, contractor, provider, deliveryDate, item]
+              properties:
+                by: { type: [string, 'null'], description: The person who acted. }
+                contractor: { type: [string, 'null'] }
+                provider: { type: [string, 'null'] }
+                deliveryDate: { type: [string, 'null'], format: date }
+                item:
+                  type: [string, 'null']
+                  description: What it is about, e.g. "Bagel 12", an ingredient or a task title.
         readAt: { type: [string, 'null'], format: date-time }
         createdAt: { type: string, format: date-time }
     CatalogItem:

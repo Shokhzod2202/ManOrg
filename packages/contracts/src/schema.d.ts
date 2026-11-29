@@ -4091,6 +4091,17 @@ export interface components {
             /** @example task.assigned */
             type: string;
             payload: Record<string, never>;
+            /** @description Decided 2026-11-30: who did what, looked up when the list is read (also for older notices). Any field may be null. */
+            details?: null | {
+                /** @description The person who acted. */
+                by: string | null;
+                contractor: string | null;
+                provider: string | null;
+                /** Format: date */
+                deliveryDate: string | null;
+                /** @description What it is about, e.g. "Bagel 12", an ingredient or a task title. */
+                item: string | null;
+            };
             /** Format: date-time */
             readAt: string | null;
             /** Format: date-time */

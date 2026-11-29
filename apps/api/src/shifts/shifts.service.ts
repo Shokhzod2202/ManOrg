@@ -592,6 +592,7 @@ export class ShiftsService {
         type: 'punch.change_decided',
         payload: {
           requestId: id,
+          byId: user.userId,
           decision: input.decision,
           shiftDate: request.shiftDate.toISOString().slice(0, 10),
         },

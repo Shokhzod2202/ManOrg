@@ -51,4 +51,26 @@ describe('notification inbox', () => {
     const still = (await api.as(w.a.admin).get('/notifications').expect(200)).body.items;
     expect(still.find((n: { id: string }) => n.id === items[0].id).readAt).not.toBeNull();
   });
+
+  it('says who did what: contractor, delivery day and person', async () => {
+    const day = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+    await api
+      .as(w.contractor.admin, w.contractor.id)
+      .post('/orders')
+      .send({
+        providerId: w.a.id,
+        deliveryDate: day,
+        lines: [{ productId: w.a.productId, quantity: 4 }],
+      })
+      .expect(201);
+    const items = (await api.as(w.a.admin).get('/notifications').expect(200)).body.items;
+    const placed = items.find((n: { type: string }) => n.type === 'order.placed');
+    expect(placed.details).toMatchObject({
+      contractor: 'Corner Cafe',
+      deliveryDate: day,
+      by: 'Cafe Admin',
+    });
+    const applied = items.find((n: { type: string }) => n.type === 'application.created');
+    expect(applied.details.by).toMatch(/Applicant/);
+  });
 });

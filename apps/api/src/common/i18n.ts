@@ -11,6 +11,8 @@ const KO: Record<string, string> = {
   'Task done with a photo: <b>{title}</b>': '사진과 함께 완료된 업무: <b>{title}</b>',
   'A contractor applied to order from you.': '거래처가 주문을 신청했습니다.',
   'Someone applied to join as an employee.': '누군가 직원으로 가입을 신청했습니다.',
+  'for {date}': '{date} 배송',
+  'by {name}': '{name} 님',
   '<b>{name}</b> applied to join as an employee.':
     '<b>{name}</b>님이 직원으로 가입을 신청했습니다.',
   '<b>{name}</b> applied to order from you as a contractor.':
@@ -74,6 +76,8 @@ const UZ: Record<string, string> = {
   'Someone applied to join as an employee.': 'Kimdir xodim sifatida qoʻshilish uchun ariza berdi.',
   '<b>{name}</b> applied to join as an employee.':
     '<b>{name}</b> xodim sifatida qoʻshilish uchun ariza berdi.',
+  'for {date}': '{date} uchun',
+  'by {name}': '{name} tomonidan',
   '<b>{name}</b> applied to order from you as a contractor.':
     '<b>{name}</b> mijoz sifatida buyurtma berish uchun ariza berdi.',
   'Your application was approved. You can sign in and start.':

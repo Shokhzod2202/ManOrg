@@ -4,6 +4,7 @@ import { actorFor, AuditService, userActor } from '../audit/audit.service';
 import { AppError, Errors } from '../common/errors';
 import { type AuthUser } from '../common/request-context';
 import { env } from '../config/env';
+import { describeNotices, type NoticeDetails } from '../notifications/notifications.service';
 import { DatabaseService } from '../database/database.service';
 import { TelegramClient, TelegramError } from './telegram.client';
 import { notificationText, notificationUrl } from './telegram.text';
@@ -243,6 +244,10 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
         include: { organization: { select: { name: true } } },
       }),
     );
+    // Decided 2026-11-30: who did what (contractor, delivery day, person), as in the app.
+    const details = rows.length
+      ? await this.db.run(ctx, (tx) => describeNotices(tx, rows))
+      : new Map<string, NoticeDetails>();
     // Phase 3: each person reads messages in their own language.
     const locale = rows.length
       ? (
@@ -269,6 +274,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
             n.payload as Record<string, unknown>,
             n.organization?.name,
             locale,
+            details.get(n.id),
           ),
           notificationUrl(n.type, this.config.WEB_APP_URL, n.organizationId),
         );

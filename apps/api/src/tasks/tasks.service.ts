@@ -64,7 +64,12 @@ export class TasksService {
         organizationId: org.organizationId,
         userIds: who.forAll ? await this.employees(tx, org) : who.ids,
         type: 'task.assigned',
-        payload: { taskId: task.id, title: task.title, dueDate: input.dueDate },
+        payload: {
+          taskId: task.id,
+          title: task.title,
+          dueDate: input.dueDate,
+          byId: user.userId,
+        },
       });
       return this.present(tx, task.id);
     });
@@ -196,7 +201,7 @@ export class TasksService {
             organizationId: org.organizationId,
             userIds: added,
             type: 'task.assigned',
-            payload: { taskId: id, title: after.title },
+            payload: { taskId: id, title: after.title, byId: user.userId },
           });
         }
       }
