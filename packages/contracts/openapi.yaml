@@ -1482,6 +1482,102 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /ingredient-sources:
+    get:
+      operationId: listIngredientSources
+      summary: Places ingredients are bought, with colours
+      description: Decided 2026-11-29. For everyone who sees ingredients.
+      tags: [ingredients]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The places.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/IngredientSource' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createIngredientSource
+      summary: Add a place (admins)
+      description: Decided 2026-11-29. A colour is picked in turn unless given. 409 SOURCE_EXISTS for a name already used. Audited.
+      tags: [ingredients]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+                color: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
+      responses:
+        '201':
+          description: The place.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IngredientSource' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /ingredient-sources/{id}:
+    patch:
+      operationId: updateIngredientSource
+      summary: Rename or recolour a place (admins)
+      description: Decided 2026-11-29. A rename shows on every ingredient bought there. Audited.
+      tags: [ingredients]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+                color: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
+      responses:
+        '200':
+          description: The place.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IngredientSource' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      operationId: deleteIngredientSource
+      summary: Delete a place (admins)
+      description: Decided 2026-11-29. It leaves the list and its ingredients; the record stays. Audited.
+      tags: [ingredients]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /ingredients:
     get:
       operationId: listIngredients
@@ -4947,6 +5043,14 @@ components:
       properties:
         weekday: { type: integer, minimum: 0, maximum: 6, description: 0 = Sunday }
         time: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', example: '18:00' }
+    IngredientSource:
+      type: object
+      required: [id, name, color]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        color: { type: string, example: '#2563eb' }
+        version: { type: integer }
     Ingredient:
       type: object
       required:
@@ -4954,6 +5058,7 @@ components:
           id,
           name,
           source,
+          sources,
           orderSchedule,
           packQuantity,
           packUnit,
@@ -4968,7 +5073,11 @@ components:
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
-        source: { type: string, description: Where it is bought. }
+        source: { type: string, description: Where it is bought (the places' names joined). }
+        sources:
+          type: array
+          description: The places it is bought, with colours (decided 2026-11-29).
+          items: { $ref: '#/components/schemas/IngredientSource' }
         orderSchedule:
           oneOf:
             - $ref: '#/components/schemas/OrderSchedule'
@@ -5007,10 +5116,16 @@ components:
     CreateIngredientRequest:
       type: object
       additionalProperties: false
-      required: [name, source, packQuantity, packUnit]
+      required: [name, packQuantity, packUnit]
+      description: Send sourceIds (places from GET /ingredient-sources) or source (names, comma separated; unknown names become places).
       properties:
         name: { type: string, minLength: 1, maxLength: 120 }
         source: { type: string, minLength: 1, maxLength: 200 }
+        sourceIds:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: { type: string, format: uuid }
         orderSchedule:
           oneOf:
             - $ref: '#/components/schemas/OrderSchedule'
@@ -5029,6 +5144,11 @@ components:
       properties:
         name: { type: string, minLength: 1, maxLength: 120 }
         source: { type: string, minLength: 1, maxLength: 200 }
+        sourceIds:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: { type: string, format: uuid }
         orderSchedule:
           oneOf:
             - $ref: '#/components/schemas/OrderSchedule'

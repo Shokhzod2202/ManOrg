@@ -292,6 +292,7 @@ model Organization {
   orderChangeItems           OrderChangeItem[]
   botConversations           BotConversation[]
   botUsage                   BotUsage[]
+  ingredientSources          IngredientSource[]
 
   @@index([name])
   @@map("organizations")
@@ -488,6 +489,9 @@ model Ingredient {
   /// Decided 2026-11-28: how much of one pack is thrown away (peel, trimmings), in the pack
   /// unit. Costs use what is left: pack quantity minus this.
   wasteQuantity     Decimal   @default(0) @map("waste_quantity") @db.Decimal(12, 3)
+  /// Decided 2026-11-29: the places it is bought (ingredient_sources), in the order chosen;
+  /// `source` keeps their names joined, for messages and older clients.
+  sourceIds         String[]  @default([]) @map("source_ids") @db.Uuid
   deletedAt         DateTime? @map("deleted_at") @db.Timestamptz(3)
   version           Int       @default(1)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -1411,4 +1415,23 @@ model OutputDispute {
 
   @@index([organizationId, loggedById, status])
   @@map("output_disputes")
+}
+
+/// Decided 2026-11-29: a place ingredients are bought (a market, a supplier), with a colour.
+/// Deleting one hides it and takes it off its ingredients; the row stays.
+model IngredientSource {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  name           String
+  /// A colour like #2563eb.
+  color          String
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@map("ingredient_sources")
 }

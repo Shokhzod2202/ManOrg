@@ -33,6 +33,8 @@ import { ShiftsModule } from './shifts/shifts.module';
 import { StorageModule } from './storage/storage.module';
 import { IngredientsController } from './ingredients/ingredients.controller';
 import { IngredientsService } from './ingredients/ingredients.service';
+import { SourcesController } from './ingredients/sources.controller';
+import { SourcesService } from './ingredients/sources.service';
 import { MeController } from './me/me.controller';
 import { SettingsController } from './organizations/settings.controller';
 import { SettingsService } from './organizations/settings.service';
@@ -76,6 +78,7 @@ import { OrgContextGuard } from './permissions/org-context.guard';
     MembersController,
     SettingsController,
     IngredientsController,
+    SourcesController,
     ProductsController,
     BotController,
   ],
@@ -90,6 +93,7 @@ import { OrgContextGuard } from './permissions/org-context.guard';
     MembersService,
     SettingsService,
     IngredientsService,
+    SourcesService,
     ProductsService,
     // Order matters: authenticate first, then resolve the organization and check permissions.
     { provide: APP_GUARD, useClass: JwtAuthGuard },

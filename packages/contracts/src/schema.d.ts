@@ -865,6 +865,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ingredient-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Places ingredients are bought, with colours
+         * @description Decided 2026-11-29. For everyone who sees ingredients.
+         */
+        get: operations["listIngredientSources"];
+        put?: never;
+        /**
+         * Add a place (admins)
+         * @description Decided 2026-11-29. A colour is picked in turn unless given. 409 SOURCE_EXISTS for a name already used. Audited.
+         */
+        post: operations["createIngredientSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ingredient-sources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a place (admins)
+         * @description Decided 2026-11-29. It leaves the list and its ingredients; the record stays. Audited.
+         */
+        delete: operations["deleteIngredientSource"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename or recolour a place (admins)
+         * @description Decided 2026-11-29. A rename shows on every ingredient bought there. Audited.
+         */
+        patch: operations["updateIngredientSource"];
+        trace?: never;
+    };
     "/ingredients": {
         parameters: {
             query?: never;
@@ -3018,12 +3066,22 @@ export interface components {
             /** @example 18:00 */
             time: string;
         };
+        IngredientSource: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @example #2563eb */
+            color: string;
+            version?: number;
+        };
         Ingredient: {
             /** Format: uuid */
             id: string;
             name: string;
-            /** @description Where it is bought. */
+            /** @description Where it is bought (the places' names joined). */
             source: string;
+            /** @description The places it is bought, with colours (decided 2026-11-29). */
+            sources: components["schemas"]["IngredientSource"][];
             orderSchedule: components["schemas"]["OrderSchedule"] | null;
             /** @description How much one pack contains */
             packQuantity: number;
@@ -3050,9 +3108,11 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        /** @description Send sourceIds (places from GET /ingredient-sources) or source (names, comma separated; unknown names become places). */
         CreateIngredientRequest: {
             name: string;
-            source: string;
+            source?: string;
+            sourceIds?: string[];
             orderSchedule?: components["schemas"]["OrderSchedule"] | null;
             packQuantity: number;
             packUnit: components["schemas"]["PackUnit"];
@@ -3064,6 +3124,7 @@ export interface components {
         UpdateIngredientRequest: {
             name?: string;
             source?: string;
+            sourceIds?: string[];
             orderSchedule?: components["schemas"]["OrderSchedule"] | null;
             packQuantity?: number;
             packUnit?: components["schemas"]["PackUnit"];
@@ -6082,6 +6143,132 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    listIngredientSources: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The places. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["IngredientSource"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createIngredientSource: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    color?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The place. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngredientSource"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteIngredientSource: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateIngredientSource: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    color?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The place. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngredientSource"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listIngredients: {

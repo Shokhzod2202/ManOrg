@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from 'react';
 import { MoreMenu } from '../../../components/menu';
+import { SourceChip, SourcePicker } from '../../../components/ingredients/source-picker';
 import { Empty, ErrorBox, Loading, PageHead } from '../../../components/ui';
 import { type ApiError, formatDate, get, patch, post, put, type Schemas } from '../../../lib/api';
 import { useSession } from '../../../lib/session';
@@ -19,21 +20,181 @@ interface Price {
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const won = (n: number) => `₩${n.toLocaleString('en-US')}`;
 
+type Sort = 'due' | 'name' | 'day' | 'place' | 'price';
+/** Decided 2026-11-29: the list's sort orders; "To order first" is the old default. */
+function sortIngredients(list: Ingredient[], sort: Sort, today: number): Ingredient[] {
+  const byName = (a: Ingredient, b: Ingredient) => a.name.localeCompare(b.name);
+  // Days from today, so the next order day comes first; no fixed day last.
+  const daysAway = (i: Ingredient) =>
+    i.orderSchedule ? (i.orderSchedule.weekday - today + 7) % 7 : 8;
+  const place = (i: Ingredient) => i.sources[0]?.name ?? '\uffff';
+  return [...list].sort((a, b) => {
+    if (sort === 'name') return byName(a, b);
+    if (sort === 'day') return daysAway(a) - daysAway(b) || byName(a, b);
+    if (sort === 'place') return place(a).localeCompare(place(b)) || byName(a, b);
+    if (sort === 'price') return (b.packPrice ?? -1) - (a.packPrice ?? -1) || byName(a, b);
+    return Number(b.dueToday) - Number(a.dueToday) || byName(a, b);
+  });
+}
+
 /** ING-1 to ING-6. A new price applies from now on; past costs keep their price (decision 2026-11-12). */
 export default function IngredientsPage() {
-  const { admin } = useSession();
+  const { admin, me } = useSession();
   const { data, error, loading, reload } = useApi<{ items: Ingredient[] }>('/ingredients');
-  const items = [...(data?.items ?? [])].sort(
-    (a, b) => Number(b.dueToday) - Number(a.dueToday) || a.name.localeCompare(b.name),
+  // Decided 2026-11-29: search, filter by place, who orders it and order day, and sort.
+  const [q, setQ] = useState('');
+  const [sort, setSort] = useState<Sort>('due');
+  const [showFilters, setShowFilters] = useState(false);
+  const [places, setPlaces] = useState<Set<string>>(new Set());
+  const [who, setWho] = useState('');
+  const [day, setDay] = useState('');
+  const all = data?.items ?? [];
+  const query = q.trim().toLowerCase();
+  const people = new Map(all.flatMap((i) => i.responsibleEmployees.map((p) => [p.id, p.name])));
+  const placeList = new Map(all.flatMap((i) => i.sources.map((s) => [s.id, s])));
+  const today = new Date().getDay();
+  const filtered = all.filter(
+    (i) =>
+      (!query ||
+        i.name.toLowerCase().includes(query) ||
+        i.sources.some((s) => s.name.toLowerCase().includes(query))) &&
+      (!places.size || i.sources.some((s) => places.has(s.id))) &&
+      (!who ||
+        (who === 'none'
+          ? !i.responsibleEmployees.length
+          : i.responsibleEmployees.some((p) => p.id === (who === 'me' ? me?.id : who)))) &&
+      (!day ||
+        (day === 'none'
+          ? !i.orderSchedule
+          : day === 'today'
+            ? i.dueToday
+            : i.orderSchedule?.weekday === Number(day))),
   );
+  const items = sortIngredients(filtered, sort, today);
+  const active = places.size + (who ? 1 : 0) + (day ? 1 : 0);
 
   return (
     <div className="page">
       <PageHead title={t('Ingredients')} />
       {admin ? <NewIngredient onCreated={reload} /> : null}
+      {all.length ? (
+        <div className="stack ing-tools" style={{ gap: 8 }}>
+          <div className="row wrap" style={{ gap: 8 }}>
+            <input
+              className="input"
+              type="search"
+              style={{ flex: '1 1 220px', minWidth: 0 }}
+              placeholder={t('Search ingredients or places')}
+              aria-label={t('Search ingredients or places')}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+            <select
+              className="input"
+              style={{ width: 'auto', flex: '1 1 auto' }}
+              aria-label={t('Sort')}
+              value={sort}
+              onChange={(e) => setSort(e.target.value as Sort)}
+            >
+              <option value="due">{t('To order first')}</option>
+              <option value="name">{t('A to Z')}</option>
+              <option value="day">{t('By order day')}</option>
+              <option value="place">{t('By place')}</option>
+              <option value="price">{t('Price, highest first')}</option>
+            </select>
+            <button
+              type="button"
+              className={showFilters || active ? 'btn small-btn' : 'btn ghost small-btn'}
+              aria-expanded={showFilters}
+              onClick={() => setShowFilters(!showFilters)}
+            >
+              {active ? t('Filter ({n})', { n: active }) : t('Filter')}
+            </button>
+          </div>
+          {showFilters ? (
+            <div className="card stack" style={{ gap: 10 }} data-testid="ingredient-filters">
+              <div className="row wrap" style={{ gap: 6 }}>
+                {[...placeList.values()]
+                  .sort((a, b) => a.name.localeCompare(b.name))
+                  .map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      aria-pressed={places.has(s.id)}
+                      className={places.has(s.id) ? 'src-filter on' : 'src-filter'}
+                      onClick={() => {
+                        const next = new Set(places);
+                        if (next.has(s.id)) next.delete(s.id);
+                        else next.add(s.id);
+                        setPlaces(next);
+                      }}
+                    >
+                      <SourceChip s={s} />
+                    </button>
+                  ))}
+              </div>
+              <div className="row wrap" style={{ gap: 8 }}>
+                <select
+                  className="input"
+                  style={{ width: 'auto' }}
+                  aria-label={t('Who orders it')}
+                  value={who}
+                  onChange={(e) => setWho(e.target.value)}
+                >
+                  <option value="">{t('Anyone orders it')}</option>
+                  <option value="me">{t('I order it')}</option>
+                  <option value="none">{t('Nobody orders it yet')}</option>
+                  {[...people.entries()]
+                    .sort((a, b) => a[1].localeCompare(b[1]))
+                    .map(([id, name]) => (
+                      <option key={id} value={id}>
+                        {name}
+                      </option>
+                    ))}
+                </select>
+                <select
+                  className="input"
+                  style={{ width: 'auto' }}
+                  aria-label={t('Order day')}
+                  value={day}
+                  onChange={(e) => setDay(e.target.value)}
+                >
+                  <option value="">{t('Any order day')}</option>
+                  <option value="today">{t('Order today')}</option>
+                  {WEEKDAYS.map((d, i) => (
+                    <option key={d} value={i}>
+                      {t(d)}
+                    </option>
+                  ))}
+                  <option value="none">{t('No fixed day')}</option>
+                </select>
+                {active ? (
+                  <button
+                    type="button"
+                    className="btn ghost small-btn"
+                    onClick={() => {
+                      setPlaces(new Set());
+                      setWho('');
+                      setDay('');
+                    }}
+                  >
+                    {t('Clear filters')}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+          {query || active ? (
+            <span className="muted small">
+              {t('{n} of {m} ingredients', { n: items.length, m: all.length })}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       {loading && !data ? <Loading /> : null}
       <ErrorBox error={error} onRetry={reload} />
-      {data && !items.length ? <Empty>{t('No ingredients yet.')}</Empty> : null}
+      {data && !all.length ? <Empty>{t('No ingredients yet.')}</Empty> : null}
+      {all.length && !items.length ? <Empty>{t('No ingredient matches.')}</Empty> : null}
       {items.map((i) => (
         <IngredientCard key={i.id} ing={i} admin={admin} onChange={reload} />
       ))}
@@ -58,7 +219,7 @@ function IngredientCard({
   const [mode, setMode] = useState<'none' | 'order' | 'edit' | 'history'>('none');
   const blank = () => ({
     name: ing.name,
-    source: ing.source,
+    sourceIds: ing.sources.map((s) => s.id),
     packQuantity: ing.packQuantity,
     packUnit: ing.packUnit as string,
     weekday: ing.orderSchedule ? String(ing.orderSchedule.weekday) : '',
@@ -110,7 +271,7 @@ function IngredientCard({
     const was = ing.orderSchedule ?? null;
     const detailsChanged =
       f.name.trim() !== ing.name ||
-      f.source.trim() !== ing.source ||
+      f.sourceIds.join() !== ing.sources.map((s) => s.id).join() ||
       f.packQuantity !== ing.packQuantity ||
       f.packUnit !== ing.packUnit ||
       wasteValue !== ing.wasteQuantity ||
@@ -127,7 +288,7 @@ function IngredientCard({
             `/ingredients/${ing.id}`,
             {
               name: f.name.trim(),
-              source: f.source.trim(),
+              sourceIds: f.sourceIds,
               packQuantity: f.packQuantity,
               packUnit: f.packUnit,
               wasteQuantity: wasteValue,
@@ -164,8 +325,7 @@ function IngredientCard({
                   usable: ing.usableQuantity,
                   unit: ing.packUnit,
                 })})`
-              : ''}{' '}
-            · {ing.source}
+              : ''}
             {ing.orderSchedule
               ? ` · ${t('order {day} by {time}', { day: t(WEEKDAYS[ing.orderSchedule.weekday]), time: ing.orderSchedule.time })}`
               : ''}
@@ -179,6 +339,9 @@ function IngredientCard({
         ) : null}
       </div>
       <div className="row wrap" style={{ gap: 6 }}>
+        {ing.sources.map((s) => (
+          <SourceChip key={s.id} s={s} />
+        ))}
         {ing.dueToday ? <span className="pill warn">{t('Order today')}</span> : null}
         {ing.isMyResponsibility ? <span className="pill blue">{t('You order this')}</span> : null}
         <span className="muted small">
@@ -264,14 +427,14 @@ function IngredientCard({
                 onChange={(e) => setF({ ...f, name: e.target.value })}
               />
             </label>
-            <label className="field">
+            <div className="field">
               {t('Where it is bought')}
-              <input
-                value={f.source}
-                maxLength={200}
-                onChange={(e) => setF({ ...f, source: e.target.value })}
+              <SourcePicker
+                value={f.sourceIds}
+                onChange={(sourceIds) => setF({ ...f, sourceIds })}
+                canManage={admin}
               />
-            </label>
+            </div>
             <label className="field">
               {t('Pack size')}
               <span className="row" style={{ gap: 6 }}>
@@ -361,7 +524,7 @@ function IngredientCard({
           <div className="row">
             <button
               className="btn"
-              disabled={busy || !f.name.trim() || !f.source.trim() || !(f.packQuantity > 0)}
+              disabled={busy || !f.name.trim() || !f.sourceIds.length || !(f.packQuantity > 0)}
             >
               {t('Save')}
             </button>
@@ -400,18 +563,20 @@ function IngredientCard({
   );
 }
 
+const EMPTY = {
+  name: '',
+  sourceIds: [] as string[],
+  packQuantity: 1,
+  packUnit: 'kg',
+  packPrice: 0,
+  waste: '',
+  weekday: '',
+  time: '18:00',
+};
+
 function NewIngredient({ onCreated }: { onCreated: () => void }) {
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({
-    name: '',
-    source: '',
-    packQuantity: 1,
-    packUnit: 'kg',
-    packPrice: 0,
-    waste: '',
-    weekday: '',
-    time: '18:00',
-  });
+  const [f, setF] = useState(EMPTY);
   const [err, setErr] = useState<ApiError | null>(null);
 
   async function submit(e: FormEvent) {
@@ -420,13 +585,15 @@ function NewIngredient({ onCreated }: { onCreated: () => void }) {
     try {
       await post('/ingredients', {
         name: f.name.trim(),
-        source: f.source.trim(),
+        sourceIds: f.sourceIds,
         packQuantity: f.packQuantity,
         packUnit: f.packUnit,
         packPrice: f.packPrice,
         ...(f.waste.trim() ? { wasteQuantity: Number(f.waste) } : {}),
         orderSchedule: f.weekday === '' ? null : { weekday: Number(f.weekday), time: f.time },
       });
+      // Decided 2026-11-29: the next "New ingredient" starts empty.
+      setF(EMPTY);
       setOpen(false);
       onCreated();
     } catch (e2) {
@@ -435,7 +602,15 @@ function NewIngredient({ onCreated }: { onCreated: () => void }) {
   }
   if (!open)
     return (
-      <button className="btn" style={{ alignSelf: 'center' }} onClick={() => setOpen(true)}>
+      <button
+        className="btn"
+        style={{ alignSelf: 'center' }}
+        onClick={() => {
+          setF(EMPTY);
+          setErr(null);
+          setOpen(true);
+        }}
+      >
         {t('New ingredient')}
       </button>
     );
@@ -448,14 +623,14 @@ function NewIngredient({ onCreated }: { onCreated: () => void }) {
           {t('Name')}
           <input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         </label>
-        <label className="field">
+        <div className="field">
           {t('Where it is bought')}
-          <input
-            required
-            value={f.source}
-            onChange={(e) => setF({ ...f, source: e.target.value })}
+          <SourcePicker
+            value={f.sourceIds}
+            onChange={(sourceIds) => setF({ ...f, sourceIds })}
+            canManage
           />
-        </label>
+        </div>
         <label className="field">
           {t('Pack size')}
           <input
@@ -505,7 +680,9 @@ function NewIngredient({ onCreated }: { onCreated: () => void }) {
         </label>
       </div>
       <div className="row">
-        <button className="btn">{t('Add ingredient')}</button>
+        <button className="btn" disabled={!f.name.trim() || !f.sourceIds.length}>
+          {t('Add ingredient')}
+        </button>
         <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
           {t('Cancel')}
         </button>

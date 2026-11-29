@@ -1628,6 +1628,90 @@ async function rowAction(page, rowText, action) {
   );
   if (!ok39) throw new Error('Team output counted once failed');
 
+  // 40. Decided 2026-11-29. Places ingredients are bought: a new ingredient gets two places
+  // (one added by typing it); "New ingredient" opens empty again; the card shows coloured places;
+  // the list filters by place and searches; a place is renamed and recoloured in Manage places.
+  const ingAdmin = await as(b, 'admin@sunrise.test', { width: 390, height: 844 });
+  await ingAdmin.goto(`${W}/app/ingredients`);
+  const stamp40 = Date.now() % 100000;
+  const ingName = `Sesame ${stamp40}`;
+  const placeName = `Costco ${stamp40}`;
+  await ingAdmin.click('button:has-text("New ingredient")');
+  const newForm = ingAdmin.locator('form:has(h2:has-text("New ingredient"))');
+  await newForm.locator('label:has-text("Name") input').first().fill(ingName);
+  const picker = newForm.locator('.src-picker input[aria-label="Where it is bought"]');
+  await picker.fill(placeName);
+  await newForm.locator(`.src-add:has-text("${placeName}")`).click();
+  await picker.fill('Seoul');
+  await newForm.locator('.src-menu button[role=option]').first().click();
+  const chosen = await newForm.locator('.src-box .src-chip').count();
+  await newForm.locator('label:has-text("Price per pack") input').fill('7000');
+  await newForm.locator('button:has-text("Add ingredient")').click();
+  const card40 = ingAdmin.locator('section.ing-card', { hasText: ingName });
+  await card40.waitFor();
+  const cardPlaces = await card40.locator('.src-chip').count();
+  await ingAdmin.click('button:has-text("New ingredient")');
+  const reopened = await ingAdmin
+    .locator('form:has(h2:has-text("New ingredient")) label:has-text("Name") input')
+    .first()
+    .inputValue();
+  await ingAdmin
+    .locator('form:has(h2:has-text("New ingredient")) button:has-text("Cancel")')
+    .click();
+  await ingAdmin.locator('button:has-text("Filter")').click();
+  await ingAdmin
+    .locator(`[data-testid=ingredient-filters] .src-filter:has-text("${placeName}")`)
+    .click();
+  await ingAdmin.waitForTimeout(300);
+  const shownByPlace = await ingAdmin.locator('section.ing-card').count();
+  await ingAdmin
+    .locator('[data-testid=ingredient-filters] button:has-text("Clear filters")')
+    .click();
+  await ingAdmin.locator('input[type=search]').fill(ingName);
+  const shownBySearch = await ingAdmin.locator('section.ing-card').count();
+  // Rename and recolour the place from Edit → Manage places.
+  await card40.locator('button:has-text("Edit")').click();
+  await card40.locator('button:has-text("Manage places")').click();
+  const manage = card40.locator('[data-testid=manage-places]');
+  const row = manage.locator('.src-row', { has: ingAdmin.locator(`input[value="${placeName}"]`) });
+  await row.locator('.src-swatch').first().click();
+  await row.locator('.src-palette .src-swatch').nth(5).click();
+  const nameBox = row.locator('input.input');
+  await nameBox.fill(`${placeName} Hanam`);
+  await nameBox.press('Enter');
+  const renamed = await ingAdmin
+    .locator('section.ing-card', { hasText: ingName })
+    .locator(`.src-chip:has-text("${placeName} Hanam")`)
+    .first()
+    .waitFor({ timeout: 10000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  log(
+    '40 places: chosen',
+    chosen,
+    '| on card',
+    cardPlaces,
+    '| new form empty again:',
+    reopened === '',
+    '| filter by place shows',
+    shownByPlace,
+    '| search shows',
+    shownBySearch,
+    '| renamed everywhere:',
+    renamed,
+  );
+  if (
+    chosen !== 2 ||
+    cardPlaces !== 2 ||
+    reopened !== '' ||
+    shownByPlace !== 1 ||
+    shownBySearch !== 1 ||
+    !renamed
+  )
+    throw new Error('Ingredient places failed');
+
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));

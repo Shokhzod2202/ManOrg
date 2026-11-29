@@ -7,6 +7,7 @@ import { hhmmToTime, timeToHhmm, weekdayIn } from '../common/time';
 import { DatabaseService } from '../database/database.service';
 import { type Tx } from '../database/prisma-client';
 import { type Prisma } from '../generated/prisma/client';
+import { resolveSources, sourcesById } from './sources';
 import {
   type CreateIngredientInput,
   type SetResponsibleInput,
@@ -29,6 +30,7 @@ type Row = {
   id: string;
   name: string;
   source: string;
+  sourceIds: string[];
   orderScheduleDay: number | null;
   orderScheduleTime: Date | null;
   packQuantity: { toString(): string };
@@ -45,6 +47,7 @@ interface ViewContext {
   me: string;
   todayWeekday: number;
   names: Map<string, string>;
+  sources: Map<string, { name: string; color: string; deletedAt: Date | null }>;
 }
 
 /** The current price per pack, or null; the price in force at `at` for past calculations. */
@@ -71,6 +74,11 @@ function present(row: Row, view: ViewContext) {
     id: row.id,
     name: row.name,
     source: row.source,
+    // Decided 2026-11-29: the places, with their colours (deleted ones left out).
+    sources: row.sourceIds.flatMap((id) => {
+      const s = view.sources.get(id);
+      return s && !s.deletedAt ? [{ id, name: s.name, color: s.color }] : [];
+    }),
     orderSchedule:
       row.orderScheduleDay !== null && row.orderScheduleTime
         ? { weekday: row.orderScheduleDay, time: timeToHhmm(row.orderScheduleTime) }
@@ -136,11 +144,13 @@ export class IngredientsService {
   create(user: AuthUser, org: OrgContext, input: CreateIngredientInput) {
     wasteFits(input.packQuantity, input.wasteQuantity);
     return this.db.run(dbContext(user, org), async (tx) => {
+      const places = (await resolveSources(tx, org.organizationId, input))!;
       const ingredient = await tx.ingredient.create({
         data: {
           organizationId: org.organizationId,
           name: input.name,
-          source: input.source,
+          source: places.source,
+          sourceIds: places.sourceIds,
           orderScheduleDay: input.orderSchedule?.weekday ?? null,
           orderScheduleTime: input.orderSchedule ? hhmmToTime(input.orderSchedule.time) : null,
           packQuantity: input.packQuantity,
@@ -178,11 +188,12 @@ export class IngredientsService {
         input.packQuantity ?? Number(before.packQuantity.toString()),
         input.wasteQuantity ?? Number(before.wasteQuantity.toString()),
       );
+      const places = await resolveSources(tx, org.organizationId, input);
       const result = await tx.ingredient.updateMany({
         where: { id, version },
         data: {
           ...(input.name !== undefined ? { name: input.name } : {}),
-          ...(input.source !== undefined ? { source: input.source } : {}),
+          ...(places ? { source: places.source, sourceIds: places.sourceIds } : {}),
           ...(input.orderSchedule !== undefined
             ? {
                 orderScheduleDay: input.orderSchedule?.weekday ?? null,
@@ -306,7 +317,7 @@ export class IngredientsService {
 
   private async view(tx: Tx, user: AuthUser, org: OrgContext, rows: Row[]): Promise<ViewContext> {
     const ids = [...new Set(rows.flatMap((r) => r.responsibilities.map((a) => a.employeeId)))];
-    const [users, organization] = await Promise.all([
+    const [users, organization, sources] = await Promise.all([
       ids.length > 0
         ? orgPeople(tx, org.organizationId, ids).then((m) => [...m.values()])
         : Promise.resolve([]),
@@ -314,8 +325,10 @@ export class IngredientsService {
         where: { id: org.organizationId },
         select: { timezone: true },
       }),
+      sourcesById(tx, org.organizationId),
     ]);
     return {
+      sources,
       showPrices: orgCan(org, 'ingredients.readPrices'),
       me: user.userId,
       todayWeekday: weekdayIn(organization.timezone),

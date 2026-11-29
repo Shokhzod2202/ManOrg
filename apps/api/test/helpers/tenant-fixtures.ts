@@ -81,6 +81,7 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         createdById: employee!.id,
       },
     });
+    await tx.ingredientSource.create({ data: { ...org, name: 'Market', color: '#2563eb' } });
     await tx.outputDispute.create({
       data: {
         ...org,
