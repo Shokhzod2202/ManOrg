@@ -377,7 +377,9 @@ async function rowAction(page, rowText, action) {
   await boss.fill('label:has-text("Longitude") input', '126.978000');
   await boss.click('button:has-text("Save location")');
   await boss.waitForSelector('text=Saved.');
-  const sw = boss.locator('section:has(h2:has-text("Bakery location")) input[role=switch]');
+  const sw = boss
+    .locator('section:has(h2:has-text("Bakery location"))')
+    .getByRole('switch', { name: 'Arrival reminder on' });
   if (!(await sw.isChecked())) await sw.click();
   await boss.waitForTimeout(1000);
   log('13 arrival reminder on:', await sw.isChecked());
