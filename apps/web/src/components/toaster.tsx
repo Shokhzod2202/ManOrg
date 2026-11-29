@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { t } from '../lib/i18n';
 import { API_REFUSED, type ApiError } from '../lib/api';
-import { dismiss, subscribe, type Toast, toast } from '../lib/toast';
+import { subscribe, type Toast, toast } from '../lib/toast';
 
 /** Decided 2026-11-30: the big done / not saved messages (see lib/toast.ts). */
 export function Toaster() {
@@ -24,14 +24,11 @@ export function Toaster() {
   return (
     <div className="toasts" aria-live="polite">
       {items.map((x) => (
-        <button
+        <div
           key={x.id}
-          type="button"
           className={`toast ${x.kind}`}
           role={x.kind === 'error' ? 'alert' : 'status'}
           data-testid="toast"
-          onClick={() => dismiss(x.id)}
-          aria-label={`${x.title}. ${t('Close')}`}
         >
           <span className="toast-icon" aria-hidden>
             {x.kind === 'ok' ? '✓' : '!'}
@@ -40,7 +37,7 @@ export function Toaster() {
             <b>{x.title}</b>
             {x.detail ? <span>{x.detail}</span> : null}
           </span>
-        </button>
+        </div>
       ))}
     </div>
   );

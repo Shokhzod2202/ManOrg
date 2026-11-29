@@ -3559,6 +3559,37 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /notifications/{id}/unread:
+    post:
+      operationId: markNotificationUnread
+      summary: 'Mark a notification unread again (decided 2026-11-30)'
+      tags: [notifications]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Marked unread.
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      summary: "Mark all the caller's notifications read, in every organization (decided 2026-11-30)"
+      tags: [notifications]
+      responses:
+        '200':
+          description: Marked read.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [marked]
+                properties:
+                  marked: { type: integer, description: How many were unread. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
   /providers:
     get:
       operationId: listProviders

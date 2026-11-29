@@ -2162,6 +2162,75 @@ async function rowAction(page, rowText, action) {
   );
   if (!emptied || after45 !== before45 + 8 || !nothing) throw new Error('Output adding failed');
 
+  // 46. Decided 2026-11-30: the weekly plan editor says when changes are not saved, and asks
+  // before another person is chosen; notifications have "Mark all read" and a read/unread switch.
+  await boss43.goto(`${W}/app/shifts`);
+  const planCard = boss43.locator('section.card:has(h2:has-text("Weekly plan"))');
+  const planSelect = planCard.locator('select[aria-label="Employee"]');
+  await planSelect.selectOption({ label: 'Mina Park' });
+  const saveBar = planCard.locator('[data-testid=plan-save-bar]');
+  const cleanText = await saveBar.innerText();
+  await planCard.locator('label.row:has-text("Sun") input[type=checkbox]').click();
+  const dirtyText = await saveBar.innerText();
+  await planSelect.selectOption({ label: 'Joon Kim' });
+  const asked = await boss43
+    .locator('.confirm-box')
+    .waitFor({ timeout: 5000 })
+    .then(() => true)
+    .catch(() => false);
+  if (asked) await boss43.locator('.confirm-box button.ghost').click();
+  const stillMina = (await planSelect.locator('option:checked').innerText()).includes('Mina');
+  await saveBar.locator('button:has-text("Undo changes")').click();
+  const backClean = /saved plan/.test(await saveBar.innerText());
+
+  await boss43.goto(`${W}/app/notifications`);
+  const readAll = boss43.locator('[data-testid=read-all]');
+  await boss43.locator('[data-testid=read-switch]').first().waitFor({ timeout: 10000 });
+  await boss43.waitForTimeout(500);
+  if (await readAll.count()) await readAll.click();
+  await readAll.waitFor({ state: 'detached', timeout: 10000 });
+  const bellGone = await boss43
+    .locator('[data-testid=bell-count]')
+    .first()
+    .waitFor({ state: 'detached', timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+  const firstSwitch = boss43.locator('[data-testid=read-switch]').first();
+  await firstSwitch.click();
+  const oneUnread = await boss43
+    .locator('[data-testid=bell-count]:has-text("1")')
+    .first()
+    .waitFor({ timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+  await firstSwitch.click();
+  log(
+    '46 plan editor: saved shown:',
+    /saved plan/.test(cleanText),
+    '| change marked not saved:',
+    /Not saved yet/.test(dirtyText),
+    '| asked before switching:',
+    asked,
+    '| kept:',
+    stillMina,
+    '| undo:',
+    backClean,
+    '| mark all read:',
+    bellGone,
+    '| one back to unread:',
+    oneUnread,
+  );
+  if (
+    !/saved plan/.test(cleanText) ||
+    !/Not saved yet/.test(dirtyText) ||
+    !asked ||
+    !stillMina ||
+    !backClean ||
+    !bellGone ||
+    !oneUnread
+  )
+    throw new Error('Unsaved plan warning or notification switches failed');
+
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));

@@ -1192,4 +1192,18 @@ export const ko: Record<string, string> = {
   'Ingredient added': '재료가 추가되었습니다',
   'Product added': '제품이 추가되었습니다',
   'Product saved': '제품이 저장되었습니다',
+  'Weekly plan saved': '주간 계획이 저장되었습니다',
+  '{name}’s weekly plan has changes that are not saved.':
+    '{name}님의 주간 계획에 저장되지 않은 변경이 있습니다.',
+  'Save and continue': '저장하고 계속',
+  'Not saved yet': '아직 저장되지 않음',
+  'Undo changes': '변경 취소',
+  'This is the saved plan': '저장된 계획입니다',
+  'Some punch changes are not saved yet. Drop them?':
+    '저장되지 않은 출퇴근 변경이 있습니다. 버릴까요?',
+  'Drop changes': '변경 버리기',
+  'All notifications marked read': '모든 알림을 읽음으로 표시했습니다',
+  'Mark all read': '모두 읽음으로 표시',
+  'Mark as unread': '읽지 않음으로 표시',
+  'Mark as read': '읽음으로 표시',
 };

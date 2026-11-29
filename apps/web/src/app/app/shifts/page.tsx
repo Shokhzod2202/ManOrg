@@ -17,6 +17,8 @@ import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';
 import { flagText, t } from '../../../lib/i18n';
 import { Flash } from '../../../components/toaster';
+import { confirmAction } from '../../../components/confirm';
+import { toast } from '../../../lib/toast';
 
 type Dash = Schemas['ShiftDashboard'];
 type Day = Schemas['TimesheetDay'];
@@ -419,38 +421,71 @@ function PlanEditor() {
   const { data, error, reload } = useApi<{ items: Plan[] }>('/shifts');
   const [who, setWho] = useState<string>('');
   const [rows, setRows] = useState<Record<number, { on: boolean; start: string; end: string }>>({});
-  const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<ApiError | null>(null);
+  const [busy, setBusy] = useState(false);
 
+  /** The saved plan of one person as editor rows. */
+  const savedRows = (id: string) => {
+    const plan = data?.items.find((p) => p.employee.id === id);
+    return Object.fromEntries(
+      Array.from({ length: 7 }, (_, wd) => {
+        const d = plan?.days.find((x) => x.weekday === wd);
+        return [wd, { on: Boolean(d), start: d?.startTime ?? '08:00', end: d?.endTime ?? '17:00' }];
+      }),
+    ) as Record<number, { on: boolean; start: string; end: string }>;
+  };
   useEffect(() => {
-    const plan = data?.items.find((p) => p.employee.id === who);
-    setRows(
-      Object.fromEntries(
-        Array.from({ length: 7 }, (_, wd) => {
-          const d = plan?.days.find((x) => x.weekday === wd);
-          return [
-            wd,
-            { on: Boolean(d), start: d?.startTime ?? '08:00', end: d?.endTime ?? '17:00' },
-          ];
-        }),
-      ),
-    );
+    setRows(savedRows(who));
   }, [who, data]);
+  /**
+   * Decided 2026-11-30: the editor says whether what is on screen is saved. Nothing saves by
+   * itself; changes not saved yet are marked, and choosing another person asks first.
+   */
+  const shape = (r: Record<number, { on: boolean; start: string; end: string }>) =>
+    JSON.stringify(
+      Array.from({ length: 7 }, (_, wd) => (r[wd]?.on ? [r[wd]!.start, r[wd]!.end] : null)),
+    );
+  const dirty =
+    Boolean(who) && Object.keys(rows).length > 0 && shape(rows) !== shape(savedRows(who));
+  const nameOf = (id: string) => data?.items.find((p) => p.employee.id === id)?.employee.name ?? '';
 
-  async function save() {
+  async function save(): Promise<boolean> {
     setErr(null);
-    setMsg(null);
+    setBusy(true);
     try {
       const days = Object.entries(rows)
         .filter(([, r]) => r.on)
         .map(([wd, r]) => ({ weekday: Number(wd), startTime: r.start, endTime: r.end }));
       await put('/shifts', { employeeId: who, days });
-      setMsg('Saved.');
+      toast.ok(t('Weekly plan saved'), nameOf(who));
       reload();
+      return true;
     } catch (e) {
       setErr(e as ApiError);
+      return false;
+    } finally {
+      setBusy(false);
     }
   }
+
+  async function choose(next: string) {
+    if (dirty) {
+      const ok = await confirmAction(
+        t('{name}’s weekly plan has changes that are not saved.', { name: nameOf(who) }),
+        { confirmLabel: t('Save and continue') },
+      );
+      // Cancel keeps this person open with the changes.
+      if (!ok || !(await save())) return;
+    }
+    setWho(next);
+  }
+  // Leaving the page with changes not saved asks too.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
 
   return (
     <section className="card">
@@ -459,7 +494,7 @@ function PlanEditor() {
       <select
         className="input"
         value={who}
-        onChange={(e) => setWho(e.target.value)}
+        onChange={(e) => void choose(e.target.value)}
         aria-label={t('Employee')}
       >
         <option value="">{t('Choose an employee')}</option>
@@ -505,11 +540,25 @@ function PlanEditor() {
               </div>
             );
           })}
-          <div className="row">
-            <button className="btn" onClick={save}>
-              {t('Save plan')}
-            </button>
-            <Flash msg={msg} />
+          <div className={dirty ? 'save-bar dirty' : 'save-bar'} data-testid="plan-save-bar">
+            {dirty ? (
+              <>
+                <span className="save-state">● {t('Not saved yet')}</span>
+                <button className="btn" disabled={busy} onClick={() => void save()}>
+                  {busy ? t('Saving…') : t('Save plan')}
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost"
+                  disabled={busy}
+                  onClick={() => setRows(savedRows(who))}
+                >
+                  {t('Undo changes')}
+                </button>
+              </>
+            ) : (
+              <span className="save-state">✓ {t('This is the saved plan')}</span>
+            )}
           </div>
         </>
       ) : null}
@@ -622,11 +671,23 @@ function PunchEditor({
 }) {
   const [who, setWho] = useState('');
   const [date, setDate] = useState(today());
-  useEffect(() => {
-    if (pick) {
-      setWho(pick.employeeId);
-      setDate(pick.date);
+  // Decided 2026-11-30: changed times not saved yet are kept unless the admin chooses to drop them.
+  const pending = useRef(0);
+  async function goTo(nextWho: string, nextDate: string) {
+    if (pending.current > 0) {
+      const ok = await confirmAction(t('Some punch changes are not saved yet. Drop them?'), {
+        confirmLabel: t('Drop changes'),
+        danger: true,
+      });
+      if (!ok) return;
     }
+    setEdits({});
+    setAt('');
+    setWho(nextWho);
+    setDate(nextDate);
+  }
+  useEffect(() => {
+    if (pick) void goTo(pick.employeeId, pick.date);
   }, [pick]);
   const sheet = useApi<Schemas['Timesheet']>(
     who ? `/punch?from=${date}&to=${date}&employee_id=${who}` : null,
@@ -634,6 +695,7 @@ function PunchEditor({
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [type, setType] = useState<'start' | 'pause' | 'end'>('start');
   const [at, setAt] = useState('');
+  pending.current = Object.keys(edits).length + (at ? 1 : 0);
   const [err, setErr] = useState<ApiError | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const events = (sheet.data?.days ?? []).flatMap((d) => d.sessions.flatMap((x) => x.events));
@@ -674,7 +736,7 @@ function PunchEditor({
         <select
           className="input"
           value={who}
-          onChange={(e) => setWho(e.target.value)}
+          onChange={(e) => void goTo(e.target.value, date)}
           aria-label={t('Employee')}
         >
           <option value="">{t('Choose an employee')}</option>
@@ -688,7 +750,7 @@ function PunchEditor({
           className="input"
           type="date"
           value={date}
-          onChange={(e) => setDate(e.target.value)}
+          onChange={(e) => void goTo(who, e.target.value)}
           aria-label={t('Shift date')}
         />
       </div>
@@ -726,6 +788,9 @@ function PunchEditor({
                 >
                   {t('Save')}
                 </button>
+              ) : null}
+              {edits[ev.id] ? (
+                <span className="save-state unsaved">● {t('Not saved yet')}</span>
               ) : null}
               <span className="muted small">
                 {ev.source === 'admin' ? t('Edited by an admin') : ''}

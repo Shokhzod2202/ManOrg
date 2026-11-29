@@ -1211,4 +1211,18 @@ export const uz: Record<string, string> = {
   'Ingredient added': 'Masalliq qoʻshildi',
   'Product added': 'Mahsulot qoʻshildi',
   'Product saved': 'Mahsulot saqlandi',
+  'Weekly plan saved': 'Haftalik reja saqlandi',
+  '{name}’s weekly plan has changes that are not saved.':
+    '{name}ning haftalik rejasida saqlanmagan oʻzgarishlar bor.',
+  'Save and continue': 'Saqlash va davom etish',
+  'Not saved yet': 'Hali saqlanmagan',
+  'Undo changes': 'Oʻzgarishlarni bekor qilish',
+  'This is the saved plan': 'Bu saqlangan reja',
+  'Some punch changes are not saved yet. Drop them?':
+    'Baʼzi punch oʻzgarishlari hali saqlanmagan. Ularni tashlab yuborasizmi?',
+  'Drop changes': 'Oʻzgarishlarni tashlash',
+  'All notifications marked read': 'Barcha bildirishnomalar oʻqilgan deb belgilandi',
+  'Mark all read': 'Hammasini oʻqilgan deb belgilash',
+  'Mark as unread': 'Oʻqilmagan deb belgilash',
+  'Mark as read': 'Oʻqilgan deb belgilash',
 };

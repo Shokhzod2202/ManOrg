@@ -82,4 +82,30 @@ export class NotificationsService {
       }
     });
   }
+
+  /** Decided 2026-11-30: back to unread, like an e-mail inbox. */
+  markUnread(user: AuthUser, id: string) {
+    return this.db.run({ organizationId: null, userId: user.userId }, async (tx) => {
+      const exists = await tx.notification.findFirst({
+        where: { id, userId: user.userId },
+        select: { id: true },
+      });
+      if (!exists) throw Errors.notFound('Notification');
+      await tx.notification.updateMany({
+        where: { id, userId: user.userId },
+        data: { readAt: null },
+      });
+    });
+  }
+
+  /** Decided 2026-11-30: every unread notice of the caller, in every organization, read now. */
+  markAllRead(user: AuthUser) {
+    return this.db.run({ organizationId: null, userId: user.userId }, async (tx) => {
+      const result = await tx.notification.updateMany({
+        where: { userId: user.userId, readAt: null },
+        data: { readAt: new Date() },
+      });
+      return { marked: result.count };
+    });
+  }
 }

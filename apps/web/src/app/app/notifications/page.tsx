@@ -1,6 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { toast } from '../../../lib/toast';
 import { Empty, ErrorBox, Loading, PageHead } from '../../../components/ui';
 import { formatDate, formatTime, post, type Schemas, today } from '../../../lib/api';
 import { useSession } from '../../../lib/session';
@@ -97,11 +99,29 @@ export default function NotificationsPage() {
   const orgName = (id: string | null) =>
     me?.memberships.find((m) => m.organization.id === id)?.organization.name ?? null;
   const several = new Set(data?.items.map((n) => n.organizationId).filter(Boolean)).size > 1;
-  async function read(id: string) {
-    await post(`/notifications/${id}/read`, undefined, { quiet: true }).catch(() => undefined);
-    reload();
+  // Decided 2026-11-30: an envelope switch on each notice (read / unread, like e-mail), and one
+  // button for all.
+  const [flipped, setFlipped] = useState<Record<string, boolean>>({});
+  const isRead = (n: N) => flipped[n.id] ?? Boolean(n.readAt);
+  async function toggle(n: N) {
+    const read = isRead(n);
+    setFlipped({ ...flipped, [n.id]: !read });
+    try {
+      await post(`/notifications/${n.id}/${read ? 'unread' : 'read'}`);
+    } catch {
+      setFlipped({ ...flipped, [n.id]: read });
+    }
     refreshApi('/notifications');
   }
+  async function readAll() {
+    const res = await post<{ marked: number }>('/notifications/read-all').catch(() => null);
+    if (!res) return;
+    // Shown read at once, before the list reloads.
+    setFlipped(Object.fromEntries((data?.items ?? []).map((n) => [n.id, true])));
+    refreshApi('/notifications');
+    toast.ok(t('All notifications marked read'));
+  }
+  const unreadCount = (data?.items ?? []).filter((n) => !isRead(n)).length;
   async function open(n: N) {
     if (!n.readAt)
       await post(`/notifications/${n.id}/read`, undefined, { quiet: true }).catch(() => undefined);
@@ -116,7 +136,18 @@ export default function NotificationsPage() {
   }
   return (
     <div className="page">
-      <PageHead title={t('Notifications')} />
+      <PageHead title={t('Notifications')}>
+        {unreadCount ? (
+          <button
+            type="button"
+            className="btn ghost small-btn"
+            data-testid="read-all"
+            onClick={() => void readAll()}
+          >
+            <EnvelopeIcon open /> {t('Mark all read')} ({unreadCount})
+          </button>
+        ) : null}
+      </PageHead>
       {loading && !data ? <Loading /> : null}
       <ErrorBox error={error} onRetry={reload} />
       {data && !data.items.length ? <Empty>{t('No notifications.')}</Empty> : null}
@@ -129,7 +160,7 @@ export default function NotificationsPage() {
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
-            background: n.readAt ? 'var(--card, #fff)' : 'var(--soft)',
+            background: isRead(n) ? 'var(--card, #fff)' : 'var(--soft)',
           }}
         >
           <button
@@ -138,7 +169,11 @@ export default function NotificationsPage() {
             onClick={() => void open(n)}
             aria-label={`${t(TEXT[n.type] ?? n.type)} · ${t('Open')}`}
           >
-            <b>{t(TEXT[n.type] ?? n.type)}</b>
+            {isRead(n) ? (
+              <span>{t(TEXT[n.type] ?? n.type)}</span>
+            ) : (
+              <b>{t(TEXT[n.type] ?? n.type)}</b>
+            )}
             {detail(n) ? (
               <>
                 <br />
@@ -152,11 +187,18 @@ export default function NotificationsPage() {
             </span>
           </button>
           <span className="row" style={{ gap: 6, flexShrink: 0 }}>
-            {!n.readAt ? (
-              <button className="btn ghost small-btn" onClick={() => void read(n.id)}>
-                {t('Mark read')}
-              </button>
-            ) : null}
+            <button
+              type="button"
+              className="icon-btn envelope"
+              data-testid="read-switch"
+              aria-pressed={isRead(n)}
+              title={isRead(n) ? t('Mark as unread') : t('Mark as read')}
+              aria-label={isRead(n) ? t('Mark as unread') : t('Mark as read')}
+              onClick={() => void toggle(n)}
+            >
+              {/* Like e-mail: an unread notice offers the open envelope, a read one the closed. */}
+              <EnvelopeIcon open={!isRead(n)} />
+            </button>
             <span aria-hidden className="muted" style={{ fontSize: 20 }}>
               ›
             </span>
@@ -164,5 +206,34 @@ export default function NotificationsPage() {
         </div>
       ))}
     </div>
+  );
+}
+
+/** A closed envelope (mark unread) or an open one (mark read). */
+function EnvelopeIcon({ open }: { open?: boolean }) {
+  return (
+    <svg
+      width={20}
+      height={20}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      {open ? (
+        <>
+          <path d="M3 10.5 12 4l9 6.5V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+          <path d="m3 10.5 9 6 9-6" />
+        </>
+      ) : (
+        <>
+          <rect x="3" y="5" width="18" height="14" rx="1.5" />
+          <path d="m3.5 6 8.5 7 8.5-7" />
+        </>
+      )}
+    </svg>
   );
 }
