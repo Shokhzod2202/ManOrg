@@ -1457,7 +1457,11 @@ async function rowAction(page, rowText, action) {
   await cafeAdmin.goto(`${W}/app/ingredients`);
   await cafeAdmin.click('button:has-text("New ingredient")');
   await cafeAdmin.fill('form label:has-text("Name") input', cafeIng);
-  await cafeAdmin.fill('form label:has-text("Where it is bought") input', 'Dairy');
+  // Decided 2026-11-29: the place picker; Enter picks a matching place or adds a new one.
+  const cafePlace = cafeAdmin.locator('form .src-picker input[aria-label="Where it is bought"]');
+  await cafePlace.fill('Dairy');
+  await cafePlace.press('Enter');
+  await cafeAdmin.locator('form .src-box .src-chip').first().waitFor();
   await cafeAdmin.fill('form label:has-text("Pack size") input', '1');
   await cafeAdmin.fill('form label:has-text("Price per pack") input', '3000');
   await cafeAdmin.click('form button:has-text("Add ingredient")');
