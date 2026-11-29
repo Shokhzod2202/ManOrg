@@ -81,6 +81,17 @@ export class DeliveriesController {
     return this.deliveries.get(user, org, id);
   }
 
+  /** Decided 2026-11-29: the provider's products, to add one to a correction. */
+  @Get('deliveries/:id/products')
+  @RequireOrg('deliveries.requestChange')
+  products(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.deliveries.products(user, org, id);
+  }
+
   @Get('deliveries/:contractorId/:date')
   @RequireOrg('deliveries.record')
   getForDay(

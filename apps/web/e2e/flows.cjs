@@ -102,6 +102,15 @@ async function rowAction(page, rowText, action) {
   await admin.locator('button:has-text("Ask for a correction")').click();
   const fixQty = admin.locator('.change-box input[aria-label$="delivered"]').first();
   await fixQty.fill(String(deliveredBefore));
+  // Decided 2026-11-29: a product that was not on the delivery is added to the correction.
+  const addPick = admin.locator('.change-box select[aria-label^="Add a product that is not"]');
+  await addPick.locator('option').nth(1).waitFor({ state: 'attached' });
+  const addedName = (await addPick.locator('option').nth(1).innerText()).trim();
+  await addPick.selectOption({ index: 1 });
+  await admin
+    .locator('[data-testid=extra-product] input[aria-label$="delivered"]')
+    .first()
+    .fill('2');
   await admin.locator('.change-box textarea').fill('Recounted: all were there.');
   await admin.locator('.change-box button:has-text("Send to")').click();
   await admin.locator('[data-testid=pending-change]:has-text("waiting")').waitFor();
@@ -111,11 +120,27 @@ async function rowAction(page, rowText, action) {
     .first()
     .locator('[data-testid=pending-change]:has-text("asks for a correction")');
   await backBox.waitFor({ timeout: 10000 });
+  const addedShown = (await backBox.innerText()).includes(addedName);
   await backBox.locator('button:has-text("Approve")').click();
   await backBox.waitFor({ state: 'detached', timeout: 10000 });
+  const addedLine = await cafe
+    .locator('section.card', { hasText: dayLabel })
+    .first()
+    .locator('tr', { hasText: addedName })
+    .first()
+    .waitFor({ timeout: 10000 })
+    .then(
+      () => true,
+      () => false,
+    );
   log(
     '2b correction after confirming: contractor asked, bakery approved; bakery asked, contractor approved',
+    '| product not on the delivery added:',
+    addedName,
+    addedShown,
+    addedLine,
   );
+  if (!addedShown || !addedLine) throw new Error('Adding a product to a correction failed');
   // 3. Admin creates a task for Mina.
   await admin.goto(`${W}/app/tasks`);
   await admin.click('button:has-text("New task")');

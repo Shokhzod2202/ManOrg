@@ -422,6 +422,47 @@ describe('corrections from either side (decided 2026-11-28)', () => {
     expect(no.body.status).toBe('completed');
     await cafe().post(`/deliveries/${saved.body.id}/confirm`).expect(200);
   });
+
+  it('lets either side add products that were not on the delivery (decided 2026-11-29)', async () => {
+    const list = await cafe().get(`/deliveries?from=${yesterday()}&to=${yesterday()}`).expect(200);
+    const id = list.body.items[0].id;
+    const hotdog = await createProduct(api, w.a.admin, w.a.id, w.a.ingredientId, 'Hotdog');
+    // Both sides read the bakery's products to choose from; names only.
+    const offered = await cafe().get(`/deliveries/${id}/products`).expect(200);
+    expect(offered.body.items.map((p: { id: string }) => p.id)).toEqual(
+      expect.arrayContaining([w.a.productId, hotdog]),
+    );
+    expect(Object.keys(offered.body.items[0]).sort()).toEqual(['id', 'name']);
+    await admin().get(`/deliveries/${id}/products`).expect(200);
+    await api.as(w.b.admin, w.b.id).get(`/deliveries/${id}/products`).expect(404);
+    // Another bakery's product is refused.
+    await cafe()
+      .post(`/deliveries/${id}/change-requests`)
+      .send({ lines: [{ productId: w.b.productId, deliveredQuantity: 2 }], reason: 'x' })
+      .expect(400);
+    const asked = await cafe()
+      .post(`/deliveries/${id}/change-requests`)
+      .send({
+        lines: [{ productId: hotdog, deliveredQuantity: 4 }],
+        reason: 'Four hotdogs came too.',
+      })
+      .expect(201);
+    expect(asked.body.pendingChange.lines).toEqual([
+      { productId: hotdog, deliveredQuantity: 4, productName: 'Hotdog', added: true },
+    ]);
+    const yes = await admin()
+      .post(`/deliveries/${id}/change-requests/${asked.body.pendingChange.id}/decision`)
+      .send({ decision: 'approve' })
+      .expect(200);
+    expect(yes.body.lines.find((l: { productId: string }) => l.productId === hotdog)).toMatchObject(
+      {
+        productName: 'Hotdog',
+        orderedQuantity: 0,
+        deliveredQuantity: 4,
+        isUnordered: true,
+      },
+    );
+  });
 });
 
 describe('a new standing time applies to today’s open delivery (DTM-2)', () => {
