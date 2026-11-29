@@ -1327,6 +1327,159 @@ async function rowAction(page, rowText, action) {
   );
   if (pageWidth > 390 || Math.abs(nameAfter - nameBefore) >= 2)
     throw new Error('Shifts on a phone failed');
+  // 36. Decided 2026-11-29. The owner makes an API key for an outside bot in Settings; the bot
+  // reads with it (no organization header), a read key cannot change anything, nothing can be
+  // deleted, and a deleted key stops at once.
+  const keyOwner = await as(b, 'admin@sunrise.test');
+  await keyOwner.goto(`${W}/app/settings`);
+  const ak = keyOwner.locator('[data-testid="agent-keys"]');
+  await ak.waitFor();
+  const keyName = `Grok ${Date.now().toString(36)}`;
+  await ak.locator('input[aria-label="Key name"]').fill(keyName);
+  await ak.locator('[role="radio"]:has-text("Read only")').click();
+  await ak.locator('button:has-text("Create key")').click();
+  const keyBox = ak.locator('[data-testid="agent-key-value"]');
+  await keyBox.waitFor();
+  const apiKey = await keyBox.inputValue();
+  const bot = await (await b.newContext()).request;
+  const asBot = { headers: { Authorization: `Bearer ${apiKey}` } };
+  const who = await bot.get(`${W}/api/v1/agent/whoami`, asBot);
+  const whoBody = await who.json();
+  const products = await bot.get(`${W}/api/v1/products`, asBot);
+  const write = await bot.post(`${W}/api/v1/ingredients`, {
+    ...asBot,
+    data: { name: 'Salt', source: 'Shop', packQuantity: 1, packUnit: 'kg', packPrice: 1000 },
+  });
+  const writeCode = (await write.json()).error?.code;
+  const keyRow = ak.locator('[data-testid="agent-key"]', { hasText: keyName });
+  await keyRow.locator('.more-btn').click();
+  await keyRow.locator('.more-list button:has-text("Delete key")').click();
+  await confirmInPage(keyOwner);
+  await keyRow.waitFor({ state: 'detached' });
+  const after = await bot.get(`${W}/api/v1/products`, asBot);
+  log(
+    '36 bot key: whoami',
+    who.status(),
+    whoBody.key?.access,
+    '| products',
+    products.status(),
+    '| write with read key:',
+    write.status(),
+    writeCode,
+    '| after delete:',
+    after.status(),
+  );
+  if (
+    who.status() !== 200 ||
+    whoBody.key?.name !== keyName ||
+    products.status() !== 200 ||
+    writeCode !== 'AGENT_READ_ONLY' ||
+    after.status() !== 401
+  )
+    throw new Error('API keys for bots failed');
+
+  // 37. Decided 2026-11-29. Contractors have staff too: a new person finds City Cafe with the
+  // organization search and applies; the cafe admin approves on People; the worker punches in
+  // and sees no Orders; the cafe admin sees them on Shifts and adds an ingredient and a product.
+  const cafeAdmin = await as(b, 'admin@citycafe.test');
+  const barista = await b.newPage({ viewport: { width: 390, height: 844 } });
+  const baristaName = `Cafe Barista ${Date.now() % 1000000}`;
+  await barista.goto(`${W}/register`);
+  await barista.fill('label:has-text("Your name") input', baristaName);
+  await barista.fill('input[type=email]', `barista${Date.now()}@example.test`);
+  await barista.locator('.password input').nth(0).fill('Password123!');
+  await barista.locator('.password input').nth(1).fill('Password123!');
+  await barista.click('button:has-text("Create account")');
+  await barista.waitForURL('**/start');
+  await barista.fill('label:has-text("Organization name") input', 'City Cafe');
+  await barista.click('form button:has-text("Search")');
+  await barista.locator('.card:has-text("City Cafe") button:has-text("Apply")').first().click();
+  await barista.waitForSelector('text=Waiting for approval');
+  await cafeAdmin.goto(`${W}/app/people`);
+  await cafeAdmin
+    .locator('section:has(h2:has-text("Applications"))')
+    .locator(`:is(div, tr):has-text("${baristaName}")`)
+    .last()
+    .locator('button:has-text("Approve")')
+    .click();
+  await cafeAdmin
+    .locator('section:has(h2:has-text("Members"))')
+    .getByText(baristaName)
+    .first()
+    .waitFor();
+  await barista.goto(`${W}/app`);
+  await barista.locator('button:has-text("Start shift")').click();
+  await barista.locator('button:has-text("Pause")').waitFor();
+  const navText = await barista.locator('nav.tabbar').innerText();
+  const noOrders = !/Orders/.test(navText);
+  await cafeAdmin.goto(`${W}/app/today`);
+  const onShift = await cafeAdmin
+    .locator('.kpi:has-text("On shift now") b')
+    .innerText()
+    .then((n) => Number(n));
+  const cafeIng = `Cafe milk ${Date.now() % 100000}`;
+  await cafeAdmin.goto(`${W}/app/ingredients`);
+  await cafeAdmin.click('button:has-text("New ingredient")');
+  await cafeAdmin.fill('form label:has-text("Name") input', cafeIng);
+  await cafeAdmin.fill('form label:has-text("Where it is bought") input', 'Dairy');
+  await cafeAdmin.fill('form label:has-text("Pack size") input', '1');
+  await cafeAdmin.fill('form label:has-text("Price per pack") input', '3000');
+  await cafeAdmin.click('form button:has-text("Add ingredient")');
+  await cafeAdmin.waitForSelector(`text=${cafeIng}`);
+  const cafeProduct = `Latte ${Date.now() % 100000}`;
+  await cafeAdmin.goto(`${W}/app/products`);
+  await cafeAdmin.click('button:has-text("New product")');
+  await cafeAdmin.fill('form label:has-text("Name") input', cafeProduct);
+  await cafeAdmin.fill('label:has-text("Price per piece") input', '4500');
+  await cafeAdmin.click('button:has-text("Add product")');
+  await cafeAdmin.waitForSelector(`text=${cafeProduct}`);
+  await barista.locator('button:has-text("End shift")').click();
+  await confirmInPage(barista).catch(() => undefined);
+  log(
+    '37 contractor staff: applied and approved; punched in; no Orders for the worker:',
+    noOrders,
+    '| on shift at the cafe:',
+    onShift,
+    '| cafe ingredient and product added',
+  );
+  if (!noOrders || onShift < 1) throw new Error('Contractor staff failed');
+
+  // 38. Decided 2026-11-29. The ▾ beside the organization's name lists the person's
+  // organizations and switches with one tap. A new person makes a bakery and a contractor.
+  const two = await b.newPage({ viewport: { width: 390, height: 844 } });
+  const stamp38 = Date.now() % 100000;
+  await two.goto(`${W}/register`);
+  await two.fill('label:has-text("Your name") input', `Two Orgs ${stamp38}`);
+  await two.fill('input[type=email]', `two${Date.now()}@example.test`);
+  await two.locator('.password input').nth(0).fill('Password123!');
+  await two.locator('.password input').nth(1).fill('Password123!');
+  await two.click('button:has-text("Create account")');
+  await two.waitForURL('**/start');
+  await two.click('[role=tab]:has-text("Create an organization")');
+  await two.fill('label:has-text("Organization name") input', `Pick Bakery ${stamp38}`);
+  await two.click('form button.btn.big');
+  await two.waitForURL('**/app');
+  await two.goto(`${W}/app/settings`);
+  await two.click('button:has-text("Create a new organization")');
+  await two.fill('form label:has-text("Organization name") input', `Pick Mart ${stamp38}`);
+  await two.click('form button:has-text("Create")');
+  await two.waitForURL('**/app');
+  await two.locator(`.topbar .brand-org:has-text("Pick Mart ${stamp38}")`).waitFor();
+  await two.locator('.topbar .org-pick-btn').click();
+  const choices = await two.locator('.org-pick-list [role="menuitemradio"]').count();
+  await two
+    .locator(`.org-pick-list [role="menuitemradio"]:has-text("Pick Bakery ${stamp38}")`)
+    .click();
+  const switched = await two
+    .locator(`.topbar .brand-org:has-text("Pick Bakery ${stamp38}")`)
+    .waitFor({ timeout: 8000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  log('38 organization ▾: choices', choices, '| switched from the top bar:', switched);
+  if (choices < 2 || !switched) throw new Error('Organization switch in the top bar failed');
+
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));
