@@ -126,6 +126,11 @@ describe('punch card (SHF-3)', () => {
     const paused = await me.post('/punch').send({ action: 'pause' }).expect(200);
     expect(paused.body).toMatchObject({ status: 'paused', allowedActions: ['resume', 'end'] });
     await me.post('/punch').send({ action: 'resume' }).expect(200);
+    // With products assigned, the day's output comes before End shift (decided 2026-11-29).
+    await me
+      .put(`/output/${localDate('Asia/Seoul')}`)
+      .send({ lines: [] })
+      .expect(200);
     const ended = await me.post('/punch').send({ action: 'end' }).expect(200);
     expect(ended.body).toMatchObject({ status: 'off', allowedActions: ['start'] });
   });

@@ -1262,7 +1262,7 @@ export interface paths {
         put?: never;
         /**
          * Start, pause, resume or end the shift (SHF-3)
-         * @description Recorded at the server time; the client sends no time. A repeated Idempotency-Key records nothing new. 409 PUNCH_NOT_ALLOWED when the action is out of order.
+         * @description Recorded at the server time; the client sends no time. A repeated Idempotency-Key records nothing new. 409 PUNCH_NOT_ALLOWED when the action is out of order. Decided 2026-11-29: End shift by someone with products to log and no output saved for the day the shift started records a pause instead and answers with endRefused (OUTPUT_NEEDED); after the output is saved, End shift ends it.
          */
         post: operations["punch"];
         delete?: never;
@@ -2942,6 +2942,8 @@ export interface components {
             windowBeforeMin: number;
             /** @description Until this many minutes after it. */
             windowAfterMin: number;
+            /** @description Start shift works only within radiusM of the location (decided 2026-11-29). */
+            punchNeedsLocation?: boolean;
         };
         ArrivalCheck: {
             prompt: boolean;
@@ -3593,6 +3595,13 @@ export interface components {
         PunchRequest: {
             /** @enum {string} */
             action: "start" | "pause" | "resume" | "end";
+            /** @description Decided 2026-11-29: where the device is, with every punch when the organization asks for it (needsLocation on the card); never stored. Start shift away from the bakery is refused (422 LOCATION_NEEDED without a position, 422 TOO_FAR_FROM_BAKERY outside the radius; the reported accuracy counts, up to 50 m). Pause, resume and end away from it are recorded, marked outside the bakery (no position counts as outside), flagged and announced to the admins. */
+            location?: {
+                latitude: number;
+                longitude: number;
+                /** @description Metres. */
+                accuracy?: number;
+            };
         };
         PunchEvent: {
             /** Format: uuid */
@@ -3606,6 +3615,9 @@ export interface components {
             /** @enum {string} */
             source?: "self" | "admin";
             version?: number;
+            /** @description Pressed away from the bakery (decided 2026-11-29). */
+            outsideBakery?: boolean;
+            distanceM?: number | null;
         };
         PlannedShift: {
             /** Format: date */
@@ -3625,6 +3637,38 @@ export interface components {
         PunchCard: {
             /** Format: date-time */
             serverTime: string;
+            /** @description Send the device's location with Start shift (decided 2026-11-29). */
+            startNeedsLocation?: boolean;
+            /** @description Metres from the bakery for Start shift. */
+            startRadiusM?: number;
+            /** @description Send the device's location with every punch button (decided 2026-11-29). */
+            needsLocation?: boolean;
+            /** @description End shift will pause instead and ask for the day's output first (decided 2026-11-29). */
+            endNeedsOutput?: boolean;
+            /**
+             * Format: date
+             * @description The day the open shift belongs to (the day it started).
+             */
+            openShiftDate?: string | null;
+            /** @description Only in the answer to a punch: End shift was turned into a pause because the day's output is not logged yet (decided 2026-11-29). */
+            endRefused?: {
+                /** @enum {string} */
+                reason: "OUTPUT_NEEDED";
+                /** Format: date */
+                shiftDate: string;
+            } | null;
+            /** @description The latest punch pressed away from the bakery, until the person asks for a correction of that day ("Forgot to end shift?"). */
+            outsideNotice?: {
+                /** @enum {string} */
+                action: "start" | "pause" | "resume" | "end";
+                /** Format: date-time */
+                occurredAt: string;
+                distanceM: number | null;
+                /** Format: date */
+                shiftDate: string;
+                /** Format: date-time */
+                startedAt: string;
+            } | null;
             /** @enum {string} */
             status: "off" | "working" | "paused";
             allowedActions: ("start" | "pause" | "resume" | "end")[];
@@ -3638,8 +3682,15 @@ export interface components {
         };
         Flag: {
             /** @enum {string} */
-            code: "LATE_START" | "EARLY_END" | "MISSING_PUNCH" | "UNPLANNED" | "NOT_ENDED";
+            code: "LATE_START" | "EARLY_END" | "MISSING_PUNCH" | "UNPLANNED" | "NOT_ENDED" | "OUTSIDE_BAKERY";
             minutes?: number;
+            /**
+             * @description OUTSIDE_BAKERY only (decided 2026-11-29).
+             * @enum {string}
+             */
+            action?: "pause" | "resume" | "end";
+            /** @description OUTSIDE_BAKERY only; null when the device gave no position. */
+            distanceM?: number | null;
             message: string;
         };
         TimesheetDay: {
@@ -6254,6 +6305,8 @@ export interface operations {
                     windowBeforeMin?: number;
                     windowAfterMin?: number;
                     enabled?: boolean;
+                    /** @description Start shift only within the radius (decided 2026-11-29); needs the location set. */
+                    punchNeedsLocation?: boolean;
                 };
             };
         };
@@ -9161,6 +9214,8 @@ export interface operations {
                 from: string;
                 to: string;
                 contractor_id?: string;
+                /** @description Only deliveries in this state, e.g. change_requested (decided 2026-11-29). */
+                status?: "draft" | "completed" | "confirmed" | "change_requested";
             };
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */

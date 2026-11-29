@@ -1,7 +1,7 @@
 import { translate } from '../common/i18n';
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
-import { Errors } from '../common/errors';
+import { AppError, Errors } from '../common/errors';
 import { activeMembers, orgPeople, PERSON, personOf, WORKS_SHIFTS } from '../common/memberships';
 import { type AuthUser, dbContext, orgCan, type OrgContext } from '../common/request-context';
 import { addDays, hhmmToTime, localDate, timeToHhmm } from '../common/time';
@@ -18,7 +18,7 @@ import {
   type RangeInput,
   type SetShiftsInput,
 } from './shifts.schemas';
-import { allowedActions, buildSessions, workedMinutes } from './timesheet';
+import { allowedActions, buildSessions, type PunchEventLike, workedMinutes } from './timesheet';
 import { type OrgClock, plannedFor, TimesheetService } from './timesheet.service';
 
 @Injectable()
@@ -115,17 +115,77 @@ export class ShiftsService {
       if (!allowedActions(sessions).includes(input.action)) {
         throw Errors.conflict('PUNCH_NOT_ALLOWED', punchMessage(input.action));
       }
-      await tx.punchEvent.create({
+      // Decided 2026-11-29: End shift without the day's output logged pauses the shift instead,
+      // and the app asks for the output; once it is logged, End shift ends it.
+      let action = input.action;
+      let endRefused: { reason: 'OUTPUT_NEEDED'; shiftDate: string } | null = null;
+      if (action === 'end') {
+        const open = sessions.at(-1)!;
+        const shiftDate = localDate((await this.clock(tx, org)).timezone, open.startedAt);
+        if (await this.outputMissing(tx, org, user.userId, shiftDate)) {
+          endRefused = { reason: 'OUTPUT_NEEDED', shiftDate };
+          if (open.status === 'paused')
+            return { ...(await this.cardFor(tx, org, user.userId)), endRefused };
+          action = 'pause';
+        }
+      }
+      const where = await this.whereIs(tx, org, action, input.location);
+      const event = await tx.punchEvent.create({
         data: {
           organizationId: org.organizationId,
           employeeId: user.userId,
-          eventType: input.action === 'resume' ? 'start' : input.action,
+          eventType: action === 'resume' ? 'start' : action,
           source: 'self',
           idempotencyKey: idempotencyKey ?? null,
+          outsideBakery: where.outside,
+          distanceM: where.distanceM,
         },
       });
-      return this.cardFor(tx, org, user.userId);
+      // Decided 2026-11-29: admins are told about a punch pressed away from the bakery.
+      if (where.outside) {
+        const [person, clock] = await Promise.all([
+          orgPeople(tx, org.organizationId, [user.userId]),
+          this.clock(tx, org),
+        ]);
+        await this.notifications.notify(tx, {
+          organizationId: org.organizationId,
+          userIds: (await this.notifications.admins(tx, org.organizationId)).filter(
+            (id) => id !== user.userId,
+          ),
+          type: 'punch.outside',
+          payload: {
+            eventId: event.id,
+            name: person.get(user.userId)?.name ?? '',
+            action,
+            distanceM: where.distanceM,
+            date: localDate(clock.timezone, event.occurredAt),
+            time: event.occurredAt.toISOString(),
+          },
+        });
+      }
+      return { ...(await this.cardFor(tx, org, user.userId)), endRefused };
     });
+  }
+
+  /**
+   * Decided 2026-11-29: whether End shift must wait for the day's output: the person has products
+   * to log and nothing is saved for the day the shift started (their own lines, a teammate's team
+   * line with them, or a saved day even with nothing made).
+   */
+  private async outputMissing(tx: Tx, org: OrgContext, employeeId: string, shiftDate: string) {
+    const workDate = new Date(`${shiftDate}T00:00:00Z`);
+    const [products, log, lines] = await Promise.all([
+      tx.employeeProduct.count({ where: { organizationId: org.organizationId, employeeId } }),
+      tx.dailyLog.count({ where: { organizationId: org.organizationId, employeeId, workDate } }),
+      tx.outputEntry.count({
+        where: {
+          organizationId: org.organizationId,
+          workDate,
+          OR: [{ employeeId }, { teamMemberIds: { has: employeeId } }],
+        },
+      }),
+    ]);
+    return products > 0 && log === 0 && lines === 0;
   }
 
   private async cardFor(tx: Tx, org: OrgContext, employeeId: string) {
@@ -142,8 +202,23 @@ export class ShiftsService {
       },
     });
     const plan = plannedFor(today, template ?? undefined, clock.timezone);
+    const place = await tx.organization.findUniqueOrThrow({
+      where: { id: org.organizationId },
+      select: { punchNeedsLocation: true, latitude: true, geofenceRadiusM: true },
+    });
+    const needsLocation = place.punchNeedsLocation && place.latitude !== null;
     return {
       serverTime: now,
+      // Decided 2026-11-29: the app sends the phone's position with every punch button.
+      startNeedsLocation: needsLocation,
+      needsLocation,
+      startRadiusM: place.geofenceRadiusM,
+      outsideNotice: await this.outsideNotice(tx, org, employeeId, sessions, clock.timezone),
+      // Decided 2026-11-29: End shift will pause and ask for the output first.
+      endNeedsOutput: open
+        ? await this.outputMissing(tx, org, employeeId, localDate(clock.timezone, open.startedAt))
+        : false,
+      openShiftDate: open ? localDate(clock.timezone, open.startedAt) : null,
       status: open?.status ?? 'off',
       allowedActions: allowedActions(sessions),
       current: open
@@ -614,6 +689,93 @@ export class ShiftsService {
 
   // ---------------------------------------------------------------- helpers
 
+  /**
+   * Decided 2026-11-29: where the person is when they press a punch button, if the organization
+   * asks for it. Start shift away from the bakery is refused; pause, resume and end are kept and
+   * marked outside the bakery (no position counts as outside). The phone's reported accuracy is
+   * allowed for, up to 50 m, so a weak signal indoors does not lock people out. Only whether it
+   * was outside and the distance are kept, never the position.
+   */
+  private async whereIs(
+    tx: Tx,
+    org: OrgContext,
+    action: PunchInput['action'],
+    at: { latitude: number; longitude: number; accuracy?: number } | undefined,
+  ): Promise<{ outside: boolean; distanceM: number | null }> {
+    const o = await tx.organization.findUniqueOrThrow({
+      where: { id: org.organizationId },
+      select: { punchNeedsLocation: true, latitude: true, longitude: true, geofenceRadiusM: true },
+    });
+    if (!o.punchNeedsLocation || o.latitude === null || o.longitude === null)
+      return { outside: false, distanceM: null };
+    const distance = at
+      ? Math.round(
+          metresBetween({ latitude: Number(o.latitude), longitude: Number(o.longitude) }, at),
+        )
+      : null;
+    const outside =
+      distance === null || distance - Math.min(at?.accuracy ?? 0, 50) > o.geofenceRadiusM;
+    if (outside && action === 'start') {
+      if (distance === null) {
+        throw Errors.unprocessable(
+          'LOCATION_NEEDED',
+          'Allow this device to share its location to start your shift at the bakery.',
+        );
+      }
+      // The numbers also go in `fields`, so the app can say it in the person's language.
+      throw new AppError(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        'TOO_FAR_FROM_BAKERY',
+        `You are about ${distance} m from the bakery. Start your shift within ${o.geofenceRadiusM} m of it.`,
+        { distanceM: [String(distance)], radiusM: [String(o.geofenceRadiusM)] },
+      );
+    }
+    return { outside, distanceM: distance };
+  }
+
+  /**
+   * Decided 2026-11-29: the person's latest punch pressed away from the bakery, until they ask for
+   * a correction of that day, so the card can offer "Forgot to end shift?".
+   */
+  private async outsideNotice(
+    tx: Tx,
+    org: OrgContext,
+    employeeId: string,
+    sessions: ReturnType<typeof buildSessions>,
+    timezone: string,
+  ) {
+    let found: { session: (typeof sessions)[number]; event: PunchEventLike } | null = null;
+    for (const session of sessions)
+      for (const event of session.events)
+        if ((event as { outsideBakery?: boolean }).outsideBakery) found = { session, event };
+    if (!found) return null;
+    const shiftDate = localDate(timezone, found.session.startedAt);
+    const asked = await tx.punchChangeRequest.findFirst({
+      where: {
+        organizationId: org.organizationId,
+        employeeId,
+        shiftDate: new Date(`${shiftDate}T00:00:00Z`),
+        createdAt: { gte: found.event.occurredAt },
+      },
+      select: { id: true },
+    });
+    if (asked) return null;
+    const first = found.session.events[0];
+    const action =
+      found.event.eventType === 'start'
+        ? found.event.id === first?.id
+          ? 'start'
+          : 'resume'
+        : found.event.eventType;
+    return {
+      action,
+      occurredAt: found.event.occurredAt,
+      distanceM: (found.event as { distanceM?: number | null }).distanceM ?? null,
+      shiftDate,
+      startedAt: found.session.startedAt,
+    };
+  }
+
   private async clock(tx: Tx, org: OrgContext): Promise<OrgClock> {
     return tx.organization.findUniqueOrThrow({
       where: { id: org.organizationId },
@@ -711,3 +873,17 @@ function punchMessage(action: string): string {
 
 /** Reads the organization pool when a job runs without a signed-in person. */
 const SYSTEM_USER = '00000000-0000-4000-8000-000000000000';
+
+/** Great-circle distance in metres (haversine). */
+export function metresBetween(
+  a: { latitude: number; longitude: number },
+  b: { latitude: number; longitude: number },
+): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.latitude - a.latitude);
+  const dLng = rad(b.longitude - a.longitude);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+}

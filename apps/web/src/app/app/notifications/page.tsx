@@ -3,7 +3,7 @@
 import { Empty, ErrorBox, Loading, PageHead } from '../../../components/ui';
 import { formatDate, formatTime, post, type Schemas } from '../../../lib/api';
 import { useApi } from '../../../lib/use-api';
-import { t } from '../../../lib/i18n';
+import { flagText, t } from '../../../lib/i18n';
 
 type N = Schemas['Notification'];
 
@@ -18,6 +18,7 @@ const TEXT: Record<string, string> = {
   'order.placed': 'A contractor placed an order.',
   'punch.change_decided': 'Your shift correction was decided.',
   'punch.flagged': 'A shift needs a look (red flag).',
+  'punch.outside': 'A punch was pressed outside the bakery.',
   'payment.submitted': 'A contractor confirmed a payment.',
   'payment.approved': 'Your payment was approved.',
   'payment.rejected': 'Your payment was not approved.',
@@ -40,6 +41,13 @@ function detail(n: N): string {
   if (n.type === 'punch.flagged')
     return `${String(p.name ?? '')}, ${String(p.date ?? '')}: ${t(String(p.message ?? ''))}`;
   if (n.type === 'task.assigned' && p.title) return String(p.title);
+  if (n.type === 'punch.outside')
+    return `${String(p.name ?? '')}: ${flagText({
+      code: 'OUTSIDE_BAKERY',
+      action: String(p.action ?? ''),
+      distanceM: p.distanceM == null ? null : Number(p.distanceM),
+      message: '',
+    })}`;
   if (n.type.startsWith('payment.') && p.amount !== undefined)
     return `${t('{amount} won', { amount: Number(p.amount).toLocaleString() })}${p.reason ? ` · ${String(p.reason)}` : ''}`;
   if (n.type === 'settlement.closed') return `${String(p.startDate)} – ${String(p.endDate)}`;

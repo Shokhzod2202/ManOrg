@@ -1119,4 +1119,50 @@ export const uz: Record<string, string> = {
   'Name of {name}': '{name} nomi',
   'Delete {name}': '{name}ni oʻchirish',
   'Any colour': 'Istalgan rang',
+  'Waiting for an answer': 'Javob kutilmoqda',
+  'You asked; {name} decides': 'Siz soʻradingiz; {name} hal qiladi',
+  '{name} asked; you decide': '{name} soʻradi; siz hal qilasiz',
+  'Start shift only at the bakery (within {m} m)':
+    'Smenani faqat novvoyxonada boshlash ({m} m ichida)',
+  'The phone shares its position once when Start shift is pressed; it is not stored.':
+    'Smenani boshlash bosilganda telefon joylashuvi bir marta tekshiriladi; saqlanmaydi.',
+  'Allow this app to use your location, then try Start shift again.':
+    'Ilovaga joylashuvdan foydalanishga ruxsat bering, soʻng smenani qayta boshlang.',
+  'Your location could not be found. Go outside or turn on location, then try again.':
+    'Joylashuvingiz topilmadi. Joylashuvni yoqing yoki tashqariga chiqib, qayta urinib koʻring.',
+  'Checking that you are at the bakery…': 'Novvoyxonada ekaningiz tekshirilmoqda…',
+  'Start shift works within {m} m of the bakery.':
+    'Smenani novvoyxonadan {m} m ichida boshlash mumkin.',
+  'You are about {d} m from the bakery. Start your shift within {m} m of it.':
+    'Siz novvoyxonadan taxminan {d} m uzoqdasiz. Smenani {m} m ichida boshlang.',
+  outside: 'tashqarida',
+  'ended {time}': '{time} tugatdi',
+  'position unknown': 'joylashuv nomaʼlum',
+  'about {d} m away': 'taxminan {d} m uzoqda',
+  'Forgot to end shift?': 'Smenani tugatishni unutdingizmi?',
+  'Forgot to pause?': 'Tanaffusni unutdingizmi?',
+  'Forgot to resume?': 'Davom ettirishni unutdingizmi?',
+  'Your End shift at {time} was recorded outside the bakery ({where}).':
+    '{time} dagi smena tugashi novvoyxonadan tashqarida yozildi ({where}).',
+  'Your Pause at {time} was recorded outside the bakery ({where}).':
+    '{time} dagi tanaffus novvoyxonadan tashqarida yozildi ({where}).',
+  'Your Resume at {time} was recorded outside the bakery ({where}).':
+    '{time} dagi davom ettirish novvoyxonadan tashqarida yozildi ({where}).',
+  'Your admin was told.': 'Adminingizga xabar berildi.',
+  'Ended outside the bakery ({where}).': 'Novvoyxonadan tashqarida tugatildi ({where}).',
+  'Paused outside the bakery ({where}).': 'Novvoyxonadan tashqarida tanaffus ({where}).',
+  'Resumed outside the bakery ({where}).': 'Novvoyxonadan tashqarida davom ettirildi ({where}).',
+  'A punch was pressed outside the bakery.': 'Novvoyxonadan tashqarida punch bosildi.',
+  'You have not logged your output for this shift. Your shift will be paused until you log it.':
+    'Bu smena uchun mahsulotingizni hali yozmadingiz. Yozguningizcha smena toʻxtatib turiladi.',
+  'Pause and log output': 'Toʻxtatib, mahsulotni yozish',
+  'Your output for {date} is not saved yet.': '{date} uchun mahsulot hali saqlanmagan.',
+  'Log your output for {date} to end your shift. It is paused until then.':
+    'Smenani tugatish uchun {date} mahsulotini yozing. Ungacha smena toʻxtatilgan.',
+  'Output saved. You can end your shift now.':
+    'Mahsulot saqlandi. Endi smenani tugatishingiz mumkin.',
+  'End shift now': 'Smenani hozir tugatish',
+  'Save that you made nothing on {date}?': '{date} kuni hech narsa qilmaganingizni saqlaymizmi?',
+  'Save and end shift': 'Saqlash va smenani tugatish',
+  'I made nothing': 'Hech narsa qilmadim',
 };

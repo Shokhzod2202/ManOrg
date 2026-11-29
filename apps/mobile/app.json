@@ -10,7 +10,7 @@
       "bundleIdentifier": "app.manorg.mobile",
       "infoPlist": {
         "UIBackgroundModes": ["location", "remote-notification"],
-        "NSLocationWhenInUseUsageDescription": "Haydar reminds you to start your shift when you arrive at the bakery. Your location is never sent or stored.",
+        "NSLocationWhenInUseUsageDescription": "Haydar reminds you to start your shift when you arrive at the bakery, and checks you are there when you press Start shift. Your location is never stored.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "To remind you to start your shift when you arrive, Haydar watches only for entering the bakery area, even when the app is closed. Your location is never sent or stored.",
         "NSCameraUsageDescription": "Take a photo to finish a task."
       }

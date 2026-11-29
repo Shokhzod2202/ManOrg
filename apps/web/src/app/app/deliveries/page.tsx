@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { AddProduct, Empty, ErrorBox, Flag, Loading, PageHead } from '../../../components/ui';
 import {
   type ApiError,
@@ -48,14 +48,33 @@ export default function DeliveriesPage() {
 /** DEL-1 to DEL-6 for the provider: one delivery per contractor per day, ordered vs delivered. */
 function ProviderDeliveries() {
   const params = useSearchParams();
-  const [date, setDate] = useState(params.get('date') ?? today());
-  // Open on the delivery due next (TOD rules), not the calendar day, unless a date was asked for.
-  const due = useApi<Schemas['DueNextOrders']>(params.get('date') ? null : '/orders/due-next');
+  const [date, setDateState] = useState(params.get('date') ?? today());
+  const [selected, setSelected] = useState<string | null>(params.get('contractor'));
+  // Decided 2026-11-29: once the person (or a link) chose a day, nothing moves it.
+  const chosen = useRef(Boolean(params.get('date') || params.get('changes')));
+  const setDate = (d: string) => {
+    chosen.current = true;
+    setDateState(d);
+  };
+  // Open on the delivery due next (TOD rules), not the calendar day, unless a day was asked for.
+  const due = useApi<Schemas['DueNextOrders']>(chosen.current ? null : '/orders/due-next');
   const dueDate = due.data?.orders[0]?.deliveryDate;
   useEffect(() => {
-    if (dueDate) setDate(dueDate);
+    if (dueDate && !chosen.current) setDateState(dueDate);
   }, [dueDate]);
-  const [selected, setSelected] = useState<string | null>(params.get('contractor'));
+  // Decided 2026-11-29: corrections waiting for an answer, whatever day is open.
+  const pending = useApi<{ items: Delivery[] }>(
+    `/deliveries?from=${today('Asia/Seoul', -55)}&to=${today('Asia/Seoul', 6)}&status=change_requested`,
+    30_000,
+  );
+  const firstPending = pending.data?.items[0];
+  const openedChange = useRef(false);
+  useEffect(() => {
+    if (!params.get('changes') || openedChange.current || !firstPending) return;
+    openedChange.current = true;
+    setDateState(firstPending.deliveryDate);
+    setSelected(firstPending.contractor.id ?? null);
+  }, [firstPending, params]);
   const contractors = useApi<{ items: Contractor[] }>('/contractors');
   const list = useApi<{ items: Delivery[] }>(`/deliveries?from=${date}&to=${date}`, 30_000);
   const byContractor = new Map((list.data?.items ?? []).map((d) => [d.contractor.id, d]));
@@ -78,6 +97,31 @@ function ProviderDeliveries() {
           list.reload();
         }}
       />
+      {pending.data?.items.length ? (
+        <section className="card stack change-box" style={{ gap: 6 }} data-testid="pending-changes">
+          <b>{t('Waiting for an answer')}</b>
+          {pending.data.items.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              className="row between link-row"
+              onClick={() => {
+                setDate(d.deliveryDate);
+                setSelected(d.contractor.id ?? null);
+              }}
+            >
+              <span>
+                <b>{d.contractor.name}</b> · {formatDate(d.deliveryDate)}
+              </span>
+              <span className="muted small">
+                {d.pendingChange?.requestedBy === 'provider'
+                  ? t('You asked; {name} decides', { name: d.contractor.name ?? '' })
+                  : t('{name} asked; you decide', { name: d.contractor.name ?? '' })}
+              </span>
+            </button>
+          ))}
+        </section>
+      ) : null}
       {contractors.loading ? <Loading /> : null}
       {contractors.data && !contractors.data.items.length ? (
         <Empty>{t('No approved contractors yet. Approve applications under People.')}</Empty>
@@ -130,7 +174,10 @@ function ProviderDeliveries() {
             contractorId={selected}
             date={date}
             contractor={contractors.data?.items.find((c) => c.contractor.id === selected)}
-            onChange={list.reload}
+            onChange={() => {
+              list.reload();
+              pending.reload();
+            }}
             onTimeChange={contractors.reload}
           />
         ) : (

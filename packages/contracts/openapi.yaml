@@ -1509,6 +1509,9 @@ paths:
                 windowBeforeMin: { type: integer, minimum: 0, maximum: 240 }
                 windowAfterMin: { type: integer, minimum: 0, maximum: 240 }
                 enabled: { type: boolean }
+                punchNeedsLocation:
+                  type: boolean
+                  description: Start shift only within the radius (decided 2026-11-29); needs the location set.
       responses:
         '200':
           description: OK.
@@ -2172,7 +2175,7 @@ paths:
     post:
       operationId: punch
       summary: 'Start, pause, resume or end the shift (SHF-3)'
-      description: 'Recorded at the server time; the client sends no time. A repeated Idempotency-Key records nothing new. 409 PUNCH_NOT_ALLOWED when the action is out of order.'
+      description: 'Recorded at the server time; the client sends no time. A repeated Idempotency-Key records nothing new. 409 PUNCH_NOT_ALLOWED when the action is out of order. Decided 2026-11-29: End shift by someone with products to log and no output saved for the day the shift started records a pause instead and answers with endRefused (OUTPUT_NEEDED); after the output is saved, End shift ends it.'
       tags: [shifts]
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
@@ -3919,6 +3922,11 @@ paths:
           in: query
           required: false
           schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          required: false
+          description: Only deliveries in this state, e.g. change_requested (decided 2026-11-29).
+          schema: { type: string, enum: [draft, completed, confirmed, change_requested] }
       responses:
         '200':
           description: OK.
@@ -4898,6 +4906,9 @@ components:
         windowBeforeMin:
           { type: integer, description: 'Prompt from this many minutes before a planned start.' }
         windowAfterMin: { type: integer, description: 'Until this many minutes after it.' }
+        punchNeedsLocation:
+          type: boolean
+          description: Start shift works only within radiusM of the location (decided 2026-11-29).
     ArrivalCheck:
       type: object
       required: [prompt, reason, message, plannedStart]
@@ -5810,6 +5821,21 @@ components:
       required: [action]
       properties:
         action: { type: string, enum: [start, pause, resume, end] }
+        location:
+          type: object
+          additionalProperties: false
+          description: >-
+            Decided 2026-11-29: where the device is, with every punch when the organization asks
+            for it (needsLocation on the card); never stored. Start shift away from the bakery is
+            refused (422 LOCATION_NEEDED without a position, 422 TOO_FAR_FROM_BAKERY outside the
+            radius; the reported accuracy counts, up to 50 m). Pause, resume and end away from it
+            are recorded, marked outside the bakery (no position counts as outside), flagged and
+            announced to the admins.
+          required: [latitude, longitude]
+          properties:
+            latitude: { type: number, minimum: -90, maximum: 90 }
+            longitude: { type: number, minimum: -180, maximum: 180 }
+            accuracy: { type: number, minimum: 0, description: Metres. }
     PunchEvent:
       type: object
       required: [id, eventType, occurredAt]
@@ -5820,6 +5846,10 @@ components:
         occurredAt: { type: string, format: date-time }
         source: { type: string, enum: [self, admin] }
         version: { type: integer }
+        outsideBakery:
+          type: boolean
+          description: Pressed away from the bakery (decided 2026-11-29).
+        distanceM: { type: [integer, 'null'] }
     PlannedShift:
       type: object
       required: [startDate, endDate, startTime, endTime]
@@ -5835,6 +5865,46 @@ components:
       required: [serverTime, status, allowedActions, current, todayPlan]
       properties:
         serverTime: { type: string, format: date-time }
+        startNeedsLocation:
+          type: boolean
+          description: Send the device's location with Start shift (decided 2026-11-29).
+        startRadiusM: { type: integer, description: Metres from the bakery for Start shift. }
+        needsLocation:
+          type: boolean
+          description: Send the device's location with every punch button (decided 2026-11-29).
+        endNeedsOutput:
+          type: boolean
+          description: >-
+            End shift will pause instead and ask for the day's output first (decided 2026-11-29).
+        openShiftDate:
+          type: [string, 'null']
+          format: date
+          description: The day the open shift belongs to (the day it started).
+        endRefused:
+          description: >-
+            Only in the answer to a punch: End shift was turned into a pause because the day's
+            output is not logged yet (decided 2026-11-29).
+          oneOf:
+            - type: object
+              required: [reason, shiftDate]
+              properties:
+                reason: { type: string, enum: [OUTPUT_NEEDED] }
+                shiftDate: { type: string, format: date }
+            - type: 'null'
+        outsideNotice:
+          description: >-
+            The latest punch pressed away from the bakery, until the person asks for a correction
+            of that day ("Forgot to end shift?").
+          oneOf:
+            - type: object
+              required: [action, occurredAt, distanceM, shiftDate, startedAt]
+              properties:
+                action: { type: string, enum: [start, pause, resume, end] }
+                occurredAt: { type: string, format: date-time }
+                distanceM: { type: [integer, 'null'] }
+                shiftDate: { type: string, format: date }
+                startedAt: { type: string, format: date-time }
+            - type: 'null'
         status: { type: string, enum: [off, working, paused] }
         allowedActions: { type: array, items: { type: string, enum: [start, pause, resume, end] } }
         current:
@@ -5854,8 +5924,17 @@ components:
       type: object
       required: [code, message]
       properties:
-        code: { type: string, enum: [LATE_START, EARLY_END, MISSING_PUNCH, UNPLANNED, NOT_ENDED] }
+        code:
+          type: string
+          enum: [LATE_START, EARLY_END, MISSING_PUNCH, UNPLANNED, NOT_ENDED, OUTSIDE_BAKERY]
         minutes: { type: integer }
+        action:
+          type: string
+          enum: [pause, resume, end]
+          description: OUTSIDE_BAKERY only (decided 2026-11-29).
+        distanceM:
+          type: [integer, 'null']
+          description: OUTSIDE_BAKERY only; null when the device gave no position.
         message: { type: string }
     TimesheetDay:
       type: object

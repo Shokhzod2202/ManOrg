@@ -11,6 +11,7 @@ import {
 import {
   buildSessions,
   flagsFor,
+  outsideFlags,
   type PlannedShift,
   type PunchEventLike,
   type Session,
@@ -55,6 +56,7 @@ function presentSession(s: Session, now: Date) {
       occurredAt: e.occurredAt,
       ...(e.source ? { source: e.source } : {}),
       ...(e.version !== undefined ? { version: e.version } : {}),
+      ...(e.outsideBakery ? { outsideBakery: true, distanceM: e.distanceM ?? null } : {}),
     })),
   };
 }
@@ -151,7 +153,7 @@ export class TimesheetService {
         : null,
       sessions: sessions.map((s) => presentSession(s, now)),
       workedMinutes: sessions.reduce((sum, s) => sum + workedMinutes(s, now), 0),
-      flags: flagsFor(plan, merged, clock.punchToleranceMin, now),
+      flags: [...flagsFor(plan, merged, clock.punchToleranceMin, now), ...outsideFlags(sessions)],
     };
   }
 }

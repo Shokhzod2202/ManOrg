@@ -893,6 +893,25 @@ function BakeryLocation() {
               style={{ width: 22, height: 22 }}
             />
           </label>
+          {/* Decided 2026-11-29: Start shift only near the bakery. */}
+          <label className="row between" style={{ minHeight: 44 }}>
+            <span>
+              {t('Start shift only at the bakery (within {m} m)', { m: data.radiusM })}
+              <br />
+              <span className="muted small">
+                {t(
+                  'The phone shares its position once when Start shift is pressed; it is not stored.',
+                )}
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={data.punchNeedsLocation}
+              onChange={(e) => void save({ punchNeedsLocation: e.target.checked })}
+              style={{ width: 22, height: 22 }}
+            />
+          </label>
           <div className="grid2">
             <label className="field">
               {t('Latitude')}

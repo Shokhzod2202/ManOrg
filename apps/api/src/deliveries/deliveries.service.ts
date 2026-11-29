@@ -491,6 +491,7 @@ export class DeliveriesService {
                 ...(input.contractor_id ? { contractorOrgId: input.contractor_id } : {}),
               }),
           deliveryDate: { gte: dateOf(input.from), lte: dateOf(input.to) },
+          ...(input.status ? { status: input.status } : {}),
         },
         orderBy: [{ deliveryDate: 'asc' }, { windowStart: 'asc' }],
         select: { id: true },

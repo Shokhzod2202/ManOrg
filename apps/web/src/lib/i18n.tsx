@@ -86,9 +86,25 @@ export function t(text: string | null | undefined, vars?: Record<string, string 
 }
 
 /** A shift red flag in the chosen language; the server's English message is the fallback. */
-export function flagText(f: { code: string; minutes?: number | null; message: string }): string {
+export function flagText(f: {
+  code: string;
+  minutes?: number | null;
+  message: string;
+  action?: string;
+  distanceM?: number | null;
+}): string {
   const n = f.minutes ?? 0;
   switch (f.code) {
+    // Decided 2026-11-29: a punch pressed away from the bakery.
+    case 'OUTSIDE_BAKERY': {
+      const where =
+        f.distanceM == null ? t('position unknown') : t('about {d} m away', { d: f.distanceM });
+      return f.action === 'end'
+        ? t('Ended outside the bakery ({where}).', { where })
+        : f.action === 'pause'
+          ? t('Paused outside the bakery ({where}).', { where })
+          : t('Resumed outside the bakery ({where}).', { where });
+    }
     case 'LATE_START':
       return t('Started {n} minutes late.', { n });
     case 'EARLY_END':

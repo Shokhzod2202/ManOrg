@@ -347,6 +347,11 @@ describe('corrections from either side (decided 2026-11-28)', () => {
       pendingChange: { requestedBy: 'provider', reason: 'Three were left in the van.' },
     });
     const requestId = asked.body.pendingChange.id;
+    // Decided 2026-11-29: deliveries waiting for an answer can be listed on their own.
+    const waiting = await admin()
+      .get(`/deliveries?from=${addDays(today(), -30)}&to=${today()}&status=change_requested`)
+      .expect(200);
+    expect(waiting.body.items.map((d: { id: string }) => d.id)).toEqual([id]);
     // One at a time, and the side that asked does not decide.
     await cafe()
       .post(`/deliveries/${id}/change-requests`)

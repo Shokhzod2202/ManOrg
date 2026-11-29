@@ -43,7 +43,8 @@ async function rowAction(page, rowText, action) {
   };
   let picked = null;
   for (const name of Object.keys(LOGINS)) {
-    const button = admin.locator(`button:has-text("${name}")`);
+    // The contractor list, not the "Waiting for an answer" strip (decided 2026-11-29).
+    const button = admin.locator(`button.row.between:not(.link-row):has-text("${name}")`);
     if (!(await button.count())) continue;
     await button.first().click();
     await admin.waitForTimeout(1200);
@@ -94,7 +95,7 @@ async function rowAction(page, rowText, action) {
   await cafeCard.locator('[data-testid=pending-change]:has-text("waiting")').waitFor();
   // The page opens on the next delivery due; this one is done, so open its day.
   await admin.goto(`${W}/app/deliveries?date=${dayIso}`);
-  await admin.locator(`button:has-text("${picked}")`).first().click();
+  await admin.locator(`button.row.between:not(.link-row):has-text("${picked}")`).first().click();
   const askBox = admin.locator('[data-testid=pending-change]:has-text("asks for a correction")');
   await askBox.waitFor({ timeout: 10000 });
   await askBox.locator('button:has-text("Approve")').click();
@@ -377,7 +378,9 @@ async function rowAction(page, rowText, action) {
   await boss.fill('label:has-text("Longitude") input', '126.978000');
   await boss.click('button:has-text("Save location")');
   await boss.waitForSelector('text=Saved.');
-  const sw = boss.locator('section:has(h2:has-text("Bakery location")) input[role=switch]');
+  const sw = boss
+    .locator('section:has(h2:has-text("Bakery location"))')
+    .getByRole('switch', { name: 'Arrival reminder on' });
   if (!(await sw.isChecked())) await sw.click();
   await boss.waitForTimeout(1000);
   log('13 arrival reminder on:', await sw.isChecked());
@@ -1457,7 +1460,11 @@ async function rowAction(page, rowText, action) {
   await cafeAdmin.goto(`${W}/app/ingredients`);
   await cafeAdmin.click('button:has-text("New ingredient")');
   await cafeAdmin.fill('form label:has-text("Name") input', cafeIng);
-  await cafeAdmin.fill('form label:has-text("Where it is bought") input', 'Dairy');
+  // Decided 2026-11-29: the place picker; Enter picks a matching place or adds a new one.
+  const cafePlace = cafeAdmin.locator('form .src-picker input[aria-label="Where it is bought"]');
+  await cafePlace.fill('Dairy');
+  await cafePlace.press('Enter');
+  await cafeAdmin.locator('form .src-box .src-chip').first().waitFor();
   await cafeAdmin.fill('form label:has-text("Pack size") input', '1');
   await cafeAdmin.fill('form label:has-text("Price per pack") input', '3000');
   await cafeAdmin.click('form button:has-text("Add ingredient")');
@@ -1554,6 +1561,11 @@ async function rowAction(page, rowText, action) {
   };
   const worker = async (label) => {
     const page = await b.newPage({ viewport: { width: 390, height: 844 } });
+    // Shows why a page lost its session, if it ever does.
+    page.on('response', (r) => {
+      if ((r.url().includes('/api/v1') || r.url().includes('/session/')) && r.status() >= 400)
+        log(`  ${label} page`, r.status(), r.request().method(), r.url().replace(W, ''));
+    });
     const name = `${label} ${Date.now() % 100000}`;
     await page.goto(`${W}/register`);
     await page.fill('label:has-text("Your name") input', name);
@@ -1574,7 +1586,7 @@ async function rowAction(page, rowText, action) {
     await page.goto(`${W}/app`);
     await page.waitForURL('**/app');
     const me = await callAs(token, 'GET', '/me');
-    return { page, name, id: me.id, token };
+    return { page, name, id: me.id, token, email };
   };
   const aziz = await worker('Aziz');
   const bek = await worker('Bek');
@@ -1723,6 +1735,132 @@ async function rowAction(page, rowText, action) {
   )
     throw new Error('Ingredient places failed');
 
+  // 41. Decided 2026-11-29. Start shift only at the bakery: a new worker far away is told how far
+  // they are and nothing starts; at the bakery it starts. Pause and End need no position.
+  const sunriseLoc = await (
+    await fetch(`${W}/api/v1/organization/location`, {
+      headers: { Authorization: `Bearer ${sunriseOrg}`, 'X-Organization-Id': sunriseId },
+    })
+  ).json();
+  const bakeryAt = {
+    latitude: sunriseLoc.latitude ?? 37.5665,
+    longitude: sunriseLoc.longitude ?? 126.978,
+  };
+  if (!sunriseLoc.punchNeedsLocation || sunriseLoc.latitude === null)
+    await fetch(`${W}/api/v1/organization/location`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${sunriseOrg}`,
+        'X-Organization-Id': sunriseId,
+        'Content-Type': 'application/json',
+        'If-Match': String(sunriseLoc.version),
+      },
+      body: JSON.stringify({ ...bakeryAt, punchNeedsLocation: true }),
+    });
+  const dil = await worker('Dilshod');
+  await dil.page.context().grantPermissions(['geolocation'], { origin: W });
+  await dil.page.context().setGeolocation({ ...bakeryAt, latitude: bakeryAt.latitude + 0.01 });
+  await dil.page.goto(`${W}/app`);
+  // A just-approved worker's home can take a moment to load its punch card.
+  const cardShown = await dil.page
+    .locator('button:has-text("Start shift")')
+    .waitFor({ timeout: 15000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!cardShown) {
+    log('  41: the new worker page showed no punch card at', dil.page.url(), '- signing in again');
+    await signIn(dil.page, W, dil.email);
+  }
+  await dil.page.locator('button:has-text("Start shift")').click();
+  const tooFar = await dil.page
+    .locator('text=/m from the bakery/')
+    .first()
+    .innerText({ timeout: 15000 });
+  await dil.page.context().setGeolocation({ ...bakeryAt, accuracy: 10 });
+  await dil.page.locator('button:has-text("Start shift")').click();
+  const started = await dil.page
+    .locator('button:has-text("Pause")')
+    .waitFor({ timeout: 15000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  // Ended away from the bakery: recorded, flagged, and "Forgot to end shift?" is offered.
+  await dil.page.context().setGeolocation({ ...bakeryAt, latitude: bakeryAt.latitude + 0.01 });
+  await dil.page.locator('button:has-text("End shift")').click();
+  await confirmInPage(dil.page);
+  const notice = await dil.page
+    .locator('[data-testid=outside-notice]')
+    .innerText({ timeout: 15000 });
+  await dil.page.locator('[data-testid=outside-notice] a:has-text("Forgot to end shift?")').click();
+  await dil.page.waitForURL('**/app/shifts?correct=*');
+  const correctBox = dil.page.locator('#ask-correction');
+  await correctBox.waitFor();
+  const askDate = await correctBox.locator('input[type=date]').inputValue();
+  log(
+    '41 start shift at the bakery: far ->',
+    tooFar.slice(0, 60),
+    '| at the bakery started:',
+    started,
+    '| ended outside noticed:',
+    /outside the bakery/.test(notice),
+    '| correction opened for',
+    askDate,
+  );
+  if (!/about \d+ m/.test(tooFar) || !started || !/outside the bakery/.test(notice) || !askDate)
+    throw new Error('Start shift at the bakery failed');
+
+  // 42. Decided 2026-11-29. End shift needs the day's output: with products and nothing logged,
+  // End shift pauses and opens Output; after saving, "End shift now" ends it.
+  await callAs(sunriseOrg, 'PUT', `/employees/${dil.id}/products`, { productIds: [product.id] });
+  await dil.page.context().setGeolocation({ ...bakeryAt, accuracy: 10 });
+  await dil.page.goto(`${W}/app`);
+  await dil.page.locator('button:has-text("Start shift")').click();
+  await dil.page.locator('button:has-text("End shift")').waitFor({ timeout: 15000 });
+  await dil.page.locator('button:has-text("End shift")').click();
+  const askOutput = await dil.page.locator('.confirm-box').innerText();
+  await confirmInPage(dil.page);
+  await dil.page.waitForURL('**/app/output?date=*&end=1', { timeout: 15000 });
+  const pausedCard = await callAs(dil.token, 'GET', '/punch/card');
+  await dil.page.locator(`input[aria-label="${product.name} made"]`).fill('6');
+  await dil.page.locator('button:has-text("Save output")').click();
+  await dil.page.locator('[data-testid=end-after-output] button:has-text("End shift now")').click();
+  await dil.page.waitForURL(`${W}/app`, { timeout: 15000 });
+  const endedCard = await callAs(dil.token, 'GET', '/punch/card');
+  log(
+    '42 End shift without output: asked:',
+    /not logged your output/.test(askOutput),
+    '| paused:',
+    pausedCard.status,
+    '| after saving output and End shift now:',
+    endedCard.status,
+  );
+  if (
+    !/not logged your output/.test(askOutput) ||
+    pausedCard.status !== 'paused' ||
+    endedCard.status !== 'off'
+  )
+    throw new Error('End shift waits for output failed');
+
+  // 42b. Decided 2026-11-29. "I made nothing" from End shift saves an empty day and ends it.
+  const nod = await worker('Nodira');
+  await callAs(sunriseOrg, 'PUT', `/employees/${nod.id}/products`, { productIds: [product.id] });
+  await nod.page.context().grantPermissions(['geolocation'], { origin: W });
+  await nod.page.context().setGeolocation({ ...bakeryAt, accuracy: 10 });
+  await nod.page.goto(`${W}/app`);
+  await nod.page.locator('button:has-text("Start shift")').click({ timeout: 30000 });
+  await nod.page.locator('button:has-text("End shift")').waitFor({ timeout: 15000 });
+  await nod.page.locator('button:has-text("End shift")').click();
+  await confirmInPage(nod.page);
+  await nod.page.waitForURL('**/app/output?date=*&end=1', { timeout: 15000 });
+  await nod.page.locator('[data-testid=made-nothing]').click();
+  await confirmInPage(nod.page);
+  await nod.page.waitForURL(`${W}/app`, { timeout: 15000 });
+  const nodCard = await callAs(nod.token, 'GET', '/punch/card');
+  log('42b "I made nothing" from End shift: shift', nodCard.status);
+  if (nodCard.status !== 'off') throw new Error('"I made nothing" failed');
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));

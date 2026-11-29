@@ -54,7 +54,12 @@ export function AdminToday() {
     ...(provider
       ? [
           { n: w.orderChangeRequests ?? 0, label: 'Order changes', href: '/app/orders' },
-          { n: w.deliveryChangeRequests ?? 0, label: 'Delivery changes', href: '/app/deliveries' },
+          {
+            n: w.deliveryChangeRequests ?? 0,
+            label: 'Delivery changes',
+            // Decided 2026-11-29: opens the delivery waiting for an answer, on its own day.
+            href: '/app/deliveries?changes=1',
+          },
         ]
       : []),
     { n: w.ingredientOrders ?? 0, label: 'Ingredient orders', href: '/app/tasks' },

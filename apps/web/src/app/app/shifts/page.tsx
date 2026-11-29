@@ -259,7 +259,8 @@ function Row({
       {shown.map((date) => {
         const d = byDate.get(date);
         // Every flag compares punches with the plan, so hiding the plan hides them too.
-        const flags = showPlan ? (d?.flags ?? []) : [];
+        // Flags compare with the plan, except "outside the bakery" (decided 2026-11-29).
+        const flags = (d?.flags ?? []).filter((f) => showPlan || f.code === 'OUTSIDE_BAKERY');
         const flagged = Boolean(flags.length);
         if (!d || ((!showPlan || !d.planned) && !d.sessions.length))
           return (
@@ -351,12 +352,16 @@ function PunchSteps({ events }: { events: Day['sessions'][number]['events'] }) {
   const steps: string[] = [];
   let paused = false;
   for (const e of events) {
+    // Decided 2026-11-29: a punch pressed away from the bakery is marked.
+    const away = e.outsideBakery ? ` (${t('outside')})` : '';
     if (e.eventType === 'pause') {
-      steps.push(t('paused {time}', { time: formatTime(e.occurredAt) }));
+      steps.push(t('paused {time}', { time: formatTime(e.occurredAt) }) + away);
       paused = true;
     } else if (e.eventType === 'start' && paused) {
-      steps.push(t('back {time}', { time: formatTime(e.occurredAt) }));
+      steps.push(t('back {time}', { time: formatTime(e.occurredAt) }) + away);
       paused = false;
+    } else if (e.eventType === 'end' && away) {
+      steps.push(t('ended {time}', { time: formatTime(e.occurredAt) }) + away);
     }
   }
   if (!steps.length) return null;
@@ -515,6 +520,22 @@ function PlanEditor() {
 function MyChangeRequest() {
   const [date, setDate] = useState(today());
   const [start, setStart] = useState('08:00');
+  // Decided 2026-11-29: "Forgot to end shift?" opens this with the day and start filled in.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const day = q.get('correct');
+    if (!day) return;
+    setDate(day);
+    const from = q.get('start');
+    if (from && /^\d{2}:\d{2}$/.test(from)) setStart(from);
+    setTimeout(
+      () =>
+        document
+          .getElementById('ask-correction')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      300,
+    );
+  }, []);
   const [end, setEnd] = useState('17:00');
   const [reason, setReason] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
@@ -539,7 +560,7 @@ function MyChangeRequest() {
     }
   }
   return (
-    <section className="card">
+    <section className="card" id="ask-correction">
       <h2>{t('Ask for a correction')}</h2>
       <p className="muted small">
         {t('Forgot to punch? Tell your admin the real times. Nothing changes until they approve.')}

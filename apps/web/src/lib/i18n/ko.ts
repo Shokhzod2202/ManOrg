@@ -1105,4 +1105,48 @@ export const ko: Record<string, string> = {
   'Name of {name}': '{name} 이름',
   'Delete {name}': '{name} 삭제',
   'Any colour': '다른 색상',
+  'Waiting for an answer': '답변 대기 중',
+  'You asked; {name} decides': '내가 요청함 · {name}이(가) 결정',
+  '{name} asked; you decide': '{name}이(가) 요청함 · 내가 결정',
+  'Start shift only at the bakery (within {m} m)': '빵집에서만 근무 시작 ({m}m 이내)',
+  'The phone shares its position once when Start shift is pressed; it is not stored.':
+    '근무 시작을 누를 때 휴대폰 위치를 한 번만 확인하며 저장하지 않습니다.',
+  'Allow this app to use your location, then try Start shift again.':
+    '앱이 위치를 사용하도록 허용한 뒤 다시 근무 시작을 눌러 주세요.',
+  'Your location could not be found. Go outside or turn on location, then try again.':
+    '위치를 찾을 수 없습니다. 위치 서비스를 켜거나 밖으로 나가서 다시 시도하세요.',
+  'Checking that you are at the bakery…': '빵집에 있는지 확인하는 중…',
+  'Start shift works within {m} m of the bakery.': '근무 시작은 빵집 {m}m 이내에서만 됩니다.',
+  'You are about {d} m from the bakery. Start your shift within {m} m of it.':
+    '빵집에서 약 {d}m 떨어져 있습니다. {m}m 이내에서 근무를 시작하세요.',
+  outside: '밖에서',
+  'ended {time}': '{time} 종료',
+  'position unknown': '위치 알 수 없음',
+  'about {d} m away': '약 {d}m 거리',
+  'Forgot to end shift?': '근무 종료를 잊으셨나요?',
+  'Forgot to pause?': '휴식 시작을 잊으셨나요?',
+  'Forgot to resume?': '근무 재개를 잊으셨나요?',
+  'Your End shift at {time} was recorded outside the bakery ({where}).':
+    '{time}의 근무 종료가 빵집 밖에서 기록되었습니다 ({where}).',
+  'Your Pause at {time} was recorded outside the bakery ({where}).':
+    '{time}의 휴식이 빵집 밖에서 기록되었습니다 ({where}).',
+  'Your Resume at {time} was recorded outside the bakery ({where}).':
+    '{time}의 근무 재개가 빵집 밖에서 기록되었습니다 ({where}).',
+  'Your admin was told.': '관리자에게 알렸습니다.',
+  'Ended outside the bakery ({where}).': '빵집 밖에서 종료 ({where}).',
+  'Paused outside the bakery ({where}).': '빵집 밖에서 휴식 ({where}).',
+  'Resumed outside the bakery ({where}).': '빵집 밖에서 재개 ({where}).',
+  'A punch was pressed outside the bakery.': '빵집 밖에서 근무 기록이 눌렸습니다.',
+  'You have not logged your output for this shift. Your shift will be paused until you log it.':
+    '이번 근무의 생산량을 아직 기록하지 않았습니다. 기록할 때까지 근무가 일시정지됩니다.',
+  'Pause and log output': '일시정지하고 생산량 기록',
+  'Your output for {date} is not saved yet.': '{date} 생산량이 아직 저장되지 않았습니다.',
+  'Log your output for {date} to end your shift. It is paused until then.':
+    '근무를 종료하려면 {date} 생산량을 기록하세요. 그때까지 근무는 일시정지 상태입니다.',
+  'Output saved. You can end your shift now.':
+    '생산량이 저장되었습니다. 이제 근무를 종료할 수 있습니다.',
+  'End shift now': '지금 근무 종료',
+  'Save that you made nothing on {date}?': '{date}에 아무것도 만들지 않았다고 저장할까요?',
+  'Save and end shift': '저장하고 근무 종료',
+  'I made nothing': '아무것도 만들지 않았어요',
 };
