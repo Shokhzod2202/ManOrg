@@ -1140,4 +1140,18 @@ export const ko: Record<string, string> = {
   'Save that you made nothing on {date}?': '{date}에 아무것도 만들지 않았다고 저장할까요?',
   'Save and end shift': '저장하고 근무 종료',
   'I made nothing': '아무것도 만들지 않았어요',
+  'Accept {product}: {from} → {to} for {name} now?':
+    '{name}의 {product}: {from} → {to} 변경을 지금 수락할까요?',
+  'Accept now': '지금 수락',
+  'Order change history': '주문 변경 기록',
+  '{n} changes · {r} rejected': '변경 {n}건 · 거절 {r}건',
+  '{n} changes': '변경 {n}건',
+  'asked by {name}, {when}': '{name} 요청, {when}',
+  'Accepted automatically': '자동 수락됨',
+  Accepted: '수락됨',
+  Rejected: '거절됨',
+  'by {name}, {when}': '{name}, {when}',
+  "Accept contractors' order changes automatically": '거래처의 주문 변경을 자동으로 수락',
+  'On: a change a contractor saves is applied to the order at once, without anyone accepting it. Every change stays in the order change history.':
+    '켜면 거래처가 저장한 변경이 누구의 수락 없이 바로 주문에 반영됩니다. 모든 변경은 주문 변경 기록에 남습니다.',
 };

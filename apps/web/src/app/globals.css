@@ -2113,3 +2113,21 @@ button.kpi.on {
 .link-row:focus-visible {
   background: var(--soft);
 }
+
+/* Decided 2026-11-29: the order change history. */
+.change-history summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.change-history[open] summary {
+  margin-bottom: 8px;
+}
+.change-entry {
+  gap: 6px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}

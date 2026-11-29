@@ -47,6 +47,7 @@ export default function SettingsPage() {
         />
       ) : null}
       {s.admin ? <WhoWorksShifts /> : null}
+      {s.admin && s.provider ? <OrderChangeSettings /> : null}
       {s.actor === 'org_admin' && s.membership?.organization.type === 'provider' ? (
         <WallLinks />
       ) : null}
@@ -1343,6 +1344,59 @@ function AgentKeys() {
             </li>
           ))}
         </ul>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * Decided 2026-11-29: contractors' order changes can be accepted automatically, so a change is
+ * never lost waiting for, or by, a decision. Every change stays in the change history on Orders.
+ */
+function OrderChangeSettings() {
+  const { data, error, setData } = useApi<{ autoAccept: boolean; version: number }>(
+    '/organization/order-changes',
+  );
+  const [err, setErr] = useState<ApiError | null>(null);
+  async function toggle(on: boolean) {
+    if (!data) return;
+    setErr(null);
+    try {
+      setData(
+        await put<{ autoAccept: boolean; version: number }>(
+          '/organization/order-changes',
+          { autoAccept: on },
+          { ifMatch: data.version },
+        ),
+      );
+    } catch (e) {
+      setErr(e as ApiError);
+    }
+  }
+  return (
+    <section className="card" data-testid="order-change-settings">
+      <h2>{t('Order changes')}</h2>
+      <ErrorBox error={error ?? err} />
+      {data ? (
+        <label className="row between" style={{ minHeight: 44 }}>
+          <span>
+            {t("Accept contractors' order changes automatically")}
+            <br />
+            <span className="muted small">
+              {t(
+                'On: a change a contractor saves is applied to the order at once, without anyone accepting it. Every change stays in the order change history.',
+              )}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={data.autoAccept}
+            aria-label={t("Accept contractors' order changes automatically")}
+            onChange={(e) => void toggle(e.target.checked)}
+            style={{ width: 22, height: 22 }}
+          />
+        </label>
       ) : null}
     </section>
   );

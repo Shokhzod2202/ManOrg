@@ -817,6 +817,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organization/order-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether contractors' order changes are accepted automatically (admins) */
+        get: operations["getOrderChangeSettings"];
+        /**
+         * Accept contractors' order changes automatically, or not (admins)
+         * @description Decided 2026-11-29. On: a contractor's change is applied to the order at once, marked accepted automatically, audited, and both sides are told. Audited.
+         */
+        put: operations["updateOrderChangeSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/organization/location": {
         parameters: {
             query?: never;
@@ -2186,6 +2207,26 @@ export interface paths {
          * @description Added products and larger quantities: any employee or admin. Smaller quantities and removals: admins only. Accepting changes the order; audited; the contractor is notified.
          */
         post: operations["acceptOrderChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order-change-items/{id}/accept-rejected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept a change that was rejected (admins)
+         * @description Decided 2026-11-29: from the change history, until the delivery is recorded (409 DELIVERY_DONE). Applies the requested quantity, audited; the contractor is told. 409 NOT_REJECTED for a change that is not rejected.
+         */
+        post: operations["acceptRejectedOrderChange"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4087,6 +4128,11 @@ export interface components {
                 quantity: number;
             }[];
         };
+        OrderChangeSettings: {
+            autoAccept: boolean;
+            /** @description The organization's version; send as If-Match. */
+            version: number;
+        };
         OrderChangeRequest: {
             /** Format: uuid */
             id: string;
@@ -4098,6 +4144,8 @@ export interface components {
             note: string | null;
             /** @enum {string} */
             status: "open" | "closed";
+            /** @description Who asked (decided 2026-11-29). */
+            requestedBy?: components["schemas"]["PersonRef"] | null;
             items: {
                 /** Format: uuid */
                 id: string;
@@ -4114,6 +4162,10 @@ export interface components {
                 needsAdmin: boolean;
                 /** Format: date-time */
                 decidedAt: string | null;
+                /** @description Who accepted or rejected it; null when pending or accepted automatically. */
+                decidedBy?: components["schemas"]["PersonRef"] | null;
+                /** @description Accepted by the "accept automatically" setting (decided 2026-11-29). */
+                autoAccepted?: boolean;
             }[];
             /** Format: date-time */
             createdAt: string;
@@ -6057,6 +6109,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmployeeAccess"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    getOrderChangeSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The setting. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderChangeSettings"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateOrderChangeSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    autoAccept: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The setting. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderChangeSettings"];
                 };
             };
             400: components["responses"]["ValidationFailed"];
@@ -8919,6 +9034,35 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    acceptRejectedOrderChange: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderChangeRequest"];
+                };
+            };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

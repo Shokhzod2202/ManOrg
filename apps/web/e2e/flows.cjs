@@ -1861,6 +1861,120 @@ async function rowAction(page, rowText, action) {
   const nodCard = await callAs(nod.token, 'GET', '/punch/card');
   log('42b "I made nothing" from End shift: shift', nodCard.status);
   if (nodCard.status !== 'off') throw new Error('"I made nothing" failed');
+  // 43. Decided 2026-11-29. Order change history: a rejected change shows who rejected it and
+  // can be accepted later; with "accept automatically" on, a change is applied at once.
+  const cafeTok = await apiLogin('admin@citycafe.test');
+  const cafeId = (
+    await (
+      await fetch(`${W}/api/v1/me`, { headers: { Authorization: `Bearer ${cafeTok}` } })
+    ).json()
+  ).memberships.find((m) => m.organization.name === 'City Cafe').organization.id;
+  const cafeCall = async (method, path, body) => {
+    const r = await fetch(`${W}/api/v1${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${cafeTok}`,
+        'X-Organization-Id': cafeId,
+        'Content-Type': 'application/json',
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return r.json();
+  };
+  const today43 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+  const in30 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(
+    new Date(Date.now() + 30 * 86_400_000),
+  );
+  // An order not delivered yet: a recorded delivery is corrected on Deliveries instead.
+  const doneDays = new Set(
+    (await cafeCall('GET', `/deliveries?from=${today43}&to=${in30}`)).items
+      .filter((d) => d.status !== 'draft' && d.status !== 'not_started')
+      .map((d) => d.deliveryDate),
+  );
+  const cafeOrders = (await cafeCall('GET', `/orders?from=${today43}&to=${in30}`)).items.filter(
+    (o) => o.status === 'placed' && !doneDays.has(o.deliveryDate),
+  );
+  if (!cafeOrders.length)
+    throw new Error('No undelivered City Cafe order: run the demo data script again.');
+  const target = cafeOrders.at(-1);
+  const line43 = target.lines[0];
+  const askChange = (q) =>
+    cafeCall('POST', `/orders/${target.id}/change-requests`, {
+      lines: target.lines.map((l) => ({
+        productId: l.productId,
+        quantity: l.productId === line43.productId ? q : l.quantity,
+      })),
+    });
+  // Start with "accept automatically" off, whatever an earlier run left.
+  const setting43 = await callAs(sunriseOrg, 'GET', '/organization/order-changes');
+  if (setting43.autoAccept)
+    await fetch(`${W}/api/v1/organization/order-changes`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${sunriseOrg}`,
+        'X-Organization-Id': sunriseId,
+        'Content-Type': 'application/json',
+        'If-Match': String(setting43.version),
+      },
+      body: JSON.stringify({ autoAccept: false }),
+    });
+  await askChange(line43.quantity + 3);
+  const boss43 = await as(b, 'admin@sunrise.test');
+  await boss43.goto(`${W}/app/orders`);
+  const waiting43 = boss43
+    .locator('section:has(h2:has-text("Order changes waiting")) .row', {
+      hasText: `${line43.productName}: ${line43.quantity} → ${line43.quantity + 3}`,
+    })
+    .first();
+  await waiting43.locator('button:has-text("Reject")').click();
+  await waiting43.waitFor({ state: 'detached', timeout: 10000 });
+  await boss43.reload();
+  const hist = boss43.locator('[data-testid=change-history]');
+  await hist.locator('summary').click();
+  const rejectedRow = hist
+    .locator('[data-testid=change-item]', {
+      hasText: `${line43.productName}: ${line43.quantity} → ${line43.quantity + 3}`,
+    })
+    .first();
+  const rejectedText = await rejectedRow.innerText();
+  await rejectedRow.locator('button:has-text("Accept now")').click();
+  await confirmInPage(boss43);
+  await rejectedRow.locator('.pill.ok:has-text("Accepted")').waitFor({ timeout: 10000 });
+  const afterUndo = (await cafeCall('GET', `/orders/${target.id}`)).lines.find(
+    (l) => l.productId === line43.productId,
+  ).quantity;
+  // Switch "accept automatically" on, change again, then switch it back off.
+  await boss43.goto(`${W}/app/settings`);
+  const autoSwitch = boss43.locator('[data-testid=order-change-settings] input[role=switch]');
+  // The switch flips once the server has saved it.
+  await autoSwitch.click();
+  await boss43.waitForFunction(
+    () => document.querySelector('[data-testid=order-change-settings] input[role=switch]')?.checked,
+  );
+  await askChange(line43.quantity + 5);
+  const afterAuto = (await cafeCall('GET', `/orders/${target.id}`)).lines.find(
+    (l) => l.productId === line43.productId,
+  ).quantity;
+  await autoSwitch.click();
+  await boss43.waitForFunction(
+    () =>
+      !document.querySelector('[data-testid=order-change-settings] input[role=switch]')?.checked,
+  );
+  log(
+    '43 order change history: rejected shown with who:',
+    /Rejected[\s\S]*by /.test(rejectedText),
+    '| accepted later ->',
+    afterUndo,
+    '| accepted automatically ->',
+    afterAuto,
+  );
+  if (
+    !/Rejected[\s\S]*by /.test(rejectedText) ||
+    afterUndo !== line43.quantity + 3 ||
+    afterAuto !== line43.quantity + 5
+  )
+    throw new Error('Order change history failed');
+
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));

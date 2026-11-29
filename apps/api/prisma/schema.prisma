@@ -238,6 +238,8 @@ model Organization {
   /// Decided 2026-11-29: Start shift works only within the radius of the bakery location; the
   /// phone sends its position once for the check and it is not stored.
   punchNeedsLocation     Boolean          @default(false) @map("punch_needs_location")
+  /// Decided 2026-11-29: contractors' order changes are applied at once, without anyone deciding.
+  orderChangesAutoAccept Boolean          @default(false) @map("order_changes_auto_accept")
   /// Prompt only from this many minutes before a planned start...
   arrivalWindowBeforeMin Int              @default(60) @map("arrival_window_before_min")
   /// ...until this many minutes after it.
@@ -859,6 +861,8 @@ model OrderChangeItem {
   status          ChangeItemStatus @default(pending)
   decidedById     String?          @map("decided_by") @db.Uuid
   decidedAt       DateTime?        @map("decided_at") @db.Timestamptz(3)
+  /// Decided 2026-11-29: accepted by the organization's "accept automatically" setting.
+  autoAccepted    Boolean          @default(false) @map("auto_accepted")
   createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 

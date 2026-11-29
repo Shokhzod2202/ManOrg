@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ContractorOrders } from '../../../components/home/contractor-orders';
 import { OrdersBoard } from '../../../components/orders/board';
 import { OrdersByDay } from '../../../components/orders/by-day';
+import { ChangeHistory } from '../../../components/orders/change-history';
 import { ErrorBox, Flag, PageHead } from '../../../components/ui';
 import { type ApiError, formatDate, post, type Schemas } from '../../../lib/api';
 import { useSession } from '../../../lib/session';
@@ -49,6 +50,8 @@ export default function OrdersPage() {
         ) : null}
       </PageHead>
       <ChangeRequests admin={admin} />
+      {/* Decided 2026-11-29: every decided change, and accepting a rejected one later. */}
+      <ChangeHistory canUndo={admin} />
       {tab === 'next' ? <OrdersBoard /> : <OrdersByDay canEdit={admin} />}
     </div>
   );

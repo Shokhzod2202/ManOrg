@@ -1156,4 +1156,19 @@ export const uz: Record<string, string> = {
   'Save that you made nothing on {date}?': '{date} kuni hech narsa qilmaganingizni saqlaymizmi?',
   'Save and end shift': 'Saqlash va smenani tugatish',
   'I made nothing': 'Hech narsa qilmadim',
+  'Accept {product}: {from} → {to} for {name} now?':
+    '{name} uchun {product}: {from} → {to} oʻzgarishini hozir qabul qilasizmi?',
+  'Accept now': 'Hozir qabul qilish',
+  'Order change history': 'Buyurtma oʻzgarishlari tarixi',
+  '{n} changes · {r} rejected': '{n} ta oʻzgarish · {r} tasi rad etilgan',
+  '{n} changes': '{n} ta oʻzgarish',
+  'asked by {name}, {when}': '{name} soʻragan, {when}',
+  'Accepted automatically': 'Avtomatik qabul qilindi',
+  Accepted: 'Qabul qilindi',
+  Rejected: 'Rad etildi',
+  'by {name}, {when}': '{name}, {when}',
+  "Accept contractors' order changes automatically":
+    'Mijozlarning buyurtma oʻzgarishlarini avtomatik qabul qilish',
+  'On: a change a contractor saves is applied to the order at once, without anyone accepting it. Every change stays in the order change history.':
+    'Yoqilganda mijoz saqlagan oʻzgarish hech kim qabul qilmasdan darhol buyurtmaga qoʻllanadi. Har bir oʻzgarish buyurtma oʻzgarishlari tarixida qoladi.',
 };

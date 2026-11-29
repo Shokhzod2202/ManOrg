@@ -14,7 +14,12 @@ import {
   type UpdateEmployeeAccessInput,
   updateEmployeeAccessSchema,
 } from '../permissions/employee-access';
-import { type LocationInput, locationSchema, SettingsService } from './settings.service';
+import {
+  type LocationInput,
+  locationSchema,
+  orderChangesSchema,
+  SettingsService,
+} from './settings.service';
 
 /**
  * The organization admin's permission settings. Both are changed only by a person by default:
@@ -77,5 +82,23 @@ export class SettingsController {
     @ZodBody(locationSchema) body: LocationInput,
   ) {
     return this.settings.updateLocation(user, org, version, body);
+  }
+
+  /** Decided 2026-11-29: accept contractors' order changes automatically (admins). */
+  @Get('order-changes')
+  @RequireOrg('orders.edit')
+  getOrderChanges(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.settings.orderChanges(user, org);
+  }
+
+  @Put('order-changes')
+  @RequireOrg('orders.edit')
+  updateOrderChanges(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @IfMatchVersion() version: number,
+    @ZodBody(orderChangesSchema) body: { autoAccept: boolean },
+  ) {
+    return this.settings.updateOrderChanges(user, org, version, body.autoAccept);
   }
 }

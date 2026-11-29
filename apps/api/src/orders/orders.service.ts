@@ -212,10 +212,56 @@ export class OrdersService {
         entityId: order.id,
         after: { requestId: request.id, items },
       });
-      await this.notifyProvider(tx, order.organizationId, 'order.change_requested', {
-        orderId: order.id,
-        requestId: request.id,
+      // Decided 2026-11-29: with "accept automatically" on, the change is applied at once.
+      const provider = await tx.organization.findUniqueOrThrow({
+        where: { id: order.organizationId },
+        select: { orderChangesAutoAccept: true },
       });
+      if (provider.orderChangesAutoAccept) {
+        const wanted = input.lines.filter((l) => l.quantity > 0);
+        await this.replaceLines(tx, order, wanted, names);
+        await tx.order.update({
+          where: { id: order.id },
+          data: {
+            version: { increment: 1 },
+            status: wanted.length === 0 ? 'cancelled' : 'placed',
+          },
+        });
+        await tx.orderChangeItem.updateMany({
+          where: { requestId: request.id },
+          data: { status: 'accepted', autoAccepted: true, decidedAt: new Date() },
+        });
+        await tx.orderChangeRequest.update({
+          where: { id: request.id },
+          data: { status: 'closed' },
+        });
+        await this.audit.record(tx, {
+          organizationId: order.organizationId,
+          actor: actorFor(user),
+          action: 'order.change_auto_accept',
+          entity: 'order',
+          entityId: order.id,
+          before: {
+            lines: order.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+          },
+          after: { requestId: request.id, lines: wanted },
+        });
+        await this.notifyProvider(tx, order.organizationId, 'order.edited', {
+          orderId: order.id,
+          requestId: request.id,
+        });
+        await this.notifications.notify(tx, {
+          organizationId: order.organizationId,
+          userIds: await this.contractorAdmins(tx, order.contractorOrgId),
+          type: 'order.change_accepted',
+          payload: { orderId: order.id, product: '', quantity: 0 },
+        });
+      } else {
+        await this.notifyProvider(tx, order.organizationId, 'order.change_requested', {
+          orderId: order.id,
+          requestId: request.id,
+        });
+      }
       return this.presentRequest(tx, request.id);
     });
   }
@@ -445,7 +491,9 @@ export class OrdersService {
             ? { contractorOrgId: org.organizationId }
             : { organizationId: org.organizationId }),
         },
-        orderBy: { createdAt: 'asc' },
+        // Decided 2026-11-29: closed ones are the change history, newest first.
+        orderBy: { createdAt: status === 'closed' ? 'desc' : 'asc' },
+        ...(status === 'closed' ? { take: 100 } : {}),
         select: { id: true },
       });
       return {
@@ -526,6 +574,75 @@ export class OrdersService {
         organizationId: org.organizationId,
         userIds: await this.contractorAdmins(tx, order.contractorOrgId),
         type: accept ? 'order.change_accepted' : 'order.change_rejected',
+        payload: { orderId: order.id, product: item.productName, quantity: item.toQuantity },
+      });
+      return this.presentRequest(tx, item.requestId);
+    });
+  }
+
+  /**
+   * Decided 2026-11-29: a rejected change can still be accepted later by an admin (from the
+   * change history), until the delivery is recorded. It is applied as if accepted then, audited,
+   * and the contractor is told.
+   */
+  acceptRejected(user: AuthUser, org: OrgContext, itemId: string) {
+    if (org.organizationType !== 'provider' || !orgCan(org, 'orders.edit'))
+      throw Errors.forbidden();
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const item = await tx.orderChangeItem.findFirst({
+        where: { id: itemId, organizationId: org.organizationId },
+        include: { request: true },
+      });
+      if (!item) throw Errors.notFound('Change');
+      const order = await tx.order.findUniqueOrThrow({
+        where: { id: item.request.orderId },
+        include: { lines: true },
+      });
+      const delivered = await tx.delivery.findFirst({
+        where: {
+          organizationId: order.organizationId,
+          contractorOrgId: order.contractorOrgId,
+          deliveryDate: order.deliveryDate,
+          status: { in: [...DONE_STATES] },
+        },
+        select: { id: true },
+      });
+      if (delivered)
+        throw Errors.conflict(
+          'DELIVERY_DONE',
+          'This delivery is already recorded; ask for a delivery correction instead.',
+        );
+      const changed = await tx.orderChangeItem.updateMany({
+        where: { id: itemId, status: 'rejected' },
+        data: { status: 'accepted', decidedById: user.userId, decidedAt: new Date() },
+      });
+      if (changed.count !== 1)
+        throw Errors.conflict('NOT_REJECTED', 'Only a rejected change can be accepted later.');
+      const lines = order.lines
+        .filter((l) => l.productId !== item.productId)
+        .map((l) => ({ productId: l.productId, quantity: l.quantity }));
+      if (item.toQuantity > 0) lines.push({ productId: item.productId, quantity: item.toQuantity });
+      const names = new Map(order.lines.map((l) => [l.productId, l.productName]));
+      names.set(item.productId, item.productName);
+      await this.replaceLines(tx, order, lines, names);
+      await tx.order.update({
+        where: { id: order.id },
+        data: { version: { increment: 1 }, status: lines.length === 0 ? 'cancelled' : 'placed' },
+      });
+      const current = order.lines.find((l) => l.productId === item.productId)?.quantity ?? 0;
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'order.change_reject_undone',
+        entity: 'order',
+        entityId: order.id,
+        before: { productId: item.productId, quantity: current, rejectedAt: item.decidedAt },
+        after: { productId: item.productId, quantity: item.toQuantity, itemId },
+      });
+      await this.notifications.notify(tx, {
+        organizationId: org.organizationId,
+        userIds: await this.contractorAdmins(tx, order.contractorOrgId),
+        type: 'order.change_accepted',
         payload: { orderId: order.id, product: item.productName, quantity: item.toQuantity },
       });
       return this.presentRequest(tx, item.requestId);
@@ -706,6 +823,17 @@ export class OrdersService {
         order: { select: { deliveryDate: true, contractor: { select: { id: true, name: true } } } },
       },
     });
+    // Decided 2026-11-29: who asked and who decided each change, for the change history.
+    const people = await tx.user.findMany({
+      where: {
+        id: {
+          in: [r.requestedById, ...r.items.flatMap((i) => (i.decidedById ? [i.decidedById] : []))],
+        },
+      },
+      select: { id: true, name: true },
+    });
+    const person = (id: string | null) =>
+      id ? { id, name: people.find((p) => p.id === id)?.name ?? '' } : null;
     return {
       id: r.id,
       orderId: r.orderId,
@@ -713,6 +841,7 @@ export class OrdersService {
       deliveryDate: isoOf(r.order.deliveryDate),
       note: r.note,
       status: r.status,
+      requestedBy: person(r.requestedById),
       items: r.items.map((i) => ({
         id: i.id,
         productId: i.productId,
@@ -723,6 +852,8 @@ export class OrdersService {
         status: i.status,
         needsAdmin: i.kind === 'decrease' || i.kind === 'remove',
         decidedAt: i.decidedAt,
+        decidedBy: person(i.decidedById),
+        autoAccepted: i.autoAccepted,
       })),
       createdAt: r.createdAt,
     };

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ChangeHistory } from '../orders/change-history';
 import { useState } from 'react';
 import { type ApiError, formatDate, post, type Schemas, today } from '../../lib/api';
 import { useApi } from '../../lib/use-api';
@@ -94,6 +95,8 @@ export function ContractorOrders() {
           )}
         </section>
       ))}
+      {/* Decided 2026-11-29: what happened to each change asked for. */}
+      <ChangeHistory canUndo={false} />
     </div>
   );
 }

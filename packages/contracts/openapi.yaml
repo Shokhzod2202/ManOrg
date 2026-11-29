@@ -1386,6 +1386,55 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
 
+  /organization/order-changes:
+    get:
+      operationId: getOrderChangeSettings
+      summary: Whether contractors' order changes are accepted automatically (admins)
+      tags: [organizations]
+      x-tenant-scoped: false
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The setting.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderChangeSettings' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: updateOrderChangeSettings
+      summary: Accept contractors' order changes automatically, or not (admins)
+      description: >-
+        Decided 2026-11-29. On: a contractor's change is applied to the order at once, marked
+        accepted automatically, audited, and both sides are told. Audited.
+      tags: [organizations]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [autoAccept]
+              properties:
+                autoAccept: { type: boolean }
+      responses:
+        '200':
+          description: The setting.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderChangeSettings' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
   /organization/location:
     get:
       operationId: getOrganizationLocation
@@ -3742,6 +3791,29 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/OrderChangeRequest' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /order-change-items/{id}/accept-rejected:
+    post:
+      operationId: acceptRejectedOrderChange
+      summary: Accept a change that was rejected (admins)
+      description: >-
+        Decided 2026-11-29: from the change history, until the delivery is recorded (409
+        DELIVERY_DONE). Applies the requested quantity, audited; the contractor is told. 409
+        NOT_REJECTED for a change that is not rejected.
+      tags: [orders]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderChangeRequest' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -6442,6 +6514,12 @@ components:
               productId: { type: string, format: uuid }
               name: { type: string }
               quantity: { type: integer }
+    OrderChangeSettings:
+      type: object
+      required: [autoAccept, version]
+      properties:
+        autoAccept: { type: boolean }
+        version: { type: integer, description: "The organization's version; send as If-Match." }
     OrderChangeRequest:
       type: object
       required: [id, orderId, contractor, deliveryDate, note, status, items, createdAt]
@@ -6452,6 +6530,11 @@ components:
         deliveryDate: { type: string, format: date }
         note: { type: [string, 'null'] }
         status: { type: string, enum: [open, closed] }
+        requestedBy:
+          description: Who asked (decided 2026-11-29).
+          oneOf:
+            - $ref: '#/components/schemas/PersonRef'
+            - type: 'null'
         items:
           type: array
           items:
@@ -6478,6 +6561,14 @@ components:
               status: { type: string, enum: [pending, accepted, rejected] }
               needsAdmin: { type: boolean, description: 'True for decreases and removals.' }
               decidedAt: { type: [string, 'null'], format: date-time }
+              decidedBy:
+                description: Who accepted or rejected it; null when pending or accepted automatically.
+                oneOf:
+                  - $ref: '#/components/schemas/PersonRef'
+                  - type: 'null'
+              autoAccepted:
+                type: boolean
+                description: Accepted by the "accept automatically" setting (decided 2026-11-29).
         createdAt: { type: string, format: date-time }
     ApproxTime:
       type: object
