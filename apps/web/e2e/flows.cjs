@@ -43,7 +43,8 @@ async function rowAction(page, rowText, action) {
   };
   let picked = null;
   for (const name of Object.keys(LOGINS)) {
-    const button = admin.locator(`button:has-text("${name}")`);
+    // The contractor list, not the "Waiting for an answer" strip (decided 2026-11-29).
+    const button = admin.locator(`button.row.between:not(.link-row):has-text("${name}")`);
     if (!(await button.count())) continue;
     await button.first().click();
     await admin.waitForTimeout(1200);
@@ -94,7 +95,7 @@ async function rowAction(page, rowText, action) {
   await cafeCard.locator('[data-testid=pending-change]:has-text("waiting")').waitFor();
   // The page opens on the next delivery due; this one is done, so open its day.
   await admin.goto(`${W}/app/deliveries?date=${dayIso}`);
-  await admin.locator(`button:has-text("${picked}")`).first().click();
+  await admin.locator(`button.row.between:not(.link-row):has-text("${picked}")`).first().click();
   const askBox = admin.locator('[data-testid=pending-change]:has-text("asks for a correction")');
   await askBox.waitFor({ timeout: 10000 });
   await askBox.locator('button:has-text("Approve")').click();
