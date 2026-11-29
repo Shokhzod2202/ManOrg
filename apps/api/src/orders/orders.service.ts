@@ -1,3 +1,4 @@
+import { byProductOrder, productOrder } from '../common/memberships';
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors';
@@ -285,7 +286,9 @@ export class OrdersService {
         orderBy: [{ deliveryDate: 'asc' }, { placedAt: 'asc' }],
         select: { id: true },
       });
-      const items = await Promise.all(rows.map((r) => this.present(tx, r.id)));
+      // One at a time: presenting an order looks into the provider's products briefly.
+      const items = [];
+      for (const r of rows) items.push(await this.present(tx, r.id));
       const money = !contractorSide && orgCan(org, 'finance.view');
       return {
         items: money ? await this.withValues(tx, org.organizationId, items) : items,
@@ -794,6 +797,13 @@ export class OrdersService {
       where: { organizationId: o.organizationId, contractorOrgId: o.contractorOrgId },
       select: { approxStart: true, approxEnd: true },
     });
+    // Decided 2026-11-30: lines in the bakery's custom product order, on both sides.
+    const rank = await productOrder(
+      tx,
+      o.organizationId,
+      o.lines.map((l) => l.productId),
+    );
+    o.lines = byProductOrder(o.lines, rank);
     return {
       id: o.id,
       provider: o.bakery,

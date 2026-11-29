@@ -1,4 +1,4 @@
-import { type Tx } from '../database/prisma-client';
+import { switchOrganization, type Tx } from '../database/prisma-client';
 import { Prisma } from '../generated/prisma/client';
 import { Errors } from './errors';
 
@@ -134,5 +134,43 @@ export async function orgPeople(
       const m = own.get(u.id);
       return [u.id, { id: u.id, name: m?.displayName || u.name, title: m?.title ?? null }];
     }),
+  );
+}
+
+/**
+ * Decided 2026-11-30: the bakery's custom product order (dragged on Products), for sorting order
+ * and delivery lines the same way on both sides. Products belong to the provider, so a contractor's
+ * transaction looks there briefly and returns.
+ */
+export async function productOrder(
+  tx: Tx,
+  providerId: string,
+  productIds: string[],
+): Promise<Map<string, number>> {
+  const unique = [...new Set(productIds)];
+  if (!unique.length) return new Map();
+  const current = await tx.$queryRaw<
+    { org: string | null }[]
+  >`SELECT current_setting('app.organization_id', true) AS org`;
+  const here = current[0]?.org ?? '';
+  if (here !== providerId) await switchOrganization(tx, providerId);
+  const rows = await tx.product.findMany({
+    where: { id: { in: unique }, organizationId: providerId },
+    select: { id: true, sortOrder: true },
+  });
+  if (here !== providerId) await switchOrganization(tx, here);
+  return new Map(rows.map((r) => [r.id, r.sortOrder]));
+}
+
+/** Lines in the bakery's custom order, then by name; products no longer known go last. */
+export function byProductOrder<T extends { productId: string; productName: string }>(
+  lines: T[],
+  order: Map<string, number>,
+): T[] {
+  return [...lines].sort(
+    (a, b) =>
+      (order.get(a.productId) ?? Number.MAX_SAFE_INTEGER) -
+        (order.get(b.productId) ?? Number.MAX_SAFE_INTEGER) ||
+      a.productName.localeCompare(b.productName),
   );
 }
