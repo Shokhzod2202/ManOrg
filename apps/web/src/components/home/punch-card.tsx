@@ -8,6 +8,15 @@ import { punchError, sendPunch } from '../../lib/punch';
 import { ErrorBox } from '../ui';
 import { t } from '../../lib/i18n';
 import { useApi } from '../../lib/use-api';
+import { toast } from '../../lib/toast';
+
+/** Decided 2026-11-30: each punch button says clearly that it worked. */
+const DONE = {
+  start: 'Shift started',
+  pause: 'Shift paused',
+  resume: 'Shift resumed',
+  end: 'Shift ended',
+} as const;
 
 type Card = Schemas['PunchCard'];
 const LABEL = { start: 'Start shift', pause: 'Pause', resume: 'Resume', end: 'End shift' } as const;
@@ -43,12 +52,16 @@ export function PunchCard({ card, onChange }: { card: Card; onChange: () => void
         setLocating,
       );
       if (res.endRefused) {
+        toast.error(t('Shift paused'), t('Log your output first, then end your shift.'));
         router.push(`/app/output?date=${res.endRefused.shiftDate}&end=1`);
         return;
       }
+      toast.ok(t(DONE[action]), formatTime(res.serverTime));
       onChange();
     } catch (e) {
-      setError(punchError(e as ApiError, card.startRadiusM));
+      const err = punchError(e as ApiError, card.startRadiusM);
+      setError(err);
+      toast.error(t('Not saved'), t(err.message));
     } finally {
       setBusy(false);
     }

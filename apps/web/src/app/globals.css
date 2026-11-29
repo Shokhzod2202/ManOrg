@@ -2171,3 +2171,105 @@ button.kpi.on {
   line-height: 18px;
   text-align: center;
 }
+
+/* Decided 2026-11-30: big done / not saved messages at the top of the screen. */
+.toasts {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 1000;
+  pointer-events: none;
+}
+.toast {
+  all: unset;
+  box-sizing: border-box;
+  pointer-events: auto;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 18px;
+  border-radius: 16px;
+  color: #fff;
+  box-shadow: 0 12px 32px rgba(10, 20, 50, 0.28);
+  animation: toast-in 0.25s ease-out;
+}
+.toast.ok {
+  background: #1f7a35;
+}
+.toast.error {
+  background: var(--flag);
+}
+.toast-icon {
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 800;
+}
+.toast-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.toast-text b {
+  font-size: 18px;
+  line-height: 1.25;
+}
+.toast-text span {
+  font-size: 14px;
+  line-height: 1.35;
+  opacity: 0.95;
+  overflow-wrap: anywhere;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+/* Decided 2026-11-30: Output shows what is saved apart from the boxes for new numbers. */
+.saved-today {
+  border-color: #b7dcbd;
+  background: var(--ok-bg);
+}
+.saved-today h2 {
+  color: var(--ok);
+  font-size: 17px;
+}
+.saved-lines {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.saved-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.output-form.editing {
+  outline: 2px solid #e0a100;
+  outline-offset: -2px;
+}

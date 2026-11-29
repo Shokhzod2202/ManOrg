@@ -1169,4 +1169,27 @@ export const ko: Record<string, string> = {
   'A teammate logged a different number for your team.':
     '팀원이 팀 생산량을 다른 숫자로 기록했습니다.',
   'Your team’s output was decided.': '팀 생산량이 결정되었습니다.',
+  'Not saved': '저장되지 않았습니다',
+  'Shift started': '근무 시작됨',
+  'Shift paused': '근무 일시정지됨',
+  'Shift resumed': '근무 다시 시작됨',
+  'Shift ended': '근무 종료됨',
+  'Log your output first, then end your shift.': '먼저 생산량을 기록한 다음 근무를 종료하세요.',
+  'Saved: nothing made on {date}': '저장됨: {date} 생산 없음',
+  'Nothing to save': '저장할 내용이 없습니다',
+  'Enter how many you made first.': '먼저 만든 개수를 입력하세요.',
+  'Saved numbers corrected': '저장된 숫자가 수정되었습니다',
+  'Output saved': '생산량이 저장되었습니다',
+  '{product} +{n} (total {total})': '{product} +{n} (합계 {total})',
+  'Cleaning +{n} h': '청소 +{n}시간',
+  'Correcting the saved numbers for {date}. Saving replaces them.':
+    '{date}에 저장된 숫자를 수정하는 중입니다. 저장하면 바뀝니다.',
+  'Enter what you made since your last save. It is added to the saved numbers.':
+    '마지막 저장 이후 만든 것을 입력하세요. 저장된 숫자에 더해집니다.',
+  'Save corrected numbers': '수정한 숫자 저장',
+  'Saved for {date}': '{date} 저장됨',
+  'Correct saved numbers': '저장된 숫자 수정',
+  'Ingredient added': '재료가 추가되었습니다',
+  'Product added': '제품이 추가되었습니다',
+  'Product saved': '제품이 저장되었습니다',
 };

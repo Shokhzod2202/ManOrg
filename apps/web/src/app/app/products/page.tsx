@@ -8,6 +8,8 @@ import { groupByType, SortPicker, sortProducts, useProductSort } from '../../../
 import { refreshApi, useApi } from '../../../lib/use-api';
 import { useDragOrder } from '../../../lib/use-drag-order';
 import { t } from '../../../lib/i18n';
+import { Flash } from '../../../components/toaster';
+import { toast } from '../../../lib/toast';
 
 type Product = Schemas['Product'];
 type Member = Schemas['Member'];
@@ -247,6 +249,8 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
   const [typeId, setTypeId] = useState(product?.type?.id ?? '');
   const [err, setErr] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
+  // A new key empties the picture field after a product is added.
+  const [fileKey, setFileKey] = useState(0);
   const ingredients = useApi<{ items: IngredientItem[] }>(open ? '/ingredients' : null);
   const [uses, setUses] = useState<Set<string>>(
     new Set(product?.ingredients.map((i) => i.id) ?? []),
@@ -300,14 +304,19 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
           await put(`/products/${product.id}/price`, { unitPrice: newPrice });
       } else
         await post('/products', { ...body, ...(newPrice !== null ? { unitPrice: newPrice } : {}) });
+      // Decided 2026-11-30: a clear message; a new product's form stays open and empty for the
+      // next one (Close closes it).
+      toast.ok(product ? t('Product saved') : t('Product added'), name.trim());
       setName('');
       setPrice('');
       setBatchYield('');
       setTypeId('');
       setFile(null);
+      setFileKey((k) => k + 1);
       setUses(new Set());
       setAmounts({});
-      setOpen(false);
+      setMinutes(30);
+      if (product) setOpen(false);
       onDone();
     } catch (e2) {
       setErr(e2 as ApiError);
@@ -455,6 +464,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
       <label className="field">
         {product ? t('New picture (optional)') : t('Picture (optional, JPEG or PNG)')}
         <input
+          key={fileKey}
           type="file"
           accept="image/jpeg,image/png"
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
@@ -462,7 +472,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
       </label>
       <div className="row">
         <button className="btn" disabled={busy || !name.trim()}>
-          {product ? t('Save') : t('Add product')}
+          {busy ? t('Saving…') : product ? t('Save') : t('Add product')}
         </button>
         <button
           type="button"
@@ -472,7 +482,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
             if (product) onDone();
           }}
         >
-          {t('Cancel')}
+          {product ? t('Cancel') : t('Close')}
         </button>
       </div>
     </form>
@@ -551,7 +561,7 @@ function AssignProducts({ products }: { products: Product[] }) {
             <button className="btn" onClick={save}>
               {t('Save')}
             </button>
-            {msg ? <span className="pill ok">{msg}</span> : null}
+            <Flash msg={msg} />
           </div>
         </>
       ) : null}

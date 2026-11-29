@@ -16,6 +16,7 @@ import {
 import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';
 import { flagText, t } from '../../../lib/i18n';
+import { Flash } from '../../../components/toaster';
 
 type Dash = Schemas['ShiftDashboard'];
 type Day = Schemas['TimesheetDay'];
@@ -508,7 +509,7 @@ function PlanEditor() {
             <button className="btn" onClick={save}>
               {t('Save plan')}
             </button>
-            {msg ? <span className="pill ok">{msg}</span> : null}
+            <Flash msg={msg} />
           </div>
         </>
       ) : null}
@@ -598,7 +599,7 @@ function MyChangeRequest() {
         <button className="btn" disabled={!reason.trim()} onClick={send}>
           {t('Send')}
         </button>
-        {msg ? <span className="pill ok">{msg}</span> : null}
+        <Flash msg={msg} />
       </div>
     </section>
   );
@@ -692,7 +693,7 @@ function PunchEditor({
         />
       </div>
       <ErrorBox error={sheet.error ?? err} />
-      {msg ? <span className="pill ok">{msg}</span> : null}
+      <Flash msg={msg} />
       {who && sheet.data ? (
         <>
           {!events.length ? <Empty>{t('No punches on this day.')}</Empty> : null}

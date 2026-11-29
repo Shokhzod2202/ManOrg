@@ -1187,4 +1187,28 @@ export const uz: Record<string, string> = {
   'A teammate logged a different number for your team.':
     'Jamoadoshingiz jamoa mahsulotini boshqa son bilan yozdi.',
   'Your team’s output was decided.': 'Jamoangiz mahsuloti hal qilindi.',
+  'Not saved': 'Saqlanmadi',
+  'Shift started': 'Smena boshlandi',
+  'Shift paused': 'Smena toʻxtatildi',
+  'Shift resumed': 'Smena davom ettirildi',
+  'Shift ended': 'Smena tugadi',
+  'Log your output first, then end your shift.':
+    'Avval mahsulotingizni yozing, keyin smenani tugating.',
+  'Saved: nothing made on {date}': 'Saqlandi: {date} da hech narsa qilinmadi',
+  'Nothing to save': 'Saqlash uchun hech narsa yoʻq',
+  'Enter how many you made first.': 'Avval nechta qilganingizni kiriting.',
+  'Saved numbers corrected': 'Saqlangan sonlar tuzatildi',
+  'Output saved': 'Mahsulot saqlandi',
+  '{product} +{n} (total {total})': '{product} +{n} (jami {total})',
+  'Cleaning +{n} h': 'Tozalash +{n} soat',
+  'Correcting the saved numbers for {date}. Saving replaces them.':
+    '{date} uchun saqlangan sonlar tuzatilmoqda. Saqlash ularni almashtiradi.',
+  'Enter what you made since your last save. It is added to the saved numbers.':
+    'Oxirgi saqlashdan keyin qilganingizni kiriting. U saqlangan sonlarga qoʻshiladi.',
+  'Save corrected numbers': 'Tuzatilgan sonlarni saqlash',
+  'Saved for {date}': '{date} uchun saqlangan',
+  'Correct saved numbers': 'Saqlangan sonlarni tuzatish',
+  'Ingredient added': 'Masalliq qoʻshildi',
+  'Product added': 'Mahsulot qoʻshildi',
+  'Product saved': 'Mahsulot saqlandi',
 };

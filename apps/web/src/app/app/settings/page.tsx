@@ -20,6 +20,7 @@ import {
 import { useSession } from '../../../lib/session';
 import { refreshApi, useApi } from '../../../lib/use-api';
 import { LanguagePicker, t } from '../../../lib/i18n';
+import { Flash } from '../../../components/toaster';
 
 type Access = Schemas['EmployeeAccess'];
 type Bot = Schemas['BotAccess'];
@@ -148,7 +149,7 @@ function Organizations() {
     <section className="card">
       <h2>{t('Your organizations')}</h2>
       <ErrorBox error={err} />
-      {msg ? <span className="pill ok">{msg}</span> : null}
+      <Flash msg={msg} />
       {active.map((m) => {
         const here = m.organization.id === s.orgId;
         return (
@@ -426,7 +427,7 @@ function Account() {
     <section className="card">
       <h2>{t('Account')}</h2>
       <ErrorBox error={err} />
-      {msg ? <span className="pill ok">{msg}</span> : null}
+      <Flash msg={msg} />
       <div className="row wrap" style={{ gap: 14 }}>
         <Avatar name={me.name} url={me.avatarUrl} size={72} />
         <div className="row wrap">
@@ -674,7 +675,7 @@ function ApplyToProvider() {
         <Empty>{t('No bakery has approved you yet.')}</Empty>
       )}
       <ErrorBox error={err} />
-      {msg ? <span className="pill ok">{msg}</span> : null}
+      <Flash msg={msg} />
       <form className="row wrap" onSubmit={search}>
         <input
           className="input"
@@ -881,7 +882,7 @@ function BakeryLocation() {
       </p>
       {loading && !data ? <Loading /> : null}
       <ErrorBox error={error ?? err} />
-      {msg ? <span className="pill ok">{msg}</span> : null}
+      <Flash msg={msg} />
       {data && f ? (
         <>
           <label className="row between" style={{ minHeight: 44 }}>

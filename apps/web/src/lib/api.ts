@@ -63,6 +63,16 @@ export interface CallOptions {
   org?: string | null;
   ifMatch?: number;
   idempotencyKey?: string;
+  /** No red "not saved" message: the page shows this refusal its own way. */
+  quiet?: boolean;
+}
+
+/** Decided 2026-11-30: a refused change is announced, so people never wonder if it saved. */
+export const API_REFUSED = 'manorg:api-refused';
+function announce(method: string, opts: CallOptions, err: ApiError): ApiError {
+  if (method !== 'GET' && !opts.quiet && typeof window !== 'undefined')
+    window.dispatchEvent(new CustomEvent(API_REFUSED, { detail: err }));
+  return err;
 }
 
 let refreshing: Promise<boolean> | null = null;
@@ -121,10 +131,10 @@ export async function api<T>(
   try {
     res = await fetch(`${BASE}${path}`, { method, headers, body });
   } catch {
-    throw new ApiError(
-      0,
-      'NETWORK',
-      'No connection to the server. Check the internet and try again.',
+    throw announce(
+      method,
+      opts,
+      new ApiError(0, 'NETWORK', 'No connection to the server. Check the internet and try again.'),
     );
   }
   if (res.status === 401 && !retried && !path.startsWith('/auth/') && (await refresh())) {
@@ -140,11 +150,15 @@ export async function api<T>(
   } | null;
   if (!res.ok) {
     const e = data?.error;
-    throw new ApiError(
-      res.status,
-      e?.code ?? 'ERROR',
-      e?.message ?? 'Something went wrong. Try again.',
-      e?.fields ?? {},
+    throw announce(
+      method,
+      opts,
+      new ApiError(
+        res.status,
+        e?.code ?? 'ERROR',
+        e?.message ?? 'Something went wrong. Try again.',
+        e?.fields ?? {},
+      ),
     );
   }
   return data as T;

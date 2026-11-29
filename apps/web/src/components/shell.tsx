@@ -7,6 +7,7 @@ import { type Actor, useSession } from '../lib/session';
 import { Avatar, Icon, Loading } from './ui';
 import { t } from '../lib/i18n';
 import { useApi } from '../lib/use-api';
+import { Toaster } from './toaster';
 
 /** Decided 2026-11-29: unread notices, across organizations, counted on the bell. */
 function Bell({ size }: { size?: number }) {
@@ -198,6 +199,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
       </header>
       <main className="main">{children}</main>
+      <Toaster />
       <nav className="tabbar" aria-label={t('Main')}>
         {tabs.map((i) => (
           <Link

@@ -98,12 +98,13 @@ export default function NotificationsPage() {
     me?.memberships.find((m) => m.organization.id === id)?.organization.name ?? null;
   const several = new Set(data?.items.map((n) => n.organizationId).filter(Boolean)).size > 1;
   async function read(id: string) {
-    await post(`/notifications/${id}/read`).catch(() => undefined);
+    await post(`/notifications/${id}/read`, undefined, { quiet: true }).catch(() => undefined);
     reload();
     refreshApi('/notifications');
   }
   async function open(n: N) {
-    if (!n.readAt) await post(`/notifications/${n.id}/read`).catch(() => undefined);
+    if (!n.readAt)
+      await post(`/notifications/${n.id}/read`, undefined, { quiet: true }).catch(() => undefined);
     refreshApi('/notifications');
     const member = me?.memberships.some(
       (m) => m.status === 'active' && m.organization.id === n.organizationId,

@@ -67,7 +67,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // account's language applies on this device.
       const picked = takePicked() ? storedLocale() : null;
       if (picked && picked !== data.locale) {
-        data = await patch<Me>('/me', { locale: picked }, { org: null }).catch(() => data);
+        data = await patch<Me>('/me', { locale: picked }, { org: null, quiet: true }).catch(
+          () => data,
+        );
       } else if (isLocale(data.locale)) setLocale(data.locale);
       setMe(data);
       const active = data.memberships.filter((m) => m.status === 'active');
