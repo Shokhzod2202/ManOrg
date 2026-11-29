@@ -2999,6 +2999,63 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /output/{date}/move:
+    post:
+      operationId: moveOutput
+      summary: Move a person's output of a day to another day (admins)
+      description: >-
+        Decided 2026-11-29. For output logged on the wrong day, e.g. a night shift's output logged
+        the morning after instead of the day the shift started. Moves the person's personal lines,
+        the team lines they logged and the saved day; team lines a teammate logged stay. The other
+        day must have none of their output (409 OUTPUT_EXISTS); nothing logged gives 422
+        NOTHING_TO_MOVE. Audited (output.moved) with both days.
+      tags: [output]
+      x-tenant-scoped: true
+      parameters:
+        - name: date
+          in: path
+          required: true
+          schema: { type: string, format: date }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [employeeId, toDate]
+              properties:
+                employeeId: { type: string, format: uuid }
+                toDate: { type: string, format: date }
+      responses:
+        '200':
+          description: Moved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, to, lines, cleaningHours]
+                properties:
+                  from: { type: string, format: date }
+                  to: { type: string, format: date }
+                  lines:
+                    type: array
+                    items:
+                      type: object
+                      required: [productId, quantity, teamId]
+                      properties:
+                        productId: { type: string, format: uuid }
+                        quantity: { type: integer }
+                        teamId: { type: [string, 'null'], format: uuid }
+                  cleaningHours: { type: number }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   /output/disputes:
     get:
       operationId: listOutputDisputes
@@ -5802,6 +5859,13 @@ components:
           type: [string, 'null']
           format: date
           description: The day the open shift belongs to (the day it started).
+        outputDate:
+          type: string
+          format: date
+          description: >-
+            The day output from the person's shift counts on: the day the shift started. A night
+            shift that started yesterday (open, or ended today) gives yesterday; otherwise today
+            (decided 2026-11-29).
         endRefused:
           description: >-
             Only in the answer to a punch: End shift was turned into a pause because the day's

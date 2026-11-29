@@ -25,6 +25,7 @@ import {
   createTeamSchema,
   dayQuerySchema,
   efficiencyQuerySchema,
+  moveOutputSchema,
   outputQuerySchema,
   type OutputRangeInput,
   outputRangeSchema,
@@ -95,6 +96,23 @@ export class OutputController {
   ) {
     if (!isoDate.safeParse(date).success) throw Errors.validation({ date: ['Use YYYY-MM-DD.'] });
     return this.output.putOutput(user, org, date, body, query.employee_id);
+  }
+
+  /**
+   * Decided 2026-11-29: an admin moves a person's output to another day, e.g. a night shift's
+   * output logged on the morning after instead of the day the shift started.
+   */
+  @Post('output/:date/move')
+  @RequireOrg('output.log')
+  @HttpCode(200)
+  moveOutput(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('date') date: string,
+    @ZodBody(moveOutputSchema) body: z.infer<typeof moveOutputSchema>,
+  ) {
+    if (!isoDate.safeParse(date).success) throw Errors.validation({ date: ['Use YYYY-MM-DD.'] });
+    return this.output.moveOutput(user, org, date, body.employeeId, body.toDate);
   }
 
   /** Decided 2026-11-29: teammates' questions about team lines this person logged. */

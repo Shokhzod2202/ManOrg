@@ -18,7 +18,13 @@ import {
   type RangeInput,
   type SetShiftsInput,
 } from './shifts.schemas';
-import { allowedActions, buildSessions, type PunchEventLike, workedMinutes } from './timesheet';
+import {
+  allowedActions,
+  buildSessions,
+  type PunchEventLike,
+  type Session,
+  workedMinutes,
+} from './timesheet';
 import { type OrgClock, plannedFor, TimesheetService } from './timesheet.service';
 
 @Injectable()
@@ -219,6 +225,7 @@ export class ShiftsService {
         ? await this.outputMissing(tx, org, employeeId, localDate(clock.timezone, open.startedAt))
         : false,
       openShiftDate: open ? localDate(clock.timezone, open.startedAt) : null,
+      outputDate: outputDateFor(sessions, clock.timezone, today),
       status: open?.status ?? 'off',
       allowedActions: allowedActions(sessions),
       current: open
@@ -886,4 +893,20 @@ export function metresBetween(
     Math.sin(dLat / 2) ** 2 +
     Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(dLng / 2) ** 2;
   return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * Decided 2026-11-29: the day output from the person's shift counts on. Output belongs to the day
+ * the shift started, so a night shift that started yesterday (still open, or ended today with no
+ * shift started since) logs on yesterday; otherwise today.
+ */
+export function outputDateFor(sessions: Session[], timezone: string, today: string): string {
+  const last = sessions.at(-1);
+  if (!last) return today;
+  const started = localDate(timezone, last.startedAt);
+  // Employees may log today or yesterday only; an older forgotten shift does not move it.
+  if (started !== addDays(today, -1)) return today;
+  if (last.status !== 'ended') return started;
+  const ended = last.endedAt ? localDate(timezone, last.endedAt) : started;
+  return ended === today ? started : today;
 }

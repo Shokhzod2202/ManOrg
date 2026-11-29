@@ -6,6 +6,23 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type Actor, useSession } from '../lib/session';
 import { Avatar, Icon, Loading } from './ui';
 import { t } from '../lib/i18n';
+import { useApi } from '../lib/use-api';
+
+/** Decided 2026-11-29: unread notices, across organizations, counted on the bell. */
+function Bell({ size }: { size?: number }) {
+  const { data } = useApi<{ items: unknown[] }>('/notifications?unread=true', 60_000);
+  const n = data?.items.length ?? 0;
+  return (
+    <span className="bell-wrap">
+      <Icon name="bell" size={size} />
+      {n ? (
+        <span className="bell-count" data-testid="bell-count">
+          {n > 99 ? '99+' : n}
+        </span>
+      ) : null}
+    </span>
+  );
+}
 
 interface Item {
   href: string;
@@ -91,9 +108,26 @@ export function AppShell({ children }: { children: ReactNode }) {
     else if (!s.membership) router.replace('/start');
   }, [s.ready, s.me, s.membership, router]);
 
+  // Decided 2026-11-29: a link with ?org= (a Telegram notice) opens in that organization.
+  const { ready, me, chooseOrg } = s;
+  const currentOrg = s.membership?.organization.id;
+  useEffect(() => {
+    if (!ready || !me) return;
+    const url = new URL(window.location.href);
+    const wanted = url.searchParams.get('org');
+    if (!wanted) return;
+    const member = me.memberships.some(
+      (m) => m.status === 'active' && m.organization.id === wanted,
+    );
+    if (member && wanted !== currentOrg) chooseOrg(wanted);
+    url.searchParams.delete('org');
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }, [ready, me, currentOrg, chooseOrg]);
+
   // A page this role cannot use (for example after being made an employee) goes back home.
   useEffect(() => {
     if (!s.ready || !s.membership) return;
+    if (new URLSearchParams(window.location.search).get('org')) return;
     const allowed = [
       ...navFor(s.actor, s.provider).map((i) => i.href),
       '/app/notifications',
@@ -135,7 +169,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {s.membership.displayName || s.me.name}
         </Link>
         <Link href="/app/notifications">
-          <Icon name="bell" />
+          <Bell />
           {t('Notifications')}
         </Link>
         <button
@@ -160,7 +194,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           className="btn ghost"
           style={{ padding: 0, width: 44 }}
         >
-          <Icon name="bell" />
+          <Bell />
         </Link>
       </header>
       <main className="main">{children}</main>

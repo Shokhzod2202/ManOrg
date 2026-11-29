@@ -270,7 +270,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
             n.organization?.name,
             locale,
           ),
-          notificationUrl(n.type, this.config.WEB_APP_URL),
+          notificationUrl(n.type, this.config.WEB_APP_URL, n.organizationId),
         );
         await mark();
         sent += 1;

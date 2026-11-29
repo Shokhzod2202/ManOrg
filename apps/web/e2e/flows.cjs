@@ -1975,6 +1975,125 @@ async function rowAction(page, rowText, action) {
   )
     throw new Error('Order change history failed');
 
+  // 44. Decided 2026-11-29: a new application shows on the bell, and its notice opens the
+  // Applications card; the punch editor calls a start after a pause "Resume"; Efficiency moves a
+  // night shift's output to the day the shift started.
+  const applicant44 = `Applicant ${Date.now() % 100000}`;
+  const applicant44Email = `applicant${Date.now()}@example.test`;
+  const reg = await (
+    await fetch(`${W}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: applicant44,
+        email: applicant44Email,
+        password: 'Password123!',
+      }),
+    })
+  ).json();
+  await fetch(`${W}/api/v1/organizations/${sunriseId}/applications`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${reg.tokens.accessToken}` },
+  });
+  await boss43.goto(`${W}/app`);
+  const bell = await boss43
+    .locator('[data-testid=bell-count]')
+    .first()
+    .waitFor({ timeout: 15000 })
+    .then(() => true)
+    .catch(() => false);
+  await boss43.goto(`${W}/app/notifications`);
+  await boss43
+    .locator('[data-testid=notification]', { hasText: applicant44 })
+    .first()
+    .locator('.notice-open')
+    .click();
+  await boss43.waitForURL('**/app/people**', { timeout: 15000 });
+  const appCard = boss43.locator('[data-testid=applications]');
+  const listed = await appCard
+    .locator(`text=${applicant44}`)
+    .waitFor({ timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+  const approveShown = (await appCard.locator('button:has-text("Approve")').count()) > 0;
+  const pending = (await callAs(sunriseOrg, 'GET', '/applications')).items.find(
+    (x) => x.applicant?.name === applicant44,
+  );
+  if (pending) await callAs(sunriseOrg, 'POST', `/applications/${pending.id}/reject`);
+
+  // A shift three days ago with a pause and a resume, added by the admin.
+  const seoulDay = (n) =>
+    new Date(Date.now() + 9 * 3600000 - n * 86400000).toISOString().slice(0, 10);
+  const d3 = seoulDay(3);
+  const d2 = seoulDay(2);
+  for (const [eventType, time] of [
+    ['start', '22:00'],
+    ['pause', '23:30'],
+  ])
+    await callAs(sunriseOrg, 'POST', '/punch-events', {
+      employeeId: aziz.id,
+      eventType,
+      occurredAt: new Date(`${d3}T${time}:00+09:00`).toISOString(),
+    });
+  for (const [eventType, time] of [
+    ['start', '00:15'],
+    ['end', '06:00'],
+  ])
+    await callAs(sunriseOrg, 'POST', '/punch-events', {
+      employeeId: aziz.id,
+      eventType,
+      occurredAt: new Date(`${d2}T${time}:00+09:00`).toISOString(),
+    });
+  await boss43.goto(`${W}/app/shifts`);
+  await boss43.selectOption('#punch-editor select[aria-label="Employee"]', { label: aziz.name });
+  await boss43.fill('#punch-editor input[aria-label="Shift date"]', d3);
+  const resumeShown = await boss43
+    .locator('#punch-editor input[aria-label="Resume time"]')
+    .waitFor({ timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+
+  // The night shift's output logged on the morning after; Efficiency offers to move it.
+  let moved = 'skipped (month boundary)';
+  if (d2.slice(0, 7) === seoulDay(0).slice(0, 7) && d3.slice(0, 7) === d2.slice(0, 7)) {
+    await callAs(sunriseOrg, 'PUT', `/output/${d3}?employee_id=${aziz.id}`, { lines: [] });
+    await callAs(sunriseOrg, 'PUT', `/output/${d2}?employee_id=${aziz.id}`, {
+      lines: [{ productId: product.id, quantity: 7, teamId: null }],
+    });
+    await boss43.goto(`${W}/app/output`);
+    await boss43.locator('select[aria-label="Employee"]').selectOption({ label: aziz.name });
+    await boss43.locator('[role=tab]:has-text("Efficiency")').click();
+    const moveBtn = boss43.locator('[data-testid=eff-day] button:has-text("Move output to")');
+    const offered = await moveBtn
+      .first()
+      .waitFor({ timeout: 10000 })
+      .then(() => true)
+      .catch(() => false);
+    if (offered) {
+      await moveBtn.first().click();
+      await confirmInPage(boss43);
+      await boss43.waitForTimeout(1500);
+    }
+    const after = (
+      await callAs(sunriseOrg, 'GET', `/output?from=${d3}&to=${d2}&employee_id=${aziz.id}`)
+    ).days;
+    moved = `${offered} -> ${after[0].creditedQuantity} on ${d3}, ${after[1].creditedQuantity} on ${d2}`;
+    if (!offered || after[0].creditedQuantity !== 7 || after[1].creditedQuantity !== 0)
+      throw new Error(`Move output failed: ${moved}`);
+  }
+  log(
+    '44 bell count:',
+    bell,
+    '| notice opens Applications:',
+    listed && approveShown,
+    '| punch editor shows Resume:',
+    resumeShown,
+    '| move night output:',
+    moved,
+  );
+  if (!bell || !listed || !approveShown || !resumeShown)
+    throw new Error('Notifications or Resume label failed');
+
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));

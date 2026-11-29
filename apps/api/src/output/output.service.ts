@@ -427,6 +427,83 @@ export class OutputService {
   }
 
   /**
+   * Decided 2026-11-29: admins move what one person logged on a day (their personal lines, the
+   * team lines they logged and the saved day) to another day that has none of their output yet.
+   * Team lines a teammate logged stay where they are. Audited with both days.
+   */
+  moveOutput(user: AuthUser, org: OrgContext, date: string, employeeId: string, toDate: string) {
+    if (org.actor !== 'org_admin' && org.actor !== 'bot') throw Errors.forbidden();
+    if (date === toDate) throw Errors.validation({ toDate: ['Choose another day.'] });
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const { timezone } = await tx.organization.findUniqueOrThrow({
+        where: { id: org.organizationId },
+        select: { timezone: true },
+      });
+      if (toDate > localDate(timezone))
+        throw Errors.unprocessable('OUTPUT_IN_FUTURE', 'Output cannot be moved to a future day.');
+      const member = await tx.membership.findFirst({
+        where: {
+          organizationId: org.organizationId,
+          userId: employeeId,
+          status: { in: ['active', 'removed'] },
+        },
+        select: { userId: true },
+      });
+      if (!member) throw Errors.notFound('Employee');
+      const before = await this.loggedBy(tx, org, employeeId, date);
+      const log = await tx.dailyLog.findFirst({
+        where: { organizationId: org.organizationId, employeeId, workDate: dateOf(date) },
+      });
+      if (!before.lines.length && !log) {
+        throw Errors.unprocessable('NOTHING_TO_MOVE', 'Nothing is logged on that day.');
+      }
+      const there = await this.loggedBy(tx, org, employeeId, toDate);
+      if (there.lines.length) {
+        throw Errors.conflict(
+          'OUTPUT_EXISTS',
+          'Output is already logged on that day. Correct it there instead.',
+        );
+      }
+      await tx.outputEntry.updateMany({
+        where: { organizationId: org.organizationId, employeeId, workDate: dateOf(date) },
+        data: { workDate: dateOf(toDate), version: { increment: 1 } },
+      });
+      if (log) {
+        const target = await tx.dailyLog.findFirst({
+          where: { organizationId: org.organizationId, employeeId, workDate: dateOf(toDate) },
+        });
+        if (target) {
+          // A saved empty day there ("I made nothing"): keep one day, cleaning hours added.
+          await tx.dailyLog.update({
+            where: { id: target.id },
+            data: {
+              cleaningHours: Number(target.cleaningHours) + Number(log.cleaningHours),
+              version: { increment: 1 },
+            },
+          });
+          await tx.dailyLog.delete({ where: { id: log.id } });
+        } else {
+          await tx.dailyLog.update({
+            where: { id: log.id },
+            data: { workDate: dateOf(toDate), version: { increment: 1 } },
+          });
+        }
+      }
+      const after = await this.loggedBy(tx, org, employeeId, toDate);
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'output.moved',
+        entity: 'user',
+        entityId: employeeId,
+        before: { date, ...before },
+        after: { date: toDate, ...after },
+      });
+      return { from: date, to: toDate, lines: after.lines, cleaningHours: after.cleaningHours };
+    });
+  }
+
+  /**
    * Decided 2026-11-29: a teammate logged a different number for the same cooking; the person
    * who logged it first is asked which is right. One open question per line and teammate.
    */

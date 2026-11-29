@@ -1,6 +1,6 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { confirmAction } from '../../../components/confirm';
 import { MoreMenu } from '../../../components/menu';
 import { Avatar, Empty, ErrorBox, Loading, PageHead } from '../../../components/ui';
@@ -41,6 +41,16 @@ export default function PeoplePage() {
 function Applications() {
   const { data, error, reload } = useApi<{ items: Application[] }>('/applications', 60_000);
   const [err, setErr] = useState<ApiError | null>(null);
+  // Decided 2026-11-29: a new-application notice opens here (#applications); show the card.
+  const ref = useRef<HTMLElement>(null);
+  const [lit, setLit] = useState(false);
+  useEffect(() => {
+    if (!data || window.location.hash !== '#applications') return;
+    ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setLit(true);
+    const off = setTimeout(() => setLit(false), 2500);
+    return () => clearTimeout(off);
+  }, [data]);
   async function decide(id: string, ok: boolean) {
     if (
       !ok &&
@@ -61,8 +71,20 @@ function Applications() {
     }
   }
   return (
-    <section className="card">
-      <h2>{t('Applications')}</h2>
+    <section
+      className={lit ? 'card lit' : 'card'}
+      id="applications"
+      ref={ref}
+      data-testid="applications"
+    >
+      <h2>
+        {t('Applications')}
+        {data?.items.length ? (
+          <span className="pill blue" style={{ marginLeft: 8 }}>
+            {data.items.length}
+          </span>
+        ) : null}
+      </h2>
       <ErrorBox error={error ?? err} />
       {data && !data.items.length ? <Empty>{t('No one is waiting.')}</Empty> : null}
       {data?.items.map((a) => (

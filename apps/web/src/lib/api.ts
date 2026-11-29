@@ -159,9 +159,9 @@ export const patch = <T>(path: string, body?: unknown, opts?: CallOptions) =>
   api<T>('PATCH', path, { ...opts, body });
 export const del = <T>(path: string, opts?: CallOptions) => api<T>('DELETE', path, opts);
 
-/** Local calendar date of now in a time zone, YYYY-MM-DD. */
-export function today(timeZone = 'Asia/Seoul', offsetDays = 0): string {
-  const d = new Date(Date.now() + offsetDays * 86_400_000);
+/** Local calendar date of now (or of `at`) in a time zone, YYYY-MM-DD. */
+export function today(timeZone = 'Asia/Seoul', offsetDays = 0, at?: Date): string {
+  const d = new Date((at?.getTime() ?? Date.now()) + offsetDays * 86_400_000);
   return new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',

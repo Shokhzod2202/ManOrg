@@ -2131,3 +2131,43 @@ button.kpi.on {
   border-top: 1px solid var(--border);
   padding-top: 10px;
 }
+
+/* Decided 2026-11-29: a notice is one tap to the page where it is acted on. */
+.notice-open {
+  all: unset;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+}
+.notice-open:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.notice-card {
+  gap: 10px;
+}
+.card.lit {
+  box-shadow: 0 0 0 3px var(--primary);
+  transition: box-shadow 0.4s;
+}
+.bell-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.bell-count {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--flag, #d92d20);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}

@@ -1708,6 +1708,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/output/{date}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a person's output of a day to another day (admins)
+         * @description Decided 2026-11-29. For output logged on the wrong day, e.g. a night shift's output logged the morning after instead of the day the shift started. Moves the person's personal lines, the team lines they logged and the saved day; team lines a teammate logged stay. The other day must have none of their output (409 OUTPUT_EXISTS); nothing logged gives 422 NOTHING_TO_MOVE. Audited (output.moved) with both days.
+         */
+        post: operations["moveOutput"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/output/disputes": {
         parameters: {
             query?: never;
@@ -3590,6 +3610,11 @@ export interface components {
              * @description The day the open shift belongs to (the day it started).
              */
             openShiftDate?: string | null;
+            /**
+             * Format: date
+             * @description The day output from the person's shift counts on: the day the shift started. A night shift that started yesterday (open, or ended today) gives yesterday; otherwise today (decided 2026-11-29).
+             */
+            outputDate?: string;
             /** @description Only in the answer to a punch: End shift was turned into a pause because the day's output is not logged yet (decided 2026-11-29). */
             endRefused?: {
                 /** @enum {string} */
@@ -8070,6 +8095,59 @@ export interface operations {
                             /** @description The numbers differ, so the person who logged it was asked. */
                             asked: boolean;
                         }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    moveOutput: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    employeeId: string;
+                    /** Format: date */
+                    toDate: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Moved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        from: string;
+                        /** Format: date */
+                        to: string;
+                        lines: {
+                            /** Format: uuid */
+                            productId: string;
+                            quantity: number;
+                            /** Format: uuid */
+                            teamId: string | null;
+                        }[];
+                        cleaningHours: number;
                     };
                 };
             };

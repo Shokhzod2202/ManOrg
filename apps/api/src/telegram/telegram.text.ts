@@ -23,9 +23,13 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
       : ['New task: <b>{title}</b>', { title: p.title }],
   'task.completed': (p) => ['Task done with a photo: <b>{title}</b>', { title: p.title }],
   'application.created': (p) =>
-    p.kind === 'contractor'
-      ? ['A contractor applied to order from you.']
-      : ['Someone applied to join as an employee.'],
+    p.name
+      ? p.kind === 'contractor'
+        ? ['<b>{name}</b> applied to order from you as a contractor.', { name: p.name }]
+        : ['<b>{name}</b> applied to join as an employee.', { name: p.name }]
+      : p.kind === 'contractor'
+        ? ['A contractor applied to order from you.']
+        : ['Someone applied to join as an employee.'],
   'application.approved': () => ['Your application was approved. You can sign in and start.'],
   'application.rejected': () => ['Your application was not approved.'],
   'ingredient.ordered': (p) => [
@@ -125,8 +129,17 @@ export function notificationText(
 }
 
 /** A link button only for https sites; Telegram refuses buttons to localhost. */
-export function notificationUrl(type: string, webAppUrl: string): string | undefined {
+export function notificationUrl(
+  type: string,
+  webAppUrl: string,
+  organizationId?: string | null,
+): string | undefined {
   if (!webAppUrl.startsWith('https://')) return undefined;
-  const page = PAGES[type.split('.')[0] ?? ''] ?? '/app';
-  return `${webAppUrl.replace(/\/$/, '')}${page}`;
+  // Decided 2026-11-29: a new application opens the Applications card, in the organization the
+  // notice belongs to (the app switches to it).
+  const page =
+    type === 'application.created' ? '/app/people' : (PAGES[type.split('.')[0] ?? ''] ?? '/app');
+  const query = organizationId ? `?org=${encodeURIComponent(organizationId)}` : '';
+  const hash = type === 'application.created' ? '#applications' : '';
+  return `${webAppUrl.replace(/\/$/, '')}${page}${query}${hash}`;
 }
