@@ -1905,8 +1905,19 @@ async function rowAction(page, rowText, action) {
   const cafeOrders = (await cafeCall('GET', `/orders?from=${today43}&to=${in30}`)).items.filter(
     (o) => o.status === 'placed' && !doneDays.has(o.deliveryDate),
   );
+  // None left from the demo data: City Cafe places one on the first free day after a month.
+  for (let days = 31; !cafeOrders.length && days < 400; days += 1) {
+    const placed = await cafeCall('POST', '/orders', {
+      providerId: sunriseId,
+      deliveryDate: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(
+        new Date(Date.now() + days * 86_400_000),
+      ),
+      lines: [{ productId: product.id, quantity: 10 }],
+    });
+    if (placed.id) cafeOrders.push(placed);
+  }
   if (!cafeOrders.length)
-    throw new Error('No undelivered City Cafe order: run the demo data script again.');
+    throw new Error('No undelivered City Cafe order and none could be placed.');
   const target = cafeOrders.at(-1);
   const line43 = target.lines[0];
   const askChange = (q) =>
