@@ -1250,4 +1250,6 @@ export const uz: Record<string, string> = {
   'for {date}': '{date} uchun',
   'The order of {contractor} for {date} was changed.':
     '{contractor}ning {date} buyurtmasi oʻzgartirildi.',
+  'Connect an outside bot, such as Grok, to the app. It works in this organization with an admin’s permissions: it can place and change orders and run your staff, owner-only data stays hidden, it can never delete, and every change it makes is in the history.':
+    'Grok kabi tashqi botni ilovaga ulang. U bu tashkilotda admin huquqlari bilan ishlaydi: buyurtma berishi va oʻzgartirishi, xodimlarni boshqarishi mumkin, faqat egasiga tegishli maʼlumotlar yashirin qoladi, hech narsani oʻchira olmaydi va har bir oʻzgarish tarixda qoladi.',
 };

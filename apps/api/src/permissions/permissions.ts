@@ -113,7 +113,8 @@ const MATRIX = {
   // Decided 2026-11-28: private links that show the wall screen without an account.
   'wall.manage': { employee: false, org_admin: 'any', contractor_admin: false },
   // Decided 2026-11-29: API keys for outside bots (the service also checks the owner).
-  'agentKeys.manage': { employee: false, org_admin: 'any', contractor_admin: false },
+  // Decided 2026-11-30: contractor owners make keys for their own side too.
+  'agentKeys.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   'hours.read': { employee: 'own', org_admin: 'any', contractor_admin: 'any' },
   'advances.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
 

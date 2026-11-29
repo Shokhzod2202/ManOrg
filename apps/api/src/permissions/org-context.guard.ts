@@ -11,7 +11,7 @@ import {
 import { DatabaseService } from '../database/database.service';
 import { resolveBotAccess } from './bot-access';
 import { resolveEmployeeAccess } from './employee-access';
-import { actorFor } from './permissions';
+import { actorFor, BOT_BY_SETTING, BOT_NEVER, type Capability } from './permissions';
 
 const uuid = z.uuid();
 
@@ -75,9 +75,13 @@ export class OrgContextGuard implements CanActivate {
     if (!membership) throw Errors.notFound('Organization');
 
     const memberActor = actorFor(membership.organization.type, membership.role);
-    if (user.agentKey && memberActor !== 'org_admin') throw Errors.notFound('Organization');
+    if (user.agentKey && memberActor !== 'org_admin' && memberActor !== 'contractor_admin')
+      throw Errors.notFound('Organization');
     // An outside bot acts as the bot: its column of the matrix and the Bot permissions apply.
-    const actor = user.agentKey ? 'bot' : memberActor;
+    // Decided 2026-11-30: in a contractor organization it acts as the contractor admin (so every
+    // contractor-side rule and scope applies), minus what a bot may never do.
+    const contractorBot = Boolean(user.agentKey) && memberActor === 'contractor_admin';
+    const actor = user.agentKey && !contractorBot ? 'bot' : memberActor;
     const worksShifts = user.agentKey ? false : membership.worksShifts;
     const settings = {
       organizationType: membership.organization.type,
@@ -86,7 +90,8 @@ export class OrgContextGuard implements CanActivate {
     };
     if (
       requirement.capability &&
-      !memberCan(actor, requirement.capability, settings, worksShifts)
+      (!memberCan(actor, requirement.capability, settings, worksShifts) ||
+        (contractorBot && !contractorBotCan(requirement.capability, settings)))
     ) {
       throw Errors.forbidden();
     }
@@ -102,4 +107,18 @@ export class OrgContextGuard implements CanActivate {
     };
     return true;
   }
+}
+
+/**
+ * Decided 2026-11-30: an outside bot in a contractor organization never does what a bot may never
+ * do, and the powers that need a Bot permissions switch stay off (contractors have no such
+ * switches).
+ */
+function contractorBotCan(
+  capability: Capability,
+  settings: { botAccess: Record<string, boolean> },
+): boolean {
+  if (BOT_NEVER.has(capability)) return false;
+  const key = BOT_BY_SETTING[capability];
+  return key ? settings.botAccess[key] === true : true;
 }

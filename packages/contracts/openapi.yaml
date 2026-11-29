@@ -2633,10 +2633,11 @@ paths:
                 properties:
                   organization:
                     type: object
-                    required: [id, name]
+                    required: [id, name, type]
                     properties:
                       id: { type: string, format: uuid }
                       name: { type: string }
+                      type: { type: string, enum: [provider, contractor] }
                   key:
                     oneOf:
                       - type: object

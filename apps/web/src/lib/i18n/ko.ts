@@ -1229,4 +1229,6 @@ export const ko: Record<string, string> = {
   'for {date}': '{date} 배송',
   'The order of {contractor} for {date} was changed.':
     '{contractor}의 {date} 주문이 변경되었습니다.',
+  'Connect an outside bot, such as Grok, to the app. It works in this organization with an admin’s permissions: it can place and change orders and run your staff, owner-only data stays hidden, it can never delete, and every change it makes is in the history.':
+    'Grok 같은 외부 봇을 앱에 연결하세요. 이 조직에서 관리자 권한으로 일합니다: 주문을 넣고 변경하며 직원을 관리할 수 있고, 소유자 전용 정보는 숨겨지며, 절대 삭제할 수 없고, 모든 변경은 기록에 남습니다.',
 };

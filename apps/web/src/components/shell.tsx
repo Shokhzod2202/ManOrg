@@ -35,8 +35,9 @@ interface Item {
 export function navFor(actor: Actor | null, provider = true): Item[] {
   if (actor === 'org_admin')
     return [
-      { href: '/app', label: 'Today', icon: 'home' },
+      // Decided 2026-11-30: Orders first, then Today.
       { href: '/app/orders', label: 'Orders', icon: 'orders' },
+      { href: '/app', label: 'Today', icon: 'home' },
       { href: '/app/deliveries', label: 'Deliveries', icon: 'deliveries' },
       { href: '/app/shifts', label: 'Shifts', icon: 'shifts' },
       // Decided 2026-11-30: worked hours and advances; first in More on phones.

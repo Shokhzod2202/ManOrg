@@ -42,7 +42,6 @@ export class AgentKeysService {
   ) {}
 
   private ownerOnly(user: AuthUser, org: OrgContext) {
-    if (org.organizationType !== 'provider') throw Errors.forbidden();
     if (!org.owner || user.viaBot) {
       throw Errors.forbidden('Only the owner can manage API keys for bots.');
     }

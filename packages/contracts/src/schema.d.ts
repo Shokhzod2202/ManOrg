@@ -7731,6 +7731,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             name: string;
+                            /** @enum {string} */
+                            type: "provider" | "contractor";
                         };
                         key: {
                             name: string;
