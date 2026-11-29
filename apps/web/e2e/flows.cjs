@@ -1510,15 +1510,20 @@ async function rowAction(page, rowText, action) {
   // his own team with Aziz and is told it is already logged and Aziz was asked; Aziz changes it
   // to 19 from the question card; then Aziz logs 5 alone and is asked first.
   // The API with its own sign-in per person, apart from the pages' sessions.
-  const sunriseOrg = (
-    await (
-      await fetch(`${W}/api/v1/auth/login`, {
+  // Sign-in is rate-limited per minute (spec section 12): a refusal waits and tries again.
+  const apiLogin = async (email) => {
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const r = await fetch(`${W}/api/v1/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'admin@sunrise.test', password: 'Password123!' }),
-      })
-    ).json()
-  ).tokens.accessToken;
+        body: JSON.stringify({ email, password: 'Password123!' }),
+      });
+      if (r.ok) return (await r.json()).tokens.accessToken;
+      await new Promise((done) => setTimeout(done, 15_000));
+    }
+    throw new Error(`Could not sign in as ${email}`);
+  };
+  const sunriseOrg = await apiLogin('admin@sunrise.test');
   const sunriseId = (
     await (
       await fetch(`${W}/api/v1/me`, { headers: { Authorization: `Bearer ${sunriseOrg}` } })
@@ -1547,15 +1552,7 @@ async function rowAction(page, rowText, action) {
     await page.locator('.password input').nth(1).fill('Password123!');
     await page.click('button:has-text("Create account")');
     await page.waitForURL('**/start');
-    const token = (
-      await (
-        await fetch(`${W}/api/v1/auth/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password: 'Password123!' }),
-        })
-      ).json()
-    ).tokens.accessToken;
+    const token = await apiLogin(email);
     await page.fill('label:has-text("Organization name") input', 'Sunrise');
     await page.click('form button:has-text("Search")');
     await page.locator('.card:has-text("Sunrise") button:has-text("Apply")').first().click();
