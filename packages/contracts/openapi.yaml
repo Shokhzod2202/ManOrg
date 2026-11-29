@@ -2093,7 +2093,7 @@ paths:
     post:
       operationId: punch
       summary: 'Start, pause, resume or end the shift (SHF-3)'
-      description: 'Recorded at the server time; the client sends no time. A repeated Idempotency-Key records nothing new. 409 PUNCH_NOT_ALLOWED when the action is out of order.'
+      description: 'Recorded at the server time; the client sends no time. A repeated Idempotency-Key records nothing new. 409 PUNCH_NOT_ALLOWED when the action is out of order. Decided 2026-11-29: End shift by someone with products to log and no output saved for the day the shift started records a pause instead and answers with endRefused (OUTPUT_NEEDED); after the output is saved, End shift ends it.'
       tags: [shifts]
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
@@ -5722,6 +5722,25 @@ components:
         needsLocation:
           type: boolean
           description: Send the device's location with every punch button (decided 2026-11-29).
+        endNeedsOutput:
+          type: boolean
+          description: >-
+            End shift will pause instead and ask for the day's output first (decided 2026-11-29).
+        openShiftDate:
+          type: [string, 'null']
+          format: date
+          description: The day the open shift belongs to (the day it started).
+        endRefused:
+          description: >-
+            Only in the answer to a punch: End shift was turned into a pause because the day's
+            output is not logged yet (decided 2026-11-29).
+          oneOf:
+            - type: object
+              required: [reason, shiftDate]
+              properties:
+                reason: { type: string, enum: [OUTPUT_NEEDED] }
+                shiftDate: { type: string, format: date }
+            - type: 'null'
         outsideNotice:
           description: >-
             The latest punch pressed away from the bakery, until the person asks for a correction

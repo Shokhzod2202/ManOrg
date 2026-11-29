@@ -2,8 +2,9 @@
 
 import { confirmAction } from '../confirm';
 import { useState } from 'react';
-import { ApiError, formatMinutes, formatTime, post, type Schemas } from '../../lib/api';
-import { currentPosition, PositionError } from '../../lib/position';
+import { useRouter } from 'next/navigation';
+import { type ApiError, formatMinutes, formatTime, type Schemas } from '../../lib/api';
+import { punchError, sendPunch } from '../../lib/punch';
 import { ErrorBox } from '../ui';
 import { t } from '../../lib/i18n';
 import { useApi } from '../../lib/use-api';
@@ -16,67 +17,38 @@ export function PunchCard({ card, onChange }: { card: Card; onChange: () => void
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [locating, setLocating] = useState(false);
+  const router = useRouter();
 
   async function punch(action: keyof typeof LABEL) {
+    // Decided 2026-11-29: without the day's output, End shift pauses and asks for it first.
+    const needsOutput = action === 'end' && card.endNeedsOutput;
     if (
       action === 'end' &&
-      !(await confirmAction(t('End your shift now?'), { confirmLabel: t('End shift') }))
+      !(await confirmAction(
+        needsOutput
+          ? t(
+              'You have not logged your output for this shift. Your shift will be paused until you log it.',
+            )
+          : t('End your shift now?'),
+        { confirmLabel: needsOutput ? t('Pause and log output') : t('End shift') },
+      ))
     )
       return;
     setBusy(true);
     setError(null);
     try {
-      // Decided 2026-11-29: every punch button sends where the phone is; only Start shift needs
-      // it to go ahead. Pause, resume and end without it are recorded as outside the bakery.
-      let location: { latitude: number; longitude: number; accuracy?: number } | undefined;
-      if (card.needsLocation ?? card.startNeedsLocation) {
-        setLocating(true);
-        try {
-          location = await currentPosition();
-        } catch (e) {
-          if (action === 'start')
-            throw new ApiError(
-              0,
-              'LOCATION_NEEDED',
-              e instanceof PositionError && e.reason === 'denied'
-                ? t('Allow this app to use your location, then try Start shift again.')
-                : t(
-                    'Your location could not be found. Go outside or turn on location, then try again.',
-                  ),
-            );
-        } finally {
-          setLocating(false);
-        }
-      }
-      await post(
-        '/punch',
-        { action, ...(location ? { location } : {}) },
-        { idempotencyKey: crypto.randomUUID() },
+      const res = await sendPunch(
+        action,
+        Boolean(card.needsLocation ?? card.startNeedsLocation),
+        setLocating,
       );
+      if (res.endRefused) {
+        router.push(`/app/output?date=${res.endRefused.shiftDate}&end=1`);
+        return;
+      }
       onChange();
     } catch (e) {
-      const err = e as ApiError;
-      // Decided 2026-11-29: said in the person's language, with the distance.
-      if (err.code === 'TOO_FAR_FROM_BAKERY')
-        setError(
-          new ApiError(
-            err.status,
-            err.code,
-            t('You are about {d} m from the bakery. Start your shift within {m} m of it.', {
-              d: err.fields?.distanceM?.[0] ?? '?',
-              m: err.fields?.radiusM?.[0] ?? card.startRadiusM ?? 100,
-            }),
-          ),
-        );
-      else if (err.code === 'LOCATION_NEEDED' && err.status !== 0)
-        setError(
-          new ApiError(
-            err.status,
-            err.code,
-            t('Allow this app to use your location, then try Start shift again.'),
-          ),
-        );
-      else setError(err);
+      setError(punchError(e as ApiError, card.startRadiusM));
     } finally {
       setBusy(false);
     }

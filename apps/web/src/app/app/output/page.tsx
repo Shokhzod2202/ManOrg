@@ -5,10 +5,11 @@ import { sortProducts, useProductSort } from '../../../lib/product-sort';
 import { useEffect, useState } from 'react';
 import { Empty, ErrorBox, Flag, Loading, PageHead } from '../../../components/ui';
 import {
-  type ApiError,
+  ApiError,
   del,
   formatDate,
   formatMinutes,
+  get,
   patch,
   post,
   put,
@@ -21,6 +22,8 @@ import { flagText, t } from '../../../lib/i18n';
 import { won } from '../../../components/orders/value';
 import { EmployeeDays, monthLabel, shiftMonth } from '../../../components/output/employee-days';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { punchError, sendPunch } from '../../../lib/punch';
 
 type Product = Schemas['Product'];
 type Team = Schemas['Team'];
@@ -46,6 +49,43 @@ function MyOutput() {
   const [err, setErr] = useState<ApiError | null>(null);
   const [saved, setSaved] = useState(false);
   const [notices, setNotices] = useState<Notice[]>([]);
+  // Decided 2026-11-29: End shift sends people here when the day's output is missing.
+  const [endAfter, setEndAfter] = useState(false);
+  const [ending, setEnding] = useState(false);
+  const [endErr, setEndErr] = useState<ApiError | null>(null);
+  const router = useRouter();
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const d = q.get('date');
+    if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today()) setDate(d);
+    if (q.get('end') === '1') setEndAfter(true);
+  }, []);
+  async function endNow() {
+    setEndErr(null);
+    setEnding(true);
+    try {
+      const card = await get<Schemas['PunchCard']>('/punch/card');
+      if (card.status === 'off') return router.push('/app');
+      const res = await sendPunch('end', Boolean(card.needsLocation ?? card.startNeedsLocation));
+      if (res.endRefused) {
+        setEndErr(
+          new ApiError(
+            409,
+            'OUTPUT_NEEDED',
+            t('Your output for {date} is not saved yet.', {
+              date: formatDate(res.endRefused.shiftDate),
+            }),
+          ),
+        );
+        return;
+      }
+      router.push('/app');
+    } catch (e) {
+      setEndErr(punchError(e as ApiError));
+    } finally {
+      setEnding(false);
+    }
+  }
 
   useEffect(() => {
     const day = history.data?.days.find((d) => d.date === date);
@@ -191,6 +231,13 @@ function MyOutput() {
           </div>
         </div>
       ) : null}
+      {endAfter && !saved ? (
+        <div className="alert" data-testid="output-before-end">
+          {t('Log your output for {date} to end your shift. It is paused until then.', {
+            date: formatDate(date),
+          })}
+        </div>
+      ) : null}
       <TeamQuestions onDecided={history.reload} />
       {fromTeammates.length ? (
         <section className="card stack" style={{ gap: 6 }} data-testid="from-teammates">
@@ -301,6 +348,15 @@ function MyOutput() {
         <span className="pill ok" style={{ alignSelf: 'center' }}>
           {t('Saved')}
         </span>
+      ) : null}
+      {endAfter && saved ? (
+        <div className="card stack" style={{ gap: 8 }} data-testid="end-after-output">
+          <span>{t('Output saved. You can end your shift now.')}</span>
+          <ErrorBox error={endErr} />
+          <button className="btn big" disabled={ending} onClick={() => void endNow()}>
+            {t('End shift now')}
+          </button>
+        </div>
       ) : null}
       {notices.length ? (
         <div className="alert stack" style={{ gap: 4 }} data-testid="output-notices">

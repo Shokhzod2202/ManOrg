@@ -115,12 +115,26 @@ export class ShiftsService {
       if (!allowedActions(sessions).includes(input.action)) {
         throw Errors.conflict('PUNCH_NOT_ALLOWED', punchMessage(input.action));
       }
-      const where = await this.whereIs(tx, org, input.action, input.location);
+      // Decided 2026-11-29: End shift without the day's output logged pauses the shift instead,
+      // and the app asks for the output; once it is logged, End shift ends it.
+      let action = input.action;
+      let endRefused: { reason: 'OUTPUT_NEEDED'; shiftDate: string } | null = null;
+      if (action === 'end') {
+        const open = sessions.at(-1)!;
+        const shiftDate = localDate((await this.clock(tx, org)).timezone, open.startedAt);
+        if (await this.outputMissing(tx, org, user.userId, shiftDate)) {
+          endRefused = { reason: 'OUTPUT_NEEDED', shiftDate };
+          if (open.status === 'paused')
+            return { ...(await this.cardFor(tx, org, user.userId)), endRefused };
+          action = 'pause';
+        }
+      }
+      const where = await this.whereIs(tx, org, action, input.location);
       const event = await tx.punchEvent.create({
         data: {
           organizationId: org.organizationId,
           employeeId: user.userId,
-          eventType: input.action === 'resume' ? 'start' : input.action,
+          eventType: action === 'resume' ? 'start' : action,
           source: 'self',
           idempotencyKey: idempotencyKey ?? null,
           outsideBakery: where.outside,
@@ -142,15 +156,36 @@ export class ShiftsService {
           payload: {
             eventId: event.id,
             name: person.get(user.userId)?.name ?? '',
-            action: input.action,
+            action,
             distanceM: where.distanceM,
             date: localDate(clock.timezone, event.occurredAt),
             time: event.occurredAt.toISOString(),
           },
         });
       }
-      return this.cardFor(tx, org, user.userId);
+      return { ...(await this.cardFor(tx, org, user.userId)), endRefused };
     });
+  }
+
+  /**
+   * Decided 2026-11-29: whether End shift must wait for the day's output: the person has products
+   * to log and nothing is saved for the day the shift started (their own lines, a teammate's team
+   * line with them, or a saved day even with nothing made).
+   */
+  private async outputMissing(tx: Tx, org: OrgContext, employeeId: string, shiftDate: string) {
+    const workDate = new Date(`${shiftDate}T00:00:00Z`);
+    const [products, log, lines] = await Promise.all([
+      tx.employeeProduct.count({ where: { organizationId: org.organizationId, employeeId } }),
+      tx.dailyLog.count({ where: { organizationId: org.organizationId, employeeId, workDate } }),
+      tx.outputEntry.count({
+        where: {
+          organizationId: org.organizationId,
+          workDate,
+          OR: [{ employeeId }, { teamMemberIds: { has: employeeId } }],
+        },
+      }),
+    ]);
+    return products > 0 && log === 0 && lines === 0;
   }
 
   private async cardFor(tx: Tx, org: OrgContext, employeeId: string) {
@@ -179,6 +214,11 @@ export class ShiftsService {
       needsLocation,
       startRadiusM: place.geofenceRadiusM,
       outsideNotice: await this.outsideNotice(tx, org, employeeId, sessions, clock.timezone),
+      // Decided 2026-11-29: End shift will pause and ask for the output first.
+      endNeedsOutput: open
+        ? await this.outputMissing(tx, org, employeeId, localDate(clock.timezone, open.startedAt))
+        : false,
+      openShiftDate: open ? localDate(clock.timezone, open.startedAt) : null,
       status: open?.status ?? 'off',
       allowedActions: allowedActions(sessions),
       current: open

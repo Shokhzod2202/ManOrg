@@ -1144,4 +1144,13 @@ export const uz: Record<string, string> = {
   'Paused outside the bakery ({where}).': 'Novvoyxonadan tashqarida tanaffus ({where}).',
   'Resumed outside the bakery ({where}).': 'Novvoyxonadan tashqarida davom ettirildi ({where}).',
   'A punch was pressed outside the bakery.': 'Novvoyxonadan tashqarida punch bosildi.',
+  'You have not logged your output for this shift. Your shift will be paused until you log it.':
+    'Bu smena uchun mahsulotingizni hali yozmadingiz. Yozguningizcha smena toʻxtatib turiladi.',
+  'Pause and log output': 'Toʻxtatib, mahsulotni yozish',
+  'Your output for {date} is not saved yet.': '{date} uchun mahsulot hali saqlanmagan.',
+  'Log your output for {date} to end your shift. It is paused until then.':
+    'Smenani tugatish uchun {date} mahsulotini yozing. Ungacha smena toʻxtatilgan.',
+  'Output saved. You can end your shift now.':
+    'Mahsulot saqlandi. Endi smenani tugatishingiz mumkin.',
+  'End shift now': 'Smenani hozir tugatish',
 };

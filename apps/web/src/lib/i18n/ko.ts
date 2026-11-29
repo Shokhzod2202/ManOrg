@@ -1128,4 +1128,13 @@ export const ko: Record<string, string> = {
   'Paused outside the bakery ({where}).': '빵집 밖에서 휴식 ({where}).',
   'Resumed outside the bakery ({where}).': '빵집 밖에서 재개 ({where}).',
   'A punch was pressed outside the bakery.': '빵집 밖에서 근무 기록이 눌렸습니다.',
+  'You have not logged your output for this shift. Your shift will be paused until you log it.':
+    '이번 근무의 생산량을 아직 기록하지 않았습니다. 기록할 때까지 근무가 일시정지됩니다.',
+  'Pause and log output': '일시정지하고 생산량 기록',
+  'Your output for {date} is not saved yet.': '{date} 생산량이 아직 저장되지 않았습니다.',
+  'Log your output for {date} to end your shift. It is paused until then.':
+    '근무를 종료하려면 {date} 생산량을 기록하세요. 그때까지 근무는 일시정지 상태입니다.',
+  'Output saved. You can end your shift now.':
+    '생산량이 저장되었습니다. 이제 근무를 종료할 수 있습니다.',
+  'End shift now': '지금 근무 종료',
 };

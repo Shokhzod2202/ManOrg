@@ -74,6 +74,9 @@ describe('Start shift at the bakery', () => {
     const far = { latitude: 37.5765, longitude: 126.978, accuracy: 10 };
     const near = { ...bakery, accuracy: 5 };
     await worker().post('/punch').send({ action: 'pause', location: near }).expect(200);
+    // The day's output comes before End shift (decided 2026-11-29).
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+    await worker().put(`/output/${today}`).send({ lines: [] }).expect(200);
     // Resumed with no position: counted as outside, distance unknown.
     await worker().post('/punch').send({ action: 'resume' }).expect(200);
     const ended = await worker().post('/punch').send({ action: 'end', location: far }).expect(200);

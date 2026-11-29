@@ -1756,6 +1756,15 @@ async function rowAction(page, rowText, action) {
   await dil.page.context().grantPermissions(['geolocation'], { origin: W });
   await dil.page.context().setGeolocation({ ...bakeryAt, latitude: bakeryAt.latitude + 0.01 });
   await dil.page.goto(`${W}/app`);
+  // A just-approved worker's home can take a moment to load its punch card.
+  const cardShown = await dil.page
+    .locator('button:has-text("Start shift")')
+    .waitFor({ timeout: 15000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!cardShown) await dil.page.reload();
   await dil.page.locator('button:has-text("Start shift")').click();
   const tooFar = await dil.page
     .locator('text=/m from the bakery/')
@@ -1794,6 +1803,38 @@ async function rowAction(page, rowText, action) {
   );
   if (!/about \d+ m/.test(tooFar) || !started || !/outside the bakery/.test(notice) || !askDate)
     throw new Error('Start shift at the bakery failed');
+
+  // 42. Decided 2026-11-29. End shift needs the day's output: with products and nothing logged,
+  // End shift pauses and opens Output; after saving, "End shift now" ends it.
+  await callAs(sunriseOrg, 'PUT', `/employees/${dil.id}/products`, { productIds: [product.id] });
+  await dil.page.context().setGeolocation({ ...bakeryAt, accuracy: 10 });
+  await dil.page.goto(`${W}/app`);
+  await dil.page.locator('button:has-text("Start shift")').click();
+  await dil.page.locator('button:has-text("End shift")').waitFor({ timeout: 15000 });
+  await dil.page.locator('button:has-text("End shift")').click();
+  const askOutput = await dil.page.locator('.confirm-box').innerText();
+  await confirmInPage(dil.page);
+  await dil.page.waitForURL('**/app/output?date=*&end=1', { timeout: 15000 });
+  const pausedCard = await callAs(dil.token, 'GET', '/punch/card');
+  await dil.page.locator(`input[aria-label="${product.name} made"]`).fill('6');
+  await dil.page.locator('button:has-text("Save output")').click();
+  await dil.page.locator('[data-testid=end-after-output] button:has-text("End shift now")').click();
+  await dil.page.waitForURL(`${W}/app`, { timeout: 15000 });
+  const endedCard = await callAs(dil.token, 'GET', '/punch/card');
+  log(
+    '42 End shift without output: asked:',
+    /not logged your output/.test(askOutput),
+    '| paused:',
+    pausedCard.status,
+    '| after saving output and End shift now:',
+    endedCard.status,
+  );
+  if (
+    !/not logged your output/.test(askOutput) ||
+    pausedCard.status !== 'paused' ||
+    endedCard.status !== 'off'
+  )
+    throw new Error('End shift waits for output failed');
 
   await b.close();
 })().catch((e) => {

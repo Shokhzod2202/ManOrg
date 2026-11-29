@@ -41,6 +41,10 @@ async function bakery(api: Api, label: string): Promise<Bakery> {
     .put(`/ingredients/${ingredient.body.id}/responsible`)
     .send({ employeeIds: [employee.userId] })
     .expect(200);
+  // A first shift before products are assigned: with products, End shift asks for the day's
+  // output first (decided 2026-11-29).
+  await api.as(employee, id).post('/punch').send({ action: 'start' }).expect(200);
+  await api.as(employee, id).post('/punch').send({ action: 'end' }).expect(200);
   const productId = await createProduct(api, admin, id, ingredient.body.id, `${label} Bread`);
   await api
     .as(admin, id)
@@ -55,8 +59,6 @@ async function bakery(api: Api, label: string): Promise<Bakery> {
       days: [{ weekday: 1, startTime: '06:00', endTime: '14:00' }],
     })
     .expect(200);
-  await api.as(employee, id).post('/punch').send({ action: 'start' }).expect(200);
-  await api.as(employee, id).post('/punch').send({ action: 'end' }).expect(200);
   return {
     id,
     admin,
