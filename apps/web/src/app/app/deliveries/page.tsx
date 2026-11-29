@@ -426,8 +426,14 @@ function PendingChange({
         const line = d.lines.find((x) => x.productId === l.productId);
         return (
           <span key={l.productId}>
-            {line?.productName ?? t('Product')}: {line?.deliveredQuantity ?? 0} →{' '}
+            {line?.productName ?? l.productName ?? t('Product')}: {line?.deliveredQuantity ?? 0} →{' '}
             <b>{l.deliveredQuantity}</b>
+            {l.added ? (
+              <>
+                {' '}
+                <span className="pill blue">{t('not ordered')}</span>
+              </>
+            ) : null}
           </span>
         );
       })}
@@ -458,10 +464,15 @@ function CorrectionForm({
   onCancel: () => void;
 }) {
   const [qty, setQty] = useState<Record<string, number>>({});
+  const [extra, setExtra] = useState<Extra[]>([]);
   const [reason, setReason] = useState('');
   const changed = Object.entries(qty).filter(
     ([id, n]) => d.lines.find((l) => l.productId === id)?.deliveredQuantity !== n,
   );
+  const lines = [
+    ...changed.map(([productId, deliveredQuantity]) => ({ productId, deliveredQuantity })),
+    ...extraLines(extra),
+  ];
   return (
     <div className="stack change-box">
       <b>{t('Ask {name} to correct', { name: d.contractor.name ?? '' })}</b>
@@ -479,6 +490,7 @@ function CorrectionForm({
           />
         </label>
       ))}
+      <ExtraProducts d={d} extra={extra} onChange={setExtra} />
       <label className="field">
         {t('Why?')}
         <textarea maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -486,13 +498,8 @@ function CorrectionForm({
       <div className="row">
         <button
           className="btn"
-          disabled={busy || !changed.length || !reason.trim()}
-          onClick={() =>
-            onSend(
-              changed.map(([productId, deliveredQuantity]) => ({ productId, deliveredQuantity })),
-              reason.trim(),
-            )
-          }
+          disabled={busy || !lines.length || !reason.trim()}
+          onClick={() => onSend(lines, reason.trim())}
         >
           {t('Send to {name}', { name: d.contractor.name ?? '' })}
         </button>
@@ -501,6 +508,77 @@ function CorrectionForm({
         </button>
       </div>
     </div>
+  );
+}
+
+/** Decided 2026-11-29: a product added to a correction that was not on the delivery. */
+type Extra = { productId: string; name: string; qty: number };
+const extraLines = (extra: Extra[]) =>
+  extra.filter((e) => e.qty > 0).map((e) => ({ productId: e.productId, deliveredQuantity: e.qty }));
+
+/**
+ * Decided 2026-11-29: either side adds the provider's products that were not on the delivery to a
+ * correction, with how many came.
+ */
+function ExtraProducts({
+  d,
+  extra,
+  onChange,
+}: {
+  d: DeliveryRow;
+  extra: Extra[];
+  onChange: (extra: Extra[]) => void;
+}) {
+  const { data } = useApi<{ items: { id: string; name: string }[] }>(
+    `/deliveries/${d.id}/products`,
+  );
+  const taken = new Set([...d.lines.map((l) => l.productId), ...extra.map((e) => e.productId)]);
+  const options = (data?.items ?? []).filter((p) => !taken.has(p.id));
+  return (
+    <>
+      {extra.map((e) => (
+        <div key={e.productId} className="row between" data-testid="extra-product">
+          <span>
+            {e.name} <span className="pill blue">{t('not ordered')}</span>
+          </span>
+          <span className="row" style={{ gap: 6 }}>
+            <input
+              className="input qty"
+              type="number"
+              min={0}
+              inputMode="numeric"
+              aria-label={t('{name} delivered', { name: e.name })}
+              value={e.qty}
+              onChange={(x) =>
+                onChange(
+                  extra.map((y) =>
+                    y.productId === e.productId
+                      ? { ...y, qty: Math.max(0, Number(x.target.value)) }
+                      : y,
+                  ),
+                )
+              }
+            />
+            <button
+              type="button"
+              className="btn ghost small-btn"
+              aria-label={t('Remove {name}', { name: e.name })}
+              onClick={() => onChange(extra.filter((y) => y.productId !== e.productId))}
+            >
+              ✕
+            </button>
+          </span>
+        </div>
+      ))}
+      <AddProduct
+        options={options}
+        label="Add a product that is not on this delivery…"
+        onAdd={(id) => {
+          const p = data?.items.find((x) => x.id === id);
+          if (p) onChange([...extra, { productId: p.id, name: p.name, qty: 1 }]);
+        }}
+      />
+    </>
   );
 }
 
@@ -519,6 +597,7 @@ function ContractorDeliveries() {
   );
   const [changing, setChanging] = useState<string | null>(null);
   const [qty, setQty] = useState<Record<string, number>>({});
+  const [extra, setExtra] = useState<Extra[]>([]);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<ApiError | null>(null);
@@ -623,6 +702,7 @@ function ContractorDeliveries() {
                 onClick={() => {
                   setChanging(d.id);
                   setQty({});
+                  setExtra([]);
                   setReason('');
                 }}
               >
@@ -632,6 +712,7 @@ function ContractorDeliveries() {
           ) : null}
           {changing === d.id ? (
             <div className="stack">
+              <ExtraProducts d={d} extra={extra} onChange={setExtra} />
               <label className="field">
                 {t('What is wrong?')}
                 <textarea
@@ -644,7 +725,11 @@ function ContractorDeliveries() {
               <div className="row">
                 <button
                   className="btn"
-                  disabled={busy || !reason.trim() || !Object.keys(qty).length}
+                  disabled={
+                    busy ||
+                    !reason.trim() ||
+                    (!Object.keys(qty).length && !extraLines(extra).length)
+                  }
                   onClick={() =>
                     act(() =>
                       post(`/deliveries/${d.id}/change-requests`, {
@@ -658,7 +743,8 @@ function ContractorDeliveries() {
                           .map(([productId, deliveredQuantity]) => ({
                             productId,
                             deliveredQuantity,
-                          })),
+                          }))
+                          .concat(extraLines(extra)),
                       }),
                     )
                   }

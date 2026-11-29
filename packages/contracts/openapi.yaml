@@ -3782,6 +3782,39 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  /deliveries/{id}/products:
+    get:
+      operationId: listDeliveryProducts
+      summary: The provider's products, to add one to a correction
+      description: >-
+        Decided 2026-11-29. Either side of the delivery may read them (names only, no prices),
+        to add a product that was not on the delivery to a correction.
+      tags: [deliveries]
+      x-tenant-scoped: false
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The products.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /deliveries/{id}/change-requests:
     post:
       operationId: requestDeliveryChange
@@ -3790,7 +3823,9 @@ paths:
         Decided 2026-11-28: either side (the provider admin or the contractor admin) asks to
         correct some products of a completed or confirmed delivery. The delivery stays unchanged
         until the other side decides. One request at a time (409 CHANGE_PENDING); a draft is
-        edited instead (409 NOT_RECORDED). Audited; the other side is notified.
+        edited instead (409 NOT_RECORDED). Decided 2026-11-29: lines may add the provider's
+        products that were not on the delivery (400 for any other product). Audited; the other
+        side is notified.
       tags: [deliveries]
       parameters:
         - $ref: '#/components/parameters/IdPath'
@@ -6245,7 +6280,20 @@ components:
             - type: object
               properties:
                 id: { type: string, format: uuid }
-                lines: { type: array, items: { $ref: '#/components/schemas/DeliveredLine' } }
+                lines:
+                  type: array
+                  items:
+                    type: object
+                    required: [productId, deliveredQuantity, added]
+                    properties:
+                      productId: { type: string, format: uuid }
+                      deliveredQuantity: { type: integer, minimum: 0 }
+                      productName:
+                        type: string
+                        description: Kept with the request (decided 2026-11-29; older requests have none).
+                      added:
+                        type: boolean
+                        description: The product was not on the delivery when asked.
                 reason: { type: [string, 'null'] }
                 createdAt: { type: string, format: date-time }
                 requestedBy:

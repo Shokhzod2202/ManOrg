@@ -1058,4 +1058,7 @@ export const uz: Record<string, string> = {
   'last used {when}': 'oxirgi ishlatilgan {when}',
   'not used yet': 'hali ishlatilmagan',
   'Workplace location': 'Ish joyi manzili',
+  'Remove {name}': '{name}ni olib tashlash',
+  'Add a product that is not on this delivery…': 'Bu yetkazishda yoʻq mahsulotni qoʻshish…',
+  'not ordered': 'buyurtma qilinmagan',
 };

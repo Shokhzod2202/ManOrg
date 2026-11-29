@@ -2265,6 +2265,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/deliveries/{id}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The provider's products, to add one to a correction
+         * @description Decided 2026-11-29. Either side of the delivery may read them (names only, no prices), to add a product that was not on the delivery to a correction.
+         */
+        get: operations["listDeliveryProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/deliveries/{id}/change-requests": {
         parameters: {
             query?: never;
@@ -2276,7 +2296,7 @@ export interface paths {
         put?: never;
         /**
          * Ask to correct a recorded delivery (DEL-6)
-         * @description Decided 2026-11-28: either side (the provider admin or the contractor admin) asks to correct some products of a completed or confirmed delivery. The delivery stays unchanged until the other side decides. One request at a time (409 CHANGE_PENDING); a draft is edited instead (409 NOT_RECORDED). Audited; the other side is notified.
+         * @description Decided 2026-11-28: either side (the provider admin or the contractor admin) asks to correct some products of a completed or confirmed delivery. The delivery stays unchanged until the other side decides. One request at a time (409 CHANGE_PENDING); a draft is edited instead (409 NOT_RECORDED). Decided 2026-11-29: lines may add the provider's products that were not on the delivery (400 for any other product). Audited; the other side is notified.
          */
         post: operations["requestDeliveryChange"];
         delete?: never;
@@ -4011,7 +4031,15 @@ export interface components {
             pendingChange: {
                 /** Format: uuid */
                 id?: string;
-                lines?: components["schemas"]["DeliveredLine"][];
+                lines?: {
+                    /** Format: uuid */
+                    productId: string;
+                    deliveredQuantity: number;
+                    /** @description Kept with the request (decided 2026-11-29; older requests have none). */
+                    productName?: string;
+                    /** @description The product was not on the delivery when asked. */
+                    added: boolean;
+                }[];
                 reason?: string | null;
                 /** Format: date-time */
                 createdAt?: string;
@@ -8794,6 +8822,40 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listDeliveryProducts: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The products. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     requestDeliveryChange: {
