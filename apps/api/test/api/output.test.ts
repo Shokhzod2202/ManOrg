@@ -137,13 +137,22 @@ describe('PUT /output/{date} (OUT-1, OUT-6, TEAM-2 to TEAM-4)', () => {
     });
   });
 
-  it('counts a team line once: another member cannot log it again', async () => {
+  it('counts a team line once: another member is told it is already logged', async () => {
+    // Decided 2026-11-29: the save goes through, the line is not added again, and they are told.
     const res = await api
       .as(joon, w.a.id)
       .put(`/output/${today()}`)
       .send({ lines: [{ productId: pilaf, quantity: 30, teamId: teamA }] })
-      .expect(409);
-    expect(res.body.error.code).toBe('TEAM_LINE_EXISTS');
+      .expect(200);
+    expect(res.body.notices).toEqual([
+      expect.objectContaining({
+        kind: 'already_logged',
+        loggedBy: expect.objectContaining({ id: w.a.employee.userId }),
+      }),
+    ]);
+    expect(res.body.team.filter((l: { productId: string }) => l.productId === pilaf)).toHaveLength(
+      1,
+    );
   });
 
   it('requires the person to be in the team they log for (TEAM-3)', async () => {

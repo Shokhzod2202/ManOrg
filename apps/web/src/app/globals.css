@@ -1932,3 +1932,165 @@ button.kpi.on {
   padding: 12px;
   gap: 6px;
 }
+
+/* Decided 2026-11-29: places ingredients are bought, as coloured chips. */
+.src-chip {
+  --c: #64748b;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c) 13%, #fff);
+  color: color-mix(in srgb, var(--c) 78%, #000);
+  font: 600 12px var(--body);
+  line-height: 20px;
+  white-space: nowrap;
+}
+.src-chip::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.src-chip button {
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 0 0 2px;
+  font-size: 11px;
+}
+.src-picker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.src-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  cursor: text;
+}
+.src-box.on {
+  border-color: var(--primary);
+}
+.src-box input {
+  flex: 1;
+  min-width: 120px;
+  border: 0;
+  outline: none;
+  font: inherit;
+  padding: 4px 2px;
+  background: transparent;
+}
+.src-menu {
+  position: absolute;
+  top: 48px;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: 240px;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+.src-menu button {
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 8px 10px;
+  min-height: 40px;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+}
+.src-menu button:hover,
+.src-menu button:focus-visible {
+  background: var(--soft);
+}
+.src-add {
+  color: var(--primary);
+  font-weight: 600 !important;
+}
+.link-btn {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  color: var(--primary);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+}
+.src-manage {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--soft);
+}
+.src-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.src-row .input {
+  flex: 1;
+  min-width: 0;
+}
+.src-swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px var(--border);
+  cursor: pointer;
+  flex: none;
+}
+.src-swatch.on {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.src-palette {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding-left: 32px;
+}
+.src-palette input[type='color'] {
+  width: 32px;
+  height: 28px;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.src-filter {
+  border: 1px solid transparent;
+  background: none;
+  border-radius: 999px;
+  padding: 2px;
+  cursor: pointer;
+  opacity: 0.55;
+}
+.src-filter.on {
+  opacity: 1;
+  border-color: var(--primary);
+}

@@ -279,6 +279,7 @@ model Organization {
   hourlyRates                HourlyRate[]
   wallLinks                  WallLink[]
   agentKeys                  AgentKey[]
+  outputDisputes             OutputDispute[]
   ingredients                Ingredient[]
   productIngredients         ProductIngredient[]
   employeeProducts           EmployeeProduct[]
@@ -305,6 +306,7 @@ model Organization {
   orderChangeItems           OrderChangeItem[]
   botConversations           BotConversation[]
   botUsage                   BotUsage[]
+  ingredientSources          IngredientSource[]
 
   @@index([name])
   @@map("organizations")
@@ -501,6 +503,9 @@ model Ingredient {
   /// Decided 2026-11-28: how much of one pack is thrown away (peel, trimmings), in the pack
   /// unit. Costs use what is left: pack quantity minus this.
   wasteQuantity     Decimal   @default(0) @map("waste_quantity") @db.Decimal(12, 3)
+  /// Decided 2026-11-29: the places it is bought (ingredient_sources), in the order chosen;
+  /// `source` keeps their names joined, for messages and older clients.
+  sourceIds         String[]  @default([]) @map("source_ids") @db.Uuid
   deletedAt         DateTime? @map("deleted_at") @db.Timestamptz(3)
   version           Int       @default(1)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -1395,4 +1400,52 @@ model AgentKey {
 
   @@index([organizationId])
   @@map("agent_keys")
+}
+
+/// Decided 2026-11-29: a teammate says a team line's number is wrong ("I made 19 Pilaf with you,
+/// not 20"). The person who logged the line decides: keep their number (rejected) or take the
+/// teammate's (approved). Lines are rewritten when output is saved, so the line is found by who
+/// logged it, the day, the product and the team.
+model OutputDispute {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  /// Who logged the team line, and who answers.
+  loggedById     String         @map("logged_by") @db.Uuid
+  workDate       DateTime       @map("work_date") @db.Date
+  productId      String         @map("product_id") @db.Uuid
+  teamId         String         @map("team_id") @db.Uuid
+  /// The logged number when asked.
+  loggedQuantity Int            @map("logged_quantity")
+  raisedById     String         @map("raised_by") @db.Uuid
+  /// The teammate's number.
+  quantity       Int
+  status         DecisionStatus @default(pending)
+  decidedAt      DateTime?      @map("decided_at") @db.Timestamptz(3)
+  version        Int            @default(1)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, loggedById, status])
+  @@map("output_disputes")
+}
+
+/// Decided 2026-11-29: a place ingredients are bought (a market, a supplier), with a colour.
+/// Deleting one hides it and takes it off its ingredients; the row stays.
+model IngredientSource {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  name           String
+  /// A colour like #2563eb.
+  color          String
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@map("ingredient_sources")
 }

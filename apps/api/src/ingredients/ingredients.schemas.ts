@@ -16,9 +16,14 @@ export const won = z.number().int('Use whole won.').min(0).max(1_000_000_000);
 /** Open question 14: weekly day (0 = Sunday) and time; null when there is no schedule. */
 const orderSchedule = z.object({ weekday: z.number().int().min(0).max(6), time: hhmm }).nullable();
 
-export const createIngredientSchema = z.strictObject({
+/** Decided 2026-11-29: the places it is bought, chosen from the organization's list. */
+const sourceIds = z.array(z.uuid()).min(1, 'Choose where it is bought.').max(10);
+
+const createFields = z.strictObject({
   name,
-  source,
+  /** Names, for older clients and the bot ("Market, Costco"); unknown names become places. */
+  source: source.optional(),
+  sourceIds: sourceIds.optional(),
   orderSchedule: orderSchedule.default(null),
   packQuantity,
   packUnit,
@@ -26,11 +31,24 @@ export const createIngredientSchema = z.strictObject({
   packPrice: won.optional(),
 });
 
+/**
+ * Decided 2026-11-29: places (sourceIds) or names (source) are required; with neither, the empty
+ * name gives "Enter where it is bought." next to the other fields' errors.
+ */
+export const createIngredientSchema = z.preprocess(
+  (v) =>
+    v && typeof v === 'object' && !('source' in v) && !('sourceIds' in v)
+      ? { ...v, source: '' }
+      : v,
+  createFields,
+);
+
 /** ING-2: edit what one pack contains, and the other fields. The price has its own endpoint. */
 export const updateIngredientSchema = z
   .strictObject({
     name: name.optional(),
     source: source.optional(),
+    sourceIds: sourceIds.optional(),
     orderSchedule: orderSchedule.optional(),
     packQuantity: packQuantity.optional(),
     packUnit: packUnit.optional(),

@@ -1564,6 +1564,102 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /ingredient-sources:
+    get:
+      operationId: listIngredientSources
+      summary: Places ingredients are bought, with colours
+      description: Decided 2026-11-29. For everyone who sees ingredients.
+      tags: [ingredients]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The places.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/IngredientSource' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createIngredientSource
+      summary: Add a place (admins)
+      description: Decided 2026-11-29. A colour is picked in turn unless given. 409 SOURCE_EXISTS for a name already used. Audited.
+      tags: [ingredients]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+                color: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
+      responses:
+        '201':
+          description: The place.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IngredientSource' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /ingredient-sources/{id}:
+    patch:
+      operationId: updateIngredientSource
+      summary: Rename or recolour a place (admins)
+      description: Decided 2026-11-29. A rename shows on every ingredient bought there. Audited.
+      tags: [ingredients]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+                color: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
+      responses:
+        '200':
+          description: The place.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IngredientSource' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      operationId: deleteIngredientSource
+      summary: Delete a place (admins)
+      description: Decided 2026-11-29. It leaves the list and its ingredients; the record stays. Audited.
+      tags: [ingredients]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /ingredients:
     get:
       operationId: listIngredients
@@ -2882,7 +2978,7 @@ paths:
     put:
       operationId: putOutput
       summary: "Enter one day's output and cleaning hours (OUT-1, OUT-6, TEAM-2)"
-      description: 'Replaces the lines the person logged that day. Employees log their own output for today or yesterday; admins and the bot may log for anyone on any day (employee_id). Products must be assigned to the person; a team line needs the person in the team (TEAM-3) and is counted once (409 TEAM_LINE_EXISTS when another member already logged it).'
+      description: "Replaces the lines the person logged that day. Employees log their own output for today or yesterday; admins and the bot may log for anyone on any day (employee_id). Products must be assigned to the person; a team line needs the person in the team (TEAM-3) and is counted once (409 TEAM_LINE_EXISTS when another member already logged it). Decided 2026-11-29: a team line a teammate already logged with this person (each in the other's team, same product and day) is not added again; `notices` says so, and a different number asks the first person to decide (GET /output/disputes). Making a product alone on a day it was also made in a team needs `confirmAlone` (409 CONFIRM_ALONE otherwise)."
       tags: [output]
       parameters:
         - name: date
@@ -2904,13 +3000,111 @@ paths:
           description: OK.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/OutputDay' }
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/OutputDay'
+                  - type: object
+                    required: [notices]
+                    properties:
+                      notices:
+                        type: array
+                        description: Team lines a teammate had already logged (decided 2026-11-29).
+                        items:
+                          type: object
+                          required: [kind, product, loggedBy, team, quantity, yours, asked]
+                          properties:
+                            kind: { type: string, enum: [already_logged] }
+                            product: { $ref: '#/components/schemas/PersonRef' }
+                            loggedBy: { $ref: '#/components/schemas/PersonRef' }
+                            team: { $ref: '#/components/schemas/PersonRef' }
+                            quantity: { type: integer, description: The number already logged. }
+                            yours: { type: integer }
+                            asked:
+                              type: boolean
+                              description: The numbers differ, so the person who logged it was asked.
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /output/disputes:
+    get:
+      operationId: listOutputDisputes
+      summary: Teammates' different numbers for team lines this person logged
+      description: >-
+        Decided 2026-11-29. Open questions for the caller: a teammate logged the same cooking with
+        a different number. Answer with keep or change.
+      tags: [output]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The open questions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        [id, date, product, team, raisedBy, loggedQuantity, quantity, createdAt]
+                      properties:
+                        id: { type: string, format: uuid }
+                        date: { type: string, format: date }
+                        product: { $ref: '#/components/schemas/PersonRef' }
+                        team: { $ref: '#/components/schemas/PersonRef' }
+                        raisedBy: { $ref: '#/components/schemas/PersonRef' }
+                        loggedQuantity: { type: integer }
+                        quantity: { type: integer }
+                        createdAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /output/disputes/{id}/decision:
+    post:
+      operationId: decideOutputDispute
+      summary: Keep the logged number, or change it to the teammate's
+      description: >-
+        Decided 2026-11-29. Only the person who logged the line answers (404 otherwise); change
+        rewrites their team line. Audited; the teammate is notified. 409 when already answered.
+      tags: [output]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [keep, change] }
+      responses:
+        '200':
+          description: Answered.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id: { type: string, format: uuid }
+                  status: { type: string, enum: [approved, rejected] }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
 
   /output:
     get:
@@ -4999,6 +5193,14 @@ components:
       properties:
         weekday: { type: integer, minimum: 0, maximum: 6, description: 0 = Sunday }
         time: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', example: '18:00' }
+    IngredientSource:
+      type: object
+      required: [id, name, color]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        color: { type: string, example: '#2563eb' }
+        version: { type: integer }
     Ingredient:
       type: object
       required:
@@ -5006,6 +5208,7 @@ components:
           id,
           name,
           source,
+          sources,
           orderSchedule,
           packQuantity,
           packUnit,
@@ -5020,7 +5223,11 @@ components:
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
-        source: { type: string, description: Where it is bought. }
+        source: { type: string, description: Where it is bought (the places' names joined). }
+        sources:
+          type: array
+          description: The places it is bought, with colours (decided 2026-11-29).
+          items: { $ref: '#/components/schemas/IngredientSource' }
         orderSchedule:
           oneOf:
             - $ref: '#/components/schemas/OrderSchedule'
@@ -5059,10 +5266,16 @@ components:
     CreateIngredientRequest:
       type: object
       additionalProperties: false
-      required: [name, source, packQuantity, packUnit]
+      required: [name, packQuantity, packUnit]
+      description: Send sourceIds (places from GET /ingredient-sources) or source (names, comma separated; unknown names become places).
       properties:
         name: { type: string, minLength: 1, maxLength: 120 }
         source: { type: string, minLength: 1, maxLength: 200 }
+        sourceIds:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: { type: string, format: uuid }
         orderSchedule:
           oneOf:
             - $ref: '#/components/schemas/OrderSchedule'
@@ -5081,6 +5294,11 @@ components:
       properties:
         name: { type: string, minLength: 1, maxLength: 120 }
         source: { type: string, minLength: 1, maxLength: 200 }
+        sourceIds:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: { type: string, format: uuid }
         orderSchedule:
           oneOf:
             - $ref: '#/components/schemas/OrderSchedule'
@@ -5792,6 +6010,12 @@ components:
               teamId:
                 { type: [string, 'null'], format: uuid, description: 'Empty for personal output.' }
         cleaningHours: { type: number, minimum: 0, maximum: 24, multipleOf: 0.25, default: 0 }
+        confirmAlone:
+          type: boolean
+          default: false
+          description: >-
+            Decided 2026-11-29: yes, personal lines for products also made in a team that day were
+            made alone as well.
     OutputDay:
       type: object
       required: [date, personal, team, cleaningHours, creditedQuantity, expectedMinutes]

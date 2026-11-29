@@ -1212,7 +1212,18 @@ async function rowAction(page, rowText, action) {
   );
   if (cardButtons > 2 || historyRows < 2) throw new Error('Ingredient card failed');
   // Decided 2026-11-28: what is thrown away per pack shows on the card; then back to none.
-  await ingCard.locator('button:has-text("Edit")').click();
+  // The price history was open: wait until Edit has really opened the form (click again if not).
+  for (let tries = 0; tries < 3; tries += 1) {
+    await ingCard.locator('button:has-text("Edit")').click();
+    const opened = await ingCard
+      .locator('.ing-edit')
+      .waitFor({ timeout: 3000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    if (opened) break;
+  }
   await ingCard.locator('label:has-text("Thrown away") input').fill('1');
   await ingCard.locator('.ing-edit button:has-text("Save")').click();
   const wasteShown = await ingCard
@@ -1504,6 +1515,213 @@ async function rowAction(page, rowText, action) {
     );
   log('38 organization ▾: choices', choices, '| switched from the top bar:', switched);
   if (choices < 2 || !switched) throw new Error('Organization switch in the top bar failed');
+
+  // 39. Decided 2026-11-29. Team output counts once. Two new workers at Sunrise: Aziz logs 20 of
+  // a product as a team with Bek; Bek sees it under "Logged with you by teammates", logs 19 for
+  // his own team with Aziz and is told it is already logged and Aziz was asked; Aziz changes it
+  // to 19 from the question card; then Aziz logs 5 alone and is asked first.
+  // The API with its own sign-in per person, apart from the pages' sessions.
+  // Sign-in is rate-limited per minute (spec section 12): a refusal waits and tries again.
+  const apiLogin = async (email) => {
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const r = await fetch(`${W}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: 'Password123!' }),
+      });
+      if (r.ok) return (await r.json()).tokens.accessToken;
+      await new Promise((done) => setTimeout(done, 15_000));
+    }
+    throw new Error(`Could not sign in as ${email}`);
+  };
+  const sunriseOrg = await apiLogin('admin@sunrise.test');
+  const sunriseId = (
+    await (
+      await fetch(`${W}/api/v1/me`, { headers: { Authorization: `Bearer ${sunriseOrg}` } })
+    ).json()
+  ).memberships.find((m) => m.organization.name.startsWith('Sunrise')).organization.id;
+  const callAs = async (token, method, path, body) => {
+    const res = await fetch(`${W}/api/v1${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'X-Organization-Id': sunriseId,
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return res.status === 204 ? null : res.json();
+  };
+  const worker = async (label) => {
+    const page = await b.newPage({ viewport: { width: 390, height: 844 } });
+    const name = `${label} ${Date.now() % 100000}`;
+    await page.goto(`${W}/register`);
+    await page.fill('label:has-text("Your name") input', name);
+    const email = `${label.toLowerCase()}${Date.now()}@example.test`;
+    await page.fill('input[type=email]', email);
+    await page.locator('.password input').nth(0).fill('Password123!');
+    await page.locator('.password input').nth(1).fill('Password123!');
+    await page.click('button:has-text("Create account")');
+    await page.waitForURL('**/start');
+    const token = await apiLogin(email);
+    await page.fill('label:has-text("Organization name") input', 'Sunrise');
+    await page.click('form button:has-text("Search")');
+    await page.locator('.card:has-text("Sunrise") button:has-text("Apply")').first().click();
+    await page.waitForSelector('text=Waiting for approval');
+    const apps = await callAs(sunriseOrg, 'GET', '/applications');
+    const mine = apps.items.find((x) => x.applicant?.name === name);
+    await callAs(sunriseOrg, 'POST', `/applications/${mine.id}/approve`);
+    await page.goto(`${W}/app`);
+    await page.waitForURL('**/app');
+    const me = await callAs(token, 'GET', '/me');
+    return { page, name, id: me.id, token };
+  };
+  const aziz = await worker('Aziz');
+  const bek = await worker('Bek');
+  const product = (await callAs(sunriseOrg, 'GET', '/products')).items[0];
+  for (const w39 of [aziz, bek])
+    await callAs(sunriseOrg, 'PUT', `/employees/${w39.id}/products`, {
+      productIds: [product.id],
+    });
+  const team39 = await callAs(aziz.token, 'POST', '/teams', { name: 'Pair', memberIds: [bek.id] });
+  await callAs(bek.token, 'POST', '/teams', { name: 'Duo', memberIds: [aziz.id] });
+  const day39 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+  await callAs(aziz.token, 'PUT', `/output/${day39}`, {
+    lines: [{ productId: product.id, quantity: 20, teamId: team39.id }],
+  });
+  await bek.page.goto(`${W}/app/output`);
+  const shared = await bek.page
+    .locator('[data-testid=from-teammates]')
+    .innerText({ timeout: 10000 });
+  await bek.page.locator('[role=tab]:has-text("Team Duo")').click();
+  await bek.page.locator(`input[aria-label="${product.name} made"]`).fill('19');
+  await bek.page.locator('button:has-text("Save output")').click();
+  const told = await bek.page.locator('[data-testid=output-notices]').innerText({ timeout: 10000 });
+  await aziz.page.goto(`${W}/app/output`);
+  const question = aziz.page.locator('[data-testid=team-questions]');
+  await question.locator('button:has-text("Change to 19")').click();
+  await question.waitFor({ state: 'detached', timeout: 10000 });
+  await aziz.page.locator('[role=tab]:has-text("Just me")').click();
+  await aziz.page.locator(`input[aria-label="${product.name} made"]`).fill('5');
+  await aziz.page.locator('button:has-text("Save output")').click();
+  const aloneAsked = await aziz.page.locator('.confirm-box').innerText({ timeout: 10000 });
+  await confirmInPage(aziz.page);
+  await aziz.page.locator('.pill.ok:has-text("Saved")').waitFor({ timeout: 10000 });
+  const azizDay = (await callAs(aziz.token, 'GET', `/output?from=${day39}&to=${day39}`)).days[0];
+  const bekDay = (await callAs(bek.token, 'GET', `/output?from=${day39}&to=${day39}`)).days[0];
+  const admin39 = await as(b, 'admin@sunrise.test');
+  await admin39.goto(`${W}/app/output`);
+  await admin39.locator('[role=tab]:has-text("By day")').click();
+  const byTeam = await admin39.locator('[data-testid=team-lines]').innerText({ timeout: 10000 });
+  const pairRow =
+    byTeam.split('\n').find((x) => x.includes(aziz.name) && x.includes(bek.name)) ?? '';
+  const ok39 =
+    /19/.test(byTeam) &&
+    Boolean(pairRow) &&
+    shared.includes('20') &&
+    told.includes('We asked') &&
+    /alone/.test(aloneAsked) &&
+    azizDay.team[0]?.quantity === 19 &&
+    bekDay.team.length === 1 &&
+    azizDay.creditedQuantity === 14.5 &&
+    bekDay.creditedQuantity === 9.5;
+  log(
+    '39 team output once: shared seen by Bek; Bek told:',
+    told.replace(/\s+/g, ' ').slice(0, 90),
+    '| Aziz changed to 19; alone asked:',
+    /alone/.test(aloneAsked),
+    '| admin By team shows the pair once:',
+    Boolean(pairRow),
+    '| credited Aziz',
+    azizDay.creditedQuantity,
+    'Bek',
+    bekDay.creditedQuantity,
+  );
+  if (!ok39) throw new Error('Team output counted once failed');
+
+  // 40. Decided 2026-11-29. Places ingredients are bought: a new ingredient gets two places
+  // (one added by typing it); "New ingredient" opens empty again; the card shows coloured places;
+  // the list filters by place and searches; a place is renamed and recoloured in Manage places.
+  const ingAdmin = await as(b, 'admin@sunrise.test', { width: 390, height: 844 });
+  await ingAdmin.goto(`${W}/app/ingredients`);
+  const stamp40 = Date.now() % 100000;
+  const ingName = `Sesame ${stamp40}`;
+  const placeName = `Costco ${stamp40}`;
+  await ingAdmin.click('button:has-text("New ingredient")');
+  const newForm = ingAdmin.locator('form:has(h2:has-text("New ingredient"))');
+  await newForm.locator('label:has-text("Name") input').first().fill(ingName);
+  const picker = newForm.locator('.src-picker input[aria-label="Where it is bought"]');
+  await picker.fill(placeName);
+  await newForm.locator(`.src-add:has-text("${placeName}")`).click();
+  await picker.fill('Seoul');
+  await newForm.locator('.src-menu button[role=option]').first().click();
+  const chosen = await newForm.locator('.src-box .src-chip').count();
+  await newForm.locator('label:has-text("Price per pack") input').fill('7000');
+  await newForm.locator('button:has-text("Add ingredient")').click();
+  const card40 = ingAdmin.locator('section.ing-card', { hasText: ingName });
+  await card40.waitFor();
+  const cardPlaces = await card40.locator('.src-chip').count();
+  await ingAdmin.click('button:has-text("New ingredient")');
+  const reopened = await ingAdmin
+    .locator('form:has(h2:has-text("New ingredient")) label:has-text("Name") input')
+    .first()
+    .inputValue();
+  await ingAdmin
+    .locator('form:has(h2:has-text("New ingredient")) button:has-text("Cancel")')
+    .click();
+  await ingAdmin.locator('button:has-text("Filter")').click();
+  await ingAdmin
+    .locator(`[data-testid=ingredient-filters] .src-filter:has-text("${placeName}")`)
+    .click();
+  await ingAdmin.waitForTimeout(300);
+  const shownByPlace = await ingAdmin.locator('section.ing-card').count();
+  await ingAdmin
+    .locator('[data-testid=ingredient-filters] button:has-text("Clear filters")')
+    .click();
+  await ingAdmin.locator('input[type=search]').fill(ingName);
+  const shownBySearch = await ingAdmin.locator('section.ing-card').count();
+  // Rename and recolour the place from Edit → Manage places.
+  await card40.locator('button:has-text("Edit")').click();
+  await card40.locator('button:has-text("Manage places")').click();
+  const manage = card40.locator('[data-testid=manage-places]');
+  const row = manage.locator('.src-row', { has: ingAdmin.locator(`input[value="${placeName}"]`) });
+  await row.locator('.src-swatch').first().click();
+  await row.locator('.src-palette .src-swatch').nth(5).click();
+  const nameBox = row.locator('input.input');
+  await nameBox.fill(`${placeName} Hanam`);
+  await nameBox.press('Enter');
+  const renamed = await ingAdmin
+    .locator('section.ing-card', { hasText: ingName })
+    .locator(`.src-chip:has-text("${placeName} Hanam")`)
+    .first()
+    .waitFor({ timeout: 10000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  log(
+    '40 places: chosen',
+    chosen,
+    '| on card',
+    cardPlaces,
+    '| new form empty again:',
+    reopened === '',
+    '| filter by place shows',
+    shownByPlace,
+    '| search shows',
+    shownBySearch,
+    '| renamed everywhere:',
+    renamed,
+  );
+  if (
+    chosen !== 2 ||
+    cardPlaces !== 2 ||
+    reopened !== '' ||
+    shownByPlace !== 1 ||
+    shownBySearch !== 1 ||
+    !renamed
+  )
+    throw new Error('Ingredient places failed');
 
   await b.close();
 })().catch((e) => {

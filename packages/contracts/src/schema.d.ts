@@ -932,6 +932,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ingredient-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Places ingredients are bought, with colours
+         * @description Decided 2026-11-29. For everyone who sees ingredients.
+         */
+        get: operations["listIngredientSources"];
+        put?: never;
+        /**
+         * Add a place (admins)
+         * @description Decided 2026-11-29. A colour is picked in turn unless given. 409 SOURCE_EXISTS for a name already used. Audited.
+         */
+        post: operations["createIngredientSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ingredient-sources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a place (admins)
+         * @description Decided 2026-11-29. It leaves the list and its ingredients; the record stays. Audited.
+         */
+        delete: operations["deleteIngredientSource"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename or recolour a place (admins)
+         * @description Decided 2026-11-29. A rename shows on every ingredient bought there. Audited.
+         */
+        patch: operations["updateIngredientSource"];
+        trace?: never;
+    };
     "/ingredients": {
         parameters: {
             query?: never;
@@ -1696,10 +1744,50 @@ export interface paths {
         get?: never;
         /**
          * Enter one day's output and cleaning hours (OUT-1, OUT-6, TEAM-2)
-         * @description Replaces the lines the person logged that day. Employees log their own output for today or yesterday; admins and the bot may log for anyone on any day (employee_id). Products must be assigned to the person; a team line needs the person in the team (TEAM-3) and is counted once (409 TEAM_LINE_EXISTS when another member already logged it).
+         * @description Replaces the lines the person logged that day. Employees log their own output for today or yesterday; admins and the bot may log for anyone on any day (employee_id). Products must be assigned to the person; a team line needs the person in the team (TEAM-3) and is counted once (409 TEAM_LINE_EXISTS when another member already logged it). Decided 2026-11-29: a team line a teammate already logged with this person (each in the other's team, same product and day) is not added again; `notices` says so, and a different number asks the first person to decide (GET /output/disputes). Making a product alone on a day it was also made in a team needs `confirmAlone` (409 CONFIRM_ALONE otherwise).
          */
         put: operations["putOutput"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/output/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Teammates' different numbers for team lines this person logged
+         * @description Decided 2026-11-29. Open questions for the caller: a teammate logged the same cooking with a different number. Answer with keep or change.
+         */
+        get: operations["listOutputDisputes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/output/disputes/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep the logged number, or change it to the teammate's
+         * @description Decided 2026-11-29. Only the person who logged the line answers (404 otherwise); change rewrites their team line. Audited; the teammate is notified. 409 when already answered.
+         */
+        post: operations["decideOutputDispute"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3079,12 +3167,22 @@ export interface components {
             /** @example 18:00 */
             time: string;
         };
+        IngredientSource: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @example #2563eb */
+            color: string;
+            version?: number;
+        };
         Ingredient: {
             /** Format: uuid */
             id: string;
             name: string;
-            /** @description Where it is bought. */
+            /** @description Where it is bought (the places' names joined). */
             source: string;
+            /** @description The places it is bought, with colours (decided 2026-11-29). */
+            sources: components["schemas"]["IngredientSource"][];
             orderSchedule: components["schemas"]["OrderSchedule"] | null;
             /** @description How much one pack contains */
             packQuantity: number;
@@ -3111,9 +3209,11 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        /** @description Send sourceIds (places from GET /ingredient-sources) or source (names, comma separated; unknown names become places). */
         CreateIngredientRequest: {
             name: string;
-            source: string;
+            source?: string;
+            sourceIds?: string[];
             orderSchedule?: components["schemas"]["OrderSchedule"] | null;
             packQuantity: number;
             packUnit: components["schemas"]["PackUnit"];
@@ -3125,6 +3225,7 @@ export interface components {
         UpdateIngredientRequest: {
             name?: string;
             source?: string;
+            sourceIds?: string[];
             orderSchedule?: components["schemas"]["OrderSchedule"] | null;
             packQuantity?: number;
             packUnit?: components["schemas"]["PackUnit"];
@@ -3677,6 +3778,11 @@ export interface components {
             }[];
             /** @default 0 */
             cleaningHours: number;
+            /**
+             * @description Decided 2026-11-29: yes, personal lines for products also made in a team that day were made alone as well.
+             * @default false
+             */
+            confirmAlone: boolean;
         };
         OutputDay: {
             /** Format: date */
@@ -6230,6 +6336,132 @@ export interface operations {
             428: components["responses"]["PreconditionRequired"];
         };
     };
+    listIngredientSources: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The places. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["IngredientSource"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createIngredientSource: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    color?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The place. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngredientSource"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteIngredientSource: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateIngredientSource: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    color?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The place. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngredientSource"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     listIngredients: {
         parameters: {
             query?: never;
@@ -7847,7 +8079,21 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OutputDay"];
+                    "application/json": components["schemas"]["OutputDay"] & {
+                        /** @description Team lines a teammate had already logged (decided 2026-11-29). */
+                        notices: {
+                            /** @enum {string} */
+                            kind: "already_logged";
+                            product: components["schemas"]["PersonRef"];
+                            loggedBy: components["schemas"]["PersonRef"];
+                            team: components["schemas"]["PersonRef"];
+                            /** @description The number already logged. */
+                            quantity: number;
+                            yours: number;
+                            /** @description The numbers differ, so the person who logged it was asked. */
+                            asked: boolean;
+                        }[];
+                    };
                 };
             };
             400: components["responses"]["ValidationFailed"];
@@ -7856,6 +8102,88 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+        };
+    };
+    listOutputDisputes: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The open questions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date */
+                            date: string;
+                            product: components["schemas"]["PersonRef"];
+                            team: components["schemas"]["PersonRef"];
+                            raisedBy: components["schemas"]["PersonRef"];
+                            loggedQuantity: number;
+                            quantity: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    decideOutputDispute: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    decision: "keep" | "change";
+                };
+            };
+        };
+        responses: {
+            /** @description Answered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "approved" | "rejected";
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     getOutput: {
