@@ -1905,8 +1905,19 @@ async function rowAction(page, rowText, action) {
   const cafeOrders = (await cafeCall('GET', `/orders?from=${today43}&to=${in30}`)).items.filter(
     (o) => o.status === 'placed' && !doneDays.has(o.deliveryDate),
   );
+  // None left from the demo data: City Cafe places one on the first free day after a month.
+  for (let days = 31; !cafeOrders.length && days < 400; days += 1) {
+    const placed = await cafeCall('POST', '/orders', {
+      providerId: sunriseId,
+      deliveryDate: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(
+        new Date(Date.now() + days * 86_400_000),
+      ),
+      lines: [{ productId: product.id, quantity: 10 }],
+    });
+    if (placed.id) cafeOrders.push(placed);
+  }
   if (!cafeOrders.length)
-    throw new Error('No undelivered City Cafe order: run the demo data script again.');
+    throw new Error('No undelivered City Cafe order and none could be placed.');
   const target = cafeOrders.at(-1);
   const line43 = target.lines[0];
   const askChange = (q) =>
@@ -2230,6 +2241,190 @@ async function rowAction(page, rowText, action) {
     !oneUnread
   )
     throw new Error('Unsaved plan warning or notification switches failed');
+
+  // 47. Decided 2026-11-30: recipes. The admin writes a product's recipe with a photo, a rule and
+  // steps with timers (one runs on its own); an employee cooks it twice at once on the kitchen
+  // screen, a timer rings and is stopped, and a cook is finished.
+  // Start from a product without a recipe (earlier runs leave theirs behind).
+  const recipes47 = (await callAs(sunriseOrg, 'GET', '/recipes')).items;
+  const products47 = (await callAs(sunriseOrg, 'GET', '/products')).items;
+  let free47 = products47.find((p) => !recipes47.some((r) => r.productId === p.id));
+  if (!free47) {
+    const old = recipes47.find((r) => r.title.startsWith('Test recipe'));
+    if (old) await callAs(sunriseOrg, 'DELETE', `/recipes/${old.id}`);
+    free47 = products47.find((p) => p.id === old?.productId) ?? products47[0];
+  }
+  const boss47 = await as(b, 'admin@sunrise.test', { width: 390, height: 844 });
+  await boss47.goto(`${W}/app/recipes/edit?product=${free47.id}`);
+  const title47 = `Test recipe ${Date.now() % 100000}`;
+  await boss47.locator('label:has-text("Recipe name") input').fill(title47);
+  await boss47.locator('label:has-text("Pieces one batch makes") input').fill('12');
+  // A photo for the recipe.
+  const png47 = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  await boss47
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: png47 });
+  await boss47.locator('.recipe-media-item img').first().waitFor({ timeout: 15000 });
+  await boss47.locator('button:has-text("Add an ingredient")').click();
+  await boss47.locator('.ing-row input[aria-label="Name"]').fill('Flour');
+  await boss47.locator('.ing-row input[aria-label="Amount"]').fill('500');
+  await boss47.locator('.ing-row input[aria-label="Unit"]').fill('g');
+  await boss47.locator('button:has-text("Add a rule")').click();
+  await boss47.locator('input[aria-label="Rule"]').fill('Oven at 220 °C');
+  const steps47 = boss47.locator('[data-testid=step-edit]');
+  await steps47.nth(0).locator('input[aria-label="Step name"]').fill('Mix');
+  await boss47.locator('button:has-text("Add a step")').click();
+  await steps47.nth(1).locator('input[aria-label="Step name"]').fill('Proof');
+  await steps47.nth(1).locator('input[aria-label="Seconds"]').fill('4');
+  await steps47.nth(1).locator('label:has-text("Runs on its own") input').check();
+  await boss47.locator('button:has-text("Add a step")').click();
+  await steps47.nth(2).locator('input[aria-label="Step name"]').fill('Bake');
+  await steps47.nth(2).locator('input[aria-label="Minutes"]').fill('20');
+  await boss47.locator('[data-testid=save-recipe]').click();
+  await boss47.locator('[data-testid=toast]:has-text("Recipe added")').waitFor({ timeout: 10000 });
+  const saved47 = (await callAs(sunriseOrg, 'GET', '/recipes')).items.find(
+    (r) => r.title === title47,
+  );
+  // Shown on the product's row.
+  await boss47.goto(`${W}/app/products`);
+  const onProducts47 = await boss47
+    .locator('[data-testid=product-recipe]')
+    .first()
+    .waitFor({ timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+
+  // An employee cooks it twice at once.
+  const mina47 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
+  await mina47.goto(`${W}/app/recipes/${saved47.id}`);
+  await mina47.locator('button[aria-label="More batches"]').click();
+  await mina47.locator('[data-testid=start-cooking]').click();
+  await mina47.waitForURL('**/app/recipes/cook', { timeout: 15000 });
+  await mina47.locator('[data-testid=run-card]').first().waitFor({ timeout: 10000 });
+  await mina47.locator('select[aria-label="Recipe"]').selectOption(saved47.id);
+  await mina47.locator('.start-cook button:has-text("Start")').click();
+  await mina47.waitForFunction(
+    () => document.querySelectorAll('[data-testid=run-card]').length >= 2,
+    null,
+    { timeout: 10000 },
+  );
+  const cards47 = await mina47.locator('[data-testid=run-card]').count();
+  // Next on the first: the Proof timer (4 s) starts, then rings.
+  await mina47.locator('[data-testid=run-card]').first().locator('[data-testid=next-step]').click();
+  await mina47.locator('[data-testid=timer]').first().waitFor({ timeout: 10000 });
+  const rang47 = await mina47
+    .locator('.timer.ring')
+    .first()
+    .waitFor({ timeout: 15000 })
+    .then(() => true)
+    .catch(() => false);
+  const upNext47 = await mina47.locator('[data-testid=up-next]').innerText();
+  await mina47.screenshot({ path: require('node:path').join(OUT, 'flow-kitchen.png') });
+  await mina47.locator('.timer.ring button:has-text("Stop alarm")').first().click();
+  await mina47.locator('.timer.ring').first().waitFor({ state: 'detached', timeout: 10000 });
+  // Stop both cooks so the next run starts clean.
+  for (const run of (await callAs(await apiLogin('mina@sunrise.test'), 'GET', '/recipe-runs'))
+    .items)
+    if (run.status === 'cooking') await callAs(sunriseOrg, 'POST', `/recipe-runs/${run.id}/stop`);
+  log(
+    '47 recipe saved with photo:',
+    Boolean(saved47),
+    '| on Products:',
+    onProducts47,
+    '| cooking at once:',
+    cards47,
+    '| timer rang:',
+    rang47,
+    '| up next:',
+    upNext47.slice(0, 60),
+  );
+  if (!saved47 || !onProducts47 || cards47 < 2 || !rang47 || !/done/.test(upNext47))
+    throw new Error('Recipes failed');
+
+  // 48. Decided 2026-11-30: a repeating task can be edited (name, who, how often).
+  const today48 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+  const name48 = `Clean the oven ${Date.now() % 100000}`;
+  await callAs(sunriseOrg, 'POST', '/recurring-tasks', {
+    title: name48,
+    forAll: true,
+    frequency: 'weekly',
+    weekdays: [0, 2],
+    startDate: today48,
+  });
+  await boss47.goto(`${W}/app/tasks`);
+  await boss47.locator('[role=tab]:has-text("Repeating")').click();
+  const card48 = boss47.locator('section.card', { hasText: name48 });
+  await card48.locator('button:has-text("Edit")').click();
+  await card48
+    .locator('[data-testid=task-form] label:has-text("Title") input')
+    .fill(`${name48} well`);
+  await card48
+    .locator('[data-testid=task-form] label:has-text("Repeat") select')
+    .selectOption('daily');
+  await card48.locator('[data-testid=task-form] button:has-text("Save")').click();
+  await boss47
+    .locator('[data-testid=toast]:has-text("Repeating task saved")')
+    .waitFor({ timeout: 10000 });
+  const rule48 = (await callAs(sunriseOrg, 'GET', '/recurring-tasks')).items.find((r) =>
+    r.title.startsWith(name48),
+  );
+  // Pause it so test runs do not pile up tasks.
+  await fetch(`${W}/api/v1/recurring-tasks/${rule48.id}`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${sunriseOrg}`,
+      'Content-Type': 'application/json',
+      'X-Organization-Id': sunriseId,
+      'If-Match': String(rule48.version),
+    },
+    body: JSON.stringify({ active: false, endDate: today48 }),
+  });
+  log('48 repeating task edited ->', rule48?.title, '|', rule48?.frequency);
+  if (rule48?.title !== `${name48} well` || rule48?.frequency !== 'daily')
+    throw new Error('Editing a repeating task failed');
+
+  // 49. Decided 2026-11-30: an employee's tasks stay pinned on Output; one not done by its day is
+  // flagged red, and "Do it" opens it on Tasks.
+  const minaId49 = (await callAs(await apiLogin('mina@sunrise.test'), 'GET', '/me')).id;
+  const yesterday49 = new Date(Date.now() + 9 * 3600000 - 86400000).toISOString().slice(0, 10);
+  const task49 = await callAs(sunriseOrg, 'POST', '/tasks', {
+    title: `Wash trays ${Date.now() % 100000}`,
+    assigneeIds: [minaId49],
+    dueDate: yesterday49,
+  });
+  const mina49 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
+  await mina49.goto(`${W}/app/output`);
+  const pinned49 = mina49.locator('[data-testid=pinned-tasks]');
+  const row49 = pinned49.locator('li', { hasText: task49.title });
+  const flagged49 = await row49
+    .locator('.flag-text')
+    .waitFor({ timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+  await row49.locator('a:has-text("Do it")').click();
+  await mina49.waitForURL(`**/app/tasks#task-${task49.id}`, { timeout: 10000 });
+  const opened49 = await mina49
+    .locator(`#task-${task49.id}.task-overdue`)
+    .waitFor({ timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+  // Move it far ahead so test runs do not pile up late tasks.
+  await fetch(`${W}/api/v1/tasks/${task49.id}`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${sunriseOrg}`,
+      'Content-Type': 'application/json',
+      'X-Organization-Id': sunriseId,
+      'If-Match': String(task49.version),
+    },
+    body: JSON.stringify({ dueDate: '2099-12-31' }),
+  });
+  log('49 pinned task flagged on Output:', flagged49, '| opens on Tasks:', opened49);
+  if (!flagged49 || !opened49) throw new Error('Pinned tasks failed');
 
   await b.close();
 })().catch((e) => {

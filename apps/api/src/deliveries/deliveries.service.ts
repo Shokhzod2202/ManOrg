@@ -1,3 +1,4 @@
+import { byProductOrder, productOrder } from '../common/memberships';
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { actorFor, AuditService } from '../audit/audit.service';
@@ -135,7 +136,14 @@ export class DeliveriesService {
             }
           : null,
         status: 'not_started',
-        lines: (order?.lines ?? []).map((l) => ({
+        lines: byProductOrder(
+          order?.lines ?? [],
+          await productOrder(
+            tx,
+            org.organizationId,
+            (order?.lines ?? []).map((l) => l.productId),
+          ),
+        ).map((l) => ({
           productId: l.productId,
           productName: l.productName,
           orderedQuantity: l.quantity,
@@ -496,12 +504,10 @@ export class DeliveriesService {
         orderBy: [{ deliveryDate: 'asc' }, { windowStart: 'asc' }],
         select: { id: true },
       });
-      return {
-        items: await Promise.all(
-          rows.map((r) => this.present(tx, r.id, orgCan(org, 'finance.view'))),
-        ),
-        nextCursor: null,
-      };
+      // One at a time: presenting a delivery looks into the provider's products briefly.
+      const items = [];
+      for (const r of rows) items.push(await this.present(tx, r.id, orgCan(org, 'finance.view')));
+      return { items, nextCursor: null };
     });
   }
 
@@ -723,6 +729,23 @@ export class DeliveriesService {
           }).format(t)
         : null;
     const pending = d.changeRequests[0];
+    // Decided 2026-11-30: the bakery's custom product order on both sides; products added that
+    // were not ordered stay after the ordered ones.
+    const rank = await productOrder(
+      tx,
+      d.organizationId,
+      d.lines.map((l) => l.productId),
+    );
+    const lines = [
+      ...byProductOrder(
+        d.lines.filter((l) => !l.isUnordered),
+        rank,
+      ),
+      ...byProductOrder(
+        d.lines.filter((l) => l.isUnordered),
+        rank,
+      ),
+    ];
     return {
       id: d.id,
       provider: d.bakery,
@@ -738,7 +761,7 @@ export class DeliveriesService {
             }
           : null,
       status: d.status,
-      lines: d.lines.map((l) => ({
+      lines: lines.map((l) => ({
         productId: l.productId,
         productName: l.productName,
         orderedQuantity: l.orderedQuantity,

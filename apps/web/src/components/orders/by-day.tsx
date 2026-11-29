@@ -63,16 +63,15 @@ export function OrdersByDay({ canEdit }: { canEdit: boolean }) {
             <h2>{t('Production totals')}</h2>
             <table className="t">
               <tbody>
-                {[...(totals.data?.items ?? [])]
-                  .sort((a, b) => a.name.localeCompare(b.name))
-                  .map((x) => (
-                    <tr key={x.productId}>
-                      <td>{x.name}</td>
-                      <td style={{ textAlign: 'right' }}>
-                        <b>{x.quantity}</b>
-                      </td>
-                    </tr>
-                  ))}
+                {/* In the bakery's custom product order, as sent (decided 2026-11-30). */}
+                {[...(totals.data?.items ?? [])].map((x) => (
+                  <tr key={x.productId}>
+                    <td>{x.name}</td>
+                    <td style={{ textAlign: 'right' }}>
+                      <b>{x.quantity}</b>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
             {dayValue !== null ? (
@@ -277,7 +276,7 @@ function EditOrder({
           <option value="">{t('Add a product…')}</option>
           {products
             .filter((p) => p.available && !(p.id in qty))
-            .sort((a, b) => a.name.localeCompare(b.name))
+            .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
             .map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}

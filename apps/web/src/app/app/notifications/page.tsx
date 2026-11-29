@@ -14,6 +14,7 @@ type N = Schemas['Notification'];
 const TEXT: Record<string, string> = {
   'task.assigned': 'You have a new task.',
   'task.completed': 'A task was finished with a photo.',
+  'task.overdue': 'A task was not done on time.',
   'application.created': 'Someone applied to join.',
   'ingredient.ordered': 'An ingredient order was requested.',
   'ingredient.fulfilled': 'An ingredient order was bought.',
@@ -46,7 +47,7 @@ const TEXT: Record<string, string> = {
  * Decided 2026-11-29: each notice opens the page where it is acted on, in its own organization
  * (the app switches to it first). An application opens the Applications card with Approve.
  */
-export function notificationPage(n: N): string {
+function notificationPage(n: N): string {
   const p = n.payload as Record<string, unknown>;
   const area = n.type.split('.')[0];
   if (n.type === 'application.created') return '/app/people#applications';
@@ -73,7 +74,7 @@ export function notificationPage(n: N): string {
  * person and the delivery day, from the details the server looked up. Without them, the general
  * sentence.
  */
-export function noticeTitle(n: N): string {
+function noticeTitle(n: N): string {
   const d = n.details;
   const p = n.payload as Record<string, unknown>;
   const date = d?.deliveryDate ? formatDate(d.deliveryDate) : null;
@@ -119,6 +120,13 @@ export function noticeTitle(n: N): string {
     case 'task.assigned':
       if (d?.item) return t('New task: {item}', v);
       break;
+    case 'task.overdue':
+      if (d?.item && p.dueDate)
+        return t('Not done by {date}: {item}', {
+          date: formatDate(String(p.dueDate)),
+          item: d.item,
+        });
+      break;
     case 'task.completed':
       if (d?.item && d.by) return t('{who} finished the task: {item}', v);
       break;
@@ -152,6 +160,10 @@ function byLine(n: N, title: string): string {
 function detail(n: N): string {
   const p = n.payload as Record<string, unknown>;
   if (n.type === 'application.created') return '';
+  if (n.type === 'task.overdue')
+    return p.forAll
+      ? t('for everyone')
+      : t('for {name}', { name: ((p.names as string[] | undefined) ?? []).join(', ') });
   if (n.type === 'punch.flagged')
     return `${String(p.name ?? '')}, ${String(p.date ?? '')}: ${t(String(p.message ?? ''))}`;
   if (n.type === 'punch.outside')

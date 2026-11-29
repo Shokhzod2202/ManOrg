@@ -129,8 +129,9 @@ export class StorageService {
     return this.driver.exists(key);
   }
 
-  signedUrl(key: string): Promise<string> {
-    return this.driver.signedUrl(key, env().SIGNED_URL_TTL_SECONDS);
+  /** Videos get a longer link (6 hours): players keep asking for parts while they play. */
+  signedUrl(key: string, ttlSeconds?: number): Promise<string> {
+    return this.driver.signedUrl(key, ttlSeconds ?? env().SIGNED_URL_TTL_SECONDS);
   }
 
   /** Only the local driver serves files through the API. */

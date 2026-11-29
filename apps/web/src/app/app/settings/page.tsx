@@ -52,11 +52,8 @@ export default function SettingsPage() {
       {s.actor === 'org_admin' && s.membership?.organization.type === 'provider' ? (
         <WallLinks />
       ) : null}
-      {s.actor === 'org_admin' &&
-      s.membership?.owner &&
-      s.membership.organization.type === 'provider' ? (
-        <AgentKeys />
-      ) : null}
+      {/* Decided 2026-11-30: owners of contractor organizations make keys for their side too. */}
+      {s.admin && s.membership?.owner ? <AgentKeys contractor={!s.provider} /> : null}
       {s.actor === 'org_admin' && s.membership?.owner ? (
         <Switches<Bot>
           title={t('Bot permissions')}
@@ -1175,7 +1172,7 @@ function WallLinks() {
  * API. Read keys only read; read-and-write keys also add and change; no key deletes. The key is
  * shown once, with everything a bot needs to connect.
  */
-function AgentKeys() {
+function AgentKeys({ contractor = false }: { contractor?: boolean }) {
   const { data, error, loading, reload } = useApi<{ items: Schemas['AgentKey'][] }>('/agent-keys');
   const [name, setName] = useState('');
   const [access, setAccess] = useState<'read' | 'write'>('read');
@@ -1214,6 +1211,11 @@ function AgentKeys() {
       `Send this header on every request: Authorization: Bearer ${key}`,
       `API description (OpenAPI): ${base}/openapi.yaml`,
       'Start with GET /agent/whoami to see the organization and the rules.',
+      ...(contractor
+        ? [
+            'This is a contractor (a buyer of the bakery): you can place and change orders, confirm deliveries, and run its own staff, products and ingredients.',
+          ]
+        : []),
       keyAccess === 'write'
         ? 'This key may read (GET) and add or change (POST, PUT, PATCH). It cannot delete.'
         : 'This key may only read (GET).',
@@ -1252,9 +1254,13 @@ function AgentKeys() {
     <section className="card" data-testid="agent-keys">
       <h2>{t('API keys for bots')}</h2>
       <p className="muted small" style={{ margin: 0 }}>
-        {t(
-          'Connect an outside bot, such as Grok, to the app. It works in this organization like the in-app bot: your Bot permissions apply, owner-only data stays hidden, it can never delete, and every change it makes is in the history.',
-        )}
+        {contractor
+          ? t(
+              'Connect an outside bot, such as Grok, to the app. It works in this organization with an admin’s permissions: it can place and change orders and run your staff, owner-only data stays hidden, it can never delete, and every change it makes is in the history.',
+            )
+          : t(
+              'Connect an outside bot, such as Grok, to the app. It works in this organization like the in-app bot: your Bot permissions apply, owner-only data stays hidden, it can never delete, and every change it makes is in the history.',
+            )}
       </p>
       <form className="stack" style={{ gap: 8 }} onSubmit={(e) => void create(e)}>
         <input

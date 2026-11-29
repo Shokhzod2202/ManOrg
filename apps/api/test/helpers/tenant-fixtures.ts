@@ -138,6 +138,13 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     await tx.employeeProduct.create({
       data: { ...org, employeeId: employee!.id, productId: product.id },
     });
+    // Decided 2026-11-30: a recipe for the product, and someone cooking it.
+    const recipe = await tx.recipe.create({
+      data: { ...org, productId: product.id, title: 'Bread', createdById: admin!.id },
+    });
+    await tx.recipeRun.create({
+      data: { ...org, recipeId: recipe.id, employeeId: employee!.id, snapshot: {} },
+    });
     await tx.ingredientResponsibility.create({
       data: { ...org, ingredientId: ingredient.id, employeeId: employee!.id },
     });

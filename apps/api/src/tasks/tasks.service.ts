@@ -4,7 +4,7 @@ import { actorFor, AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors';
 import { activeMembers, orgPeople } from '../common/memberships';
 import { type AuthUser, dbContext, orgCan, type OrgContext } from '../common/request-context';
-import { zonedToUtc } from '../common/time';
+import { localDate, zonedToUtc } from '../common/time';
 import { DatabaseService } from '../database/database.service';
 import { type Tx } from '../database/prisma-client';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -22,6 +22,8 @@ export const MAX_PHOTO_AGE_MINUTES = 10;
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 const dateOf = (d: string) => new Date(`${d}T00:00:00Z`);
+
+const SYSTEM_USER = '00000000-0000-4000-8000-000000000000';
 
 @Injectable()
 export class TasksService {
@@ -316,6 +318,69 @@ export class TasksService {
       });
       return this.present(tx, task.id);
     });
+  }
+
+  /**
+   * Decided 2026-11-30: a task still open after its due day is told to the admins, once (the
+   * morning after, by the organization's time zone), with who it was for. Repeating tasks' daily
+   * tasks count too. Run by the "task-overdue" job.
+   */
+  async notifyOverdue(now = new Date()): Promise<number> {
+    const orgs = await this.db.run({ organizationId: null, userId: SYSTEM_USER }, (tx) =>
+      tx.organization.findMany({ select: { id: true, timezone: true } }),
+    );
+    let sent = 0;
+    for (const o of orgs) {
+      sent += await this.db.run({ organizationId: o.id, userId: null }, async (tx) => {
+        const today = localDate(o.timezone, now);
+        const tasks = await tx.task.findMany({
+          where: {
+            organizationId: o.id,
+            status: 'open',
+            taskType: 'general',
+            dueDate: { lt: new Date(`${today}T00:00:00Z`) },
+            // Only the last week, so a new rule never floods admins with old tasks.
+            AND: [
+              { dueDate: { gte: new Date(Date.parse(`${today}T00:00:00Z`) - 7 * 86_400_000) } },
+            ],
+          },
+          include: { assignees: { select: { employeeId: true } } },
+        });
+        if (!tasks.length) return 0;
+        const admins = await this.notifications.admins(tx, o.id);
+        const people = await orgPeople(
+          tx,
+          o.id,
+          tasks.flatMap((t) => [
+            ...(t.assigneeId ? [t.assigneeId] : []),
+            ...t.assignees.map((a) => a.employeeId),
+          ]),
+        );
+        for (const t of tasks) {
+          const ids = [
+            ...new Set([
+              ...(t.assigneeId ? [t.assigneeId] : []),
+              ...t.assignees.map((a) => a.employeeId),
+            ]),
+          ];
+          await this.notifications.notify(tx, {
+            organizationId: o.id,
+            userIds: admins,
+            type: 'task.overdue',
+            payload: {
+              taskId: t.id,
+              title: t.title,
+              dueDate: t.dueDate!.toISOString().slice(0, 10),
+              forAll: t.forAll,
+              names: ids.map((id) => people.get(id)?.name ?? '').filter(Boolean),
+            },
+            dedupeKey: `task.overdue:${t.id}`,
+          });
+        }
+        return tasks.length;
+      });
+    }
+    return sent;
   }
 
   private async ownOpenTask(tx: Tx, user: AuthUser, org: OrgContext, id: string) {

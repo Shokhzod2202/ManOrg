@@ -113,8 +113,14 @@ const MATRIX = {
   // Decided 2026-11-28: private links that show the wall screen without an account.
   'wall.manage': { employee: false, org_admin: 'any', contractor_admin: false },
   // Decided 2026-11-29: API keys for outside bots (the service also checks the owner).
-  'agentKeys.manage': { employee: false, org_admin: 'any', contractor_admin: false },
+  // Decided 2026-11-30: contractor owners make keys for their own side too.
+  'agentKeys.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   'hours.read': { employee: 'own', org_admin: 'any', contractor_admin: 'any' },
+  // Decided 2026-11-30: recipes for products. Admins write them; everyone reads them and cooks
+  // from them (each person their own cooking; admins see everyone's).
+  'recipes.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
+  'recipes.read': { employee: 'any', org_admin: 'any', contractor_admin: 'any' },
+  'recipes.cook': { employee: 'own', org_admin: 'any', contractor_admin: 'any' },
   'advances.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
 
   // docs/F-001.md section 3 (built after the MVP gate)
@@ -157,6 +163,8 @@ export const BOT_BY_SETTING: Readonly<Partial<Record<Capability, BotAccessKey>>>
 /** Never: the bot cannot widen its own powers or act as a person joining an organization. */
 export const BOT_NEVER: ReadonlySet<Capability> = new Set<Capability>([
   'botAccess.manage',
+  // A bot does not stand at the stove.
+  'recipes.cook',
   'bot.use',
   'agentKeys.manage',
   'organization.create',

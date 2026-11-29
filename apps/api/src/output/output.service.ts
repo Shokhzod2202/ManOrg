@@ -1,7 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors';
-import { activeMembers, orgPeople, PERSON, personOf } from '../common/memberships';
+import {
+  activeMembers,
+  orgPeople,
+  PERSON,
+  personOf,
+  byProductOrder,
+  productOrder,
+} from '../common/memberships';
 import { type AuthUser, dbContext, orgCan, type OrgContext } from '../common/request-context';
 import { addDays, localDate } from '../common/time';
 import { DatabaseService } from '../database/database.service';
@@ -787,11 +794,15 @@ export class OutputService {
           carriedOver: carriedOver(timesheets.get(m.id)?.[0], date, clock.timezone),
           output: output.get(m.id)?.[0],
         })),
-        totals: [...totals.entries()].map(([productId, quantity]) => ({
-          productId,
-          name: names.get(productId) ?? '',
-          quantity,
-        })),
+        // Decided 2026-11-30: in the custom product order.
+        totals: byProductOrder(
+          [...totals.entries()].map(([productId, quantity]) => ({
+            productId,
+            productName: names.get(productId) ?? '',
+            quantity,
+          })),
+          await productOrder(tx, org.organizationId, [...totals.keys()]),
+        ).map((x) => ({ productId: x.productId, name: x.productName, quantity: x.quantity })),
       };
     });
   }
@@ -890,6 +901,14 @@ export class OutputService {
         productEconomics(tx, org.organizationId, [...new Set(lines.map((l) => l.productId))]),
       ]);
       const workedDays = worked.get(employeeId)!.days;
+      const rank = await productOrder(
+        tx,
+        org.organizationId,
+        lines.map((l) => l.productId),
+      );
+      const order = (a: string, b: string) =>
+        (rank.get(a) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b) ?? Number.MAX_SAFE_INTEGER) ||
+        (products.get(a)?.name ?? '').localeCompare(products.get(b)?.name ?? '');
       const history = rates?.get(employeeId);
       const labor = Boolean(history?.length);
 
@@ -985,7 +1004,8 @@ export class OutputService {
               contribution: r(a.revenue - a.ingredientCost - (labor ? a.laborCost : 0)),
             };
           })
-          .sort((a, b) => b.contribution - a.contribution),
+          // Decided 2026-11-30: the custom product order, as everywhere.
+          .sort((a, b) => order(a.productId, b.productId)),
         days: [...byDay.entries()].map(([date, d]) => ({
           date,
           minutes: d.minutes,
@@ -1013,7 +1033,7 @@ export class OutputService {
               laborCost: labor ? r(a.laborCost) : null,
               contribution: r(a.revenue - a.ingredientCost - (labor ? a.laborCost : 0)),
             }))
-            .sort((a, b) => b.quantity - a.quantity),
+            .sort((a, b) => order(a.productId, b.productId)),
         })),
         totals: {
           quantity: r2(sum('quantity')),
@@ -1056,14 +1076,24 @@ export class OutputService {
         await orgPeople(tx, org.organizationId, [...new Set(lines.flatMap((l) => l.teamMemberIds))])
       ).values(),
     ];
+    // Decided 2026-11-30: each day's lines in the custom product order.
+    const rank = await productOrder(
+      tx,
+      org.organizationId,
+      lines.map((l) => l.productId),
+    );
+    const byRank = (a: { productId: string }, b: { productId: string }) =>
+      (rank.get(a.productId) ?? Number.MAX_SAFE_INTEGER) -
+        (rank.get(b.productId) ?? Number.MAX_SAFE_INTEGER) ||
+      (names.get(a.productId) ?? '').localeCompare(names.get(b.productId) ?? '');
     const out = new Map<string, unknown[]>();
     for (const id of employeeIds) {
       const days = [];
       for (let d = from; d <= to; d = addDays(d, 1)) {
         const dayLines = lines.filter((l) => l.date === d);
-        const mine = dayLines.filter((l) =>
-          l.teamId === null ? l.employeeId === id : l.teamMemberIds.includes(id),
-        );
+        const mine = dayLines
+          .filter((l) => (l.teamId === null ? l.employeeId === id : l.teamMemberIds.includes(id)))
+          .sort(byRank);
         days.push({
           date: d,
           personal: mine

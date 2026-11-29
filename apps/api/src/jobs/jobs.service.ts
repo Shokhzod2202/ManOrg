@@ -7,6 +7,7 @@ import { type ConnectionOptions, Queue, Worker } from 'bullmq';
 import { env } from '../config/env';
 import { IngredientOrdersService } from '../tasks/ingredient-orders.service';
 import { RecurringTasksService } from '../tasks/recurring-tasks.service';
+import { TasksService } from '../tasks/tasks.service';
 import { TelegramService } from '../telegram/telegram.service';
 
 /** Repeating work, by job name: what it does and how often. */
@@ -23,6 +24,8 @@ const SCHEDULE = {
   'push-send': 15_000,
   /** Phase 3: repeating tasks make each due day's task. */
   'recurring-tasks': 15 * 60_000,
+  /** Decided 2026-11-30: tasks not done by their day are told to the admins. */
+  'task-overdue': 15 * 60_000,
 } as const;
 export type JobName = keyof typeof SCHEDULE;
 
@@ -65,6 +68,8 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
       return this.moduleRef.get(RecurringTasksService, { strict: false }).generate();
     if (name === 'punch-flags')
       return this.moduleRef.get(ShiftsService, { strict: false }).notifyFlags();
+    if (name === 'task-overdue')
+      return this.moduleRef.get(TasksService, { strict: false }).notifyOverdue();
     if (name === 'bot-retention')
       return this.moduleRef.get(BotService, { strict: false }).removeOld();
     return this.telegram.sendPending();

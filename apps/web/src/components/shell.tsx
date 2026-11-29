@@ -35,8 +35,9 @@ interface Item {
 export function navFor(actor: Actor | null, provider = true): Item[] {
   if (actor === 'org_admin')
     return [
-      { href: '/app', label: 'Today', icon: 'home' },
+      // Decided 2026-11-30: Orders first, then Today.
       { href: '/app/orders', label: 'Orders', icon: 'orders' },
+      { href: '/app', label: 'Today', icon: 'home' },
       { href: '/app/deliveries', label: 'Deliveries', icon: 'deliveries' },
       { href: '/app/shifts', label: 'Shifts', icon: 'shifts' },
       // Decided 2026-11-30: worked hours and advances; first in More on phones.
@@ -44,6 +45,8 @@ export function navFor(actor: Actor | null, provider = true): Item[] {
       { href: '/app/output', label: 'Output', icon: 'output' },
       { href: '/app/tasks', label: 'Tasks', icon: 'tasks' },
       { href: '/app/products', label: 'Products', icon: 'products' },
+      // Decided 2026-11-30: recipes for products, and cooking from them.
+      { href: '/app/recipes', label: 'Recipes', icon: 'recipe' },
       { href: '/app/ingredients', label: 'Ingredients', icon: 'ingredients' },
       { href: '/app/people', label: 'People and teams', icon: 'people' },
       { href: '/app/finance', label: 'Finance', icon: 'money' },
@@ -62,6 +65,7 @@ export function navFor(actor: Actor | null, provider = true): Item[] {
       // Decided 2026-11-28: their own output, day by day.
       { href: '/app/output-history', label: 'Output history', icon: 'list' },
       { href: '/app/tasks', label: 'Tasks', icon: 'tasks' },
+      { href: '/app/recipes', label: 'Recipes', icon: 'recipe' },
       { href: '/app/ingredients', label: 'Ingredients', icon: 'ingredients' },
       { href: '/app/settings', label: 'Settings', icon: 'settings' },
     ];
@@ -77,6 +81,7 @@ export function navFor(actor: Actor | null, provider = true): Item[] {
       { href: '/app/output', label: 'Output', icon: 'output' },
       { href: '/app/tasks', label: 'Tasks', icon: 'tasks' },
       { href: '/app/products', label: 'Products', icon: 'products' },
+      { href: '/app/recipes', label: 'Recipes', icon: 'recipe' },
       { href: '/app/ingredients', label: 'Ingredients', icon: 'ingredients' },
       { href: '/app/people', label: 'People and teams', icon: 'people' },
       { href: '/app/finance', label: 'Finance', icon: 'money' },

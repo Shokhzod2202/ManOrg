@@ -549,3 +549,29 @@ describe('made ticks on the production board (decided 2026-11-13)', () => {
       .expect(404);
   });
 });
+
+describe('lines in the bakery’s custom order on both sides (decided 2026-11-30)', () => {
+  it('follows the order dragged on Products; unordered products stay last', async () => {
+    const day = yesterday();
+    const before = (await admin().get(`/deliveries/${w.contractor.id}/${day}`).expect(200)).body;
+    const ordered = before.lines.filter((l: { isUnordered: boolean }) => !l.isUnordered);
+    expect(ordered.length).toBeGreaterThan(1);
+    // Put the products in the reverse of their current order.
+    const reversed = ordered.map((l: { productId: string }) => l.productId).reverse();
+    await admin().put('/products/order').send({ productIds: reversed }).expect(200);
+    const ids = (lines: { productId: string; isUnordered: boolean }[]) =>
+      lines.filter((l) => !l.isUnordered).map((l) => l.productId);
+    const bakery = (await admin().get(`/deliveries/${w.contractor.id}/${day}`).expect(200)).body;
+    expect(ids(bakery.lines)).toEqual(reversed);
+    const list = (await cafe().get(`/deliveries?from=${day}&to=${day}`).expect(200)).body.items;
+    expect(ids(list[0].lines)).toEqual(reversed);
+    const flags = bakery.lines.map((l: { isUnordered: boolean }) => l.isUnordered);
+    expect(flags).toEqual([...flags].sort((a: boolean, b: boolean) => Number(a) - Number(b)));
+    // Orders follow it too.
+    const order = (await cafe().get(`/orders?from=${day}&to=${day}`).expect(200)).body.items[0];
+    if (order) {
+      const orderIds = order.lines.map((l: { productId: string }) => l.productId);
+      expect(orderIds).toEqual(reversed.filter((id: string) => orderIds.includes(id)));
+    }
+  });
+});

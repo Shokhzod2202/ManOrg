@@ -31,6 +31,7 @@ import { OutputModule } from './output/output.module';
 import { TasksModule } from './tasks/tasks.module';
 import { ShiftsModule } from './shifts/shifts.module';
 import { StorageModule } from './storage/storage.module';
+import { RecipesModule } from './recipes/recipes.module';
 import { IngredientsController } from './ingredients/ingredients.controller';
 import { IngredientsService } from './ingredients/ingredients.service';
 import { SourcesController } from './ingredients/sources.controller';
@@ -57,6 +58,7 @@ import { OrgContextGuard } from './permissions/org-context.guard';
     AuthModule,
     AgentsModule,
     StorageModule,
+    RecipesModule,
     ShiftsModule,
     OutputModule,
     NotificationsModule,

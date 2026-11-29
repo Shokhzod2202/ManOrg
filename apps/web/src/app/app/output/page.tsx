@@ -2,8 +2,8 @@
 
 import { confirmAction } from '../../../components/confirm';
 import { sortProducts, useProductSort } from '../../../lib/product-sort';
-import { useEffect, useState } from 'react';
-import { Empty, ErrorBox, Flag, Loading, PageHead } from '../../../components/ui';
+import { useEffect, useRef, useState } from 'react';
+import { Empty, ErrorBox, Flag, Icon, Loading, PageHead } from '../../../components/ui';
 import {
   ApiError,
   del,
@@ -25,6 +25,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { punchError, sendPunch } from '../../../lib/punch';
 import { toast } from '../../../lib/toast';
+import { PinnedTasks } from '../../../components/tasks/pinned-tasks';
 
 type Product = Schemas['Product'];
 
@@ -45,6 +46,9 @@ function MyOutput() {
   const { me } = useSession();
   const [date, setDate] = useState(today());
   const products = useApi<{ items: Product[] }>(me ? `/employees/${me.id}/products` : null);
+  // Decided 2026-11-30: a product's recipe is one tap away.
+  const recipes = useApi<{ items: Schemas['RecipeSummary'][] }>('/recipes');
+  const recipeOf = new Map((recipes.data?.items ?? []).map((r) => [r.productId, r.id]));
   const [productSort] = useProductSort();
   const teams = useApi<{ items: Team[] }>('/teams');
   const history = useApi<History>(`/output?from=${date}&to=${date}`);
@@ -57,6 +61,7 @@ function MyOutput() {
   // Decided 2026-11-30: the boxes are for what was made since the last save and are added to the
   // saved numbers; "Correct saved numbers" switches to changing the saved totals themselves.
   const [editing, setEditing] = useState(false);
+  const prefill = useRef<Record<string, Record<string, number>> | null>(null);
   const [busy, setBusy] = useState(false);
   // Decided 2026-11-29: End shift sends people here when the day's output is missing.
   const [endAfter, setEndAfter] = useState(false);
@@ -76,6 +81,13 @@ function MyOutput() {
       setFromLink(true);
     }
     if (q.get('end') === '1') setEndAfter(true);
+    // Decided 2026-11-30: a finished cook offers its pieces here, ready to save.
+    const add = q.get('add');
+    const n = Number(q.get('n'));
+    if (add && Number.isFinite(n) && n > 0) {
+      prefill.current = { personal: { [add]: Math.round(n) } };
+      setQty(prefill.current);
+    }
   }, []);
   const [followed, setFollowed] = useState(false);
   useEffect(() => {
@@ -133,7 +145,8 @@ function MyOutput() {
       setQty(savedTotals());
       setCleaning(savedCleaning);
     } else {
-      setQty({});
+      setQty(prefill.current ?? {});
+      prefill.current = null;
       setCleaning(0);
     }
   }, [date, editing, editing ? history.data : null]);
@@ -316,6 +329,7 @@ function MyOutput() {
         />
       </PageHead>
       <ErrorBox error={products.error ?? history.error ?? err} />
+      <PinnedTasks />
       {shiftDay && shiftDay !== today() ? (
         date === shiftDay ? (
           <span className="muted small" data-testid="shift-day-note">
@@ -445,6 +459,15 @@ function MyOutput() {
               <span className="row">
                 <img className="thumb" src={p.imageUrl} alt="" />
                 {p.name}
+                {recipeOf.get(p.id) ? (
+                  <Link
+                    href={`/app/recipes/${recipeOf.get(p.id)}`}
+                    className="pill blue recipe-pill"
+                    aria-label={t('Recipe for {name}', { name: p.name })}
+                  >
+                    <Icon name="recipe" size={14} />
+                  </Link>
+                ) : null}
               </span>
               <input
                 className="input qty"
@@ -1228,16 +1251,15 @@ function DayOutput() {
             {!data.totals.length ? <Empty>{t('Nothing logged.')}</Empty> : null}
             <table className="t">
               <tbody>
-                {[...data.totals]
-                  .sort((a, b) => a.name.localeCompare(b.name))
-                  .map((tm) => (
-                    <tr key={tm.productId}>
-                      <td>{tm.name}</td>
-                      <td style={{ textAlign: 'right' }}>
-                        <b>{tm.quantity}</b>
-                      </td>
-                    </tr>
-                  ))}
+                {/* In the custom product order, as sent (decided 2026-11-30). */}
+                {[...data.totals].map((tm) => (
+                  <tr key={tm.productId}>
+                    <td>{tm.name}</td>
+                    <td style={{ textAlign: 'right' }}>
+                      <b>{tm.quantity}</b>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </section>

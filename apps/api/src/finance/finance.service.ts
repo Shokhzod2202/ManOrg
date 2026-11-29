@@ -1,3 +1,4 @@
+import { byProductOrder, productOrder } from '../common/memberships';
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors';
@@ -234,6 +235,13 @@ export class FinanceService {
         include: { lines: { orderBy: { productName: 'asc' } } },
         orderBy: { deliveryDate: 'desc' },
       });
+      // Decided 2026-11-30: lines in the bakery's custom product order (looked up once).
+      const rank = await productOrder(
+        tx,
+        pairs[0]!.providerId,
+        rows.flatMap((d) => d.lines.map((l) => l.productId)),
+      );
+      for (const d of rows) d.lines = byProductOrder(d.lines, rank);
       return {
         items: await Promise.all(rows.map((d) => this.presentDelivery(tx, d))),
         nextCursor: null,

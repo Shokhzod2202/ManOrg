@@ -76,7 +76,7 @@ export class AgentKeysController {
       (tx) =>
         tx.organization.findUniqueOrThrow({
           where: { id: org.organizationId },
-          select: { id: true, name: true },
+          select: { id: true, name: true, type: true },
         }),
     );
     return {
@@ -88,6 +88,11 @@ export class AgentKeysController {
         'Nothing can be deleted with an API key.',
         'Edits of existing records need the If-Match header with the version you read (the ETag).',
         'Every change is recorded in the audit log as the bot, on behalf of the owner.',
+        ...(organization.type === 'contractor'
+          ? [
+              'This is a contractor organization (a buyer): it places and changes orders with its bakery, confirms deliveries and runs its own staff, products and ingredients. It acts with an admin’s permissions there.',
+            ]
+          : []),
       ],
       openapi: '/api/v1/openapi.yaml',
     };

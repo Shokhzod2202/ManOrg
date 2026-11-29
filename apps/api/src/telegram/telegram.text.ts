@@ -22,6 +22,15 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
       ? ['New task: <b>{title}</b>\nDue {due}', { title: p.title, due: p.dueDate }]
       : ['New task: <b>{title}</b>', { title: p.title }],
   'task.completed': (p) => ['Task done with a photo: <b>{title}</b>', { title: p.title }],
+  // Decided 2026-11-30: a task still open after its day.
+  'task.overdue': (p) => [
+    'Not done by {date}: <b>{title}</b> ({who})',
+    {
+      title: p.title,
+      date: p.dueDate,
+      who: p.forAll ? 'everyone' : ((p.names as string[] | undefined) ?? []).join(', '),
+    },
+  ],
   'application.created': (p) =>
     p.name
       ? p.kind === 'contractor'
