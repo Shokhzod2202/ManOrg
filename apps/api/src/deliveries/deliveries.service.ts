@@ -283,13 +283,38 @@ export class DeliveriesService {
         );
       }
       if (side === 'contractor') await switchOrganization(tx, d.organizationId);
+      // Decided 2026-11-29: either side may add products that were not on the delivery; they
+      // must be the provider's. Names are kept with the request so the other side reads them.
+      const current = await tx.deliveryLine.findMany({
+        where: { deliveryId: d.id },
+        select: { productId: true, productName: true },
+      });
+      const known = new Map(current.map((l) => [l.productId, l.productName]));
+      const added = input.lines.filter((l) => !known.has(l.productId)).map((l) => l.productId);
+      if (added.length) {
+        const found = await tx.product.findMany({
+          where: { id: { in: added }, organizationId: d.organizationId, deletedAt: null },
+          select: { id: true, name: true },
+        });
+        if (found.length !== new Set(added).size) {
+          throw Errors.validation({
+            lines: ['Every product must be one of this provider’s products.'],
+          });
+        }
+        for (const p of found) known.set(p.id, p.name);
+      }
+      const lines = input.lines.map((l) => ({
+        ...l,
+        productName: known.get(l.productId) ?? '',
+        ...(current.some((c) => c.productId === l.productId) ? {} : { added: true }),
+      }));
       const request = await tx.deliveryChangeRequest.create({
         data: {
           organizationId: d.organizationId,
           contractorOrgId: d.contractorOrgId,
           deliveryId: d.id,
           requestedById: user.userId,
-          payload: { lines: input.lines, side, fromStatus: d.status },
+          payload: { lines, side, fromStatus: d.status },
           reason: input.reason,
         },
       });
@@ -303,7 +328,7 @@ export class DeliveriesService {
         action: 'delivery.change_request',
         entity: 'delivery',
         entityId: d.id,
-        after: { requestId: request.id, side, lines: input.lines, reason: input.reason },
+        after: { requestId: request.id, side, lines, reason: input.reason },
       });
       // The other side is told.
       await this.notifications.notify(tx, {
@@ -316,6 +341,30 @@ export class DeliveriesService {
         payload: { deliveryId: d.id, requestId: request.id },
       });
       return this.present(tx, d.id, orgCan(org, 'finance.view'));
+    });
+  }
+
+  /**
+   * Decided 2026-11-29: the provider's products, for adding one that was not on the delivery to a
+   * correction. Either side of the delivery may read them; names only, no prices.
+   */
+  products(user: AuthUser, org: OrgContext, id: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const d = await tx.delivery.findFirst({
+        where: {
+          id,
+          OR: [{ organizationId: org.organizationId }, { contractorOrgId: org.organizationId }],
+        },
+        select: { organizationId: true },
+      });
+      if (!d) throw Errors.notFound('Delivery');
+      if (d.organizationId !== org.organizationId) await switchOrganization(tx, d.organizationId);
+      const rows = await tx.product.findMany({
+        where: { organizationId: d.organizationId, deletedAt: null },
+        select: { id: true, name: true },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      });
+      return { items: rows };
     });
   }
 
@@ -355,7 +404,10 @@ export class DeliveriesService {
       if (decided.count !== 1)
         throw Errors.conflict('NOT_PENDING', 'This request has already been decided.');
       const before = await tx.deliveryLine.findMany({ where: { deliveryId: id } });
-      const lines = asked.lines;
+      const lines = asked.lines.map((l) => ({
+        productId: l.productId,
+        deliveredQuantity: l.deliveredQuantity,
+      }));
       if (approve) {
         const order = d.orderId
           ? await tx.order.findUnique({ where: { id: d.orderId }, include: { lines: true } })
@@ -712,7 +764,16 @@ export class DeliveriesService {
 }
 
 const storedPayload = z.object({
-  lines: z.array(z.object({ productId: z.string(), deliveredQuantity: z.number() })),
+  lines: z.array(
+    z.object({
+      productId: z.string(),
+      deliveredQuantity: z.number(),
+      /** Decided 2026-11-29: kept with the request (older requests have none). */
+      productName: z.string().optional(),
+      /** Not on the delivery when asked. */
+      added: z.boolean().optional(),
+    }),
+  ),
   /** Decided 2026-11-28: who asked (older requests were always the contractor's). */
   side: z.enum(['provider', 'contractor']).optional(),
   /** The delivery's status when asked, restored if the change is rejected. */
@@ -720,9 +781,14 @@ const storedPayload = z.object({
 });
 type Side = 'provider' | 'contractor';
 
-/** The lines a contractor asked for, as stored in delivery_change_requests.payload. */
-function payloadLines(payload: unknown): LineInput[] {
-  return storedPayload.parse(payload).lines;
+/** The lines asked for, as stored in delivery_change_requests.payload. */
+function payloadLines(payload: unknown) {
+  return storedPayload.parse(payload).lines.map((l) => ({
+    productId: l.productId,
+    deliveredQuantity: l.deliveredQuantity,
+    ...(l.productName ? { productName: l.productName } : {}),
+    added: l.added ?? false,
+  }));
 }
 
 function approx(link: { approxStart: Date | null; approxEnd: Date | null }) {
