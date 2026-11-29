@@ -42,7 +42,8 @@ export async function sendPunch(
   return post<PunchResult>(
     '/punch',
     { action, ...(location ? { location } : {}) },
-    { idempotencyKey: crypto.randomUUID() },
+    // The punch card shows its own translated message (distance, location).
+    { idempotencyKey: crypto.randomUUID(), quiet: true },
   );
 }
 

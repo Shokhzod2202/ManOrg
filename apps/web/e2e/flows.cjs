@@ -1060,7 +1060,8 @@ async function rowAction(page, rowText, action) {
   if (rate === currentRate) rate += 100;
   await minaRate.locator('.owner-rate input').fill(String(rate));
   await minaRate.locator('.owner-rate button:has-text("Save")').click();
-  await minaRate.locator('.owner-rate .pill.ok').waitFor();
+  // Decided 2026-11-30: saves answer with the big message at the top.
+  await boss.locator('[data-testid=toast]:has-text("Saved")').first().waitFor();
   await boss.goto(`${W}/app/output`);
   await boss.locator('text=Latest output').waitFor();
   await boss.locator('select[aria-label="Employee"]').selectOption({ label: 'Mina Park' });
@@ -1196,7 +1197,7 @@ async function rowAction(page, rowText, action) {
   const oldPrice = Number(await priceBox.inputValue()) || 1000;
   await priceBox.fill(String(oldPrice + 100));
   await ingCard.locator('.ing-edit button:has-text("Save")').click();
-  await ingCard.locator('.pill.ok').waitFor();
+  await boss.locator('[data-testid=toast]:has-text("Saved")').first().waitFor();
   await ingCard.locator('.more-btn').click();
   await ingCard.locator('.more-list button:has-text("Price history")').click();
   const historyRows = await ingCard
@@ -1618,7 +1619,9 @@ async function rowAction(page, rowText, action) {
   await aziz.page.locator('button:has-text("Save output")').click();
   const aloneAsked = await aziz.page.locator('.confirm-box').innerText({ timeout: 10000 });
   await confirmInPage(aziz.page);
-  await aziz.page.locator('.pill.ok:has-text("Saved")').waitFor({ timeout: 10000 });
+  await aziz.page
+    .locator('[data-testid=toast]:has-text("Output saved")')
+    .waitFor({ timeout: 10000 });
   const azizDay = (await callAs(aziz.token, 'GET', `/output?from=${day39}&to=${day39}`)).days[0];
   const bekDay = (await callAs(bek.token, 'GET', `/output?from=${day39}&to=${day39}`)).days[0];
   const admin39 = await as(b, 'admin@sunrise.test');
@@ -1673,13 +1676,21 @@ async function rowAction(page, rowText, action) {
   const card40 = ingAdmin.locator('section.ing-card', { hasText: ingName });
   await card40.waitFor();
   const cardPlaces = await card40.locator('.src-chip').count();
-  await ingAdmin.click('button:has-text("New ingredient")');
-  const reopened = await ingAdmin
-    .locator('form:has(h2:has-text("New ingredient")) label:has-text("Name") input')
+  // Decided 2026-11-30: the form stays open and empty for the next ingredient.
+  const added40 = await ingAdmin
+    .locator('[data-testid=toast]:has-text("Ingredient added")')
     .first()
-    .inputValue();
+    .waitFor({ timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+  const reopened = added40
+    ? await ingAdmin
+        .locator('form:has(h2:has-text("New ingredient")) label:has-text("Name") input')
+        .first()
+        .inputValue()
+    : 'no message';
   await ingAdmin
-    .locator('form:has(h2:has-text("New ingredient")) button:has-text("Cancel")')
+    .locator('form:has(h2:has-text("New ingredient")) button:has-text("Close")')
     .click();
   await ingAdmin.locator('button:has-text("Filter")').click();
   await ingAdmin
@@ -2093,6 +2104,132 @@ async function rowAction(page, rowText, action) {
   );
   if (!bell || !listed || !approveShown || !resumeShown)
     throw new Error('Notifications or Resume label failed');
+
+  // 45. Decided 2026-11-30: a save answers with a big message; Output's boxes empty after saving
+  // and the next numbers are added to the saved ones; saving empty boxes says so.
+  const p45 = bek.page;
+  await p45.goto(`${W}/app/output`);
+  await p45.locator('[role=tab]:has-text("Just me")').click();
+  const box45 = p45.locator(`input[aria-label="${product.name} made"]`);
+  const before45 =
+    (await callAs(bek.token, 'GET', `/output?from=${day39}&to=${day39}`)).days[0].personal.find(
+      (l) => l.productId === product.id,
+    )?.quantity ?? 0;
+  for (const n of ['5', '3']) {
+    await box45.fill(n);
+    await p45.locator('[data-testid=save-output]').click();
+    // Answer the "alone as well?" question when the product was also made in a team.
+    await p45
+      .locator('.confirm-box')
+      .waitFor({ timeout: 3000 })
+      .then(() => confirmInPage(p45))
+      .catch(() => undefined);
+    // The box empties once the save is done.
+    await p45.waitForFunction(
+      (label) => document.querySelector(`input[aria-label="${label}"]`)?.value === '',
+      `${product.name} made`,
+      { timeout: 10000 },
+    );
+    await p45.locator('[data-testid=saved-today]').waitFor();
+  }
+  const emptied = await p45
+    .waitForFunction(
+      (label) => document.querySelector(`input[aria-label="${label}"]`)?.value === '',
+      `${product.name} made`,
+      { timeout: 10000 },
+    )
+    .then(() => true)
+    .catch(() => false);
+  await p45.locator('[data-testid=save-output]').click();
+  const nothing = await p45
+    .locator('[data-testid=toast]:has-text("Nothing to save")')
+    .waitFor({ timeout: 5000 })
+    .then(() => true)
+    .catch(() => false);
+  const after45 =
+    (await callAs(bek.token, 'GET', `/output?from=${day39}&to=${day39}`)).days[0].personal.find(
+      (l) => l.productId === product.id,
+    )?.quantity ?? 0;
+  log(
+    '45 output boxes empty after save:',
+    emptied,
+    '| added up:',
+    before45,
+    '+5 +3 ->',
+    after45,
+    '| empty save told:',
+    nothing,
+  );
+  if (!emptied || after45 !== before45 + 8 || !nothing) throw new Error('Output adding failed');
+
+  // 46. Decided 2026-11-30: the weekly plan editor says when changes are not saved, and asks
+  // before another person is chosen; notifications have "Mark all read" and a read/unread switch.
+  await boss43.goto(`${W}/app/shifts`);
+  const planCard = boss43.locator('section.card:has(h2:has-text("Weekly plan"))');
+  const planSelect = planCard.locator('select[aria-label="Employee"]');
+  await planSelect.selectOption({ label: 'Mina Park' });
+  const saveBar = planCard.locator('[data-testid=plan-save-bar]');
+  const cleanText = await saveBar.innerText();
+  await planCard.locator('label.row:has-text("Sun") input[type=checkbox]').click();
+  const dirtyText = await saveBar.innerText();
+  await planSelect.selectOption({ label: 'Joon Kim' });
+  const asked = await boss43
+    .locator('.confirm-box')
+    .waitFor({ timeout: 5000 })
+    .then(() => true)
+    .catch(() => false);
+  if (asked) await boss43.locator('.confirm-box button.ghost').click();
+  const stillMina = (await planSelect.locator('option:checked').innerText()).includes('Mina');
+  await saveBar.locator('button:has-text("Undo changes")').click();
+  const backClean = /saved plan/.test(await saveBar.innerText());
+
+  await boss43.goto(`${W}/app/notifications`);
+  const readAll = boss43.locator('[data-testid=read-all]');
+  await boss43.locator('[data-testid=read-switch]').first().waitFor({ timeout: 10000 });
+  await boss43.waitForTimeout(500);
+  if (await readAll.count()) await readAll.click();
+  await readAll.waitFor({ state: 'detached', timeout: 10000 });
+  const bellGone = await boss43
+    .locator('[data-testid=bell-count]')
+    .first()
+    .waitFor({ state: 'detached', timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+  const firstSwitch = boss43.locator('[data-testid=read-switch]').first();
+  await firstSwitch.click();
+  const oneUnread = await boss43
+    .locator('[data-testid=bell-count]:has-text("1")')
+    .first()
+    .waitFor({ timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+  await firstSwitch.click();
+  log(
+    '46 plan editor: saved shown:',
+    /saved plan/.test(cleanText),
+    '| change marked not saved:',
+    /Not saved yet/.test(dirtyText),
+    '| asked before switching:',
+    asked,
+    '| kept:',
+    stillMina,
+    '| undo:',
+    backClean,
+    '| mark all read:',
+    bellGone,
+    '| one back to unread:',
+    oneUnread,
+  );
+  if (
+    !/saved plan/.test(cleanText) ||
+    !/Not saved yet/.test(dirtyText) ||
+    !asked ||
+    !stillMina ||
+    !backClean ||
+    !bellGone ||
+    !oneUnread
+  )
+    throw new Error('Unsaved plan warning or notification switches failed');
 
   await b.close();
 })().catch((e) => {

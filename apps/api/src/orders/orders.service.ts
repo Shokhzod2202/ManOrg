@@ -473,7 +473,7 @@ export class OrdersService {
         organizationId: org.organizationId,
         userIds: await this.contractorAdmins(tx, order.contractorOrgId),
         type: 'order.edited',
-        payload: { orderId: id },
+        payload: { orderId: id, byId: user.userId },
       });
       return this.present(tx, id);
     });

@@ -121,11 +121,29 @@ export function notificationText(
   payload: Payload,
   organizationName?: string | null,
   locale?: string | null,
+  details?: {
+    by: string | null;
+    contractor: string | null;
+    deliveryDate: string | null;
+  } | null,
 ) {
   const [template, vars = {}] = LINES[type]?.(payload) ?? [esc(type.replace(/[._]/g, ' '))];
   const escaped = Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, esc(v)]));
   const line = translate(template, locale, escaped);
-  return organizationName ? `<b>${esc(organizationName)}</b>\n${line}` : line;
+  // Decided 2026-11-30: one short line with the contractor, the delivery day and who did it.
+  const parts = [
+    details?.contractor && details.contractor !== organizationName
+      ? `<b>${esc(details.contractor)}</b>`
+      : null,
+    details?.deliveryDate && !line.includes(details.deliveryDate)
+      ? translate('for {date}', locale, { date: esc(details.deliveryDate) })
+      : null,
+    details?.by && type !== 'application.created'
+      ? translate('by {name}', locale, { name: esc(details.by) })
+      : null,
+  ].filter(Boolean);
+  const text = parts.length ? `${line}\n${parts.join(' · ')}` : line;
+  return organizationName ? `<b>${esc(organizationName)}</b>\n${text}` : text;
 }
 
 /** A link button only for https sites; Telegram refuses buttons to localhost. */

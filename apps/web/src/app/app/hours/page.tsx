@@ -17,6 +17,7 @@ import {
 import { getLocale, INTL, t } from '../../../lib/i18n';
 import { useSession } from '../../../lib/session';
 import { refreshApi, useApi } from '../../../lib/use-api';
+import { Flash } from '../../../components/toaster';
 
 type Month = Schemas['WorkHoursMonth'];
 type Person = Month['people'][number];
@@ -432,7 +433,7 @@ function OwnerRate({ person: p, onChanged }: { person: Person; onChanged: () => 
           })}
         </span>
       ) : null}
-      {saved ? <span className="pill ok">{t('Saved. It applies from now on.')}</span> : null}
+      <Flash msg={saved ? 'Saved. It applies from now on.' : null} />
     </form>
   );
 }

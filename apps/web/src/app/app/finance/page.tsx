@@ -7,6 +7,7 @@ import { api, type ApiError, formatDate, post, put, type Schemas, today } from '
 import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';
 import { t } from '../../../lib/i18n';
+import { Flash } from '../../../components/toaster';
 
 type Summary = Schemas['FinanceSummary'];
 type FDelivery = Schemas['FinanceDelivery'] & { contractor?: { id: string; name: string } };
@@ -721,7 +722,7 @@ function SettlementAdmin({ contractorId }: { contractorId: string }) {
             'Periods follow each other day by day. Closed periods are locked; a period already under way keeps its start but its end can move.',
           )}
         </p>
-        {msg ? <span className="pill ok">{msg}</span> : null}
+        <Flash msg={msg} />
         {editable.map((r, i) => (
           <div key={i} className="row wrap">
             <input
@@ -947,7 +948,7 @@ function ContractorPayments({
           {t('Outstanding now:')} <b>{won(outstanding)}</b>. {t('You can pay part of it.')}
         </p>
         <ErrorBox error={err} />
-        {msg ? <span className="pill ok">{msg}</span> : null}
+        <Flash msg={msg} />
         <div className="grid2">
           <label className="field">
             {t('Amount paid (won)')}

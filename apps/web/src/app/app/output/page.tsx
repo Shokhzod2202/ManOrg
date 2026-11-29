@@ -24,6 +24,7 @@ import { EmployeeDays, monthLabel, shiftMonth } from '../../../components/output
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { punchError, sendPunch } from '../../../lib/punch';
+import { toast } from '../../../lib/toast';
 
 type Product = Schemas['Product'];
 
@@ -53,6 +54,10 @@ function MyOutput() {
   const [err, setErr] = useState<ApiError | null>(null);
   const [saved, setSaved] = useState(false);
   const [notices, setNotices] = useState<Notice[]>([]);
+  // Decided 2026-11-30: the boxes are for what was made since the last save and are added to the
+  // saved numbers; "Correct saved numbers" switches to changing the saved totals themselves.
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
   // Decided 2026-11-29: End shift sends people here when the day's output is missing.
   const [endAfter, setEndAfter] = useState(false);
   const [ending, setEnding] = useState(false);
@@ -105,22 +110,33 @@ function MyOutput() {
     }
   }
 
-  useEffect(() => {
-    const day = history.data?.days.find((d) => d.date === date);
+  /** What the person saved for the day: own lines (personal and team lines they logged). */
+  const savedTotals = (): Record<string, Record<string, number>> => {
+    const d = history.data?.days.find((x) => x.date === date);
     const next: Record<string, Record<string, number>> = { personal: {} };
-    day?.personal.forEach(
+    d?.personal.forEach(
       (l) => ((next.personal as Record<string, number>)[l.productId] = l.quantity),
     );
     // Only the person's own team lines are theirs to change; a teammate's show read-only.
-    day?.team
+    d?.team
       .filter((l) => l.loggedBy === me?.id)
       .forEach((l) => {
         next[l.team.id] ??= {};
         (next[l.team.id] as Record<string, number>)[l.productId] = l.quantity;
       });
-    setQty(next);
-    setCleaning(day?.cleaningHours ?? 0);
-  }, [history.data, date, me?.id]);
+    return next;
+  };
+  const savedCleaning = history.data?.days.find((x) => x.date === date)?.cleaningHours ?? 0;
+  // Empty boxes for a new day; the saved totals only while correcting them.
+  useEffect(() => {
+    if (editing) {
+      setQty(savedTotals());
+      setCleaning(savedCleaning);
+    } else {
+      setQty({});
+      setCleaning(0);
+    }
+  }, [date, editing, editing ? history.data : null]);
 
   /**
    * Decided 2026-11-29: "I made nothing" saves the day with no output (cleaning hours kept); from
@@ -134,8 +150,9 @@ function MyOutput() {
     if (!ok) return;
     setErr(null);
     try {
-      await put(`/output/${date}`, { lines: [], cleaningHours: cleaning });
+      await put(`/output/${date}`, { lines: [], cleaningHours: savedCleaning + cleaning });
       setSaved(true);
+      toast.ok(t('Saved: nothing made on {date}', { date: formatDate(date) }));
       history.reload();
       if (endAfter) await endNow();
     } catch (e) {
@@ -144,10 +161,29 @@ function MyOutput() {
   }
 
   async function save() {
+    if (busy) return;
     setErr(null);
     setSaved(false);
     setNotices([]);
-    const lines = Object.entries(qty).flatMap(([key, m]) =>
+    const entered = Object.entries(qty).flatMap(([key, m]) =>
+      Object.entries(m)
+        .filter(([, q]) => q > 0)
+        .map(([productId, quantity]) => ({ key, productId, quantity })),
+    );
+    if (!editing && !entered.length && !(cleaning > 0)) {
+      toast.error(t('Nothing to save'), t('Enter how many you made first.'));
+      return;
+    }
+    // Adding: the saved numbers plus what was entered now. Correcting: what is in the boxes.
+    const totals = editing ? qty : savedTotals();
+    if (!editing) {
+      for (const e of entered) {
+        totals[e.key] ??= {};
+        (totals[e.key] as Record<string, number>)[e.productId] =
+          ((totals[e.key] as Record<string, number>)[e.productId] ?? 0) + e.quantity;
+      }
+    }
+    const lines = Object.entries(totals).flatMap(([key, m]) =>
       Object.entries(m)
         .filter(([, q]) => q > 0)
         .map(([productId, quantity]) => ({
@@ -156,6 +192,7 @@ function MyOutput() {
           teamId: key === 'personal' ? null : key,
         })),
     );
+    const cleaningTotal = editing ? cleaning : Math.min(24, savedCleaning + cleaning);
     // Decided 2026-11-29: more made alone on a day the product was also made in a team is
     // asked first.
     const savedDay = history.data?.days.find((d) => d.date === date);
@@ -193,7 +230,7 @@ function MyOutput() {
         alone
           .map((l) =>
             t('Did you make {n} {product} alone, beside the {team} you made with {with}?', {
-              n: l.quantity,
+              n: l.quantity - (hadAlone.get(l.productId) ?? 0),
               product: name(l.productId),
               team: inTeam.get(l.productId)!.quantity,
               with: inTeam.get(l.productId)!.with,
@@ -205,14 +242,37 @@ function MyOutput() {
       if (!ok) return;
       confirmAlone = true;
     }
+    setBusy(true);
     try {
       const res = await put<Schemas['OutputDay'] & { notices: Notice[] }>(`/output/${date}`, {
         lines,
-        cleaningHours: cleaning,
+        cleaningHours: cleaningTotal,
         confirmAlone,
       });
       setNotices(res.notices ?? []);
       setSaved(true);
+      const name = (id: string) => list.find((p) => p.id === id)?.name ?? '';
+      const total = (id: string) =>
+        lines.filter((l) => l.productId === id).reduce((n, l) => n + l.quantity, 0);
+      toast.ok(
+        editing ? t('Saved numbers corrected') : t('Output saved'),
+        editing
+          ? formatDate(date)
+          : [
+              ...entered.map((e) =>
+                t('{product} +{n} (total {total})', {
+                  product: name(e.productId),
+                  n: e.quantity,
+                  total: total(e.productId),
+                }),
+              ),
+              ...(cleaning > 0 ? [t('Cleaning +{n} h', { n: cleaning })] : []),
+            ].join(' · '),
+      );
+      // Ready for the next numbers.
+      setQty({});
+      setCleaning(0);
+      setEditing(false);
       if (res.notices?.length)
         setTimeout(
           () =>
@@ -224,6 +284,8 @@ function MyOutput() {
       history.reload();
     } catch (e) {
       setErr(e as ApiError);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -318,6 +380,14 @@ function MyOutput() {
           </span>
         </section>
       ) : null}
+      <SavedToday
+        date={date}
+        day={day}
+        meId={me?.id}
+        editing={editing}
+        onEdit={() => setEditing(true)}
+        onCancel={() => setEditing(false)}
+      />
       <div className="tabs" role="tablist" aria-label={t('Log for')}>
         <button
           role="tab"
@@ -355,7 +425,17 @@ function MyOutput() {
         <Empty>{t('No products are assigned to you yet. Ask your admin.')}</Empty>
       ) : null}
       {list.length ? (
-        <div className="card" style={{ padding: 8 }}>
+        <div
+          className={editing ? 'card output-form editing' : 'card output-form'}
+          style={{ padding: 8 }}
+        >
+          <p className="muted small" style={{ margin: '4px 8px 6px' }}>
+            {editing
+              ? t('Correcting the saved numbers for {date}. Saving replaces them.', {
+                  date: formatDate(date),
+                })
+              : t('Enter what you made since your last save. It is added to the saved numbers.')}
+          </p>
           {list.map((p) => (
             <div
               key={p.id}
@@ -372,7 +452,8 @@ function MyOutput() {
                 min={0}
                 inputMode="numeric"
                 aria-label={t('{name} made', { name: p.name })}
-                value={current[p.id] ?? ''}
+                placeholder={editing ? '0' : '+'}
+                value={current[p.id] || ''}
                 onChange={(e) =>
                   setQty({
                     ...qty,
@@ -390,20 +471,29 @@ function MyOutput() {
               min={0}
               max={24}
               step={0.25}
-              value={cleaning}
-              onChange={(e) => setCleaning(Number(e.target.value))}
+              placeholder={editing ? '0' : '+'}
+              value={cleaning || ''}
+              onChange={(e) => setCleaning(Math.max(0, Number(e.target.value)))}
               aria-label={t('Cleaning hours')}
             />
           </div>
         </div>
       ) : null}
       <MyTeams onChange={teams.reload} />
-      <button className="btn big" onClick={save} disabled={!list.length}>
-        {t('Save output')}
+      <button
+        className="btn big"
+        onClick={() => void save()}
+        disabled={!list.length || busy}
+        data-testid="save-output"
+      >
+        {busy ? t('Saving…') : editing ? t('Save corrected numbers') : t('Save output')}
       </button>
-      {/* Only while nothing is entered, so it never wipes real numbers. */}
-      {!Object.values(qty).some((m) => Object.values(m).some((n) => n > 0)) &&
-      !fromTeammates.length ? (
+      {/* Only while nothing is entered or saved, so it never wipes real numbers. */}
+      {!editing &&
+      !Object.values(qty).some((m) => Object.values(m).some((n) => n > 0)) &&
+      !fromTeammates.length &&
+      !day?.personal.length &&
+      !day?.team.length ? (
         <button
           type="button"
           className="btn ghost"
@@ -413,11 +503,6 @@ function MyOutput() {
         >
           {t('I made nothing')}
         </button>
-      ) : null}
-      {saved ? (
-        <span className="pill ok" style={{ alignSelf: 'center' }}>
-          {t('Saved')}
-        </span>
       ) : null}
       {endAfter && saved ? (
         <div className="card stack" style={{ gap: 8 }} data-testid="end-after-output">
@@ -1364,6 +1449,79 @@ function MyTeams({ onChange }: { onChange: () => void }) {
           </div>
         </div>
       ) : null}
+    </section>
+  );
+}
+
+/**
+ * Decided 2026-11-30: what is already saved for the day, apart from the boxes, so it is clear the
+ * save worked and the boxes are free for the next numbers.
+ */
+function SavedToday({
+  date,
+  day,
+  meId,
+  editing,
+  onEdit,
+  onCancel,
+}: {
+  date: string;
+  day: History['days'][number] | undefined;
+  meId: string | undefined;
+  editing: boolean;
+  onEdit: () => void;
+  onCancel: () => void;
+}) {
+  const mine = [
+    ...(day?.personal ?? []).map((l) => ({
+      key: `p${l.productId}`,
+      name: l.name,
+      n: l.quantity,
+      team: null as string | null,
+    })),
+    ...(day?.team ?? [])
+      .filter((l) => l.loggedBy === meId)
+      .map((l) => ({
+        key: `${l.team.id}${l.productId}`,
+        name: l.name,
+        n: l.quantity,
+        team: l.team.name,
+      })),
+  ];
+  if (!mine.length && !day?.cleaningHours) return null;
+  return (
+    <section className="card saved-today" data-testid="saved-today">
+      <div className="row between wrap">
+        <h2 style={{ margin: 0 }}>✓ {t('Saved for {date}', { date: formatDate(date) })}</h2>
+        {editing ? (
+          <button type="button" className="btn ghost small-btn" onClick={onCancel}>
+            {t('Cancel')}
+          </button>
+        ) : (
+          <button type="button" className="btn ghost small-btn" onClick={onEdit}>
+            {t('Correct saved numbers')}
+          </button>
+        )}
+      </div>
+      <ul className="saved-lines">
+        {mine.map((l) => (
+          <li key={l.key}>
+            <span>
+              {l.name}
+              {l.team ? (
+                <span className="muted small"> · {t('Team {name}', { name: l.team })}</span>
+              ) : null}
+            </span>
+            <b>{l.n}</b>
+          </li>
+        ))}
+        {day?.cleaningHours ? (
+          <li>
+            <span>{t('Cleaning hours')}</span>
+            <b>{t('{n} h', { n: day.cleaningHours })}</b>
+          </li>
+        ) : null}
+      </ul>
     </section>
   );
 }

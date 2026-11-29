@@ -8,6 +8,8 @@ import { type ApiError, formatDate, get, patch, post, put, type Schemas } from '
 import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';
 import { t } from '../../../lib/i18n';
+import { Flash } from '../../../components/toaster';
+import { toast } from '../../../lib/toast';
 
 type Ingredient = Schemas['Ingredient'];
 type Member = Schemas['Member'];
@@ -351,7 +353,7 @@ function IngredientCard({
         </span>
       </div>
       <ErrorBox error={err} />
-      {msg ? <span className="pill ok">{msg}</span> : null}
+      <Flash msg={msg} />
       <div className="row ing-actions">
         <button className="btn" onClick={() => open('order')}>
           {t('Ask to order')}
@@ -578,10 +580,13 @@ function NewIngredient({ onCreated }: { onCreated: () => void }) {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState(EMPTY);
   const [err, setErr] = useState<ApiError | null>(null);
+  const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setErr(null);
+    setBusy(true);
     try {
       await post('/ingredients', {
         name: f.name.trim(),
@@ -592,12 +597,16 @@ function NewIngredient({ onCreated }: { onCreated: () => void }) {
         ...(f.waste.trim() ? { wasteQuantity: Number(f.waste) } : {}),
         orderSchedule: f.weekday === '' ? null : { weekday: Number(f.weekday), time: f.time },
       });
-      // Decided 2026-11-29: the next "New ingredient" starts empty.
+      // Decided 2026-11-30: a clear "added" message, and the form stays open and empty for the
+      // next ingredient (Cancel closes it).
+      toast.ok(t('Ingredient added'), f.name.trim());
       setF(EMPTY);
-      setOpen(false);
       onCreated();
+      setTimeout(() => document.getElementById('new-ingredient-name')?.focus(), 50);
     } catch (e2) {
       setErr(e2 as ApiError);
+    } finally {
+      setBusy(false);
     }
   }
   if (!open)
@@ -621,7 +630,12 @@ function NewIngredient({ onCreated }: { onCreated: () => void }) {
       <div className="grid2">
         <label className="field">
           {t('Name')}
-          <input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          <input
+            id="new-ingredient-name"
+            required
+            value={f.name}
+            onChange={(e) => setF({ ...f, name: e.target.value })}
+          />
         </label>
         <div className="field">
           {t('Where it is bought')}
@@ -680,11 +694,11 @@ function NewIngredient({ onCreated }: { onCreated: () => void }) {
         </label>
       </div>
       <div className="row">
-        <button className="btn" disabled={!f.name.trim() || !f.sourceIds.length}>
-          {t('Add ingredient')}
+        <button className="btn" disabled={busy || !f.name.trim() || !f.sourceIds.length}>
+          {busy ? t('Saving…') : t('Add ingredient')}
         </button>
         <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
-          {t('Cancel')}
+          {t('Close')}
         </button>
       </div>
     </form>

@@ -1,6 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { toast } from '../../../lib/toast';
 import { Empty, ErrorBox, Loading, PageHead } from '../../../components/ui';
 import { formatDate, formatTime, post, type Schemas, today } from '../../../lib/api';
 import { useSession } from '../../../lib/session';
@@ -66,14 +68,92 @@ export function notificationPage(n: N): string {
   return pages[area ?? ''] ?? '/app';
 }
 
+/**
+ * Decided 2026-11-30: say exactly who did what, in one short sentence: the contractor, the
+ * person and the delivery day, from the details the server looked up. Without them, the general
+ * sentence.
+ */
+export function noticeTitle(n: N): string {
+  const d = n.details;
+  const p = n.payload as Record<string, unknown>;
+  const date = d?.deliveryDate ? formatDate(d.deliveryDate) : null;
+  const c = d?.contractor ?? null;
+  const v = { contractor: c ?? '', date: date ?? '', who: d?.by ?? '', item: d?.item ?? '' };
+  switch (n.type) {
+    case 'application.created':
+      if (p.kind === 'contractor' && c) return t('{contractor} applied to order from you.', v);
+      if (d?.by || p.name)
+        return t('{who} applied to join as an employee.', { who: d?.by ?? String(p.name) });
+      break;
+    case 'order.placed':
+      if (c && date) return t('{contractor} placed an order for {date}.', v);
+      break;
+    case 'order.change_requested':
+      if (c && date) return t('{contractor} asked to change the order for {date}.', v);
+      break;
+    case 'order.edited':
+      if (c && date) return t('The order of {contractor} for {date} was changed.', v);
+      if (date) return t('The order for {date} was changed.', v);
+      break;
+    case 'order.change_accepted':
+      if (d?.item) return t('Order change accepted: {item}.', v);
+      break;
+    case 'order.change_rejected':
+      if (d?.item) return t('Order change not accepted: {item}.', v);
+      break;
+    case 'delivery.change_requested':
+      if (c && date) return t('{contractor} asked to change the delivery of {date}.', v);
+      break;
+    case 'delivery.change_approved':
+      if (date) return t('Your change to the delivery of {date} was approved.', v);
+      break;
+    case 'delivery.change_rejected':
+      if (date) return t('Your change to the delivery of {date} was not approved.', v);
+      break;
+    case 'delivery.completed':
+      if (date) return t('Delivery for {date} is waiting for your confirmation.', v);
+      break;
+    case 'payment.submitted':
+      if (c) return t('{contractor} confirmed a payment.', v);
+      break;
+    case 'task.assigned':
+      if (d?.item) return t('New task: {item}', v);
+      break;
+    case 'task.completed':
+      if (d?.item && d.by) return t('{who} finished the task: {item}', v);
+      break;
+    case 'ingredient.ordered':
+      if (d?.item && d.by) return t('{who} asked to order {item}.', v);
+      break;
+    case 'ingredient.fulfilled':
+      if (d?.item) return t('{item} was bought.', v);
+      break;
+  }
+  return t(TEXT[n.type] ?? n.type);
+}
+
+/** "for Tue 1 Dec · by Aziz": what the title does not already say. */
+function byLine(n: N, title: string): string {
+  const d = n.details;
+  if (!d) return '';
+  const parts = [
+    d.contractor && !title.includes(d.contractor) && n.type !== 'application.created'
+      ? d.contractor
+      : null,
+    d.deliveryDate && !title.includes(formatDate(d.deliveryDate))
+      ? t('for {date}', { date: formatDate(d.deliveryDate) })
+      : null,
+    d.by && !title.includes(d.by) ? t('by {name}', { name: d.by }) : null,
+  ].filter(Boolean);
+  return parts.join(' · ');
+}
+
 /** The specifics people need at a glance, for the notices that carry them. */
 function detail(n: N): string {
   const p = n.payload as Record<string, unknown>;
-  if (n.type === 'application.created' && p.name)
-    return `${String(p.name)} · ${p.kind === 'contractor' ? t('Contractor') : t('Employee')}`;
+  if (n.type === 'application.created') return '';
   if (n.type === 'punch.flagged')
     return `${String(p.name ?? '')}, ${String(p.date ?? '')}: ${t(String(p.message ?? ''))}`;
-  if (n.type === 'task.assigned' && p.title) return String(p.title);
   if (n.type === 'punch.outside')
     return `${String(p.name ?? '')}: ${flagText({
       code: 'OUTSIDE_BAKERY',
@@ -85,8 +165,6 @@ function detail(n: N): string {
     return `${t('{amount} won', { amount: Number(p.amount).toLocaleString() })}${p.reason ? ` · ${String(p.reason)}` : ''}`;
   if (n.type === 'settlement.closed') return `${String(p.startDate)} – ${String(p.endDate)}`;
   if (n.type === 'ingredient.due' && p.name) return String(p.name);
-  if (n.type === 'delivery.completed' && p.deliveryDate)
-    return t('Delivery for {date}', { date: formatDate(String(p.deliveryDate)) });
   return '';
 }
 
@@ -97,13 +175,32 @@ export default function NotificationsPage() {
   const orgName = (id: string | null) =>
     me?.memberships.find((m) => m.organization.id === id)?.organization.name ?? null;
   const several = new Set(data?.items.map((n) => n.organizationId).filter(Boolean)).size > 1;
-  async function read(id: string) {
-    await post(`/notifications/${id}/read`).catch(() => undefined);
-    reload();
+  // Decided 2026-11-30: an envelope switch on each notice (read / unread, like e-mail), and one
+  // button for all.
+  const [flipped, setFlipped] = useState<Record<string, boolean>>({});
+  const isRead = (n: N) => flipped[n.id] ?? Boolean(n.readAt);
+  async function toggle(n: N) {
+    const read = isRead(n);
+    setFlipped({ ...flipped, [n.id]: !read });
+    try {
+      await post(`/notifications/${n.id}/${read ? 'unread' : 'read'}`);
+    } catch {
+      setFlipped({ ...flipped, [n.id]: read });
+    }
     refreshApi('/notifications');
   }
+  async function readAll() {
+    const res = await post<{ marked: number }>('/notifications/read-all').catch(() => null);
+    if (!res) return;
+    // Shown read at once, before the list reloads.
+    setFlipped(Object.fromEntries((data?.items ?? []).map((n) => [n.id, true])));
+    refreshApi('/notifications');
+    toast.ok(t('All notifications marked read'));
+  }
+  const unreadCount = (data?.items ?? []).filter((n) => !isRead(n)).length;
   async function open(n: N) {
-    if (!n.readAt) await post(`/notifications/${n.id}/read`).catch(() => undefined);
+    if (!n.readAt)
+      await post(`/notifications/${n.id}/read`, undefined, { quiet: true }).catch(() => undefined);
     refreshApi('/notifications');
     const member = me?.memberships.some(
       (m) => m.status === 'active' && m.organization.id === n.organizationId,
@@ -115,7 +212,18 @@ export default function NotificationsPage() {
   }
   return (
     <div className="page">
-      <PageHead title={t('Notifications')} />
+      <PageHead title={t('Notifications')}>
+        {unreadCount ? (
+          <button
+            type="button"
+            className="btn ghost small-btn"
+            data-testid="read-all"
+            onClick={() => void readAll()}
+          >
+            <EnvelopeIcon open /> {t('Mark all read')} ({unreadCount})
+          </button>
+        ) : null}
+      </PageHead>
       {loading && !data ? <Loading /> : null}
       <ErrorBox error={error} onRetry={reload} />
       {data && !data.items.length ? <Empty>{t('No notifications.')}</Empty> : null}
@@ -128,20 +236,20 @@ export default function NotificationsPage() {
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
-            background: n.readAt ? 'var(--card, #fff)' : 'var(--soft)',
+            background: isRead(n) ? 'var(--card, #fff)' : 'var(--soft)',
           }}
         >
           <button
             type="button"
             className="notice-open"
             onClick={() => void open(n)}
-            aria-label={`${t(TEXT[n.type] ?? n.type)} · ${t('Open')}`}
+            aria-label={`${noticeTitle(n)} · ${t('Open')}`}
           >
-            <b>{t(TEXT[n.type] ?? n.type)}</b>
-            {detail(n) ? (
+            {isRead(n) ? <span>{noticeTitle(n)}</span> : <b>{noticeTitle(n)}</b>}
+            {[detail(n), byLine(n, noticeTitle(n))].filter(Boolean).length ? (
               <>
                 <br />
-                <span>{detail(n)}</span>
+                <span>{[detail(n), byLine(n, noticeTitle(n))].filter(Boolean).join(' · ')}</span>
               </>
             ) : null}
             <br />
@@ -151,11 +259,18 @@ export default function NotificationsPage() {
             </span>
           </button>
           <span className="row" style={{ gap: 6, flexShrink: 0 }}>
-            {!n.readAt ? (
-              <button className="btn ghost small-btn" onClick={() => void read(n.id)}>
-                {t('Mark read')}
-              </button>
-            ) : null}
+            <button
+              type="button"
+              className="icon-btn envelope"
+              data-testid="read-switch"
+              aria-pressed={isRead(n)}
+              title={isRead(n) ? t('Mark as unread') : t('Mark as read')}
+              aria-label={isRead(n) ? t('Mark as unread') : t('Mark as read')}
+              onClick={() => void toggle(n)}
+            >
+              {/* Like e-mail: an unread notice offers the open envelope, a read one the closed. */}
+              <EnvelopeIcon open={!isRead(n)} />
+            </button>
             <span aria-hidden className="muted" style={{ fontSize: 20 }}>
               ›
             </span>
@@ -163,5 +278,34 @@ export default function NotificationsPage() {
         </div>
       ))}
     </div>
+  );
+}
+
+/** A closed envelope (mark unread) or an open one (mark read). */
+function EnvelopeIcon({ open }: { open?: boolean }) {
+  return (
+    <svg
+      width={20}
+      height={20}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      {open ? (
+        <>
+          <path d="M3 10.5 12 4l9 6.5V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+          <path d="m3 10.5 9 6 9-6" />
+        </>
+      ) : (
+        <>
+          <rect x="3" y="5" width="18" height="14" rx="1.5" />
+          <path d="m3.5 6 8.5 7 8.5-7" />
+        </>
+      )}
+    </svg>
   );
 }

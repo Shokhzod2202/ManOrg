@@ -16,9 +16,23 @@ export class NotificationsController {
     return this.notifications.list(user, query.unread === 'true');
   }
 
+  /** Decided 2026-11-30: one tap marks the whole inbox read. */
+  @Post('read-all')
+  @HttpCode(200)
+  markAllRead(@CurrentUser() user: AuthUser) {
+    return this.notifications.markAllRead(user);
+  }
+
   @Post(':id/read')
   @HttpCode(204)
   async markRead(@CurrentUser() user: AuthUser, @Param('id', new ParseUUIDPipe()) id: string) {
     await this.notifications.markRead(user, id);
+  }
+
+  /** Decided 2026-11-30: a read notice can be marked unread again. */
+  @Post(':id/unread')
+  @HttpCode(204)
+  async markUnread(@CurrentUser() user: AuthUser, @Param('id', new ParseUUIDPipe()) id: string) {
+    await this.notifications.markUnread(user, id);
   }
 }

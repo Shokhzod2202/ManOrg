@@ -1196,4 +1196,67 @@ export const uz: Record<string, string> = {
   'A teammate logged a different number for your team.':
     'Jamoadoshingiz jamoa mahsulotini boshqa son bilan yozdi.',
   'Your team’s output was decided.': 'Jamoangiz mahsuloti hal qilindi.',
+  'Not saved': 'Saqlanmadi',
+  'Shift started': 'Smena boshlandi',
+  'Shift paused': 'Smena toʻxtatildi',
+  'Shift resumed': 'Smena davom ettirildi',
+  'Shift ended': 'Smena tugadi',
+  'Log your output first, then end your shift.':
+    'Avval mahsulotingizni yozing, keyin smenani tugating.',
+  'Saved: nothing made on {date}': 'Saqlandi: {date} da hech narsa qilinmadi',
+  'Nothing to save': 'Saqlash uchun hech narsa yoʻq',
+  'Enter how many you made first.': 'Avval nechta qilganingizni kiriting.',
+  'Saved numbers corrected': 'Saqlangan sonlar tuzatildi',
+  'Output saved': 'Mahsulot saqlandi',
+  '{product} +{n} (total {total})': '{product} +{n} (jami {total})',
+  'Cleaning +{n} h': 'Tozalash +{n} soat',
+  'Correcting the saved numbers for {date}. Saving replaces them.':
+    '{date} uchun saqlangan sonlar tuzatilmoqda. Saqlash ularni almashtiradi.',
+  'Enter what you made since your last save. It is added to the saved numbers.':
+    'Oxirgi saqlashdan keyin qilganingizni kiriting. U saqlangan sonlarga qoʻshiladi.',
+  'Save corrected numbers': 'Tuzatilgan sonlarni saqlash',
+  'Saved for {date}': '{date} uchun saqlangan',
+  'Correct saved numbers': 'Saqlangan sonlarni tuzatish',
+  'Ingredient added': 'Masalliq qoʻshildi',
+  'Product added': 'Mahsulot qoʻshildi',
+  'Product saved': 'Mahsulot saqlandi',
+  'Weekly plan saved': 'Haftalik reja saqlandi',
+  '{name}’s weekly plan has changes that are not saved.':
+    '{name}ning haftalik rejasida saqlanmagan oʻzgarishlar bor.',
+  'Save and continue': 'Saqlash va davom etish',
+  'Not saved yet': 'Hali saqlanmagan',
+  'Undo changes': 'Oʻzgarishlarni bekor qilish',
+  'This is the saved plan': 'Bu saqlangan reja',
+  'Some punch changes are not saved yet. Drop them?':
+    'Baʼzi punch oʻzgarishlari hali saqlanmagan. Ularni tashlab yuborasizmi?',
+  'Drop changes': 'Oʻzgarishlarni tashlash',
+  'All notifications marked read': 'Barcha bildirishnomalar oʻqilgan deb belgilandi',
+  'Mark all read': 'Hammasini oʻqilgan deb belgilash',
+  'Mark as unread': 'Oʻqilmagan deb belgilash',
+  'Mark as read': 'Oʻqilgan deb belgilash',
+  '{contractor} applied to order from you.':
+    '{contractor} sizdan buyurtma berish uchun ariza berdi.',
+  '{who} applied to join as an employee.': '{who} xodim sifatida qoʻshilish uchun ariza berdi.',
+  '{contractor} placed an order for {date}.': '{contractor} {date} uchun buyurtma berdi.',
+  '{contractor} asked to change the order for {date}.':
+    '{contractor} {date} buyurtmasini oʻzgartirishni soʻradi.',
+  'The order for {date} was changed.': '{date} buyurtmasi oʻzgartirildi.',
+  'Order change accepted: {item}.': 'Buyurtma oʻzgarishi qabul qilindi: {item}.',
+  'Order change not accepted: {item}.': 'Buyurtma oʻzgarishi qabul qilinmadi: {item}.',
+  '{contractor} asked to change the delivery of {date}.':
+    '{contractor} {date} yetkazib berishini oʻzgartirishni soʻradi.',
+  'Your change to the delivery of {date} was approved.':
+    '{date} yetkazib berishidagi oʻzgarishingiz tasdiqlandi.',
+  'Your change to the delivery of {date} was not approved.':
+    '{date} yetkazib berishidagi oʻzgarishingiz tasdiqlanmadi.',
+  'Delivery for {date} is waiting for your confirmation.':
+    '{date} yetkazib berishi tasdiqlashingizni kutmoqda.',
+  '{contractor} confirmed a payment.': '{contractor} toʻlovni tasdiqladi.',
+  'New task: {item}': 'Yangi vazifa: {item}',
+  '{who} finished the task: {item}': '{who} vazifani bajardi: {item}',
+  '{who} asked to order {item}.': '{who} {item} buyurtma qilishni soʻradi.',
+  '{item} was bought.': '{item} sotib olindi.',
+  'for {date}': '{date} uchun',
+  'The order of {contractor} for {date} was changed.':
+    '{contractor}ning {date} buyurtmasi oʻzgartirildi.',
 };
