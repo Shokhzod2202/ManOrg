@@ -1,8 +1,10 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { Empty, ErrorBox, Loading, PageHead } from '../../../components/ui';
-import { formatDate, formatTime, post, type Schemas } from '../../../lib/api';
-import { useApi } from '../../../lib/use-api';
+import { formatDate, formatTime, post, type Schemas, today } from '../../../lib/api';
+import { useSession } from '../../../lib/session';
+import { refreshApi, useApi } from '../../../lib/use-api';
 import { flagText, t } from '../../../lib/i18n';
 
 type N = Schemas['Notification'];
@@ -16,6 +18,9 @@ const TEXT: Record<string, string> = {
   'ingredient.due': 'An ingredient is due to be ordered today.',
   'order.edited': 'An order was changed.',
   'order.placed': 'A contractor placed an order.',
+  'order.change_requested': 'A contractor asked to change an order.',
+  'output.dispute': 'A teammate logged a different number for your team.',
+  'output.dispute_decided': 'Your team’s output was decided.',
   'punch.change_decided': 'Your shift correction was decided.',
   'punch.flagged': 'A shift needs a look (red flag).',
   'punch.outside': 'A punch was pressed outside the bakery.',
@@ -35,9 +40,37 @@ const TEXT: Record<string, string> = {
   'application.rejected': 'Your application was not approved.',
 };
 
+/**
+ * Decided 2026-11-29: each notice opens the page where it is acted on, in its own organization
+ * (the app switches to it first). An application opens the Applications card with Approve.
+ */
+export function notificationPage(n: N): string {
+  const p = n.payload as Record<string, unknown>;
+  const area = n.type.split('.')[0];
+  if (n.type === 'application.created') return '/app/people#applications';
+  if (area === 'application') return '/app';
+  if (n.type === 'punch.change_decided') return '/app/shifts';
+  if (area === 'delivery') {
+    if (n.type === 'delivery.change_requested') return '/app/deliveries?changes=1';
+    return p.deliveryDate ? `/app/deliveries?date=${String(p.deliveryDate)}` : '/app/deliveries';
+  }
+  const pages: Record<string, string> = {
+    task: '/app/tasks',
+    punch: '/app/shifts',
+    ingredient: '/app/tasks',
+    order: '/app/orders',
+    output: '/app/output',
+    payment: '/app/finance',
+    settlement: '/app/finance',
+  };
+  return pages[area ?? ''] ?? '/app';
+}
+
 /** The specifics people need at a glance, for the notices that carry them. */
 function detail(n: N): string {
   const p = n.payload as Record<string, unknown>;
+  if (n.type === 'application.created' && p.name)
+    return `${String(p.name)} · ${p.kind === 'contractor' ? t('Contractor') : t('Employee')}`;
   if (n.type === 'punch.flagged')
     return `${String(p.name ?? '')}, ${String(p.date ?? '')}: ${t(String(p.message ?? ''))}`;
   if (n.type === 'task.assigned' && p.title) return String(p.title);
@@ -59,9 +92,26 @@ function detail(n: N): string {
 
 export default function NotificationsPage() {
   const { data, error, loading, reload } = useApi<{ items: N[] }>('/notifications', 60_000);
+  const { me, membership, chooseOrg } = useSession();
+  const router = useRouter();
+  const orgName = (id: string | null) =>
+    me?.memberships.find((m) => m.organization.id === id)?.organization.name ?? null;
+  const several = new Set(data?.items.map((n) => n.organizationId).filter(Boolean)).size > 1;
   async function read(id: string) {
     await post(`/notifications/${id}/read`).catch(() => undefined);
     reload();
+    refreshApi('/notifications');
+  }
+  async function open(n: N) {
+    if (!n.readAt) await post(`/notifications/${n.id}/read`).catch(() => undefined);
+    refreshApi('/notifications');
+    const member = me?.memberships.some(
+      (m) => m.status === 'active' && m.organization.id === n.organizationId,
+    );
+    if (n.organizationId && member && n.organizationId !== membership?.organization.id) {
+      chooseOrg(n.organizationId);
+    }
+    router.push(notificationPage(n));
   }
   return (
     <div className="page">
@@ -72,15 +122,21 @@ export default function NotificationsPage() {
       {data?.items.map((n) => (
         <div
           key={n.id}
-          className="card"
+          className="card notice-card"
+          data-testid="notification"
           style={{
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
-            background: n.readAt ? '#fff' : 'var(--soft)',
+            background: n.readAt ? 'var(--card, #fff)' : 'var(--soft)',
           }}
         >
-          <span>
+          <button
+            type="button"
+            className="notice-open"
+            onClick={() => void open(n)}
+            aria-label={`${t(TEXT[n.type] ?? n.type)} · ${t('Open')}`}
+          >
             <b>{t(TEXT[n.type] ?? n.type)}</b>
             {detail(n) ? (
               <>
@@ -90,14 +146,20 @@ export default function NotificationsPage() {
             ) : null}
             <br />
             <span className="muted small">
-              {formatDate(n.createdAt.slice(0, 10))} {formatTime(n.createdAt)}
+              {formatDate(today('Asia/Seoul', 0, new Date(n.createdAt)))} {formatTime(n.createdAt)}
+              {several && orgName(n.organizationId) ? ` · ${orgName(n.organizationId)}` : ''}
+            </span>
+          </button>
+          <span className="row" style={{ gap: 6, flexShrink: 0 }}>
+            {!n.readAt ? (
+              <button className="btn ghost small-btn" onClick={() => void read(n.id)}>
+                {t('Mark read')}
+              </button>
+            ) : null}
+            <span aria-hidden className="muted" style={{ fontSize: 20 }}>
+              ›
             </span>
           </span>
-          {!n.readAt ? (
-            <button className="btn ghost" onClick={() => read(n.id)}>
-              {t('Mark read')}
-            </button>
-          ) : null}
         </div>
       ))}
     </div>

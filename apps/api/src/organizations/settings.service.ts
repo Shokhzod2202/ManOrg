@@ -173,6 +173,44 @@ export class SettingsService {
     });
   }
 
+  /** Decided 2026-11-29: whether contractors' order changes are accepted automatically. */
+  orderChanges(user: AuthUser, org: OrgContext) {
+    if (org.organizationType !== 'provider') throw Errors.forbidden();
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const o = await tx.organization.findUniqueOrThrow({
+        where: { id: org.organizationId },
+        select: { orderChangesAutoAccept: true, version: true },
+      });
+      return { autoAccept: o.orderChangesAutoAccept, version: o.version };
+    });
+  }
+
+  updateOrderChanges(user: AuthUser, org: OrgContext, version: number, autoAccept: boolean) {
+    if (org.organizationType !== 'provider') throw Errors.forbidden();
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await tx.organization.findUniqueOrThrow({
+        where: { id: org.organizationId },
+        select: { orderChangesAutoAccept: true, version: true },
+      });
+      if (before.version !== version) throw Errors.versionConflict();
+      const after = await tx.organization.update({
+        where: { id: org.organizationId },
+        data: { orderChangesAutoAccept: autoAccept, version: { increment: 1 } },
+        select: { orderChangesAutoAccept: true, version: true },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'organization.order_changes',
+        entity: 'organization',
+        entityId: org.organizationId,
+        before: { autoAccept: before.orderChangesAutoAccept },
+        after: { autoAccept: after.orderChangesAutoAccept },
+      });
+      return { autoAccept: after.orderChangesAutoAccept, version: after.version };
+    });
+  }
+
   private async locationRow(tx: Tx, org: OrgContext) {
     const row = await tx.organization.findUnique({
       where: { id: org.organizationId },
@@ -227,3 +265,5 @@ export const locationSchema = z
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), 'Send at least one field.');
 export type LocationInput = z.infer<typeof locationSchema>;
+
+export const orderChangesSchema = z.strictObject({ autoAccept: z.boolean() });

@@ -26,6 +26,10 @@ import { useRouter } from 'next/navigation';
 import { punchError, sendPunch } from '../../../lib/punch';
 
 type Product = Schemas['Product'];
+
+/** The day before a YYYY-MM-DD date. */
+const dayBefore = (d: string) =>
+  new Date(Date.parse(`${d}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 type Team = Schemas['Team'];
 type History = Schemas['OutputHistory'];
 type ShiftOutput = Schemas['ShiftOutputDashboard'];
@@ -54,12 +58,26 @@ function MyOutput() {
   const [ending, setEnding] = useState(false);
   const [endErr, setEndErr] = useState<ApiError | null>(null);
   const router = useRouter();
+  // Decided 2026-11-29: output counts on the day the shift started; a night shift that started
+  // yesterday opens on yesterday.
+  const card = useApi<Schemas['PunchCard']>('/punch/card');
+  const shiftDay = card.data?.outputDate ?? null;
+  const [fromLink, setFromLink] = useState(false);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const d = q.get('date');
-    if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today()) setDate(d);
+    if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today()) {
+      setDate(d);
+      setFromLink(true);
+    }
     if (q.get('end') === '1') setEndAfter(true);
   }, []);
+  const [followed, setFollowed] = useState(false);
+  useEffect(() => {
+    if (followed || fromLink || !shiftDay) return;
+    setFollowed(true);
+    if (shiftDay !== today()) setDate(shiftDay);
+  }, [shiftDay, fromLink, followed]);
   async function endNow() {
     setEndErr(null);
     setEnding(true);
@@ -236,6 +254,24 @@ function MyOutput() {
         />
       </PageHead>
       <ErrorBox error={products.error ?? history.error ?? err} />
+      {shiftDay && shiftDay !== today() ? (
+        date === shiftDay ? (
+          <span className="muted small" data-testid="shift-day-note">
+            {t('Logging for your shift that started on {date}.', { date: formatDate(shiftDay) })}
+          </span>
+        ) : date === today() ? (
+          <div className="row wrap between" data-testid="shift-day-note">
+            <span className="hint-bad" style={{ marginTop: 0 }}>
+              {t('Your shift started on {date}, so its output counts on that day.', {
+                date: formatDate(shiftDay),
+              })}
+            </span>
+            <button type="button" className="btn small-btn" onClick={() => setDate(shiftDay)}>
+              {t('Log for {date}', { date: formatDate(shiftDay) })}
+            </button>
+          </div>
+        ) : null
+      ) : null}
       {day ? (
         <div className="kpis">
           <div className="kpi">
@@ -710,6 +746,35 @@ function Efficiency({ employeeId, onBack }: { employeeId: string; onBack: () => 
   const thisMonth = today().slice(0, 7);
   const money = (n: number | null | undefined) => (n == null ? '—' : won(n));
   const tone = (n: number) => (n < 0 ? 'neg' : 'pos');
+  const [moveErr, setMoveErr] = useState<ApiError | null>(null);
+  /**
+   * Decided 2026-11-29: output on a day without a finished shift, while the day before has hours
+   * but no output, is usually a night shift logged the morning after. Offer to move it.
+   */
+  const moveTarget = (d: Schemas['Efficiency']['days'][number]) => {
+    if (d.minutes > 0 || !d.products.length) return null;
+    const prev = dayBefore(d.date);
+    const before = data?.days.find((x) => x.date === prev);
+    return before && before.minutes > 0 && !before.products.length ? prev : null;
+  };
+  async function moveDay(from: string, to: string) {
+    setMoveErr(null);
+    const ok = await confirmAction(
+      t('Move {name}’s output of {from} to {to}, the day the shift started?', {
+        name: data?.employee.name ?? '',
+        from: formatDate(from),
+        to: formatDate(to),
+      }),
+      { confirmLabel: t('Move output') },
+    );
+    if (!ok) return;
+    try {
+      await post(`/output/${from}/move`, { employeeId, toDate: to });
+      reload();
+    } catch (e) {
+      setMoveErr(e as ApiError);
+    }
+  }
   // What is missing from the figures, shown above both views.
   const notes =
     data &&
@@ -776,6 +841,7 @@ function Efficiency({ employeeId, onBack }: { employeeId: string; onBack: () => 
       </div>
       {loading ? <Loading /> : null}
       <ErrorBox error={error} onRetry={reload} />
+      <ErrorBox error={moveErr} />
       {data && !loading ? (
         <>
           <div className="tabs" role="tablist" style={{ alignSelf: 'center' }}>
@@ -860,9 +926,27 @@ function Efficiency({ employeeId, onBack }: { employeeId: string; onBack: () => 
                     ) : null}
                   </div>
                   {d.minutes === 0 && d.products.length ? (
-                    <span className="hint-bad">
-                      {t('No finished shift this day: hours count once the shift is ended.')}
-                    </span>
+                    moveTarget(d) ? (
+                      <div className="stack" style={{ gap: 6 }}>
+                        <span className="hint-bad">
+                          {t(
+                            'No shift started this day, but the shift that started on {date} has no output. It was probably logged the morning after.',
+                            { date: formatDate(moveTarget(d)!) },
+                          )}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn small-btn"
+                          onClick={() => void moveDay(d.date, moveTarget(d)!)}
+                        >
+                          {t('Move output to {date}', { date: formatDate(moveTarget(d)!) })}
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="hint-bad">
+                        {t('No finished shift this day: hours count once the shift is ended.')}
+                      </span>
+                    )
                   ) : null}
                 </section>
               ))}

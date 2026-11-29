@@ -159,7 +159,8 @@ describe('Telegram notifications (decided 2026-11-13)', () => {
     expect(msg.body.text).toContain('<b>Tg Bakery</b>');
     expect(msg.body.text).toContain('New task: <b>Wipe &lt;the&gt; ovens</b>');
     expect(msg.body.reply_markup).toMatchObject({
-      inline_keyboard: [[{ url: 'https://app.example.com/app/tasks' }]],
+      // Decided 2026-11-29: the button opens the page in the notice's organization.
+      inline_keyboard: [[{ url: `https://app.example.com/app/tasks?org=${orgId}` }]],
     });
     // Nothing twice, and nothing addressed to the (unconnected) admin.
     expect(await telegram.sendPending()).toBe(0);

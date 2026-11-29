@@ -11,6 +11,10 @@ const KO: Record<string, string> = {
   'Task done with a photo: <b>{title}</b>': '사진과 함께 완료된 업무: <b>{title}</b>',
   'A contractor applied to order from you.': '거래처가 주문을 신청했습니다.',
   'Someone applied to join as an employee.': '누군가 직원으로 가입을 신청했습니다.',
+  '<b>{name}</b> applied to join as an employee.':
+    '<b>{name}</b>님이 직원으로 가입을 신청했습니다.',
+  '<b>{name}</b> applied to order from you as a contractor.':
+    '<b>{name}</b>이(가) 거래처로 주문을 신청했습니다.',
   'Your application was approved. You can sign in and start.':
     '신청이 승인되었습니다. 로그인해서 시작하세요.',
   'Your application was not approved.': '신청이 승인되지 않았습니다.',
@@ -68,6 +72,10 @@ const UZ: Record<string, string> = {
   'Task done with a photo: <b>{title}</b>': 'Vazifa surat bilan bajarildi: <b>{title}</b>',
   'A contractor applied to order from you.': 'Mijoz sizdan buyurtma berish uchun ariza berdi.',
   'Someone applied to join as an employee.': 'Kimdir xodim sifatida qoʻshilish uchun ariza berdi.',
+  '<b>{name}</b> applied to join as an employee.':
+    '<b>{name}</b> xodim sifatida qoʻshilish uchun ariza berdi.',
+  '<b>{name}</b> applied to order from you as a contractor.':
+    '<b>{name}</b> mijoz sifatida buyurtma berish uchun ariza berdi.',
   'Your application was approved. You can sign in and start.':
     'Arizangiz tasdiqlandi. Kirib, ishni boshlashingiz mumkin.',
   'Your application was not approved.': 'Arizangiz tasdiqlanmadi.',

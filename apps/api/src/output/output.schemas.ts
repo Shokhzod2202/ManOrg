@@ -61,3 +61,6 @@ export type CreateTeamInput = z.infer<typeof createTeamSchema>;
 export type UpdateTeamInput = z.infer<typeof updateTeamSchema>;
 export type PutOutputInput = z.infer<typeof putOutputSchema>;
 export type OutputRangeInput = z.infer<typeof outputRangeSchema>;
+
+/** Decided 2026-11-29: move one person's output of a day to another day (admins). */
+export const moveOutputSchema = z.strictObject({ employeeId: z.uuid(), toDate: isoDate });

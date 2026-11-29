@@ -138,6 +138,18 @@ export class OrdersController {
     return this.orders.decideItem(user, org, id, true);
   }
 
+  /** Decided 2026-11-29: accept a change that was rejected, from the change history (admins). */
+  @Post('order-change-items/:id/accept-rejected')
+  @HttpCode(200)
+  @RequireOrg('orders.edit')
+  acceptRejected(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.orders.acceptRejected(user, org, id);
+  }
+
   @Post('order-change-items/:id/reject')
   @HttpCode(200)
   @RequireOrg()

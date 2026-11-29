@@ -1165,4 +1165,35 @@ export const uz: Record<string, string> = {
   'Save that you made nothing on {date}?': '{date} kuni hech narsa qilmaganingizni saqlaymizmi?',
   'Save and end shift': 'Saqlash va smenani tugatish',
   'I made nothing': 'Hech narsa qilmadim',
+  'Accept {product}: {from} → {to} for {name} now?':
+    '{name} uchun {product}: {from} → {to} oʻzgarishini hozir qabul qilasizmi?',
+  'Accept now': 'Hozir qabul qilish',
+  'Order change history': 'Buyurtma oʻzgarishlari tarixi',
+  '{n} changes · {r} rejected': '{n} ta oʻzgarish · {r} tasi rad etilgan',
+  '{n} changes': '{n} ta oʻzgarish',
+  'asked by {name}, {when}': '{name} soʻragan, {when}',
+  'Accepted automatically': 'Avtomatik qabul qilindi',
+  Accepted: 'Qabul qilindi',
+  Rejected: 'Rad etildi',
+  'by {name}, {when}': '{name}, {when}',
+  "Accept contractors' order changes automatically":
+    'Mijozlarning buyurtma oʻzgarishlarini avtomatik qabul qilish',
+  'On: a change a contractor saves is applied to the order at once, without anyone accepting it. Every change stays in the order change history.':
+    'Yoqilganda mijoz saqlagan oʻzgarish hech kim qabul qilmasdan darhol buyurtmaga qoʻllanadi. Har bir oʻzgarish buyurtma oʻzgarishlari tarixida qoladi.',
+  'Start or resume': 'Boshlash yoki davom ettirish',
+  'Move {name}’s output of {from} to {to}, the day the shift started?':
+    '{name}ning {from} dagi mahsulotini smena boshlangan kun — {to} ga koʻchirasizmi?',
+  'Move output': 'Mahsulotni koʻchirish',
+  'No shift started this day, but the shift that started on {date} has no output. It was probably logged the morning after.':
+    'Bu kuni smena boshlanmagan, {date} da boshlangan smenada esa mahsulot yoʻq. Ehtimol, ertasi kuni ertalab yozilgan.',
+  'Move output to {date}': 'Mahsulotni {date} ga koʻchirish',
+  'Logging for your shift that started on {date}.':
+    '{date} da boshlangan smenangiz uchun yozilmoqda.',
+  'Your shift started on {date}, so its output counts on that day.':
+    'Smenangiz {date} da boshlangan, shuning uchun mahsulot oʻsha kunga hisoblanadi.',
+  'Log for {date}': '{date} uchun yozish',
+  'A contractor asked to change an order.': 'Mijoz buyurtmani oʻzgartirishni soʻradi.',
+  'A teammate logged a different number for your team.':
+    'Jamoadoshingiz jamoa mahsulotini boshqa son bilan yozdi.',
+  'Your team’s output was decided.': 'Jamoangiz mahsuloti hal qilindi.',
 };

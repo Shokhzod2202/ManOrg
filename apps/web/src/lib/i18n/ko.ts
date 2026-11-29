@@ -1149,4 +1149,33 @@ export const ko: Record<string, string> = {
   'Save that you made nothing on {date}?': '{date}에 아무것도 만들지 않았다고 저장할까요?',
   'Save and end shift': '저장하고 근무 종료',
   'I made nothing': '아무것도 만들지 않았어요',
+  'Accept {product}: {from} → {to} for {name} now?':
+    '{name}의 {product}: {from} → {to} 변경을 지금 수락할까요?',
+  'Accept now': '지금 수락',
+  'Order change history': '주문 변경 기록',
+  '{n} changes · {r} rejected': '변경 {n}건 · 거절 {r}건',
+  '{n} changes': '변경 {n}건',
+  'asked by {name}, {when}': '{name} 요청, {when}',
+  'Accepted automatically': '자동 수락됨',
+  Accepted: '수락됨',
+  Rejected: '거절됨',
+  'by {name}, {when}': '{name}, {when}',
+  "Accept contractors' order changes automatically": '거래처의 주문 변경을 자동으로 수락',
+  'On: a change a contractor saves is applied to the order at once, without anyone accepting it. Every change stays in the order change history.':
+    '켜면 거래처가 저장한 변경이 누구의 수락 없이 바로 주문에 반영됩니다. 모든 변경은 주문 변경 기록에 남습니다.',
+  'Start or resume': '시작 또는 다시 시작',
+  'Move {name}’s output of {from} to {to}, the day the shift started?':
+    '{name}님의 {from} 생산량을 근무가 시작된 날인 {to}(으)로 옮길까요?',
+  'Move output': '생산량 옮기기',
+  'No shift started this day, but the shift that started on {date} has no output. It was probably logged the morning after.':
+    '이날 시작한 근무가 없고, {date}에 시작한 근무에는 생산량이 없습니다. 다음 날 아침에 기록한 것 같습니다.',
+  'Move output to {date}': '생산량을 {date}(으)로 옮기기',
+  'Logging for your shift that started on {date}.': '{date}에 시작한 근무의 생산량을 기록합니다.',
+  'Your shift started on {date}, so its output counts on that day.':
+    '근무가 {date}에 시작되어 생산량은 그날로 계산됩니다.',
+  'Log for {date}': '{date}(으)로 기록',
+  'A contractor asked to change an order.': '거래처가 주문 변경을 요청했습니다.',
+  'A teammate logged a different number for your team.':
+    '팀원이 팀 생산량을 다른 숫자로 기록했습니다.',
+  'Your team’s output was decided.': '팀 생산량이 결정되었습니다.',
 };

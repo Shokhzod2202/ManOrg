@@ -34,6 +34,7 @@ export class OrganizationsService {
     providerId: string,
     applicationId: string,
     kind: 'employee' | 'contractor',
+    name: string,
   ) {
     // The applicant is not a member yet; the notification is written in the provider's organization.
     await switchOrganization(tx, providerId);
@@ -41,7 +42,8 @@ export class OrganizationsService {
       organizationId: providerId,
       userIds: await this.notifications.admins(tx, providerId),
       type: 'application.created',
-      payload: { applicationId, kind },
+      // Decided 2026-11-29: who applied, so the notice says it before it is opened.
+      payload: { applicationId, kind, name },
     });
   }
 
@@ -180,7 +182,17 @@ export class OrganizationsService {
       entityId: membership.id,
       after: membership,
     });
-    await this.notifyNewApplication(tx, target.id, membership.id, 'employee');
+    const applicant = await tx.user.findUnique({
+      where: { id: user.userId },
+      select: { name: true },
+    });
+    await this.notifyNewApplication(
+      tx,
+      target.id,
+      membership.id,
+      'employee',
+      applicant?.name ?? '',
+    );
     return {
       id: membership.id,
       kind: 'employee' as const,
@@ -237,7 +249,11 @@ export class OrganizationsService {
       entityId: link.id,
       after: link,
     });
-    await this.notifyNewApplication(tx, target.id, link.id, 'contractor');
+    const buyer = await tx.organization.findUnique({
+      where: { id: org.organizationId },
+      select: { name: true },
+    });
+    await this.notifyNewApplication(tx, target.id, link.id, 'contractor', buyer?.name ?? '');
     return {
       id: link.id,
       kind: 'contractor' as const,

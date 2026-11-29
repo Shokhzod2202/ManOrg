@@ -652,6 +652,15 @@ function PunchEditor({
   }
 
   const label = { start: 'Start', pause: 'Pause', end: 'End' } as const;
+  // Decided 2026-11-29: a start right after a pause is the Resume button; say so.
+  const sorted = [...events].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+  const resumes = new Set(
+    sorted
+      .filter((e, i) => e.eventType === 'start' && sorted[i - 1]?.eventType === 'pause')
+      .map((e) => e.id),
+  );
+  const nameOf = (ev: (typeof events)[number]) =>
+    resumes.has(ev.id) ? 'Resume' : label[ev.eventType];
   return (
     <section className="card" id="punch-editor">
       <h2>{t('Punch card editor')}</h2>
@@ -687,17 +696,17 @@ function PunchEditor({
       {who && sheet.data ? (
         <>
           {!events.length ? <Empty>{t('No punches on this day.')}</Empty> : null}
-          {events.map((ev) => (
+          {sorted.map((ev) => (
             <div key={ev.id} className="row wrap">
-              <span className="pill" style={{ width: 64, justifyContent: 'center' }}>
-                {t(label[ev.eventType])}
+              <span className="pill" style={{ width: 72, justifyContent: 'center' }}>
+                {t(nameOf(ev))}
               </span>
               <input
                 className="input"
                 type="datetime-local"
                 value={edits[ev.id] ?? toLocal(ev.occurredAt)}
                 onChange={(e) => setEdits({ ...edits, [ev.id]: e.target.value })}
-                aria-label={t('{what} time', { what: t(label[ev.eventType]) })}
+                aria-label={t('{what} time', { what: t(nameOf(ev)) })}
               />
               {edits[ev.id] ? (
                 <button
@@ -733,7 +742,7 @@ function PunchEditor({
               onChange={(e) => setType(e.target.value as typeof type)}
               aria-label={t('Punch type')}
             >
-              <option value="start">{t('Start')}</option>
+              <option value="start">{t('Start or resume')}</option>
               <option value="pause">{t('Pause')}</option>
               <option value="end">{t('End')}</option>
             </select>
