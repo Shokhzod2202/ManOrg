@@ -1228,16 +1228,15 @@ function DayOutput() {
             {!data.totals.length ? <Empty>{t('Nothing logged.')}</Empty> : null}
             <table className="t">
               <tbody>
-                {[...data.totals]
-                  .sort((a, b) => a.name.localeCompare(b.name))
-                  .map((tm) => (
-                    <tr key={tm.productId}>
-                      <td>{tm.name}</td>
-                      <td style={{ textAlign: 'right' }}>
-                        <b>{tm.quantity}</b>
-                      </td>
-                    </tr>
-                  ))}
+                {/* In the custom product order, as sent (decided 2026-11-30). */}
+                {[...data.totals].map((tm) => (
+                  <tr key={tm.productId}>
+                    <td>{tm.name}</td>
+                    <td style={{ textAlign: 'right' }}>
+                      <b>{tm.quantity}</b>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </section>

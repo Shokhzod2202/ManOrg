@@ -540,7 +540,7 @@ function AssignProducts({ products }: { products: Product[] }) {
         <>
           <div className="row wrap">
             {[...products]
-              .sort((a, b) => a.name.localeCompare(b.name))
+              .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
               .map((p) => (
                 <label key={p.id} className="chip">
                   <input

@@ -263,13 +263,12 @@ export function AddProduct({
       }}
     >
       <option value="">{t(label)}</option>
-      {[...options]
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.name}
-          </option>
-        ))}
+      {/* In the order given: the custom product order (decided 2026-11-30). */}
+      {[...options].map((o) => (
+        <option key={o.id} value={o.id}>
+          {o.name}
+        </option>
+      ))}
     </select>
   );
 }

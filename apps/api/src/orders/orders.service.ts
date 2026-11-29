@@ -427,9 +427,14 @@ export class OrdersService {
         t.quantity += l.quantity;
         totals.set(l.productId, t);
       }
+      // Decided 2026-11-30: in the bakery's custom product order.
+      const rank = await productOrder(tx, org.organizationId, [...totals.keys()]);
       return {
         deliveryDate: date,
-        items: [...totals.values()].sort((a, b) => a.name.localeCompare(b.name)),
+        items: byProductOrder(
+          [...totals.values()].map((x) => ({ ...x, productName: x.name })),
+          rank,
+        ).map(({ productName: _n, ...x }) => x),
       };
     });
   }
@@ -500,7 +505,12 @@ export class OrdersService {
         select: { id: true },
       });
       return {
-        items: await Promise.all(rows.map((r) => this.presentRequest(tx, r.id))),
+        // One at a time: each looks into the bakery's product order.
+        items: await (async () => {
+          const out = [];
+          for (const r of rows) out.push(await this.presentRequest(tx, r.id));
+          return out;
+        })(),
         nextCursor: null,
       };
     });
@@ -833,6 +843,15 @@ export class OrdersService {
         order: { select: { deliveryDate: true, contractor: { select: { id: true, name: true } } } },
       },
     });
+    // Decided 2026-11-30: in the bakery's custom product order.
+    r.items = byProductOrder(
+      r.items,
+      await productOrder(
+        tx,
+        r.organizationId,
+        r.items.map((i) => i.productId),
+      ),
+    );
     // Decided 2026-11-29: who asked and who decided each change, for the change history.
     const people = await tx.user.findMany({
       where: {
