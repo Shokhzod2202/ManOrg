@@ -40,6 +40,12 @@ const KO: Record<string, string> = {
   'Delivery for <b>{date}</b> is done. Please confirm it.':
     '<b>{date}</b> 배송이 완료되었습니다. 확인해 주세요.',
   'A contractor asked to change a delivery.': '거래처가 배송 변경을 요청했습니다.',
+  '{name} ended their shift outside the bakery (about {distance} m away).':
+    '{name}님이 빵집 밖에서 근무를 종료했습니다 (약 {distance}m 거리).',
+  '{name} paused outside the bakery (about {distance} m away).':
+    '{name}님이 빵집 밖에서 휴식을 시작했습니다 (약 {distance}m 거리).',
+  '{name} resumed outside the bakery (about {distance} m away).':
+    '{name}님이 빵집 밖에서 근무를 다시 시작했습니다 (약 {distance}m 거리).',
   '{name} logged <b>{quantity} {product}</b> with you on {date}; you logged {logged}. Which is right?':
     '{name}님이 {date}에 함께 만든 <b>{product} {quantity}개</b>를 기록했습니다. 내 기록은 {logged}개입니다. 어느 쪽이 맞나요?',
   'Your team’s <b>{product}</b> for {date} counts as <b>{quantity}</b>.':
@@ -93,6 +99,12 @@ const UZ: Record<string, string> = {
   'Delivery for <b>{date}</b> is done. Please confirm it.':
     '<b>{date}</b> yetkazishi bajarildi. Iltimos, tasdiqlang.',
   'A contractor asked to change a delivery.': 'Mijoz yetkazishni oʻzgartirishni soʻradi.',
+  '{name} ended their shift outside the bakery (about {distance} m away).':
+    '{name} smenani novvoyxonadan tashqarida tugatdi (taxminan {distance} m uzoqda).',
+  '{name} paused outside the bakery (about {distance} m away).':
+    '{name} novvoyxonadan tashqarida tanaffus qildi (taxminan {distance} m uzoqda).',
+  '{name} resumed outside the bakery (about {distance} m away).':
+    '{name} novvoyxonadan tashqarida ishni davom ettirdi (taxminan {distance} m uzoqda).',
   '{name} logged <b>{quantity} {product}</b> with you on {date}; you logged {logged}. Which is right?':
     '{name} {date} kuni siz bilan <b>{quantity} ta {product}</b> yozdi; siz {logged} ta yozgansiz. Qaysi biri toʻgʻri?',
   'Your team’s <b>{product}</b> for {date} counts as <b>{quantity}</b>.':

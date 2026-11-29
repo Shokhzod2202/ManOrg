@@ -18,7 +18,7 @@ import {
   type RangeInput,
   type SetShiftsInput,
 } from './shifts.schemas';
-import { allowedActions, buildSessions, workedMinutes } from './timesheet';
+import { allowedActions, buildSessions, type PunchEventLike, workedMinutes } from './timesheet';
 import { type OrgClock, plannedFor, TimesheetService } from './timesheet.service';
 
 @Injectable()
@@ -115,16 +115,40 @@ export class ShiftsService {
       if (!allowedActions(sessions).includes(input.action)) {
         throw Errors.conflict('PUNCH_NOT_ALLOWED', punchMessage(input.action));
       }
-      if (input.action === 'start') await this.atBakery(tx, org, input.location);
-      await tx.punchEvent.create({
+      const where = await this.whereIs(tx, org, input.action, input.location);
+      const event = await tx.punchEvent.create({
         data: {
           organizationId: org.organizationId,
           employeeId: user.userId,
           eventType: input.action === 'resume' ? 'start' : input.action,
           source: 'self',
           idempotencyKey: idempotencyKey ?? null,
+          outsideBakery: where.outside,
+          distanceM: where.distanceM,
         },
       });
+      // Decided 2026-11-29: admins are told about a punch pressed away from the bakery.
+      if (where.outside) {
+        const [person, clock] = await Promise.all([
+          orgPeople(tx, org.organizationId, [user.userId]),
+          this.clock(tx, org),
+        ]);
+        await this.notifications.notify(tx, {
+          organizationId: org.organizationId,
+          userIds: (await this.notifications.admins(tx, org.organizationId)).filter(
+            (id) => id !== user.userId,
+          ),
+          type: 'punch.outside',
+          payload: {
+            eventId: event.id,
+            name: person.get(user.userId)?.name ?? '',
+            action: input.action,
+            distanceM: where.distanceM,
+            date: localDate(clock.timezone, event.occurredAt),
+            time: event.occurredAt.toISOString(),
+          },
+        });
+      }
       return this.cardFor(tx, org, user.userId);
     });
   }
@@ -147,11 +171,14 @@ export class ShiftsService {
       where: { id: org.organizationId },
       select: { punchNeedsLocation: true, latitude: true, geofenceRadiusM: true },
     });
+    const needsLocation = place.punchNeedsLocation && place.latitude !== null;
     return {
       serverTime: now,
-      // Decided 2026-11-29: the app asks the phone for its position before Start shift.
-      startNeedsLocation: place.punchNeedsLocation && place.latitude !== null,
+      // Decided 2026-11-29: the app sends the phone's position with every punch button.
+      startNeedsLocation: needsLocation,
+      needsLocation,
       startRadiusM: place.geofenceRadiusM,
+      outsideNotice: await this.outsideNotice(tx, org, employeeId, sessions, clock.timezone),
       status: open?.status ?? 'off',
       allowedActions: allowedActions(sessions),
       current: open
@@ -623,44 +650,90 @@ export class ShiftsService {
   // ---------------------------------------------------------------- helpers
 
   /**
-   * Decided 2026-11-29: when the organization asks for it, Start shift works only within the
-   * radius of the bakery. The phone's position is checked here and not stored. Its reported
-   * accuracy is allowed for, up to 50 m, so a weak signal indoors does not lock people out.
+   * Decided 2026-11-29: where the person is when they press a punch button, if the organization
+   * asks for it. Start shift away from the bakery is refused; pause, resume and end are kept and
+   * marked outside the bakery (no position counts as outside). The phone's reported accuracy is
+   * allowed for, up to 50 m, so a weak signal indoors does not lock people out. Only whether it
+   * was outside and the distance are kept, never the position.
    */
-  private async atBakery(
+  private async whereIs(
     tx: Tx,
     org: OrgContext,
+    action: PunchInput['action'],
     at: { latitude: number; longitude: number; accuracy?: number } | undefined,
-  ) {
+  ): Promise<{ outside: boolean; distanceM: number | null }> {
     const o = await tx.organization.findUniqueOrThrow({
       where: { id: org.organizationId },
-      select: {
-        punchNeedsLocation: true,
-        latitude: true,
-        longitude: true,
-        geofenceRadiusM: true,
-      },
+      select: { punchNeedsLocation: true, latitude: true, longitude: true, geofenceRadiusM: true },
     });
-    if (!o.punchNeedsLocation || o.latitude === null || o.longitude === null) return;
-    if (!at) {
-      throw Errors.unprocessable(
-        'LOCATION_NEEDED',
-        'Allow this device to share its location to start your shift at the bakery.',
-      );
-    }
-    const distance = metresBetween(
-      { latitude: Number(o.latitude), longitude: Number(o.longitude) },
-      at,
-    );
-    if (distance - Math.min(at.accuracy ?? 0, 50) > o.geofenceRadiusM) {
+    if (!o.punchNeedsLocation || o.latitude === null || o.longitude === null)
+      return { outside: false, distanceM: null };
+    const distance = at
+      ? Math.round(
+          metresBetween({ latitude: Number(o.latitude), longitude: Number(o.longitude) }, at),
+        )
+      : null;
+    const outside =
+      distance === null || distance - Math.min(at?.accuracy ?? 0, 50) > o.geofenceRadiusM;
+    if (outside && action === 'start') {
+      if (distance === null) {
+        throw Errors.unprocessable(
+          'LOCATION_NEEDED',
+          'Allow this device to share its location to start your shift at the bakery.',
+        );
+      }
       // The numbers also go in `fields`, so the app can say it in the person's language.
       throw new AppError(
         HttpStatus.UNPROCESSABLE_ENTITY,
         'TOO_FAR_FROM_BAKERY',
-        `You are about ${Math.round(distance)} m from the bakery. Start your shift within ${o.geofenceRadiusM} m of it.`,
-        { distanceM: [String(Math.round(distance))], radiusM: [String(o.geofenceRadiusM)] },
+        `You are about ${distance} m from the bakery. Start your shift within ${o.geofenceRadiusM} m of it.`,
+        { distanceM: [String(distance)], radiusM: [String(o.geofenceRadiusM)] },
       );
     }
+    return { outside, distanceM: distance };
+  }
+
+  /**
+   * Decided 2026-11-29: the person's latest punch pressed away from the bakery, until they ask for
+   * a correction of that day, so the card can offer "Forgot to end shift?".
+   */
+  private async outsideNotice(
+    tx: Tx,
+    org: OrgContext,
+    employeeId: string,
+    sessions: ReturnType<typeof buildSessions>,
+    timezone: string,
+  ) {
+    let found: { session: (typeof sessions)[number]; event: PunchEventLike } | null = null;
+    for (const session of sessions)
+      for (const event of session.events)
+        if ((event as { outsideBakery?: boolean }).outsideBakery) found = { session, event };
+    if (!found) return null;
+    const shiftDate = localDate(timezone, found.session.startedAt);
+    const asked = await tx.punchChangeRequest.findFirst({
+      where: {
+        organizationId: org.organizationId,
+        employeeId,
+        shiftDate: new Date(`${shiftDate}T00:00:00Z`),
+        createdAt: { gte: found.event.occurredAt },
+      },
+      select: { id: true },
+    });
+    if (asked) return null;
+    const first = found.session.events[0];
+    const action =
+      found.event.eventType === 'start'
+        ? found.event.id === first?.id
+          ? 'start'
+          : 'resume'
+        : found.event.eventType;
+    return {
+      action,
+      occurredAt: found.event.occurredAt,
+      distanceM: (found.event as { distanceM?: number | null }).distanceM ?? null,
+      shiftDate,
+      startedAt: found.session.startedAt,
+    };
   }
 
   private async clock(tx: Tx, org: OrgContext): Promise<OrgClock> {

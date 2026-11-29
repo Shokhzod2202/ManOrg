@@ -70,10 +70,49 @@ describe('Start shift at the bakery', () => {
     expect(res.body.status).toBe('working');
   });
 
-  it('never asks for a position to pause, resume or end', async () => {
-    await worker().post('/punch').send({ action: 'pause' }).expect(200);
+  it('keeps pause, resume and end away from the bakery, flagged, and tells the admins', async () => {
+    const far = { latitude: 37.5765, longitude: 126.978, accuracy: 10 };
+    const near = { ...bakery, accuracy: 5 };
+    await worker().post('/punch').send({ action: 'pause', location: near }).expect(200);
+    // Resumed with no position: counted as outside, distance unknown.
     await worker().post('/punch').send({ action: 'resume' }).expect(200);
-    await worker().post('/punch').send({ action: 'end' }).expect(200);
+    const ended = await worker().post('/punch').send({ action: 'end', location: far }).expect(200);
+    expect(ended.body.status).toBe('off');
+    expect(ended.body.outsideNotice).toMatchObject({
+      action: 'end',
+      distanceM: expect.any(Number),
+    });
+    expect(ended.body.outsideNotice.distanceM).toBeGreaterThan(1000);
+    const day = ended.body.outsideNotice.shiftDate;
+    const sheet = await admin().get(`/dashboard/shifts?from=${day}&to=${day}`).expect(200);
+    const mine = sheet.body.employees.find(
+      (e: { employee: { id: string } }) => e.employee.id === w.a.employee.userId,
+    );
+    const flags = mine.days[0].flags.filter((f: { code: string }) => f.code === 'OUTSIDE_BAKERY');
+    expect(flags).toEqual([
+      expect.objectContaining({ action: 'resume', distanceM: null }),
+      expect.objectContaining({ action: 'end', distanceM: expect.any(Number) }),
+    ]);
+    const notes = await admin().get('/notifications').expect(200);
+    expect(
+      notes.body.items.filter((n: { type: string }) => n.type === 'punch.outside'),
+    ).toHaveLength(2);
+  });
+
+  it('stops offering "Forgot to end shift?" once a correction is asked for', async () => {
+    const card = await worker().get('/punch/card').expect(200);
+    const day = card.body.outsideNotice.shiftDate;
+    await worker()
+      .post('/punch-change-requests')
+      .send({
+        shiftDate: day,
+        requestedStart: new Date(`${day}T08:00:00+09:00`).toISOString(),
+        requestedEnd: new Date(`${day}T17:00:00+09:00`).toISOString(),
+        reason: 'Forgot to end at the bakery.',
+      })
+      .expect(201);
+    const after = await worker().get('/punch/card').expect(200);
+    expect(after.body.outsideNotice).toBeNull();
   });
 
   it('works as before when switched off', async () => {

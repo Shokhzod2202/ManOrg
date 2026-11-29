@@ -1767,15 +1767,30 @@ async function rowAction(page, rowText, action) {
       () => true,
       () => false,
     );
+  // Ended away from the bakery: recorded, flagged, and "Forgot to end shift?" is offered.
+  await dil.page.context().setGeolocation({ ...bakeryAt, latitude: bakeryAt.latitude + 0.01 });
   await dil.page.locator('button:has-text("End shift")').click();
   await confirmInPage(dil.page);
+  const notice = await dil.page
+    .locator('[data-testid=outside-notice]')
+    .innerText({ timeout: 15000 });
+  await dil.page.locator('[data-testid=outside-notice] a:has-text("Forgot to end shift?")').click();
+  await dil.page.waitForURL('**/app/shifts?correct=*');
+  const correctBox = dil.page.locator('#ask-correction');
+  await correctBox.waitFor();
+  const askDate = await correctBox.locator('input[type=date]').inputValue();
   log(
     '41 start shift at the bakery: far ->',
-    tooFar.slice(0, 70),
+    tooFar.slice(0, 60),
     '| at the bakery started:',
     started,
+    '| ended outside noticed:',
+    /outside the bakery/.test(notice),
+    '| correction opened for',
+    askDate,
   );
-  if (!/about \d+ m/.test(tooFar) || !started) throw new Error('Start shift at the bakery failed');
+  if (!/about \d+ m/.test(tooFar) || !started || !/outside the bakery/.test(notice) || !askDate)
+    throw new Error('Start shift at the bakery failed');
 
   await b.close();
 })().catch((e) => {

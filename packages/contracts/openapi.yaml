@@ -5675,10 +5675,12 @@ components:
           type: object
           additionalProperties: false
           description: >-
-            Decided 2026-11-29: where the device is, for Start shift when the organization asks for
-            it (startNeedsLocation on the card). Checked against the bakery location; never stored.
-            422 LOCATION_NEEDED without it, 422 TOO_FAR_FROM_BAKERY outside the radius (the
-            reported accuracy counts, up to 50 m).
+            Decided 2026-11-29: where the device is, with every punch when the organization asks
+            for it (needsLocation on the card); never stored. Start shift away from the bakery is
+            refused (422 LOCATION_NEEDED without a position, 422 TOO_FAR_FROM_BAKERY outside the
+            radius; the reported accuracy counts, up to 50 m). Pause, resume and end away from it
+            are recorded, marked outside the bakery (no position counts as outside), flagged and
+            announced to the admins.
           required: [latitude, longitude]
           properties:
             latitude: { type: number, minimum: -90, maximum: 90 }
@@ -5694,6 +5696,10 @@ components:
         occurredAt: { type: string, format: date-time }
         source: { type: string, enum: [self, admin] }
         version: { type: integer }
+        outsideBakery:
+          type: boolean
+          description: Pressed away from the bakery (decided 2026-11-29).
+        distanceM: { type: [integer, 'null'] }
     PlannedShift:
       type: object
       required: [startDate, endDate, startTime, endTime]
@@ -5713,6 +5719,23 @@ components:
           type: boolean
           description: Send the device's location with Start shift (decided 2026-11-29).
         startRadiusM: { type: integer, description: Metres from the bakery for Start shift. }
+        needsLocation:
+          type: boolean
+          description: Send the device's location with every punch button (decided 2026-11-29).
+        outsideNotice:
+          description: >-
+            The latest punch pressed away from the bakery, until the person asks for a correction
+            of that day ("Forgot to end shift?").
+          oneOf:
+            - type: object
+              required: [action, occurredAt, distanceM, shiftDate, startedAt]
+              properties:
+                action: { type: string, enum: [start, pause, resume, end] }
+                occurredAt: { type: string, format: date-time }
+                distanceM: { type: [integer, 'null'] }
+                shiftDate: { type: string, format: date }
+                startedAt: { type: string, format: date-time }
+            - type: 'null'
         status: { type: string, enum: [off, working, paused] }
         allowedActions: { type: array, items: { type: string, enum: [start, pause, resume, end] } }
         current:
@@ -5732,8 +5755,17 @@ components:
       type: object
       required: [code, message]
       properties:
-        code: { type: string, enum: [LATE_START, EARLY_END, MISSING_PUNCH, UNPLANNED, NOT_ENDED] }
+        code:
+          type: string
+          enum: [LATE_START, EARLY_END, MISSING_PUNCH, UNPLANNED, NOT_ENDED, OUTSIDE_BAKERY]
         minutes: { type: integer }
+        action:
+          type: string
+          enum: [pause, resume, end]
+          description: OUTSIDE_BAKERY only (decided 2026-11-29).
+        distanceM:
+          type: [integer, 'null']
+          description: OUTSIDE_BAKERY only; null when the device gave no position.
         message: { type: string }
     TimesheetDay:
       type: object

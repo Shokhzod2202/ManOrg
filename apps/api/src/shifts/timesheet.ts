@@ -26,6 +26,9 @@ export interface PunchEventLike {
   source?: string;
   /** Row version, sent back as If-Match to edit it (SHF-4). */
   version?: number;
+  /** Decided 2026-11-29: pressed away from the bakery; distance in metres when known. */
+  outsideBakery?: boolean;
+  distanceM?: number | null;
 }
 
 export type SessionStatus = 'working' | 'paused' | 'ended';
@@ -131,13 +134,41 @@ export interface PlannedShift {
   plannedEnd: Date;
 }
 
-export type FlagCode = 'LATE_START' | 'EARLY_END' | 'MISSING_PUNCH' | 'UNPLANNED' | 'NOT_ENDED';
+export type FlagCode =
+  'LATE_START' | 'EARLY_END' | 'MISSING_PUNCH' | 'UNPLANNED' | 'NOT_ENDED' | 'OUTSIDE_BAKERY';
 
 export interface Flag {
   code: FlagCode;
   /** Difference in minutes, where it applies. */
   minutes?: number;
+  /** OUTSIDE_BAKERY: which button, and how far away (null when no position was given). */
+  action?: 'pause' | 'resume' | 'end';
+  distanceM?: number | null;
   message: string;
+}
+
+/**
+ * Decided 2026-11-29: a flag for each punch pressed away from the bakery. These do not compare
+ * with the plan, so they show even with planned shifts hidden.
+ */
+export function outsideFlags(sessions: Session[]): Flag[] {
+  return sessions.flatMap((s) =>
+    s.events.flatMap((e) => {
+      if (!e.outsideBakery) return [];
+      // A start away from the bakery is refused, so a marked start is a resume.
+      const action: 'pause' | 'resume' | 'end' = e.eventType === 'start' ? 'resume' : e.eventType;
+      const where = e.distanceM == null ? 'position unknown' : `about ${e.distanceM} m away`;
+      const did = action === 'end' ? 'Ended' : action === 'pause' ? 'Paused' : 'Resumed';
+      return [
+        {
+          code: 'OUTSIDE_BAKERY' as const,
+          action,
+          distanceM: e.distanceM ?? null,
+          message: `${did} outside the bakery (${where}).`,
+        },
+      ];
+    }),
+  );
 }
 
 /**

@@ -24,6 +24,8 @@ const SAMPLE = {
   start: '06:00',
   end: '07:00',
   logged: 20,
+  distanceM: 350,
+  action: 'end',
 };
 const holes = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 

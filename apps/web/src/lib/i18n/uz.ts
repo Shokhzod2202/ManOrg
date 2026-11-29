@@ -1126,4 +1126,22 @@ export const uz: Record<string, string> = {
     'Smenani novvoyxonadan {m} m ichida boshlash mumkin.',
   'You are about {d} m from the bakery. Start your shift within {m} m of it.':
     'Siz novvoyxonadan taxminan {d} m uzoqdasiz. Smenani {m} m ichida boshlang.',
+  outside: 'tashqarida',
+  'ended {time}': '{time} tugatdi',
+  'position unknown': 'joylashuv nomaʼlum',
+  'about {d} m away': 'taxminan {d} m uzoqda',
+  'Forgot to end shift?': 'Smenani tugatishni unutdingizmi?',
+  'Forgot to pause?': 'Tanaffusni unutdingizmi?',
+  'Forgot to resume?': 'Davom ettirishni unutdingizmi?',
+  'Your End shift at {time} was recorded outside the bakery ({where}).':
+    '{time} dagi smena tugashi novvoyxonadan tashqarida yozildi ({where}).',
+  'Your Pause at {time} was recorded outside the bakery ({where}).':
+    '{time} dagi tanaffus novvoyxonadan tashqarida yozildi ({where}).',
+  'Your Resume at {time} was recorded outside the bakery ({where}).':
+    '{time} dagi davom ettirish novvoyxonadan tashqarida yozildi ({where}).',
+  'Your admin was told.': 'Adminingizga xabar berildi.',
+  'Ended outside the bakery ({where}).': 'Novvoyxonadan tashqarida tugatildi ({where}).',
+  'Paused outside the bakery ({where}).': 'Novvoyxonadan tashqarida tanaffus ({where}).',
+  'Resumed outside the bakery ({where}).': 'Novvoyxonadan tashqarida davom ettirildi ({where}).',
+  'A punch was pressed outside the bakery.': 'Novvoyxonadan tashqarida punch bosildi.',
 };

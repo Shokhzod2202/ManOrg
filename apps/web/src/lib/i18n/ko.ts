@@ -1110,4 +1110,22 @@ export const ko: Record<string, string> = {
   'Start shift works within {m} m of the bakery.': '근무 시작은 빵집 {m}m 이내에서만 됩니다.',
   'You are about {d} m from the bakery. Start your shift within {m} m of it.':
     '빵집에서 약 {d}m 떨어져 있습니다. {m}m 이내에서 근무를 시작하세요.',
+  outside: '밖에서',
+  'ended {time}': '{time} 종료',
+  'position unknown': '위치 알 수 없음',
+  'about {d} m away': '약 {d}m 거리',
+  'Forgot to end shift?': '근무 종료를 잊으셨나요?',
+  'Forgot to pause?': '휴식 시작을 잊으셨나요?',
+  'Forgot to resume?': '근무 재개를 잊으셨나요?',
+  'Your End shift at {time} was recorded outside the bakery ({where}).':
+    '{time}의 근무 종료가 빵집 밖에서 기록되었습니다 ({where}).',
+  'Your Pause at {time} was recorded outside the bakery ({where}).':
+    '{time}의 휴식이 빵집 밖에서 기록되었습니다 ({where}).',
+  'Your Resume at {time} was recorded outside the bakery ({where}).':
+    '{time}의 근무 재개가 빵집 밖에서 기록되었습니다 ({where}).',
+  'Your admin was told.': '관리자에게 알렸습니다.',
+  'Ended outside the bakery ({where}).': '빵집 밖에서 종료 ({where}).',
+  'Paused outside the bakery ({where}).': '빵집 밖에서 휴식 ({where}).',
+  'Resumed outside the bakery ({where}).': '빵집 밖에서 재개 ({where}).',
+  'A punch was pressed outside the bakery.': '빵집 밖에서 근무 기록이 눌렸습니다.',
 };

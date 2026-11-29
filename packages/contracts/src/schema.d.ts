@@ -3494,7 +3494,7 @@ export interface components {
         PunchRequest: {
             /** @enum {string} */
             action: "start" | "pause" | "resume" | "end";
-            /** @description Decided 2026-11-29: where the device is, for Start shift when the organization asks for it (startNeedsLocation on the card). Checked against the bakery location; never stored. 422 LOCATION_NEEDED without it, 422 TOO_FAR_FROM_BAKERY outside the radius (the reported accuracy counts, up to 50 m). */
+            /** @description Decided 2026-11-29: where the device is, with every punch when the organization asks for it (needsLocation on the card); never stored. Start shift away from the bakery is refused (422 LOCATION_NEEDED without a position, 422 TOO_FAR_FROM_BAKERY outside the radius; the reported accuracy counts, up to 50 m). Pause, resume and end away from it are recorded, marked outside the bakery (no position counts as outside), flagged and announced to the admins. */
             location?: {
                 latitude: number;
                 longitude: number;
@@ -3514,6 +3514,9 @@ export interface components {
             /** @enum {string} */
             source?: "self" | "admin";
             version?: number;
+            /** @description Pressed away from the bakery (decided 2026-11-29). */
+            outsideBakery?: boolean;
+            distanceM?: number | null;
         };
         PlannedShift: {
             /** Format: date */
@@ -3537,6 +3540,20 @@ export interface components {
             startNeedsLocation?: boolean;
             /** @description Metres from the bakery for Start shift. */
             startRadiusM?: number;
+            /** @description Send the device's location with every punch button (decided 2026-11-29). */
+            needsLocation?: boolean;
+            /** @description The latest punch pressed away from the bakery, until the person asks for a correction of that day ("Forgot to end shift?"). */
+            outsideNotice?: {
+                /** @enum {string} */
+                action: "start" | "pause" | "resume" | "end";
+                /** Format: date-time */
+                occurredAt: string;
+                distanceM: number | null;
+                /** Format: date */
+                shiftDate: string;
+                /** Format: date-time */
+                startedAt: string;
+            } | null;
             /** @enum {string} */
             status: "off" | "working" | "paused";
             allowedActions: ("start" | "pause" | "resume" | "end")[];
@@ -3550,8 +3567,15 @@ export interface components {
         };
         Flag: {
             /** @enum {string} */
-            code: "LATE_START" | "EARLY_END" | "MISSING_PUNCH" | "UNPLANNED" | "NOT_ENDED";
+            code: "LATE_START" | "EARLY_END" | "MISSING_PUNCH" | "UNPLANNED" | "NOT_ENDED" | "OUTSIDE_BAKERY";
             minutes?: number;
+            /**
+             * @description OUTSIDE_BAKERY only (decided 2026-11-29).
+             * @enum {string}
+             */
+            action?: "pause" | "resume" | "end";
+            /** @description OUTSIDE_BAKERY only; null when the device gave no position. */
+            distanceM?: number | null;
             message: string;
         };
         TimesheetDay: {

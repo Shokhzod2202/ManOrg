@@ -74,6 +74,14 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     { date: p.deliveryDate },
   ],
   'delivery.change_requested': () => ['A contractor asked to change a delivery.'],
+  'punch.outside': (p) => [
+    p.action === 'end'
+      ? '{name} ended their shift outside the bakery (about {distance} m away).'
+      : p.action === 'pause'
+        ? '{name} paused outside the bakery (about {distance} m away).'
+        : '{name} resumed outside the bakery (about {distance} m away).',
+    { name: p.name, distance: p.distanceM ?? '?' },
+  ],
   'output.dispute': (p) => [
     '{name} logged <b>{quantity} {product}</b> with you on {date}; you logged {logged}. Which is right?',
     { name: p.name, quantity: p.quantity, product: p.product, date: p.date, logged: p.logged },

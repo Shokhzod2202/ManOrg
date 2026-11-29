@@ -398,6 +398,10 @@ model PunchEvent {
   source         PunchSource
   /// Client-chosen key from the Idempotency-Key header, so a repeated tap records one punch.
   idempotencyKey String?        @map("idempotency_key")
+  /// Decided 2026-11-29: pressed away from the bakery (pause, resume or end; a start there is
+  /// refused). The distance in metres, or null when the phone gave no position. Never coordinates.
+  outsideBakery  Boolean        @default(false) @map("outside_bakery")
+  distanceM      Int?           @map("distance_m")
   version        Int            @default(1)
   createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
