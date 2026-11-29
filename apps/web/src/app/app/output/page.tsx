@@ -45,6 +45,7 @@ function MyOutput() {
   const [cleaning, setCleaning] = useState(0);
   const [err, setErr] = useState<ApiError | null>(null);
   const [saved, setSaved] = useState(false);
+  const [notices, setNotices] = useState<Notice[]>([]);
 
   useEffect(() => {
     const day = history.data?.days.find((d) => d.date === date);
@@ -52,29 +53,95 @@ function MyOutput() {
     day?.personal.forEach(
       (l) => ((next.personal as Record<string, number>)[l.productId] = l.quantity),
     );
-    day?.team.forEach((l) => {
-      next[l.team.id] ??= {};
-      (next[l.team.id] as Record<string, number>)[l.productId] = l.quantity;
-    });
+    // Only the person's own team lines are theirs to change; a teammate's show read-only.
+    day?.team
+      .filter((l) => l.loggedBy === me?.id)
+      .forEach((l) => {
+        next[l.team.id] ??= {};
+        (next[l.team.id] as Record<string, number>)[l.productId] = l.quantity;
+      });
     setQty(next);
     setCleaning(day?.cleaningHours ?? 0);
-  }, [history.data, date]);
+  }, [history.data, date, me?.id]);
 
   async function save() {
     setErr(null);
     setSaved(false);
-    try {
-      const lines = Object.entries(qty).flatMap(([key, m]) =>
-        Object.entries(m)
-          .filter(([, q]) => q > 0)
-          .map(([productId, quantity]) => ({
-            productId,
-            quantity,
-            teamId: key === 'personal' ? null : key,
-          })),
+    setNotices([]);
+    const lines = Object.entries(qty).flatMap(([key, m]) =>
+      Object.entries(m)
+        .filter(([, q]) => q > 0)
+        .map(([productId, quantity]) => ({
+          productId,
+          quantity,
+          teamId: key === 'personal' ? null : key,
+        })),
+    );
+    // Decided 2026-11-29: more made alone on a day the product was also made in a team is
+    // asked first.
+    const savedDay = history.data?.days.find((d) => d.date === date);
+    const hadAlone = new Map(savedDay?.personal.map((l) => [l.productId, l.quantity]) ?? []);
+    const inTeam = new Map<string, { quantity: number; with: string }>();
+    for (const l of savedDay?.team ?? []) {
+      if (l.loggedBy === me?.id) continue;
+      inTeam.set(l.productId, {
+        quantity: l.quantity,
+        with: l.members
+          .filter((m) => m.id !== me?.id)
+          .map((m) => m.name)
+          .join(', '),
+      });
+    }
+    for (const l of lines) {
+      if (!l.teamId || inTeam.has(l.productId)) continue;
+      const tm = teams.data?.items.find((x) => x.id === l.teamId);
+      inTeam.set(l.productId, {
+        quantity: l.quantity,
+        with:
+          tm?.members
+            .filter((m) => m.id !== me?.id)
+            .map((m) => m.name)
+            .join(', ') ?? '',
+      });
+    }
+    const alone = lines.filter(
+      (l) => !l.teamId && inTeam.has(l.productId) && l.quantity > (hadAlone.get(l.productId) ?? 0),
+    );
+    let confirmAlone = false;
+    if (alone.length) {
+      const name = (id: string) => list.find((p) => p.id === id)?.name ?? '';
+      const ok = await confirmAction(
+        alone
+          .map((l) =>
+            t('Did you make {n} {product} alone, beside the {team} you made with {with}?', {
+              n: l.quantity,
+              product: name(l.productId),
+              team: inTeam.get(l.productId)!.quantity,
+              with: inTeam.get(l.productId)!.with,
+            }),
+          )
+          .join(' '),
+        { confirmLabel: t('Yes, alone as well') },
       );
-      await put(`/output/${date}`, { lines, cleaningHours: cleaning });
+      if (!ok) return;
+      confirmAlone = true;
+    }
+    try {
+      const res = await put<Schemas['OutputDay'] & { notices: Notice[] }>(`/output/${date}`, {
+        lines,
+        cleaningHours: cleaning,
+        confirmAlone,
+      });
+      setNotices(res.notices ?? []);
       setSaved(true);
+      if (res.notices?.length)
+        setTimeout(
+          () =>
+            document
+              .querySelector('[data-testid=output-notices]')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+          50,
+        );
       history.reload();
     } catch (e) {
       setErr(e as ApiError);
@@ -89,6 +156,8 @@ function MyOutput() {
     typeName: p.type?.name ?? null,
   }));
   const current = qty[mode] ?? {};
+  // Decided 2026-11-29: what teammates logged with this person; counted once, shared equally.
+  const fromTeammates = (day?.team ?? []).filter((l) => l.loggedBy !== me?.id);
 
   return (
     <div className="page">
@@ -121,6 +190,29 @@ function MyOutput() {
             <span>{t('Cleaning')}</span>
           </div>
         </div>
+      ) : null}
+      <TeamQuestions onDecided={history.reload} />
+      {fromTeammates.length ? (
+        <section className="card stack" style={{ gap: 6 }} data-testid="from-teammates">
+          <b>{t('Logged with you by teammates')}</b>
+          {fromTeammates.map((l) => (
+            <span key={`${l.team.id}${l.productId}`} className="row between">
+              <span>
+                {l.name} <b>{l.quantity}</b>{' '}
+                <span className="muted small">
+                  ·{' '}
+                  {t('by {name}', {
+                    name: l.members.find((m) => m.id === l.loggedBy)?.name ?? '',
+                  })}
+                </span>
+              </span>
+              <span className="pill">{t('{n} for you', { n: l.creditedQuantity })}</span>
+            </span>
+          ))}
+          <span className="muted small">
+            {t('Counted once and shared equally. Do not log these again.')}
+          </span>
+        </section>
       ) : null}
       <div className="tabs" role="tablist" aria-label={t('Log for')}>
         <button
@@ -210,7 +302,102 @@ function MyOutput() {
           {t('Saved')}
         </span>
       ) : null}
+      {notices.length ? (
+        <div className="alert stack" style={{ gap: 4 }} data-testid="output-notices">
+          {notices.map((n) => (
+            <span key={`${n.team.id}${n.product.id}`}>
+              {n.asked
+                ? t(
+                    '{name} already logged {n} {product} with you; you entered {yours}. We asked {name} to check which is right.',
+                    {
+                      name: n.loggedBy.name,
+                      n: n.quantity,
+                      product: n.product.name,
+                      yours: n.yours,
+                    },
+                  )
+                : t('{name} already logged {n} {product} with you. It counts for you too.', {
+                    name: n.loggedBy.name,
+                    n: n.quantity,
+                    product: n.product.name,
+                  })}
+            </span>
+          ))}
+        </div>
+      ) : null}
     </div>
+  );
+}
+
+type Notice = {
+  kind: 'already_logged';
+  product: { id: string; name: string };
+  loggedBy: { id: string; name: string };
+  team: { id: string; name: string };
+  quantity: number;
+  yours: number;
+  asked: boolean;
+};
+
+/**
+ * Decided 2026-11-29: a teammate logged the same cooking with a different number; the person who
+ * logged it first keeps their number or takes the teammate's.
+ */
+function TeamQuestions({ onDecided }: { onDecided: () => void }) {
+  const { data, reload } = useApi<{
+    items: {
+      id: string;
+      date: string;
+      product: { name: string };
+      raisedBy: { name: string };
+      loggedQuantity: number;
+      quantity: number;
+    }[];
+  }>('/output/disputes', 60_000);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<ApiError | null>(null);
+  if (!data?.items.length) return null;
+  async function decide(id: string, decision: 'keep' | 'change') {
+    setBusy(true);
+    setErr(null);
+    try {
+      await post(`/output/disputes/${id}/decision`, { decision });
+      reload();
+      onDecided();
+    } catch (e) {
+      setErr(e as ApiError);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="card stack change-box" data-testid="team-questions">
+      <ErrorBox error={err} />
+      {data.items.map((q) => (
+        <div key={q.id} className="stack" style={{ gap: 6 }}>
+          <span>
+            {t(
+              '{name} logged {n} {product} with you on {date}; you logged {logged}. Which is right?',
+              {
+                name: q.raisedBy.name,
+                n: q.quantity,
+                product: q.product.name,
+                date: formatDate(q.date),
+                logged: q.loggedQuantity,
+              },
+            )}
+          </span>
+          <div className="row wrap">
+            <button className="btn" disabled={busy} onClick={() => void decide(q.id, 'change')}>
+              {t('Change to {n}', { n: q.quantity })}
+            </button>
+            <button className="btn ghost" disabled={busy} onClick={() => void decide(q.id, 'keep')}>
+              {t('Keep {n}', { n: q.loggedQuantity })}
+            </button>
+          </div>
+        </div>
+      ))}
+    </section>
   );
 }
 
@@ -795,9 +982,60 @@ function DayOutput() {
               </tbody>
             </table>
           </section>
+          <TeamLines data={data} />
         </div>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Decided 2026-11-29: each team's cooking once, with the whole number ("Pilaf 20, Aziz and
+ * Bek"); each person's own rows show their equal share.
+ */
+function TeamLines({ data }: { data: ShiftOutput }) {
+  const seen = new Map<
+    string,
+    { team: string; product: string; quantity: number; members: string[] }
+  >();
+  for (const e of data.employees) {
+    for (const l of e.output?.team ?? []) {
+      const key = `${l.team.id}:${l.productId}`;
+      if (!seen.has(key))
+        seen.set(key, {
+          team: l.team.name,
+          product: l.name,
+          quantity: l.quantity,
+          members: l.members.map((m) => m.name),
+        });
+    }
+  }
+  if (!seen.size) return null;
+  return (
+    <section className="card" data-testid="team-lines">
+      <h2>{t('By team')}</h2>
+      <table className="t">
+        <tbody>
+          {[...seen.entries()].map(([key, l]) => (
+            <tr key={key}>
+              <td>
+                {l.product}
+                <span className="muted small">
+                  {' '}
+                  · {l.team}: {l.members.join(', ')}
+                </span>
+              </td>
+              <td style={{ textAlign: 'right' }}>
+                <b>{l.quantity}</b>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <span className="muted small">
+        {t('Counted once; each member is credited an equal share.')}
+      </span>
+    </section>
   );
 }
 

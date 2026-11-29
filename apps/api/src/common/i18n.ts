@@ -40,6 +40,10 @@ const KO: Record<string, string> = {
   'Delivery for <b>{date}</b> is done. Please confirm it.':
     '<b>{date}</b> 배송이 완료되었습니다. 확인해 주세요.',
   'A contractor asked to change a delivery.': '거래처가 배송 변경을 요청했습니다.',
+  '{name} logged <b>{quantity} {product}</b> with you on {date}; you logged {logged}. Which is right?':
+    '{name}님이 {date}에 함께 만든 <b>{product} {quantity}개</b>를 기록했습니다. 내 기록은 {logged}개입니다. 어느 쪽이 맞나요?',
+  'Your team’s <b>{product}</b> for {date} counts as <b>{quantity}</b>.':
+    '{date} 팀의 <b>{product}</b>는 <b>{quantity}개</b>로 계산됩니다.',
   'Your delivery change was approved.': '배송 변경이 승인되었습니다.',
   'Your delivery change was not approved.': '배송 변경이 승인되지 않았습니다.',
   'New delivery time: about <b>{start}–{end}</b>': '새 배송 시간: 약 <b>{start}–{end}</b>',
@@ -89,6 +93,10 @@ const UZ: Record<string, string> = {
   'Delivery for <b>{date}</b> is done. Please confirm it.':
     '<b>{date}</b> yetkazishi bajarildi. Iltimos, tasdiqlang.',
   'A contractor asked to change a delivery.': 'Mijoz yetkazishni oʻzgartirishni soʻradi.',
+  '{name} logged <b>{quantity} {product}</b> with you on {date}; you logged {logged}. Which is right?':
+    '{name} {date} kuni siz bilan <b>{quantity} ta {product}</b> yozdi; siz {logged} ta yozgansiz. Qaysi biri toʻgʻri?',
+  'Your team’s <b>{product}</b> for {date} counts as <b>{quantity}</b>.':
+    'Jamoangizning {date} kungi <b>{product}</b> mahsuloti <b>{quantity} ta</b> deb hisoblanadi.',
   'Your delivery change was approved.': 'Yetkazishdagi oʻzgartirishingiz tasdiqlandi.',
   'Your delivery change was not approved.': 'Yetkazishdagi oʻzgartirishingiz tasdiqlanmadi.',
   'New delivery time: about <b>{start}–{end}</b>':

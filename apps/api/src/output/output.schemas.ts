@@ -32,7 +32,11 @@ export const putOutputSchema = z.strictObject({
       'List each product once for yourself and once per team.',
     ),
   cleaningHours: z.number().min(0).max(24).multipleOf(0.25, 'Use quarter hours.').default(0),
+  /** Decided 2026-11-29: yes, these were made alone as well as in a team today. */
+  confirmAlone: z.boolean().default(false),
 });
+
+export const disputeDecisionSchema = z.strictObject({ decision: z.enum(['keep', 'change']) });
 
 export const outputQuerySchema = z.object({ employee_id: z.uuid().optional() });
 export const outputRangeSchema = z

@@ -74,6 +74,14 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     { date: p.deliveryDate },
   ],
   'delivery.change_requested': () => ['A contractor asked to change a delivery.'],
+  'output.dispute': (p) => [
+    '{name} logged <b>{quantity} {product}</b> with you on {date}; you logged {logged}. Which is right?',
+    { name: p.name, quantity: p.quantity, product: p.product, date: p.date, logged: p.logged },
+  ],
+  'output.dispute_decided': (p) => [
+    'Your team’s <b>{product}</b> for {date} counts as <b>{quantity}</b>.',
+    { product: p.product, date: p.date, quantity: p.quantity },
+  ],
   'delivery.change_approved': () => ['Your delivery change was approved.'],
   'delivery.change_rejected': () => ['Your delivery change was not approved.'],
   'delivery.approx_time_changed': (p) => [
@@ -90,6 +98,7 @@ const PAGES: Record<string, string> = {
   ingredient: '/app/tasks',
   order: '/app/orders',
   delivery: '/app/deliveries',
+  output: '/app/output',
   payment: '/app/finance',
   settlement: '/app/finance',
 };

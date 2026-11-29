@@ -5,6 +5,7 @@ import { activeMembers, orgPeople, PERSON, personOf } from '../common/membership
 import { type AuthUser, dbContext, orgCan, type OrgContext } from '../common/request-context';
 import { addDays, localDate } from '../common/time';
 import { DatabaseService } from '../database/database.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { type Tx } from '../database/prisma-client';
 import { productEconomics } from '../products/product-costs';
 import { TimesheetService } from '../shifts/timesheet.service';
@@ -18,6 +19,17 @@ import {
 } from './output.schemas';
 
 const dateOf = (d: string) => new Date(`${d}T00:00:00Z`);
+
+/** Decided 2026-11-29: what saving output tells the person, beside the saved day. */
+interface OutputNotice {
+  kind: 'already_logged';
+  productId: string;
+  loggedBy: string;
+  teamId: string;
+  quantity: number;
+  yours: number;
+  asked: boolean;
+}
 const isoOf = (d: Date) => d.toISOString().slice(0, 10);
 
 @Injectable()
@@ -26,6 +38,7 @@ export class OutputService {
     private readonly db: DatabaseService,
     private readonly audit: AuditService,
     private readonly timesheet: TimesheetService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ------------------------------------------------------------ teams (TEAM-1, OUT-4, OUT-5)
@@ -286,11 +299,72 @@ export class OutputService {
         ).map((m) => m.userId),
       );
       const before = await this.loggedBy(tx, org, target, date);
+
+      // Decided 2026-11-29: lines a teammate already logged for this person count once. A line
+      // by someone else for the same product and day is the same cooking when each of the two is
+      // in the other's team; the second person's line is not added again.
+      const teammateLines = await tx.outputEntry.findMany({
+        where: {
+          organizationId: org.organizationId,
+          workDate: dateOf(date),
+          teamId: { not: null },
+          employeeId: { not: target },
+          teamMemberIds: { has: target },
+        },
+      });
+      const sameCooking = (productId: string, teamMembers: string[]) =>
+        teammateLines.find((x) => x.productId === productId && teamMembers.includes(x.employeeId));
+
+      // Decided 2026-11-29: making a product alone on a day it was also made in a team is asked
+      // first ("Did you make 10 more alone, beside the 20 with B?"); the app sends confirmAlone.
+      if (!input.confirmAlone && !forOther) {
+        const had = new Map(
+          before.lines.filter((x) => x.teamId === null).map((x) => [x.productId, x.quantity]),
+        );
+        const inTeam = new Set([
+          ...teammateLines.map((x) => x.productId),
+          ...input.lines.filter((x) => x.teamId).map((x) => x.productId),
+        ]);
+        const more = input.lines.filter(
+          (x) =>
+            x.teamId === null &&
+            inTeam.has(x.productId) &&
+            x.quantity > (had.get(x.productId) ?? 0),
+        );
+        if (more.length) {
+          throw Errors.conflict(
+            'CONFIRM_ALONE',
+            'Some products were also made in a team today. Confirm they were made alone as well.',
+          );
+        }
+      }
+
       await tx.outputEntry.deleteMany({
         where: { organizationId: org.organizationId, employeeId: target, workDate: dateOf(date) },
       });
+      const notices: OutputNotice[] = [];
       for (const l of input.lines) {
         const team = teams.find((t) => t.id === l.teamId);
+        const dup = team
+          ? sameCooking(
+              l.productId,
+              team.members.map((m) => m.employeeId),
+            )
+          : undefined;
+        if (dup) {
+          const asked = l.quantity !== dup.quantity;
+          if (asked) await this.askLogger(tx, org, user, target, dup, l.quantity);
+          notices.push({
+            kind: 'already_logged',
+            productId: l.productId,
+            loggedBy: dup.employeeId,
+            teamId: dup.teamId!,
+            quantity: dup.quantity,
+            yours: l.quantity,
+            asked,
+          });
+          continue;
+        }
         const taken =
           team &&
           (await tx.outputEntry.findFirst({
@@ -347,7 +421,219 @@ export class OutputService {
         before: { date, ...before },
         after: { date, ...after },
       });
-      return (await this.days(tx, org, [target], date, date)).get(target)![0]!;
+      const day = (await this.days(tx, org, [target], date, date)).get(target)![0]!;
+      return { ...day, notices: await this.presentNotices(tx, org, notices) };
+    });
+  }
+
+  /**
+   * Decided 2026-11-29: a teammate logged a different number for the same cooking; the person
+   * who logged it first is asked which is right. One open question per line and teammate.
+   */
+  private async askLogger(
+    tx: Tx,
+    org: OrgContext,
+    user: AuthUser,
+    raisedBy: string,
+    line: {
+      employeeId: string;
+      workDate: Date;
+      productId: string;
+      teamId: string | null;
+      quantity: number;
+    },
+    quantity: number,
+  ) {
+    const key = {
+      organizationId: org.organizationId,
+      loggedById: line.employeeId,
+      workDate: line.workDate,
+      productId: line.productId,
+      teamId: line.teamId!,
+      raisedById: raisedBy,
+      status: 'pending' as const,
+    };
+    const open = await tx.outputDispute.findFirst({ where: key });
+    if (open && open.quantity === quantity && open.loggedQuantity === line.quantity) return;
+    const row = open
+      ? await tx.outputDispute.update({
+          where: { id: open.id },
+          data: { quantity, loggedQuantity: line.quantity, version: { increment: 1 } },
+        })
+      : await tx.outputDispute.create({
+          data: { ...key, loggedQuantity: line.quantity, quantity },
+        });
+    await this.audit.record(tx, {
+      organizationId: org.organizationId,
+      actor: actorFor(user),
+      action: 'output.dispute',
+      entity: 'output_dispute',
+      entityId: row.id,
+      after: {
+        productId: line.productId,
+        date: isoOf(line.workDate),
+        logged: line.quantity,
+        quantity,
+      },
+    });
+    const [names, product] = await Promise.all([
+      orgPeople(tx, org.organizationId, [raisedBy]),
+      tx.product.findUnique({ where: { id: line.productId }, select: { name: true } }),
+    ]);
+    await this.notifications.notify(tx, {
+      organizationId: org.organizationId,
+      userIds: [line.employeeId],
+      type: 'output.dispute',
+      payload: {
+        disputeId: row.id,
+        name: names.get(raisedBy)?.name ?? '',
+        product: product?.name ?? '',
+        quantity,
+        logged: line.quantity,
+        date: isoOf(line.workDate),
+      },
+    });
+  }
+
+  private async presentNotices(tx: Tx, org: OrgContext, notices: OutputNotice[]) {
+    if (!notices.length) return [];
+    const [people, products, teams] = await Promise.all([
+      orgPeople(
+        tx,
+        org.organizationId,
+        notices.map((n) => n.loggedBy),
+      ),
+      tx.product.findMany({
+        where: { id: { in: notices.map((n) => n.productId) } },
+        select: { id: true, name: true },
+      }),
+      tx.team.findMany({
+        where: { id: { in: notices.map((n) => n.teamId) } },
+        select: { id: true, name: true },
+      }),
+    ]);
+    return notices.map((n) => ({
+      kind: n.kind,
+      product: { id: n.productId, name: products.find((p) => p.id === n.productId)?.name ?? '' },
+      loggedBy: { id: n.loggedBy, name: people.get(n.loggedBy)?.name ?? '' },
+      team: { id: n.teamId, name: teams.find((t) => t.id === n.teamId)?.name ?? '' },
+      quantity: n.quantity,
+      yours: n.yours,
+      asked: n.asked,
+    }));
+  }
+
+  /** Decided 2026-11-29: teammates' questions about lines this person logged, still open. */
+  disputes(user: AuthUser, org: OrgContext) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const rows = await tx.outputDispute.findMany({
+        where: { organizationId: org.organizationId, loggedById: user.userId, status: 'pending' },
+        orderBy: { createdAt: 'asc' },
+      });
+      const [people, products, teams] = await Promise.all([
+        orgPeople(
+          tx,
+          org.organizationId,
+          rows.map((r) => r.raisedById),
+        ),
+        tx.product.findMany({
+          where: { id: { in: rows.map((r) => r.productId) } },
+          select: { id: true, name: true },
+        }),
+        tx.team.findMany({
+          where: { id: { in: rows.map((r) => r.teamId) } },
+          select: { id: true, name: true },
+        }),
+      ]);
+      return {
+        items: rows.map((r) => ({
+          id: r.id,
+          date: isoOf(r.workDate),
+          product: {
+            id: r.productId,
+            name: products.find((p) => p.id === r.productId)?.name ?? '',
+          },
+          team: { id: r.teamId, name: teams.find((t) => t.id === r.teamId)?.name ?? '' },
+          raisedBy: { id: r.raisedById, name: people.get(r.raisedById)?.name ?? '' },
+          loggedQuantity: r.loggedQuantity,
+          quantity: r.quantity,
+          createdAt: r.createdAt.toISOString(),
+        })),
+      };
+    });
+  }
+
+  /**
+   * Decided 2026-11-29: the person who logged the line keeps their number or takes the
+   * teammate's. Changing it rewrites their team line, audited; the teammate is told either way.
+   */
+  decideDispute(user: AuthUser, org: OrgContext, id: string, decision: 'keep' | 'change') {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const d = await tx.outputDispute.findFirst({
+        where: { id, organizationId: org.organizationId, loggedById: user.userId },
+      });
+      if (!d) throw Errors.notFound('Question');
+      const done = await tx.outputDispute.updateMany({
+        where: { id, status: 'pending' },
+        data: {
+          status: decision === 'change' ? 'approved' : 'rejected',
+          decidedAt: new Date(),
+          version: { increment: 1 },
+        },
+      });
+      if (done.count !== 1) throw Errors.conflict('NOT_PENDING', 'This has already been answered.');
+      if (decision === 'change') {
+        const line = await tx.outputEntry.findFirst({
+          where: {
+            organizationId: org.organizationId,
+            employeeId: d.loggedById,
+            workDate: d.workDate,
+            productId: d.productId,
+            teamId: d.teamId,
+          },
+        });
+        if (!line) {
+          throw Errors.conflict('LINE_GONE', 'That team line is no longer logged.');
+        }
+        await tx.outputEntry.update({
+          where: { id: line.id },
+          data: { quantity: d.quantity, version: { increment: 1 } },
+        });
+        await this.audit.record(tx, {
+          organizationId: org.organizationId,
+          actor: actorFor(user),
+          action: 'output.change_from_teammate',
+          entity: 'output_entry',
+          entityId: line.id,
+          before: { quantity: line.quantity },
+          after: { quantity: d.quantity, disputeId: d.id },
+        });
+      } else {
+        await this.audit.record(tx, {
+          organizationId: org.organizationId,
+          actor: actorFor(user),
+          action: 'output.dispute_keep',
+          entity: 'output_dispute',
+          entityId: d.id,
+          after: { kept: d.loggedQuantity },
+        });
+      }
+      const product = await tx.product.findUnique({
+        where: { id: d.productId },
+        select: { name: true },
+      });
+      await this.notifications.notify(tx, {
+        organizationId: org.organizationId,
+        userIds: [d.raisedById],
+        type: 'output.dispute_decided',
+        payload: {
+          product: product?.name ?? '',
+          quantity: decision === 'change' ? d.quantity : d.loggedQuantity,
+          changed: decision === 'change',
+          date: isoOf(d.workDate),
+        },
+      });
+      return { id: d.id, status: decision === 'change' ? 'approved' : 'rejected' };
     });
   }
 

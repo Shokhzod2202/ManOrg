@@ -81,6 +81,18 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         createdById: employee!.id,
       },
     });
+    await tx.outputDispute.create({
+      data: {
+        ...org,
+        loggedById: employee!.id,
+        workDate: new Date('2026-11-02'),
+        productId: employee!.id,
+        teamId: employee!.id,
+        loggedQuantity: 20,
+        raisedById: employee!.id,
+        quantity: 19,
+      },
+    });
     await tx.agentKey.create({
       data: {
         ...org,

@@ -1505,6 +1505,132 @@ async function rowAction(page, rowText, action) {
   log('38 organization ▾: choices', choices, '| switched from the top bar:', switched);
   if (choices < 2 || !switched) throw new Error('Organization switch in the top bar failed');
 
+  // 39. Decided 2026-11-29. Team output counts once. Two new workers at Sunrise: Aziz logs 20 of
+  // a product as a team with Bek; Bek sees it under "Logged with you by teammates", logs 19 for
+  // his own team with Aziz and is told it is already logged and Aziz was asked; Aziz changes it
+  // to 19 from the question card; then Aziz logs 5 alone and is asked first.
+  // The API with its own sign-in per person, apart from the pages' sessions.
+  const sunriseOrg = (
+    await (
+      await fetch(`${W}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'admin@sunrise.test', password: 'Password123!' }),
+      })
+    ).json()
+  ).tokens.accessToken;
+  const sunriseId = (
+    await (
+      await fetch(`${W}/api/v1/me`, { headers: { Authorization: `Bearer ${sunriseOrg}` } })
+    ).json()
+  ).memberships.find((m) => m.organization.name.startsWith('Sunrise')).organization.id;
+  const callAs = async (token, method, path, body) => {
+    const res = await fetch(`${W}/api/v1${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'X-Organization-Id': sunriseId,
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return res.status === 204 ? null : res.json();
+  };
+  const worker = async (label) => {
+    const page = await b.newPage({ viewport: { width: 390, height: 844 } });
+    const name = `${label} ${Date.now() % 100000}`;
+    await page.goto(`${W}/register`);
+    await page.fill('label:has-text("Your name") input', name);
+    const email = `${label.toLowerCase()}${Date.now()}@example.test`;
+    await page.fill('input[type=email]', email);
+    await page.locator('.password input').nth(0).fill('Password123!');
+    await page.locator('.password input').nth(1).fill('Password123!');
+    await page.click('button:has-text("Create account")');
+    await page.waitForURL('**/start');
+    const token = (
+      await (
+        await fetch(`${W}/api/v1/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password: 'Password123!' }),
+        })
+      ).json()
+    ).tokens.accessToken;
+    await page.fill('label:has-text("Organization name") input', 'Sunrise');
+    await page.click('form button:has-text("Search")');
+    await page.locator('.card:has-text("Sunrise") button:has-text("Apply")').first().click();
+    await page.waitForSelector('text=Waiting for approval');
+    const apps = await callAs(sunriseOrg, 'GET', '/applications');
+    const mine = apps.items.find((x) => x.applicant?.name === name);
+    await callAs(sunriseOrg, 'POST', `/applications/${mine.id}/approve`);
+    await page.goto(`${W}/app`);
+    await page.waitForURL('**/app');
+    const me = await callAs(token, 'GET', '/me');
+    return { page, name, id: me.id, token };
+  };
+  const aziz = await worker('Aziz');
+  const bek = await worker('Bek');
+  const product = (await callAs(sunriseOrg, 'GET', '/products')).items[0];
+  for (const w39 of [aziz, bek])
+    await callAs(sunriseOrg, 'PUT', `/employees/${w39.id}/products`, {
+      productIds: [product.id],
+    });
+  const team39 = await callAs(aziz.token, 'POST', '/teams', { name: 'Pair', memberIds: [bek.id] });
+  await callAs(bek.token, 'POST', '/teams', { name: 'Duo', memberIds: [aziz.id] });
+  const day39 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+  await callAs(aziz.token, 'PUT', `/output/${day39}`, {
+    lines: [{ productId: product.id, quantity: 20, teamId: team39.id }],
+  });
+  await bek.page.goto(`${W}/app/output`);
+  const shared = await bek.page
+    .locator('[data-testid=from-teammates]')
+    .innerText({ timeout: 10000 });
+  await bek.page.locator('[role=tab]:has-text("Team Duo")').click();
+  await bek.page.locator(`input[aria-label="${product.name} made"]`).fill('19');
+  await bek.page.locator('button:has-text("Save output")').click();
+  const told = await bek.page.locator('[data-testid=output-notices]').innerText({ timeout: 10000 });
+  await aziz.page.goto(`${W}/app/output`);
+  const question = aziz.page.locator('[data-testid=team-questions]');
+  await question.locator('button:has-text("Change to 19")').click();
+  await question.waitFor({ state: 'detached', timeout: 10000 });
+  await aziz.page.locator('[role=tab]:has-text("Just me")').click();
+  await aziz.page.locator(`input[aria-label="${product.name} made"]`).fill('5');
+  await aziz.page.locator('button:has-text("Save output")').click();
+  const aloneAsked = await aziz.page.locator('.confirm-box').innerText({ timeout: 10000 });
+  await confirmInPage(aziz.page);
+  await aziz.page.locator('.pill.ok:has-text("Saved")').waitFor({ timeout: 10000 });
+  const azizDay = (await callAs(aziz.token, 'GET', `/output?from=${day39}&to=${day39}`)).days[0];
+  const bekDay = (await callAs(bek.token, 'GET', `/output?from=${day39}&to=${day39}`)).days[0];
+  const admin39 = await as(b, 'admin@sunrise.test');
+  await admin39.goto(`${W}/app/output`);
+  await admin39.locator('[role=tab]:has-text("By day")').click();
+  const byTeam = await admin39.locator('[data-testid=team-lines]').innerText({ timeout: 10000 });
+  const pairRow =
+    byTeam.split('\n').find((x) => x.includes(aziz.name) && x.includes(bek.name)) ?? '';
+  const ok39 =
+    /19/.test(byTeam) &&
+    Boolean(pairRow) &&
+    shared.includes('20') &&
+    told.includes('We asked') &&
+    /alone/.test(aloneAsked) &&
+    azizDay.team[0]?.quantity === 19 &&
+    bekDay.team.length === 1 &&
+    azizDay.creditedQuantity === 14.5 &&
+    bekDay.creditedQuantity === 9.5;
+  log(
+    '39 team output once: shared seen by Bek; Bek told:',
+    told.replace(/\s+/g, ' ').slice(0, 90),
+    '| Aziz changed to 19; alone asked:',
+    /alone/.test(aloneAsked),
+    '| admin By team shows the pair once:',
+    Boolean(pairRow),
+    '| credited Aziz',
+    azizDay.creditedQuantity,
+    'Bek',
+    bekDay.creditedQuantity,
+  );
+  if (!ok39) throw new Error('Team output counted once failed');
+
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));

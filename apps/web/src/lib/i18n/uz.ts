@@ -1060,5 +1060,23 @@ export const uz: Record<string, string> = {
   'Workplace location': 'Ish joyi manzili',
   'Remove {name}': '{name}ni olib tashlash',
   'Add a product that is not on this delivery…': 'Bu yetkazishda yoʻq mahsulotni qoʻshish…',
-  'not ordered': 'buyurtma qilinmagan',
+  'Did you make {n} {product} alone, beside the {team} you made with {with}?':
+    '{with} bilan birga qilgan {team} tadan tashqari yana {n} ta {product}ni yolgʻiz qildingizmi?',
+  'Yes, alone as well': 'Ha, yolgʻiz ham qildim',
+  'Logged with you by teammates': 'Jamoadoshlaringiz siz bilan yozgan',
+  'by {name}': '{name} yozgan',
+  '{n} for you': 'sizga {n}',
+  'Counted once and shared equally. Do not log these again.':
+    'Bir marta hisoblanadi va teng boʻlinadi. Qayta yozmang.',
+  '{name} already logged {n} {product} with you; you entered {yours}. We asked {name} to check which is right.':
+    '{name} siz bilan allaqachon {n} ta {product} yozgan; siz {yours} ta kiritdingiz. Qaysi biri toʻgʻriligini {name}dan soʻradik.',
+  '{name} already logged {n} {product} with you. It counts for you too.':
+    '{name} siz bilan allaqachon {n} ta {product} yozgan. Bu sizga ham hisoblanadi.',
+  '{name} logged {n} {product} with you on {date}; you logged {logged}. Which is right?':
+    '{name} {date} kuni siz bilan {n} ta {product} yozdi; siz {logged} ta yozgansiz. Qaysi biri toʻgʻri?',
+  'Change to {n}': '{n} taga oʻzgartirish',
+  'Keep {n}': '{n} ta qolsin',
+  'By team': 'Jamoa boʻyicha',
+  'Counted once; each member is credited an equal share.':
+    'Bir marta hisoblanadi; har bir aʼzoga teng ulush yoziladi.',
 };

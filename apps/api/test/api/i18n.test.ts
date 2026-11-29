@@ -23,6 +23,7 @@ const SAMPLE = {
   deliveryDate: '2026-11-19',
   start: '06:00',
   end: '07:00',
+  logged: 20,
 };
 const holes = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 

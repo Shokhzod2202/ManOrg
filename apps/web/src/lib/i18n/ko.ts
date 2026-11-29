@@ -1047,5 +1047,23 @@ export const ko: Record<string, string> = {
   'Workplace location': '근무지 위치',
   'Remove {name}': '{name} 빼기',
   'Add a product that is not on this delivery…': '이 배송에 없는 제품 추가…',
-  'not ordered': '주문 안 함',
+  'Did you make {n} {product} alone, beside the {team} you made with {with}?':
+    '{with}님과 함께 만든 {team}개 외에 {product} {n}개를 혼자 더 만들었나요?',
+  'Yes, alone as well': '네, 혼자서도 만들었어요',
+  'Logged with you by teammates': '팀원이 나와 함께 기록한 것',
+  'by {name}': '{name} 기록',
+  '{n} for you': '내 몫 {n}',
+  'Counted once and shared equally. Do not log these again.':
+    '한 번만 계산되고 똑같이 나눕니다. 다시 기록하지 마세요.',
+  '{name} already logged {n} {product} with you; you entered {yours}. We asked {name} to check which is right.':
+    '{name}님이 이미 나와 함께 {product} {n}개를 기록했습니다. 내가 입력한 수는 {yours}개입니다. 어느 쪽이 맞는지 {name}님에게 확인을 요청했습니다.',
+  '{name} already logged {n} {product} with you. It counts for you too.':
+    '{name}님이 이미 나와 함께 {product} {n}개를 기록했습니다. 나에게도 계산됩니다.',
+  '{name} logged {n} {product} with you on {date}; you logged {logged}. Which is right?':
+    '{name}님이 {date}에 나와 함께 {product} {n}개를 기록했습니다. 내 기록은 {logged}개입니다. 어느 쪽이 맞나요?',
+  'Change to {n}': '{n}개로 바꾸기',
+  'Keep {n}': '{n}개 유지',
+  'By team': '팀별',
+  'Counted once; each member is credited an equal share.':
+    '한 번만 계산되고 각 팀원에게 똑같이 나눠집니다.',
 };

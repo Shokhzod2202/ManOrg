@@ -30,6 +30,7 @@ import {
   outputRangeSchema,
   type PutOutputInput,
   putOutputSchema,
+  disputeDecisionSchema,
   type UpdateTeamInput,
   updateTeamSchema,
 } from './output.schemas';
@@ -94,6 +95,26 @@ export class OutputController {
   ) {
     if (!isoDate.safeParse(date).success) throw Errors.validation({ date: ['Use YYYY-MM-DD.'] });
     return this.output.putOutput(user, org, date, body, query.employee_id);
+  }
+
+  /** Decided 2026-11-29: teammates' questions about team lines this person logged. */
+  @Get('output/disputes')
+  @RequireOrg('output.log')
+  disputes(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.output.disputes(user, org);
+  }
+
+  /** Decided 2026-11-29: keep the logged number, or change it to the teammate's. */
+  @Post('output/disputes/:id/decision')
+  @RequireOrg('output.log')
+  @HttpCode(200)
+  decideDispute(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(disputeDecisionSchema) body: z.infer<typeof disputeDecisionSchema>,
+  ) {
+    return this.output.decideDispute(user, org, id, body.decision);
   }
 
   @Get('output')
