@@ -235,6 +235,9 @@ model Organization {
   geofenceRadiusM        Int              @default(100) @map("geofence_radius_m")
   /// Spec section 9: the arrival prompt is off until the admin sets the location and turns it on.
   arrivalPromptEnabled   Boolean          @default(false) @map("arrival_prompt_enabled")
+  /// Decided 2026-11-29: Start shift works only within the radius of the bakery location; the
+  /// phone sends its position once for the check and it is not stored.
+  punchNeedsLocation     Boolean          @default(false) @map("punch_needs_location")
   /// Prompt only from this many minutes before a planned start...
   arrivalWindowBeforeMin Int              @default(60) @map("arrival_window_before_min")
   /// ...until this many minutes after it.

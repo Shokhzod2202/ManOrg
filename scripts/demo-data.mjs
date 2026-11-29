@@ -281,7 +281,14 @@ if (!flour.responsibleEmployees.length) {
   });
 }
 const card = await call(mina, bakery, 'GET', '/punch/card');
-if (card.status === 'off') await call(mina, bakery, 'POST', '/punch', { action: 'start' });
+// Decided 2026-11-29: Start shift may need the phone at the bakery; the demo stands at the door.
+const place = await call(mina, bakery, 'GET', '/organization/location');
+const at =
+  place.latitude !== null
+    ? { latitude: place.latitude, longitude: place.longitude, accuracy: 5 }
+    : null;
+if (card.status === 'off')
+  await call(mina, bakery, 'POST', '/punch', { action: 'start', ...(at ? { location: at } : {}) });
 if (!(await A('GET', '/teams')).items.length)
   await A('POST', '/teams', { name: 'Oven team', shared: true, memberIds: emp.map((e) => e.id) });
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());

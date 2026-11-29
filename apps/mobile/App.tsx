@@ -107,6 +107,8 @@ export default function App() {
         // Task photos: the page asks for the camera; the API still refuses gallery pictures.
         mediaCapturePermissionGrantType="prompt"
         allowsInlineMediaPlayback
+        // Decided 2026-11-29: Start shift may check the phone is at the bakery (never stored).
+        geolocationEnabled
       />
       <StatusBar style="dark" />
     </SafeAreaView>

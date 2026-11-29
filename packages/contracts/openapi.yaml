@@ -1427,6 +1427,9 @@ paths:
                 windowBeforeMin: { type: integer, minimum: 0, maximum: 240 }
                 windowAfterMin: { type: integer, minimum: 0, maximum: 240 }
                 enabled: { type: boolean }
+                punchNeedsLocation:
+                  type: boolean
+                  description: Start shift only within the radius (decided 2026-11-29); needs the location set.
       responses:
         '200':
           description: OK.
@@ -4753,6 +4756,9 @@ components:
         windowBeforeMin:
           { type: integer, description: 'Prompt from this many minutes before a planned start.' }
         windowAfterMin: { type: integer, description: 'Until this many minutes after it.' }
+        punchNeedsLocation:
+          type: boolean
+          description: Start shift works only within radiusM of the location (decided 2026-11-29).
     ArrivalCheck:
       type: object
       required: [prompt, reason, message, plannedStart]
@@ -5665,6 +5671,19 @@ components:
       required: [action]
       properties:
         action: { type: string, enum: [start, pause, resume, end] }
+        location:
+          type: object
+          additionalProperties: false
+          description: >-
+            Decided 2026-11-29: where the device is, for Start shift when the organization asks for
+            it (startNeedsLocation on the card). Checked against the bakery location; never stored.
+            422 LOCATION_NEEDED without it, 422 TOO_FAR_FROM_BAKERY outside the radius (the
+            reported accuracy counts, up to 50 m).
+          required: [latitude, longitude]
+          properties:
+            latitude: { type: number, minimum: -90, maximum: 90 }
+            longitude: { type: number, minimum: -180, maximum: 180 }
+            accuracy: { type: number, minimum: 0, description: Metres. }
     PunchEvent:
       type: object
       required: [id, eventType, occurredAt]
@@ -5690,6 +5709,10 @@ components:
       required: [serverTime, status, allowedActions, current, todayPlan]
       properties:
         serverTime: { type: string, format: date-time }
+        startNeedsLocation:
+          type: boolean
+          description: Send the device's location with Start shift (decided 2026-11-29).
+        startRadiusM: { type: integer, description: Metres from the bakery for Start shift. }
         status: { type: string, enum: [off, working, paused] }
         allowedActions: { type: array, items: { type: string, enum: [start, pause, resume, end] } }
         current:

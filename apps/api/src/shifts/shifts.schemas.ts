@@ -20,7 +20,21 @@ export const setShiftsSchema = z.strictObject({
     ),
 });
 
-export const punchSchema = z.strictObject({ action: z.enum(['start', 'pause', 'resume', 'end']) });
+export const punchSchema = z.strictObject({
+  action: z.enum(['start', 'pause', 'resume', 'end']),
+  /**
+   * Decided 2026-11-29: where the phone is, for Start shift when the organization asks for it.
+   * Checked against the bakery location and never stored.
+   */
+  location: z
+    .strictObject({
+      latitude: z.number().min(-90).max(90),
+      longitude: z.number().min(-180).max(180),
+      /** Metres, as the phone reports it. */
+      accuracy: z.number().min(0).max(100_000).optional(),
+    })
+    .optional(),
+});
 
 export const rangeSchema = z
   .object({ from: isoDate, to: isoDate, employee_id: z.uuid().optional() })

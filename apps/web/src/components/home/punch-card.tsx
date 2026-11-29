@@ -2,7 +2,8 @@
 
 import { confirmAction } from '../confirm';
 import { useState } from 'react';
-import { type ApiError, formatMinutes, formatTime, post, type Schemas } from '../../lib/api';
+import { ApiError, formatMinutes, formatTime, post, type Schemas } from '../../lib/api';
+import { currentPosition, PositionError } from '../../lib/position';
 import { ErrorBox } from '../ui';
 import { t } from '../../lib/i18n';
 import { useApi } from '../../lib/use-api';
@@ -14,6 +15,7 @@ const LABEL = { start: 'Start shift', pause: 'Pause', resume: 'Resume', end: 'En
 export function PunchCard({ card, onChange }: { card: Card; onChange: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  const [locating, setLocating] = useState(false);
 
   async function punch(action: keyof typeof LABEL) {
     if (
@@ -24,10 +26,55 @@ export function PunchCard({ card, onChange }: { card: Card; onChange: () => void
     setBusy(true);
     setError(null);
     try {
-      await post('/punch', { action }, { idempotencyKey: crypto.randomUUID() });
+      // Decided 2026-11-29: Start shift at the bakery sends where the phone is, once.
+      let location: { latitude: number; longitude: number; accuracy?: number } | undefined;
+      if (action === 'start' && card.startNeedsLocation) {
+        setLocating(true);
+        try {
+          location = await currentPosition();
+        } catch (e) {
+          throw new ApiError(
+            0,
+            'LOCATION_NEEDED',
+            e instanceof PositionError && e.reason === 'denied'
+              ? t('Allow this app to use your location, then try Start shift again.')
+              : t(
+                  'Your location could not be found. Go outside or turn on location, then try again.',
+                ),
+          );
+        } finally {
+          setLocating(false);
+        }
+      }
+      await post(
+        '/punch',
+        { action, ...(location ? { location } : {}) },
+        { idempotencyKey: crypto.randomUUID() },
+      );
       onChange();
     } catch (e) {
-      setError(e as ApiError);
+      const err = e as ApiError;
+      // Decided 2026-11-29: said in the person's language, with the distance.
+      if (err.code === 'TOO_FAR_FROM_BAKERY')
+        setError(
+          new ApiError(
+            err.status,
+            err.code,
+            t('You are about {d} m from the bakery. Start your shift within {m} m of it.', {
+              d: err.fields?.distanceM?.[0] ?? '?',
+              m: err.fields?.radiusM?.[0] ?? card.startRadiusM ?? 100,
+            }),
+          ),
+        );
+      else if (err.code === 'LOCATION_NEEDED' && err.status !== 0)
+        setError(
+          new ApiError(
+            err.status,
+            err.code,
+            t('Allow this app to use your location, then try Start shift again.'),
+          ),
+        );
+      else setError(err);
     } finally {
       setBusy(false);
     }
@@ -63,6 +110,14 @@ export function PunchCard({ card, onChange }: { card: Card; onChange: () => void
           : ` · ${t('No shift planned today')}`}
       </p>
       <ErrorBox error={error} />
+      {locating ? (
+        <p className="muted center small">{t('Checking that you are at the bakery…')}</p>
+      ) : null}
+      {card.startNeedsLocation && card.allowedActions.includes('start') && !error ? (
+        <p className="muted center small">
+          {t('Start shift works within {m} m of the bakery.', { m: card.startRadiusM ?? 100 })}
+        </p>
+      ) : null}
       <div className="punch">
         {card.allowedActions.map((a) => (
           <button

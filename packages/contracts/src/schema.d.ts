@@ -2841,6 +2841,8 @@ export interface components {
             windowBeforeMin: number;
             /** @description Until this many minutes after it. */
             windowAfterMin: number;
+            /** @description Start shift works only within radiusM of the location (decided 2026-11-29). */
+            punchNeedsLocation?: boolean;
         };
         ArrivalCheck: {
             prompt: boolean;
@@ -3492,6 +3494,13 @@ export interface components {
         PunchRequest: {
             /** @enum {string} */
             action: "start" | "pause" | "resume" | "end";
+            /** @description Decided 2026-11-29: where the device is, for Start shift when the organization asks for it (startNeedsLocation on the card). Checked against the bakery location; never stored. 422 LOCATION_NEEDED without it, 422 TOO_FAR_FROM_BAKERY outside the radius (the reported accuracy counts, up to 50 m). */
+            location?: {
+                latitude: number;
+                longitude: number;
+                /** @description Metres. */
+                accuracy?: number;
+            };
         };
         PunchEvent: {
             /** Format: uuid */
@@ -3524,6 +3533,10 @@ export interface components {
         PunchCard: {
             /** Format: date-time */
             serverTime: string;
+            /** @description Send the device's location with Start shift (decided 2026-11-29). */
+            startNeedsLocation?: boolean;
+            /** @description Metres from the bakery for Start shift. */
+            startRadiusM?: number;
             /** @enum {string} */
             status: "off" | "working" | "paused";
             allowedActions: ("start" | "pause" | "resume" | "end")[];
@@ -6063,6 +6076,8 @@ export interface operations {
                     windowBeforeMin?: number;
                     windowAfterMin?: number;
                     enabled?: boolean;
+                    /** @description Start shift only within the radius (decided 2026-11-29); needs the location set. */
+                    punchNeedsLocation?: boolean;
                 };
             };
         };

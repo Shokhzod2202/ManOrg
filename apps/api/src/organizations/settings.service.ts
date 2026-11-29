@@ -132,6 +132,14 @@ export class SettingsService {
           enabled: ['Set the bakery location before turning the arrival prompt on.'],
         });
       }
+      if (
+        (input.punchNeedsLocation ?? before.punchNeedsLocation) &&
+        (next.latitude === null || next.longitude === null)
+      ) {
+        throw Errors.validation({
+          punchNeedsLocation: ['Set the bakery location before asking for it at Start shift.'],
+        });
+      }
       await tx.organization.update({
         where: { id: org.organizationId },
         data: {
@@ -145,6 +153,9 @@ export class SettingsService {
             ? { arrivalWindowAfterMin: input.windowAfterMin }
             : {}),
           ...(input.enabled !== undefined ? { arrivalPromptEnabled: input.enabled } : {}),
+          ...(input.punchNeedsLocation !== undefined
+            ? { punchNeedsLocation: input.punchNeedsLocation }
+            : {}),
           version: { increment: 1 },
         },
       });
@@ -173,6 +184,7 @@ export class SettingsService {
         arrivalPromptEnabled: true,
         arrivalWindowBeforeMin: true,
         arrivalWindowAfterMin: true,
+        punchNeedsLocation: true,
       },
     });
     if (!row) throw Errors.notFound('Organization');
@@ -188,6 +200,7 @@ function presentLocation(row: {
   arrivalPromptEnabled: boolean;
   arrivalWindowBeforeMin: number;
   arrivalWindowAfterMin: number;
+  punchNeedsLocation: boolean;
 }) {
   return {
     version: row.version,
@@ -197,6 +210,7 @@ function presentLocation(row: {
     radiusM: row.geofenceRadiusM,
     windowBeforeMin: row.arrivalWindowBeforeMin,
     windowAfterMin: row.arrivalWindowAfterMin,
+    punchNeedsLocation: row.punchNeedsLocation,
   };
 }
 
@@ -208,6 +222,8 @@ export const locationSchema = z
     windowBeforeMin: z.number().int().min(0).max(240).optional(),
     windowAfterMin: z.number().int().min(0).max(240).optional(),
     enabled: z.boolean().optional(),
+    /** Decided 2026-11-29: Start shift only within the radius. */
+    punchNeedsLocation: z.boolean().optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), 'Send at least one field.');
 export type LocationInput = z.infer<typeof locationSchema>;

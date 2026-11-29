@@ -1,7 +1,7 @@
 import { translate } from '../common/i18n';
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
-import { Errors } from '../common/errors';
+import { AppError, Errors } from '../common/errors';
 import { activeMembers, orgPeople, PERSON, personOf, WORKS_SHIFTS } from '../common/memberships';
 import { type AuthUser, dbContext, orgCan, type OrgContext } from '../common/request-context';
 import { addDays, hhmmToTime, localDate, timeToHhmm } from '../common/time';
@@ -115,6 +115,7 @@ export class ShiftsService {
       if (!allowedActions(sessions).includes(input.action)) {
         throw Errors.conflict('PUNCH_NOT_ALLOWED', punchMessage(input.action));
       }
+      if (input.action === 'start') await this.atBakery(tx, org, input.location);
       await tx.punchEvent.create({
         data: {
           organizationId: org.organizationId,
@@ -142,8 +143,15 @@ export class ShiftsService {
       },
     });
     const plan = plannedFor(today, template ?? undefined, clock.timezone);
+    const place = await tx.organization.findUniqueOrThrow({
+      where: { id: org.organizationId },
+      select: { punchNeedsLocation: true, latitude: true, geofenceRadiusM: true },
+    });
     return {
       serverTime: now,
+      // Decided 2026-11-29: the app asks the phone for its position before Start shift.
+      startNeedsLocation: place.punchNeedsLocation && place.latitude !== null,
+      startRadiusM: place.geofenceRadiusM,
       status: open?.status ?? 'off',
       allowedActions: allowedActions(sessions),
       current: open
@@ -614,6 +622,47 @@ export class ShiftsService {
 
   // ---------------------------------------------------------------- helpers
 
+  /**
+   * Decided 2026-11-29: when the organization asks for it, Start shift works only within the
+   * radius of the bakery. The phone's position is checked here and not stored. Its reported
+   * accuracy is allowed for, up to 50 m, so a weak signal indoors does not lock people out.
+   */
+  private async atBakery(
+    tx: Tx,
+    org: OrgContext,
+    at: { latitude: number; longitude: number; accuracy?: number } | undefined,
+  ) {
+    const o = await tx.organization.findUniqueOrThrow({
+      where: { id: org.organizationId },
+      select: {
+        punchNeedsLocation: true,
+        latitude: true,
+        longitude: true,
+        geofenceRadiusM: true,
+      },
+    });
+    if (!o.punchNeedsLocation || o.latitude === null || o.longitude === null) return;
+    if (!at) {
+      throw Errors.unprocessable(
+        'LOCATION_NEEDED',
+        'Allow this device to share its location to start your shift at the bakery.',
+      );
+    }
+    const distance = metresBetween(
+      { latitude: Number(o.latitude), longitude: Number(o.longitude) },
+      at,
+    );
+    if (distance - Math.min(at.accuracy ?? 0, 50) > o.geofenceRadiusM) {
+      // The numbers also go in `fields`, so the app can say it in the person's language.
+      throw new AppError(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        'TOO_FAR_FROM_BAKERY',
+        `You are about ${Math.round(distance)} m from the bakery. Start your shift within ${o.geofenceRadiusM} m of it.`,
+        { distanceM: [String(Math.round(distance))], radiusM: [String(o.geofenceRadiusM)] },
+      );
+    }
+  }
+
   private async clock(tx: Tx, org: OrgContext): Promise<OrgClock> {
     return tx.organization.findUniqueOrThrow({
       where: { id: org.organizationId },
@@ -711,3 +760,17 @@ function punchMessage(action: string): string {
 
 /** Reads the organization pool when a job runs without a signed-in person. */
 const SYSTEM_USER = '00000000-0000-4000-8000-000000000000';
+
+/** Great-circle distance in metres (haversine). */
+export function metresBetween(
+  a: { latitude: number; longitude: number },
+  b: { latitude: number; longitude: number },
+): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.latitude - a.latitude);
+  const dLng = rad(b.longitude - a.longitude);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+}

@@ -1727,6 +1727,56 @@ async function rowAction(page, rowText, action) {
   )
     throw new Error('Ingredient places failed');
 
+  // 41. Decided 2026-11-29. Start shift only at the bakery: a new worker far away is told how far
+  // they are and nothing starts; at the bakery it starts. Pause and End need no position.
+  const sunriseLoc = await (
+    await fetch(`${W}/api/v1/organization/location`, {
+      headers: { Authorization: `Bearer ${sunriseOrg}`, 'X-Organization-Id': sunriseId },
+    })
+  ).json();
+  const bakeryAt = {
+    latitude: sunriseLoc.latitude ?? 37.5665,
+    longitude: sunriseLoc.longitude ?? 126.978,
+  };
+  if (!sunriseLoc.punchNeedsLocation || sunriseLoc.latitude === null)
+    await fetch(`${W}/api/v1/organization/location`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${sunriseOrg}`,
+        'X-Organization-Id': sunriseId,
+        'Content-Type': 'application/json',
+        'If-Match': String(sunriseLoc.version),
+      },
+      body: JSON.stringify({ ...bakeryAt, punchNeedsLocation: true }),
+    });
+  const dil = await worker('Dilshod');
+  await dil.page.context().grantPermissions(['geolocation'], { origin: W });
+  await dil.page.context().setGeolocation({ ...bakeryAt, latitude: bakeryAt.latitude + 0.01 });
+  await dil.page.goto(`${W}/app`);
+  await dil.page.locator('button:has-text("Start shift")').click();
+  const tooFar = await dil.page
+    .locator('text=/m from the bakery/')
+    .first()
+    .innerText({ timeout: 15000 });
+  await dil.page.context().setGeolocation({ ...bakeryAt, accuracy: 10 });
+  await dil.page.locator('button:has-text("Start shift")').click();
+  const started = await dil.page
+    .locator('button:has-text("Pause")')
+    .waitFor({ timeout: 15000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  await dil.page.locator('button:has-text("End shift")').click();
+  await confirmInPage(dil.page);
+  log(
+    '41 start shift at the bakery: far ->',
+    tooFar.slice(0, 70),
+    '| at the bakery started:',
+    started,
+  );
+  if (!/about \d+ m/.test(tooFar) || !started) throw new Error('Start shift at the bakery failed');
+
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));

@@ -1099,4 +1099,15 @@ export const ko: Record<string, string> = {
   'Waiting for an answer': '답변 대기 중',
   'You asked; {name} decides': '내가 요청함 · {name}이(가) 결정',
   '{name} asked; you decide': '{name}이(가) 요청함 · 내가 결정',
+  'Start shift only at the bakery (within {m} m)': '빵집에서만 근무 시작 ({m}m 이내)',
+  'The phone shares its position once when Start shift is pressed; it is not stored.':
+    '근무 시작을 누를 때 휴대폰 위치를 한 번만 확인하며 저장하지 않습니다.',
+  'Allow this app to use your location, then try Start shift again.':
+    '앱이 위치를 사용하도록 허용한 뒤 다시 근무 시작을 눌러 주세요.',
+  'Your location could not be found. Go outside or turn on location, then try again.':
+    '위치를 찾을 수 없습니다. 위치 서비스를 켜거나 밖으로 나가서 다시 시도하세요.',
+  'Checking that you are at the bakery…': '빵집에 있는지 확인하는 중…',
+  'Start shift works within {m} m of the bakery.': '근무 시작은 빵집 {m}m 이내에서만 됩니다.',
+  'You are about {d} m from the bakery. Start your shift within {m} m of it.':
+    '빵집에서 약 {d}m 떨어져 있습니다. {m}m 이내에서 근무를 시작하세요.',
 };
