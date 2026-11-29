@@ -590,7 +590,8 @@ function useRoles() {
 /** DEL-5, DEL-6 for the contractor: confirm a completed delivery or ask for a change. */
 function ContractorDeliveries() {
   const from = today('Asia/Seoul', -14);
-  const to = today('Asia/Seoul', 7);
+  // Decided 2026-11-29: a month ahead, so a delivery recorded early still shows to confirm.
+  const to = today('Asia/Seoul', 31);
   const { data, error, loading, reload } = useApi<{ items: Delivery[] }>(
     `/deliveries?from=${from}&to=${to}`,
     60_000,
