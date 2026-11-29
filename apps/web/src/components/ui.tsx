@@ -46,6 +46,13 @@ const PATHS: Record<string, ReactNode> = {
     </>
   ),
   ingredients: <path d="M6 3h12l-1 6a5 5 0 0 1-10 0zM12 14v7M8 21h8" />,
+  // Decided 2026-11-30: recipes (a chef's hat).
+  recipe: (
+    <>
+      <path d="M7 14a4 4 0 1 1 1.5-7.7A4.5 4.5 0 0 1 17 7a3.5 3.5 0 0 1 0 7z" />
+      <path d="M7 14v5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-5M9 17h6" />
+    </>
+  ),
   people: (
     <>
       <circle cx="9" cy="8" r="3.5" />

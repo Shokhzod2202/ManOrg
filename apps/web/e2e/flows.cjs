@@ -2242,6 +2242,109 @@ async function rowAction(page, rowText, action) {
   )
     throw new Error('Unsaved plan warning or notification switches failed');
 
+  // 47. Decided 2026-11-30: recipes. The admin writes a product's recipe with a photo, a rule and
+  // steps with timers (one runs on its own); an employee cooks it twice at once on the kitchen
+  // screen, a timer rings and is stopped, and a cook is finished.
+  // Start from a product without a recipe (earlier runs leave theirs behind).
+  const recipes47 = (await callAs(sunriseOrg, 'GET', '/recipes')).items;
+  const products47 = (await callAs(sunriseOrg, 'GET', '/products')).items;
+  let free47 = products47.find((p) => !recipes47.some((r) => r.productId === p.id));
+  if (!free47) {
+    const old = recipes47.find((r) => r.title.startsWith('Test recipe'));
+    if (old) await callAs(sunriseOrg, 'DELETE', `/recipes/${old.id}`);
+    free47 = products47.find((p) => p.id === old?.productId) ?? products47[0];
+  }
+  const boss47 = await as(b, 'admin@sunrise.test', { width: 390, height: 844 });
+  await boss47.goto(`${W}/app/recipes/edit?product=${free47.id}`);
+  const title47 = `Test recipe ${Date.now() % 100000}`;
+  await boss47.locator('label:has-text("Recipe name") input').fill(title47);
+  await boss47.locator('label:has-text("Pieces one batch makes") input').fill('12');
+  // A photo for the recipe.
+  const png47 = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  await boss47
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: png47 });
+  await boss47.locator('.recipe-media-item img').first().waitFor({ timeout: 15000 });
+  await boss47.locator('button:has-text("Add an ingredient")').click();
+  await boss47.locator('.ing-row input[aria-label="Name"]').fill('Flour');
+  await boss47.locator('.ing-row input[aria-label="Amount"]').fill('500');
+  await boss47.locator('.ing-row input[aria-label="Unit"]').fill('g');
+  await boss47.locator('button:has-text("Add a rule")').click();
+  await boss47.locator('input[aria-label="Rule"]').fill('Oven at 220 °C');
+  const steps47 = boss47.locator('[data-testid=step-edit]');
+  await steps47.nth(0).locator('input[aria-label="Step name"]').fill('Mix');
+  await boss47.locator('button:has-text("Add a step")').click();
+  await steps47.nth(1).locator('input[aria-label="Step name"]').fill('Proof');
+  await steps47.nth(1).locator('input[aria-label="Seconds"]').fill('4');
+  await steps47.nth(1).locator('label:has-text("Runs on its own") input').check();
+  await boss47.locator('button:has-text("Add a step")').click();
+  await steps47.nth(2).locator('input[aria-label="Step name"]').fill('Bake');
+  await steps47.nth(2).locator('input[aria-label="Minutes"]').fill('20');
+  await boss47.locator('[data-testid=save-recipe]').click();
+  await boss47.locator('[data-testid=toast]:has-text("Recipe added")').waitFor({ timeout: 10000 });
+  const saved47 = (await callAs(sunriseOrg, 'GET', '/recipes')).items.find(
+    (r) => r.title === title47,
+  );
+  // Shown on the product's row.
+  await boss47.goto(`${W}/app/products`);
+  const onProducts47 = await boss47
+    .locator('[data-testid=product-recipe]')
+    .first()
+    .waitFor({ timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+
+  // An employee cooks it twice at once.
+  const mina47 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
+  await mina47.goto(`${W}/app/recipes/${saved47.id}`);
+  await mina47.locator('button[aria-label="More batches"]').click();
+  await mina47.locator('[data-testid=start-cooking]').click();
+  await mina47.waitForURL('**/app/recipes/cook', { timeout: 15000 });
+  await mina47.locator('[data-testid=run-card]').first().waitFor({ timeout: 10000 });
+  await mina47.locator('select[aria-label="Recipe"]').selectOption(saved47.id);
+  await mina47.locator('.start-cook button:has-text("Start")').click();
+  await mina47.waitForFunction(
+    () => document.querySelectorAll('[data-testid=run-card]').length >= 2,
+    null,
+    { timeout: 10000 },
+  );
+  const cards47 = await mina47.locator('[data-testid=run-card]').count();
+  // Next on the first: the Proof timer (4 s) starts, then rings.
+  await mina47.locator('[data-testid=run-card]').first().locator('[data-testid=next-step]').click();
+  await mina47.locator('[data-testid=timer]').first().waitFor({ timeout: 10000 });
+  const rang47 = await mina47
+    .locator('.timer.ring')
+    .first()
+    .waitFor({ timeout: 15000 })
+    .then(() => true)
+    .catch(() => false);
+  const upNext47 = await mina47.locator('[data-testid=up-next]').innerText();
+  await mina47.screenshot({ path: require('node:path').join(OUT, 'flow-kitchen.png') });
+  await mina47.locator('.timer.ring button:has-text("Stop alarm")').first().click();
+  await mina47.locator('.timer.ring').first().waitFor({ state: 'detached', timeout: 10000 });
+  // Stop both cooks so the next run starts clean.
+  for (const run of (await callAs(await apiLogin('mina@sunrise.test'), 'GET', '/recipe-runs'))
+    .items)
+    if (run.status === 'cooking') await callAs(sunriseOrg, 'POST', `/recipe-runs/${run.id}/stop`);
+  log(
+    '47 recipe saved with photo:',
+    Boolean(saved47),
+    '| on Products:',
+    onProducts47,
+    '| cooking at once:',
+    cards47,
+    '| timer rang:',
+    rang47,
+    '| up next:',
+    upNext47.slice(0, 60),
+  );
+  if (!saved47 || !onProducts47 || cards47 < 2 || !rang47 || !/done/.test(upNext47))
+    throw new Error('Recipes failed');
+
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));

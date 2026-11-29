@@ -2319,3 +2319,249 @@ button.kpi.on {
 .page-head .btn svg {
   vertical-align: -4px;
 }
+
+/* Decided 2026-11-30: recipes and the kitchen screen. */
+.cook-now {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  border: 2px solid var(--primary);
+  color: inherit;
+  text-decoration: none;
+}
+.cook-now > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.recipe-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.recipe-card {
+  padding: 0;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  gap: 0;
+}
+.recipe-cover {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  background: var(--soft);
+}
+.recipe-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 12px;
+}
+.recipe-media {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+}
+.recipe-media-item {
+  position: relative;
+  margin: 0;
+}
+.recipe-media-item img,
+.recipe-media-item video {
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #000;
+  display: block;
+}
+.media-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  cursor: pointer;
+}
+.recipe-text {
+  white-space: pre-wrap;
+  margin: 0;
+  line-height: 1.5;
+}
+.start-cook {
+  gap: 10px;
+}
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.stepper b {
+  min-width: 28px;
+  text-align: center;
+  font-size: 18px;
+}
+.recipe-ings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.recipe-ings li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+.rules-card {
+  background: #fff8e6;
+  border-color: #f0d48a;
+}
+.rules-card ul,
+ul.rules-card {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.recipe-steps {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ing-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+.ing-row select,
+.ing-row input:not(.qty):not(.unit) {
+  flex: 1 1 140px;
+}
+.input.unit {
+  width: 70px;
+}
+.step-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+}
+.cook-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 420px) {
+  .cook-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.up-next {
+  font-size: 18px;
+  font-weight: 700;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--primary);
+}
+.up-next.ring,
+.run-card.ring {
+  animation: ring-flash 1s steps(2, start) infinite;
+}
+.up-next.ring {
+  background: var(--flag);
+  color: #fff;
+}
+.run-card.ring {
+  border: 3px solid var(--flag);
+}
+@keyframes ring-flash {
+  50% {
+    filter: brightness(1.15);
+    box-shadow: 0 0 0 6px rgba(198, 40, 40, 0.25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .up-next.ring,
+  .run-card.ring {
+    animation: none;
+  }
+}
+.run-card {
+  gap: 10px;
+}
+.run-title {
+  font-size: 18px;
+}
+.run-progress {
+  display: flex;
+  gap: 4px;
+}
+.run-progress span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+}
+.run-progress span.done {
+  background: #8bc79a;
+}
+.run-progress span.now {
+  background: var(--primary);
+}
+.run-step {
+  margin: 0;
+  font-size: 20px;
+}
+.timers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.timer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.timer.ring {
+  background: var(--flag);
+  color: #fff;
+}
+.timer-label {
+  flex: 1;
+  min-width: 90px;
+}
+.timer-time {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+.run-actions .big-ish {
+  flex: 1;
+  padding: 14px;
+  font-size: 17px;
+}
+.recipe-pill {
+  margin-left: 6px;
+  text-decoration: none;
+}

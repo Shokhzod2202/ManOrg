@@ -3,6 +3,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { won } from '../../../components/orders/value';
 import { Empty, ErrorBox, Icon, Loading, PageHead } from '../../../components/ui';
+import Link from 'next/link';
 import { api, type ApiError, get, patch, post, put, type Schemas } from '../../../lib/api';
 import { groupByType, SortPicker, sortProducts, useProductSort } from '../../../lib/product-sort';
 import { refreshApi, useApi } from '../../../lib/use-api';
@@ -27,6 +28,9 @@ const sortKey = (p: Product) => ({
  */
 export default function ProductsPage() {
   const { data, error, loading, reload } = useApi<{ items: Product[] }>('/products');
+  // Decided 2026-11-30: each product's recipe, shown on its row.
+  const recipes = useApi<{ items: Schemas['RecipeSummary'][] }>('/recipes');
+  const recipeOf = new Map((recipes.data?.items ?? []).map((r) => [r.productId, r.id]));
   const [q, setQ] = useState('');
   const [err, setErr] = useState<ApiError | null>(null);
   const [editing, setEditing] = useState<Product | null>(null);
@@ -119,6 +123,7 @@ export default function ProductsPage() {
                 <ProductRow
                   key={p.id}
                   product={p}
+                  recipeId={recipeOf.get(p.id) ?? null}
                   rowRef={(el) => {
                     if (el) rows.current.set(p.id, el);
                     else rows.current.delete(p.id);
@@ -576,6 +581,7 @@ function AssignProducts({ products }: { products: Product[] }) {
  */
 function ProductRow({
   product: p,
+  recipeId,
   rowRef,
   dragging,
   canDrag,
@@ -590,6 +596,7 @@ function ProductRow({
   onToggle,
 }: {
   product: Product;
+  recipeId: string | null;
   rowRef: (el: HTMLElement | null) => void;
   dragging: boolean;
   canDrag: boolean;
@@ -621,6 +628,16 @@ function ProductRow({
         <span className="prow-name">
           {p.name}
           {!p.available ? <span className="pill">{t('Hidden')}</span> : null}
+          {recipeId ? (
+            <Link
+              href={`/app/recipes/${recipeId}`}
+              className="pill blue recipe-pill"
+              data-testid="product-recipe"
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              {t('Recipe')}
+            </Link>
+          ) : null}
         </span>
         <span className={p.unitPrice == null ? 'prow-price none' : 'prow-price'}>
           {p.unitPrice == null ? t('No price') : won(p.unitPrice)}
@@ -647,6 +664,13 @@ function ProductRow({
         <ProductForm key={p.version} product={p} onDone={onEdited} />
       ) : open ? (
         <div className="prow-more">
+          <Link
+            href={recipeId ? `/app/recipes/${recipeId}` : `/app/recipes/edit?product=${p.id}`}
+            className="btn ghost small-btn"
+            style={{ alignSelf: 'flex-start' }}
+          >
+            {recipeId ? t('Open the recipe') : t('+ Write a recipe')}
+          </Link>
           <div className="prow-facts">
             <img className="thumb" src={p.imageUrl} alt="" />
             <dl>

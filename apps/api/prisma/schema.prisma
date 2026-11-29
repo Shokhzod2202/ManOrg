@@ -298,6 +298,8 @@ model Organization {
   botConversations           BotConversation[]
   botUsage                   BotUsage[]
   ingredientSources          IngredientSource[]
+  recipes                    Recipe[]
+  recipeRuns                 RecipeRun[]
 
   @@index([name])
   @@map("organizations")
@@ -463,6 +465,7 @@ model Product {
   employeeProducts EmployeeProduct[]
   outputEntries    OutputEntry[]
   prices           ProductPrice[]
+  recipes          Recipe[]
 
   @@unique([id, organizationId])
   @@map("products")
@@ -1445,4 +1448,70 @@ model IngredientSource {
 
   @@index([organizationId])
   @@map("ingredient_sources")
+}
+
+// ---------------------------------------------------------------------------
+// Recipes (decided 2026-11-30)
+// ---------------------------------------------------------------------------
+
+/// A product's recipe: ingredients with amounts for one batch, rules, steps with smart timers,
+/// and photos and videos. One live recipe per product; ingredients, steps and media are JSON
+/// kept with the recipe (each save replaces them, checked against the version).
+model Recipe {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  productId      String    @map("product_id") @db.Uuid
+  title          String
+  description    String    @default("")
+  /// Pieces one batch makes (optional).
+  batchYield     Int?      @map("batch_yield")
+  /// [{ ingredientId?, name, quantity?, unit, note }]
+  ingredients    Json      @default("[]")
+  /// ["Oven at 220 °C", ...]
+  rules          Json      @default("[]")
+  /// [{ id, title, text, timerSeconds?, background, media: [{ kind, key }] }]
+  steps          Json      @default("[]")
+  /// [{ kind: photo | video, key }]
+  media          Json      @default("[]")
+  createdById    String    @map("created_by") @db.Uuid
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product      @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  runs         RecipeRun[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, productId])
+  @@map("recipes")
+}
+
+/// One person cooking one recipe. The recipe is copied when cooking starts (scaled to the
+/// batches), so editing the recipe never changes a cook in progress. Times come from the server.
+model RecipeRun {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  recipeId       String    @map("recipe_id") @db.Uuid
+  employeeId     String    @map("employee_id") @db.Uuid
+  batches        Decimal   @default(1) @db.Decimal(6, 2)
+  /// The recipe as it was when cooking started: { title, productId, ingredients, rules, steps }.
+  snapshot       Json
+  stepIndex      Int       @default(0) @map("step_index")
+  stepStartedAt  DateTime  @default(now()) @map("step_started_at") @db.Timestamptz(3)
+  /// [{ id, step, label, endsAt, dismissedAt? }]
+  timers         Json      @default("[]")
+  /// cooking | done | stopped
+  status         String    @default("cooking")
+  finishedAt     DateTime? @map("finished_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  recipe       Recipe       @relation(fields: [recipeId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([organizationId, employeeId, status])
+  @@map("recipe_runs")
 }

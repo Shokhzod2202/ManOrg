@@ -5,12 +5,15 @@ import { randomUUID } from 'node:crypto';
  * contain a path, and the organization a file belongs to is part of its name. A profile picture
  * belongs to a person, so its first part is the person's id instead.
  */
-export type FileKind = 'product' | 'task' | 'payment' | 'avatar';
+export type FileKind = 'product' | 'task' | 'payment' | 'avatar' | 'recipe';
 export type ImageExt = 'jpg' | 'png' | 'webp';
+/** Recipe videos (decided 2026-11-30). */
+export type VideoExt = 'mp4' | 'webm' | 'mov';
 /** Payment proofs (F-001 PAY-1) may also be PDF. */
-export type FileExt = ImageExt | 'pdf';
+export type FileExt = ImageExt | 'pdf' | VideoExt;
 
-const KEY = /^([0-9a-f-]{36})\.(product|task|payment|avatar)\.([0-9a-f-]{36})\.(jpg|png|webp|pdf)$/;
+const KEY =
+  /^([0-9a-f-]{36})\.(product|task|payment|avatar|recipe)\.([0-9a-f-]{36})\.(jpg|png|webp|pdf|mp4|webm|mov)$/;
 
 export function newKey(organizationId: string, kind: FileKind, ext: FileExt): string {
   return `${organizationId}.${kind}.${randomUUID()}.${ext}`;
@@ -29,7 +32,20 @@ export const CONTENT_TYPES: Record<FileExt, string> = {
   png: 'image/png',
   webp: 'image/webp',
   pdf: 'application/pdf',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  mov: 'video/quicktime',
 };
+
+/** A video from the file's first bytes: MP4 or QuickTime (an "ftyp" box), or WebM (EBML). */
+export function sniffVideo(buffer: Buffer): VideoExt | null {
+  if (buffer.length >= 12 && buffer.subarray(4, 8).toString('ascii') === 'ftyp') {
+    return buffer.subarray(8, 10).toString('ascii') === 'qt' ? 'mov' : 'mp4';
+  }
+  if (buffer.length >= 4 && buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3])))
+    return 'webm';
+  return null;
+}
 
 /** An image, or a PDF (starts with %PDF-), from the file's first bytes. */
 export function sniffProof(buffer: Buffer): FileExt | null {

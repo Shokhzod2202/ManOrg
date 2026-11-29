@@ -1823,6 +1823,312 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /recipe-media:
+    post:
+      operationId: uploadRecipeMedia
+      summary: Upload a photo or video for a recipe (decided 2026-11-30)
+      description: >-
+        JPEG, PNG or WebP photos up to 5 MB; MP4, MOV or WebM videos up to 50 MB, detected from
+        the file's bytes. Send the returned key and kind in the recipe's media or a step's media.
+      tags: [recipes]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeMedia' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { description: The file is too large. }
+
+  /recipes:
+    get:
+      operationId: listRecipes
+      summary: Recipes, in the custom product order (decided 2026-11-30)
+      tags: [recipes]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/RecipeSummary' }
+                  nextCursor: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createRecipe
+      summary: Write a product's recipe (admins)
+      description: One recipe per product (409 RECIPE_EXISTS). Audited.
+      tags: [recipes]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecipeInput' }
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recipe' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /recipes/{id}:
+    get:
+      operationId: getRecipe
+      summary: One recipe with its ingredients, rules, steps and media
+      tags: [recipes]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recipe' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: updateRecipe
+      summary: Replace a recipe (admins; If-Match with its version)
+      tags: [recipes]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecipeInput' }
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recipe' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+    delete:
+      operationId: deleteRecipe
+      summary: Take a recipe off the list (admins; cooks in progress keep their copy)
+      tags: [recipes]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '204': { description: Removed. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /recipe-runs:
+    get:
+      operationId: listRecipeRuns
+      summary: The caller's cooks (cooking now, and finished in the last 12 hours)
+      description: Admins may ask for everyone's with all=true. serverTime is for the timers.
+      tags: [recipes]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: all
+          in: query
+          required: false
+          schema: { type: string, enum: ['true', 'false'] }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [serverTime, items, nextCursor]
+                properties:
+                  serverTime: { type: string, format: date-time }
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/RecipeRun' }
+                  nextCursor: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: startRecipeRun
+      summary: Start cooking a recipe (several may run at once)
+      description: >-
+        The recipe is copied, with amounts multiplied by the batches. The first step's timer starts
+        at once if it has one. 422 RECIPE_HAS_NO_STEPS.
+      tags: [recipes]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [recipeId]
+              properties:
+                recipeId: { type: string, format: uuid }
+                batches: { type: number, minimum: 0.01, maximum: 100, default: 1 }
+      responses:
+        '201':
+          description: Cooking.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeRun' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /recipe-runs/{id}/step:
+    post:
+      operationId: moveRecipeRun
+      summary: Go to a step (next or back); a step's timer starts the first time it is reached
+      tags: [recipes]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [toStep]
+              properties:
+                toStep: { type: integer, minimum: 0 }
+      responses:
+        '200':
+          description: Moved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeRun' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /recipe-runs/{id}/timer:
+    post:
+      operationId: recipeRunTimer
+      summary: Add time to a timer, restart it, or dismiss it after it rang
+      tags: [recipes]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [timerId, action]
+              properties:
+                timerId: { type: string }
+                action: { type: string, enum: [add, restart, dismiss] }
+                seconds: { type: integer, minimum: 1, maximum: 3600 }
+      responses:
+        '200':
+          description: Changed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeRun' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /recipe-runs/{id}/finish:
+    post:
+      operationId: finishRecipeRun
+      summary: Finish a cook (done)
+      tags: [recipes]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeRun' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /recipe-runs/{id}/stop:
+    post:
+      operationId: stopRecipeRun
+      summary: Stop a cook without finishing it
+      tags: [recipes]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: Stopped.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeRun' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
   /product-images:
     post:
       operationId: uploadProductImage
@@ -4698,6 +5004,181 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    RecipeMedia:
+      type: object
+      required: [kind, key]
+      properties:
+        kind: { type: string, enum: [photo, video] }
+        key: { type: string }
+        url: { type: string, description: A link to the file (videos last 6 hours). }
+    RecipeIngredient:
+      type: object
+      required: [name]
+      properties:
+        ingredientId: { type: [string, 'null'], format: uuid }
+        name: { type: string }
+        quantity:
+          type: [number, 'null']
+          description: For one batch (in a cook, for its batches); null means to taste.
+        unit: { type: string }
+        note: { type: string }
+    RecipeStep:
+      type: object
+      required: [id, title]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        text: { type: string }
+        timerSeconds: { type: [integer, 'null'] }
+        background:
+          type: boolean
+          description: The timer runs on its own; the cook may go on meanwhile.
+        media:
+          type: array
+          items: { $ref: '#/components/schemas/RecipeMedia' }
+    RecipeInput:
+      type: object
+      additionalProperties: false
+      required: [productId]
+      properties:
+        productId: { type: string, format: uuid }
+        title: { type: string, description: Empty uses the product's name. }
+        description: { type: string }
+        batchYield: { type: [integer, 'null'], description: Pieces one batch makes. }
+        ingredients:
+          type: array
+          items: { $ref: '#/components/schemas/RecipeIngredient' }
+        rules: { type: array, items: { type: string } }
+        steps:
+          type: array
+          items: { $ref: '#/components/schemas/RecipeStep' }
+        media:
+          type: array
+          items: { $ref: '#/components/schemas/RecipeMedia' }
+    Recipe:
+      type: object
+      required:
+        [
+          id,
+          product,
+          title,
+          description,
+          batchYield,
+          ingredients,
+          rules,
+          steps,
+          media,
+          version,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        product:
+          type: [object, 'null']
+          required: [id, name, imageUrl]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            imageUrl: { type: string }
+        title: { type: string }
+        description: { type: string }
+        batchYield: { type: [integer, 'null'] }
+        ingredients:
+          type: array
+          items: { $ref: '#/components/schemas/RecipeIngredient' }
+        rules: { type: array, items: { type: string } }
+        steps:
+          type: array
+          items: { $ref: '#/components/schemas/RecipeStep' }
+        media:
+          type: array
+          items: { $ref: '#/components/schemas/RecipeMedia' }
+        version: { type: integer }
+        updatedAt: { type: string, format: date-time }
+    RecipeSummary:
+      type: object
+      required:
+        [
+          id,
+          productId,
+          productName,
+          productImageUrl,
+          title,
+          batchYield,
+          steps,
+          timerSeconds,
+          videos,
+          coverUrl,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        productId: { type: string, format: uuid }
+        productName: { type: string }
+        productImageUrl: { type: string }
+        title: { type: string }
+        batchYield: { type: [integer, 'null'] }
+        steps: { type: integer }
+        timerSeconds: { type: integer, description: All the steps' timers together. }
+        videos: { type: integer }
+        coverUrl: { type: [string, 'null'] }
+        updatedAt: { type: string, format: date-time }
+    RecipeRun:
+      type: object
+      required:
+        [
+          id,
+          recipeId,
+          productId,
+          title,
+          employee,
+          batches,
+          pieces,
+          ingredients,
+          rules,
+          steps,
+          stepIndex,
+          stepStartedAt,
+          timers,
+          status,
+          startedAt,
+          finishedAt,
+          serverTime,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        recipeId: { type: string, format: uuid }
+        productId: { type: string, format: uuid }
+        title: { type: string }
+        employee: { $ref: '#/components/schemas/PersonRef' }
+        batches: { type: number }
+        pieces:
+          { type: [integer, 'null'], description: Pieces these batches make, when the recipe says. }
+        ingredients:
+          type: array
+          items: { $ref: '#/components/schemas/RecipeIngredient' }
+        rules: { type: array, items: { type: string } }
+        steps:
+          type: array
+          items: { $ref: '#/components/schemas/RecipeStep' }
+        stepIndex: { type: integer }
+        stepStartedAt: { type: string, format: date-time }
+        timers:
+          type: array
+          items:
+            type: object
+            required: [id, step, label, endsAt, dismissedAt, done]
+            properties:
+              id: { type: string }
+              step: { type: integer }
+              label: { type: string }
+              endsAt: { type: string, format: date-time }
+              dismissedAt: { type: [string, 'null'], format: date-time }
+              done: { type: boolean }
+        status: { type: string, enum: [cooking, done, stopped] }
+        startedAt: { type: string, format: date-time }
+        finishedAt: { type: [string, 'null'], format: date-time }
+        serverTime: { type: string, format: date-time }
     Error:
       type: object
       required: [error]
