@@ -1137,4 +1137,7 @@ export const ko: Record<string, string> = {
   'Output saved. You can end your shift now.':
     '생산량이 저장되었습니다. 이제 근무를 종료할 수 있습니다.',
   'End shift now': '지금 근무 종료',
+  'Save that you made nothing on {date}?': '{date}에 아무것도 만들지 않았다고 저장할까요?',
+  'Save and end shift': '저장하고 근무 종료',
+  'I made nothing': '아무것도 만들지 않았어요',
 };

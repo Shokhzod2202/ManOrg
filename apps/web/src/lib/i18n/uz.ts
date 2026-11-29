@@ -1153,4 +1153,7 @@ export const uz: Record<string, string> = {
   'Output saved. You can end your shift now.':
     'Mahsulot saqlandi. Endi smenani tugatishingiz mumkin.',
   'End shift now': 'Smenani hozir tugatish',
+  'Save that you made nothing on {date}?': '{date} kuni hech narsa qilmaganingizni saqlaymizmi?',
+  'Save and end shift': 'Saqlash va smenani tugatish',
+  'I made nothing': 'Hech narsa qilmadim',
 };

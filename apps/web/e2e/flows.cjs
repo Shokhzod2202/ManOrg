@@ -1836,6 +1836,23 @@ async function rowAction(page, rowText, action) {
   )
     throw new Error('End shift waits for output failed');
 
+  // 42b. Decided 2026-11-29. "I made nothing" from End shift saves an empty day and ends it.
+  const nod = await worker('Nodira');
+  await callAs(sunriseOrg, 'PUT', `/employees/${nod.id}/products`, { productIds: [product.id] });
+  await nod.page.context().grantPermissions(['geolocation'], { origin: W });
+  await nod.page.context().setGeolocation({ ...bakeryAt, accuracy: 10 });
+  await nod.page.goto(`${W}/app`);
+  await nod.page.locator('button:has-text("Start shift")').click({ timeout: 30000 });
+  await nod.page.locator('button:has-text("End shift")').waitFor({ timeout: 15000 });
+  await nod.page.locator('button:has-text("End shift")').click();
+  await confirmInPage(nod.page);
+  await nod.page.waitForURL('**/app/output?date=*&end=1', { timeout: 15000 });
+  await nod.page.locator('[data-testid=made-nothing]').click();
+  await confirmInPage(nod.page);
+  await nod.page.waitForURL(`${W}/app`, { timeout: 15000 });
+  const nodCard = await callAs(nod.token, 'GET', '/punch/card');
+  log('42b "I made nothing" from End shift: shift', nodCard.status);
+  if (nodCard.status !== 'off') throw new Error('"I made nothing" failed');
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));

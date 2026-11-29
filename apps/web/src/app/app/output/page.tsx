@@ -104,6 +104,27 @@ function MyOutput() {
     setCleaning(day?.cleaningHours ?? 0);
   }, [history.data, date, me?.id]);
 
+  /**
+   * Decided 2026-11-29: "I made nothing" saves the day with no output (cleaning hours kept); from
+   * End shift it also ends the shift.
+   */
+  async function madeNothing() {
+    const ok = await confirmAction(
+      t('Save that you made nothing on {date}?', { date: formatDate(date) }),
+      { confirmLabel: endAfter ? t('Save and end shift') : t('Save') },
+    );
+    if (!ok) return;
+    setErr(null);
+    try {
+      await put(`/output/${date}`, { lines: [], cleaningHours: cleaning });
+      setSaved(true);
+      history.reload();
+      if (endAfter) await endNow();
+    } catch (e) {
+      setErr(e as ApiError);
+    }
+  }
+
   async function save() {
     setErr(null);
     setSaved(false);
@@ -344,6 +365,19 @@ function MyOutput() {
       <button className="btn big" onClick={save} disabled={!list.length}>
         {t('Save output')}
       </button>
+      {/* Only while nothing is entered, so it never wipes real numbers. */}
+      {!Object.values(qty).some((m) => Object.values(m).some((n) => n > 0)) &&
+      !fromTeammates.length ? (
+        <button
+          type="button"
+          className="btn ghost"
+          style={{ alignSelf: 'center' }}
+          data-testid="made-nothing"
+          onClick={() => void madeNothing()}
+        >
+          {t('I made nothing')}
+        </button>
+      ) : null}
       {saved ? (
         <span className="pill ok" style={{ alignSelf: 'center' }}>
           {t('Saved')}
