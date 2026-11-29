@@ -1212,7 +1212,18 @@ async function rowAction(page, rowText, action) {
   );
   if (cardButtons > 2 || historyRows < 2) throw new Error('Ingredient card failed');
   // Decided 2026-11-28: what is thrown away per pack shows on the card; then back to none.
-  await ingCard.locator('button:has-text("Edit")').click();
+  // The price history was open: wait until Edit has really opened the form (click again if not).
+  for (let tries = 0; tries < 3; tries += 1) {
+    await ingCard.locator('button:has-text("Edit")').click();
+    const opened = await ingCard
+      .locator('.ing-edit')
+      .waitFor({ timeout: 3000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    if (opened) break;
+  }
   await ingCard.locator('label:has-text("Thrown away") input').fill('1');
   await ingCard.locator('.ing-edit button:has-text("Save")').click();
   const wasteShown = await ingCard
