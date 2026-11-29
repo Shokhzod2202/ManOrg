@@ -1338,4 +1338,13 @@ export const ko: Record<string, string> = {
   'Repeating task saved': '반복 작업이 저장되었습니다',
   'Task created': '작업이 만들어졌습니다',
   'Task saved': '작업이 저장되었습니다',
+  'Your tasks': '내 작업',
+  '{n} not done in time': '제때 못 한 작업 {n}개',
+  '{n} to do today': '오늘 할 일 {n}개',
+  'Not done · was due {date}': '미완료 · {date}까지였음',
+  'Due today': '오늘까지',
+  'No due date': '기한 없음',
+  'Do it': '하기',
+  'A task was not done on time.': '작업이 제때 완료되지 않았습니다.',
+  'Not done by {date}: {item}': '{date}까지 하지 않음: {item}',
 };

@@ -1,6 +1,6 @@
 'use client';
 
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Empty, ErrorBox, Icon, Loading, PageHead } from '../../../components/ui';
 import {
   api,
@@ -25,7 +25,7 @@ type Rule = Schemas['RecurringTask'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** "Every Mon, Wed" and the like. */
-export function repeatText(r: Pick<Rule, 'frequency' | 'weekdays' | 'dayOfMonth'>): string {
+function repeatText(r: Pick<Rule, 'frequency' | 'weekdays' | 'dayOfMonth'>): string {
   if (r.frequency === 'daily') return t('Every day');
   if (r.frequency === 'weekly')
     return t('Every {days}', { days: r.weekdays.map((d) => t(WEEKDAYS[d]!)).join(', ') });
@@ -115,6 +115,17 @@ function TaskList({
   reload: () => void;
   admin: boolean;
 }) {
+  // Decided 2026-11-30: a pinned task on Output opens here, at that task.
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!data || !hash.startsWith('#task-')) return;
+    const el = document.getElementById(hash.slice(1));
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('lit');
+    const off = setTimeout(() => el.classList.remove('lit'), 2500);
+    return () => clearTimeout(off);
+  }, [data]);
   return (
     <>
       <IngredientOrders admin={admin} />
@@ -251,8 +262,13 @@ function TaskCard({ task, onDone, admin }: { task: Task; onDone: () => void; adm
     }
   }
 
+  const overdue = task.status !== 'done' && !!task.dueDate && task.dueDate < today();
   return (
-    <section className="card">
+    <section
+      className={overdue ? 'card task-overdue' : 'card'}
+      id={`task-${task.id}`}
+      data-testid="task-card"
+    >
       <div className="row between wrap">
         <h2>
           {task.title}
@@ -267,8 +283,13 @@ function TaskCard({ task, onDone, admin }: { task: Task; onDone: () => void; adm
             <Icon name="check" size={14} /> {t('Done')}
           </span>
         ) : task.dueDate ? (
-          <span className={task.dueDate < today() ? 'pill warn' : 'pill'}>
-            {t('Due {date}', { date: formatDate(task.dueDate) })}
+          // Decided 2026-11-30: not done by its day: flagged red (and the admins are told).
+          <span className={overdue ? 'pill bad' : task.dueDate === today() ? 'pill warn' : 'pill'}>
+            {overdue
+              ? t('Not done · was due {date}', { date: formatDate(task.dueDate) })
+              : task.dueDate === today()
+                ? t('Due today')
+                : t('Due {date}', { date: formatDate(task.dueDate) })}
           </span>
         ) : null}
       </div>

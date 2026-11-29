@@ -2387,6 +2387,45 @@ async function rowAction(page, rowText, action) {
   if (rule48?.title !== `${name48} well` || rule48?.frequency !== 'daily')
     throw new Error('Editing a repeating task failed');
 
+  // 49. Decided 2026-11-30: an employee's tasks stay pinned on Output; one not done by its day is
+  // flagged red, and "Do it" opens it on Tasks.
+  const minaId49 = (await callAs(await apiLogin('mina@sunrise.test'), 'GET', '/me')).id;
+  const yesterday49 = new Date(Date.now() + 9 * 3600000 - 86400000).toISOString().slice(0, 10);
+  const task49 = await callAs(sunriseOrg, 'POST', '/tasks', {
+    title: `Wash trays ${Date.now() % 100000}`,
+    assigneeIds: [minaId49],
+    dueDate: yesterday49,
+  });
+  const mina49 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
+  await mina49.goto(`${W}/app/output`);
+  const pinned49 = mina49.locator('[data-testid=pinned-tasks]');
+  const row49 = pinned49.locator('li', { hasText: task49.title });
+  const flagged49 = await row49
+    .locator('.flag-text')
+    .waitFor({ timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+  await row49.locator('a:has-text("Do it")').click();
+  await mina49.waitForURL(`**/app/tasks#task-${task49.id}`, { timeout: 10000 });
+  const opened49 = await mina49
+    .locator(`#task-${task49.id}.task-overdue`)
+    .waitFor({ timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+  // Move it far ahead so test runs do not pile up late tasks.
+  await fetch(`${W}/api/v1/tasks/${task49.id}`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${sunriseOrg}`,
+      'Content-Type': 'application/json',
+      'X-Organization-Id': sunriseId,
+      'If-Match': String(task49.version),
+    },
+    body: JSON.stringify({ dueDate: '2099-12-31' }),
+  });
+  log('49 pinned task flagged on Output:', flagged49, '| opens on Tasks:', opened49);
+  if (!flagged49 || !opened49) throw new Error('Pinned tasks failed');
+
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));

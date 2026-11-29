@@ -9,6 +9,7 @@ export const PUSH_TYPES = new Set([
   'application.rejected',
   'application.created',
   'task.assigned',
+  'task.overdue',
   'punch.change_decided',
   'order.placed',
   'order.edited',

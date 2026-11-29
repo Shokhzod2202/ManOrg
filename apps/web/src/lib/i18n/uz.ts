@@ -1359,4 +1359,13 @@ export const uz: Record<string, string> = {
   'Repeating task saved': 'Takrorlanuvchi vazifa saqlandi',
   'Task created': 'Vazifa yaratildi',
   'Task saved': 'Vazifa saqlandi',
+  'Your tasks': 'Vazifalaringiz',
+  '{n} not done in time': '{n} ta vaqtida bajarilmagan',
+  '{n} to do today': 'Bugun {n} ta qilish kerak',
+  'Not done · was due {date}': 'Bajarilmagan · muddati {date} edi',
+  'Due today': 'Bugun muddati',
+  'No due date': 'Muddatsiz',
+  'Do it': 'Bajarish',
+  'A task was not done on time.': 'Vazifa vaqtida bajarilmadi.',
+  'Not done by {date}: {item}': '{date} gacha bajarilmadi: {item}',
 };

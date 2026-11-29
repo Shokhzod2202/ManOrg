@@ -25,6 +25,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { punchError, sendPunch } from '../../../lib/punch';
 import { toast } from '../../../lib/toast';
+import { PinnedTasks } from '../../../components/tasks/pinned-tasks';
 
 type Product = Schemas['Product'];
 
@@ -328,6 +329,7 @@ function MyOutput() {
         />
       </PageHead>
       <ErrorBox error={products.error ?? history.error ?? err} />
+      <PinnedTasks />
       {shiftDay && shiftDay !== today() ? (
         date === shiftDay ? (
           <span className="muted small" data-testid="shift-day-note">
