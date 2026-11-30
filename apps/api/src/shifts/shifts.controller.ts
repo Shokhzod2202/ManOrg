@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Put,
 } from '@nestjs/common';
 import { z } from 'zod';
@@ -16,6 +17,7 @@ import {
   type AuthUser,
   CurrentOrg,
   CurrentUser,
+  orgCan,
   type OrgContext,
   RequireOrg,
 } from '../common/request-context';
@@ -172,13 +174,25 @@ export class ShiftsController {
     return this.shifts.dashboard(user, org, query, false);
   }
 
+  /**
+   * Decided 2026-11-30: with all=true, everyone's shifts when the organization lets employees see
+   * them ("All employees' shifts" in Employee access), else only the caller's; `scope` says which.
+   */
   @Get('dashboard/me')
   @RequireOrg()
-  myDashboard(
+  async myDashboard(
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,
     @ZodQuery(rangeSchema) query: RangeInput,
+    @Query('all') all?: string,
   ) {
-    return this.shifts.dashboard(user, org, query, true);
+    const everyone = all === 'true' && orgCan(org, 'shifts.read');
+    const res = await this.shifts.dashboard(
+      user,
+      org,
+      { ...query, employee_id: undefined },
+      !everyone,
+    );
+    return { ...res, scope: everyone ? 'all' : 'own' };
   }
 }

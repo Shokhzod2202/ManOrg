@@ -91,7 +91,9 @@ export default function ShiftsPage() {
   }, [isPhone]);
   const { from, to } = rangeOf(span, anchor);
   const { data, error, loading, reload } = useApi<Dash>(
-    `${admin ? '/dashboard/shifts' : '/dashboard/me'}?from=${from}&to=${to}`,
+    // Decided 2026-11-30: employees see everyone's shifts when Employee access allows it
+    // ("All employees' shifts"); the server decides and answers with only theirs otherwise.
+    `${admin ? '/dashboard/shifts' : '/dashboard/me'}?from=${from}&to=${to}${admin ? '' : '&all=true'}`,
     60_000,
   );
   const shown: string[] = [];
