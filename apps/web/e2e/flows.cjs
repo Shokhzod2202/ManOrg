@@ -1820,7 +1820,12 @@ async function rowAction(page, rowText, action) {
     '| correction opened for',
     askDate,
   );
-  if (!/about \d+ m/.test(tooFar) || !started || !/outside the bakery/.test(notice) || !askDate)
+  if (
+    !/about [\d.]+ k?m/.test(tooFar) ||
+    !started ||
+    !/outside the bakery/.test(notice) ||
+    !askDate
+  )
     throw new Error('Start shift at the bakery failed');
 
   // 42. Decided 2026-11-29. End shift needs the day's output: with products and nothing logged,
