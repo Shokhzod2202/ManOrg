@@ -1786,7 +1786,7 @@ async function rowAction(page, rowText, action) {
   }
   await dil.page.locator('button:has-text("Start shift")').click();
   const tooFar = await dil.page
-    .locator('text=/m from the bakery/')
+    .locator('text=/not at the bakery/')
     .first()
     .innerText({ timeout: 15000 });
   await dil.page.context().setGeolocation({ ...bakeryAt, accuracy: 10 });
@@ -2425,6 +2425,21 @@ async function rowAction(page, rowText, action) {
   });
   log('49 pinned task flagged on Output:', flagged49, '| opens on Tasks:', opened49);
   if (!flagged49 || !opened49) throw new Error('Pinned tasks failed');
+
+  // 50. Decided 2026-11-30: with location refused, Start shift says so at once and offers
+  // "Turn on location" instead of freezing.
+  const noLoc = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await signIn(noLoc, W, dil.email);
+  await noLoc.goto(`${W}/app`);
+  await noLoc.locator('button:has-text("Start shift")').click();
+  const off50 = await noLoc
+    .locator('[data-testid=location-off] button:has-text("Turn on location")')
+    .waitFor({ timeout: 25000 })
+    .then(() => true)
+    .catch(() => false);
+  const stuck50 = await noLoc.locator('[data-testid=locating]').count();
+  log('50 location refused -> told with a button:', off50, '| still checking:', stuck50 > 0);
+  if (!off50 || stuck50) throw new Error('Location refused handling failed');
 
   await b.close();
 })().catch((e) => {

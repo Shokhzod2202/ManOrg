@@ -1,11 +1,12 @@
 'use client';
 
 import { confirmAction } from '../confirm';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { type ApiError, formatDate, formatMinutes, formatTime, type Schemas } from '../../lib/api';
 import { punchError, sendPunch } from '../../lib/punch';
+import { askForLocation, locationStatus } from '../../lib/position';
 import { ErrorBox } from '../ui';
 import { t } from '../../lib/i18n';
 import { useApi } from '../../lib/use-api';
@@ -28,6 +29,30 @@ export function PunchCard({ card, onChange }: { card: Card; onChange: () => void
   const [error, setError] = useState<ApiError | null>(null);
   const [locating, setLocating] = useState(false);
   const router = useRouter();
+  // Decided 2026-11-30: say when location is off, with a button to switch it on.
+  const needsLocation = Boolean(card.needsLocation ?? card.startNeedsLocation);
+  const [loc, setLoc] = useState<'granted' | 'denied' | 'prompt' | 'unknown'>('unknown');
+  const [howTo, setHowTo] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!needsLocation) return;
+    void locationStatus().then(setLoc);
+  }, [needsLocation]);
+  useEffect(() => {
+    if (!locating) return setSeconds(0);
+    const id = setInterval(() => setSeconds((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, [locating]);
+  async function turnOn() {
+    setHowTo(false);
+    const ok = await askForLocation();
+    const now = await locationStatus();
+    setLoc(now);
+    if (ok && now !== 'denied') {
+      setError(null);
+      toast.ok(t('Location is on'));
+    } else setHowTo(true);
+  }
 
   async function punch(action: keyof typeof LABEL) {
     // Decided 2026-11-29: without the day's output, End shift pauses and asks for it first.
@@ -63,6 +88,7 @@ export function PunchCard({ card, onChange }: { card: Card; onChange: () => void
       const err = punchError(e as ApiError, card.startRadiusM);
       setError(err);
       toast.error(t('Not saved'), t(err.message));
+      if (err.code === 'LOCATION_NEEDED') void locationStatus().then(setLoc);
     } finally {
       setBusy(false);
     }
@@ -100,7 +126,27 @@ export function PunchCard({ card, onChange }: { card: Card; onChange: () => void
       <ErrorBox error={error} />
       {card.outsideNotice ? <OutsideNotice n={card.outsideNotice} /> : null}
       {locating ? (
-        <p className="muted center small">{t('Checking that you are at the bakery…')}</p>
+        <p className="muted center small" data-testid="locating">
+          {t('Checking that you are at the bakery…')} {seconds ? `${seconds} s` : ''}
+        </p>
+      ) : null}
+      {needsLocation && !locating && (loc === 'denied' || error?.code === 'LOCATION_NEEDED') ? (
+        <div className="alert stack" style={{ gap: 8 }} data-testid="location-off">
+          <b>{t('Location is off for this app')}</b>
+          <span className="small">
+            {t('Start shift needs your location to check that you are at the bakery.')}
+          </span>
+          <button type="button" className="btn" onClick={() => void turnOn()}>
+            📍 {t('Turn on location')}
+          </button>
+          {howTo ? (
+            <span className="small">
+              {t(
+                'Your phone did not allow it. Open the phone’s settings: allow Location for this browser (or Telegram), and for this site allow Location. Then come back and press Start shift.',
+              )}
+            </span>
+          ) : null}
+        </div>
       ) : null}
       {/* Decided 2026-11-30: a shift paused by End shift waits for the output; say so here. */}
       {card.status === 'paused' && card.endNeedsOutput && card.openShiftDate ? (

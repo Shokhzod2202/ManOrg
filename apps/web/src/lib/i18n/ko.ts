@@ -1350,4 +1350,13 @@ export const ko: Record<string, string> = {
   'Your shift is paused until you log your output for {date}. Then you can end it.':
     '{date} 생산량을 기록할 때까지 근무가 일시정지됩니다. 그다음 근무를 종료할 수 있습니다.',
   'Log output and end shift': '생산량 기록 후 근무 종료',
+  'Location is on': '위치가 켜졌습니다',
+  'Location is off for this app': '이 앱의 위치가 꺼져 있습니다',
+  'Start shift needs your location to check that you are at the bakery.':
+    '근무 시작은 빵집에 있는지 확인하려고 위치가 필요합니다.',
+  'Turn on location': '위치 켜기',
+  'Your phone did not allow it. Open the phone’s settings: allow Location for this browser (or Telegram), and for this site allow Location. Then come back and press Start shift.':
+    '휴대폰이 허용하지 않았습니다. 휴대폰 설정에서 이 브라우저(또는 텔레그램)의 위치를 허용하고, 이 사이트의 위치도 허용하세요. 그다음 돌아와서 근무 시작을 누르세요.',
+  'You are not at the bakery: about {d} away. Start your shift within {m} m of it.':
+    '빵집에 있지 않습니다: 약 {d} 떨어져 있습니다. 빵집에서 {m}m 안에서 근무를 시작하세요.',
 };

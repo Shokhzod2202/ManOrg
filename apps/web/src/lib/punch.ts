@@ -55,8 +55,8 @@ export function punchError(err: ApiError, radiusM?: number): ApiError {
     return new ApiError(
       err.status,
       err.code,
-      t('You are about {d} m from the bakery. Start your shift within {m} m of it.', {
-        d: err.fields?.distanceM?.[0] ?? '?',
+      t('You are not at the bakery: about {d} away. Start your shift within {m} m of it.', {
+        d: distanceText(Number(err.fields?.distanceM?.[0])),
         m: err.fields?.radiusM?.[0] ?? radiusM ?? 100,
       }),
     );
@@ -67,4 +67,10 @@ export function punchError(err: ApiError, radiusM?: number): ApiError {
       t('Allow this app to use your location, then try Start shift again.'),
     );
   return err;
+}
+
+/** 85 → "85 m", 1112 → "1.1 km". */
+export function distanceText(m: number): string {
+  if (!Number.isFinite(m)) return '?';
+  return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
 }

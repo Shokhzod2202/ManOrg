@@ -1371,4 +1371,13 @@ export const uz: Record<string, string> = {
   'Your shift is paused until you log your output for {date}. Then you can end it.':
     '{date} uchun mahsulotingizni yozmaguningizcha smena toʻxtatilgan. Keyin uni tugatishingiz mumkin.',
   'Log output and end shift': 'Mahsulotni yozib, smenani tugatish',
+  'Location is on': 'Joylashuv yoqildi',
+  'Location is off for this app': 'Bu ilova uchun joylashuv oʻchiq',
+  'Start shift needs your location to check that you are at the bakery.':
+    'Smenani boshlash uchun novvoyxonada ekaningizni tekshirishga joylashuvingiz kerak.',
+  'Turn on location': 'Joylashuvni yoqish',
+  'Your phone did not allow it. Open the phone’s settings: allow Location for this browser (or Telegram), and for this site allow Location. Then come back and press Start shift.':
+    'Telefon ruxsat bermadi. Telefon sozlamalarini oching: bu brauzer (yoki Telegram) uchun Joylashuvga ruxsat bering va shu sayt uchun ham Joylashuvga ruxsat bering. Keyin qaytib, Smenani boshlashni bosing.',
+  'You are not at the bakery: about {d} away. Start your shift within {m} m of it.':
+    'Siz novvoyxonada emassiz: taxminan {d} uzoqdasiz. Smenani novvoyxonadan {m} m ichida boshlang.',
 };
