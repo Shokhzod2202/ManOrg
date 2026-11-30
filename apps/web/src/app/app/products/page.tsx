@@ -628,17 +628,18 @@ function ProductRow({
         <span className="prow-name">
           {p.name}
           {!p.available ? <span className="pill">{t('Hidden')}</span> : null}
-          {recipeId ? (
-            <Link
-              href={`/app/recipes/${recipeId}`}
-              className="pill blue recipe-pill"
-              data-testid="product-recipe"
-              onPointerDown={(e) => e.stopPropagation()}
-            >
-              {t('Recipe')}
-            </Link>
-          ) : null}
         </span>
+        {/* Decided 2026-11-30: beside the name, not in it, so holding the name still drags. */}
+        {recipeId ? (
+          <Link
+            href={`/app/recipes/${recipeId}`}
+            className="pill blue recipe-pill"
+            data-testid="product-recipe"
+            aria-label={t('Recipe for {name}', { name: p.name })}
+          >
+            <Icon name="recipe" size={14} />
+          </Link>
+        ) : null}
         <span className={p.unitPrice == null ? 'prow-price none' : 'prow-price'}>
           {p.unitPrice == null ? t('No price') : won(p.unitPrice)}
         </span>
