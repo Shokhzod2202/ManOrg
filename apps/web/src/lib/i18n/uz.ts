@@ -1368,4 +1368,7 @@ export const uz: Record<string, string> = {
   'Do it': 'Bajarish',
   'A task was not done on time.': 'Vazifa vaqtida bajarilmadi.',
   'Not done by {date}: {item}': '{date} gacha bajarilmadi: {item}',
+  'Your shift is paused until you log your output for {date}. Then you can end it.':
+    '{date} uchun mahsulotingizni yozmaguningizcha smena toʻxtatilgan. Keyin uni tugatishingiz mumkin.',
+  'Log output and end shift': 'Mahsulotni yozib, smenani tugatish',
 };

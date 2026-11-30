@@ -23,7 +23,9 @@ export async function sendPunch(
   if (needsLocation) {
     onLocating?.(true);
     try {
-      location = await currentPosition();
+      // Only Start shift needs the position; the others go ahead after a short wait without it
+      // (and are marked as outside the bakery), so nobody is ever stuck.
+      location = await currentPosition(action === 'start' ? 20_000 : 8_000);
     } catch (e) {
       if (action === 'start')
         throw new ApiError(

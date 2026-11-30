@@ -8587,7 +8587,8 @@ export interface operations {
             query: {
                 from: string;
                 to: string;
-                employee_id?: string;
+                /** @description Decided 2026-11-30: true asks for everyone's shifts; they come when the organization lets employees see all shifts (Employee access), otherwise only the caller's. */
+                all?: "true" | "false";
             };
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
@@ -8598,13 +8599,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. */
+            /** @description OK. `scope` says whether everyone's or only the caller's shifts came. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ShiftDashboard"];
+                    "application/json": components["schemas"]["ShiftDashboard"] & {
+                        /** @enum {string} */
+                        scope: "all" | "own";
+                    };
                 };
             };
             400: components["responses"]["ValidationFailed"];

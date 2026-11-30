@@ -3,7 +3,8 @@
 import { confirmAction } from '../confirm';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { type ApiError, formatMinutes, formatTime, type Schemas } from '../../lib/api';
+import Link from 'next/link';
+import { type ApiError, formatDate, formatMinutes, formatTime, type Schemas } from '../../lib/api';
 import { punchError, sendPunch } from '../../lib/punch';
 import { ErrorBox } from '../ui';
 import { t } from '../../lib/i18n';
@@ -100,6 +101,23 @@ export function PunchCard({ card, onChange }: { card: Card; onChange: () => void
       {card.outsideNotice ? <OutsideNotice n={card.outsideNotice} /> : null}
       {locating ? (
         <p className="muted center small">{t('Checking that you are at the bakery…')}</p>
+      ) : null}
+      {/* Decided 2026-11-30: a shift paused by End shift waits for the output; say so here. */}
+      {card.status === 'paused' && card.endNeedsOutput && card.openShiftDate ? (
+        <div className="alert stack" style={{ gap: 6 }} data-testid="needs-output">
+          <span>
+            {t('Your shift is paused until you log your output for {date}. Then you can end it.', {
+              date: formatDate(card.openShiftDate),
+            })}
+          </span>
+          <Link
+            className="btn small-btn"
+            href={`/app/output?date=${card.openShiftDate}&end=1`}
+            style={{ alignSelf: 'flex-start' }}
+          >
+            {t('Log output and end shift')}
+          </Link>
+        </div>
       ) : null}
       {card.startNeedsLocation && card.allowedActions.includes('start') && !error ? (
         <p className="muted center small">

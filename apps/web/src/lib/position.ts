@@ -65,12 +65,29 @@ function fromBrowser(): Promise<Position> {
  * Inside the Telegram mini app its own location service is used when there is one (Telegram may
  * block the browser's); otherwise the browser's. Nothing is stored on the device.
  */
-export async function currentPosition(): Promise<Position> {
-  const lm = (window.Telegram?.WebApp as { LocationManager?: TelegramLocation } | undefined)
-    ?.LocationManager;
-  if (lm) {
-    const p = await fromTelegram(lm).catch(() => null);
-    if (p) return p;
+export async function currentPosition(maxMs = 20_000): Promise<Position> {
+  // Decided 2026-11-30: never wait forever. Telegram's location service, or a location prompt
+  // nobody answers, may never call back; after maxMs the position counts as unavailable.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new PositionError('unavailable')), maxMs);
+  });
+  const find = async () => {
+    const lm = (window.Telegram?.WebApp as { LocationManager?: TelegramLocation } | undefined)
+      ?.LocationManager;
+    if (lm) {
+      // Telegram gets part of the time; the browser's location gets the rest.
+      const p = await Promise.race([
+        fromTelegram(lm).catch(() => null),
+        new Promise<null>((r) => setTimeout(() => r(null), Math.min(8_000, maxMs / 2))),
+      ]);
+      if (p) return p;
+    }
+    return fromBrowser();
+  };
+  try {
+    return await Promise.race([find(), late]);
+  } finally {
+    clearTimeout(timer);
   }
-  return fromBrowser();
 }

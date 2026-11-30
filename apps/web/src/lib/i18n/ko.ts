@@ -1347,4 +1347,7 @@ export const ko: Record<string, string> = {
   'Do it': '하기',
   'A task was not done on time.': '작업이 제때 완료되지 않았습니다.',
   'Not done by {date}: {item}': '{date}까지 하지 않음: {item}',
+  'Your shift is paused until you log your output for {date}. Then you can end it.':
+    '{date} 생산량을 기록할 때까지 근무가 일시정지됩니다. 그다음 근무를 종료할 수 있습니다.',
+  'Log output and end shift': '생산량 기록 후 근무 종료',
 };

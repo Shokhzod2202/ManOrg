@@ -3123,16 +3123,25 @@ paths:
           in: query
           required: true
           schema: { type: string, format: date }
-        - name: employee_id
+        - name: all
           in: query
           required: false
-          schema: { type: string, format: uuid }
+          description: >-
+            Decided 2026-11-30: true asks for everyone's shifts; they come when the organization lets
+            employees see all shifts (Employee access), otherwise only the caller's.
+          schema: { type: string, enum: ['true', 'false'] }
       responses:
         '200':
-          description: OK.
+          description: OK. `scope` says whether everyone's or only the caller's shifts came.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ShiftDashboard' }
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ShiftDashboard'
+                  - type: object
+                    required: [scope]
+                    properties:
+                      scope: { type: string, enum: [all, own] }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
