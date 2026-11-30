@@ -175,6 +175,8 @@ async function rowAction(page, rowText, action) {
   for (const name of Object.keys(LOGINS)) {
     if (name === picked) continue;
     const p = await as(b, LOGINS[name], { width: 390, height: 844 });
+    // Decided 2026-11-30: a contractor's orders are on Orders; the app opens on Today.
+    await p.goto(`${W}/app/orders`);
     await p.waitForTimeout(1500);
     if (await p.locator('button:has-text("Request a change")').count()) {
       lumi = p;
@@ -219,7 +221,7 @@ async function rowAction(page, rowText, action) {
       new Date(Date.now() + days * 86400000).toISOString().slice(0, 10),
     );
     await deli.click('button:has-text("Place order")');
-    const placed = await deli.waitForURL('**/app', { timeout: 4000 }).then(
+    const placed = await deli.waitForURL('**/app/orders', { timeout: 4000 }).then(
       () => true,
       () => false,
     );
@@ -1452,7 +1454,7 @@ async function rowAction(page, rowText, action) {
   await barista.locator('button:has-text("Pause")').waitFor();
   const navText = await barista.locator('nav.tabbar').innerText();
   const noOrders = !/Orders/.test(navText);
-  await cafeAdmin.goto(`${W}/app/today`);
+  await cafeAdmin.goto(`${W}/app`);
   const onShift = await cafeAdmin
     .locator('.kpi:has-text("On shift now") b')
     .innerText()
