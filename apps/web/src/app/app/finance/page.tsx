@@ -713,7 +713,13 @@ function SettlementAdmin({ contractorId }: { contractorId: string }) {
       <section className="card">
         <div className="row between wrap">
           <h2>{t('Schedule')}</h2>
-          <button className="btn ghost" onClick={fillDefault}>
+          {/* Decided 2026-11-30: only once the saved schedule is here, so filling starts after
+              what is closed or under way, not from this month's 1st. */}
+          <button
+            className="btn ghost"
+            onClick={fillDefault}
+            disabled={!schedule.data || schedule.loading}
+          >
             {t('Fill 1–15 and 16–end for 3 months')}
           </button>
         </div>
