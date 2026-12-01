@@ -75,7 +75,7 @@ export default function NewOrderPage() {
         .filter(([, n]) => n > 0)
         .map(([productId, quantity]) => ({ productId, quantity }));
       await post('/orders', { providerId, deliveryDate: date, lines });
-      router.push('/app');
+      router.push('/app/orders');
     } catch (e) {
       setError(e as ApiError);
     } finally {

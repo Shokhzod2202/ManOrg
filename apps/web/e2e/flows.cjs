@@ -175,6 +175,8 @@ async function rowAction(page, rowText, action) {
   for (const name of Object.keys(LOGINS)) {
     if (name === picked) continue;
     const p = await as(b, LOGINS[name], { width: 390, height: 844 });
+    // Decided 2026-11-30: a contractor's orders are on Orders; the app opens on Today.
+    await p.goto(`${W}/app/orders`);
     await p.waitForTimeout(1500);
     if (await p.locator('button:has-text("Request a change")').count()) {
       lumi = p;
@@ -219,7 +221,7 @@ async function rowAction(page, rowText, action) {
       new Date(Date.now() + days * 86400000).toISOString().slice(0, 10),
     );
     await deli.click('button:has-text("Place order")');
-    const placed = await deli.waitForURL('**/app', { timeout: 4000 }).then(
+    const placed = await deli.waitForURL('**/app/orders', { timeout: 4000 }).then(
       () => true,
       () => false,
     );
@@ -1452,7 +1454,7 @@ async function rowAction(page, rowText, action) {
   await barista.locator('button:has-text("Pause")').waitFor();
   const navText = await barista.locator('nav.tabbar').innerText();
   const noOrders = !/Orders/.test(navText);
-  await cafeAdmin.goto(`${W}/app/today`);
+  await cafeAdmin.goto(`${W}/app`);
   const onShift = await cafeAdmin
     .locator('.kpi:has-text("On shift now") b')
     .innerText()
@@ -2445,6 +2447,37 @@ async function rowAction(page, rowText, action) {
   const stuck50 = await noLoc.locator('[data-testid=locating]').count();
   log('50 location refused -> told with a button:', off50, '| still checking:', stuck50 > 0);
   if (!off50 || stuck50) throw new Error('Location refused handling failed');
+
+  // 51. Decided 2026-12-01: an admin deletes a punch an admin added by mistake.
+  const boss51 = await as(b, 'admin@sunrise.test');
+  await boss51.goto(`${W}/app/shifts`);
+  const day51 = new Date(Date.now() + 9 * 3600000 - 4 * 86400000).toISOString().slice(0, 10);
+  await boss51.selectOption('#punch-editor select[aria-label="Employee"]', { label: 'Mina Park' });
+  await boss51.fill('#punch-editor input[aria-label="Shift date"]', day51);
+  await boss51.waitForTimeout(1000);
+  const before51 = await boss51.locator('#punch-editor [data-testid=delete-punch]').count();
+  await boss51.selectOption('#punch-editor select[aria-label="Punch type"]', 'start');
+  await boss51.fill('#punch-editor input[aria-label="Punch time"]', `${day51}T20:35`);
+  await boss51.click('#punch-editor button:has-text("Add")');
+  await boss51.locator('[data-testid=toast]:has-text("Punch added.")').first().waitFor();
+  await boss51.waitForFunction(
+    (n) => document.querySelectorAll('#punch-editor [data-testid=delete-punch]').length > n,
+    before51,
+    { timeout: 10000 },
+  );
+  await boss51.locator('#punch-editor [data-testid=delete-punch]').last().click();
+  await confirmInPage(boss51);
+  await boss51.locator('[data-testid=toast]:has-text("Punch deleted.")').first().waitFor();
+  const after51 = await boss51
+    .waitForFunction(
+      (n) => document.querySelectorAll('#punch-editor [data-testid=delete-punch]').length === n,
+      before51,
+      { timeout: 10000 },
+    )
+    .then(() => true)
+    .catch(() => false);
+  log('51 added punch deleted:', after51);
+  if (!after51) throw new Error('Deleting an added punch failed');
 
   await b.close();
 })().catch((e) => {

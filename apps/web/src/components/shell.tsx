@@ -35,9 +35,9 @@ interface Item {
 export function navFor(actor: Actor | null, provider = true): Item[] {
   if (actor === 'org_admin')
     return [
-      // Decided 2026-11-30: Orders first, then Today.
-      { href: '/app/orders', label: 'Orders', icon: 'orders' },
+      // Decided 2026-11-30: Today first for every admin; the app opens on it.
       { href: '/app', label: 'Today', icon: 'home' },
+      { href: '/app/orders', label: 'Orders', icon: 'orders' },
       { href: '/app/deliveries', label: 'Deliveries', icon: 'deliveries' },
       { href: '/app/shifts', label: 'Shifts', icon: 'shifts' },
       // Decided 2026-11-30: worked hours and advances; first in More on phones.
@@ -71,11 +71,12 @@ export function navFor(actor: Actor | null, provider = true): Item[] {
     ];
   if (actor === 'contractor_admin')
     return [
-      { href: '/app', label: 'Orders', icon: 'orders' },
+      // Decided 2026-11-30: Today first, as for a bakery admin; the app opens on it.
+      { href: '/app', label: 'Today', icon: 'home' },
+      { href: '/app/orders', label: 'Orders', icon: 'orders' },
       { href: '/app/orders/new', label: 'New order', icon: 'products' },
       { href: '/app/deliveries', label: 'Deliveries', icon: 'deliveries' },
       // Decided 2026-11-29: contractors run their own staff, products and ingredients too.
-      { href: '/app/today', label: 'Today', icon: 'home' },
       { href: '/app/shifts', label: 'Shifts', icon: 'shifts' },
       { href: '/app/hours', label: 'Work hours', icon: 'clock' },
       { href: '/app/output', label: 'Output', icon: 'output' },
@@ -146,7 +147,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (!s.ready || !s.me || !s.membership) return <Loading />;
   const items = navFor(s.actor, s.provider);
-  const isOn = (href: string) => (href === '/app' ? path === '/app' : path.startsWith(href));
+  // The longest matching item is the one shown as open (New order, not also Orders).
+  const best = items
+    .map((i) => i.href)
+    .filter((h) => (h === '/app' ? path === '/app' : path === h || path.startsWith(`${h}/`)))
+    .sort((a, b) => b.length - a.length)[0];
+  const isOn = (href: string) => href === best;
   const tabs = [...items.slice(0, 4), { href: '/app/more', label: 'More', icon: 'more' }];
   const orgName = s.membership.organization.name;
 
