@@ -1380,4 +1380,12 @@ export const uz: Record<string, string> = {
     'Telefon ruxsat bermadi. Telefon sozlamalarini oching: bu brauzer (yoki Telegram) uchun Joylashuvga ruxsat bering va shu sayt uchun ham Joylashuvga ruxsat bering. Keyin qaytib, Smenani boshlashni bosing.',
   'You are not at the bakery: about {d} away. Start your shift within {m} m of it.':
     'Siz novvoyxonada emassiz: taxminan {d} uzoqdasiz. Smenani novvoyxonadan {m} m ichida boshlang.',
+  'Added by an admin': 'Admin qoʻshgan',
+  'Delete this punch': 'Bu belgini oʻchirish',
+  'Delete this punch ({what} {time})? It stays in the history.':
+    'Bu belgini ({what} {time}) oʻchirasizmi? U tarixda qoladi.',
+  'Punch deleted.': 'Belgi oʻchirildi.',
+  'A punch cannot be in the future.': 'Belgi kelajak vaqtda boʻlishi mumkin emas.',
+  'Only punches an admin added can be deleted. Correct the time of this one instead.':
+    'Faqat admin qoʻshgan belgilarni oʻchirish mumkin. Buning vaqtini tuzating.',
 };

@@ -1359,4 +1359,12 @@ export const ko: Record<string, string> = {
     '휴대폰이 허용하지 않았습니다. 휴대폰 설정에서 이 브라우저(또는 텔레그램)의 위치를 허용하고, 이 사이트의 위치도 허용하세요. 그다음 돌아와서 근무 시작을 누르세요.',
   'You are not at the bakery: about {d} away. Start your shift within {m} m of it.':
     '빵집에 있지 않습니다: 약 {d} 떨어져 있습니다. 빵집에서 {m}m 안에서 근무를 시작하세요.',
+  'Added by an admin': '관리자가 추가함',
+  'Delete this punch': '이 기록 삭제',
+  'Delete this punch ({what} {time})? It stays in the history.':
+    '이 기록({what} {time})을 삭제할까요? 기록 내역에는 남습니다.',
+  'Punch deleted.': '기록이 삭제되었습니다.',
+  'A punch cannot be in the future.': '기록은 미래 시간일 수 없습니다.',
+  'Only punches an admin added can be deleted. Correct the time of this one instead.':
+    '관리자가 추가한 기록만 삭제할 수 있습니다. 이 기록은 시간을 수정하세요.',
 };

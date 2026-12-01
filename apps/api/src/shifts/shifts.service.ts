@@ -400,7 +400,30 @@ export class ShiftsService {
         input.from,
         input.to,
       );
-      return { employee: member, days: days.get(employeeId) ?? [] };
+      const list = days.get(employeeId) ?? [];
+      // Decided 2026-12-01: admins see which punches an admin added (those can be deleted).
+      if (orgCan(org, 'punch.edit')) {
+        const ids = list.flatMap((d) => d.sessions.flatMap((x) => x.events.map((e) => e.id)));
+        const added = new Set(
+          ids.length
+            ? (
+                await tx.auditLog.findMany({
+                  where: {
+                    organizationId: org.organizationId,
+                    action: 'punch.add',
+                    entityId: { in: ids },
+                  },
+                  select: { entityId: true },
+                })
+              ).map((x) => x.entityId)
+            : [],
+        );
+        for (const d of list)
+          for (const x of d.sessions)
+            for (const e of x.events)
+              (e as { addedByAdmin?: boolean }).addedByAdmin = added.has(e.id);
+      }
+      return { employee: member, days: list };
     });
   }
 
@@ -459,6 +482,7 @@ export class ShiftsService {
       });
       if (!before) throw Errors.notFound('Punch');
       if (before.version !== version) throw Errors.versionConflict();
+      notInFuture(input.occurredAt);
       const result = await tx.punchEvent.updateMany({
         where: { id, version },
         data: {
@@ -482,7 +506,42 @@ export class ShiftsService {
     });
   }
 
+  /**
+   * Decided 2026-12-01: an admin removes a punch an admin added by mistake (e.g. a time in the
+   * future). Punches the person made, or ones only corrected by an admin, are corrected, never
+   * removed. The whole punch is kept in the audit log.
+   */
+  deletePunch(user: AuthUser, org: OrgContext, id: string, version: number) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await tx.punchEvent.findFirst({
+        where: { id, organizationId: org.organizationId },
+      });
+      if (!before) throw Errors.notFound('Punch');
+      if (before.version !== version) throw Errors.versionConflict();
+      const added = await tx.auditLog.count({
+        where: { organizationId: org.organizationId, entityId: id, action: 'punch.add' },
+      });
+      if (!added) {
+        throw Errors.conflict(
+          'PUNCH_NOT_ADDED_BY_ADMIN',
+          'Only punches an admin added can be deleted. Correct the time of this one instead.',
+        );
+      }
+      const result = await tx.punchEvent.deleteMany({ where: { id, version } });
+      if (result.count !== 1) throw Errors.versionConflict();
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'punch.delete',
+        entity: 'punch_event',
+        entityId: id,
+        before,
+      });
+    });
+  }
+
   addPunch(user: AuthUser, org: OrgContext, input: AddPunchInput) {
+    notInFuture(input.occurredAt);
     return this.db.run(dbContext(user, org), async (tx) => {
       await activeMembers(tx, org.organizationId, [input.employeeId]);
       const event = await tx.punchEvent.create({
@@ -910,4 +969,11 @@ export function outputDateFor(sessions: Session[], timezone: string, today: stri
   if (last.status !== 'ended') return started;
   const ended = last.endedAt ? localDate(timezone, last.endedAt) : started;
   return ended === today ? started : today;
+}
+
+/** Decided 2026-12-01: an admin cannot put a punch in the future (a minute of leeway). */
+function notInFuture(occurredAt: string) {
+  if (Date.parse(occurredAt) > Date.now() + 60_000) {
+    throw Errors.unprocessable('PUNCH_IN_FUTURE', 'A punch cannot be in the future.');
+  }
 }

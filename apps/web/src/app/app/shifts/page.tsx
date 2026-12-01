@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Empty, ErrorBox, Flag, Loading, PageHead } from '../../../components/ui';
 import {
   type ApiError,
+  del,
   formatDate,
   formatMinutes,
   formatTime,
@@ -769,6 +770,7 @@ function PunchEditor({
               <input
                 className="input"
                 type="datetime-local"
+                max={toLocal(new Date().toISOString())}
                 value={edits[ev.id] ?? toLocal(ev.occurredAt)}
                 onChange={(e) => setEdits({ ...edits, [ev.id]: e.target.value })}
                 aria-label={t('{what} time', { what: t(nameOf(ev)) })}
@@ -795,8 +797,39 @@ function PunchEditor({
                 <span className="save-state unsaved">● {t('Not saved yet')}</span>
               ) : null}
               <span className="muted small">
-                {ev.source === 'admin' ? t('Edited by an admin') : ''}
+                {ev.addedByAdmin
+                  ? t('Added by an admin')
+                  : ev.source === 'admin'
+                    ? t('Edited by an admin')
+                    : ''}
               </span>
+              {/* Decided 2026-12-01: a punch an admin added by mistake can be deleted. */}
+              {ev.addedByAdmin ? (
+                <button
+                  type="button"
+                  className="btn ghost small-btn danger"
+                  data-testid="delete-punch"
+                  aria-label={t('Delete this punch')}
+                  onClick={async () => {
+                    if (
+                      !(await confirmAction(
+                        t('Delete this punch ({what} {time})? It stays in the history.', {
+                          what: t(nameOf(ev)),
+                          time: toLocal(ev.occurredAt).replace('T', ' '),
+                        }),
+                        { confirmLabel: t('Delete'), danger: true },
+                      ))
+                    )
+                      return;
+                    await run(
+                      () => del(`/punch/${ev.id}`, { ifMatch: ev.version ?? 0 }),
+                      'Punch deleted.',
+                    );
+                  }}
+                >
+                  ✕
+                </button>
+              ) : null}
             </div>
           ))}
           <div
@@ -817,6 +850,7 @@ function PunchEditor({
             <input
               className="input"
               type="datetime-local"
+              max={toLocal(new Date().toISOString())}
               value={at}
               onChange={(e) => setAt(e.target.value)}
               aria-label={t('Punch time')}

@@ -1387,7 +1387,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete a punch an admin added (decided 2026-12-01)
+         * @description For a punch added by mistake. Only punches an admin added can be deleted (409 PUNCH_NOT_ADDED_BY_ADMIN); others are corrected. The whole punch is kept in the audit log (punch.delete).
+         */
+        delete: operations["deletePunch"];
         options?: never;
         head?: never;
         /**
@@ -3876,6 +3880,8 @@ export interface components {
             /** @description Pressed away from the bakery (decided 2026-11-29). */
             outsideBakery?: boolean;
             distanceM?: number | null;
+            /** @description For admins (punch history) - an admin added it, so it can be deleted (decided 2026-12-01). */
+            addedByAdmin?: boolean;
         };
         PlannedShift: {
             /** Format: date */
@@ -7857,6 +7863,36 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    deletePunch: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
     editPunch: {
         parameters: {
             query?: never;
@@ -7891,6 +7927,13 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            /** @description PUNCH_IN_FUTURE: a punch cannot be in the future (decided 2026-12-01). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             428: components["responses"]["PreconditionRequired"];
         };
     };
@@ -7923,6 +7966,13 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description PUNCH_IN_FUTURE: a punch cannot be in the future (decided 2026-12-01). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     getWorkHours: {

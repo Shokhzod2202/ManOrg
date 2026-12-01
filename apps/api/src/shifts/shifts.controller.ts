@@ -1,5 +1,6 @@
 import {
   Controller,
+  Delete,
   Get,
   Headers,
   HttpCode,
@@ -120,6 +121,19 @@ export class ShiftsController {
     @ZodBody(editPunchSchema) body: EditPunchInput,
   ) {
     return this.shifts.editPunch(user, org, id, version, body);
+  }
+
+  /** Decided 2026-12-01: delete a punch an admin added (If-Match with its version). */
+  @Delete('punch/:id')
+  @RequireOrg('punch.edit')
+  @HttpCode(204)
+  async deletePunch(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @IfMatchVersion() version: number,
+  ) {
+    await this.shifts.deletePunch(user, org, id, version);
   }
 
   @Post('punch-events')

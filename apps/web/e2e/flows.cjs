@@ -2448,6 +2448,37 @@ async function rowAction(page, rowText, action) {
   log('50 location refused -> told with a button:', off50, '| still checking:', stuck50 > 0);
   if (!off50 || stuck50) throw new Error('Location refused handling failed');
 
+  // 51. Decided 2026-12-01: an admin deletes a punch an admin added by mistake.
+  const boss51 = await as(b, 'admin@sunrise.test');
+  await boss51.goto(`${W}/app/shifts`);
+  const day51 = new Date(Date.now() + 9 * 3600000 - 4 * 86400000).toISOString().slice(0, 10);
+  await boss51.selectOption('#punch-editor select[aria-label="Employee"]', { label: 'Mina Park' });
+  await boss51.fill('#punch-editor input[aria-label="Shift date"]', day51);
+  await boss51.waitForTimeout(1000);
+  const before51 = await boss51.locator('#punch-editor [data-testid=delete-punch]').count();
+  await boss51.selectOption('#punch-editor select[aria-label="Punch type"]', 'start');
+  await boss51.fill('#punch-editor input[aria-label="Punch time"]', `${day51}T20:35`);
+  await boss51.click('#punch-editor button:has-text("Add")');
+  await boss51.locator('[data-testid=toast]:has-text("Punch added.")').first().waitFor();
+  await boss51.waitForFunction(
+    (n) => document.querySelectorAll('#punch-editor [data-testid=delete-punch]').length > n,
+    before51,
+    { timeout: 10000 },
+  );
+  await boss51.locator('#punch-editor [data-testid=delete-punch]').last().click();
+  await confirmInPage(boss51);
+  await boss51.locator('[data-testid=toast]:has-text("Punch deleted.")').first().waitFor();
+  const after51 = await boss51
+    .waitForFunction(
+      (n) => document.querySelectorAll('#punch-editor [data-testid=delete-punch]').length === n,
+      before51,
+      { timeout: 10000 },
+    )
+    .then(() => true)
+    .catch(() => false);
+  log('51 added punch deleted:', after51);
+  if (!after51) throw new Error('Deleting an added punch failed');
+
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));
