@@ -2466,6 +2466,16 @@ async function rowAction(page, rowText, action) {
   await boss51.fill('#punch-editor input[aria-label="Punch time"]', `${day51}T20:35`);
   await boss51.click('#punch-editor button:has-text("Add")');
   await boss51.locator('[data-testid=toast]:has-text("Punch added.")').first().waitFor();
+  // Decided 2026-12-02: once added, choosing another day asks nothing (nothing is unsaved).
+  await boss51.fill('#punch-editor input[aria-label="Shift date"]', day51.replace(/\d\d$/, '01'));
+  const asked51 = await boss51
+    .locator('.confirm-box')
+    .waitFor({ timeout: 1500 })
+    .then(() => true)
+    .catch(() => false);
+  if (asked51) await boss51.locator('.confirm-box button.ghost').click();
+  await boss51.fill('#punch-editor input[aria-label="Shift date"]', day51);
+  await boss51.waitForTimeout(1000);
   await boss51.waitForFunction(
     (n) => document.querySelectorAll('#punch-editor [data-testid=delete-punch]').length > n,
     before51,
@@ -2482,8 +2492,8 @@ async function rowAction(page, rowText, action) {
     )
     .then(() => true)
     .catch(() => false);
-  log('51 added punch deleted:', after51);
-  if (!after51) throw new Error('Deleting an added punch failed');
+  log('51 added punch deleted:', after51, '| asked about unsaved changes after adding:', asked51);
+  if (!after51 || asked51) throw new Error('Deleting an added punch failed');
 
   await b.close();
 })().catch((e) => {

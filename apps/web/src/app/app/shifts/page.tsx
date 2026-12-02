@@ -706,13 +706,15 @@ function PunchEditor({
   const [msg, setMsg] = useState<string | null>(null);
   const events = (sheet.data?.days ?? []).flatMap((d) => d.sessions.flatMap((x) => x.events));
 
-  async function run(fn: () => Promise<unknown>, done: string) {
+  // Decided 2026-12-02: a save clears only what it saved (that row's time, or the added punch's
+  // time), so other unsaved changes stay and nothing saved is reported as unsaved.
+  async function run(fn: () => Promise<unknown>, done: string, saved?: () => void) {
     setErr(null);
     setMsg(null);
     try {
       await fn();
       setMsg(t(done));
-      setEdits({});
+      saved?.();
       sheet.reload();
       onChange();
     } catch (e) {
@@ -790,6 +792,12 @@ function PunchEditor({
                           { ifMatch: ev.version ?? 0 },
                         ),
                       'Punch corrected.',
+                      () =>
+                        setEdits((cur) => {
+                          const next = { ...cur };
+                          delete next[ev.id];
+                          return next;
+                        }),
                     )
                   }
                 >
@@ -827,6 +835,12 @@ function PunchEditor({
                     await run(
                       () => del(`/punch/${ev.id}`, { ifMatch: ev.version ?? 0 }),
                       'Punch deleted.',
+                      () =>
+                        setEdits((cur) => {
+                          const next = { ...cur };
+                          delete next[ev.id];
+                          return next;
+                        }),
                     );
                   }}
                 >
@@ -870,6 +884,7 @@ function PunchEditor({
                       occurredAt: fromLocal(at),
                     }),
                   'Punch added.',
+                  () => setAt(''),
                 )
               }
             >
