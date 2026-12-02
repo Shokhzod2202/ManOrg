@@ -1804,10 +1804,14 @@ async function rowAction(page, rowText, action) {
   await dil.page.context().setGeolocation({ ...bakeryAt, latitude: bakeryAt.latitude + 0.01 });
   await dil.page.locator('button:has-text("End shift")').click();
   await confirmInPage(dil.page);
+  // Decided 2026-12-02: no output yet, so End shift pauses (marked outside) and opens Output.
+  await dil.page.waitForURL('**/app/output?date=*&end=1', { timeout: 15000 });
+  await dil.page.goto(`${W}/app`);
   const notice = await dil.page
     .locator('[data-testid=outside-notice]')
     .innerText({ timeout: 15000 });
-  await dil.page.locator('[data-testid=outside-notice] a:has-text("Forgot to end shift?")').click();
+  // "Forgot to pause?" here: End shift became a pause while the output was missing.
+  await dil.page.locator('[data-testid=outside-notice] a').click();
   await dil.page.waitForURL('**/app/shifts?correct=*');
   const correctBox = dil.page.locator('#ask-correction');
   await correctBox.waitFor();
@@ -1835,8 +1839,10 @@ async function rowAction(page, rowText, action) {
   await callAs(sunriseOrg, 'PUT', `/employees/${dil.id}/products`, { productIds: [product.id] });
   await dil.page.context().setGeolocation({ ...bakeryAt, accuracy: 10 });
   await dil.page.goto(`${W}/app`);
-  await dil.page.locator('button:has-text("Start shift")').click();
+  // Still paused from step 41 (no output yet); otherwise start a new shift.
   await dil.page.locator('button:has-text("End shift")').waitFor({ timeout: 15000 });
+  if (await dil.page.locator('button:has-text("Start shift")').count())
+    await dil.page.locator('button:has-text("Start shift")').click();
   await dil.page.locator('button:has-text("End shift")').click();
   const askOutput = await dil.page.locator('.confirm-box').innerText();
   await confirmInPage(dil.page);
