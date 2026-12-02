@@ -2498,10 +2498,12 @@ async function rowAction(page, rowText, action) {
   // 52. Decided 2026-12-02: any employee logs a voluntary task with a camera photo; it shows on
   // Done for today with a Voluntary pill, the admin is told who did what, and Done steps day by
   // day. A voluntary task whose camera was closed is removed with Cancel.
+  // A title of its own each run: earlier runs' tasks stay in the database.
+  const title52 = `Polished the display glass ${Date.now() % 100000}`;
   const mina52 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
   await mina52.goto(`${W}/app/tasks`);
   await mina52.click('[data-testid=add-voluntary]');
-  await mina52.fill('[data-testid=voluntary-form] input', 'Polished the display glass');
+  await mina52.fill('[data-testid=voluntary-form] input', title52);
   const [chooser52] = await Promise.all([
     mina52.waitForEvent('filechooser'),
     mina52.click('[data-testid=voluntary-form] button:has-text("Take photo and log it")'),
@@ -2509,7 +2511,7 @@ async function rowAction(page, rowText, action) {
   await chooser52.setFiles(require('node:path').join(__dirname, '../public/logo.png'));
   await mina52.locator('[data-testid=toast]:has-text("Logged with a photo")').first().waitFor();
   const card52 = mina52.locator('[data-testid=task-card]', {
-    hasText: 'Polished the display glass',
+    hasText: title52,
   });
   await card52.locator('.pill:has-text("Voluntary")').waitFor({ timeout: 10000 });
   await card52.locator('img.photo').waitFor();
@@ -2531,14 +2533,14 @@ async function rowAction(page, rowText, action) {
   const boss52 = await as(b, 'admin@sunrise.test');
   await boss52.goto(`${W}/app/notifications`);
   const notice52 = await boss52
-    .locator('text=Mina Park did on their own: Polished the display glass')
+    .locator(`text=Mina Park did on their own: ${title52}`)
     .first()
     .waitFor({ timeout: 10000 })
     .then(() => true)
     .catch(() => false);
   await boss52.goto(`${W}/app/tasks`);
   await boss52.click('[role=tab]:has-text("Done")');
-  await boss52.locator('h2:has-text("Polished the display glass")').waitFor();
+  await boss52.locator(`h2:has-text("${title52}")`).waitFor();
   const count52 = await boss52.locator('[data-testid=done-day] .muted').innerText();
   const back52 = boss52.locator(
     '[data-testid=done-day] button[aria-label="Earlier day with done tasks"]',

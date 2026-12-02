@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, get } from './api';
 
 const listeners = new Set<(prefixes: string[]) => void>();
@@ -19,17 +19,27 @@ export function useApi<T>(path: string | null, refreshMs?: number) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(Boolean(path));
+  // Decided 2026-12-02: an answer for a path the page has moved on from (another tab or day) is
+  // dropped, so a slow earlier request never overwrites the newer list.
+  const current = useRef(path);
 
   const load = useCallback(async () => {
     if (!path) return;
     try {
-      setData(await get<T>(path));
+      const next = await get<T>(path);
+      if (current.current !== path) return;
+      setData(next);
       setError(null);
     } catch (e) {
+      if (current.current !== path) return;
       setError(e instanceof ApiError ? e : new ApiError(0, 'ERROR', 'Something went wrong.'));
     } finally {
-      setLoading(false);
+      if (current.current === path) setLoading(false);
     }
+  }, [path]);
+
+  useEffect(() => {
+    current.current = path;
   }, [path]);
 
   useEffect(() => {
