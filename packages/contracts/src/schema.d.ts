@@ -10573,7 +10573,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "active" | "removed";
-                /** @description Up to 100 at a time; 100 unless asked otherwise (decided 2026-11-26). */
+                /** @description Up to 1000 at a time; 1000 unless asked otherwise (decided 2026-12-02). */
                 limit?: number;
                 /** @description `nextCursor` from the previous page. */
                 cursor?: components["parameters"]["Cursor"];

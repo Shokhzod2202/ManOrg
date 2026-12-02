@@ -4764,8 +4764,8 @@ paths:
           schema: { type: string, enum: [active, removed], default: active }
         - name: limit
           in: query
-          description: Up to 100 at a time; 100 unless asked otherwise (decided 2026-11-26).
-          schema: { type: integer, minimum: 1, maximum: 100, default: 100 }
+          description: Up to 1000 at a time; 1000 unless asked otherwise (decided 2026-12-02).
+          schema: { type: integer, minimum: 1, maximum: 1000, default: 1000 }
         - $ref: '#/components/parameters/Cursor'
       responses:
         '200':
