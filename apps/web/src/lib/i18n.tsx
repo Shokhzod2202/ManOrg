@@ -111,6 +111,9 @@ export function flagText(f: {
       return t('Ended {n} minutes early.', { n });
     case 'MISSING_PUNCH':
       return t('Planned shift with no punch.');
+    // Decided 2026-12-02.
+    case 'NO_OUTPUT':
+      return t('Ended without logging output.');
     case 'UNPLANNED':
       return t('Punched with no planned shift.');
     case 'NOT_ENDED':

@@ -1367,4 +1367,5 @@ export const ko: Record<string, string> = {
   'A punch cannot be in the future.': '기록은 미래 시간일 수 없습니다.',
   'Only punches an admin added can be deleted. Correct the time of this one instead.':
     '관리자가 추가한 기록만 삭제할 수 있습니다. 이 기록은 시간을 수정하세요.',
+  'Ended without logging output.': '생산량을 기록하지 않고 종료함.',
 };

@@ -6460,7 +6460,8 @@ components:
       properties:
         code:
           type: string
-          enum: [LATE_START, EARLY_END, MISSING_PUNCH, UNPLANNED, NOT_ENDED, OUTSIDE_BAKERY]
+          enum:
+            [LATE_START, EARLY_END, MISSING_PUNCH, UNPLANNED, NOT_ENDED, OUTSIDE_BAKERY, NO_OUTPUT]
         minutes: { type: integer }
         action:
           type: string

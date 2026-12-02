@@ -266,7 +266,10 @@ function Row({
         const d = byDate.get(date);
         // Every flag compares punches with the plan, so hiding the plan hides them too.
         // Flags compare with the plan, except "outside the bakery" (decided 2026-11-29).
-        const flags = (d?.flags ?? []).filter((f) => showPlan || f.code === 'OUTSIDE_BAKERY');
+        // Flags that do not compare with the plan show even with planned shifts hidden.
+        const flags = (d?.flags ?? []).filter(
+          (f) => showPlan || f.code === 'OUTSIDE_BAKERY' || f.code === 'NO_OUTPUT',
+        );
         const flagged = Boolean(flags.length);
         if (!d || ((!showPlan || !d.planned) && !d.sessions.length))
           return (

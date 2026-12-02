@@ -1388,4 +1388,5 @@ export const uz: Record<string, string> = {
   'A punch cannot be in the future.': 'Belgi kelajak vaqtda boʻlishi mumkin emas.',
   'Only punches an admin added can be deleted. Correct the time of this one instead.':
     'Faqat admin qoʻshgan belgilarni oʻchirish mumkin. Buning vaqtini tuzating.',
+  'Ended without logging output.': 'Mahsulot yozilmasdan tugatilgan.',
 };

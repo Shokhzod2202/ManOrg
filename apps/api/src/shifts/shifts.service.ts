@@ -174,14 +174,16 @@ export class ShiftsService {
   }
 
   /**
-   * Decided 2026-11-29: whether End shift must wait for the day's output: the person has products
-   * to log and nothing is saved for the day the shift started (their own lines, a teammate's team
+   * Decided 2026-11-29: whether End shift must wait for the day's output: an employee (since
+   * 2026-12-02 with or without products) with nothing saved for the day the shift started (their own lines, a teammate's team
    * line with them, or a saved day even with nothing made).
    */
   private async outputMissing(tx: Tx, org: OrgContext, employeeId: string, shiftDate: string) {
+    // Decided 2026-12-02: every employee, with products or not ("I made nothing" counts);
+    // admins who work shifts do not log their own output.
+    if (org.actor !== 'employee') return false;
     const workDate = new Date(`${shiftDate}T00:00:00Z`);
-    const [products, log, lines] = await Promise.all([
-      tx.employeeProduct.count({ where: { organizationId: org.organizationId, employeeId } }),
+    const [log, lines] = await Promise.all([
       tx.dailyLog.count({ where: { organizationId: org.organizationId, employeeId, workDate } }),
       tx.outputEntry.count({
         where: {
@@ -191,7 +193,7 @@ export class ShiftsService {
         },
       }),
     ]);
-    return products > 0 && log === 0 && lines === 0;
+    return log === 0 && lines === 0;
   }
 
   private async cardFor(tx: Tx, org: OrgContext, employeeId: string) {

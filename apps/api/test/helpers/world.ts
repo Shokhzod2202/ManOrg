@@ -1,3 +1,4 @@
+import { localDate } from '../../src/common/time';
 import { type Api, createProduct, type Session } from './app';
 
 export interface Bakery {
@@ -41,9 +42,14 @@ async function bakery(api: Api, label: string): Promise<Bakery> {
     .put(`/ingredients/${ingredient.body.id}/responsible`)
     .send({ employeeIds: [employee.userId] })
     .expect(200);
-  // A first shift before products are assigned: with products, End shift asks for the day's
-  // output first (decided 2026-11-29).
+  // A first shift. Since 2026-12-02 every employee logs the day's output before End shift, so
+  // "nothing made" is saved for it first.
   await api.as(employee, id).post('/punch').send({ action: 'start' }).expect(200);
+  await api
+    .as(employee, id)
+    .put(`/output/${localDate('Asia/Seoul')}`)
+    .send({ lines: [] })
+    .expect(200);
   await api.as(employee, id).post('/punch').send({ action: 'end' }).expect(200);
   const productId = await createProduct(api, admin, id, ingredient.body.id, `${label} Bread`);
   await api

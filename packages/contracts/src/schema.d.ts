@@ -3951,7 +3951,7 @@ export interface components {
         };
         Flag: {
             /** @enum {string} */
-            code: "LATE_START" | "EARLY_END" | "MISSING_PUNCH" | "UNPLANNED" | "NOT_ENDED" | "OUTSIDE_BAKERY";
+            code: "LATE_START" | "EARLY_END" | "MISSING_PUNCH" | "UNPLANNED" | "NOT_ENDED" | "OUTSIDE_BAKERY" | "NO_OUTPUT";
             minutes?: number;
             /**
              * @description OUTSIDE_BAKERY only (decided 2026-11-29).
