@@ -1368,4 +1368,8 @@ export const ko: Record<string, string> = {
   'Only punches an admin added can be deleted. Correct the time of this one instead.':
     '관리자가 추가한 기록만 삭제할 수 있습니다. 이 기록은 시간을 수정하세요.',
   'Ended without logging output.': '생산량을 기록하지 않고 종료함.',
+  minutes: '분',
+  'Cleaning minutes': '청소 시간(분)',
+  'Cleaning +{n} min': '청소 +{n}분',
+  '{n} min': '{n}분',
 };

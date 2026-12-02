@@ -32,6 +32,8 @@ export const putOutputSchema = z.strictObject({
       'List each product once for yourself and once per team.',
     ),
   cleaningHours: z.number().min(0).max(24).multipleOf(0.25, 'Use quarter hours.').default(0),
+  /** Decided 2026-12-02: cleaning time in minutes (used instead of cleaningHours when sent). */
+  cleaningMinutes: z.number().int('Use whole minutes.').min(0).max(1440).optional(),
   /** Decided 2026-11-29: yes, these were made alone as well as in a team today. */
   confirmAlone: z.boolean().default(false),
 });

@@ -304,3 +304,20 @@ describe('shared teams made by an admin (decided 2026-11-13)', () => {
     expect(theirs.body.items.map((t: { id: string }) => t.id)).not.toContain(res.body.id);
   });
 });
+
+describe('cleaning time in minutes (decided 2026-12-02)', () => {
+  it('is saved and shown in minutes', async () => {
+    const day = addDays(today(), -1);
+    const res = await api
+      .as(w.a.admin, w.a.id)
+      .put(`/output/${day}?employee_id=${w.a.employee.userId}`)
+      .send({ lines: [], cleaningMinutes: 20 })
+      .expect(200);
+    expect(res.body).toMatchObject({ cleaningMinutes: 20, cleaningHours: 0.33 });
+    await api
+      .as(w.a.admin, w.a.id)
+      .put(`/output/${day}?employee_id=${w.a.employee.userId}`)
+      .send({ lines: [], cleaningMinutes: 20.5 })
+      .expect(400);
+  });
+});

@@ -6624,6 +6624,11 @@ components:
               teamId:
                 { type: [string, 'null'], format: uuid, description: 'Empty for personal output.' }
         cleaningHours: { type: number, minimum: 0, maximum: 24, multipleOf: 0.25, default: 0 }
+        cleaningMinutes:
+          type: integer
+          minimum: 0
+          maximum: 1440
+          description: Cleaning time in minutes; used instead of cleaningHours when sent (decided 2026-12-02).
         confirmAlone:
           type: boolean
           default: false
@@ -6632,7 +6637,8 @@ components:
             made alone as well.
     OutputDay:
       type: object
-      required: [date, personal, team, cleaningHours, creditedQuantity, expectedMinutes]
+      required:
+        [date, personal, team, cleaningHours, cleaningMinutes, creditedQuantity, expectedMinutes]
       properties:
         date: { type: string, format: date }
         personal:
@@ -6659,6 +6665,8 @@ components:
               quantity: { type: integer, description: 'Counted once for the team.' }
               creditedQuantity: { type: number, description: 'Equal share for each member.' }
         cleaningHours: { type: number }
+        cleaningMinutes:
+          { type: integer, description: The cleaning time in minutes (decided 2026-12-02). }
         creditedQuantity:
           { type: number, description: 'Personal quantity plus equal shares of team lines.' }
         expectedMinutes:

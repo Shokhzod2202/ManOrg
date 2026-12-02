@@ -4098,6 +4098,8 @@ export interface components {
             }[];
             /** @default 0 */
             cleaningHours: number;
+            /** @description Cleaning time in minutes; used instead of cleaningHours when sent (decided 2026-12-02). */
+            cleaningMinutes?: number;
             /**
              * @description Decided 2026-11-29: yes, personal lines for products also made in a team that day were made alone as well.
              * @default false
@@ -4128,6 +4130,8 @@ export interface components {
                 creditedQuantity: number;
             }[];
             cleaningHours: number;
+            /** @description The cleaning time in minutes (decided 2026-12-02). */
+            cleaningMinutes: number;
             /** @description Personal quantity plus equal shares of team lines. */
             creditedQuantity: number;
             /** @description Quantity / 10 x minutes per 10, team lines shared equally. */
