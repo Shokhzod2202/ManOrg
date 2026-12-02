@@ -2,9 +2,11 @@
 
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Empty, ErrorBox, Icon, Loading, PageHead } from '../../../components/ui';
+import { confirmAction } from '../../../components/confirm';
 import {
   api,
   type ApiError,
+  del,
   formatDate,
   formatTime,
   patch,
@@ -21,6 +23,13 @@ type Task = Schemas['Task'];
 type Member = Schemas['Member'];
 type IngOrder = Schemas['IngredientOrder'];
 type Rule = Schemas['RecurringTask'];
+/** Decided 2026-12-02: done tasks come one day at a time, with the nearest days that have any. */
+type TaskPage = {
+  items: Task[];
+  date?: string;
+  prevDate?: string | null;
+  nextDate?: string | null;
+};
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -38,8 +47,9 @@ export default function TasksPage() {
   // Decided 2026-11-29: admins of any organization, contractors too.
   const { admin } = useSession();
   const [status, setStatus] = useState<'open' | 'done' | 'repeating'>('open');
-  const { data, error, loading, reload } = useApi<{ items: Task[] }>(
-    `/tasks?status=${status === 'repeating' ? 'open' : status}`,
+  const [day, setDay] = useState(() => today());
+  const { data, error, loading, reload } = useApi<TaskPage>(
+    status === 'done' ? `/tasks?status=done&date=${day}` : '/tasks?status=open',
     60_000,
   );
   const [rulesVersion, setRulesVersion] = useState(0);
@@ -83,13 +93,25 @@ export default function TasksPage() {
             setRulesVersion((v) => v + 1);
           }}
         />
+      ) : (
+        <VoluntaryTask
+          onLogged={() => {
+            setStatus('done');
+            setDay(today());
+            reload();
+          }}
+          onLeftOpen={reload}
+        />
+      )}
+      {status === 'done' ? (
+        <DayNav day={day} page={data?.date === day ? data : null} onDay={setDay} />
       ) : null}
       {status === 'repeating' ? (
         <RepeatingTasks key={rulesVersion} />
       ) : (
         <TaskList
           status={status}
-          data={data}
+          data={status === 'done' && data?.date !== day ? null : data}
           error={error}
           loading={loading}
           reload={reload}
@@ -109,7 +131,7 @@ function TaskList({
   admin,
 }: {
   status: 'open' | 'done';
-  data: { items: Task[] } | null | undefined;
+  data: TaskPage | null | undefined;
   error: ApiError | null;
   loading: boolean;
   reload: () => void;
@@ -132,7 +154,13 @@ function TaskList({
       {loading && !data ? <Loading /> : null}
       <ErrorBox error={error} onRetry={reload} />
       {data && !data.items.length ? (
-        <Empty>{status === 'open' ? t('No open tasks.') : t('No finished tasks yet.')}</Empty>
+        <Empty>
+          {status === 'open'
+            ? t('No open tasks.')
+            : data.prevDate || data.nextDate
+              ? t('Nothing was finished on this day. Use ‹ › to go to a day with done tasks.')
+              : t('No finished tasks yet.')}
+        </Empty>
       ) : null}
       {data?.items.map((t) => (
         <TaskCard key={t.id} task={t} onDone={reload} admin={admin} />
@@ -232,6 +260,27 @@ function TaskCard({ task, onDone, admin }: { task: Task; onDone: () => void; adm
   const [editing, setEditing] = useState(false);
   // Theirs, shared with them, or for everyone (decided 2026-11-24).
   const mine = task.forAll || task.assignees.some((p) => p.id === me?.id);
+  // Decided 2026-12-02: one's own voluntary task can be taken back until its photo.
+  const takeBack = task.voluntary && task.status === 'open' && task.createdBy?.id === me?.id;
+
+  async function remove() {
+    const ok = await confirmAction(t('Remove “{title}”?', { title: task.title }), {
+      detail: t('It has no photo yet, so it was not logged.'),
+      confirmLabel: t('Remove'),
+      danger: true,
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await del(`/tasks/${task.id}`, { ifMatch: task.version });
+      toast.ok(t('Removed'), task.title);
+      onDone();
+    } catch (e) {
+      setErr(e as ApiError);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function openCamera() {
     setErr(null);
@@ -277,6 +326,11 @@ function TaskCard({ task, onDone, admin }: { task: Task; onDone: () => void; adm
               {t('Repeats')}
             </span>
           ) : null}
+          {task.voluntary ? (
+            <span className="pill blue" style={{ marginLeft: 8, verticalAlign: 'middle' }}>
+              {t('Voluntary')}
+            </span>
+          ) : null}
         </h2>
         {task.status === 'done' ? (
           <span className="pill ok">
@@ -311,7 +365,7 @@ function TaskCard({ task, onDone, admin }: { task: Task; onDone: () => void; adm
           ? ` · ${t('done {date} {time} by {name}', { date: formatDate(task.completedAt.slice(0, 10)), time: formatTime(task.completedAt), name: task.completedBy?.name ?? '' })}`
           : ''}
       </span>
-      {admin && task.status === 'open' && task.type === 'general' && !editing ? (
+      {admin && task.status === 'open' && task.type === 'general' && !task.voluntary && !editing ? (
         <button
           className="btn ghost"
           style={{ alignSelf: 'flex-start' }}
@@ -352,9 +406,229 @@ function TaskCard({ task, onDone, admin }: { task: Task; onDone: () => void; adm
           <span className="muted small center">
             {t('Use the camera now. Pictures from the gallery are not accepted.')}
           </span>
+          {takeBack ? (
+            <button className="btn ghost" disabled={busy} onClick={() => void remove()}>
+              {t('Remove')}
+            </button>
+          ) : null}
         </>
       ) : null}
     </section>
+  );
+}
+
+/**
+ * Decided 2026-12-02: ‹ and › go to the nearest earlier or later day with done tasks; the date
+ * box goes to any day.
+ */
+function DayNav({
+  day,
+  page,
+  onDay,
+}: {
+  day: string;
+  page: TaskPage | null;
+  onDay: (day: string) => void;
+}) {
+  const now = today();
+  return (
+    <section className="card day-nav" data-testid="done-day">
+      <div className="row nowrap between">
+        <button
+          className="btn ghost"
+          disabled={!page?.prevDate}
+          onClick={() => page?.prevDate && onDay(page.prevDate)}
+          aria-label={t('Earlier day with done tasks')}
+        >
+          ‹
+        </button>
+        <span className="day-nav-mid">
+          <b>{day === now ? t('Today') : formatDate(day)}</b>
+          <input
+            className="input"
+            type="date"
+            value={day}
+            max={now}
+            onChange={(e) => e.target.value && onDay(e.target.value)}
+            aria-label={t('Day')}
+          />
+        </span>
+        <button
+          className="btn ghost"
+          disabled={!page?.nextDate}
+          onClick={() => page?.nextDate && onDay(page.nextDate)}
+          aria-label={t('Later day with done tasks')}
+        >
+          ›
+        </button>
+      </div>
+      <span className="muted small center">
+        {page ? t('{n} done this day', { n: page.items.length }) : t('Loading…')}
+        {day !== now ? (
+          <>
+            {' · '}
+            <button type="button" className="link-btn" onClick={() => onDay(now)}>
+              {t('Back to today')}
+            </button>
+          </>
+        ) : null}
+      </span>
+    </section>
+  );
+}
+
+/**
+ * Decided 2026-12-02: any employee logs work they did on their own. They say what they did, take
+ * the photo with the camera (CLAUDE.md rule 5) and it is done; the admins are told. If the camera
+ * is closed without a picture, the task waits (here and under Open) for its photo or removal.
+ */
+function VoluntaryTask({ onLogged, onLeftOpen }: { onLogged: () => void; onLeftOpen: () => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [details, setDetails] = useState('');
+  const [made, setMade] = useState<Task | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<ApiError | null>(null);
+
+  function reset() {
+    setTitle('');
+    setDetails('');
+    setMade(null);
+    setToken(null);
+    setErr(null);
+    setOpen(false);
+  }
+
+  async function camera(e: FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    setBusy(true);
+    try {
+      const task =
+        made ??
+        (await post<Task>('/tasks/voluntary', {
+          title: title.trim(),
+          description: details.trim() || undefined,
+        }));
+      if (!made) {
+        setMade(task);
+        onLeftOpen();
+      }
+      const tk = await post<Schemas['CaptureToken']>(`/tasks/${task.id}/capture-token`);
+      setToken(tk.captureToken);
+      input.current?.click();
+    } catch (e) {
+      setErr(e as ApiError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function upload(file: File) {
+    if (!made || !token) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const form = new FormData();
+      form.append('captureToken', token);
+      form.append('photo', file);
+      await api('POST', `/tasks/${made.id}/complete`, { form });
+      toast.ok(t('Logged with a photo'), made.title);
+      reset();
+      onLogged();
+    } catch (e) {
+      setErr(e as ApiError);
+    } finally {
+      setBusy(false);
+      setToken(null);
+    }
+  }
+
+  async function cancel() {
+    if (!made) return reset();
+    setBusy(true);
+    try {
+      await del(`/tasks/${made.id}`, { ifMatch: made.version });
+      reset();
+      onLeftOpen();
+    } catch (e) {
+      setErr(e as ApiError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open)
+    return (
+      <button
+        className="btn big"
+        onClick={() => setOpen(true)}
+        data-testid="add-voluntary"
+        style={{ alignSelf: 'stretch' }}
+      >
+        + {t('Add voluntary task')}
+      </button>
+    );
+  return (
+    <form className="card" onSubmit={(e) => void camera(e)} data-testid="voluntary-form">
+      <h2>{t('Add voluntary task')}</h2>
+      <span className="muted small">
+        {t('Did something nobody asked for? Log it with a photo; your admin sees it.')}
+      </span>
+      <label className="field">
+        {t('What did you do?')}
+        <input
+          className="input"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          maxLength={200}
+          required
+          disabled={!!made}
+          placeholder={t('For example: cleaned the flour room')}
+        />
+      </label>
+      <label className="field">
+        {t('Details (optional)')}
+        <textarea
+          className="input"
+          value={details}
+          onChange={(e) => setDetails(e.target.value)}
+          maxLength={2000}
+          rows={2}
+          disabled={!!made}
+        />
+      </label>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void upload(f);
+          e.target.value = '';
+        }}
+      />
+      <ErrorBox error={err} />
+      <button className="btn big" type="submit" disabled={busy || !title.trim()}>
+        <Icon name="camera" /> {busy ? t('Uploading…') : t('Take photo and log it')}
+      </button>
+      {made ? (
+        <span className="muted small center">
+          {t('Saved without a photo yet. Take the photo to log it, or cancel to remove it.')}
+        </span>
+      ) : (
+        <span className="muted small center">
+          {t('Use the camera now. Pictures from the gallery are not accepted.')}
+        </span>
+      )}
+      <button type="button" className="btn ghost" disabled={busy} onClick={() => void cancel()}>
+        {t('Cancel')}
+      </button>
+    </form>
   );
 }
 

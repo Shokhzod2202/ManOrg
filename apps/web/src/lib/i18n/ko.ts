@@ -1372,4 +1372,25 @@ export const ko: Record<string, string> = {
   'Cleaning minutes': '청소 시간(분)',
   'Cleaning +{n} min': '청소 +{n}분',
   '{n} min': '{n}분',
+  // Decided 2026-12-02: voluntary tasks and done tasks by day.
+  '{who} did on their own: {item}': '{who}님이 자발적으로 한 일: {item}',
+  'Nothing was finished on this day. Use ‹ › to go to a day with done tasks.':
+    '이 날 완료된 업무가 없습니다. ‹ › 로 완료된 업무가 있는 날로 이동하세요.',
+  'Remove “{title}”?': '“{title}”을(를) 삭제할까요?',
+  'It has no photo yet, so it was not logged.': '아직 사진이 없어 기록되지 않았습니다.',
+  Voluntary: '자발적',
+  'Earlier day with done tasks': '완료된 업무가 있는 이전 날',
+  'Later day with done tasks': '완료된 업무가 있는 다음 날',
+  '{n} done this day': '이 날 완료 {n}건',
+  'Back to today': '오늘로 돌아가기',
+  'Logged with a photo': '사진과 함께 기록했습니다',
+  'Add voluntary task': '자발적 업무 추가',
+  'Did something nobody asked for? Log it with a photo; your admin sees it.':
+    '시키지 않은 일을 했나요? 사진과 함께 기록하세요. 관리자가 확인합니다.',
+  'What did you do?': '무엇을 했나요?',
+  'For example: cleaned the flour room': '예: 밀가루 창고 청소',
+  'Details (optional)': '자세한 내용(선택)',
+  'Take photo and log it': '사진 찍고 기록하기',
+  'Saved without a photo yet. Take the photo to log it, or cancel to remove it.':
+    '아직 사진 없이 저장되었습니다. 사진을 찍어 기록하거나 취소해서 삭제하세요.',
 };

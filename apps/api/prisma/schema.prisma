@@ -728,6 +728,8 @@ model Task {
   occurrenceDate      DateTime?  @map("occurrence_date") @db.Date
   /// Decided 2026-11-24: for every employee, including people who join later.
   forAll              Boolean    @default(false) @map("for_all")
+  /// Decided 2026-12-02: an employee logged work they did on their own (made and finished by them).
+  voluntary           Boolean    @default(false)
   version             Int        @default(1)
   createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -740,6 +742,7 @@ model Task {
   @@unique([id, organizationId])
   @@unique([recurringTaskId, occurrenceDate])
   @@index([organizationId, assigneeId, status])
+  @@index([organizationId, completedAt])
   @@map("tasks")
 }
 

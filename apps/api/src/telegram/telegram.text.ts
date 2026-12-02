@@ -21,7 +21,10 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     p.dueDate
       ? ['New task: <b>{title}</b>\nDue {due}', { title: p.title, due: p.dueDate }]
       : ['New task: <b>{title}</b>', { title: p.title }],
-  'task.completed': (p) => ['Task done with a photo: <b>{title}</b>', { title: p.title }],
+  'task.completed': (p) =>
+    p.voluntary
+      ? ['Done on their own, with a photo: <b>{title}</b>', { title: p.title }]
+      : ['Task done with a photo: <b>{title}</b>', { title: p.title }],
   // Decided 2026-11-30: a task still open after its day.
   'task.overdue': (p) => [
     'Not done by {date}: <b>{title}</b> ({who})',

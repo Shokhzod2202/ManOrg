@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -33,6 +34,8 @@ import {
   listTasksSchema,
   type UpdateTaskInput,
   updateTaskSchema,
+  type VoluntaryTaskInput,
+  voluntaryTaskSchema,
 } from './tasks.schemas';
 import { MAX_TASK_PHOTO_BYTES, TasksService } from './tasks.service';
 
@@ -53,6 +56,30 @@ export class TasksController {
     @ZodBody(createTaskSchema) body: CreateTaskInput,
   ) {
     return this.tasks.create(user, org, body);
+  }
+
+  /** Decided 2026-12-02: an employee logs work they did on their own; finished with a photo. */
+  @Post('tasks/voluntary')
+  @RequireOrg('tasks.complete')
+  voluntary(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(voluntaryTaskSchema) body: VoluntaryTaskInput,
+  ) {
+    return this.tasks.voluntary(user, org, body);
+  }
+
+  /** Decided 2026-12-02: take back one's own voluntary task while it has no photo. */
+  @Delete('tasks/:id')
+  @RequireOrg('tasks.complete')
+  @HttpCode(204)
+  async cancelVoluntary(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @IfMatchVersion() version: number,
+  ) {
+    await this.tasks.cancelVoluntary(user, org, id, version);
   }
 
   @Get('tasks')

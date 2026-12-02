@@ -1393,4 +1393,25 @@ export const uz: Record<string, string> = {
   'Cleaning minutes': 'Tozalash daqiqalari',
   'Cleaning +{n} min': 'Tozalash +{n} daq',
   '{n} min': '{n} daq',
+  // Decided 2026-12-02: voluntary tasks and done tasks by day.
+  '{who} did on their own: {item}': '{who} oʻz xohishi bilan bajardi: {item}',
+  'Nothing was finished on this day. Use ‹ › to go to a day with done tasks.':
+    'Bu kuni hech narsa bajarilmagan. Bajarilgan vazifali kunga oʻtish uchun ‹ › dan foydalaning.',
+  'Remove “{title}”?': '“{title}” oʻchirilsinmi?',
+  'It has no photo yet, so it was not logged.': 'Hali surati yoʻq, shuning uchun qayd etilmagan.',
+  Voluntary: 'Ixtiyoriy',
+  'Earlier day with done tasks': 'Bajarilgan vazifali oldingi kun',
+  'Later day with done tasks': 'Bajarilgan vazifali keyingi kun',
+  '{n} done this day': 'Bu kuni {n} ta bajarildi',
+  'Back to today': 'Bugunga qaytish',
+  'Logged with a photo': 'Surat bilan qayd etildi',
+  'Add voluntary task': 'Ixtiyoriy vazifa qoʻshish',
+  'Did something nobody asked for? Log it with a photo; your admin sees it.':
+    'Hech kim soʻramagan ishni qildingizmi? Uni surat bilan qayd eting; admin koʻradi.',
+  'What did you do?': 'Nima qildingiz?',
+  'For example: cleaned the flour room': 'Masalan: un xonasini tozaladim',
+  'Details (optional)': 'Tafsilotlar (ixtiyoriy)',
+  'Take photo and log it': 'Suratga olib qayd etish',
+  'Saved without a photo yet. Take the photo to log it, or cancel to remove it.':
+    'Hali suratsiz saqlandi. Qayd etish uchun suratga oling yoki oʻchirish uchun bekor qiling.',
 };

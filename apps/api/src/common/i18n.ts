@@ -9,6 +9,7 @@ const KO: Record<string, string> = {
   'New task: <b>{title}</b>\nDue {due}': '새 업무: <b>{title}</b>\n마감 {due}',
   'New task: <b>{title}</b>': '새 업무: <b>{title}</b>',
   'Task done with a photo: <b>{title}</b>': '사진과 함께 완료된 업무: <b>{title}</b>',
+  'Done on their own, with a photo: <b>{title}</b>': '자발적으로 한 일, 사진 포함: <b>{title}</b>',
   'A contractor applied to order from you.': '거래처가 주문을 신청했습니다.',
   'Someone applied to join as an employee.': '누군가 직원으로 가입을 신청했습니다.',
   'Not done by {date}: <b>{title}</b> ({who})': '{date}까지 하지 않음: <b>{title}</b> ({who})',
@@ -73,6 +74,8 @@ const UZ: Record<string, string> = {
   'New task: <b>{title}</b>\nDue {due}': 'Yangi vazifa: <b>{title}</b>\nMuddat {due}',
   'New task: <b>{title}</b>': 'Yangi vazifa: <b>{title}</b>',
   'Task done with a photo: <b>{title}</b>': 'Vazifa surat bilan bajarildi: <b>{title}</b>',
+  'Done on their own, with a photo: <b>{title}</b>':
+    "O'z xohishi bilan bajarildi, surat bilan: <b>{title}</b>",
   'A contractor applied to order from you.': 'Mijoz sizdan buyurtma berish uchun ariza berdi.',
   'Someone applied to join as an employee.': 'Kimdir xodim sifatida qoʻshilish uchun ariza berdi.',
   'Not done by {date}: <b>{title}</b> ({who})': '{date} gacha bajarilmadi: <b>{title}</b> ({who})',

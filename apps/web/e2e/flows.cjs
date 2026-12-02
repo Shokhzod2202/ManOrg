@@ -2495,6 +2495,75 @@ async function rowAction(page, rowText, action) {
   log('51 added punch deleted:', after51, '| asked about unsaved changes after adding:', asked51);
   if (!after51 || asked51) throw new Error('Deleting an added punch failed');
 
+  // 52. Decided 2026-12-02: any employee logs a voluntary task with a camera photo; it shows on
+  // Done for today with a Voluntary pill, the admin is told who did what, and Done steps day by
+  // day. A voluntary task whose camera was closed is removed with Cancel.
+  const mina52 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
+  await mina52.goto(`${W}/app/tasks`);
+  await mina52.click('[data-testid=add-voluntary]');
+  await mina52.fill('[data-testid=voluntary-form] input', 'Polished the display glass');
+  const [chooser52] = await Promise.all([
+    mina52.waitForEvent('filechooser'),
+    mina52.click('[data-testid=voluntary-form] button:has-text("Take photo and log it")'),
+  ]);
+  await chooser52.setFiles(require('node:path').join(__dirname, '../public/logo.png'));
+  await mina52.locator('[data-testid=toast]:has-text("Logged with a photo")').first().waitFor();
+  const card52 = mina52.locator('[data-testid=task-card]', {
+    hasText: 'Polished the display glass',
+  });
+  await card52.locator('.pill:has-text("Voluntary")').waitFor({ timeout: 10000 });
+  await card52.locator('img.photo').waitFor();
+  const onDone52 = await mina52.locator('[role=tab][aria-selected=true]').innerText();
+  // The camera closed without a picture: the task waits, and Cancel removes it.
+  await mina52.click('[data-testid=add-voluntary]');
+  await mina52.fill('[data-testid=voluntary-form] input', 'Oops typo');
+  await Promise.all([
+    mina52.waitForEvent('filechooser'),
+    mina52.click('[data-testid=voluntary-form] button:has-text("Take photo and log it")'),
+  ]);
+  await mina52.locator('text=Saved without a photo yet').waitFor();
+  await mina52.click('[data-testid=voluntary-form] button:has-text("Cancel")');
+  await mina52.locator('[data-testid=voluntary-form]').waitFor({ state: 'detached' });
+  await mina52.click('[role=tab]:has-text("Open")');
+  await mina52.waitForTimeout(1500);
+  const leftover52 = await mina52.locator('h2:has-text("Oops typo")').count();
+  // The admin: told who did it; Done today lists it; ‹ goes back to an earlier day with done tasks.
+  const boss52 = await as(b, 'admin@sunrise.test');
+  await boss52.goto(`${W}/app/notifications`);
+  const notice52 = await boss52
+    .locator('text=Mina Park did on their own: Polished the display glass')
+    .first()
+    .waitFor({ timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+  await boss52.goto(`${W}/app/tasks`);
+  await boss52.click('[role=tab]:has-text("Done")');
+  await boss52.locator('h2:has-text("Polished the display glass")').waitFor();
+  const count52 = await boss52.locator('[data-testid=done-day] .muted').innerText();
+  const back52 = boss52.locator(
+    '[data-testid=done-day] button[aria-label="Earlier day with done tasks"]',
+  );
+  const canGoBack52 = await back52.isEnabled();
+  if (canGoBack52) {
+    await back52.click();
+    await boss52.locator('[data-testid=done-day] b:not(:has-text("Today"))').waitFor();
+  }
+  await boss52.screenshot({ path: require('node:path').join(OUT, 'flow-done-by-day.png') });
+  log(
+    '52 voluntary logged; tab after:',
+    onDone52,
+    '| leftover after cancel:',
+    leftover52,
+    '| admin notice:',
+    notice52,
+    '| done today:',
+    count52,
+    '| earlier day:',
+    canGoBack52,
+  );
+  if (!onDone52.includes('Done') || leftover52 || !notice52)
+    throw new Error('Voluntary task flow failed');
+
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));

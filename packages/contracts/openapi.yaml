@@ -3567,6 +3567,14 @@ paths:
           in: query
           required: false
           schema: { type: string, enum: [general, ingredient_order] }
+        - name: date
+          in: query
+          required: false
+          description: >-
+            Decided 2026-12-02: with status=done, the tasks finished on this day (organization
+            time), newest first, with prevDate and nextDate to step day by day. Without it, done
+            tasks come newest first.
+          schema: { type: string, format: date }
       responses:
         '200':
           description: OK.
@@ -3580,6 +3588,15 @@ paths:
                     type: array
                     items: { $ref: '#/components/schemas/Task' }
                   nextCursor: { $ref: '#/components/schemas/NextCursor' }
+                  date: { type: string, format: date, description: The day asked for. }
+                  prevDate:
+                    type: [string, 'null']
+                    format: date
+                    description: The nearest earlier day with done tasks.
+                  nextDate:
+                    type: [string, 'null']
+                    format: date
+                    description: The nearest later day with done tasks.
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -3662,7 +3679,51 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
 
+  /tasks/voluntary:
+    post:
+      operationId: createVoluntaryTask
+      summary: Log work done on one's own (decided 2026-12-02)
+      description: >-
+        Any employee. Makes an open task for them, due today; they finish it with a camera photo
+        (capture-token, then complete) and the admins are told. Audited (task.voluntary).
+      tags: [tasks]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VoluntaryTaskRequest' }
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /tasks/{id}:
+    delete:
+      operationId: cancelVoluntaryTask
+      summary: Take back one's own voluntary task before its photo (decided 2026-12-02)
+      description: >-
+        Only the person who wrote it, while it is open (409 TASK_DONE once done). The whole task
+        is kept in the audit log (task.voluntary.cancel).
+      tags: [tasks]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
     get:
       operationId: getTask
       summary: 'A task with its photos (TSK-3)'
@@ -6734,6 +6795,7 @@ components:
           assignee,
           assignees,
           forAll,
+          voluntary,
           createdBy,
           dueDate,
           recurringTaskId,
@@ -6760,6 +6822,9 @@ components:
           description: Everyone the task is for (empty when it is for everyone or for the admins).
           items: { $ref: '#/components/schemas/PersonRef' }
         forAll: { type: boolean, description: For every employee, including people who join later. }
+        voluntary:
+          type: boolean
+          description: Decided 2026-12-02. Work the employee did on their own and logged.
         createdBy:
           oneOf:
             - $ref: '#/components/schemas/PersonRef'
@@ -6787,6 +6852,13 @@ components:
         ingredientOrderId: { type: [string, 'null'], format: uuid }
         version: { type: integer }
         createdAt: { type: string, format: date-time }
+    VoluntaryTaskRequest:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 2000 }
     CreateTaskRequest:
       type: object
       additionalProperties: false

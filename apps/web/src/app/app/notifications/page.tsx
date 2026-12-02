@@ -128,6 +128,8 @@ function noticeTitle(n: N): string {
         });
       break;
     case 'task.completed':
+      // Decided 2026-12-02: work they did on their own, logged with a photo.
+      if (d?.item && d.by && p.voluntary) return t('{who} did on their own: {item}', v);
       if (d?.item && d.by) return t('{who} finished the task: {item}', v);
       break;
     case 'ingredient.ordered':
