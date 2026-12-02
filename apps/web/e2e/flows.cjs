@@ -1804,10 +1804,14 @@ async function rowAction(page, rowText, action) {
   await dil.page.context().setGeolocation({ ...bakeryAt, latitude: bakeryAt.latitude + 0.01 });
   await dil.page.locator('button:has-text("End shift")').click();
   await confirmInPage(dil.page);
+  // Decided 2026-12-02: no output yet, so End shift pauses (marked outside) and opens Output.
+  await dil.page.waitForURL('**/app/output?date=*&end=1', { timeout: 15000 });
+  await dil.page.goto(`${W}/app`);
   const notice = await dil.page
     .locator('[data-testid=outside-notice]')
     .innerText({ timeout: 15000 });
-  await dil.page.locator('[data-testid=outside-notice] a:has-text("Forgot to end shift?")').click();
+  // "Forgot to pause?" here: End shift became a pause while the output was missing.
+  await dil.page.locator('[data-testid=outside-notice] a').click();
   await dil.page.waitForURL('**/app/shifts?correct=*');
   const correctBox = dil.page.locator('#ask-correction');
   await correctBox.waitFor();
@@ -1835,8 +1839,10 @@ async function rowAction(page, rowText, action) {
   await callAs(sunriseOrg, 'PUT', `/employees/${dil.id}/products`, { productIds: [product.id] });
   await dil.page.context().setGeolocation({ ...bakeryAt, accuracy: 10 });
   await dil.page.goto(`${W}/app`);
-  await dil.page.locator('button:has-text("Start shift")').click();
+  // Still paused from step 41 (no output yet); otherwise start a new shift.
   await dil.page.locator('button:has-text("End shift")').waitFor({ timeout: 15000 });
+  if (await dil.page.locator('button:has-text("Start shift")').count())
+    await dil.page.locator('button:has-text("Start shift")').click();
   await dil.page.locator('button:has-text("End shift")').click();
   const askOutput = await dil.page.locator('.confirm-box').innerText();
   await confirmInPage(dil.page);
@@ -2460,6 +2466,16 @@ async function rowAction(page, rowText, action) {
   await boss51.fill('#punch-editor input[aria-label="Punch time"]', `${day51}T20:35`);
   await boss51.click('#punch-editor button:has-text("Add")');
   await boss51.locator('[data-testid=toast]:has-text("Punch added.")').first().waitFor();
+  // Decided 2026-12-02: once added, choosing another day asks nothing (nothing is unsaved).
+  await boss51.fill('#punch-editor input[aria-label="Shift date"]', day51.replace(/\d\d$/, '01'));
+  const asked51 = await boss51
+    .locator('.confirm-box')
+    .waitFor({ timeout: 1500 })
+    .then(() => true)
+    .catch(() => false);
+  if (asked51) await boss51.locator('.confirm-box button.ghost').click();
+  await boss51.fill('#punch-editor input[aria-label="Shift date"]', day51);
+  await boss51.waitForTimeout(1000);
   await boss51.waitForFunction(
     (n) => document.querySelectorAll('#punch-editor [data-testid=delete-punch]').length > n,
     before51,
@@ -2476,8 +2492,8 @@ async function rowAction(page, rowText, action) {
     )
     .then(() => true)
     .catch(() => false);
-  log('51 added punch deleted:', after51);
-  if (!after51) throw new Error('Deleting an added punch failed');
+  log('51 added punch deleted:', after51, '| asked about unsaved changes after adding:', asked51);
+  if (!after51 || asked51) throw new Error('Deleting an added punch failed');
 
   await b.close();
 })().catch((e) => {

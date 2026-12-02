@@ -18,8 +18,8 @@ export const monthRange = (month: string) => {
 };
 
 /** Expected time ÷ time worked (cleaning left out): 100% is the expected pace. */
-export function pace(expected: number, worked: number, cleaningHours: number): number | null {
-  const making = worked - cleaningHours * 60;
+export function pace(expected: number, worked: number, cleaningMinutes: number): number | null {
+  const making = worked - cleaningMinutes;
   return making > 0 && expected > 0 ? Math.round((expected / making) * 100) : null;
 }
 
@@ -52,7 +52,7 @@ export function EmployeeDays({
   const worked = new Map((hours.data?.people[0]?.days ?? []).map((d) => [d.date, d.minutes]));
   const days = (out.data?.days ?? [])
     .map((d) => ({ ...d, worked: worked.get(d.date) ?? 0 }))
-    .filter((d) => d.personal.length || d.team.length || d.cleaningHours > 0 || d.worked > 0)
+    .filter((d) => d.personal.length || d.team.length || d.cleaningMinutes > 0 || d.worked > 0)
     .reverse();
   const matches = (name: string) => !query || name.toLowerCase().includes(query);
   const shown = query
@@ -76,7 +76,7 @@ export function EmployeeDays({
     items: Math.round(sum((d) => d.creditedQuantity) * 10) / 10,
     worked: sum((d) => d.worked),
     expected: Math.round(sum((d) => d.expectedMinutes)),
-    cleaning: sum((d) => d.cleaningHours),
+    cleaning: sum((d) => d.cleaningMinutes),
   };
   // Pace and items per hour only from days with finished hours, so a missing End Shift does not
   // make the month look faster than it was.
@@ -85,7 +85,7 @@ export function EmployeeDays({
   const totalPace = pace(
     timed.reduce((n, d) => n + d.expectedMinutes, 0),
     total.worked,
-    timed.reduce((n, d) => n + d.cleaningHours, 0),
+    timed.reduce((n, d) => n + d.cleaningMinutes, 0),
   );
   const loading = (out.loading && !out.data) || (hours.loading && !hours.data);
   const fmtPace = (p: number | null) => (p == null ? '—' : `${p}%`);
@@ -132,7 +132,7 @@ export function EmployeeDays({
               <Stat label={t('Expected')} value={formatMinutes(total.expected)} />
               <Stat label={t('Pace')} value={fmtPace(totalPace)} />
               <Stat label={t('Items per hour')} value={perHour(timedItems, total.worked)} />
-              <Stat label={t('Cleaning')} value={t('{n} h', { n: total.cleaning })} />
+              <Stat label={t('Cleaning')} value={t('{n} min', { n: total.cleaning })} />
             </div>
             <span className="muted small">
               {t(
@@ -166,7 +166,7 @@ export function EmployeeDays({
           {!days.length ? <Empty>{t('No output this month.')}</Empty> : null}
           {days.length && !shown.length ? <Empty>{t('No product matches.')}</Empty> : null}
           {shown.map((d) => {
-            const dayPace = pace(d.expectedMinutes, d.worked, d.cleaningHours);
+            const dayPace = pace(d.expectedMinutes, d.worked, d.cleaningMinutes);
             return (
               <section key={d.date} className="card day-card" data-testid="output-day">
                 <div className="row between wrap">
@@ -193,7 +193,7 @@ export function EmployeeDays({
                     value={formatMinutes(Math.round(d.expectedMinutes))}
                   />
                   <Stat label={t('Items per hour')} value={perHour(d.creditedQuantity, d.worked)} />
-                  <Stat label={t('Cleaning')} value={t('{n} h', { n: d.cleaningHours })} />
+                  <Stat label={t('Cleaning')} value={t('{n} min', { n: d.cleaningMinutes })} />
                 </div>
                 {d.worked === 0 && (d.personal.length || d.team.length) ? (
                   <span className="hint-bad">

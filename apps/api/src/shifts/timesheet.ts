@@ -135,7 +135,16 @@ export interface PlannedShift {
 }
 
 export type FlagCode =
-  'LATE_START' | 'EARLY_END' | 'MISSING_PUNCH' | 'UNPLANNED' | 'NOT_ENDED' | 'OUTSIDE_BAKERY';
+  | 'LATE_START'
+  | 'EARLY_END'
+  | 'MISSING_PUNCH'
+  | 'UNPLANNED'
+  | 'NOT_ENDED'
+  | 'OUTSIDE_BAKERY'
+  | 'NO_OUTPUT';
+
+/** Decided 2026-12-02: shifts from this day on are flagged when they end without output. */
+export const NO_OUTPUT_SINCE = '2026-12-02';
 
 export interface Flag {
   code: FlagCode;

@@ -11,6 +11,7 @@ import {
 import {
   buildSessions,
   flagsFor,
+  NO_OUTPUT_SINCE,
   outsideFlags,
   type PlannedShift,
   type PunchEventLike,
@@ -74,7 +75,7 @@ export class TimesheetService {
     now = new Date(),
   ) {
     const tz = clock.timezone;
-    const [templates, events] = await Promise.all([
+    const [templates, events, employeesOnly, logs, lines] = await Promise.all([
       tx.shift.findMany({ where: { organizationId, employeeId: { in: employeeIds } } }),
       tx.punchEvent.findMany({
         where: {
@@ -87,7 +88,36 @@ export class TimesheetService {
         },
         orderBy: { occurredAt: 'asc' },
       }),
+      // Decided 2026-12-02: whether each day has output, for the "ended without output" flag
+      // (employees only; admins do not log their own output).
+      tx.membership.findMany({
+        where: { organizationId, userId: { in: employeeIds }, role: 'employee' },
+        select: { userId: true },
+      }),
+      tx.dailyLog.findMany({
+        where: {
+          organizationId,
+          employeeId: { in: employeeIds },
+          workDate: { gte: new Date(`${from}T00:00:00Z`), lte: new Date(`${to}T00:00:00Z`) },
+        },
+        select: { employeeId: true, workDate: true },
+      }),
+      tx.outputEntry.findMany({
+        where: {
+          organizationId,
+          workDate: { gte: new Date(`${from}T00:00:00Z`), lte: new Date(`${to}T00:00:00Z`) },
+        },
+        select: { employeeId: true, teamMemberIds: true, workDate: true },
+      }),
     ]);
+    const logged = new Set<string>();
+    for (const l of logs) logged.add(`${l.employeeId}:${l.workDate.toISOString().slice(0, 10)}`);
+    for (const l of lines) {
+      const d = l.workDate.toISOString().slice(0, 10);
+      logged.add(`${l.employeeId}:${d}`);
+      for (const m of l.teamMemberIds) logged.add(`${m}:${d}`);
+    }
+    const isEmployee = new Set(employeesOnly.map((m) => m.userId));
     const result = new Map<string, ReturnType<typeof this.day>[]>();
     for (const employeeId of employeeIds) {
       const own = events.filter((e) => e.employeeId === employeeId) as (PunchEventLike & {
@@ -113,6 +143,7 @@ export class TimesheetService {
             byDate.get(date) ?? [],
             clock,
             now,
+            isEmployee.has(employeeId) && !logged.has(`${employeeId}:${date}`),
           ),
         ),
       );
@@ -126,6 +157,7 @@ export class TimesheetService {
     sessions: Session[],
     clock: OrgClock,
     now: Date,
+    noOutput = false,
   ) {
     // Several shifts on one day are compared with the plan as one: first start to last end.
     const first = sessions[0];
@@ -153,7 +185,18 @@ export class TimesheetService {
         : null,
       sessions: sessions.map((s) => presentSession(s, now)),
       workedMinutes: sessions.reduce((sum, s) => sum + workedMinutes(s, now), 0),
-      flags: [...flagsFor(plan, merged, clock.punchToleranceMin, now), ...outsideFlags(sessions)],
+      flags: [
+        ...flagsFor(plan, merged, clock.punchToleranceMin, now),
+        ...outsideFlags(sessions),
+        // Decided 2026-12-02: a shift that ended (e.g. a long pause that counts as ended) with no
+        // output logged for its day.
+        ...(noOutput &&
+        date >= NO_OUTPUT_SINCE &&
+        sessions.length &&
+        sessions.every((s) => s.status === 'ended')
+          ? [{ code: 'NO_OUTPUT' as const, message: 'Ended without logging output.' }]
+          : []),
+      ],
     };
   }
 }

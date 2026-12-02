@@ -4846,8 +4846,8 @@ paths:
           schema: { type: string, enum: [active, removed], default: active }
         - name: limit
           in: query
-          description: Up to 100 at a time; 100 unless asked otherwise (decided 2026-11-26).
-          schema: { type: integer, minimum: 1, maximum: 100, default: 100 }
+          description: Up to 1000 at a time; 1000 unless asked otherwise (decided 2026-12-02).
+          schema: { type: integer, minimum: 1, maximum: 1000, default: 1000 }
         - $ref: '#/components/parameters/Cursor'
       responses:
         '200':
@@ -6610,7 +6610,8 @@ components:
       properties:
         code:
           type: string
-          enum: [LATE_START, EARLY_END, MISSING_PUNCH, UNPLANNED, NOT_ENDED, OUTSIDE_BAKERY]
+          enum:
+            [LATE_START, EARLY_END, MISSING_PUNCH, UNPLANNED, NOT_ENDED, OUTSIDE_BAKERY, NO_OUTPUT]
         minutes: { type: integer }
         action:
           type: string
@@ -6773,6 +6774,11 @@ components:
               teamId:
                 { type: [string, 'null'], format: uuid, description: 'Empty for personal output.' }
         cleaningHours: { type: number, minimum: 0, maximum: 24, multipleOf: 0.25, default: 0 }
+        cleaningMinutes:
+          type: integer
+          minimum: 0
+          maximum: 1440
+          description: Cleaning time in minutes; used instead of cleaningHours when sent (decided 2026-12-02).
         confirmAlone:
           type: boolean
           default: false
@@ -6781,7 +6787,8 @@ components:
             made alone as well.
     OutputDay:
       type: object
-      required: [date, personal, team, cleaningHours, creditedQuantity, expectedMinutes]
+      required:
+        [date, personal, team, cleaningHours, cleaningMinutes, creditedQuantity, expectedMinutes]
       properties:
         date: { type: string, format: date }
         personal:
@@ -6808,6 +6815,8 @@ components:
               quantity: { type: integer, description: 'Counted once for the team.' }
               creditedQuantity: { type: number, description: 'Equal share for each member.' }
         cleaningHours: { type: number }
+        cleaningMinutes:
+          { type: integer, description: The cleaning time in minutes (decided 2026-12-02). }
         creditedQuantity:
           { type: number, description: 'Personal quantity plus equal shares of team lines.' }
         expectedMinutes:

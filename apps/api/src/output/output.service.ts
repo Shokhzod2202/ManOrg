@@ -402,6 +402,11 @@ export class OutputService {
           },
         });
       }
+      // Decided 2026-12-02: minutes when sent (stored as hours, to the hundredth).
+      const cleaning =
+        input.cleaningMinutes !== undefined
+          ? Math.round((input.cleaningMinutes / 60) * 100) / 100
+          : input.cleaningHours;
       await tx.dailyLog.upsert({
         where: {
           organizationId_employeeId_workDate: {
@@ -414,9 +419,9 @@ export class OutputService {
           organizationId: org.organizationId,
           employeeId: target,
           workDate: dateOf(date),
-          cleaningHours: input.cleaningHours,
+          cleaningHours: cleaning,
         },
-        update: { cleaningHours: input.cleaningHours, version: { increment: 1 } },
+        update: { cleaningHours: cleaning, version: { increment: 1 } },
       });
       const after = await this.loggedBy(tx, org, target, date);
       await this.audit.record(tx, {
@@ -1121,6 +1126,12 @@ export class OutputService {
             })),
           cleaningHours: Number(
             logs.find((g) => g.employeeId === id && isoOf(g.workDate) === d)?.cleaningHours ?? 0,
+          ),
+          // Decided 2026-12-02: the same time in minutes, which the screens show.
+          cleaningMinutes: Math.round(
+            Number(
+              logs.find((g) => g.employeeId === id && isoOf(g.workDate) === d)?.cleaningHours ?? 0,
+            ) * 60,
           ),
           ...creditFor(id, dayLines),
         });

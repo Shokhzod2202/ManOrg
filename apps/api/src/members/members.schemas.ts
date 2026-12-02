@@ -7,8 +7,9 @@ export const listMembersSchema = paginationSchema.extend({
   /**
    * Decided 2026-11-26: screens show the whole team at once (pickers, People, removed members),
    * so members come 100 at a time unless asked otherwise; 20 hid people past the 20th.
+   * Decided 2026-12-02: up to 1000 at once; 100 hid the newest people in a large team.
    */
-  limit: z.coerce.number().int().min(1).max(100).default(100),
+  limit: z.coerce.number().int().min(1).max(1000).default(1000),
 });
 
 /** ACC-7: add an existing account to the organization, typically as another admin. */

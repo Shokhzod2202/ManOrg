@@ -12,7 +12,8 @@ import { buildWorld, type World } from '../helpers/world';
 let app: INestApplication;
 let api: Api;
 let w: World;
-const me = () => api.as(w.a.employee, w.a.id);
+let baker: Awaited<ReturnType<Api['hireEmployee']>>;
+const me = () => api.as(baker, w.a.id);
 const today = () => localDate('Asia/Seoul');
 
 beforeAll(async () => {
@@ -20,6 +21,13 @@ beforeAll(async () => {
   app = await createTestApp();
   api = new Api(app);
   w = await buildWorld(api);
+  // Someone with no output saved yet today, with a product to log.
+  baker = await api.hireEmployee(w.a.id, w.a.admin, 'Day Baker');
+  await api
+    .as(w.a.admin, w.a.id)
+    .put(`/employees/${baker.userId}/products`)
+    .send({ productIds: [w.a.productId] })
+    .expect(200);
 });
 
 afterAll(async () => {
@@ -85,11 +93,48 @@ describe('End shift waits for the day’s output', () => {
     expect(ended.body.status).toBe('off');
   });
 
-  it('does not ask people with no products to log', async () => {
+  // Decided 2026-12-02: every employee, with products or not, logs output (or "nothing made").
+  it('asks people with no products too; "nothing made" lets them end', async () => {
     const cleaner = await api.hireEmployee(w.a.id, w.a.admin, 'Cleaner');
     const as = api.as(cleaner, w.a.id);
     await as.post('/punch').send({ action: 'start' }).expect(200);
+    const refused = await as.post('/punch').send({ action: 'end' }).expect(200);
+    expect(refused.body).toMatchObject({
+      status: 'paused',
+      endRefused: { reason: 'OUTPUT_NEEDED' },
+    });
+    await as.put(`/output/${today()}`).send({ lines: [] }).expect(200);
     const ended = await as.post('/punch').send({ action: 'end' }).expect(200);
     expect(ended.body.status).toBe('off');
+  });
+
+  it('flags a shift that ended without output, for the admins', async () => {
+    const helper = await api.hireEmployee(w.a.id, w.a.admin, 'Late Leaver');
+    const now = Date.now();
+    // A shift an admin closed for them a moment ago, with no output logged.
+    for (const [eventType, ago] of [
+      ['start', 3],
+      ['end', 1],
+    ] as const) {
+      await api
+        .as(w.a.admin, w.a.id)
+        .post('/punch-events')
+        .send({
+          employeeId: helper.userId,
+          eventType,
+          occurredAt: new Date(now - ago * 60_000).toISOString(),
+        })
+        .expect(201);
+    }
+    const day = (
+      await api
+        .as(w.a.admin, w.a.id)
+        .get(`/punch?from=${today()}&to=${today()}&employee_id=${helper.userId}`)
+        .expect(200)
+    ).body.days[0];
+    // Within the first minutes of a day the shift began yesterday; nothing to check then.
+    if (day.sessions.length) {
+      expect(day.flags.map((f: { code: string }) => f.code)).toContain('NO_OUTPUT');
+    }
   });
 });

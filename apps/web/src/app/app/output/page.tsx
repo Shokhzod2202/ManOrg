@@ -138,7 +138,8 @@ function MyOutput() {
       });
     return next;
   };
-  const savedCleaning = history.data?.days.find((x) => x.date === date)?.cleaningHours ?? 0;
+  // Decided 2026-12-02: cleaning time in minutes everywhere on screen.
+  const savedCleaning = history.data?.days.find((x) => x.date === date)?.cleaningMinutes ?? 0;
   // Empty boxes for a new day; the saved totals only while correcting them.
   useEffect(() => {
     if (editing) {
@@ -163,7 +164,7 @@ function MyOutput() {
     if (!ok) return;
     setErr(null);
     try {
-      await put(`/output/${date}`, { lines: [], cleaningHours: savedCleaning + cleaning });
+      await put(`/output/${date}`, { lines: [], cleaningMinutes: savedCleaning + cleaning });
       setSaved(true);
       toast.ok(t('Saved: nothing made on {date}', { date: formatDate(date) }));
       history.reload();
@@ -205,7 +206,7 @@ function MyOutput() {
           teamId: key === 'personal' ? null : key,
         })),
     );
-    const cleaningTotal = editing ? cleaning : Math.min(24, savedCleaning + cleaning);
+    const cleaningTotal = editing ? cleaning : Math.min(1440, savedCleaning + cleaning);
     // Decided 2026-11-29: more made alone on a day the product was also made in a team is
     // asked first.
     const savedDay = history.data?.days.find((d) => d.date === date);
@@ -259,7 +260,7 @@ function MyOutput() {
     try {
       const res = await put<Schemas['OutputDay'] & { notices: Notice[] }>(`/output/${date}`, {
         lines,
-        cleaningHours: cleaningTotal,
+        cleaningMinutes: cleaningTotal,
         confirmAlone,
       });
       setNotices(res.notices ?? []);
@@ -279,7 +280,7 @@ function MyOutput() {
                   total: total(e.productId),
                 }),
               ),
-              ...(cleaning > 0 ? [t('Cleaning +{n} h', { n: cleaning })] : []),
+              ...(cleaning > 0 ? [t('Cleaning +{n} min', { n: cleaning })] : []),
             ].join(' · '),
       );
       // Ready for the next numbers.
@@ -359,7 +360,7 @@ function MyOutput() {
             <span>{t('Expected time')}</span>
           </div>
           <div className="kpi">
-            <b>{t('{n} h', { n: day.cleaningHours })}</b>
+            <b>{t('{n} min', { n: day.cleaningMinutes })}</b>
             <span>{t('Cleaning')}</span>
           </div>
         </div>
@@ -487,18 +488,26 @@ function MyOutput() {
             </div>
           ))}
           <div className="row between" style={{ padding: '10px 8px' }}>
-            <span>{t('Cleaning hours')}</span>
-            <input
-              className="input qty"
-              type="number"
-              min={0}
-              max={24}
-              step={0.25}
-              placeholder={editing ? '0' : '+'}
-              value={cleaning || ''}
-              onChange={(e) => setCleaning(Math.max(0, Number(e.target.value)))}
-              aria-label={t('Cleaning hours')}
-            />
+            <span>
+              {t('Cleaning')} <span className="muted small">({t('minutes')})</span>
+            </span>
+            <span className="row" style={{ gap: 6 }}>
+              <input
+                className="input qty"
+                type="number"
+                min={0}
+                max={1440}
+                step={5}
+                inputMode="numeric"
+                placeholder={editing ? '0' : '+'}
+                value={cleaning || ''}
+                onChange={(e) =>
+                  setCleaning(Math.min(1440, Math.max(0, Math.round(Number(e.target.value)))))
+                }
+                aria-label={t('Cleaning minutes')}
+              />
+              <span className="muted small">{t('min')}</span>
+            </span>
           </div>
         </div>
       ) : null}
@@ -800,7 +809,7 @@ function LatestOutput({
                   {e.output ? formatMinutes(Math.round(e.output.expectedMinutes)) : '—'}
                 </td>
                 <td data-label={t('Cleaning')}>
-                  {e.output ? t('{n} h', { n: e.output.cleaningHours }) : '—'}
+                  {e.output ? t('{n} min', { n: e.output.cleaningMinutes }) : '—'}
                 </td>
                 <td data-label="">
                   <button
@@ -1240,7 +1249,9 @@ function DayOutput() {
                     <td data-label={t('Expected')}>
                       {formatMinutes(Math.round(e.output.expectedMinutes))}
                     </td>
-                    <td data-label={t('Cleaning')}>{t('{n} h', { n: e.output.cleaningHours })}</td>
+                    <td data-label={t('Cleaning')}>
+                      {t('{n} min', { n: e.output.cleaningMinutes })}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -1510,7 +1521,7 @@ function SavedToday({
         team: l.team.name,
       })),
   ];
-  if (!mine.length && !day?.cleaningHours) return null;
+  if (!mine.length && !day?.cleaningMinutes) return null;
   return (
     <section className="card saved-today" data-testid="saved-today">
       <div className="row between wrap">
@@ -1537,10 +1548,10 @@ function SavedToday({
             <b>{l.n}</b>
           </li>
         ))}
-        {day?.cleaningHours ? (
+        {day?.cleaningMinutes ? (
           <li>
-            <span>{t('Cleaning hours')}</span>
-            <b>{t('{n} h', { n: day.cleaningHours })}</b>
+            <span>{t('Cleaning')}</span>
+            <b>{t('{n} min', { n: day.cleaningMinutes })}</b>
           </li>
         ) : null}
       </ul>

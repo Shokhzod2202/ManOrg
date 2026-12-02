@@ -4052,7 +4052,7 @@ export interface components {
         };
         Flag: {
             /** @enum {string} */
-            code: "LATE_START" | "EARLY_END" | "MISSING_PUNCH" | "UNPLANNED" | "NOT_ENDED" | "OUTSIDE_BAKERY";
+            code: "LATE_START" | "EARLY_END" | "MISSING_PUNCH" | "UNPLANNED" | "NOT_ENDED" | "OUTSIDE_BAKERY" | "NO_OUTPUT";
             minutes?: number;
             /**
              * @description OUTSIDE_BAKERY only (decided 2026-11-29).
@@ -4199,6 +4199,8 @@ export interface components {
             }[];
             /** @default 0 */
             cleaningHours: number;
+            /** @description Cleaning time in minutes; used instead of cleaningHours when sent (decided 2026-12-02). */
+            cleaningMinutes?: number;
             /**
              * @description Decided 2026-11-29: yes, personal lines for products also made in a team that day were made alone as well.
              * @default false
@@ -4229,6 +4231,8 @@ export interface components {
                 creditedQuantity: number;
             }[];
             cleaningHours: number;
+            /** @description The cleaning time in minutes (decided 2026-12-02). */
+            cleaningMinutes: number;
             /** @description Personal quantity plus equal shares of team lines. */
             creditedQuantity: number;
             /** @description Quantity / 10 x minutes per 10, team lines shared equally. */
@@ -10764,7 +10768,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "active" | "removed";
-                /** @description Up to 100 at a time; 100 unless asked otherwise (decided 2026-11-26). */
+                /** @description Up to 1000 at a time; 1000 unless asked otherwise (decided 2026-12-02). */
                 limit?: number;
                 /** @description `nextCursor` from the previous page. */
                 cursor?: components["parameters"]["Cursor"];
