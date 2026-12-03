@@ -2822,13 +2822,17 @@ async function rowAction(page, rowText, action) {
   await p56.waitForURL(/\/app\/orders$/);
   await p56.locator('.topbar [data-testid=back]').click();
   await p56.waitForURL(/\/app$/);
+  // A bakery admin's New order page has no title (contractors place orders); the arrow is there.
   await p56.goto(`${W}/app/orders/new`);
-  await p56.locator('.page-head h1').waitFor();
   await p56.locator('.topbar [data-testid=back]').click();
   await p56.waitForURL(/\/app\/orders$/);
   const d56 = await as(b, 'admin@sunrise.test');
   await d56.goto(`${W}/app/deliveries`);
-  const desk56 = await d56.locator('.page-head [data-testid=back]').isVisible();
+  const desk56 = await d56
+    .locator('.page-head [data-testid=back]')
+    .waitFor({ timeout: 15000 })
+    .then(() => true)
+    .catch(() => false);
   log(
     '56 back arrow: on fresh home',
     onHome56,
