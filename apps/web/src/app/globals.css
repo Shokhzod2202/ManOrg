@@ -3602,3 +3602,14 @@ label.chip:focus-within {
 .tfb-open {
   align-self: flex-start;
 }
+
+/* Decided 2026-12-04: the bell, tapped again on Notifications, closes them (shown pressed). */
+.topbar .bell-btn {
+  padding: 0;
+  width: 44px;
+}
+.topbar .bell-btn.on {
+  background: var(--soft);
+  border-color: var(--primary);
+  color: var(--primary-dark);
+}

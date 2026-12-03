@@ -1,6 +1,6 @@
 'use client';
 
-import { BackButton, useBackTracker } from './back-button';
+import { BackButton, useBackTracker, useGoBack } from './back-button';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -23,6 +23,33 @@ function Bell({ size }: { size?: number }) {
         </span>
       ) : null}
     </span>
+  );
+}
+
+/**
+ * Decided 2026-12-04: the bell opens Notifications; tapped again there, it closes them and goes
+ * back to the page before.
+ */
+function BellButton({ open, side = false }: { open: boolean; side?: boolean }) {
+  const goBack = useGoBack();
+  const label = open ? t('Close notifications') : t('Notifications');
+  return (
+    <Link
+      href="/app/notifications"
+      aria-label={side ? undefined : label}
+      title={label}
+      aria-current={open ? 'page' : undefined}
+      className={side ? (open ? 'on' : '') : open ? 'btn ghost bell-btn on' : 'btn ghost bell-btn'}
+      data-testid="bell"
+      onClick={(e) => {
+        if (!open) return;
+        e.preventDefault();
+        goBack();
+      }}
+    >
+      <Bell />
+      {side ? t('Notifications') : null}
+    </Link>
   );
 }
 
@@ -187,10 +214,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {/* The name this organization gave you, else your account name (2026-11-29). */}
           {s.membership.displayName || s.me.name}
         </Link>
-        <Link href="/app/notifications">
-          <Bell />
-          {t('Notifications')}
-        </Link>
+        <BellButton open={path === '/app/notifications'} side />
         <button
           type="button"
           className="btn ghost"
@@ -208,14 +232,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Brand sub={orgName} className="brand-top" />
           <OrgSwitch />
         </div>
-        <Link
-          href="/app/notifications"
-          aria-label={t('Notifications')}
-          className="btn ghost"
-          style={{ padding: 0, width: 44 }}
-        >
-          <Bell />
-        </Link>
+        <BellButton open={path === '/app/notifications'} />
       </header>
       <main className="main">{children}</main>
       <Toaster />

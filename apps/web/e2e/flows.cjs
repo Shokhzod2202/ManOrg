@@ -2982,6 +2982,25 @@ async function rowAction(page, rowText, action) {
   )
     throw new Error('Task feedback failed');
 
+  // 59. Decided 2026-12-04: the bell opens Notifications; tapped again it closes them and goes
+  // back to the page before (Today when there is none).
+  await p56.goto(`${W}/app/orders`);
+  await p56.locator('.page-head h1').waitFor();
+  await p56.locator('.topbar [data-testid=bell]').click();
+  await p56.waitForURL(/\/app\/notifications$/);
+  const pressed59 = await p56.locator('.topbar [data-testid=bell]').getAttribute('aria-current');
+  await p56.locator('.topbar [data-testid=bell]').click();
+  await p56.waitForURL(/\/app\/orders$/);
+  await p56.goto(`${W}/app/notifications`);
+  await p56.locator('.page-head h1').waitFor();
+  await p56.locator('.topbar [data-testid=bell]').click();
+  await p56.waitForURL(/\/app$/);
+  log(
+    '59 bell: opens notifications, shown open:',
+    pressed59,
+    '| again: back to Orders | direct visit: to Today',
+  );
+  if (pressed59 !== 'page') throw new Error('Bell not shown open');
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));

@@ -65,6 +65,19 @@ export function useBackTracker() {
 const parentOf = (path: string) =>
   path.split('/').length > 3 ? path.slice(0, path.lastIndexOf('/')) : '/app';
 
+/**
+ * Back to the page before inside the app, else one level up (the back arrow and, decided
+ * 2026-12-04, the bell tapped again on Notifications).
+ */
+export function useGoBack() {
+  const router = useRouter();
+  const path = usePathname();
+  return () => {
+    if (readDepth() > 0) router.back();
+    else router.push(parentOf(path));
+  };
+}
+
 export function BackButton({ className = '' }: { className?: string }) {
   const router = useRouter();
   const path = usePathname();
