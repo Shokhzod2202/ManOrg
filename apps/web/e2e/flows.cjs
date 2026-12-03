@@ -2841,6 +2841,51 @@ async function rowAction(page, rowText, action) {
   );
   if (onHome56 || !desk56) throw new Error('Back arrow failed');
 
+  // 57. Decided 2026-12-04: the top message is smaller and can be swiped away (up or sideways)
+  // or tapped closed before it goes by itself.
+  const refuse57 = (m) =>
+    p56.evaluate((msg) => {
+      window.dispatchEvent(
+        new CustomEvent('manorg:api-refused', { detail: { message: msg, status: 400 } }),
+      );
+    }, m);
+  const swipe57 = async (m, dx, dy) => {
+    await refuse57(m);
+    const t57 = p56.locator(`[data-testid=toast]:has-text("${m}")`);
+    await t57.waitFor();
+    const r = await t57.boundingBox();
+    const x = r.x + r.width / 2;
+    const y = r.y + r.height / 2;
+    await p56.mouse.move(x, y);
+    await p56.mouse.down();
+    for (let i = 1; i <= 6; i++) await p56.mouse.move(x + (dx * i) / 6, y + (dy * i) / 6);
+    await p56.mouse.up();
+    // Errors stay 7 s by themselves; gone well before that means the swipe took it.
+    await t57.waitFor({ state: 'detached', timeout: 2000 });
+    return Math.round(r.height);
+  };
+  const tall57 = await swipe57('Swipe up test', 0, -80);
+  await swipe57('Swipe side test', 120, 0);
+  await refuse57('Small drag test');
+  const k57 = p56.locator('[data-testid=toast]:has-text("Small drag test")');
+  const box57 = await k57.boundingBox();
+  await p56.mouse.move(box57.x + 40, box57.y + 20);
+  await p56.mouse.down();
+  await p56.mouse.move(box57.x + 55, box57.y + 20);
+  await p56.mouse.up();
+  await p56.waitForTimeout(500);
+  const stays57 = await k57.isVisible();
+  await k57.click();
+  await k57.waitFor({ state: 'detached', timeout: 2000 });
+  log(
+    '57 top message: height',
+    tall57,
+    '| swipe up/side closes | small drag springs back:',
+    stays57,
+    '| tap closes',
+  );
+  if (tall57 > 72 || !stays57) throw new Error('Top message swipe failed');
+
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));
