@@ -3433,3 +3433,53 @@ label.chip:focus-within {
     justify-content: center;
   }
 }
+
+/* Decided 2026-12-03: a small back arrow at the top left of every page. Phones: in the top bar,
+   before the logo. Wide screens: before the page title. */
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.15s,
+    transform 0.1s;
+}
+.back-btn:hover {
+  background: var(--surface-2);
+}
+.back-btn:active {
+  transform: scale(0.92);
+}
+.back-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus);
+}
+.back-head {
+  margin-right: 12px;
+  vertical-align: middle;
+  position: relative;
+  top: -2px;
+}
+[data-theme='modern'] .back-btn {
+  border-color: transparent;
+  background: var(--card);
+  box-shadow: var(--card-shadow);
+}
+@media (max-width: 760px) {
+  .back-head {
+    display: none;
+  }
+  .back-top {
+    margin-right: -2px;
+  }
+}

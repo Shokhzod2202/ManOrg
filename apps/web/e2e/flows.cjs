@@ -2812,6 +2812,31 @@ async function rowAction(page, rowText, action) {
   )
     throw new Error('Ingredient orders flow failed');
 
+  // 56. Decided 2026-12-03: a back arrow at the top left of every page. On a phone, an accidental
+  // tap on Orders is undone with it; with no page before (opened directly) it goes one level up.
+  const p56 = await as(b, 'admin@sunrise.test', { width: 390, height: 844 });
+  await p56.goto(`${W}/app`);
+  await p56.locator('.page-head h1').waitFor();
+  const onHome56 = await p56.locator('.topbar [data-testid=back]').count();
+  await p56.locator('.tabbar a[href="/app/orders"]').click();
+  await p56.waitForURL(/\/app\/orders$/);
+  await p56.locator('.topbar [data-testid=back]').click();
+  await p56.waitForURL(/\/app$/);
+  await p56.goto(`${W}/app/orders/new`);
+  await p56.locator('.page-head h1').waitFor();
+  await p56.locator('.topbar [data-testid=back]').click();
+  await p56.waitForURL(/\/app\/orders$/);
+  const d56 = await as(b, 'admin@sunrise.test');
+  await d56.goto(`${W}/app/deliveries`);
+  const desk56 = await d56.locator('.page-head [data-testid=back]').isVisible();
+  log(
+    '56 back arrow: on fresh home',
+    onHome56,
+    '| phone back ok | wide screen beside title:',
+    desk56,
+  );
+  if (onHome56 || !desk56) throw new Error('Back arrow failed');
+
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));
