@@ -27,6 +27,7 @@ import { useRouter } from 'next/navigation';
 import { punchError, sendPunch } from '../../../lib/punch';
 import { toast } from '../../../lib/toast';
 import { PinnedTasks } from '../../../components/tasks/pinned-tasks';
+import { Select } from '../../../components/select';
 
 type Product = Schemas['Product'];
 
@@ -380,14 +381,14 @@ function MyOutput() {
         // Decided 2026-12-03: with many teams, one dropdown instead of a wall of tabs.
         <label className="field">
           {t('Log for')}
-          <select value={mode} onChange={(e) => setMode(e.target.value)} data-testid="log-for">
+          <Select value={mode} onChange={(e) => setMode(e.target.value)} data-testid="log-for">
             <option value="personal">{t('Just me')}</option>
             {teams.data?.items.map((tm) => (
               <option key={tm.id} value={tm.id}>
                 {t('Team {name}', { name: tm.name })}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       ) : (
         <div className="tabs" role="tablist" aria-label={t('Log for')}>
@@ -710,7 +711,8 @@ function AdminOutput() {
         title={t('Output')}
         sub={t('A shift counts on the day it started, so a night shift shows on the day before.')}
       >
-        <select
+        <Select
+          people
           className="input"
           value={who}
           onChange={(e) => setWho(e.target.value)}
@@ -722,7 +724,7 @@ function AdminOutput() {
               {m.displayName || m.user.name}
             </option>
           ))}
-        </select>
+        </Select>
         {who ? (
           <div className="tabs" role="tablist">
             <button

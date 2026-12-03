@@ -1458,4 +1458,5 @@ export const uz: Record<string, string> = {
   Night: 'Tun',
   'Dark, easy on the eyes at night': 'Qorongʻi, tunda koʻzga yengil',
   '{n} more tasks · see all': 'Yana {n} ta vazifa · hammasi',
+  'Nothing found.': 'Hech narsa topilmadi.',
 };

@@ -10,6 +10,7 @@ import { useApi } from '../../../lib/use-api';
 import { t } from '../../../lib/i18n';
 import { Flash } from '../../../components/toaster';
 import { toast } from '../../../lib/toast';
+import { Select } from '../../../components/select';
 
 type Ingredient = Schemas['Ingredient'];
 type Member = Schemas['Member'];
@@ -91,7 +92,7 @@ export default function IngredientsPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
-            <select
+            <Select
               className="input"
               style={{ width: 'auto', flex: '1 1 auto' }}
               aria-label={t('Sort')}
@@ -103,7 +104,7 @@ export default function IngredientsPage() {
               <option value="day">{t('By order day')}</option>
               <option value="place">{t('By place')}</option>
               <option value="price">{t('Price, highest first')}</option>
-            </select>
+            </Select>
             <button
               type="button"
               className={showFilters || active ? 'btn small-btn' : 'btn ghost small-btn'}
@@ -136,7 +137,8 @@ export default function IngredientsPage() {
                   ))}
               </div>
               <div className="row wrap" style={{ gap: 8 }}>
-                <select
+                <Select
+                  people
                   className="input"
                   style={{ width: 'auto' }}
                   aria-label={t('Who orders it')}
@@ -153,8 +155,8 @@ export default function IngredientsPage() {
                         {name}
                       </option>
                     ))}
-                </select>
-                <select
+                </Select>
+                <Select
                   className="input"
                   style={{ width: 'auto' }}
                   aria-label={t('Order day')}
@@ -169,7 +171,7 @@ export default function IngredientsPage() {
                     </option>
                   ))}
                   <option value="none">{t('No fixed day')}</option>
-                </select>
+                </Select>
                 {active ? (
                   <button
                     type="button"
@@ -448,7 +450,7 @@ function IngredientCard({
                   onChange={(e) => setF({ ...f, packQuantity: Number(e.target.value) })}
                   style={{ minWidth: 0 }}
                 />
-                <select
+                <Select
                   value={f.packUnit}
                   onChange={(e) => setF({ ...f, packUnit: e.target.value })}
                   aria-label={t('Unit')}
@@ -457,7 +459,7 @@ function IngredientCard({
                   {['g', 'kg', 'pc', 'L', 'mL'].map((u) => (
                     <option key={u}>{u}</option>
                   ))}
-                </select>
+                </Select>
               </span>
             </label>
             <WasteField
@@ -481,14 +483,14 @@ function IngredientCard({
             </label>
             <label className="field">
               {t('Order day')}
-              <select value={f.weekday} onChange={(e) => setF({ ...f, weekday: e.target.value })}>
+              <Select value={f.weekday} onChange={(e) => setF({ ...f, weekday: e.target.value })}>
                 <option value="">{t('No fixed day')}</option>
                 {WEEKDAYS.map((d, i) => (
                   <option key={d} value={i}>
                     {t(d)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             {f.weekday !== '' ? (
               <label className="field">
@@ -658,11 +660,11 @@ function NewIngredient({ onCreated }: { onCreated: () => void }) {
         </label>
         <label className="field">
           {t('Unit')}
-          <select value={f.packUnit} onChange={(e) => setF({ ...f, packUnit: e.target.value })}>
+          <Select value={f.packUnit} onChange={(e) => setF({ ...f, packUnit: e.target.value })}>
             {['g', 'kg', 'pc', 'L', 'mL'].map((u) => (
               <option key={u}>{u}</option>
             ))}
-          </select>
+          </Select>
         </label>
         <WasteField
           value={f.waste}
@@ -683,14 +685,14 @@ function NewIngredient({ onCreated }: { onCreated: () => void }) {
         </label>
         <label className="field">
           {t('Order day')}
-          <select value={f.weekday} onChange={(e) => setF({ ...f, weekday: e.target.value })}>
+          <Select value={f.weekday} onChange={(e) => setF({ ...f, weekday: e.target.value })}>
             <option value="">{t('No fixed day')}</option>
             {WEEKDAYS.map((d, i) => (
               <option key={d} value={i}>
                 {t(d)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       <div className="row">

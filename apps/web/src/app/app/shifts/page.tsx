@@ -20,6 +20,7 @@ import { flagText, t } from '../../../lib/i18n';
 import { Flash } from '../../../components/toaster';
 import { confirmAction } from '../../../components/confirm';
 import { toast } from '../../../lib/toast';
+import { Select } from '../../../components/select';
 
 type Dash = Schemas['ShiftDashboard'];
 type Day = Schemas['TimesheetDay'];
@@ -499,7 +500,8 @@ function PlanEditor() {
     <section className="card">
       <h2>{t('Weekly plan')}</h2>
       <ErrorBox error={error ?? err} />
-      <select
+      <Select
+        people
         className="input"
         value={who}
         onChange={(e) => void choose(e.target.value)}
@@ -511,7 +513,7 @@ function PlanEditor() {
             {p.employee.title ? `${p.employee.name} · ${p.employee.title}` : p.employee.name}
           </option>
         ))}
-      </select>
+      </Select>
       {who ? (
         <>
           {[1, 2, 3, 4, 5, 6, 0].map((wd) => {
@@ -743,7 +745,8 @@ function PunchEditor({
         )}
       </p>
       <div className="row wrap">
-        <select
+        <Select
+          people
           className="input"
           value={who}
           onChange={(e) => void goTo(e.target.value, date)}
@@ -755,7 +758,7 @@ function PunchEditor({
               {e.name}
             </option>
           ))}
-        </select>
+        </Select>
         <input
           className="input"
           type="date"
@@ -856,7 +859,7 @@ function PunchEditor({
             style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}
           >
             <b>{t('Add a missing punch')}</b>
-            <select
+            <Select
               className="input"
               value={type}
               onChange={(e) => setType(e.target.value as typeof type)}
@@ -865,7 +868,7 @@ function PunchEditor({
               <option value="start">{t('Start or resume')}</option>
               <option value="pause">{t('Pause')}</option>
               <option value="end">{t('End')}</option>
-            </select>
+            </Select>
             <input
               className="input"
               type="datetime-local"

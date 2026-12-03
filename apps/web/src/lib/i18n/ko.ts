@@ -1437,4 +1437,5 @@ export const ko: Record<string, string> = {
   Night: '나이트',
   'Dark, easy on the eyes at night': '어두운 화면, 야간에 눈이 편안함',
   '{n} more tasks · see all': '작업 {n}개 더 · 모두 보기',
+  'Nothing found.': '찾은 항목이 없습니다.',
 };

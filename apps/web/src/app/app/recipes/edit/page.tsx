@@ -10,6 +10,7 @@ import { t } from '../../../../lib/i18n';
 import { type Media, type Recipe, stepId } from '../../../../lib/recipes';
 import { toast } from '../../../../lib/toast';
 import { useApi } from '../../../../lib/use-api';
+import { Select } from '../../../../components/select';
 
 type Ing = Schemas['RecipeIngredient'];
 type Step = Schemas['RecipeStep'] & { media: Media[] };
@@ -190,7 +191,7 @@ export default function RecipeEditPage() {
       <section className="card stack">
         <label className="field">
           {t('Product')}
-          <select
+          <Select
             value={form.productId}
             onChange={(e) => set({ productId: e.target.value })}
             aria-label={t('Product')}
@@ -201,7 +202,7 @@ export default function RecipeEditPage() {
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <div className="grid2">
           <label className="field">
@@ -249,7 +250,7 @@ export default function RecipeEditPage() {
         <h2>{t('Ingredients for one batch')}</h2>
         {form.ingredients.map((ing, i) => (
           <div key={i} className="ing-row">
-            <select
+            <Select
               className="input"
               aria-label={t('Ingredient')}
               value={ing.ingredientId ?? ''}
@@ -271,7 +272,7 @@ export default function RecipeEditPage() {
                   {x.name}
                 </option>
               ))}
-            </select>
+            </Select>
             {!ing.ingredientId ? (
               <input
                 className="input"

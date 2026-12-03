@@ -3,6 +3,7 @@
 import { Fragment, type ReactNode, useEffect, useSyncExternalStore } from 'react';
 import { ko } from './i18n/ko';
 import { uz } from './i18n/uz';
+import { Select } from '../components/select';
 
 /**
  * Phase 3 languages: English, Korean and Uzbek. The English text is the key, so a string without a
@@ -148,7 +149,7 @@ export function LanguagePicker({ onChange }: { onChange?: (l: Locale) => void })
   return (
     <label className="row" style={{ gap: 6 }}>
       <span className="sr-only">{t('Language')}</span>
-      <select
+      <Select
         className="input"
         style={{ width: 'auto' }}
         aria-label={t('Language')}
@@ -165,7 +166,7 @@ export function LanguagePicker({ onChange }: { onChange?: (l: Locale) => void })
             {l.label}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }

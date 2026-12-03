@@ -3,6 +3,7 @@
 import { type InputHTMLAttributes, type ReactNode, useState } from 'react';
 import { type ApiError } from '../lib/api';
 import { t } from '../lib/i18n';
+import { Select } from './select';
 
 const PATHS: Record<string, ReactNode> = {
   chevron: <path d="m6 9 6 6 6-6" />,
@@ -137,7 +138,7 @@ const PATHS: Record<string, ReactNode> = {
 export function Icon({
   name,
   size = 20,
-  stroke = 2,
+  stroke,
 }: {
   name: string;
   size?: number;
@@ -151,7 +152,10 @@ export function Icon({
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={stroke}
+      strokeWidth={stroke ?? 2}
+      // Without a set width, the look's line weight applies (themes.css).
+      className="icon"
+      data-fixed={stroke ? '' : undefined}
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -261,7 +265,7 @@ export function AddProduct({
 }) {
   if (!options.length) return null;
   return (
-    <select
+    <Select
       className="input"
       value=""
       aria-label={t(label)}
@@ -276,7 +280,7 @@ export function AddProduct({
           {o.name}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
 

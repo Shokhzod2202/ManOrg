@@ -7,6 +7,7 @@ import { ErrorBox, Field, Loading } from '../../components/ui';
 import { type ApiError, get, post, type Schemas } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import { t } from '../../lib/i18n';
+import { Select } from '../../components/select';
 
 type Org = Schemas['OrganizationSummary'];
 
@@ -161,13 +162,13 @@ export default function StartPage() {
               />
             </Field>
             <Field label={t('Type')}>
-              <select
+              <Select
                 value={type}
                 onChange={(e) => setType(e.target.value as 'provider' | 'contractor')}
               >
                 <option value="provider">{t('Organization (makes and delivers products)')}</option>
                 <option value="contractor">{t('Contractor (orders from organizations)')}</option>
-              </select>
+              </Select>
             </Field>
             <button className="btn big" disabled={busy}>
               {t('Create')}

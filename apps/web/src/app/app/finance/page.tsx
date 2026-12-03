@@ -8,6 +8,7 @@ import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';
 import { t } from '../../../lib/i18n';
 import { Flash } from '../../../components/toaster';
+import { Select } from '../../../components/select';
 
 type Summary = Schemas['FinanceSummary'];
 type FDelivery = Schemas['FinanceDelivery'] & { contractor?: { id: string; name: string } };
@@ -160,7 +161,7 @@ function AdminFinance() {
         />
       </PageHead>
       <div className="viewbar">
-        <select
+        <Select
           className="input"
           value={contractor}
           onChange={(e) => setContractor(e.target.value)}
@@ -172,7 +173,7 @@ function AdminFinance() {
               {c.contractor.name}
             </option>
           ))}
-        </select>
+        </Select>
         {tab === 'overview' || tab === 'deliveries' ? (
           <Range
             from={from}
@@ -758,7 +759,7 @@ function SettlementAdmin({ contractorId }: { contractorId: string }) {
               }
               aria-label={t('End')}
             />
-            <select
+            <Select
               className="input"
               value={r.kind}
               onChange={(e) =>
@@ -773,7 +774,7 @@ function SettlementAdmin({ contractorId }: { contractorId: string }) {
               <option value="mid_month">{t('Mid-month')}</option>
               <option value="month_end">{t('Month-end')}</option>
               <option value="custom">{t('Other')}</option>
-            </select>
+            </Select>
             <button
               type="button"
               className="btn ghost"
@@ -850,7 +851,7 @@ function ContractorFinance() {
         />
       </PageHead>
       {providers.data.items.length > 1 ? (
-        <select
+        <Select
           className="input"
           value={provider}
           onChange={(e) => setProvider(e.target.value)}
@@ -861,7 +862,7 @@ function ContractorFinance() {
               {p.name}
             </option>
           ))}
-        </select>
+        </Select>
       ) : null}
       {tab === 'overview' ? (
         <>

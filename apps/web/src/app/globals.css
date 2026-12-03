@@ -3010,3 +3010,286 @@ label.chip:focus-within {
   width: 60%;
   border-radius: 6px;
 }
+
+/* ---------- Decided 2026-12-03: the picker (components/select.tsx) ---------- */
+.picker {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+.field .picker,
+.picker.block {
+  display: flex;
+}
+/* The real select stays for forms and tests, out of sight and out of the way. */
+.picker-native {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.picker-btn,
+.field .picker-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 12px 0 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.picker-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.picker-caret {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--soft);
+  position: relative;
+}
+.picker-caret::after {
+  content: '';
+  position: absolute;
+  left: 7.5px;
+  top: 6px;
+  width: 5px;
+  height: 5px;
+  border-right: 2px solid var(--primary);
+  border-bottom: 2px solid var(--primary);
+  transform: rotate(45deg);
+}
+.picker-btn[aria-expanded='true'] .picker-caret::after {
+  top: 9px;
+  transform: rotate(-135deg);
+}
+
+/* Chips for short choices: scroll sideways on phones instead of wrapping into a wall. */
+.picker-chips {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 2px 2px 6px;
+  scrollbar-width: none;
+}
+.picker-chips::-webkit-scrollbar {
+  display: none;
+}
+.pchip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--field-border);
+  background: var(--card);
+  color: var(--ink-2);
+  font: 600 14px var(--body);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.pchip:hover {
+  border-color: var(--primary);
+}
+.pchip[aria-checked='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.pchip-tick {
+  width: 6px;
+  height: 11px;
+  margin: -3px 2px 0 0;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.pchip:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus);
+}
+
+/* The sheet (phones) and the list under the button (wide screens). */
+.sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(10, 15, 30, 0.45);
+  display: flex;
+  align-items: flex-end;
+  animation: fade-in 0.15s ease-out;
+}
+.sheet-layer > div {
+  width: 100%;
+}
+.popover-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+}
+.sheet {
+  width: 100%;
+  max-height: 78vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 22px 22px 0 0;
+  padding: 6px 12px calc(12px + env(safe-area-inset-bottom));
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.2);
+  animation: sheet-up 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.popover {
+  position: fixed;
+  max-height: 340px;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow: 0 16px 40px rgba(15, 26, 51, 0.18);
+  animation: fade-in 0.12s ease-out;
+}
+.sheet-head {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  padding: 4px 0 8px;
+  text-align: center;
+  font: 700 16px var(--heading);
+}
+.sheet-grip {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--border-2);
+  margin-bottom: 8px;
+}
+.sheet-head b {
+  grid-column: 2;
+}
+.sheet-x {
+  grid-column: 3;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.sheet-search {
+  margin: 0 2px 8px;
+}
+.sheet-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  outline: none;
+  overscroll-behavior: contain;
+}
+.sheet-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 16px var(--body);
+  text-align: left;
+  cursor: pointer;
+}
+.popover .sheet-opt {
+  min-height: 42px;
+  font-size: 15px;
+  border-radius: 9px;
+}
+.sheet-opt.on {
+  background: var(--surface-2);
+}
+.sheet-opt[aria-selected='true'] {
+  color: var(--primary-dark);
+  font-weight: 650;
+}
+.sheet-opt:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.sheet-label {
+  flex: 1;
+  min-width: 0;
+}
+.sheet-radio {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--field-border);
+}
+[aria-selected='true'] > .sheet-radio {
+  border: 6px solid var(--primary);
+}
+.sheet-av {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--primary-dark);
+  font: 700 13px var(--body);
+}
+[aria-selected='true'] > .sheet-av {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.sheet-tick {
+  width: 7px;
+  height: 13px;
+  margin-right: 6px;
+  border-right: 2.5px solid var(--primary);
+  border-bottom: 2.5px solid var(--primary);
+  transform: rotate(45deg);
+}
+.sheet-none {
+  padding: 18px;
+  text-align: center;
+  color: var(--muted);
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}

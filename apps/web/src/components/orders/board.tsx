@@ -8,6 +8,7 @@ import { useApi } from '../../lib/use-api';
 import { Empty, ErrorBox, Icon, Loading } from '../ui';
 import { t } from '../../lib/i18n';
 import { OrderValuePanel, won } from './value';
+import { Select } from '../select';
 
 type DueNext = Schemas['DueNextOrders'];
 type View = 'list' | 'matrix' | 'products';
@@ -179,7 +180,8 @@ export function OrdersBoard({
       {!wall ? (
         <div className="viewbar">
           {admin ? (
-            <select
+            <Select
+              chips
               className="input"
               value={who}
               onChange={(e) => choose(e.target.value)}
@@ -188,10 +190,10 @@ export function OrdersBoard({
               <option value="all">{t('All products')}</option>
               {employees.map((m) => (
                 <option key={m.user.id} value={m.user.id}>
-                  {t("{name}'s products", { name: m.displayName || m.user.name })}
+                  {m.displayName || m.user.name}
                 </option>
               ))}
-            </select>
+            </Select>
           ) : (
             <div className="tabs" role="tablist" aria-label={t('Whose products')}>
               <button
@@ -213,7 +215,8 @@ export function OrdersBoard({
             </div>
           )}
           {contractors.length > 1 || picked ? (
-            <select
+            <Select
+              chips
               className="input"
               value={picked}
               onChange={(e) => setContractor(e.target.value)}
@@ -225,7 +228,7 @@ export function OrdersBoard({
                   {c.name}
                 </option>
               ))}
-            </select>
+            </Select>
           ) : null}
         </div>
       ) : null}

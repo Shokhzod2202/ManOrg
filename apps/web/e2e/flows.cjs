@@ -2417,14 +2417,28 @@ async function rowAction(page, rowText, action) {
   const mina49 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
   await mina49.goto(`${W}/app/output`);
   const pinned49 = mina49.locator('[data-testid=pinned-tasks]');
-  const row49 = pinned49.locator('li', { hasText: task49.title });
+  // At most three are pinned (today's first, then the latest missed); older ones are on Tasks.
+  const shown49 = await pinned49
+    .locator('li', { hasText: task49.title })
+    .waitFor({ timeout: 5000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!shown49) {
+    await pinned49.locator('[data-testid=pinned-more]').click();
+    await mina49.waitForURL('**/app/tasks', { timeout: 10000 });
+  }
+  const row49 = shown49
+    ? pinned49.locator('li', { hasText: task49.title })
+    : mina49.locator(`#task-${task49.id}`);
   const flagged49 = await row49
-    .locator('.flag-text')
+    .locator(shown49 ? '.flag-text' : '.pill.bad')
     .waitFor({ timeout: 10000 })
     .then(() => true)
     .catch(() => false);
-  await row49.locator('a:has-text("Do it")').click();
-  await mina49.waitForURL(`**/app/tasks#task-${task49.id}`, { timeout: 10000 });
+  if (shown49) {
+    await row49.locator('a:has-text("Do it")').click();
+    await mina49.waitForURL(`**/app/tasks#task-${task49.id}`, { timeout: 10000 });
+  }
   const opened49 = await mina49
     .locator(`#task-${task49.id}.task-overdue`)
     .waitFor({ timeout: 10000 })
@@ -2441,7 +2455,14 @@ async function rowAction(page, rowText, action) {
     },
     body: JSON.stringify({ dueDate: '2099-12-31' }),
   });
-  log('49 pinned task flagged on Output:', flagged49, '| opens on Tasks:', opened49);
+  log(
+    '49 pinned task flagged on Output:',
+    flagged49,
+    '| among the three:',
+    shown49,
+    '| opens on Tasks:',
+    opened49,
+  );
   if (!flagged49 || !opened49) throw new Error('Pinned tasks failed');
 
   // 50. Decided 2026-11-30: with location refused, Start shift says so at once and offers

@@ -18,6 +18,7 @@ import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';
 import { t } from '../../../lib/i18n';
 import { toast } from '../../../lib/toast';
+import { Select } from '../../../components/select';
 
 type Task = Schemas['Task'];
 type Member = Schemas['Member'];
@@ -836,7 +837,7 @@ function TaskForm({
       {task ? null : (
         <label className="field">
           {t('Repeat')}
-          <select
+          <Select
             value={repeat}
             onChange={(e) => {
               const v = e.target.value as typeof repeat;
@@ -851,7 +852,7 @@ function TaskForm({
             <option value="monthly">
               {t('Every month on day {day}', { day: Number(dueDate.slice(8, 10)) })}
             </option>
-          </select>
+          </Select>
         </label>
       )}
       {repeat === 'weekly' ? (

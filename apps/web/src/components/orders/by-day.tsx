@@ -7,6 +7,7 @@ import { useApi } from '../../lib/use-api';
 import { Empty, ErrorBox, Loading } from '../ui';
 import { t } from '../../lib/i18n';
 import { won } from './value';
+import { Select } from '../select';
 
 type Order = Schemas['Order'];
 type Product = Schemas['Product'];
@@ -267,7 +268,7 @@ function EditOrder({
         </label>
       ))}
       <div className="row wrap">
-        <select
+        <Select
           className="input"
           value={add}
           onChange={(e) => setAdd(e.target.value)}
@@ -282,7 +283,7 @@ function EditOrder({
                 {p.name}
               </option>
             ))}
-        </select>
+        </Select>
         <button
           className="btn ghost"
           disabled={!add}

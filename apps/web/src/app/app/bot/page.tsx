@@ -6,6 +6,7 @@ import { Empty, ErrorBox, Icon, Loading, PageHead } from '../../../components/ui
 import { type ApiError, get, post, type Schemas } from '../../../lib/api';
 import { useApi } from '../../../lib/use-api';
 import { t } from '../../../lib/i18n';
+import { Select } from '../../../components/select';
 
 type Status = Schemas['BotStatus'];
 type Message = Schemas['BotMessage'];
@@ -136,7 +137,7 @@ export default function BotPage() {
         }
       >
         <div className="row wrap" style={{ justifyContent: 'center' }}>
-          <select
+          <Select
             className="input"
             value={current ?? ''}
             onChange={(e) => void open(e.target.value || null)}
@@ -148,7 +149,7 @@ export default function BotPage() {
                 {c.title}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </PageHead>
       {!status.data?.available ? (

@@ -7,6 +7,7 @@ import { Empty, ErrorBox, Loading, PageHead } from '../../../../components/ui';
 import { type ApiError, formatDate, get, post, type Schemas, today } from '../../../../lib/api';
 import { useApi } from '../../../../lib/use-api';
 import { t } from '../../../../lib/i18n';
+import { Select } from '../../../../components/select';
 
 type Org = Schemas['OrganizationSummary'];
 type Item = Schemas['CatalogItem'];
@@ -103,13 +104,13 @@ export default function NewOrderPage() {
         {providers.data.items.length > 1 ? (
           <label className="field">
             {t('Bakery')}
-            <select value={providerId ?? ''} onChange={(e) => setProviderId(e.target.value)}>
+            <Select value={providerId ?? ''} onChange={(e) => setProviderId(e.target.value)}>
               {providers.data.items.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         ) : (
           <b>{t('From {name}', { name: providers.data.items[0]?.name ?? '' })}</b>

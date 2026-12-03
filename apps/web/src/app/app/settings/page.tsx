@@ -22,6 +22,7 @@ import { refreshApi, useApi } from '../../../lib/use-api';
 import { LanguagePicker, t } from '../../../lib/i18n';
 import { Flash } from '../../../components/toaster';
 import { ThemePicker } from '../../../components/theme-picker';
+import { Select } from '../../../components/select';
 
 type Access = Schemas['EmployeeAccess'];
 type Bot = Schemas['BotAccess'];
@@ -211,13 +212,13 @@ function Organizations() {
           </label>
           <label className="field">
             {t('Type')}
-            <select
+            <Select
               value={type}
               onChange={(e) => setType(e.target.value as 'provider' | 'contractor')}
             >
               <option value="provider">{t('Organization (makes and delivers products)')}</option>
               <option value="contractor">{t('Contractor (orders from organizations)')}</option>
-            </select>
+            </Select>
           </label>
           <span className="muted small">
             {t('You become its admin. Your other organizations stay as they are.')}
@@ -1246,7 +1247,7 @@ function TelegramGroups() {
         <p className="hint-bad">{t('Telegram is not set up on this server yet.')}</p>
       ) : (
         <form className="row wrap" onSubmit={(e) => void create(e)}>
-          <select
+          <Select
             className="input"
             style={{ flex: 1, minWidth: 160 }}
             value={contractorId}
@@ -1260,7 +1261,7 @@ function TelegramGroups() {
                 {c.contractor.name}
               </option>
             ))}
-          </select>
+          </Select>
           <button className="btn" disabled={busy}>
             {t('Make a connect code')}
           </button>
