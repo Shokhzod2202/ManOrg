@@ -6464,6 +6464,11 @@ components:
           type: boolean
           description: >-
             End shift will pause instead and ask for the day's output first (decided 2026-11-29).
+        endRequested:
+          type: boolean
+          description: >-
+            Decided 2026-12-03: the shift is paused because End shift was pressed without the
+            day's output; the app offers "Save output and end shift".
         openShiftDate:
           type: [string, 'null']
           format: date
@@ -6696,6 +6701,12 @@ components:
           description: >-
             Decided 2026-11-29: yes, personal lines for products also made in a team that day were
             made alone as well.
+        madeNothing:
+          type: boolean
+          default: false
+          description: >-
+            Decided 2026-12-03: "I made nothing". Only with no numbers (400 otherwise). The admins
+            get an output.nothing notice (once per person and day).
     OutputDay:
       type: object
       required:

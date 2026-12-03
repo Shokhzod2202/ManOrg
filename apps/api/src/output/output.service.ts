@@ -433,6 +433,19 @@ export class OutputService {
         before: { date, ...before },
         after: { date, ...after },
       });
+      // Decided 2026-12-03: an employee saying they made nothing is told to the admins, once a day.
+      if (input.madeNothing && !forOther) {
+        const who = (await orgPeople(tx, org.organizationId, [target])).get(target);
+        await this.notifications.notify(tx, {
+          organizationId: org.organizationId,
+          userIds: (await this.notifications.admins(tx, org.organizationId)).filter(
+            (id) => id !== target,
+          ),
+          type: 'output.nothing',
+          payload: { date, byId: target, name: who?.name ?? null },
+          dedupeKey: `output.nothing:${target}:${date}`,
+        });
+      }
       const day = (await this.days(tx, org, [target], date, date)).get(target)![0]!;
       return { ...day, notices: await this.presentNotices(tx, org, notices) };
     });

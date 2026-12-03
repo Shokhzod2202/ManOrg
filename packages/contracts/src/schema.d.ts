@@ -3933,6 +3933,8 @@ export interface components {
             needsLocation?: boolean;
             /** @description End shift will pause instead and ask for the day's output first (decided 2026-11-29). */
             endNeedsOutput?: boolean;
+            /** @description Decided 2026-12-03: the shift is paused because End shift was pressed without the day's output; the app offers "Save output and end shift". */
+            endRequested?: boolean;
             /**
              * Format: date
              * @description The day the open shift belongs to (the day it started).
@@ -4129,6 +4131,11 @@ export interface components {
              * @default false
              */
             confirmAlone: boolean;
+            /**
+             * @description Decided 2026-12-03: "I made nothing". Only with no numbers (400 otherwise). The admins get an output.nothing notice (once per person and day).
+             * @default false
+             */
+            madeNothing: boolean;
         };
         OutputDay: {
             /** Format: date */

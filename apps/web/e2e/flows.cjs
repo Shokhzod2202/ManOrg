@@ -1835,7 +1835,8 @@ async function rowAction(page, rowText, action) {
     throw new Error('Start shift at the bakery failed');
 
   // 42. Decided 2026-11-29. End shift needs the day's output: with products and nothing logged,
-  // End shift pauses and opens Output; after saving, "End shift now" ends it.
+  // End shift pauses and opens Output. Decided 2026-12-03: there the button is "Save output and
+  // end shift", and one press saves the output and ends the shift, saying so.
   await callAs(sunriseOrg, 'PUT', `/employees/${dil.id}/products`, { productIds: [product.id] });
   await dil.page.context().setGeolocation({ ...bakeryAt, accuracy: 10 });
   await dil.page.goto(`${W}/app`);
@@ -1849,8 +1850,8 @@ async function rowAction(page, rowText, action) {
   await dil.page.waitForURL('**/app/output?date=*&end=1', { timeout: 15000 });
   const pausedCard = await callAs(dil.token, 'GET', '/punch/card');
   await dil.page.locator(`input[aria-label="${product.name} made"]`).fill('6');
-  await dil.page.locator('button:has-text("Save output")').click();
-  await dil.page.locator('[data-testid=end-after-output] button:has-text("End shift now")').click();
+  await dil.page.locator('[data-testid=save-output]:has-text("Save output and end shift")').click();
+  await dil.page.locator('[data-testid=toast]:has-text("Shift ended")').first().waitFor();
   await dil.page.waitForURL(`${W}/app`, { timeout: 15000 });
   const endedCard = await callAs(dil.token, 'GET', '/punch/card');
   log(
@@ -1858,7 +1859,7 @@ async function rowAction(page, rowText, action) {
     /not logged your output/.test(askOutput),
     '| paused:',
     pausedCard.status,
-    '| after saving output and End shift now:',
+    '| after "Save output and end shift":',
     endedCard.status,
   );
   if (
@@ -1883,8 +1884,12 @@ async function rowAction(page, rowText, action) {
   await confirmInPage(nod.page);
   await nod.page.waitForURL(`${W}/app`, { timeout: 15000 });
   const nodCard = await callAs(nod.token, 'GET', '/punch/card');
-  log('42b "I made nothing" from End shift: shift', nodCard.status);
-  if (nodCard.status !== 'off') throw new Error('"I made nothing" failed');
+  // Decided 2026-12-03: the admins are told.
+  const told42 = (await callAs(sunriseOrg, 'GET', '/notifications')).items.some(
+    (n) => n.type === 'output.nothing' && n.payload.byId === nod.id,
+  );
+  log('42b "I made nothing" from End shift: shift', nodCard.status, '| admin told:', told42);
+  if (nodCard.status !== 'off' || !told42) throw new Error('"I made nothing" failed');
   // 43. Decided 2026-11-29. Order change history: a rejected change shows who rejected it and
   // can be accepted later; with "accept automatically" on, a change is applied at once.
   const cafeTok = await apiLogin('admin@citycafe.test');

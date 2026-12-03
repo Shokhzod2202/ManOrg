@@ -23,6 +23,7 @@ const TEXT: Record<string, string> = {
   'order.placed': 'A contractor placed an order.',
   'order.change_requested': 'A contractor asked to change an order.',
   'output.dispute': 'A teammate logged a different number for your team.',
+  'output.nothing': 'An employee logged that they made nothing.',
   'output.dispute_decided': 'Your team’s output was decided.',
   'punch.change_decided': 'Your shift correction was decided.',
   'punch.flagged': 'A shift needs a look (red flag).',
@@ -125,6 +126,14 @@ function noticeTitle(n: N): string {
         return t('Not done by {date}: {item}', {
           date: formatDate(String(p.dueDate)),
           item: d.item,
+        });
+      break;
+    case 'output.nothing':
+      // Decided 2026-12-03.
+      if (d?.by && p.date)
+        return t('{who} logged that they made nothing on {date}.', {
+          who: d.by,
+          date: formatDate(String(p.date)),
         });
       break;
     case 'task.completed':

@@ -8,6 +8,7 @@ import {
   ApiError,
   del,
   formatDate,
+  formatTime,
   formatMinutes,
   get,
   patch,
@@ -64,7 +65,7 @@ function MyOutput() {
   const prefill = useRef<Record<string, Record<string, number>> | null>(null);
   const [busy, setBusy] = useState(false);
   // Decided 2026-11-29: End shift sends people here when the day's output is missing.
-  const [endAfter, setEndAfter] = useState(false);
+  const [endLink, setEndLink] = useState(false);
   const [ending, setEnding] = useState(false);
   const [endErr, setEndErr] = useState<ApiError | null>(null);
   const router = useRouter();
@@ -72,6 +73,10 @@ function MyOutput() {
   // yesterday opens on yesterday.
   const card = useApi<Schemas['PunchCard']>('/punch/card');
   const shiftDay = card.data?.outputDate ?? null;
+  // Decided 2026-12-03: after End shift (the link, or the server remembering that End shift was
+  // pressed), saving the output also ends the shift: "Save output and end shift".
+  const endAfter =
+    !!card.data && card.data.status !== 'off' && (endLink || card.data.endRequested === true);
   const [fromLink, setFromLink] = useState(false);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -80,7 +85,7 @@ function MyOutput() {
       setDate(d);
       setFromLink(true);
     }
-    if (q.get('end') === '1') setEndAfter(true);
+    if (q.get('end') === '1') setEndLink(true);
     // Decided 2026-11-30: a finished cook offers its pieces here, ready to save.
     const add = q.get('add');
     const n = Number(q.get('n'));
@@ -95,13 +100,14 @@ function MyOutput() {
     setFollowed(true);
     if (shiftDay !== today()) setDate(shiftDay);
   }, [shiftDay, fromLink, followed]);
-  async function endNow() {
+  /** Ends the shift after the output is saved; says so, and goes home unless asked to stay. */
+  async function endNow(stay = false) {
     setEndErr(null);
     setEnding(true);
     try {
-      const card = await get<Schemas['PunchCard']>('/punch/card');
-      if (card.status === 'off') return router.push('/app');
-      const res = await sendPunch('end', Boolean(card.needsLocation ?? card.startNeedsLocation));
+      const now = await get<Schemas['PunchCard']>('/punch/card');
+      if (now.status === 'off') return router.push('/app');
+      const res = await sendPunch('end', Boolean(now.needsLocation ?? now.startNeedsLocation));
       if (res.endRefused) {
         setEndErr(
           new ApiError(
@@ -114,7 +120,12 @@ function MyOutput() {
         );
         return;
       }
-      router.push('/app');
+      toast.ok(
+        t('Shift ended'),
+        t('Ended at {time}. Good work!', { time: formatTime(res.serverTime) }),
+      );
+      if (stay) card.reload();
+      else router.push('/app');
     } catch (e) {
       setEndErr(punchError(e as ApiError));
     } finally {
@@ -164,7 +175,11 @@ function MyOutput() {
     if (!ok) return;
     setErr(null);
     try {
-      await put(`/output/${date}`, { lines: [], cleaningMinutes: savedCleaning + cleaning });
+      await put(`/output/${date}`, {
+        lines: [],
+        cleaningMinutes: savedCleaning + cleaning,
+        madeNothing: true,
+      });
       setSaved(true);
       toast.ok(t('Saved: nothing made on {date}', { date: formatDate(date) }));
       history.reload();
@@ -296,6 +311,9 @@ function MyOutput() {
           50,
         );
       history.reload();
+      // Decided 2026-12-03: from End shift, the same press ends the shift (team notices stay
+      // on screen to read).
+      if (endAfter && !editing) await endNow(!!res.notices?.length);
     } catch (e) {
       setErr(e as ApiError);
     } finally {
@@ -367,9 +385,10 @@ function MyOutput() {
       ) : null}
       {endAfter && !saved ? (
         <div className="alert" data-testid="output-before-end">
-          {t('Log your output for {date} to end your shift. It is paused until then.', {
-            date: formatDate(date),
-          })}
+          {t(
+            'Your shift is paused. Enter your output for {date} and press “Save output and end shift”: both are done at once.',
+            { date: formatDate(date) },
+          )}
         </div>
       ) : null}
       <TeamQuestions onDecided={history.reload} />
@@ -515,10 +534,16 @@ function MyOutput() {
       <button
         className="btn big"
         onClick={() => void save()}
-        disabled={!list.length || busy}
+        disabled={!list.length || busy || ending}
         data-testid="save-output"
       >
-        {busy ? t('Saving…') : editing ? t('Save corrected numbers') : t('Save output')}
+        {busy || ending
+          ? t('Saving…')
+          : editing
+            ? t('Save corrected numbers')
+            : endAfter
+              ? t('Save output and end shift')
+              : t('Save output')}
       </button>
       {/* Only while nothing is entered or saved, so it never wipes real numbers. */}
       {!editing &&
@@ -536,7 +561,7 @@ function MyOutput() {
           {t('I made nothing')}
         </button>
       ) : null}
-      {endAfter && saved ? (
+      {endAfter && (saved || !card.data?.endNeedsOutput) && !busy && !ending ? (
         <div className="card stack" style={{ gap: 8 }} data-testid="end-after-output">
           <span>{t('Output saved. You can end your shift now.')}</span>
           <ErrorBox error={endErr} />

@@ -1393,4 +1393,13 @@ export const ko: Record<string, string> = {
   'Take photo and log it': '사진 찍고 기록하기',
   'Saved without a photo yet. Take the photo to log it, or cancel to remove it.':
     '아직 사진 없이 저장되었습니다. 사진을 찍어 기록하거나 취소해서 삭제하세요.',
+  // Decided 2026-12-03: save output and end shift.
+  '{who} logged that they made nothing on {date}.':
+    '{who}님이 {date}에 만든 것이 없다고 기록했습니다.',
+  'Ended at {time}. Good work!': '{time}에 종료했습니다. 수고하셨습니다!',
+  'Your shift is paused. Enter your output for {date} and press “Save output and end shift”: both are done at once.':
+    '근무가 일시정지되었습니다. {date} 생산량을 입력하고 “생산량 저장 후 근무 종료”를 누르세요. 두 가지가 한 번에 처리됩니다.',
+  'Save output and end shift': '생산량 저장 후 근무 종료',
+  'Your output is saved, but your shift is not ended yet. Press End shift.':
+    '생산량은 저장되었지만 근무가 아직 종료되지 않았습니다. 근무 종료를 누르세요.',
 };

@@ -165,6 +165,14 @@ export function PunchCard({ card, onChange }: { card: Card; onChange: () => void
           </Link>
         </div>
       ) : null}
+      {/* Decided 2026-12-03: output saved after End shift, but the shift is still open. */}
+      {card.status === 'paused' && card.endRequested && !card.endNeedsOutput ? (
+        <div className="alert stack" style={{ gap: 6 }} data-testid="end-still-open">
+          <span>
+            {t('Your output is saved, but your shift is not ended yet. Press End shift.')}
+          </span>
+        </div>
+      ) : null}
       {card.startNeedsLocation && card.allowedActions.includes('start') && !error ? (
         <p className="muted center small">
           {t('Start shift works within {m} m of the bakery.', { m: card.startRadiusM ?? 100 })}

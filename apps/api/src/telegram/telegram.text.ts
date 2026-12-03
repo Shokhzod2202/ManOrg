@@ -98,6 +98,11 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
         : '{name} resumed outside the bakery (about {distance} m away).',
     { name: p.name, distance: p.distanceM ?? '?' },
   ],
+  // Decided 2026-12-03.
+  'output.nothing': (p) => [
+    '{name} logged that they made nothing on {date}.',
+    { name: p.name, date: p.date },
+  ],
   'output.dispute': (p) => [
     '{name} logged <b>{quantity} {product}</b> with you on {date}; you logged {logged}. Which is right?',
     { name: p.name, quantity: p.quantity, product: p.product, date: p.date, logged: p.logged },

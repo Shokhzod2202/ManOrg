@@ -406,6 +406,9 @@ model PunchEvent {
   /// refused). The distance in metres, or null when the phone gave no position. Never coordinates.
   outsideBakery  Boolean        @default(false) @map("outside_bakery")
   distanceM      Int?           @map("distance_m")
+  /// Decided 2026-12-03: this pause was made by End shift because the day's output was missing;
+  /// saving the output then ends the shift ("Save output and end shift").
+  endRequested   Boolean        @default(false) @map("end_requested")
   version        Int            @default(1)
   createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)

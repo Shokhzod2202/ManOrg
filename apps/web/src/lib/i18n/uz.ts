@@ -1414,4 +1414,13 @@ export const uz: Record<string, string> = {
   'Take photo and log it': 'Suratga olib qayd etish',
   'Saved without a photo yet. Take the photo to log it, or cancel to remove it.':
     'Hali suratsiz saqlandi. Qayd etish uchun suratga oling yoki oʻchirish uchun bekor qiling.',
+  // Decided 2026-12-03: save output and end shift.
+  '{who} logged that they made nothing on {date}.':
+    '{who} {date} kuni hech narsa qilmaganini qayd etdi.',
+  'Ended at {time}. Good work!': '{time} da tugatildi. Rahmat, yaxshi ishladingiz!',
+  'Your shift is paused. Enter your output for {date} and press “Save output and end shift”: both are done at once.':
+    'Smenangiz toʻxtatildi. {date} uchun mahsulotingizni kiriting va “Mahsulotni saqlash va smenani tugatish”ni bosing: ikkalasi birga bajariladi.',
+  'Save output and end shift': 'Mahsulotni saqlash va smenani tugatish',
+  'Your output is saved, but your shift is not ended yet. Press End shift.':
+    'Mahsulotingiz saqlandi, lekin smena hali tugatilmagan. Smenani tugatish tugmasini bosing.',
 };
