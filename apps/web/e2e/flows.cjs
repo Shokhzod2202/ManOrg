@@ -1991,8 +1991,17 @@ async function rowAction(page, rowText, action) {
   await waiting43.locator('button:has-text("Reject")').click();
   await waiting43.waitFor({ state: 'detached', timeout: 10000 });
   await boss43.reload();
+  // Decided 2026-12-04: the history shows the day on the page; pick the order's day.
+  await boss43.locator('.date-bar input[type=date]').fill(target.deliveryDate);
   const hist = boss43.locator('[data-testid=change-history]');
   await hist.locator('summary').click();
+  await hist.locator('.change-entry').first().waitFor();
+  const days43 = new Set(
+    (await hist.locator('.change-entry > .row:first-child b').allInnerTexts()).map((x) =>
+      x.split(' · ').at(-1),
+    ),
+  );
+  if (days43.size !== 1) throw new Error(`History shows other days: ${[...days43].join(', ')}`);
   const rejectedRow = hist
     .locator('[data-testid=change-item]', {
       hasText: `${line43.productName}: ${line43.quantity} → ${line43.quantity + 3}`,

@@ -488,7 +488,7 @@ export class OrdersService {
   }
 
   /** Open change requests: everyone at the provider who sees orders; a contractor sees its own. */
-  listChangeRequests(user: AuthUser, org: OrgContext, status: 'open' | 'closed') {
+  listChangeRequests(user: AuthUser, org: OrgContext, status: 'open' | 'closed', dates?: string[]) {
     const contractorSide = org.organizationType === 'contractor';
     if (!contractorSide && !orgCan(org, 'orders.readDueNext')) throw Errors.forbidden();
     return this.db.run(dbContext(user, org), async (tx) => {
@@ -498,10 +498,14 @@ export class OrdersService {
           ...(contractorSide
             ? { contractorOrgId: org.organizationId }
             : { organizationId: org.organizationId }),
+          // Decided 2026-12-04: the Orders page shows the history of the day it shows.
+          ...(dates?.length
+            ? { order: { deliveryDate: { in: dates.map((d) => new Date(`${d}T00:00:00Z`)) } } }
+            : {}),
         },
         // Decided 2026-11-29: closed ones are the change history, newest first.
         orderBy: { createdAt: status === 'closed' ? 'desc' : 'asc' },
-        ...(status === 'closed' ? { take: 100 } : {}),
+        ...(status === 'closed' ? { take: dates?.length ? 500 : 100 } : {}),
         select: { id: true },
       });
       return {

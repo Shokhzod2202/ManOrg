@@ -22,10 +22,43 @@ const KIND = { add: 'Add', increase: 'More', decrease: 'Less', remove: 'Remove' 
  * and what happened (accepted, rejected or accepted automatically) by whom and when. Admins can
  * still accept a rejected change until the delivery is recorded. Contractors see their own.
  */
-export function ChangeHistory({ canUndo }: { canUndo: boolean }) {
-  const { data, reload } = useApi<{ items: Change[] }>('/order-change-requests?status=closed');
+export function ChangeHistory({
+  canUndo,
+  days,
+}: {
+  canUndo: boolean;
+  /**
+   * Decided 2026-12-04: only changes to orders for these delivery days (the Orders page passes
+   * the day it shows). null: not known yet, nothing is shown. Left out: all recent changes.
+   */
+  days?: string[] | null;
+}) {
+  const path =
+    days === undefined
+      ? '/order-change-requests?status=closed'
+      : days?.length
+        ? `/order-change-requests?status=closed&dates=${days.join(',')}`
+        : null;
+  const loaded = useApi<{ items: Change[] }>(path);
+  const reload = loaded.reload;
+  // The previous day's answer stays until the new one arrives: only this day's changes count.
+  const data =
+    path && loaded.data
+      ? { items: loaded.data.items.filter((c) => !days || days.includes(c.deliveryDate)) }
+      : null;
   const [err, setErr] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
+  const forDays = days?.length ? days.map(formatDate).join(', ') : null;
+  // A day without changes says so, so the filter is clear.
+  if (forDays && data && !data.items.length)
+    return (
+      <div className="card change-history" data-testid="change-history">
+        <span>
+          <b>{t('Order change history')}</b>{' '}
+          <span className="muted small">{t('No changes for {date}.', { date: forDays })}</span>
+        </span>
+      </div>
+    );
   if (!data?.items.length) return null;
   const rejected = data.items.reduce(
     (n, c) => n + c.items.filter((i) => i.status === 'rejected').length,
@@ -61,6 +94,7 @@ export function ChangeHistory({ canUndo }: { canUndo: boolean }) {
       <summary>
         <b>{t('Order change history')}</b>{' '}
         <span className="muted small">
+          {forDays ? `${forDays} · ` : ''}
           {rejected
             ? t('{n} changes · {r} rejected', { n: data.items.length, r: rejected })
             : t('{n} changes', { n: data.items.length })}

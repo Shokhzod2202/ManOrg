@@ -124,7 +124,7 @@ export class OrdersController {
     @CurrentOrg() org: OrgContext,
     @ZodQuery(changeListSchema) query: z.infer<typeof changeListSchema>,
   ) {
-    return this.orders.listChangeRequests(user, org, query.status);
+    return this.orders.listChangeRequests(user, org, query.status, query.dates?.split(','));
   }
 
   @Post('order-change-items/:id/accept')

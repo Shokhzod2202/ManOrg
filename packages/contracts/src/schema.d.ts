@@ -10451,6 +10451,8 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "open" | "closed";
+                /** @description Decided 2026-12-04: only changes to orders for these delivery days, comma separated (up to 14). The Orders page passes the day it shows. */
+                dates?: string;
             };
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */

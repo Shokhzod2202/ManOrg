@@ -1485,4 +1485,5 @@ export const ko: Record<string, string> = {
   'New comment on a task.': '작업에 새 댓글이 있습니다.',
   '{who} reacted {emoji} to {item}': '{who}님이 {item}에 {emoji}',
   '{who} commented on {item}': '{who}님이 {item}에 댓글을 남겼습니다',
+  'No changes for {date}.': '{date} 변경 내역이 없습니다.',
 };

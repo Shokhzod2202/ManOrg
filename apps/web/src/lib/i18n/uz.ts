@@ -1506,4 +1506,5 @@ export const uz: Record<string, string> = {
   'New comment on a task.': 'Vazifaga yangi izoh.',
   '{who} reacted {emoji} to {item}': '{who}: {item} uchun {emoji}',
   '{who} commented on {item}': '{who} {item} boʻyicha izoh qoldirdi',
+  'No changes for {date}.': '{date} uchun oʻzgarishlar yoʻq.',
 };

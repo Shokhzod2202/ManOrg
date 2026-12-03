@@ -4450,6 +4450,11 @@ paths:
           in: query
           required: false
           schema: { type: string, enum: [open, closed], default: open }
+        - name: dates
+          in: query
+          required: false
+          description: 'Decided 2026-12-04: only changes to orders for these delivery days, comma separated (up to 14). The Orders page passes the day it shows.'
+          schema: { type: string, example: '2026-12-04,2026-12-05' }
       responses:
         '200':
           description: OK.

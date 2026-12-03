@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ContractorOrders } from '../../../components/home/contractor-orders';
 import { OrdersBoard } from '../../../components/orders/board';
 import { ChangeHistory } from '../../../components/orders/change-history';
@@ -17,6 +17,10 @@ export default function OrdersPage() {
   // Decided 2026-12-03: due next by default; a chosen delivery day shows that day's orders in
   // the same board and views.
   const [date, setDate] = useState<string | null>(null);
+  // Decided 2026-12-04: the change history follows the day shown: the chosen day, or the days
+  // the due-next orders are for.
+  const [dueDays, setDueDays] = useState<string[] | null>(null);
+  const onDays = useCallback((d: string[]) => setDueDays(d), []);
   if (actor === 'contractor_admin') return <ContractorOrders />;
   const admin = actor === 'org_admin';
   return (
@@ -41,9 +45,9 @@ export default function OrdersPage() {
         </div>
       </PageHead>
       <ChangeRequests admin={admin} />
-      <OrdersBoard date={date} />
+      <OrdersBoard date={date} onDays={onDays} />
       {/* Decided 2026-11-29: every decided change, and accepting a rejected one later. */}
-      <ChangeHistory canUndo={admin} />
+      <ChangeHistory canUndo={admin} days={date ? [date] : dueDays} />
     </div>
   );
 }
