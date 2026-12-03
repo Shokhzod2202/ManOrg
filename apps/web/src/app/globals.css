@@ -3293,3 +3293,32 @@ label.chip:focus-within {
     opacity: 0;
   }
 }
+
+/* Decided 2026-12-03: Orders: "Due next" beside a delivery date. */
+.date-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.date-bar .pchip[aria-pressed='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.date-bar .input {
+  width: auto;
+}
+.date-bar .input:placeholder-shown,
+.date-bar .input[value=''] {
+  color: var(--muted);
+}
+.correct-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}

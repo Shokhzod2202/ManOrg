@@ -1438,4 +1438,8 @@ export const ko: Record<string, string> = {
   'Dark, easy on the eyes at night': '어두운 화면, 야간에 눈이 편안함',
   '{n} more tasks · see all': '작업 {n}개 더 · 모두 보기',
   'Nothing found.': '찾은 항목이 없습니다.',
+  'Which orders': '어떤 주문',
+  'Value of orders for {date}': '{date} 주문 금액',
+  'ordered amounts at today’s prices; Deliveries has the real amounts':
+    '오늘 가격 기준 주문 금액입니다. 실제 금액은 배송에 있습니다',
 };

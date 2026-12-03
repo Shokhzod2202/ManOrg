@@ -1459,4 +1459,8 @@ export const uz: Record<string, string> = {
   'Dark, easy on the eyes at night': 'Qorongʻi, tunda koʻzga yengil',
   '{n} more tasks · see all': 'Yana {n} ta vazifa · hammasi',
   'Nothing found.': 'Hech narsa topilmadi.',
+  'Which orders': 'Qaysi buyurtmalar',
+  'Value of orders for {date}': '{date} buyurtmalari qiymati',
+  'ordered amounts at today’s prices; Deliveries has the real amounts':
+    'bugungi narxlarda buyurtma qiymati; haqiqiy summa Yetkazishlarda',
 };

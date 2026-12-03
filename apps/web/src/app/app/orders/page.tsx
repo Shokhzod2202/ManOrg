@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { ContractorOrders } from '../../../components/home/contractor-orders';
 import { OrdersBoard } from '../../../components/orders/board';
-import { OrdersByDay } from '../../../components/orders/by-day';
 import { ChangeHistory } from '../../../components/orders/change-history';
 import { ErrorBox, Flag, PageHead } from '../../../components/ui';
 import { type ApiError, formatDate, post, type Schemas } from '../../../lib/api';
@@ -15,44 +14,36 @@ type Change = Schemas['OrderChangeRequest'];
 
 export default function OrdersPage() {
   const { actor } = useSession();
-  const [tab, setTab] = useState<'next' | 'day'>('next');
+  // Decided 2026-12-03: due next by default; a chosen delivery day shows that day's orders in
+  // the same board and views.
+  const [date, setDate] = useState<string | null>(null);
   if (actor === 'contractor_admin') return <ContractorOrders />;
   const admin = actor === 'org_admin';
   return (
     <div className="page wide">
-      <PageHead
-        title={tab === 'next' ? t('Orders due next') : t('Orders by day')}
-        sub={
-          tab === 'next'
-            ? t('Selected by delivery due; it does not change at midnight.')
-            : undefined
-        }
-      >
-        {admin ? (
-          <div className="tabs" role="tablist">
-            <button
-              role="tab"
-              aria-selected={tab === 'next'}
-              className={tab === 'next' ? 'on' : ''}
-              onClick={() => setTab('next')}
-            >
-              {t('Due next')}
-            </button>
-            <button
-              role="tab"
-              aria-selected={tab === 'day'}
-              className={tab === 'day' ? 'on' : ''}
-              onClick={() => setTab('day')}
-            >
-              {t('By day')}
-            </button>
-          </div>
-        ) : null}
+      <PageHead title={t('Orders')}>
+        <div className="date-bar" role="group" aria-label={t('Which orders')}>
+          <button
+            type="button"
+            className="pchip"
+            aria-pressed={!date}
+            onClick={() => setDate(null)}
+          >
+            {t('Due next')}
+          </button>
+          <input
+            className="input"
+            type="date"
+            value={date ?? ''}
+            onChange={(e) => setDate(e.target.value || null)}
+            aria-label={t('Delivery date')}
+          />
+        </div>
       </PageHead>
       <ChangeRequests admin={admin} />
+      <OrdersBoard date={date} />
       {/* Decided 2026-11-29: every decided change, and accepting a rejected one later. */}
       <ChangeHistory canUndo={admin} />
-      {tab === 'next' ? <OrdersBoard /> : <OrdersByDay canEdit={admin} />}
     </div>
   );
 }

@@ -17,6 +17,7 @@ type Row = { key: string; name: string; detail?: string; amount: number | null }
 export function OrderValuePanel({
   title,
   amount,
+  note,
   unpriced,
   contractors,
   employees,
@@ -24,6 +25,8 @@ export function OrderValuePanel({
 }: {
   title: string;
   amount: number;
+  /** In place of "estimate until delivered". */
+  note?: string;
   unpriced: number;
   contractors: Row[];
   employees: Row[];
@@ -54,7 +57,7 @@ export function OrderValuePanel({
       <summary>
         <span>{title}</span>
         <b data-testid="orders-value">{won(amount)}</b>
-        <span className="muted small">{t('estimate until delivered')}</span>
+        <span className="muted small">{note ?? t('estimate until delivered')}</span>
         {unpriced ? (
           <span className="pill warn">{t('{n} without a price', { n: unpriced })}</span>
         ) : null}

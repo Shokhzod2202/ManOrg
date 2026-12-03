@@ -4762,6 +4762,11 @@ paths:
           in: query
           required: false
           schema: { type: string, format: uuid }
+        - name: date
+          in: query
+          required: false
+          description: 'Decided 2026-12-03: one delivery day (YYYY-MM-DD) instead of the orders due next; delivered orders included.'
+          schema: { type: string, format: date }
       responses:
         '200':
           description: OK.
@@ -4783,6 +4788,11 @@ paths:
       parameters:
         - $ref: '#/components/parameters/IdPath'
         - $ref: '#/components/parameters/OrganizationId'
+        - name: date
+          in: query
+          required: false
+          description: 'Decided 2026-12-03: one delivery day (YYYY-MM-DD) instead of the orders due next; delivered orders included.'
+          schema: { type: string, format: date }
       responses:
         '200':
           description: OK.
@@ -7589,7 +7599,10 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ApproxTime'
             - type: 'null'
-        deliveryStatus: { type: string, enum: [not_started, draft] }
+        deliveryStatus:
+          type: string
+          enum: [not_started, draft, completed, confirmed, change_requested]
+          description: Delivered states appear only for a chosen day (date).
         lines:
           type: array
           items:
@@ -7749,6 +7762,10 @@ components:
         productId: { type: string, format: uuid }
         contractorId: { type: string, format: uuid }
         made: { type: boolean }
+        date:
+          type: string
+          format: date
+          description: The delivery day shown, when one was chosen instead of the orders due next.
     ProductType:
       type: object
       required: [id, name]

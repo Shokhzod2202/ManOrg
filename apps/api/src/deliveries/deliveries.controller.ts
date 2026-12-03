@@ -24,12 +24,18 @@ import {
 import { DeliveriesService } from './deliveries.service';
 import { DueNextService } from './due-next.service';
 
-const contractorQuery = z.object({ contractor_id: z.uuid().optional() });
+const contractorQuery = z.object({
+  contractor_id: z.uuid().optional(),
+  // Decided 2026-12-03: one delivery day's orders instead of the ones due next.
+  date: z.iso.date().optional(),
+});
+const dateQuery = z.object({ date: z.iso.date().optional() });
 /** Tick a product made for every contractor in the orders due next, or for one. */
 const markMadeSchema = z.strictObject({
   productId: z.uuid(),
   contractorId: z.uuid().optional(),
   made: z.boolean(),
+  date: z.iso.date().optional(),
 });
 
 function dateParam(date: string): string {
@@ -168,7 +174,7 @@ export class DeliveriesController {
     @CurrentOrg() org: OrgContext,
     @ZodQuery(contractorQuery) query: z.infer<typeof contractorQuery>,
   ) {
-    return this.dueNext.dueNext(user, org, query.contractor_id);
+    return this.dueNext.dueNext(user, org, query.contractor_id, query.date);
   }
 
   @Post('orders/due-next/made')
@@ -188,7 +194,8 @@ export class DeliveriesController {
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,
     @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodQuery(dateQuery) query: z.infer<typeof dateQuery>,
   ) {
-    return this.dueNext.forEmployee(user, org, id);
+    return this.dueNext.forEmployee(user, org, id, query.date);
   }
 }

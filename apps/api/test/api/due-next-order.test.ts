@@ -107,3 +107,37 @@ describe('orders due next, several contractors in one day', () => {
     }
   });
 });
+
+describe('one chosen delivery day (decided 2026-12-03)', () => {
+  it('shows that day’s orders in the same board, and nothing for a day without orders', async () => {
+    const day = await admin().get(`/orders/due-next?date=${tomorrow()}`).expect(200);
+    expect(names(day.body).sort()).toEqual(['Corner Cafe', 'Green Deli']);
+    expect(day.body.totals[0]).toMatchObject({ quantity: 42 });
+    const empty = await admin()
+      .get(`/orders/due-next?date=${addDays(localDate('Asia/Seoul'), 9)}`)
+      .expect(200);
+    expect(empty.body.orders).toEqual([]);
+    const one = await admin()
+      .get(`/orders/due-next?date=${tomorrow()}&contractor_id=${deli.id}`)
+      .expect(200);
+    expect(names(one.body)).toEqual(['Green Deli']);
+    await admin().get('/orders/due-next?date=2026-13-40').expect(400);
+  });
+
+  it('ticks made on the chosen day, and an employee reads their products for it', async () => {
+    const res = await admin()
+      .post('/orders/due-next/made')
+      .send({ productId: w.a.productId, made: true, date: tomorrow() })
+      .expect(200);
+    expect(res.body.totals[0]).toMatchObject({ madeQuantity: 42, done: true });
+    await admin()
+      .post('/orders/due-next/made')
+      .send({ productId: w.a.productId, made: false, date: tomorrow() })
+      .expect(200);
+    const mine = await api
+      .as(w.a.employee, w.a.id)
+      .get(`/employees/${w.a.employee.userId}/orders/due-next?date=${tomorrow()}`)
+      .expect(200);
+    expect(mine.body.orders).toBeInstanceOf(Array);
+  });
+});

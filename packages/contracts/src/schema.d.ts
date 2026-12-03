@@ -4751,8 +4751,11 @@ export interface components {
             /** Format: date */
             deliveryDate: string;
             approxTime: components["schemas"]["ApproxTime"] | null;
-            /** @enum {string} */
-            deliveryStatus: "not_started" | "draft";
+            /**
+             * @description Delivered states appear only for a chosen day (date).
+             * @enum {string}
+             */
+            deliveryStatus: "not_started" | "draft" | "completed" | "confirmed" | "change_requested";
             lines: {
                 /** Format: uuid */
                 lineId: string;
@@ -4855,6 +4858,11 @@ export interface components {
             /** Format: uuid */
             contractorId?: string;
             made: boolean;
+            /**
+             * Format: date
+             * @description The delivery day shown, when one was chosen instead of the orders due next.
+             */
+            date?: string;
         };
         ProductType: {
             /** Format: uuid */
@@ -10668,6 +10676,8 @@ export interface operations {
         parameters: {
             query?: {
                 contractor_id?: string;
+                /** @description Decided 2026-12-03: one delivery day (YYYY-MM-DD) instead of the orders due next; delivered orders included. */
+                date?: string;
             };
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
@@ -10695,7 +10705,10 @@ export interface operations {
     };
     getEmployeeOrdersDueNext: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Decided 2026-12-03: one delivery day (YYYY-MM-DD) instead of the orders due next; delivered orders included. */
+                date?: string;
+            };
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
                 "X-Organization-Id": components["parameters"]["OrganizationId"];

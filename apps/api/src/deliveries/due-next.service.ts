@@ -26,11 +26,14 @@ export class DueNextService {
     private readonly audit: AuditService,
   ) {}
 
-  /** TOD-1 to TOD-4: every contractor's order due next, by date then approximate time, with totals. */
-  dueNext(user: AuthUser, org: OrgContext, contractorId?: string) {
+  /**
+   * TOD-1 to TOD-4: every contractor's order due next, by date then approximate time, with totals.
+   * Decided 2026-12-03: with a date, the same board for that delivery day instead (Orders page).
+   */
+  dueNext(user: AuthUser, org: OrgContext, contractorId?: string, date?: string) {
     if (org.organizationType !== 'provider') throw Errors.forbidden();
     return this.db.run(dbContext(user, org), async (tx) => {
-      const orders = await this.select(tx, org.organizationId, contractorId);
+      const orders = await this.select(tx, org.organizationId, contractorId, date);
       const result = board(orders, seesMoney(org));
       return { ...result, byEmployee: await this.byEmployee(tx, org, result.totals) };
     });
@@ -76,7 +79,7 @@ export class DueNextService {
    * TOD-5 to TOD-7: only the products assigned to the employee, each at the full quantity (the
    * admin splits shared work by hand). An employee opens their own; the admin opens anyone's.
    */
-  forEmployee(user: AuthUser, org: OrgContext, employeeId: string) {
+  forEmployee(user: AuthUser, org: OrgContext, employeeId: string, date?: string) {
     if (org.organizationType !== 'provider') throw Errors.forbidden();
     if (employeeId !== user.userId && org.actor !== 'org_admin' && org.actor !== 'bot')
       throw Errors.forbidden();
@@ -94,7 +97,7 @@ export class DueNextService {
           })
         ).map((a) => a.productId),
       );
-      const orders = (await this.select(tx, org.organizationId))
+      const orders = (await this.select(tx, org.organizationId, undefined, date))
         .map((o) => ({ ...o, lines: o.lines.filter((l) => assigned.has(l.productId)) }))
         .filter((o) => o.lines.length > 0);
       return { employee: personOf(member), ...board(orders, seesMoney(org)) };
@@ -108,11 +111,11 @@ export class DueNextService {
   markMade(
     user: AuthUser,
     org: OrgContext,
-    input: { productId: string; contractorId?: string; made: boolean },
+    input: { productId: string; contractorId?: string; made: boolean; date?: string },
   ) {
     if (org.organizationType !== 'provider') throw Errors.forbidden();
     return this.db.run(dbContext(user, org), async (tx) => {
-      const orders = await this.select(tx, org.organizationId, input.contractorId);
+      const orders = await this.select(tx, org.organizationId, input.contractorId, input.date);
       const lines = orders.flatMap((o) => o.lines.filter((l) => l.productId === input.productId));
       if (lines.length === 0) throw Errors.notFound('Product in the orders due next');
       const now = new Date();
@@ -135,7 +138,7 @@ export class DueNextService {
           lines: lines.map((l) => ({ lineId: l.lineId, made: input.made ? l.quantity : 0 })),
         },
       });
-      const updated = await this.select(tx, org.organizationId);
+      const updated = await this.select(tx, org.organizationId, undefined, input.date);
       return board(updated, seesMoney(org));
     });
   }
@@ -169,18 +172,21 @@ export class DueNextService {
       .sort((a, b) => a.employee.name.localeCompare(b.employee.name));
   }
 
-  private async select(tx: Tx, providerId: string, contractorId?: string) {
+  private async select(tx: Tx, providerId: string, contractorId?: string, date?: string) {
     const { timezone } = await tx.organization.findUniqueOrThrow({
       where: { id: providerId },
       select: { timezone: true },
     });
-    const since = new Date(`${addDays(localDate(timezone), -LOOKBACK_DAYS)}T00:00:00Z`);
+    // One chosen delivery day, delivered or not; otherwise everything not yet delivered.
+    const day = date ? new Date(`${date}T00:00:00Z`) : null;
+    const since = day ?? new Date(`${addDays(localDate(timezone), -LOOKBACK_DAYS)}T00:00:00Z`);
+    const range = day ? { equals: day } : { gte: since };
     const [orders, done, links, deliveries] = await Promise.all([
       tx.order.findMany({
         where: {
           organizationId: providerId,
           status: 'placed',
-          deliveryDate: { gte: since },
+          deliveryDate: range,
           ...(contractorId ? { contractorOrgId: contractorId } : {}),
         },
         include: {
@@ -192,7 +198,7 @@ export class DueNextService {
       tx.delivery.findMany({
         where: {
           organizationId: providerId,
-          deliveryDate: { gte: since },
+          deliveryDate: range,
           status: { in: [...DONE] },
         },
         select: { contractorOrgId: true, deliveryDate: true },
@@ -202,7 +208,7 @@ export class DueNextService {
         select: { contractorOrgId: true, approxStart: true, approxEnd: true },
       }),
       tx.delivery.findMany({
-        where: { organizationId: providerId, deliveryDate: { gte: since } },
+        where: { organizationId: providerId, deliveryDate: range },
         select: {
           contractorOrgId: true,
           deliveryDate: true,
@@ -245,7 +251,7 @@ export class DueNextService {
     const isDone = new Set(done.map((d) => `${d.contractorOrgId}:${isoOf(d.deliveryDate)}`));
     const next = new Map<string, (typeof orders)[number]>();
     for (const o of orders) {
-      if (isDone.has(`${o.contractorOrgId}:${isoOf(o.deliveryDate)}`)) continue;
+      if (!day && isDone.has(`${o.contractorOrgId}:${isoOf(o.deliveryDate)}`)) continue;
       if (!next.has(o.contractorOrgId)) next.set(o.contractorOrgId, o);
     }
     const local = (t: Date) =>

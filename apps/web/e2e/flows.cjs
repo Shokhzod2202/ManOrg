@@ -265,10 +265,19 @@ async function rowAction(page, rowText, action) {
   await mina.click('[role=tab]:has-text("All")');
   await mina.waitForTimeout(1500);
   log('8 Mine shows', mineCount, 'products; All shows', await mina.locator('.tile').count());
+  // Decided 2026-12-03: a delivery date beside "Due next" shows that day in the same board.
   await admin.goto(`${W}/app/orders`);
-  await admin.click('[role=tab]:has-text("By day")');
-  await admin.waitForSelector('text=Production totals', { timeout: 10000 }).catch(() => null);
-  log('8 By day shows totals:', (await admin.locator('text=Production totals').count()) > 0);
+  const dueDay8 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+  await admin.fill('input[aria-label="Delivery date"]', dueDay8);
+  const dayShown8 = await admin
+    .locator('.tabs[aria-label="View"]')
+    .waitFor({ timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+  const dueNextOff8 = await admin.getAttribute('.date-bar .pchip', 'aria-pressed');
+  await admin.click('.date-bar .pchip');
+  log('8 chosen day shows the board:', dayShown8, '| Due next off then:', dueNextOff8 === 'false');
+  if (!dayShown8 || dueNextOff8 !== 'false') throw new Error('Orders date failed');
 
   // 9. Admin adds a missing punch for Joon yesterday, then corrects it (SHF-4).
   await admin.goto(`${W}/app/shifts`);
@@ -931,17 +940,21 @@ async function rowAction(page, rowText, action) {
   await byContractor.first().waitFor();
   const parts = (await byContractor.allInnerTexts()).map(wonOf);
   const sumOk = grand > 0 && parts.reduce((n, x) => n + x, 0) === grand;
-  await boss.click('[role=tab]:has-text("By day")');
+  // The admin corrects one order from the board (Matrix), then goes back to their own view.
+  const view24 = await boss.locator('.tabs[aria-label="View"] [aria-selected=true]').innerText();
+  await boss.click('.tabs[aria-label="View"] [role=tab]:has-text("Matrix")');
+  await boss.locator('.correct-btn').first().click();
   const orderTotal = await boss
-    .waitForSelector('table.valued tr.sum td.amt b', { timeout: 10000 })
-    .then(
-      (el) => el.innerText(),
-      () => '',
-    );
+    .locator('button:has-text("Save correction")')
+    .waitFor({ timeout: 10000 })
+    .then(() => 'editor open')
+    .catch(() => '');
+  await boss.click('section.card button.ghost:has-text("Cancel")');
+  await boss.click(`.tabs[aria-label="View"] [role=tab]:has-text("${view24.trim()}")`);
   log(
     '24 order value adds up:',
     sumOk,
-    `(₩${grand}) | by day order total:`,
+    `(₩${grand}) | correct from board:`,
     orderTotal || 'missing',
   );
   if (!sumOk || !orderTotal) throw new Error('Order value failed');

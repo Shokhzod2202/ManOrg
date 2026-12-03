@@ -8,6 +8,7 @@ import { useApi } from '../../lib/use-api';
 import { Empty, ErrorBox, Icon, Loading } from '../ui';
 import { t } from '../../lib/i18n';
 import { OrderValuePanel, won } from './value';
+import { EditOrder } from './edit-order';
 import { Select } from '../select';
 
 type DueNext = Schemas['DueNextOrders'];
@@ -26,9 +27,12 @@ const VIEWS: { key: View; label: string; icon: string }[] = [
 export function OrdersBoard({
   refreshMs = 30_000,
   wall = false,
+  date = null,
 }: {
   refreshMs?: number;
   wall?: boolean;
+  /** Decided 2026-12-03: one delivery day's orders (Orders page); null means due next. */
+  date?: string | null;
 }) {
   const s = useSession();
   const admin = s.actor === 'org_admin';
@@ -57,8 +61,14 @@ export function OrdersBoard({
   );
   // An employee can only ever ask for their own products.
   const target = admin || who === 'all' ? who : (s.me?.id ?? 'all');
-  const path =
+  const base =
     wall || target === 'all' ? '/orders/due-next' : `/employees/${target}/orders/due-next`;
+  const path = date ? `${base}?date=${date}` : base;
+  // The admin corrects one order from the board (it was on the old By day view).
+  const [editing, setEditing] = useState<string | null>(null);
+  const editOrder = useApi<Schemas['Order']>(editing ? `/orders/${editing}` : null);
+  const products = useApi<{ items: Schemas['Product'][] }>(editing ? '/products' : null);
+  const canCorrect = admin && !wall;
   const { data, error, loading, reload } = useApi<DueNext>(path, refreshMs);
   const [productSort] = useProductSort();
   const [busy, setBusy] = useState<string | null>(null);
@@ -73,6 +83,7 @@ export function OrdersBoard({
         productId,
         made,
         ...(contractorId ? { contractorId } : {}),
+        ...(date ? { date } : {}),
       });
       reload();
     } catch (e) {
@@ -149,11 +160,9 @@ export function OrdersBoard({
     <div className="stack" style={{ gap: 14 }}>
       {!wall ? (
         <div className="viewbar">
-          <span className="muted">
-            {dates.length
-              ? t('For {dates}', { dates: dates.map(formatDate).join(', ') })
-              : t('Nothing due')}{' '}
-            ·{' '}
+          <span className="muted small">
+            {/* The chosen day is in the date box already; due next names its days. */}
+            {date ? null : dates.length ? `${dates.map(formatDate).join(', ')} · ` : null}
             {t('{orders} contractors · {units} items · {done}/{total} made', {
               orders: orders.length,
               units,
@@ -232,46 +241,26 @@ export function OrdersBoard({
           ) : null}
         </div>
       ) : null}
-      {value !== null && orders.length ? (
-        <OrderValuePanel
-          title={
-            whose !== null
-              ? t("Value of {name}'s products", { name: whose })
-              : picked
-                ? t("Value of {name}'s order", {
-                    name: contractors.find((c) => c.id === picked)?.name ?? '',
-                  })
-                : t('Value of all orders due next')
-          }
-          amount={value}
-          unpriced={totals.filter((tm) => tm.unitPrice === null).length}
-          contractors={orders.map((o) => ({
-            key: o.orderId,
-            name: o.contractor.name,
-            detail: dates.length > 1 ? formatDate(o.deliveryDate) : undefined,
-            amount: o.amount,
-          }))}
-          employees={
-            whose === null && !picked
-              ? (data.byEmployee ?? []).map((e) => ({
-                  key: e.employee.id,
-                  name: e.employee.name,
-                  amount: e.amount,
-                }))
-              : []
-          }
-          products={totals.map((tm) => ({
-            key: tm.productId,
-            name: tm.productName,
-            detail: tm.unitPrice === null ? t('no price') : `${tm.quantity} × ${won(tm.unitPrice)}`,
-            amount: tm.amount,
-          }))}
-        />
+      {editing ? (
+        editOrder.data && products.data ? (
+          <EditOrder
+            order={editOrder.data}
+            products={products.data.items}
+            onDone={() => {
+              setEditing(null);
+              reload();
+            }}
+          />
+        ) : (
+          <ErrorBox error={editOrder.error ?? products.error} />
+        )
       ) : null}
       <ErrorBox error={markError} />
       {!orders.length ? (
         <Empty>
-          {t('No orders are due next. New orders appear here as contractors place them.')}
+          {date
+            ? t('No orders for {date}.', { date: formatDate(date) })
+            : t('No orders are due next. New orders appear here as contractors place them.')}
         </Empty>
       ) : view === 'products' ? (
         <div className="tiles">
@@ -335,6 +324,12 @@ export function OrdersBoard({
                           ? `${o.approxTime.start}–${o.approxTime.end}`
                           : t('No time set')}
                       </span>
+                      {canCorrect ? (
+                        <CorrectButton
+                          name={o.contractor.name}
+                          onClick={() => setEditing(o.orderId)}
+                        />
+                      ) : null}
                     </th>
                     {totals.map((tm) => {
                       const l = q.get(tm.productId);
@@ -385,7 +380,15 @@ export function OrdersBoard({
                 <th>{t('Total')}</th>
                 <th>{t('Made')}</th>
                 {orders.map((o) => (
-                  <th key={o.orderId}>{o.contractor.name}</th>
+                  <th key={o.orderId}>
+                    {o.contractor.name}
+                    {canCorrect ? (
+                      <CorrectButton
+                        name={o.contractor.name}
+                        onClick={() => setEditing(o.orderId)}
+                      />
+                    ) : null}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -436,6 +439,50 @@ export function OrdersBoard({
           </table>
         </div>
       )}
+      {value !== null && orders.length ? (
+        <OrderValuePanel
+          title={
+            whose !== null
+              ? t("Value of {name}'s products", { name: whose })
+              : picked
+                ? t("Value of {name}'s order", {
+                    name: contractors.find((c) => c.id === picked)?.name ?? '',
+                  })
+                : date
+                  ? t('Value of orders for {date}', { date: formatDate(date) })
+                  : t('Value of all orders due next')
+          }
+          amount={value}
+          note={
+            date &&
+            orders.some((o) => o.deliveryStatus !== 'not_started' && o.deliveryStatus !== 'draft')
+              ? t('ordered amounts at today’s prices; Deliveries has the real amounts')
+              : undefined
+          }
+          unpriced={totals.filter((tm) => tm.unitPrice === null).length}
+          contractors={orders.map((o) => ({
+            key: o.orderId,
+            name: o.contractor.name,
+            detail: dates.length > 1 ? formatDate(o.deliveryDate) : undefined,
+            amount: o.amount,
+          }))}
+          employees={
+            whose === null && !picked
+              ? (data.byEmployee ?? []).map((e) => ({
+                  key: e.employee.id,
+                  name: e.employee.name,
+                  amount: e.amount,
+                }))
+              : []
+          }
+          products={totals.map((tm) => ({
+            key: tm.productId,
+            name: tm.productName,
+            detail: tm.unitPrice === null ? t('no price') : `${tm.quantity} × ${won(tm.unitPrice)}`,
+            amount: tm.amount,
+          }))}
+        />
+      ) : null}
     </div>
   );
 }
@@ -466,6 +513,20 @@ function MadeTick({
       onClick={onClick}
     >
       {done ? <Icon name="check" size={small ? 14 : 18} stroke={3} /> : null}
+    </button>
+  );
+}
+
+/** Opens the admin's correction of one contractor's order (audited; the contractor is told). */
+function CorrectButton({ name, onClick }: { name: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="link-btn correct-btn"
+      onClick={onClick}
+      aria-label={t('Correct {name}', { name })}
+    >
+      <Icon name="edit" size={14} /> {t('Correct')}
     </button>
   );
 }
