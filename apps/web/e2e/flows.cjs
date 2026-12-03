@@ -2740,7 +2740,7 @@ async function rowAction(page, rowText, action) {
   await boss55.waitForURL(/\/app\/ingredient-orders$/);
   const p55 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
   await p55.goto(`${W}/app/more`);
-  await p55.locator('a[href="/app/ingredient-orders"]').first().click();
+  await p55.locator('a[href="/app/ingredient-orders"]:visible').first().click();
   await p55.waitForURL(/\/app\/ingredient-orders$/);
   const mine55 = p55.locator(`[data-testid=ing-order]:has-text("${note55}")`);
   const remindWaits55 = await mine55.locator('[data-testid=io-remind]').isDisabled();
