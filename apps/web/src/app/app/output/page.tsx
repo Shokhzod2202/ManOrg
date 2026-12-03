@@ -75,8 +75,8 @@ function MyOutput() {
   const shiftDay = card.data?.outputDate ?? null;
   // Decided 2026-12-03: after End shift (the link, or the server remembering that End shift was
   // pressed), saving the output also ends the shift: "Save output and end shift".
-  const endAfter =
-    !!card.data && card.data.status !== 'off' && (endLink || card.data.endRequested === true);
+  // The link counts at once, before the punch card has loaded (endNow checks the shift itself).
+  const endAfter = card.data?.status !== 'off' && (endLink || card.data?.endRequested === true);
   const [fromLink, setFromLink] = useState(false);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
