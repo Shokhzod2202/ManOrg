@@ -196,13 +196,26 @@
   [data-theme='modern'] h1 {
     font-size: 28px;
   }
+  /* Decided 2026-12-03: the page's controls sit beside the title when they fit, and go under it
+     (on the left) when they don't. A page with a line under its title keeps it right under the
+     title, with the controls below, as before. */
   [data-theme='modern'] .page-head {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
   }
   [data-theme='modern'] .page-head > :not(h1):not(.muted) {
-    grid-column: 1;
-    grid-row: auto;
-    justify-self: start;
+    min-width: 0;
+  }
+  [data-theme='modern'] .page-head > .muted {
+    flex-basis: 100%;
+  }
+  /* Orders: a slimmer date box, so Due next and the date fit beside the title. */
+  [data-theme='modern'] .page-head .date-bar .input {
+    width: 150px;
   }
 }
 

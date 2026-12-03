@@ -1,6 +1,6 @@
 /**
- * Decided 2026-12-03: four looks for the app, chosen in Settings and kept on this device. Classic
- * is the default until the owner picks another. Each theme only changes the colour and shape
+ * Decided 2026-12-03: four looks for the app, chosen in Settings and kept on this device. Modern
+ * is the default for everyone (product owner, 2026-12-03); Classic stays as a choice. Each theme only changes the colour and shape
  * tokens in globals.css (`:root[data-theme=…]`), so every screen follows it.
  */
 export type ThemeId = 'classic' | 'modern' | 'bakery' | 'night';
@@ -70,7 +70,9 @@ export const THEMES: ThemeInfo[] = [
   },
 ];
 
-export const DEFAULT_THEME: ThemeId = 'classic';
+export const DEFAULT_THEME: ThemeId = 'modern';
+/** Classic is globals.css as it is: the one look without a data-theme attribute. */
+const BARE: ThemeId = 'classic';
 export const THEME_KEY = 'manorg.theme';
 
 export const isTheme = (v: unknown): v is ThemeId => THEMES.some((x) => x.id === v);
@@ -97,7 +99,7 @@ export function setTheme(id: ThemeId): void {
 
 export function applyTheme(id: ThemeId): void {
   const root = document.documentElement;
-  if (id === DEFAULT_THEME) root.removeAttribute('data-theme');
+  if (id === BARE) root.removeAttribute('data-theme');
   else root.setAttribute('data-theme', id);
   const bar = THEMES.find((x) => x.id === id)?.bar;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bar ?? '#0b3a8c');
@@ -107,8 +109,8 @@ export function applyTheme(id: ThemeId): void {
  * Runs in <head> before the page paints, so a chosen theme never flashes the default one first.
  * Plain ES5 with the theme ids inlined: it runs before any bundle.
  */
-export const THEME_BOOT = `(function(){try{var t=localStorage.getItem(${JSON.stringify(
+export const THEME_BOOT = `(function(){var t=${JSON.stringify(DEFAULT_THEME)};try{var s=localStorage.getItem(${JSON.stringify(
   THEME_KEY,
-)});var ok=${JSON.stringify(THEMES.map((x) => x.id))};if(t&&t!==${JSON.stringify(
-  DEFAULT_THEME,
-)}&&ok.indexOf(t)>=0)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`;
+)});if(${JSON.stringify(THEMES.map((x) => x.id))}.indexOf(s)>=0)t=s;}catch(e){}if(t!==${JSON.stringify(
+  BARE,
+)})document.documentElement.setAttribute('data-theme',t);})();`;

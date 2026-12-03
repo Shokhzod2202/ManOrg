@@ -1427,8 +1427,8 @@ export const ko: Record<string, string> = {
   'one topic': '토픽 하나',
   'connected {date}': '{date} 연결',
   Look: '화면 스타일',
-  'Choose how the app looks on this device. Classic is the default.':
-    '이 기기에서 앱이 보이는 방식을 고르세요. 기본은 클래식입니다.',
+  'Choose how the app looks on this device. Modern is the default.':
+    '이 기기에서 앱이 보이는 방식을 고르세요. 기본은 모던입니다.',
   Classic: '클래식',
   'Haydar blue on white': '흰 바탕에 하이다르 블루',
   Modern: '모던',

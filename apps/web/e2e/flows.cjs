@@ -2667,7 +2667,8 @@ async function rowAction(page, rowText, action) {
   if (!gone53) throw new Error('Telegram group flow failed');
 
   // 54. Decided 2026-12-03: Output starts with the product boxes, the day's numbers sit under
-  // them; the look is chosen in Settings, stays after a reload, and Classic is the default.
+  // them; the look is chosen in Settings, stays after a reload, and Modern is the default
+  // (decided 2026-12-03; Classic was the default before).
   const p54 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
   await p54.goto(`${W}/app/output`);
   const form54 = await p54.locator('#output-form').boundingBox({ timeout: 10000 });
@@ -2683,7 +2684,9 @@ async function rowAction(page, rowText, action) {
   const kept54 = await p54.evaluate(() => document.documentElement.dataset.theme);
   const bg54 = await p54.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await p54.screenshot({ path: require('node:path').join(OUT, 'flow-theme-night.png') });
-  await p54.locator('[data-testid=theme-picker] [data-theme-id=classic]').click();
+  await p54.locator('[data-testid=theme-picker] [data-theme-id=modern]').click();
+  await p54.reload();
+  await p54.locator('[data-testid=theme-picker]').waitFor();
   const back54 = await p54.evaluate(() => document.documentElement.dataset.theme ?? 'classic');
   log(
     '54 output order ok:',
@@ -2701,9 +2704,9 @@ async function rowAction(page, rowText, action) {
   if (
     !summaryBelow54 ||
     pinned54 > 3 ||
-    default54 !== 'classic' ||
+    default54 !== 'modern' ||
     kept54 !== 'night' ||
-    back54 !== 'classic'
+    back54 !== 'modern'
   )
     throw new Error('Output order or theme flow failed');
 

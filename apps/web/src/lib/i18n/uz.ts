@@ -1448,8 +1448,8 @@ export const uz: Record<string, string> = {
   'one topic': 'bitta mavzu',
   'connected {date}': '{date} ulangan',
   Look: 'Koʻrinish',
-  'Choose how the app looks on this device. Classic is the default.':
-    'Ilova shu qurilmada qanday koʻrinishini tanlang. Asosiysi — Klassik.',
+  'Choose how the app looks on this device. Modern is the default.':
+    'Ilova shu qurilmada qanday koʻrinishini tanlang. Asosiysi — Zamonaviy.',
   Classic: 'Klassik',
   'Haydar blue on white': 'Oq fonda Haydar koʻki',
   Modern: 'Zamonaviy',

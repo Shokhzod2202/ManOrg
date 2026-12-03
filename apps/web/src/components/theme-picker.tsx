@@ -16,7 +16,7 @@ export function ThemePicker() {
     <section className="card" data-testid="theme-picker">
       <h2>{t('Look')}</h2>
       <span className="muted small">
-        {t('Choose how the app looks on this device. Classic is the default.')}
+        {t('Choose how the app looks on this device. Modern is the default.')}
       </span>
       <div className="theme-grid" role="radiogroup" aria-label={t('Look')}>
         {THEMES.map((x) => (
