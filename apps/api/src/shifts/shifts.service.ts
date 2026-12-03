@@ -130,8 +130,16 @@ export class ShiftsService {
         const shiftDate = localDate((await this.clock(tx, org)).timezone, open.startedAt);
         if (await this.outputMissing(tx, org, user.userId, shiftDate)) {
           endRefused = { reason: 'OUTPUT_NEEDED', shiftDate };
-          if (open.status === 'paused')
+          if (open.status === 'paused') {
+            // Already on a break: that pause now waits for the output too (decided 2026-12-03).
+            const last = open.events.at(-1);
+            if (last && !last.endRequested)
+              await tx.punchEvent.updateMany({
+                where: { id: last.id, organizationId: org.organizationId },
+                data: { endRequested: true },
+              });
             return { ...(await this.cardFor(tx, org, user.userId)), endRefused };
+          }
           action = 'pause';
         }
       }
@@ -145,6 +153,7 @@ export class ShiftsService {
           idempotencyKey: idempotencyKey ?? null,
           outsideBakery: where.outside,
           distanceM: where.distanceM,
+          endRequested: endRefused !== null,
         },
       });
       // Decided 2026-11-29: admins are told about a punch pressed away from the bakery.
@@ -227,6 +236,9 @@ export class ShiftsService {
         ? await this.outputMissing(tx, org, employeeId, localDate(clock.timezone, open.startedAt))
         : false,
       openShiftDate: open ? localDate(clock.timezone, open.startedAt) : null,
+      // Decided 2026-12-03: paused by End shift for the output; Output offers "Save output and
+      // end shift" (and "End shift now" once the output is saved).
+      endRequested: open?.status === 'paused' && open.events.at(-1)?.endRequested === true,
       outputDate: outputDateFor(sessions, clock.timezone, today),
       status: open?.status ?? 'off',
       allowedActions: allowedActions(sessions),

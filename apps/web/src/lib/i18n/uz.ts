@@ -1402,4 +1402,58 @@ export const uz: Record<string, string> = {
   'Cleaning minutes': 'Tozalash daqiqalari',
   'Cleaning +{n} min': 'Tozalash +{n} daq',
   '{n} min': '{n} daq',
+  // Decided 2026-12-02: voluntary tasks and done tasks by day.
+  '{who} did on their own: {item}': '{who} oʻz xohishi bilan bajardi: {item}',
+  'Nothing was finished on this day. Use ‹ › to go to a day with done tasks.':
+    'Bu kuni hech narsa bajarilmagan. Bajarilgan vazifali kunga oʻtish uchun ‹ › dan foydalaning.',
+  'Remove “{title}”?': '“{title}” oʻchirilsinmi?',
+  'It has no photo yet, so it was not logged.': 'Hali surati yoʻq, shuning uchun qayd etilmagan.',
+  Voluntary: 'Ixtiyoriy',
+  'Earlier day with done tasks': 'Bajarilgan vazifali oldingi kun',
+  'Later day with done tasks': 'Bajarilgan vazifali keyingi kun',
+  '{n} done this day': 'Bu kuni {n} ta bajarildi',
+  'Back to today': 'Bugunga qaytish',
+  'Logged with a photo': 'Surat bilan qayd etildi',
+  'Add voluntary task': 'Ixtiyoriy vazifa qoʻshish',
+  'Did something nobody asked for? Log it with a photo; your admin sees it.':
+    'Hech kim soʻramagan ishni qildingizmi? Uni surat bilan qayd eting; admin koʻradi.',
+  'What did you do?': 'Nima qildingiz?',
+  'For example: cleaned the flour room': 'Masalan: un xonasini tozaladim',
+  'Details (optional)': 'Tafsilotlar (ixtiyoriy)',
+  'Take photo and log it': 'Suratga olib qayd etish',
+  'Saved without a photo yet. Take the photo to log it, or cancel to remove it.':
+    'Hali suratsiz saqlandi. Qayd etish uchun suratga oling yoki oʻchirish uchun bekor qiling.',
+  // Decided 2026-12-03: save output and end shift.
+  '{who} logged that they made nothing on {date}.':
+    '{who} {date} kuni hech narsa qilmaganini qayd etdi.',
+  'Ended at {time}. Good work!': '{time} da tugatildi. Rahmat, yaxshi ishladingiz!',
+  'Your shift is paused. Enter your output for {date} and press “Save output and end shift”: both are done at once.':
+    'Smenangiz toʻxtatildi. {date} uchun mahsulotingizni kiriting va “Mahsulotni saqlash va smenani tugatish”ni bosing: ikkalasi birga bajariladi.',
+  'Save output and end shift': 'Mahsulotni saqlash va smenani tugatish',
+  'Your output is saved, but your shift is not ended yet. Press End shift.':
+    'Mahsulotingiz saqlandi, lekin smena hali tugatilmagan. Smenani tugatish tugmasini bosing.',
+  // Decided 2026-12-03: Telegram groups.
+  'Telegram group': 'Telegram guruhi',
+  'Disconnect “{name}”?': '“{name}” uzilsinmi?',
+  'The bot stops taking orders and posting deliveries there at once.':
+    'Bot u yerda buyurtma olishni va yetkazib berishlarni yozishni darhol toʻxtatadi.',
+  'Telegram groups': 'Telegram guruhlari',
+  'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one contractor, its admins write their orders there as usual and confirm them with one tap, and its deliveries are posted there. Connected for all contractors, every delivery is posted (no orders).':
+    'Telegram guruhini yoki guruhning bitta mavzusini @{bot} ga ulang. Bitta mijoz uchun ulansa, uning adminlari buyurtmani u yerga odatdagidek yozadi va bir bosishda tasdiqlaydi, yetkazib berishlari ham shu yerga yoziladi. Barcha mijozlar uchun ulansa, har bir yetkazib berish yoziladi (buyurtmasiz).',
+  'For which contractor': 'Qaysi mijoz uchun',
+  'All contractors (delivery posts only)': 'Barcha mijozlar (faqat yetkazib berish xabarlari)',
+  'Make a connect code': 'Ulash kodini yaratish',
+  'How to connect': 'Qanday ulash kerak',
+  'Add @{bot} to the group (for topics, the group must have topics on).':
+    '@{bot} ni guruhga qoʻshing (mavzular uchun guruhda mavzular yoqilgan boʻlishi kerak).',
+  'Open the group, or the topic, and send this message:':
+    'Guruhni yoki mavzuni oching va ushbu xabarni yuboring:',
+  'Connect command': 'Ulash buyrugʻi',
+  Copy: 'Nusxalash',
+  'Add the bot to a group': 'Botni guruhga qoʻshish',
+  'The code works once, for one hour. Contractor admins connect their own Telegram in Settings before ordering.':
+    'Kod bir marta, bir soat ishlaydi. Mijoz adminlari buyurtma berishdan oldin Sozlamalarda oʻz Telegramini ulaydi.',
+  'No groups connected yet.': 'Hali hech qanday guruh ulanmagan.',
+  'one topic': 'bitta mavzu',
+  'connected {date}': '{date} ulangan',
 };

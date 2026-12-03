@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, get } from './api';
 
 const listeners = new Set<(prefixes: string[]) => void>();
@@ -19,16 +19,24 @@ export function useApi<T>(path: string | null, refreshMs?: number) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(Boolean(path));
+  // Decided 2026-12-02 (widened 2026-12-03): only the newest request's answer is used. An older
+  // answer that lands later (another tab or day, or the list as it was before a change) is
+  // dropped, so it never overwrites the newer list.
+  const latest = useRef(0);
 
   const load = useCallback(async () => {
+    const mine = ++latest.current;
     if (!path) return;
     try {
-      setData(await get<T>(path));
+      const next = await get<T>(path);
+      if (mine !== latest.current) return;
+      setData(next);
       setError(null);
     } catch (e) {
+      if (mine !== latest.current) return;
       setError(e instanceof ApiError ? e : new ApiError(0, 'ERROR', 'Something went wrong.'));
     } finally {
-      setLoading(false);
+      if (mine === latest.current) setLoading(false);
     }
   }, [path]);
 

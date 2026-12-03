@@ -473,8 +473,8 @@ paths:
   /telegram/webhook:
     post:
       operationId: telegramWebhook
-      summary: Updates from Telegram (bot commands /start and /stop)
-      description: 'Called by Telegram only, checked with the X-Telegram-Bot-Api-Secret-Token header set in setWebhook (TELEGRAM_WEBHOOK_SECRET). 404 when webhooks are not configured. Only private chats are read.'
+      summary: Updates from Telegram (bot commands, and orders and buttons in groups)
+      description: 'Called by Telegram only, checked with the X-Telegram-Bot-Api-Secret-Token header set in setWebhook (TELEGRAM_WEBHOOK_SECRET). 404 when webhooks are not configured. Private chats take /start and /stop; decided 2026-12-03, groups and topics take /connect, /order and /help, any other message (or photo caption) in a chat connected for a contractor is read as a possible order, and `callback_query` carries Confirm and Cancel under an order. Set the webhook with allowed_updates ["message","callback_query"].'
       tags: [account]
       security: []
       parameters:
@@ -495,17 +495,45 @@ paths:
                   type: object
                   required: [chat]
                   properties:
+                    message_id: { type: integer }
                     text: { type: string, maxLength: 4096 }
+                    caption: { type: string, maxLength: 1024 }
+                    message_thread_id: { type: integer }
+                    is_topic_message: { type: boolean }
                     chat:
                       type: object
                       required: [id, type]
                       properties:
                         id: { type: integer }
                         type: { type: string }
+                        title: { type: string, maxLength: 256 }
                     from:
                       type: object
                       properties:
+                        id: { type: integer }
                         username: { type: string }
+                        first_name: { type: string }
+                callback_query:
+                  type: object
+                  required: [id, from]
+                  properties:
+                    id: { type: string, maxLength: 64 }
+                    data: { type: string, maxLength: 64 }
+                    from:
+                      type: object
+                      required: [id]
+                      properties:
+                        id: { type: integer }
+                    message:
+                      type: object
+                      required: [message_id, chat]
+                      properties:
+                        message_id: { type: integer }
+                        chat:
+                          type: object
+                          required: [id]
+                          properties:
+                            id: { type: integer }
       responses:
         '200':
           description: Handled.
@@ -2853,6 +2881,84 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /telegram-groups:
+    get:
+      operationId: listTelegramGroups
+      x-tenant-scoped: true
+      summary: Telegram groups and topics connected to this provider (admins)
+      description: >-
+        Decided 2026-12-03. A group or topic connected for one contractor takes that contractor's
+        orders (written as usual or with /order, confirmed by the sender) and gets its delivery
+        posts; one connected for all contractors gets every delivery post and takes no orders.
+      tags: [deliveries]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The connected chats.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TelegramGroupList' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /telegram-groups/codes:
+    post:
+      operationId: createTelegramGroupCode
+      x-tenant-scoped: true
+      summary: A one-time code that connects a group or topic (admins)
+      description: >-
+        Decided 2026-12-03. Valid one hour. Send `command` in the group or topic, or open
+        `addToGroupUrl` to add the bot to a group. Only a hash of the secret part is stored.
+        Audited. 503 TELEGRAM_NOT_CONFIGURED without a bot token.
+      tags: [deliveries]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                contractorId:
+                  type: [string, 'null']
+                  format: uuid
+                  description: An approved contractor; empty for every contractor's delivery posts.
+      responses:
+        '201':
+          description: The code.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TelegramGroupCode' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503':
+          description: Telegram is not set up on this server.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /telegram-groups/{id}:
+    delete:
+      operationId: disconnectTelegramGroup
+      x-tenant-scoped: true
+      summary: Disconnect a group or topic (admins)
+      description: Stops orders and posts there at once; kept for the audit trail. Audited.
+      tags: [deliveries]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Disconnected. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /wall-links:
     get:
       operationId: listWallLinks
@@ -3649,6 +3755,14 @@ paths:
           in: query
           required: false
           schema: { type: string, enum: [general, ingredient_order] }
+        - name: date
+          in: query
+          required: false
+          description: >-
+            Decided 2026-12-02: with status=done, the tasks finished on this day (organization
+            time), newest first, with prevDate and nextDate to step day by day. Without it, done
+            tasks come newest first.
+          schema: { type: string, format: date }
       responses:
         '200':
           description: OK.
@@ -3662,6 +3776,15 @@ paths:
                     type: array
                     items: { $ref: '#/components/schemas/Task' }
                   nextCursor: { $ref: '#/components/schemas/NextCursor' }
+                  date: { type: string, format: date, description: The day asked for. }
+                  prevDate:
+                    type: [string, 'null']
+                    format: date
+                    description: The nearest earlier day with done tasks.
+                  nextDate:
+                    type: [string, 'null']
+                    format: date
+                    description: The nearest later day with done tasks.
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -3744,7 +3867,51 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
 
+  /tasks/voluntary:
+    post:
+      operationId: createVoluntaryTask
+      summary: Log work done on one's own (decided 2026-12-02)
+      description: >-
+        Any employee. Makes an open task for them, due today; they finish it with a camera photo
+        (capture-token, then complete) and the admins are told. Audited (task.voluntary).
+      tags: [tasks]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VoluntaryTaskRequest' }
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /tasks/{id}:
+    delete:
+      operationId: cancelVoluntaryTask
+      summary: Take back one's own voluntary task before its photo (decided 2026-12-02)
+      description: >-
+        Only the person who wrote it, while it is open (409 TASK_DONE once done). The whole task
+        is kept in the audit log (task.voluntary.cancel).
+      tags: [tasks]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
     get:
       operationId: getTask
       summary: 'A task with its photos (TSK-3)'
@@ -6383,6 +6550,34 @@ components:
           type: [string, 'null']
           format: date-time
           description: When a bot last used the key (updated once a minute at most).
+    TelegramGroup:
+      type: object
+      required: [id, title, topic, contractor, linkedAt]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: [string, 'null'], description: The group's name in Telegram. }
+        topic: { type: boolean, description: One topic of a group with topics. }
+        contractor:
+          oneOf:
+            - $ref: '#/components/schemas/PersonRef'
+            - type: 'null'
+          description: The contractor it is for; empty for every contractor's delivery posts.
+        linkedAt: { type: string, format: date-time }
+    TelegramGroupList:
+      type: object
+      required: [available, botUsername, items]
+      properties:
+        available: { type: boolean, description: Whether the server has a bot token. }
+        botUsername: { type: string }
+        items: { type: array, items: { $ref: '#/components/schemas/TelegramGroup' } }
+    TelegramGroupCode:
+      type: object
+      required: [code, command, addToGroupUrl, expiresAt]
+      properties:
+        code: { type: string }
+        command: { type: string, example: '/connect@haydar_inc_bot AbC…' }
+        addToGroupUrl: { type: string, format: uri }
+        expiresAt: { type: string, format: date-time }
     WallLink:
       type: object
       required: [id, name, createdAt, lastSeenAt]
@@ -6553,6 +6748,11 @@ components:
           type: boolean
           description: >-
             End shift will pause instead and ask for the day's output first (decided 2026-11-29).
+        endRequested:
+          type: boolean
+          description: >-
+            Decided 2026-12-03: the shift is paused because End shift was pressed without the
+            day's output; the app offers "Save output and end shift".
         openShiftDate:
           type: [string, 'null']
           format: date
@@ -6785,6 +6985,12 @@ components:
           description: >-
             Decided 2026-11-29: yes, personal lines for products also made in a team that day were
             made alone as well.
+        madeNothing:
+          type: boolean
+          default: false
+          description: >-
+            Decided 2026-12-03: "I made nothing". Only with no numbers (400 otherwise). The admins
+            get an output.nothing notice (once per person and day).
     OutputDay:
       type: object
       required:
@@ -6884,6 +7090,7 @@ components:
           assignee,
           assignees,
           forAll,
+          voluntary,
           createdBy,
           dueDate,
           recurringTaskId,
@@ -6910,6 +7117,9 @@ components:
           description: Everyone the task is for (empty when it is for everyone or for the admins).
           items: { $ref: '#/components/schemas/PersonRef' }
         forAll: { type: boolean, description: For every employee, including people who join later. }
+        voluntary:
+          type: boolean
+          description: Decided 2026-12-02. Work the employee did on their own and logged.
         createdBy:
           oneOf:
             - $ref: '#/components/schemas/PersonRef'
@@ -6937,6 +7147,13 @@ components:
         ingredientOrderId: { type: [string, 'null'], format: uuid }
         version: { type: integer }
         createdAt: { type: string, format: date-time }
+    VoluntaryTaskRequest:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 2000 }
     CreateTaskRequest:
       type: object
       additionalProperties: false

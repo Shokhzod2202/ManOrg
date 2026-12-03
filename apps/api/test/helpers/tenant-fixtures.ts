@@ -81,6 +81,33 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         createdById: employee!.id,
       },
     });
+    // Decided 2026-12-03: Telegram groups and topics.
+    const chatLink = await tx.telegramChatLink.create({
+      data: { ...org, chatId: BigInt(-1000), title: 'Orders', linkedById: employee!.id },
+    });
+    await tx.telegramChatCode.create({
+      data: {
+        ...org,
+        codeHash: `fixture-${org.organizationId}`,
+        expiresAt: new Date('2026-11-03T00:00:00Z'),
+        createdById: employee!.id,
+      },
+    });
+    await tx.telegramOrderDraft.create({
+      data: {
+        ...org,
+        contractorOrgId: org.organizationId,
+        linkId: chatLink.id,
+        userId: employee!.id,
+        chatId: BigInt(-1000),
+        deliveryDate: new Date('2026-11-03'),
+        lines: [],
+        expiresAt: new Date('2026-11-03T00:00:00Z'),
+      },
+    });
+    await tx.telegramChatPost.create({
+      data: { ...org, linkId: chatLink.id, event: 'delivery.completed', text: 'Fixture' },
+    });
     await tx.ingredientSource.create({ data: { ...org, name: 'Market', color: '#2563eb' } });
     await tx.outputDispute.create({
       data: {

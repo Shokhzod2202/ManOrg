@@ -370,8 +370,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Updates from Telegram (bot commands /start and /stop)
-         * @description Called by Telegram only, checked with the X-Telegram-Bot-Api-Secret-Token header set in setWebhook (TELEGRAM_WEBHOOK_SECRET). 404 when webhooks are not configured. Only private chats are read.
+         * Updates from Telegram (bot commands, and orders and buttons in groups)
+         * @description Called by Telegram only, checked with the X-Telegram-Bot-Api-Secret-Token header set in setWebhook (TELEGRAM_WEBHOOK_SECRET). 404 when webhooks are not configured. Private chats take /start and /stop; decided 2026-12-03, groups and topics take /connect, /order and /help, any other message (or photo caption) in a chat connected for a contractor is read as a possible order, and `callback_query` carries Confirm and Cancel under an order. Set the webhook with allowed_updates ["message","callback_query"].
          */
         post: operations["telegramWebhook"];
         delete?: never;
@@ -1628,6 +1628,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/telegram-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Telegram groups and topics connected to this provider (admins)
+         * @description Decided 2026-12-03. A group or topic connected for one contractor takes that contractor's orders (written as usual or with /order, confirmed by the sender) and gets its delivery posts; one connected for all contractors gets every delivery post and takes no orders.
+         */
+        get: operations["listTelegramGroups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram-groups/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A one-time code that connects a group or topic (admins)
+         * @description Decided 2026-12-03. Valid one hour. Send `command` in the group or topic, or open `addToGroupUrl` to add the bot to a group. Only a hash of the secret part is stored. Audited. 503 TELEGRAM_NOT_CONFIGURED without a bot token.
+         */
+        post: operations["createTelegramGroupCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram-groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect a group or topic (admins)
+         * @description Stops orders and posts there at once; kept for the audit trail. Audited.
+         */
+        delete: operations["disconnectTelegramGroup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/wall-links": {
         parameters: {
             query?: never;
@@ -2099,6 +2159,26 @@ export interface paths {
         patch: operations["updateRecurringTask"];
         trace?: never;
     };
+    "/tasks/voluntary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log work done on one's own (decided 2026-12-02)
+         * @description Any employee. Makes an open task for them, due today; they finish it with a camera photo (capture-token, then complete) and the admins are told. Audited (task.voluntary).
+         */
+        post: operations["createVoluntaryTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{id}": {
         parameters: {
             query?: never;
@@ -2110,7 +2190,11 @@ export interface paths {
         get: operations["getTask"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Take back one's own voluntary task before its photo (decided 2026-12-02)
+         * @description Only the person who wrote it, while it is open (409 TASK_DONE once done). The whole task is kept in the audit log (task.voluntary.cancel).
+         */
+        delete: operations["cancelVoluntaryTask"];
         options?: never;
         head?: never;
         /**
@@ -3876,6 +3960,33 @@ export interface components {
              */
             lastUsedAt: string | null;
         };
+        TelegramGroup: {
+            /** Format: uuid */
+            id: string;
+            /** @description The group's name in Telegram. */
+            title: string | null;
+            /** @description One topic of a group with topics. */
+            topic: boolean;
+            /** @description The contractor it is for; empty for every contractor's delivery posts. */
+            contractor: components["schemas"]["PersonRef"] | null;
+            /** Format: date-time */
+            linkedAt: string;
+        };
+        TelegramGroupList: {
+            /** @description Whether the server has a bot token. */
+            available: boolean;
+            botUsername: string;
+            items: components["schemas"]["TelegramGroup"][];
+        };
+        TelegramGroupCode: {
+            code: string;
+            /** @example /connect@haydar_inc_bot AbC… */
+            command: string;
+            /** Format: uri */
+            addToGroupUrl: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         WallLink: {
             /** Format: uuid */
             id: string;
@@ -4010,6 +4121,8 @@ export interface components {
             needsLocation?: boolean;
             /** @description End shift will pause instead and ask for the day's output first (decided 2026-11-29). */
             endNeedsOutput?: boolean;
+            /** @description Decided 2026-12-03: the shift is paused because End shift was pressed without the day's output; the app offers "Save output and end shift". */
+            endRequested?: boolean;
             /**
              * Format: date
              * @description The day the open shift belongs to (the day it started).
@@ -4206,6 +4319,11 @@ export interface components {
              * @default false
              */
             confirmAlone: boolean;
+            /**
+             * @description Decided 2026-12-03: "I made nothing". Only with no numbers (400 otherwise). The admins get an output.nothing notice (once per person and day).
+             * @default false
+             */
+            madeNothing: boolean;
         };
         OutputDay: {
             /** Format: date */
@@ -4286,6 +4404,8 @@ export interface components {
             assignees: components["schemas"]["PersonRef"][];
             /** @description For every employee */
             forAll: boolean;
+            /** @description Decided 2026-12-02. Work the employee did on their own and logged. */
+            voluntary: boolean;
             createdBy: components["schemas"]["PersonRef"] | null;
             /** Format: date */
             dueDate: string | null;
@@ -4315,6 +4435,10 @@ export interface components {
             version: number;
             /** Format: date-time */
             createdAt: string;
+        };
+        VoluntaryTaskRequest: {
+            title: string;
+            description?: string;
         };
         CreateTaskRequest: {
             title: string;
@@ -5577,13 +5701,33 @@ export interface operations {
                 "application/json": {
                     update_id: number;
                     message?: {
+                        message_id?: number;
                         text?: string;
+                        caption?: string;
+                        message_thread_id?: number;
+                        is_topic_message?: boolean;
                         chat: {
                             id: number;
                             type: string;
+                            title?: string;
                         };
                         from?: {
+                            id?: number;
                             username?: string;
+                            first_name?: string;
+                        };
+                    };
+                    callback_query?: {
+                        id: string;
+                        data?: string;
+                        from: {
+                            id: number;
+                        };
+                        message?: {
+                            message_id: number;
+                            chat: {
+                                id: number;
+                            };
                         };
                     };
                 };
@@ -8394,6 +8538,104 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    listTelegramGroups: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connected chats. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramGroupList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createTelegramGroupCode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description An approved contractor; empty for every contractor's delivery posts.
+                     */
+                    contractorId?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The code. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramGroupCode"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Telegram is not set up on this server. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    disconnectTelegramGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disconnected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     listWallLinks: {
         parameters: {
             query?: never;
@@ -9262,6 +9504,8 @@ export interface operations {
             query?: {
                 status?: "open" | "done";
                 type?: "general" | "ingredient_order";
+                /** @description Decided 2026-12-02: with status=done, the tasks finished on this day (organization time), newest first, with prevDate and nextDate to step day by day. Without it, done tasks come newest first. */
+                date?: string;
             };
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
@@ -9281,6 +9525,21 @@ export interface operations {
                     "application/json": {
                         items: components["schemas"]["Task"][];
                         nextCursor: components["schemas"]["NextCursor"];
+                        /**
+                         * Format: date
+                         * @description The day asked for.
+                         */
+                        date?: string;
+                        /**
+                         * Format: date
+                         * @description The nearest earlier day with done tasks.
+                         */
+                        prevDate?: string | null;
+                        /**
+                         * Format: date
+                         * @description The nearest later day with done tasks.
+                         */
+                        nextDate?: string | null;
                     };
                 };
             };
@@ -9419,6 +9678,37 @@ export interface operations {
             428: components["responses"]["PreconditionRequired"];
         };
     };
+    createVoluntaryTask: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoluntaryTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     getTask: {
         parameters: {
             query?: never;
@@ -9446,6 +9736,36 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    cancelVoluntaryTask: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
         };
     };
     updateTask: {

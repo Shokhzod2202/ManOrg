@@ -1381,4 +1381,58 @@ export const ko: Record<string, string> = {
   'Cleaning minutes': '청소 시간(분)',
   'Cleaning +{n} min': '청소 +{n}분',
   '{n} min': '{n}분',
+  // Decided 2026-12-02: voluntary tasks and done tasks by day.
+  '{who} did on their own: {item}': '{who}님이 자발적으로 한 일: {item}',
+  'Nothing was finished on this day. Use ‹ › to go to a day with done tasks.':
+    '이 날 완료된 업무가 없습니다. ‹ › 로 완료된 업무가 있는 날로 이동하세요.',
+  'Remove “{title}”?': '“{title}”을(를) 삭제할까요?',
+  'It has no photo yet, so it was not logged.': '아직 사진이 없어 기록되지 않았습니다.',
+  Voluntary: '자발적',
+  'Earlier day with done tasks': '완료된 업무가 있는 이전 날',
+  'Later day with done tasks': '완료된 업무가 있는 다음 날',
+  '{n} done this day': '이 날 완료 {n}건',
+  'Back to today': '오늘로 돌아가기',
+  'Logged with a photo': '사진과 함께 기록했습니다',
+  'Add voluntary task': '자발적 업무 추가',
+  'Did something nobody asked for? Log it with a photo; your admin sees it.':
+    '시키지 않은 일을 했나요? 사진과 함께 기록하세요. 관리자가 확인합니다.',
+  'What did you do?': '무엇을 했나요?',
+  'For example: cleaned the flour room': '예: 밀가루 창고 청소',
+  'Details (optional)': '자세한 내용(선택)',
+  'Take photo and log it': '사진 찍고 기록하기',
+  'Saved without a photo yet. Take the photo to log it, or cancel to remove it.':
+    '아직 사진 없이 저장되었습니다. 사진을 찍어 기록하거나 취소해서 삭제하세요.',
+  // Decided 2026-12-03: save output and end shift.
+  '{who} logged that they made nothing on {date}.':
+    '{who}님이 {date}에 만든 것이 없다고 기록했습니다.',
+  'Ended at {time}. Good work!': '{time}에 종료했습니다. 수고하셨습니다!',
+  'Your shift is paused. Enter your output for {date} and press “Save output and end shift”: both are done at once.':
+    '근무가 일시정지되었습니다. {date} 생산량을 입력하고 “생산량 저장 후 근무 종료”를 누르세요. 두 가지가 한 번에 처리됩니다.',
+  'Save output and end shift': '생산량 저장 후 근무 종료',
+  'Your output is saved, but your shift is not ended yet. Press End shift.':
+    '생산량은 저장되었지만 근무가 아직 종료되지 않았습니다. 근무 종료를 누르세요.',
+  // Decided 2026-12-03: Telegram groups.
+  'Telegram group': '텔레그램 그룹',
+  'Disconnect “{name}”?': '“{name}” 연결을 해제할까요?',
+  'The bot stops taking orders and posting deliveries there at once.':
+    '봇이 그곳에서 주문을 받거나 배송 내역을 게시하는 것을 즉시 멈춥니다.',
+  'Telegram groups': '텔레그램 그룹',
+  'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one contractor, its admins write their orders there as usual and confirm them with one tap, and its deliveries are posted there. Connected for all contractors, every delivery is posted (no orders).':
+    '텔레그램 그룹 또는 그룹의 한 토픽을 @{bot}에 연결하세요. 한 거래처용으로 연결하면 그 거래처 관리자가 평소처럼 주문을 쓰고 한 번 눌러 확인하며, 배송 내역이 게시됩니다. 모든 거래처용으로 연결하면 모든 배송 내역이 게시됩니다(주문 없음).',
+  'For which contractor': '어느 거래처용',
+  'All contractors (delivery posts only)': '모든 거래처 (배송 게시만)',
+  'Make a connect code': '연결 코드 만들기',
+  'How to connect': '연결 방법',
+  'Add @{bot} to the group (for topics, the group must have topics on).':
+    '@{bot}을 그룹에 추가하세요 (토픽을 쓰려면 그룹에서 토픽이 켜져 있어야 합니다).',
+  'Open the group, or the topic, and send this message:':
+    '그룹 또는 토픽을 열고 이 메시지를 보내세요:',
+  'Connect command': '연결 명령',
+  Copy: '복사',
+  'Add the bot to a group': '봇을 그룹에 추가',
+  'The code works once, for one hour. Contractor admins connect their own Telegram in Settings before ordering.':
+    '코드는 한 번, 1시간 동안 사용할 수 있습니다. 거래처 관리자는 주문하기 전에 설정에서 자신의 텔레그램을 연결해야 합니다.',
+  'No groups connected yet.': '아직 연결된 그룹이 없습니다.',
+  'one topic': '토픽 하나',
+  'connected {date}': '{date} 연결',
 };

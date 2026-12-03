@@ -42,8 +42,12 @@ describe('End shift waits for the day’s output', () => {
     const res = await me().post('/punch').send({ action: 'end' }).expect(200);
     expect(res.body).toMatchObject({
       status: 'paused',
+      endRequested: true,
       endRefused: { reason: 'OUTPUT_NEEDED', shiftDate: today() },
     });
+    // Decided 2026-12-03: the card remembers End shift was pressed, for "Save output and end shift".
+    const card = await me().get('/punch/card').expect(200);
+    expect(card.body).toMatchObject({ endRequested: true, endNeedsOutput: true });
     // Pressing End shift again while paused changes nothing.
     const again = await me().post('/punch').send({ action: 'end' }).expect(200);
     expect(again.body.status).toBe('paused');
@@ -59,7 +63,7 @@ describe('End shift waits for the day’s output', () => {
       .send({ lines: [{ productId: w.a.productId, quantity: 12, teamId: null }] })
       .expect(200);
     const card = await me().get('/punch/card').expect(200);
-    expect(card.body.endNeedsOutput).toBe(false);
+    expect(card.body).toMatchObject({ endNeedsOutput: false, endRequested: true });
     const ended = await me().post('/punch').send({ action: 'end' }).expect(200);
     expect(ended.body).toMatchObject({ status: 'off', endRefused: null });
   });
@@ -103,9 +107,41 @@ describe('End shift waits for the day’s output', () => {
       status: 'paused',
       endRefused: { reason: 'OUTPUT_NEEDED' },
     });
-    await as.put(`/output/${today()}`).send({ lines: [] }).expect(200);
+    await as.put(`/output/${today()}`).send({ lines: [], madeNothing: true }).expect(200);
     const ended = await as.post('/punch').send({ action: 'end' }).expect(200);
     expect(ended.body.status).toBe('off');
+    // Decided 2026-12-03: the admins are told, once a day, with who and which day.
+    await as.put(`/output/${today()}`).send({ lines: [], madeNothing: true }).expect(200);
+    const inbox = await api.as(w.a.admin).get('/notifications').expect(200);
+    const told = inbox.body.items.filter(
+      (n: { type: string; payload: { byId: string } }) =>
+        n.type === 'output.nothing' && n.payload.byId === cleaner.userId,
+    );
+    expect(told).toHaveLength(1);
+    expect(told[0]).toMatchObject({
+      payload: { date: today(), name: 'Cleaner' },
+      details: { by: 'Cleaner' },
+    });
+  });
+
+  it('a normal pause is not an End shift; End on a break marks it', async () => {
+    const mixer = await api.hireEmployee(w.a.id, w.a.admin, 'Mixer');
+    const as = api.as(mixer, w.a.id);
+    await as.post('/punch').send({ action: 'start' }).expect(200);
+    const onBreak = await as.post('/punch').send({ action: 'pause' }).expect(200);
+    expect(onBreak.body.endRequested).toBe(false);
+    const end = await as.post('/punch').send({ action: 'end' }).expect(200);
+    expect(end.body).toMatchObject({ status: 'paused', endRequested: true });
+    // Resuming work clears it.
+    const back = await as.post('/punch').send({ action: 'resume' }).expect(200);
+    expect(back.body.endRequested).toBe(false);
+  });
+
+  it('"made nothing" with numbers is refused', async () => {
+    await me()
+      .put(`/output/${today()}`)
+      .send({ lines: [{ productId: w.a.productId, quantity: 3, teamId: null }], madeNothing: true })
+      .expect(400);
   });
 
   it('flags a shift that ended without output, for the admins', async () => {

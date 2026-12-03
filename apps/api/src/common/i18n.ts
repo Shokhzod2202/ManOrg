@@ -9,6 +9,9 @@ const KO: Record<string, string> = {
   'New task: <b>{title}</b>\nDue {due}': '새 업무: <b>{title}</b>\n마감 {due}',
   'New task: <b>{title}</b>': '새 업무: <b>{title}</b>',
   'Task done with a photo: <b>{title}</b>': '사진과 함께 완료된 업무: <b>{title}</b>',
+  'Done on their own, with a photo: <b>{title}</b>': '자발적으로 한 일, 사진 포함: <b>{title}</b>',
+  '{name} logged that they made nothing on {date}.':
+    '{name}님이 {date}에 만든 것이 없다고 기록했습니다.',
   'A contractor applied to order from you.': '거래처가 주문을 신청했습니다.',
   'Someone applied to join as an employee.': '누군가 직원으로 가입을 신청했습니다.',
   'Not done by {date}: <b>{title}</b> ({who})': '{date}까지 하지 않음: <b>{title}</b> ({who})',
@@ -67,12 +70,69 @@ const KO: Record<string, string> = {
   'Your Haydar Systems password was changed': 'Haydar Systems 비밀번호가 변경되었습니다',
   'Hello {name},\n\nThe password of your Haydar Systems account was just changed with a reset link, and you were signed out everywhere. If it was not you, reset your password again and tell your admin.':
     '{name}님, 안녕하세요.\n\n재설정 링크로 Haydar Systems 계정의 비밀번호가 방금 변경되었고 모든 기기에서 로그아웃되었습니다. 본인이 아니라면 비밀번호를 다시 재설정하고 관리자에게 알려 주세요.',
+  // Decided 2026-12-03: the bot in Telegram groups.
+  '<b>Haydar bot in this group</b>': '<b>이 그룹의 Haydar 봇</b>',
+  'To order, send one product per line:': '주문하려면 한 줄에 상품 하나씩 보내세요:',
+  'Add a date on the first line to order for another day: {example}':
+    '다른 날짜로 주문하려면 첫 줄에 날짜를 적으세요: {example}',
+  'Only contractor admins who connected their Telegram in the app (Settings) can order.':
+    '앱(설정)에서 텔레그램을 연결한 거래처 관리자만 주문할 수 있습니다.',
+  'A bakery admin connects this group in Haydar: Settings → Telegram groups.':
+    '베이커리 관리자가 Haydar에서 이 그룹을 연결합니다: 설정 → 텔레그램 그룹.',
+  '<b>Order for {date}</b>': '<b>{date} 주문</b>',
+  '{name}, press Confirm to send this order.': '{name}님, 확인을 눌러 이 주문을 보내세요.',
+  '🚚 <b>Delivery completed</b>': '🚚 <b>배송 완료</b>',
+  '☑️ <b>Delivery confirmed by the contractor</b>': '☑️ <b>거래처가 배송을 확인했습니다</b>',
+  '✏️ <b>Delivery correction asked</b>': '✏️ <b>배송 수정 요청</b>',
+  '✅ <b>Delivery correction approved</b>': '✅ <b>배송 수정 승인</b>',
+  '↩️ <b>Delivery correction rejected</b>': '↩️ <b>배송 수정 거절</b>',
+  'Asked by the bakery': '베이커리의 요청',
+  'Asked by the contractor': '거래처의 요청',
+  Reason: '사유',
+  'The delivery stays as it was.': '배송은 그대로 유지됩니다.',
+  'not ordered': '주문 외',
+  'of {ordered} ordered': '(주문 {ordered})',
+  'Total: {delivered} delivered, {ordered} ordered': '합계: 배송 {delivered}, 주문 {ordered}',
+  'This chat was disconnected from Haydar.': '이 채팅은 Haydar에서 연결 해제되었습니다.',
+  'This code has expired. Make a new one in Haydar: Settings → Telegram groups.':
+    '이 코드는 만료되었습니다. Haydar에서 새로 만드세요: 설정 → 텔레그램 그룹.',
+  'Connected to <b>{bakery}</b> for <b>{contractor}</b>.':
+    '<b>{contractor}</b>용으로 <b>{bakery}</b>에 연결되었습니다.',
+  "Here the contractor's admins write their orders as usual and confirm them with one tap, and its deliveries are posted.":
+    '여기에서 거래처 관리자가 평소처럼 주문을 쓰고 한 번 눌러 확인하며, 배송 내역이 게시됩니다.',
+  'Connected to <b>{bakery}</b>.': '<b>{bakery}</b>에 연결되었습니다.',
+  "Every contractor's deliveries are posted here.": '모든 거래처의 배송 내역이 여기에 게시됩니다.',
+  'Send /help to see how to order.': '주문 방법은 /help 를 보내 확인하세요.',
+  'Only the contractor’s admins can order.': '거래처 관리자만 주문할 수 있습니다.',
+  'No number: {line}': '수량 없음: {line}',
+  'Not found: {name}': '찾을 수 없음: {name}',
+  'Which one? {name}: {options}': '어느 것인가요? {name}: {options}',
+  'Products you can order:': '주문 가능한 상품:',
+  'Nothing was ordered. Send /order again.': '주문되지 않았습니다. /order 를 다시 보내세요.',
+  Confirm: '확인',
+  Cancel: '취소',
+  'This order was already answered.': '이 주문은 이미 처리되었습니다.',
+  'Order for {date} cancelled. Nothing was sent.':
+    '{date} 주문이 취소되었습니다. 아무것도 보내지 않았습니다.',
+  'This order expired. Send /order again.': '이 주문은 만료되었습니다. /order 를 다시 보내세요.',
+  '<b>Order placed for {date}</b>': '<b>{date} 주문 완료</b>',
+  'There is already an order for {date}. Change it in the Haydar app.':
+    '{date} 주문이 이미 있습니다. Haydar 앱에서 변경하세요.',
+  'Something went wrong. Nothing was ordered.': '문제가 발생했습니다. 주문되지 않았습니다.',
+  'Not ordered.': '주문되지 않음.',
+  'Not in the product list, not ordered: {names}': '상품 목록에 없어 주문하지 않음: {names}',
+  'Or just write your order here as usual: I read it and reply with Confirm.':
+    '또는 평소처럼 여기에 주문을 쓰세요. 읽고 확인 버튼으로 답합니다.',
 };
 
 const UZ: Record<string, string> = {
   'New task: <b>{title}</b>\nDue {due}': 'Yangi vazifa: <b>{title}</b>\nMuddat {due}',
   'New task: <b>{title}</b>': 'Yangi vazifa: <b>{title}</b>',
   'Task done with a photo: <b>{title}</b>': 'Vazifa surat bilan bajarildi: <b>{title}</b>',
+  'Done on their own, with a photo: <b>{title}</b>':
+    "O'z xohishi bilan bajarildi, surat bilan: <b>{title}</b>",
+  '{name} logged that they made nothing on {date}.':
+    '{name} {date} kuni hech narsa qilmaganini qayd etdi.',
   'A contractor applied to order from you.': 'Mijoz sizdan buyurtma berish uchun ariza berdi.',
   'Someone applied to join as an employee.': 'Kimdir xodim sifatida qoʻshilish uchun ariza berdi.',
   'Not done by {date}: <b>{title}</b> ({who})': '{date} gacha bajarilmadi: <b>{title}</b> ({who})',
@@ -134,6 +194,65 @@ const UZ: Record<string, string> = {
   'Your Haydar Systems password was changed': 'Haydar Systems parolingiz oʻzgartirildi',
   'Hello {name},\n\nThe password of your Haydar Systems account was just changed with a reset link, and you were signed out everywhere. If it was not you, reset your password again and tell your admin.':
     'Salom, {name}.\n\nHaydar Systems hisobingiz paroli hozirgina tiklash havolasi orqali oʻzgartirildi va siz barcha qurilmalardan chiqarildingiz. Agar bu siz boʻlmasangiz, parolni yana tiklang va adminingizga xabar bering.',
+  // Decided 2026-12-03: the bot in Telegram groups.
+  '<b>Haydar bot in this group</b>': '<b>Bu guruhdagi Haydar boti</b>',
+  'To order, send one product per line:':
+    'Buyurtma berish uchun har qatorga bitta mahsulot yozing:',
+  'Add a date on the first line to order for another day: {example}':
+    'Boshqa kunga buyurtma uchun birinchi qatorga sanani yozing: {example}',
+  'Only contractor admins who connected their Telegram in the app (Settings) can order.':
+    'Faqat ilovada (Sozlamalar) Telegramini ulagan mijoz adminlari buyurtma bera oladi.',
+  'A bakery admin connects this group in Haydar: Settings → Telegram groups.':
+    'Nonvoyxona admini bu guruhni Haydarda ulaydi: Sozlamalar → Telegram guruhlari.',
+  '<b>Order for {date}</b>': '<b>{date} uchun buyurtma</b>',
+  '{name}, press Confirm to send this order.':
+    '{name}, buyurtmani yuborish uchun Tasdiqlash tugmasini bosing.',
+  '🚚 <b>Delivery completed</b>': '🚚 <b>Yetkazib berildi</b>',
+  '☑️ <b>Delivery confirmed by the contractor</b>': '☑️ <b>Mijoz yetkazib berishni tasdiqladi</b>',
+  '✏️ <b>Delivery correction asked</b>': '✏️ <b>Yetkazib berishni tuzatish soʻraldi</b>',
+  '✅ <b>Delivery correction approved</b>': '✅ <b>Tuzatish tasdiqlandi</b>',
+  '↩️ <b>Delivery correction rejected</b>': '↩️ <b>Tuzatish rad etildi</b>',
+  'Asked by the bakery': 'Nonvoyxona soʻradi',
+  'Asked by the contractor': 'Mijoz soʻradi',
+  Reason: 'Sabab',
+  'The delivery stays as it was.': 'Yetkazib berish oʻzgarishsiz qoladi.',
+  'not ordered': 'buyurtmada yoʻq',
+  'of {ordered} ordered': '(buyurtma {ordered})',
+  'Total: {delivered} delivered, {ordered} ordered':
+    'Jami: {delivered} yetkazildi, {ordered} buyurtma qilingan',
+  'This chat was disconnected from Haydar.': 'Bu chat Haydardan uzildi.',
+  'This code has expired. Make a new one in Haydar: Settings → Telegram groups.':
+    'Bu kodning muddati tugagan. Haydarda yangisini yarating: Sozlamalar → Telegram guruhlari.',
+  'Connected to <b>{bakery}</b> for <b>{contractor}</b>.':
+    '<b>{bakery}</b>ga <b>{contractor}</b> uchun ulandi.',
+  "Here the contractor's admins write their orders as usual and confirm them with one tap, and its deliveries are posted.":
+    'Bu yerda mijoz adminlari buyurtmani odatdagidek yozadi va bir bosishda tasdiqlaydi, yetkazib berishlar ham shu yerga yoziladi.',
+  'Connected to <b>{bakery}</b>.': '<b>{bakery}</b>ga ulandi.',
+  "Every contractor's deliveries are posted here.":
+    'Barcha mijozlarning yetkazib berishlari shu yerga yoziladi.',
+  'Send /help to see how to order.': 'Qanday buyurtma berishni bilish uchun /help yuboring.',
+  'Only the contractor’s admins can order.': 'Faqat mijoz adminlari buyurtma bera oladi.',
+  'No number: {line}': 'Soni yoʻq: {line}',
+  'Not found: {name}': 'Topilmadi: {name}',
+  'Which one? {name}: {options}': 'Qaysi biri? {name}: {options}',
+  'Products you can order:': 'Buyurtma qilish mumkin boʻlgan mahsulotlar:',
+  'Nothing was ordered. Send /order again.':
+    'Hech narsa buyurtma qilinmadi. /order ni qayta yuboring.',
+  Confirm: 'Tasdiqlash',
+  Cancel: 'Bekor qilish',
+  'This order was already answered.': 'Bu buyurtmaga allaqachon javob berilgan.',
+  'Order for {date} cancelled. Nothing was sent.':
+    '{date} uchun buyurtma bekor qilindi. Hech narsa yuborilmadi.',
+  'This order expired. Send /order again.': 'Bu buyurtma muddati tugadi. /order ni qayta yuboring.',
+  '<b>Order placed for {date}</b>': '<b>{date} uchun buyurtma berildi</b>',
+  'There is already an order for {date}. Change it in the Haydar app.':
+    '{date} uchun buyurtma allaqachon bor. Uni Haydar ilovasida oʻzgartiring.',
+  'Something went wrong. Nothing was ordered.': 'Xatolik yuz berdi. Hech narsa buyurtma qilinmadi.',
+  'Not ordered.': 'Buyurtma qilinmadi.',
+  'Not in the product list, not ordered: {names}':
+    'Mahsulotlar roʻyxatida yoʻq, buyurtma qilinmadi: {names}',
+  'Or just write your order here as usual: I read it and reply with Confirm.':
+    'Yoki buyurtmangizni bu yerga odatdagidek yozing: men uni oʻqib, Tasdiqlash tugmasi bilan javob beraman.',
 };
 
 export const SERVER_TEXT: Record<Exclude<Locale, 'en'>, Record<string, string>> = {

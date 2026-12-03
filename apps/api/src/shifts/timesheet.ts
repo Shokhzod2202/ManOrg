@@ -29,6 +29,8 @@ export interface PunchEventLike {
   /** Decided 2026-11-29: pressed away from the bakery; distance in metres when known. */
   outsideBakery?: boolean;
   distanceM?: number | null;
+  /** Decided 2026-12-03: a pause made by End shift while the day's output was missing. */
+  endRequested?: boolean;
 }
 
 export type SessionStatus = 'working' | 'paused' | 'ended';

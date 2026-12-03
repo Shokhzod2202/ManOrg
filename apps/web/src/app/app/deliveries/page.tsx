@@ -74,9 +74,13 @@ function ProviderDeliveries() {
     openedChange.current = true;
     setDateState(firstPending.deliveryDate);
     setSelected(firstPending.contractor.id ?? null);
+    setJump((n) => n + 1);
   }, [firstPending, params]);
   const contractors = useApi<{ items: Contractor[] }>('/contractors');
   const list = useApi<{ items: Delivery[] }>(`/deliveries?from=${date}&to=${date}`, 30_000);
+  // Decided 2026-12-03: on a phone the delivery sits under the contractor list; choosing one (or
+  // a change waiting for an answer) brings it into view once loaded, with the change on top.
+  const [jump, setJump] = useState(0);
   const byContractor = new Map((list.data?.items ?? []).map((d) => [d.contractor.id, d]));
 
   return (
@@ -108,6 +112,7 @@ function ProviderDeliveries() {
               onClick={() => {
                 setDate(d.deliveryDate);
                 setSelected(d.contractor.id ?? null);
+                setJump((n) => n + 1);
               }}
             >
               <span>
@@ -140,7 +145,10 @@ function ProviderDeliveries() {
                   key={c.contractor.id}
                   type="button"
                   className="row between"
-                  onClick={() => setSelected(c.contractor.id)}
+                  onClick={() => {
+                    setSelected(c.contractor.id);
+                    setJump((n) => n + 1);
+                  }}
                   style={{
                     minHeight: 56,
                     padding: '6px 10px',
@@ -179,6 +187,7 @@ function ProviderDeliveries() {
               pending.reload();
             }}
             onTimeChange={contractors.reload}
+            jump={jump}
           />
         ) : (
           <Empty>{t('Choose a contractor to record what was delivered.')}</Empty>
@@ -194,12 +203,15 @@ function DeliveryEditor({
   contractor,
   onChange,
   onTimeChange,
+  jump,
 }: {
   contractorId: string;
   date: string;
   contractor?: Contractor;
   onChange: () => void;
   onTimeChange: () => void;
+  /** Changes when the person chose this delivery: bring it into view once it has loaded. */
+  jump: number;
 }) {
   const { isAdmin } = useRoles();
   const [correcting, setCorrecting] = useState(false);
@@ -224,6 +236,15 @@ function DeliveryEditor({
   useEffect(() => {
     void load();
   }, [contractorId, date]);
+  const box = useRef<HTMLElement>(null);
+  const shown = useRef(0);
+  useEffect(() => {
+    if (!d || !jump || shown.current === jump) return;
+    shown.current = jump;
+    const el = box.current;
+    if (el && el.getBoundingClientRect().top > window.innerHeight * 0.5)
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [d, jump]);
 
   async function act(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -268,7 +289,7 @@ function DeliveryEditor({
     });
 
   return (
-    <section className="card">
+    <section className="card" ref={box} style={{ scrollMarginTop: 72 }}>
       <div className="row between wrap">
         <div>
           <h2>{d.contractor.name}</h2>
@@ -280,6 +301,45 @@ function DeliveryEditor({
         <span className={pillFor(d.status)}>{t(STATUS[d.status])}</span>
       </div>
       <ErrorBox error={error} />
+      {/* Decided 2026-12-03: a correction (waiting, or asking for one) comes first, above the
+          products, so it is found without scrolling. */}
+      <PendingChange
+        d={d}
+        mySide="provider"
+        canDecide={isAdmin}
+        busy={busy}
+        onDecide={(decision) =>
+          act(() =>
+            post(`/deliveries/${d.id}/change-requests/${d.pendingChange?.id}/decision`, {
+              decision,
+            }),
+          )
+        }
+      />
+      {/* Decided 2026-11-28: the bakery can ask to correct a recorded delivery too. */}
+      {isAdmin && (d.status === 'completed' || d.status === 'confirmed') && d.id ? (
+        correcting ? (
+          <CorrectionForm
+            d={d}
+            busy={busy}
+            onCancel={() => setCorrecting(false)}
+            onSend={(lines, reason) =>
+              act(async () => {
+                await post(`/deliveries/${d.id}/change-requests`, { lines, reason });
+                setCorrecting(false);
+              })
+            }
+          />
+        ) : (
+          <button
+            className="btn ghost"
+            style={{ alignSelf: 'flex-start' }}
+            onClick={() => setCorrecting(true)}
+          >
+            {t('Ask for a correction')}
+          </button>
+        )
+      ) : null}
       {!rows.length ? <Empty>{t('No order for this day.')}</Empty> : null}
       {rows.length ? (
         <table className="t cards">
@@ -335,43 +395,6 @@ function DeliveryEditor({
             })}
           </tbody>
         </table>
-      ) : null}
-      <PendingChange
-        d={d}
-        mySide="provider"
-        canDecide={isAdmin}
-        busy={busy}
-        onDecide={(decision) =>
-          act(() =>
-            post(`/deliveries/${d.id}/change-requests/${d.pendingChange?.id}/decision`, {
-              decision,
-            }),
-          )
-        }
-      />
-      {/* Decided 2026-11-28: the bakery can ask to correct a recorded delivery too. */}
-      {isAdmin && (d.status === 'completed' || d.status === 'confirmed') && d.id ? (
-        correcting ? (
-          <CorrectionForm
-            d={d}
-            busy={busy}
-            onCancel={() => setCorrecting(false)}
-            onSend={(lines, reason) =>
-              act(async () => {
-                await post(`/deliveries/${d.id}/change-requests`, { lines, reason });
-                setCorrecting(false);
-              })
-            }
-          />
-        ) : (
-          <button
-            className="btn ghost"
-            style={{ alignSelf: 'flex-start' }}
-            onClick={() => setCorrecting(true)}
-          >
-            {t('Ask for a correction')}
-          </button>
-        )
       ) : null}
       {editable ? (
         <AddProduct
@@ -682,44 +705,7 @@ function ContractorDeliveries() {
             </div>
             <span className={pillFor(d.status)}>{t(STATUS[d.status])}</span>
           </div>
-          <table className="t">
-            <thead>
-              <tr>
-                <th>{t('Product')}</th>
-                <th>{t('Ordered')}</th>
-                <th>{t('Delivered')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.lines.map((l) => (
-                <tr key={l.productId}>
-                  <td>{l.productName}</td>
-                  <td>{l.orderedQuantity}</td>
-                  <td>
-                    {changing === d.id ? (
-                      <input
-                        className="input qty"
-                        type="number"
-                        min={0}
-                        value={qty[l.productId] ?? l.deliveredQuantity}
-                        onChange={(e) =>
-                          setQty({ ...qty, [l.productId]: Math.max(0, Number(e.target.value)) })
-                        }
-                        aria-label={`${l.productName} delivered`}
-                      />
-                    ) : (
-                      <span className="row">
-                        <b>{l.deliveredQuantity}</b>
-                        {l.difference ? (
-                          <Flag>{l.difference > 0 ? `+${l.difference}` : l.difference}</Flag>
-                        ) : null}
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {/* Decided 2026-12-03: a waiting correction and the delivery's buttons come first. */}
           <PendingChange
             d={d}
             mySide="contractor"
@@ -758,6 +744,44 @@ function ContractorDeliveries() {
               </button>
             </div>
           ) : null}
+          <table className="t">
+            <thead>
+              <tr>
+                <th>{t('Product')}</th>
+                <th>{t('Ordered')}</th>
+                <th>{t('Delivered')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.lines.map((l) => (
+                <tr key={l.productId}>
+                  <td>{l.productName}</td>
+                  <td>{l.orderedQuantity}</td>
+                  <td>
+                    {changing === d.id ? (
+                      <input
+                        className="input qty"
+                        type="number"
+                        min={0}
+                        value={qty[l.productId] ?? l.deliveredQuantity}
+                        onChange={(e) =>
+                          setQty({ ...qty, [l.productId]: Math.max(0, Number(e.target.value)) })
+                        }
+                        aria-label={`${l.productName} delivered`}
+                      />
+                    ) : (
+                      <span className="row">
+                        <b>{l.deliveredQuantity}</b>
+                        {l.difference ? (
+                          <Flag>{l.difference > 0 ? `+${l.difference}` : l.difference}</Flag>
+                        ) : null}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
           {changing === d.id ? (
             <div className="stack">
               <ExtraProducts d={d} extra={extra} onChange={setExtra} />

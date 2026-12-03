@@ -16,27 +16,34 @@ export const updateTeamSchema = z
   .refine((v) => v.name !== undefined || v.memberIds !== undefined, 'Send name or memberIds.');
 
 /** OUT-1, OUT-6, TEAM-2: one day's personal and team lines plus cleaning hours. */
-export const putOutputSchema = z.strictObject({
-  lines: z
-    .array(
-      z.strictObject({
-        productId: z.uuid(),
-        quantity: z.number().int('Use a whole number.').min(0).max(100_000),
-        teamId: z.uuid().nullable().default(null),
-      }),
-    )
-    .max(200)
-    .refine(
-      (lines) =>
-        new Set(lines.map((l) => `${l.teamId ?? 'self'}:${l.productId}`)).size === lines.length,
-      'List each product once for yourself and once per team.',
-    ),
-  cleaningHours: z.number().min(0).max(24).multipleOf(0.25, 'Use quarter hours.').default(0),
-  /** Decided 2026-12-02: cleaning time in minutes (used instead of cleaningHours when sent). */
-  cleaningMinutes: z.number().int('Use whole minutes.').min(0).max(1440).optional(),
-  /** Decided 2026-11-29: yes, these were made alone as well as in a team today. */
-  confirmAlone: z.boolean().default(false),
-});
+export const putOutputSchema = z
+  .strictObject({
+    lines: z
+      .array(
+        z.strictObject({
+          productId: z.uuid(),
+          quantity: z.number().int('Use a whole number.').min(0).max(100_000),
+          teamId: z.uuid().nullable().default(null),
+        }),
+      )
+      .max(200)
+      .refine(
+        (lines) =>
+          new Set(lines.map((l) => `${l.teamId ?? 'self'}:${l.productId}`)).size === lines.length,
+        'List each product once for yourself and once per team.',
+      ),
+    cleaningHours: z.number().min(0).max(24).multipleOf(0.25, 'Use quarter hours.').default(0),
+    /** Decided 2026-12-02: cleaning time in minutes (used instead of cleaningHours when sent). */
+    cleaningMinutes: z.number().int('Use whole minutes.').min(0).max(1440).optional(),
+    /** Decided 2026-11-29: yes, these were made alone as well as in a team today. */
+    confirmAlone: z.boolean().default(false),
+    /** Decided 2026-12-03: "I made nothing"; the admins are told. Only with no numbers. */
+    madeNothing: z.boolean().default(false),
+  })
+  .refine((v) => !v.madeNothing || v.lines.every((l) => l.quantity === 0), {
+    path: ['lines'],
+    message: 'Remove the numbers to say you made nothing.',
+  });
 
 export const disputeDecisionSchema = z.strictObject({ decision: z.enum(['keep', 'change']) });
 

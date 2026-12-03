@@ -47,6 +47,14 @@ export const updateTaskSchema = z
 export const listTasksSchema = z.object({
   status: z.enum(['open', 'done']).optional(),
   type: z.enum(['general', 'ingredient_order']).optional(),
+  /** Decided 2026-12-02: with status=done, the tasks finished on this day (organization time). */
+  date: isoDate.optional(),
+});
+
+/** Decided 2026-12-02: work an employee did on their own, logged with a camera photo. */
+export const voluntaryTaskSchema = z.strictObject({
+  title: z.string().trim().min(1, 'Say what you did.').max(200),
+  description: z.string().trim().max(2000).optional(),
 });
 
 /** ING-5: the ingredient, number of packs and an optional note. */
@@ -63,4 +71,5 @@ export const listIngredientOrdersSchema = z.object({
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 export type ListTasksInput = z.infer<typeof listTasksSchema>;
+export type VoluntaryTaskInput = z.infer<typeof voluntaryTaskSchema>;
 export type CreateIngredientOrderInput = z.infer<typeof createIngredientOrderSchema>;

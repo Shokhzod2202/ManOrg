@@ -1835,7 +1835,8 @@ async function rowAction(page, rowText, action) {
     throw new Error('Start shift at the bakery failed');
 
   // 42. Decided 2026-11-29. End shift needs the day's output: with products and nothing logged,
-  // End shift pauses and opens Output; after saving, "End shift now" ends it.
+  // End shift pauses and opens Output. Decided 2026-12-03: there the button is "Save output and
+  // end shift", and one press saves the output and ends the shift, saying so.
   await callAs(sunriseOrg, 'PUT', `/employees/${dil.id}/products`, { productIds: [product.id] });
   await dil.page.context().setGeolocation({ ...bakeryAt, accuracy: 10 });
   await dil.page.goto(`${W}/app`);
@@ -1849,8 +1850,8 @@ async function rowAction(page, rowText, action) {
   await dil.page.waitForURL('**/app/output?date=*&end=1', { timeout: 15000 });
   const pausedCard = await callAs(dil.token, 'GET', '/punch/card');
   await dil.page.locator(`input[aria-label="${product.name} made"]`).fill('6');
-  await dil.page.locator('button:has-text("Save output")').click();
-  await dil.page.locator('[data-testid=end-after-output] button:has-text("End shift now")').click();
+  await dil.page.locator('[data-testid=save-output]:has-text("Save output and end shift")').click();
+  await dil.page.locator('[data-testid=toast]:has-text("Shift ended")').first().waitFor();
   await dil.page.waitForURL(`${W}/app`, { timeout: 15000 });
   const endedCard = await callAs(dil.token, 'GET', '/punch/card');
   log(
@@ -1858,7 +1859,7 @@ async function rowAction(page, rowText, action) {
     /not logged your output/.test(askOutput),
     '| paused:',
     pausedCard.status,
-    '| after saving output and End shift now:',
+    '| after "Save output and end shift":',
     endedCard.status,
   );
   if (
@@ -1883,8 +1884,12 @@ async function rowAction(page, rowText, action) {
   await confirmInPage(nod.page);
   await nod.page.waitForURL(`${W}/app`, { timeout: 15000 });
   const nodCard = await callAs(nod.token, 'GET', '/punch/card');
-  log('42b "I made nothing" from End shift: shift', nodCard.status);
-  if (nodCard.status !== 'off') throw new Error('"I made nothing" failed');
+  // Decided 2026-12-03: the admins are told.
+  const told42 = (await callAs(sunriseOrg, 'GET', '/notifications')).items.some(
+    (n) => n.type === 'output.nothing' && n.payload.byId === nod.id,
+  );
+  log('42b "I made nothing" from End shift: shift', nodCard.status, '| admin told:', told42);
+  if (nodCard.status !== 'off' || !told42) throw new Error('"I made nothing" failed');
   // 43. Decided 2026-11-29. Order change history: a rejected change shows who rejected it and
   // can be accepted later; with "accept automatically" on, a change is applied at once.
   const cafeTok = await apiLogin('admin@citycafe.test');
@@ -2494,6 +2499,129 @@ async function rowAction(page, rowText, action) {
     .catch(() => false);
   log('51 added punch deleted:', after51, '| asked about unsaved changes after adding:', asked51);
   if (!after51 || asked51) throw new Error('Deleting an added punch failed');
+
+  // 52. Decided 2026-12-02: any employee logs a voluntary task with a camera photo; it shows on
+  // Done for today with a Voluntary pill, the admin is told who did what, and Done steps day by
+  // day. A voluntary task whose camera was closed is removed with Cancel.
+  // A title of its own each run: earlier runs' tasks stay in the database.
+  const title52 = `Polished the display glass ${Date.now() % 100000}`;
+  const mina52 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
+  await mina52.goto(`${W}/app/tasks`);
+  await mina52.click('[data-testid=add-voluntary]');
+  await mina52.fill('[data-testid=voluntary-form] input', title52);
+  const [chooser52] = await Promise.all([
+    mina52.waitForEvent('filechooser'),
+    mina52.click('[data-testid=voluntary-form] button:has-text("Take photo and log it")'),
+  ]);
+  await chooser52.setFiles(require('node:path').join(__dirname, '../public/logo.png'));
+  await mina52.locator('[data-testid=toast]:has-text("Logged with a photo")').first().waitFor();
+  const card52 = mina52.locator('[data-testid=task-card]', {
+    hasText: title52,
+  });
+  await card52.locator('.pill:has-text("Voluntary")').waitFor({ timeout: 10000 });
+  await card52.locator('img.photo').waitFor();
+  const onDone52 = await mina52.locator('[role=tab][aria-selected=true]').innerText();
+  // The camera closed without a picture: the task waits, and Cancel removes it.
+  await mina52.click('[data-testid=add-voluntary]');
+  await mina52.fill('[data-testid=voluntary-form] input', 'Oops typo');
+  await Promise.all([
+    mina52.waitForEvent('filechooser'),
+    mina52.click('[data-testid=voluntary-form] button:has-text("Take photo and log it")'),
+  ]);
+  await mina52.locator('text=Saved without a photo yet').waitFor();
+  await mina52.click('[data-testid=voluntary-form] button:has-text("Cancel")');
+  await mina52.locator('[data-testid=voluntary-form]').waitFor({ state: 'detached' });
+  await mina52.click('[role=tab]:has-text("Open")');
+  await mina52.waitForTimeout(1500);
+  const leftover52 = await mina52.locator('h2:has-text("Oops typo")').count();
+  // The admin: told who did it; Done today lists it; ‹ goes back to an earlier day with done tasks.
+  const boss52 = await as(b, 'admin@sunrise.test');
+  await boss52.goto(`${W}/app/notifications`);
+  const notice52 = await boss52
+    .locator(`text=Mina Park did on their own: ${title52}`)
+    .first()
+    .waitFor({ timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+  await boss52.goto(`${W}/app/tasks`);
+  await boss52.click('[role=tab]:has-text("Done")');
+  await boss52.locator(`h2:has-text("${title52}")`).waitFor();
+  const count52 = await boss52.locator('[data-testid=done-day] .muted').innerText();
+  const back52 = boss52.locator(
+    '[data-testid=done-day] button[aria-label="Earlier day with done tasks"]',
+  );
+  const canGoBack52 = await back52.isEnabled();
+  if (canGoBack52) {
+    await back52.click();
+    await boss52.locator('[data-testid=done-day] b:not(:has-text("Today"))').waitFor();
+  }
+  await boss52.screenshot({ path: require('node:path').join(OUT, 'flow-done-by-day.png') });
+  log(
+    '52 voluntary logged; tab after:',
+    onDone52,
+    '| leftover after cancel:',
+    leftover52,
+    '| admin notice:',
+    notice52,
+    '| done today:',
+    count52,
+    '| earlier day:',
+    canGoBack52,
+  );
+  if (!onDone52.includes('Done') || leftover52 || !notice52)
+    throw new Error('Voluntary task flow failed');
+
+  // 53. Decided 2026-12-03: a bakery admin connects a Telegram group for one contractor in
+  // Settings; /connect sent in the group (here posted to the webhook as Telegram would) shows it in
+  // the list; Disconnect removes it. Needs an API started with a bot token and webhook secret
+  // (TELEGRAM_WEBHOOK_SECRET in this run's environment); otherwise the step only checks the section.
+  const boss53 = await as(b, 'admin@sunrise.test');
+  await boss53.goto(`${W}/app/settings`);
+  const tg53 = boss53.locator('[data-testid=telegram-groups]');
+  await tg53.waitFor();
+  const secret53 = process.env.TELEGRAM_WEBHOOK_SECRET;
+  let listed53 = 'skipped (no bot on this API)';
+  let gone53 = true;
+  if (secret53 && (await tg53.locator('button:has-text("Make a connect code")').count())) {
+    const select53 = tg53.locator('[data-testid=telegram-group-contractor]');
+    // The contractors load after the section; wait for them so a contractor's group is made.
+    await select53
+      .locator('option:nth-child(2)')
+      .waitFor({ state: 'attached', timeout: 10000 })
+      .catch(() => {});
+    const options53 = await select53.locator('option').count();
+    if (options53 > 1) await select53.selectOption({ index: 1 });
+    await tg53.locator('button:has-text("Make a connect code")').click();
+    const command53 = await tg53.locator('[data-testid=telegram-group-command]').inputValue();
+    const title53 = `E2E orders ${Date.now() % 100000}`;
+    const hook53 = await fetch(`${W}/api/v1/telegram/webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': secret53 },
+      body: JSON.stringify({
+        update_id: Date.now() % 1000000,
+        message: {
+          message_id: 1,
+          text: command53,
+          chat: { id: -100000 - (Date.now() % 100000), type: 'supergroup', title: title53 },
+          from: { id: 42, username: 'e2e' },
+        },
+      }),
+    });
+    if (!hook53.ok) throw new Error(`Telegram webhook answered ${hook53.status}`);
+    await boss53.reload();
+    const row53 = boss53.locator('[data-testid=telegram-group]', { hasText: title53 });
+    listed53 = await row53.innerText({ timeout: 10000 });
+    await boss53.screenshot({ path: require('node:path').join(OUT, 'flow-telegram-groups.png') });
+    await row53.locator('.more-btn').click();
+    await row53.locator('.more-list button:has-text("Disconnect")').click();
+    await confirmInPage(boss53);
+    gone53 = await row53
+      .waitFor({ state: 'detached', timeout: 10000 })
+      .then(() => true)
+      .catch(() => false);
+  }
+  log('53 telegram group:', listed53.replace(/\s+/g, ' '), '| disconnected:', gone53);
+  if (!gone53) throw new Error('Telegram group flow failed');
 
   await b.close();
 })().catch((e) => {

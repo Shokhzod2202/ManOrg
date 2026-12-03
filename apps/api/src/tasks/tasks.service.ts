@@ -4,14 +4,20 @@ import { actorFor, AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors';
 import { activeMembers, orgPeople } from '../common/memberships';
 import { type AuthUser, dbContext, orgCan, type OrgContext } from '../common/request-context';
-import { localDate, zonedToUtc } from '../common/time';
+import { addDays, localDate, zonedToUtc } from '../common/time';
 import { DatabaseService } from '../database/database.service';
+import { type Prisma } from '../generated/prisma/client';
 import { type Tx } from '../database/prisma-client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { exifTakenAt } from '../storage/exif';
 import { CONTENT_TYPES, newKey, sniffImage } from '../storage/storage-keys';
 import { StorageService } from '../storage/storage.service';
-import { type CreateTaskInput, type ListTasksInput, type UpdateTaskInput } from './tasks.schemas';
+import {
+  type CreateTaskInput,
+  type ListTasksInput,
+  type UpdateTaskInput,
+  type VoluntaryTaskInput,
+} from './tasks.schemas';
 
 /** Task photos: JPEG or PNG up to 10 MB (spec section 12). */
 export const MAX_TASK_PHOTO_BYTES = 10 * 1024 * 1024;
@@ -110,13 +116,15 @@ export class TasksService {
   list(user: AuthUser, org: OrgContext, input: ListTasksInput) {
     const all = orgCan(org, 'tasks.manage');
     return this.db.run(dbContext(user, org), async (tx) => {
+      const where = {
+        organizationId: org.organizationId,
+        ...(input.status ? { status: input.status } : {}),
+        ...(input.type ? { taskType: input.type } : {}),
+        ...(all ? {} : { OR: this.forPerson(user.userId) }),
+      };
+      if (input.status === 'done') return this.done(tx, org, where, input.date);
       const rows = await tx.task.findMany({
-        where: {
-          organizationId: org.organizationId,
-          ...(input.status ? { status: input.status } : {}),
-          ...(input.type ? { taskType: input.type } : {}),
-          ...(all ? {} : { OR: this.forPerson(user.userId) }),
-        },
+        where,
         orderBy: [{ status: 'asc' }, { dueDate: 'asc' }, { createdAt: 'asc' }],
         select: { id: true },
         take: 500,
@@ -125,6 +133,130 @@ export class TasksService {
         items: await Promise.all(rows.map((r) => this.present(tx, r.id))),
         nextCursor: null,
       };
+    });
+  }
+
+  /**
+   * Decided 2026-12-02: done tasks by the day they were finished (organization time), newest
+   * first, with the nearest earlier and later days that have any, to step through day by day.
+   * Before, done tasks came oldest due date first and stopped at 500, so recent ones went missing.
+   */
+  private async done(
+    tx: Tx,
+    org: OrgContext,
+    where: Prisma.TaskWhereInput,
+    date: string | undefined,
+  ) {
+    if (!date) {
+      const rows = await tx.task.findMany({
+        where,
+        orderBy: [{ completedAt: 'desc' }, { id: 'asc' }],
+        select: { id: true },
+        take: 500,
+      });
+      return { items: await this.presentAll(tx, rows), nextCursor: null };
+    }
+    const { timezone } = await tx.organization.findUniqueOrThrow({
+      where: { id: org.organizationId },
+      select: { timezone: true },
+    });
+    const start = zonedToUtc(date, '00:00', timezone);
+    const end = zonedToUtc(addDays(date, 1), '00:00', timezone);
+    const rows = await tx.task.findMany({
+      where: { ...where, completedAt: { gte: start, lt: end } },
+      orderBy: [{ completedAt: 'desc' }, { id: 'asc' }],
+      select: { id: true },
+      take: 500,
+    });
+    const before = await tx.task.findFirst({
+      where: { ...where, completedAt: { lt: start } },
+      orderBy: { completedAt: 'desc' },
+      select: { completedAt: true },
+    });
+    const after = await tx.task.findFirst({
+      where: { ...where, completedAt: { gte: end } },
+      orderBy: { completedAt: 'asc' },
+      select: { completedAt: true },
+    });
+    return {
+      items: await this.presentAll(tx, rows),
+      nextCursor: null,
+      date,
+      prevDate: before?.completedAt ? localDate(timezone, before.completedAt) : null,
+      nextDate: after?.completedAt ? localDate(timezone, after.completedAt) : null,
+    };
+  }
+
+  private async presentAll(tx: Tx, rows: { id: string }[]) {
+    const out = [];
+    for (const r of rows) out.push(await this.present(tx, r.id));
+    return out;
+  }
+
+  /**
+   * Decided 2026-12-02: any employee logs work they did on their own. The task is theirs, due
+   * today, and is finished the usual way, with a camera photo (CLAUDE.md rule 5); the admins are
+   * told when it is done.
+   */
+  voluntary(user: AuthUser, org: OrgContext, input: VoluntaryTaskInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const { timezone } = await tx.organization.findUniqueOrThrow({
+        where: { id: org.organizationId },
+        select: { timezone: true },
+      });
+      const task = await tx.task.create({
+        data: {
+          organizationId: org.organizationId,
+          assigneeId: user.userId,
+          createdById: user.userId,
+          title: input.title,
+          description: input.description ?? null,
+          dueDate: dateOf(localDate(timezone)),
+          voluntary: true,
+          assignees: { create: [{ employeeId: user.userId }] },
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'task.voluntary',
+        entity: 'task',
+        entityId: task.id,
+        after: task,
+      });
+      return this.present(tx, task.id);
+    });
+  }
+
+  /**
+   * Decided 2026-12-02: a voluntary task left without its photo (the camera was closed) can be
+   * taken back by the person who wrote it, while it is open. Audited with what it was.
+   */
+  cancelVoluntary(user: AuthUser, org: OrgContext, id: string, version: number) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const task = await tx.task.findFirst({
+        where: {
+          id,
+          organizationId: org.organizationId,
+          createdById: user.userId,
+          voluntary: true,
+        },
+      });
+      if (!task) throw Errors.notFound('Task');
+      if (task.status === 'done') throw Errors.conflict('TASK_DONE', 'This task is already done.');
+      await tx.taskAssignee.deleteMany({
+        where: { taskId: id, organizationId: org.organizationId },
+      });
+      const gone = await tx.task.deleteMany({ where: { id, version, status: 'open' } });
+      if (gone.count === 0) throw Errors.versionConflict();
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'task.voluntary.cancel',
+        entity: 'task',
+        entityId: id,
+        before: task,
+      });
     });
   }
 
@@ -314,7 +446,12 @@ export class TasksService {
         organizationId: org.organizationId,
         userIds: await this.notifications.admins(tx, org.organizationId),
         type: 'task.completed',
-        payload: { taskId: task.id, title: task.title, by: user.userId },
+        payload: {
+          taskId: task.id,
+          title: task.title,
+          by: user.userId,
+          ...(task.voluntary ? { voluntary: true } : {}),
+        },
       });
       return this.present(tx, task.id);
     });
@@ -338,6 +475,8 @@ export class TasksService {
             organizationId: o.id,
             status: 'open',
             taskType: 'general',
+            // Their own log, not work anyone asked for.
+            voluntary: false,
             dueDate: { lt: new Date(`${today}T00:00:00Z`) },
             // Only the last week, so a new rule never floods admins with old tasks.
             AND: [
@@ -435,6 +574,7 @@ export class TasksService {
         .map(person)
         .filter((p): p is { id: string; name: string } => p !== null),
       forAll: task.forAll,
+      voluntary: task.voluntary,
       createdBy: person(task.createdById),
       dueDate: task.dueDate ? task.dueDate.toISOString().slice(0, 10) : null,
       recurringTaskId: task.recurringTaskId,

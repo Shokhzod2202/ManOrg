@@ -9,6 +9,7 @@ import { DatabaseService } from '../database/database.service';
 import { inClosedPeriod, priceDelivery } from '../finance/pricing';
 import { switchOrganization, type Tx } from '../database/prisma-client';
 import { NotificationsService } from '../notifications/notifications.service';
+import { queueDeliveryPosts } from '../telegram/group-posts';
 import {
   type ApproxTimeInput,
   type DeliveryChangeInput,
@@ -246,6 +247,8 @@ export class DeliveriesService {
           type: 'delivery.completed',
           payload: { deliveryId: d.id, deliveryDate: isoOf(d.deliveryDate), byId: user.userId },
         });
+        // Decided 2026-12-03: connected Telegram groups get the numbers.
+        await queueDeliveryPosts(tx, 'delivery.completed', await this.present(tx, d.id, false));
       },
     );
   }
@@ -259,7 +262,9 @@ export class DeliveriesService {
       'completed',
       'confirmed',
       'delivery.confirm',
-      async () => undefined,
+      async (tx, d) => {
+        await queueDeliveryPosts(tx, 'delivery.confirmed', await this.present(tx, d.id, false));
+      },
     );
   }
 
@@ -348,6 +353,11 @@ export class DeliveriesService {
         type: 'delivery.change_requested',
         payload: { deliveryId: d.id, requestId: request.id },
       });
+      await queueDeliveryPosts(
+        tx,
+        'delivery.change_requested',
+        await this.present(tx, d.id, false),
+      );
       return this.present(tx, d.id, orgCan(org, 'finance.view'));
     });
   }
@@ -482,6 +492,11 @@ export class DeliveriesService {
         type: approve ? 'delivery.change_approved' : 'delivery.change_rejected',
         payload: { deliveryId: id },
       });
+      await queueDeliveryPosts(
+        tx,
+        approve ? 'delivery.change_approved' : 'delivery.change_rejected',
+        await this.present(tx, id, false),
+      );
       return this.present(tx, id, orgCan(org, 'finance.view'));
     });
   }

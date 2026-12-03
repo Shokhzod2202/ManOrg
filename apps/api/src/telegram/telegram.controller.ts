@@ -8,13 +8,37 @@ import { type TelegramLoginInput, telegramLoginSchema } from './telegram.schemas
 import { TelegramService } from './telegram.service';
 
 /** Telegram's update, reduced to what the bot reads; other fields are dropped. */
+const from = z.object({
+  id: z.number().int().optional(),
+  username: z.string().max(64).optional(),
+  first_name: z.string().max(256).optional(),
+});
 const updateSchema = z.object({
   update_id: z.number().int(),
   message: z
     .object({
+      message_id: z.number().int().optional(),
       text: z.string().max(4096).optional(),
-      chat: z.object({ id: z.number().int(), type: z.string() }),
-      from: z.object({ username: z.string().max(64).optional() }).optional(),
+      caption: z.string().max(1024).optional(),
+      message_thread_id: z.number().int().optional(),
+      is_topic_message: z.boolean().optional(),
+      chat: z.object({
+        id: z.number().int(),
+        type: z.string(),
+        title: z.string().max(256).optional(),
+      }),
+      from: from.optional(),
+    })
+    .optional(),
+  // Decided 2026-12-03: Confirm and Cancel under an order typed in a group.
+  callback_query: z
+    .object({
+      id: z.string().max(64),
+      data: z.string().max(64).optional(),
+      from: z.object({ id: z.number().int() }),
+      message: z
+        .object({ message_id: z.number().int(), chat: z.object({ id: z.number().int() }) })
+        .optional(),
     })
     .optional(),
 });
@@ -43,7 +67,7 @@ export class TelegramController {
 
   /**
    * Updates pushed by Telegram. Checked against the secret header, never a user token; the body
-   * is Telegram's own format and only `message.text` and `message.chat` are read.
+   * is Telegram's own format; only the fields above are read.
    */
   @Public()
   @Post('telegram/webhook')

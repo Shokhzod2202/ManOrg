@@ -21,7 +21,10 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     p.dueDate
       ? ['New task: <b>{title}</b>\nDue {due}', { title: p.title, due: p.dueDate }]
       : ['New task: <b>{title}</b>', { title: p.title }],
-  'task.completed': (p) => ['Task done with a photo: <b>{title}</b>', { title: p.title }],
+  'task.completed': (p) =>
+    p.voluntary
+      ? ['Done on their own, with a photo: <b>{title}</b>', { title: p.title }]
+      : ['Task done with a photo: <b>{title}</b>', { title: p.title }],
   // Decided 2026-11-30: a task still open after its day.
   'task.overdue': (p) => [
     'Not done by {date}: <b>{title}</b> ({who})',
@@ -94,6 +97,11 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
         ? '{name} paused outside the bakery (about {distance} m away).'
         : '{name} resumed outside the bakery (about {distance} m away).',
     { name: p.name, distance: p.distanceM ?? '?' },
+  ],
+  // Decided 2026-12-03.
+  'output.nothing': (p) => [
+    '{name} logged that they made nothing on {date}.',
+    { name: p.name, date: p.date },
   ],
   'output.dispute': (p) => [
     '{name} logged <b>{quantity} {product}</b> with you on {date}; you logged {logged}. Which is right?',
