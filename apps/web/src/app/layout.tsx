@@ -5,6 +5,7 @@ import { InputHelpers } from '../components/input-helpers';
 import { TelegramSetup } from '../components/telegram';
 import { LocaleRoot } from '../lib/i18n';
 import { SessionProvider } from '../lib/session';
+import { THEME_BOOT } from '../lib/theme';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -17,8 +18,10 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // The theme script sets data-theme on <html> before React runs, so React must not complain.
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link

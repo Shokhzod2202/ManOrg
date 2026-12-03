@@ -1426,4 +1426,15 @@ export const ko: Record<string, string> = {
   'No groups connected yet.': '아직 연결된 그룹이 없습니다.',
   'one topic': '토픽 하나',
   'connected {date}': '{date} 연결',
+  Look: '화면 스타일',
+  'Choose how the app looks on this device. Classic is the default.':
+    '이 기기에서 앱이 보이는 방식을 고르세요. 기본은 클래식입니다.',
+  Classic: '클래식',
+  'Haydar blue on white': '흰 바탕에 하이다르 블루',
+  Modern: '모던',
+  'Soft grey, raised cards, rounder': '부드러운 회색, 떠 있는 카드, 둥근 모서리',
+  'Warm cream and terracotta': '따뜻한 크림색과 테라코타',
+  Night: '나이트',
+  'Dark, easy on the eyes at night': '어두운 화면, 야간에 눈이 편안함',
+  '{n} more tasks · see all': '작업 {n}개 더 · 모두 보기',
 };

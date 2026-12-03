@@ -367,22 +367,6 @@ function MyOutput() {
           </div>
         ) : null
       ) : null}
-      {day ? (
-        <div className="kpis">
-          <div className="kpi">
-            <b>{Math.round(day.creditedQuantity * 10) / 10}</b>
-            <span>{t('Items credited')}</span>
-          </div>
-          <div className="kpi">
-            <b>{formatMinutes(Math.round(day.expectedMinutes))}</b>
-            <span>{t('Expected time')}</span>
-          </div>
-          <div className="kpi">
-            <b>{t('{n} min', { n: day.cleaningMinutes })}</b>
-            <span>{t('Cleaning')}</span>
-          </div>
-        </div>
-      ) : null}
       {endAfter && !saved ? (
         <div className="alert" data-testid="output-before-end">
           {t(
@@ -392,57 +376,42 @@ function MyOutput() {
         </div>
       ) : null}
       <TeamQuestions onDecided={history.reload} />
-      {fromTeammates.length ? (
-        <section className="card stack" style={{ gap: 6 }} data-testid="from-teammates">
-          <b>{t('Logged with you by teammates')}</b>
-          {fromTeammates.map((l) => (
-            <span key={`${l.team.id}${l.productId}`} className="row between">
-              <span>
-                {l.name} <b>{l.quantity}</b>{' '}
-                <span className="muted small">
-                  ·{' '}
-                  {t('by {name}', {
-                    name: l.members.find((m) => m.id === l.loggedBy)?.name ?? '',
-                  })}
-                </span>
-              </span>
-              <span className="pill">{t('{n} for you', { n: l.creditedQuantity })}</span>
-            </span>
-          ))}
-          <span className="muted small">
-            {t('Counted once and shared equally. Do not log these again.')}
-          </span>
-        </section>
-      ) : null}
-      <SavedToday
-        date={date}
-        day={day}
-        meId={me?.id}
-        editing={editing}
-        onEdit={() => setEditing(true)}
-        onCancel={() => setEditing(false)}
-      />
-      <div className="tabs" role="tablist" aria-label={t('Log for')}>
-        <button
-          role="tab"
-          aria-selected={mode === 'personal'}
-          className={mode === 'personal' ? 'on' : ''}
-          onClick={() => setMode('personal')}
-        >
-          {t('Just me')}
-        </button>
-        {teams.data?.items.map((tm) => (
+      {(teams.data?.items.length ?? 0) > 3 ? (
+        // Decided 2026-12-03: with many teams, one dropdown instead of a wall of tabs.
+        <label className="field">
+          {t('Log for')}
+          <select value={mode} onChange={(e) => setMode(e.target.value)} data-testid="log-for">
+            <option value="personal">{t('Just me')}</option>
+            {teams.data?.items.map((tm) => (
+              <option key={tm.id} value={tm.id}>
+                {t('Team {name}', { name: tm.name })}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <div className="tabs" role="tablist" aria-label={t('Log for')}>
           <button
-            key={tm.id}
             role="tab"
-            aria-selected={mode === tm.id}
-            className={mode === tm.id ? 'on' : ''}
-            onClick={() => setMode(tm.id)}
+            aria-selected={mode === 'personal'}
+            className={mode === 'personal' ? 'on' : ''}
+            onClick={() => setMode('personal')}
           >
-            {t('Team {name}', { name: tm.name })}
+            {t('Just me')}
           </button>
-        ))}
-      </div>
+          {teams.data?.items.map((tm) => (
+            <button
+              key={tm.id}
+              role="tab"
+              aria-selected={mode === tm.id}
+              className={mode === tm.id ? 'on' : ''}
+              onClick={() => setMode(tm.id)}
+            >
+              {t('Team {name}', { name: tm.name })}
+            </button>
+          ))}
+        </div>
+      )}
       {mode !== 'personal' ? (
         <p className="muted center small">
           {t('Team numbers are counted once and shared equally: {names}.', {
@@ -460,6 +429,7 @@ function MyOutput() {
       ) : null}
       {list.length ? (
         <div
+          id="output-form"
           className={editing ? 'card output-form editing' : 'card output-form'}
           style={{ padding: 8 }}
         >
@@ -471,11 +441,7 @@ function MyOutput() {
               : t('Enter what you made since your last save. It is added to the saved numbers.')}
           </p>
           {list.map((p) => (
-            <div
-              key={p.id}
-              className="row between"
-              style={{ padding: '6px 8px', borderBottom: '1px solid #f1f3f8' }}
-            >
+            <div key={p.id} className="row between output-line">
               <span className="row">
                 <img className="thumb" src={p.imageUrl} alt="" />
                 {p.name}
@@ -530,7 +496,6 @@ function MyOutput() {
           </div>
         </div>
       ) : null}
-      <MyTeams onChange={teams.reload} />
       <button
         className="btn big"
         onClick={() => void save()}
@@ -593,6 +558,57 @@ function MyOutput() {
           ))}
         </div>
       ) : null}
+      {fromTeammates.length ? (
+        <section className="card stack" style={{ gap: 6 }} data-testid="from-teammates">
+          <b>{t('Logged with you by teammates')}</b>
+          {fromTeammates.map((l) => (
+            <span key={`${l.team.id}${l.productId}`} className="row between">
+              <span>
+                {l.name} <b>{l.quantity}</b>{' '}
+                <span className="muted small">
+                  ·{' '}
+                  {t('by {name}', {
+                    name: l.members.find((m) => m.id === l.loggedBy)?.name ?? '',
+                  })}
+                </span>
+              </span>
+              <span className="pill">{t('{n} for you', { n: l.creditedQuantity })}</span>
+            </span>
+          ))}
+          <span className="muted small">
+            {t('Counted once and shared equally. Do not log these again.')}
+          </span>
+        </section>
+      ) : null}
+      <SavedToday
+        date={date}
+        day={day}
+        meId={me?.id}
+        editing={editing}
+        onEdit={() => {
+          setEditing(true);
+          // The form is above the saved numbers now: bring it into view to correct them.
+          document.getElementById('output-form')?.scrollIntoView({ behavior: 'smooth' });
+        }}
+        onCancel={() => setEditing(false)}
+      />
+      {day ? (
+        <div className="kpis kpis-small" data-testid="output-summary">
+          <div className="kpi">
+            <b>{Math.round(day.creditedQuantity * 10) / 10}</b>
+            <span>{t('Items credited')}</span>
+          </div>
+          <div className="kpi">
+            <b>{formatMinutes(Math.round(day.expectedMinutes))}</b>
+            <span>{t('Expected time')}</span>
+          </div>
+          <div className="kpi">
+            <b>{t('{n} min', { n: day.cleaningMinutes })}</b>
+            <span>{t('Cleaning')}</span>
+          </div>
+        </div>
+      ) : null}
+      <MyTeams onChange={teams.reload} />
     </div>
   );
 }

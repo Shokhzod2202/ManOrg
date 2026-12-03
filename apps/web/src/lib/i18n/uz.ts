@@ -1447,4 +1447,15 @@ export const uz: Record<string, string> = {
   'No groups connected yet.': 'Hali hech qanday guruh ulanmagan.',
   'one topic': 'bitta mavzu',
   'connected {date}': '{date} ulangan',
+  Look: 'Koʻrinish',
+  'Choose how the app looks on this device. Classic is the default.':
+    'Ilova shu qurilmada qanday koʻrinishini tanlang. Asosiysi — Klassik.',
+  Classic: 'Klassik',
+  'Haydar blue on white': 'Oq fonda Haydar koʻki',
+  Modern: 'Zamonaviy',
+  'Soft grey, raised cards, rounder': 'Yumshoq kulrang, koʻtarilgan kartalar, yumaloq burchaklar',
+  'Warm cream and terracotta': 'Iliq krem va terrakota',
+  Night: 'Tun',
+  'Dark, easy on the eyes at night': 'Qorongʻi, tunda koʻzga yengil',
+  '{n} more tasks · see all': 'Yana {n} ta vazifa · hammasi',
 };

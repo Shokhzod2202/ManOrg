@@ -561,7 +561,7 @@ function DeliveriesAndHistory({ query, from, to }: { query: string; from: string
           <div
             key={`${e.kind}${e.id}`}
             className="row between wrap"
-            style={{ borderTop: '1px solid #f1f3f8', paddingTop: 6 }}
+            style={{ borderTop: '1px solid var(--surface-2)', paddingTop: 6 }}
           >
             <span>
               <span

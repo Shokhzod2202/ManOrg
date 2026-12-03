@@ -160,7 +160,7 @@ export default function NewOrderPage() {
               <div
                 key={i.id}
                 className="row between"
-                style={{ padding: '6px 8px', borderBottom: '1px solid #f1f3f8' }}
+                style={{ padding: '6px 8px', borderBottom: '1px solid var(--surface-2)' }}
               >
                 <span className="row">
                   <img className="thumb" src={i.imageUrl} alt="" />

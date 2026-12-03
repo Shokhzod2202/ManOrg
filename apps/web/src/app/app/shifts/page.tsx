@@ -37,6 +37,8 @@ const COLORS = [
   '#eceff3',
   '#f3f0dc',
 ];
+/** Pale on light themes, a dark tint on the night theme (--person-tint in globals.css). */
+const tint = (c: string) => `color-mix(in srgb, ${c} var(--person-tint), var(--card))`;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function addDays(iso: string, n: number) {
@@ -200,7 +202,7 @@ export default function ShiftsPage() {
                       })
                     : e.employee.name
                 }
-                color={COLORS[e.color % COLORS.length] as string}
+                color={tint(COLORS[e.color % COLORS.length] as string)}
                 days={e.days}
                 shown={shown}
                 compact={compact}

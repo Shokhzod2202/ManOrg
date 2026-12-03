@@ -21,6 +21,7 @@ import { useSession } from '../../../lib/session';
 import { refreshApi, useApi } from '../../../lib/use-api';
 import { LanguagePicker, t } from '../../../lib/i18n';
 import { Flash } from '../../../components/toaster';
+import { ThemePicker } from '../../../components/theme-picker';
 
 type Access = Schemas['EmployeeAccess'];
 type Bot = Schemas['BotAccess'];
@@ -34,6 +35,7 @@ export default function SettingsPage() {
       <Account />
       <Organizations />
       <Language />
+      <ThemePicker />
       <Telegram />
       {s.actor === 'employee' ? <ArrivalReminder /> : null}
       {/* Decided 2026-11-29: admins of any organization, contractors too. */}
