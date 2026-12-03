@@ -1455,4 +1455,21 @@ export const ko: Record<string, string> = {
   'The ingredients you asked for.': '내가 요청한 재료입니다.',
   'Nothing to buy or check. New ingredient orders appear here.':
     '구매하거나 확인할 것이 없습니다. 새 재료 주문이 여기에 표시됩니다.',
+  'Change amount': '수량 변경',
+  'Remind again': '다시 알리기',
+  'Remind again at {time}': '{time}에 다시 알릴 수 있음',
+  'You can remind again at {time}': '{time}부터 다시 알릴 수 있습니다',
+  'Reminded {n}× · last {when}': '{n}번 알림 · 마지막 {when}',
+  'Bought.': '구매했습니다.',
+  'Amount changed.': '수량을 바꿨습니다.',
+  'The admins were reminded.': '관리자에게 다시 알렸습니다.',
+  'Marked as arrived.': '도착 확인했습니다.',
+  '{n} to buy': '구매할 것 {n}개',
+  'Asked: {n} packs, not bought yet': '요청됨: {n}포장, 아직 구매 전',
+  'An ingredient order’s amount was changed.': '재료 주문 수량이 바뀌었습니다.',
+  'Reminder: an ingredient order is still not bought.':
+    '다시 알림: 재료 주문을 아직 구매하지 않았습니다.',
+  '{who} changed {item} to {n} packs.': '{who}님이 {item}을(를) {n}포장으로 바꿨습니다.',
+  '{who} reminds you: {item} is still not bought.':
+    '{who}님의 다시 알림: {item}을(를) 아직 구매하지 않았습니다.',
 };

@@ -3367,8 +3367,57 @@ label.chip:focus-within {
 .io-qty {
   font-weight: 600;
 }
+.io-row.lit {
+  box-shadow: 0 0 0 3px var(--primary);
+  border-radius: 10px;
+  transition: box-shadow 0.4s;
+}
+.io-row.reminded .io-what > b::after {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--flag);
+  vertical-align: middle;
+}
+.io-reminded {
+  color: var(--flag);
+  font-weight: 600;
+}
 .io-act {
-  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.io-amount {
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+/* Decided 2026-12-03: Today's Ingredient orders tile carries a red mark while orders wait. */
+.kpi {
+  position: relative;
+}
+.kpi.kpi-alert {
+  border-color: var(--flag);
+}
+.kpi-mark {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--flag, #d92d20);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--card);
 }
 .io-done summary {
   cursor: pointer;

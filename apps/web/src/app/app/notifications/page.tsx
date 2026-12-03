@@ -18,6 +18,8 @@ const TEXT: Record<string, string> = {
   'application.created': 'Someone applied to join.',
   'ingredient.ordered': 'An ingredient order was requested.',
   'ingredient.fulfilled': 'An ingredient order was bought.',
+  'ingredient.changed': 'An ingredient order’s amount was changed.',
+  'ingredient.reminder': 'Reminder: an ingredient order is still not bought.',
   'ingredient.due': 'An ingredient is due to be ordered today.',
   'order.edited': 'An order was changed.',
   'order.placed': 'A contractor placed an order.',
@@ -58,6 +60,8 @@ function notificationPage(n: N): string {
     if (n.type === 'delivery.change_requested') return '/app/deliveries?changes=1';
     return p.deliveryDate ? `/app/deliveries?date=${String(p.deliveryDate)}` : '/app/deliveries';
   }
+  if (area === 'ingredient' && p.ingredientOrderId)
+    return `/app/ingredient-orders#io-${String(p.ingredientOrderId)}`;
   const pages: Record<string, string> = {
     task: '/app/tasks',
     punch: '/app/shifts',
@@ -146,6 +150,13 @@ function noticeTitle(n: N): string {
       break;
     case 'ingredient.fulfilled':
       if (d?.item) return t('{item} was bought.', v);
+      break;
+    case 'ingredient.changed':
+      if (d?.item && d.by)
+        return t('{who} changed {item} to {n} packs.', { ...v, n: String(p.quantity ?? '') });
+      break;
+    case 'ingredient.reminder':
+      if (d?.item && d.by) return t('{who} reminds you: {item} is still not bought.', v);
       break;
   }
   return t(TEXT[n.type] ?? n.type);

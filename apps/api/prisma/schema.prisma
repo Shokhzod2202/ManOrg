@@ -617,6 +617,9 @@ model IngredientOrder {
   fulfilledAt    DateTime?             @map("fulfilled_at") @db.Timestamptz(3)
   checkedById    String?               @map("checked_by") @db.Uuid
   checkedAt      DateTime?             @map("checked_at") @db.Timestamptz(3)
+  /// Decided 2026-12-03: the last "Remind again" sent to the admins, and how many were sent.
+  remindedAt     DateTime?             @map("reminded_at") @db.Timestamptz(3)
+  remindCount    Int                   @default(0) @map("remind_count")
   version        Int                   @default(1)
   createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)

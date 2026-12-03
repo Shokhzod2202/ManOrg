@@ -1476,4 +1476,21 @@ export const uz: Record<string, string> = {
   'The ingredients you asked for.': 'Siz soʻragan masalliqlar.',
   'Nothing to buy or check. New ingredient orders appear here.':
     'Sotib olish yoki tekshirish uchun hech narsa yoʻq. Yangi masalliq buyurtmalari shu yerda chiqadi.',
+  'Change amount': 'Miqdorni oʻzgartirish',
+  'Remind again': 'Yana eslatish',
+  'Remind again at {time}': '{time} da yana eslatish mumkin',
+  'You can remind again at {time}': '{time} dan keyin yana eslatishingiz mumkin',
+  'Reminded {n}× · last {when}': '{n} marta eslatildi · oxirgisi {when}',
+  'Bought.': 'Sotib olindi.',
+  'Amount changed.': 'Miqdor oʻzgartirildi.',
+  'The admins were reminded.': 'Adminlarga yana eslatildi.',
+  'Marked as arrived.': 'Yetib keldi deb belgilandi.',
+  '{n} to buy': 'Sotib olish kerak: {n}',
+  'Asked: {n} packs, not bought yet': 'Soʻralgan: {n} qadoq, hali sotib olinmagan',
+  'An ingredient order’s amount was changed.': 'Masalliq buyurtmasi miqdori oʻzgardi.',
+  'Reminder: an ingredient order is still not bought.':
+    'Eslatma: masalliq buyurtmasi hali sotib olinmagan.',
+  '{who} changed {item} to {n} packs.': '{who} {item} miqdorini {n} qadoqqa oʻzgartirdi.',
+  '{who} reminds you: {item} is still not bought.':
+    '{who} eslatmoqda: {item} hali sotib olinmagan.',
 };

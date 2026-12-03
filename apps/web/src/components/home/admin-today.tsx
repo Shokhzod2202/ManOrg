@@ -62,7 +62,13 @@ export function AdminToday() {
           },
         ]
       : []),
-    { n: w.ingredientOrders ?? 0, label: 'Ingredient orders', href: '/app/ingredient-orders' },
+    {
+      n: w.ingredientOrders ?? 0,
+      label: 'Ingredient orders',
+      href: '/app/ingredient-orders',
+      // Decided 2026-12-03: a red mark with how many wait to be bought.
+      alert: w.ingredientOrdersToBuy ?? 0,
+    },
   ];
   const deliveries = data.deliveriesToday as unknown as DeliveryRow[];
   const tasks = (data.tasks.due ?? []) as unknown as TaskRow[];
@@ -85,7 +91,20 @@ export function AdminToday() {
           <span>{t('On shift now')}</span>
         </button>
         {waiting.map((k) => (
-          <Link key={k.href} className="kpi" href={k.href}>
+          <Link
+            key={k.href}
+            className={'alert' in k && k.alert ? 'kpi kpi-alert' : 'kpi'}
+            href={k.href}
+          >
+            {'alert' in k && k.alert ? (
+              <span
+                className="kpi-mark"
+                data-testid="kpi-mark"
+                aria-label={t('{n} to buy', { n: k.alert })}
+              >
+                {k.alert}
+              </span>
+            ) : null}
             <b>{k.n}</b>
             <span>{t(k.label)}</span>
           </Link>

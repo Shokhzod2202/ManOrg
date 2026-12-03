@@ -2186,15 +2186,55 @@ export interface paths {
         };
         /**
          * Ingredient orders
-         * @description Admins and the bot see every order; an employee sees their own. packPrice only for callers allowed to read prices.
+         * @description Decided 2026-12-03: everyone in the organization sees every order, so nobody orders twice and whoever receives the goods can check them. packPrice only for callers allowed to read prices.
          */
         get: operations["listIngredientOrders"];
         put?: never;
         /**
          * Order an ingredient to the admin (ING-5)
-         * @description Any employee can order any ingredient; the order arrives as a task for the admins and keeps the price per pack in force now.
+         * @description Any employee can order any ingredient; the order arrives as a task for the admins and keeps the price per pack in force now. Decided 2026-12-03: one open (not yet bought) order per ingredient; while one exists the answer is 409 ALREADY_ORDERED and its amount is changed instead.
          */
         post: operations["orderIngredient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ingredient-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change the amount or note of an ingredient order not bought yet
+         * @description Decided 2026-12-03: anyone who can order ingredients; only while requested (409 WRONG_STATUS after). Audited; the admins are told when the amount changes.
+         */
+        patch: operations["updateIngredientOrder"];
+        trace?: never;
+    };
+    "/ingredient-orders/{id}/remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remind the admins again about an ingredient order not bought yet
+         * @description Decided 2026-12-03: at most once an hour per order, counted from the order or the last reminder (409 REMINDED_RECENTLY); only while requested. Audited.
+         */
+        post: operations["remindIngredientOrder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2232,7 +2272,7 @@ export interface paths {
         put?: never;
         /**
          * Mark an ingredient order checked (ING-6)
-         * @description Fulfilled to checked; records who and when and closes its task.
+         * @description Fulfilled to checked; records who and when and closes its task. Decided 2026-12-03: employees may check too (whoever receives the goods).
          */
         post: operations["checkIngredientOrder"];
         delete?: never;
@@ -4451,6 +4491,12 @@ export interface components {
             quantity: number;
             note?: string;
         };
+        /** @description Decided 2026-12-03: at least one of the two. */
+        UpdateIngredientOrderRequest: {
+            /** @description Number of packs. */
+            quantity?: number;
+            note?: string | null;
+        };
         IngredientOrder: {
             /** Format: uuid */
             id: string;
@@ -4478,6 +4524,13 @@ export interface components {
             checkedAt: string | null;
             /** Format: uuid */
             taskId: string | null;
+            /**
+             * Format: date-time
+             * @description Last "Remind again" sent to the admins.
+             */
+            remindedAt: string | null;
+            remindCount: number;
+            version: number;
             /** Format: date-time */
             createdAt: string;
         };
@@ -4837,6 +4890,8 @@ export interface components {
                 orderChangeRequests?: number;
                 deliveryChangeRequests?: number;
                 ingredientOrders?: number;
+                /** @description Requested, not bought yet (decided 2026-12-03). */
+                ingredientOrdersToBuy?: number;
             };
             outputTotals: Record<string, never>[];
             /** @description Null for a contractor organization (decided 2026-11-29), which has no production board. */
@@ -9752,6 +9807,70 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateIngredientOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateIngredientOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngredientOrder"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    remindIngredientOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngredientOrder"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     fulfilIngredientOrder: {

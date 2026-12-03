@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { MoreMenu } from '../../../components/menu';
 import { SourceChip, SourcePicker } from '../../../components/ingredients/source-picker';
@@ -14,6 +15,7 @@ import { Select } from '../../../components/select';
 
 type Ingredient = Schemas['Ingredient'];
 type Member = Schemas['Member'];
+type IngOrder = Schemas['IngredientOrder'];
 interface Price {
   id: string;
   packPrice: number;
@@ -44,6 +46,9 @@ function sortIngredients(list: Ingredient[], sort: Sort, today: number): Ingredi
 export default function IngredientsPage() {
   const { admin, me } = useSession();
   const { data, error, loading, reload } = useApi<{ items: Ingredient[] }>('/ingredients');
+  // Decided 2026-12-03: the orders not bought yet, so asking again changes the amount instead.
+  const asked = useApi<{ items: IngOrder[] }>('/ingredient-orders?status=requested');
+  const openOrder = new Map((asked.data?.items ?? []).map((o) => [o.ingredient.id, o]));
   // Decided 2026-11-29: search, filter by place, who orders it and order day, and sort.
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<Sort>('due');
@@ -200,7 +205,16 @@ export default function IngredientsPage() {
       {data && !all.length ? <Empty>{t('No ingredients yet.')}</Empty> : null}
       {all.length && !items.length ? <Empty>{t('No ingredient matches.')}</Empty> : null}
       {items.map((i) => (
-        <IngredientCard key={i.id} ing={i} admin={admin} onChange={reload} />
+        <IngredientCard
+          key={i.id}
+          ing={i}
+          admin={admin}
+          asked={openOrder.get(i.id) ?? null}
+          onChange={() => {
+            reload();
+            asked.reload();
+          }}
+        />
       ))}
     </div>
   );
@@ -214,10 +228,12 @@ export default function IngredientsPage() {
 function IngredientCard({
   ing,
   admin,
+  asked,
   onChange,
 }: {
   ing: Ingredient;
   admin: boolean;
+  asked: IngOrder | null;
   onChange: () => void;
 }) {
   const [mode, setMode] = useState<'none' | 'order' | 'edit' | 'history'>('none');
@@ -264,6 +280,10 @@ function IngredientCard({
     if (next === 'edit') {
       setF(blank());
       setPeople(initialPeople());
+    }
+    if (next === 'order') {
+      setPacks(asked?.quantity ?? 1);
+      setNote(asked?.note ?? '');
     }
     setMode(mode === next ? 'none' : next);
   }
@@ -348,6 +368,15 @@ function IngredientCard({
         ))}
         {ing.dueToday ? <span className="pill warn">{t('Order today')}</span> : null}
         {ing.isMyResponsibility ? <span className="pill blue">{t('You order this')}</span> : null}
+        {asked ? (
+          <Link
+            className="pill warn"
+            href={`/app/ingredient-orders#io-${asked.id}`}
+            data-testid="ing-asked"
+          >
+            {t('Asked: {n} packs, not bought yet', { n: asked.quantity })}
+          </Link>
+        ) : null}
         <span className="muted small">
           {t('Ordered by: {names}', {
             names: ing.responsibleEmployees.map((p) => p.name).join(', ') || t('nobody yet'),
@@ -358,7 +387,7 @@ function IngredientCard({
       <Flash msg={msg} />
       <div className="row ing-actions">
         <button className="btn" onClick={() => open('order')}>
-          {t('Ask to order')}
+          {asked ? t('Change amount') : t('Ask to order')}
         </button>
         {admin ? (
           <button
@@ -397,20 +426,32 @@ function IngredientCard({
           />
           <button
             className="btn"
-            disabled={busy}
+            disabled={
+              busy ||
+              (asked !== null && packs === asked.quantity && note.trim() === (asked.note ?? ''))
+            }
             onClick={() =>
-              run(
-                () =>
-                  post('/ingredient-orders', {
-                    ingredientId: ing.id,
-                    quantity: packs,
-                    ...(note.trim() ? { note: note.trim() } : {}),
-                  }),
-                'Sent to the admins.',
-              )
+              asked
+                ? run(
+                    () =>
+                      patch(`/ingredient-orders/${asked.id}`, {
+                        quantity: packs,
+                        note: note.trim() || null,
+                      }),
+                    'Amount changed.',
+                  )
+                : run(
+                    () =>
+                      post('/ingredient-orders', {
+                        ingredientId: ing.id,
+                        quantity: packs,
+                        ...(note.trim() ? { note: note.trim() } : {}),
+                      }),
+                    'Sent to the admins.',
+                  )
             }
           >
-            {t('Send')}
+            {asked ? t('Save') : t('Send')}
           </button>
         </div>
       ) : null}

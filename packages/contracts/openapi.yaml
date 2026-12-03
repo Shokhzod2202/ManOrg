@@ -3932,7 +3932,7 @@ paths:
     post:
       operationId: orderIngredient
       summary: 'Order an ingredient to the admin (ING-5)'
-      description: 'Any employee can order any ingredient; the order arrives as a task for the admins and keeps the price per pack in force now.'
+      description: 'Any employee can order any ingredient; the order arrives as a task for the admins and keeps the price per pack in force now. Decided 2026-12-03: one open (not yet bought) order per ingredient; while one exists the answer is 409 ALREADY_ORDERED and its amount is changed instead.'
       tags: [tasks]
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
@@ -3951,10 +3951,11 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
     get:
       operationId: listIngredientOrders
       summary: 'Ingredient orders'
-      description: 'Admins and the bot see every order; an employee sees their own. packPrice only for callers allowed to read prices.'
+      description: 'Decided 2026-12-03: everyone in the organization sees every order, so nobody orders twice and whoever receives the goods can check them. packPrice only for callers allowed to read prices.'
       tags: [tasks]
       x-tenant-scoped: true
       parameters:
@@ -3981,6 +3982,52 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /ingredient-orders/{id}:
+    patch:
+      operationId: updateIngredientOrder
+      summary: 'Change the amount or note of an ingredient order not bought yet'
+      description: 'Decided 2026-12-03: anyone who can order ingredients; only while requested (409 WRONG_STATUS after). Audited; the admins are told when the amount changes.'
+      tags: [tasks]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateIngredientOrderRequest' }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IngredientOrder' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /ingredient-orders/{id}/remind:
+    post:
+      operationId: remindIngredientOrder
+      summary: 'Remind the admins again about an ingredient order not bought yet'
+      description: 'Decided 2026-12-03: at most once an hour per order, counted from the order or the last reminder (409 REMINDED_RECENTLY); only while requested. Audited.'
+      tags: [tasks]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IngredientOrder' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
   /ingredient-orders/{id}/fulfil:
     post:
       operationId: fulfilIngredientOrder
@@ -4006,7 +4053,7 @@ paths:
     post:
       operationId: checkIngredientOrder
       summary: 'Mark an ingredient order checked (ING-6)'
-      description: 'Fulfilled to checked; records who and when and closes its task.'
+      description: 'Fulfilled to checked; records who and when and closes its task. Decided 2026-12-03: employees may check too (whoever receives the goods).'
       tags: [tasks]
       parameters:
         - $ref: '#/components/parameters/IdPath'
@@ -7157,6 +7204,13 @@ components:
         ingredientId: { type: string, format: uuid }
         quantity: { type: integer, minimum: 1, description: Number of packs. }
         note: { type: string, maxLength: 500 }
+    UpdateIngredientOrderRequest:
+      type: object
+      additionalProperties: false
+      description: 'Decided 2026-12-03: at least one of the two.'
+      properties:
+        quantity: { type: integer, minimum: 1, maximum: 10000, description: Number of packs. }
+        note: { type: [string, 'null'], maxLength: 500 }
     IngredientOrder:
       type: object
       required:
@@ -7172,6 +7226,9 @@ components:
           checkedBy,
           checkedAt,
           taskId,
+          remindedAt,
+          remindCount,
+          version,
           createdAt,
         ]
       properties:
@@ -7208,6 +7265,14 @@ components:
             - type: 'null'
         checkedAt: { type: [string, 'null'], format: date-time }
         taskId: { type: [string, 'null'], format: uuid }
+        remindedAt:
+          {
+            type: [string, 'null'],
+            format: date-time,
+            description: 'Last "Remind again" sent to the admins.',
+          }
+        remindCount: { type: integer }
+        version: { type: integer }
         createdAt: { type: string, format: date-time }
     Notification:
       type: object
@@ -7732,6 +7797,8 @@ components:
             orderChangeRequests: { type: integer }
             deliveryChangeRequests: { type: integer }
             ingredientOrders: { type: integer }
+            ingredientOrdersToBuy:
+              { type: integer, description: 'Requested, not bought yet (decided 2026-12-03).' }
         outputTotals: { type: array, items: { type: object } }
         ordersDueNext:
           description: Null for a contractor organization (decided 2026-11-29), which has no production board.

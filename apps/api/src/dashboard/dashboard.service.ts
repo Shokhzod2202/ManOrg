@@ -74,6 +74,7 @@ export class DashboardService {
         orderChanges,
         deliveryChanges,
         ingredientOrders,
+        ingredientToBuy,
         deliveries,
       ] = await Promise.all([
         tx.task.findMany({
@@ -107,6 +108,10 @@ export class DashboardService {
         }),
         tx.ingredientOrder.count({
           where: { organizationId: org.organizationId, status: { in: ['requested', 'fulfilled'] } },
+        }),
+        // Decided 2026-12-03: not bought yet; Today marks the tile red while any wait.
+        tx.ingredientOrder.count({
+          where: { organizationId: org.organizationId, status: 'requested' },
         }),
         tx.delivery.findMany({
           where: { organizationId: org.organizationId, deliveryDate: dateOf(today) },
@@ -144,6 +149,7 @@ export class DashboardService {
           orderChangeRequests: orderChanges,
           deliveryChangeRequests: deliveryChanges,
           ingredientOrders,
+          ingredientOrdersToBuy: ingredientToBuy,
         },
       };
     });

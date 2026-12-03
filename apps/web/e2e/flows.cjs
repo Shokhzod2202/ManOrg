@@ -2707,11 +2707,20 @@ async function rowAction(page, rowText, action) {
   )
     throw new Error('Output order or theme flow failed');
 
-  // 55. Decided 2026-12-03: ingredient orders have their own page (More), apart from Tasks. An
-  // employee asks for one; the Today tile opens the page; the admin marks it bought, then
-  // checked on arrival; Tasks does not list it; the employee sees their own, without the buttons.
+  // 55. Decided 2026-12-03: ingredient orders have their own page (More), apart from Tasks.
+  // Mina asks for an ingredient; asking again is refused, so she changes the amount instead; the
+  // Today tile carries a red mark and opens the page; the admin buys it, Mina is told and confirms
+  // it arrived; "Remind again" waits an hour; Tasks does not list ingredient orders.
   const mina55 = await apiLogin('mina@sunrise.test');
-  const ing55 = (await callAs(sunriseOrg, 'GET', '/ingredients')).items[0];
+  const busy55 = new Set(
+    (await callAs(sunriseOrg, 'GET', '/ingredient-orders?status=requested')).items.map(
+      (o) => o.ingredient.id,
+    ),
+  );
+  const ing55 = (await callAs(sunriseOrg, 'GET', '/ingredients')).items.find(
+    (i) => !busy55.has(i.id),
+  );
+  if (!ing55) throw new Error('Every ingredient already has an open order');
   const note55 = `e2e ${Date.now() % 100000}`;
   const asked55 = await callAs(mina55, 'POST', '/ingredient-orders', {
     ingredientId: ing55.id,
@@ -2719,10 +2728,27 @@ async function rowAction(page, rowText, action) {
     note: note55,
   });
   if (!asked55.id) throw new Error(`Ingredient order not created: ${JSON.stringify(asked55)}`);
+  const twice55 = await callAs(mina55, 'POST', '/ingredient-orders', {
+    ingredientId: ing55.id,
+    quantity: 1,
+  });
   const boss55 = await as(b, 'admin@sunrise.test');
   await boss55.goto(`${W}/app`);
-  await boss55.locator('a.kpi[href="/app/ingredient-orders"]').click();
+  const tile55 = boss55.locator('a.kpi[href="/app/ingredient-orders"]');
+  const mark55 = await tile55.locator('[data-testid=kpi-mark]').innerText();
+  await tile55.click();
   await boss55.waitForURL(/\/app\/ingredient-orders$/);
+  const p55 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
+  await p55.goto(`${W}/app/more`);
+  await p55.locator('a[href="/app/ingredient-orders"]').first().click();
+  await p55.waitForURL(/\/app\/ingredient-orders$/);
+  const mine55 = p55.locator(`[data-testid=ing-order]:has-text("${note55}")`);
+  const remindWaits55 = await mine55.locator('[data-testid=io-remind]').isDisabled();
+  await mine55.locator('button:has-text("Change amount")').click();
+  await mine55.locator('input.qty').fill('3');
+  await mine55.locator('button:has-text("Save")').click();
+  await mine55.locator('text=3 packs').waitFor();
+  await boss55.reload();
   const row55 = boss55.locator(`[data-testid=ing-order]:has-text("${note55}")`);
   await boss55
     .locator(`[data-testid=ing-to-buy] [data-testid=ing-order]:has-text("${note55}")`)
@@ -2732,32 +2758,56 @@ async function rowAction(page, rowText, action) {
     .locator(`[data-testid=ing-bought] [data-testid=ing-order]:has-text("${note55}")`)
     .waitFor();
   await boss55.screenshot({ path: require('node:path').join(OUT, 'flow-ingredient-orders.png') });
-  await row55.locator('button:has-text("Arrived and checked")').click();
-  await boss55
+  const told55 = (await callAs(mina55, 'GET', '/notifications?unread=true')).items.some(
+    (n) => n.type === 'ingredient.fulfilled' && n.payload.ingredientOrderId === asked55.id,
+  );
+  await p55.reload();
+  await p55
+    .locator(`[data-testid=ing-bought] [data-testid=ing-order]:has-text("${note55}")`)
+    .locator('button:has-text("Arrived and checked")')
+    .click();
+  await p55
     .locator(`[data-testid=ing-bought] [data-testid=ing-order]:has-text("${note55}")`)
     .waitFor({ state: 'detached' });
+  await p55.screenshot({
+    path: require('node:path').join(OUT, 'flow-ingredient-orders-phone.png'),
+    fullPage: true,
+  });
+  const final55 = (await callAs(sunriseOrg, 'GET', '/ingredient-orders')).items.find(
+    (o) => o.id === asked55.id,
+  );
   await boss55.goto(`${W}/app/tasks`);
   await boss55.locator('.page h1').waitFor();
   await boss55.waitForLoadState('networkidle');
   const inTasks55 = await boss55.locator(`text=packs of ${ing55.name}`).count();
-  const p55 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
-  await p55.goto(`${W}/app/more`);
-  await p55.locator('a[href="/app/ingredient-orders"]').click();
-  await p55.waitForURL(/\/app\/ingredient-orders$/);
-  await p55.locator('.io-done summary').click();
-  const own55 = await p55.locator(`[data-testid=ing-order]:has-text("${note55}")`).count();
-  const buttons55 = await p55.locator('.io-act button').count();
   log(
-    '55 ingredient orders page:',
+    '55 ingredient orders:',
     ing55.name,
+    '| asked twice:',
+    twice55.error?.code,
+    '| red mark:',
+    mark55,
+    '| remind waits:',
+    remindWaits55,
+    '| told bought:',
+    told55,
+    '| final:',
+    final55?.status,
+    final55?.quantity,
+    final55?.checkedBy?.name,
     '| in tasks:',
     inTasks55,
-    '| employee sees own:',
-    own55,
-    '| buttons:',
-    buttons55,
   );
-  if (inTasks55 || own55 !== 1 || buttons55) throw new Error('Ingredient orders page failed');
+  if (
+    twice55.error?.code !== 'ALREADY_ORDERED' ||
+    !(Number(mark55) >= 1) ||
+    !remindWaits55 ||
+    !told55 ||
+    final55?.status !== 'checked' ||
+    final55?.quantity !== 3 ||
+    inTasks55
+  )
+    throw new Error('Ingredient orders flow failed');
 
   await b.close();
 })().catch((e) => {
