@@ -9,6 +9,7 @@ import { t } from '../../../lib/i18n';
 import { clock, type RecipeSummary, type Run } from '../../../lib/recipes';
 import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';
+import { Select } from '../../../components/select';
 
 /**
  * Decided 2026-11-30: recipes for products. Everyone sees them and cooks from them; admins write
@@ -49,7 +50,7 @@ export default function RecipesPage() {
           <h2>{t('New recipe')}</h2>
           {free.length ? (
             <div className="row wrap">
-              <select
+              <Select
                 className="input"
                 value={pick}
                 onChange={(e) => setPick(e.target.value)}
@@ -61,7 +62,7 @@ export default function RecipesPage() {
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
               <button
                 type="button"
                 className="btn"

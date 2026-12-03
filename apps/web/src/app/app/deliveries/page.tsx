@@ -154,7 +154,7 @@ function ProviderDeliveries() {
                     padding: '6px 10px',
                     border: 'none',
                     borderRadius: 10,
-                    background: selected === c.contractor.id ? 'var(--soft)' : '#fff',
+                    background: selected === c.contractor.id ? 'var(--soft)' : 'var(--card)',
                     cursor: 'pointer',
                     textAlign: 'left',
                     font: 'inherit',

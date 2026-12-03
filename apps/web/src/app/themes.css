@@ -1,0 +1,521 @@
+/*
+ * Decided 2026-12-03: the four looks differ in structure as well as colour. Classic is
+ * globals.css as it is. Each block below changes type, headings, cards, buttons, fields, tabs,
+ * chips, icons, navigation and spacing for one look. Colour tokens are at the top of globals.css.
+ */
+
+/* =====================================================================================
+   MODERN: app-like. Left-aligned large titles, floating cards without borders, pill
+   buttons and pill tabs, filled fields, thin icons, a floating tab bar.
+   ===================================================================================== */
+:root[data-theme='modern'] {
+  --body: 'Plus Jakarta Sans', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --heading: 'Plus Jakarta Sans', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --icon-stroke: 1.75;
+}
+[data-theme='modern'] h1 {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+[data-theme='modern'] h2 {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+/* Title and line on the left, the page's controls on the right. */
+[data-theme='modern'] .page-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: left;
+  column-gap: 16px;
+  row-gap: 4px;
+}
+[data-theme='modern'] .page-head > h1,
+[data-theme='modern'] .page-head > .muted {
+  grid-column: 1;
+}
+[data-theme='modern'] .page-head > :not(h1):not(.muted) {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-self: end;
+}
+[data-theme='modern'] .card {
+  border: 0;
+  border-radius: 22px;
+  padding: 20px;
+}
+[data-theme='modern'] .btn {
+  border-radius: 999px;
+  min-height: 48px;
+  padding: 0 22px;
+  font-weight: 700;
+}
+[data-theme='modern'] .btn.big {
+  border-radius: 20px;
+  min-height: 62px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--primary) 82%, #ffffff),
+    var(--primary)
+  );
+}
+[data-theme='modern'] .btn.ghost {
+  background: var(--soft);
+  border-color: transparent;
+  color: var(--primary-dark);
+}
+[data-theme='modern'] .btn.ghost:hover {
+  background: color-mix(in srgb, var(--soft) 70%, var(--primary) 12%);
+}
+/* Filled fields: grey until touched, white with a ring when typing. */
+[data-theme='modern'] .field input,
+[data-theme='modern'] .field textarea,
+[data-theme='modern'] .input {
+  border-color: transparent;
+  background-color: var(--field);
+  border-radius: 14px;
+  min-height: 48px;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+[data-theme='modern'] .field input:hover:not(:disabled),
+[data-theme='modern'] .input:hover:not(:disabled) {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--field-hover);
+}
+[data-theme='modern'] .field input:focus,
+[data-theme='modern'] .field textarea:focus,
+[data-theme='modern'] .input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px var(--focus);
+}
+[data-theme='modern'] .picker-caret {
+  background: transparent;
+}
+[data-theme='modern'] .tabs {
+  background: var(--surface-2);
+  border-radius: 999px;
+  padding: 4px;
+}
+[data-theme='modern'] .tabs button,
+[data-theme='modern'] .tabs a {
+  border-radius: 999px;
+  padding: 0 18px;
+}
+[data-theme='modern'] .tabs .on {
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.08),
+    0 2px 8px rgba(16, 24, 40, 0.08);
+}
+[data-theme='modern'] .pchip {
+  border-color: transparent;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+[data-theme='modern'] .pchip[aria-checked='true'] {
+  background: var(--ink);
+  color: var(--card);
+}
+[data-theme='modern'] .kpi {
+  border: 0;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--card-shadow);
+}
+[data-theme='modern'] .kpi b {
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+[data-theme='modern'] table.t th {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+[data-theme='modern'] .sheet {
+  border-radius: 28px 28px 0 0;
+}
+[data-theme='modern'] .popover {
+  border: 0;
+  border-radius: 18px;
+}
+/* Side menu as a floating panel; the open page filled in blue. */
+@media (min-width: 761px) {
+  [data-theme='modern'] .side {
+    margin: 12px 0 12px 12px;
+    height: calc(100vh - 24px);
+    position: sticky;
+    top: 12px;
+    border: 0;
+    border-radius: 24px;
+    box-shadow: var(--card-shadow);
+  }
+  [data-theme='modern'] .side a {
+    border-radius: 14px;
+  }
+  [data-theme='modern'] .side a.on {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  [data-theme='modern'] .brand {
+    border-bottom: 0;
+  }
+}
+/* Phones: a see-through top bar and a floating tab bar. */
+@media (max-width: 760px) {
+  [data-theme='modern'] .topbar {
+    background: color-mix(in srgb, var(--app-bg) 94%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 0;
+  }
+  [data-theme='modern'] .tabbar {
+    left: 12px;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 26px;
+    padding: 6px;
+    background: color-mix(in srgb, var(--card) 88%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow:
+      0 8px 30px rgba(16, 24, 40, 0.16),
+      0 1px 2px rgba(16, 24, 40, 0.08);
+  }
+  [data-theme='modern'] .tabbar a {
+    min-height: 54px;
+    border-radius: 20px;
+  }
+  [data-theme='modern'] .tabbar a.on {
+    background: var(--soft);
+  }
+  [data-theme='modern'] .main {
+    padding-bottom: 120px;
+  }
+  [data-theme='modern'] h1 {
+    font-size: 28px;
+  }
+  [data-theme='modern'] .page-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-theme='modern'] .page-head > :not(h1):not(.muted) {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+  }
+}
+
+/* =====================================================================================
+   BAKERY: warm and crafted. Serif titles centred with a small rule, paper cards,
+   tactile buttons that sit on a ledge, underlined tabs, soft square chips, two-tone icons.
+   ===================================================================================== */
+:root[data-theme='bakery'] {
+  --heading: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --icon-stroke: 2;
+}
+[data-theme='bakery'] h1 {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+[data-theme='bakery'] h2 {
+  font-size: 20px;
+  font-weight: 700;
+}
+[data-theme='bakery'] .page-head h1::after {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 3px;
+  margin: 8px auto 0;
+  border-radius: 2px;
+  background: var(--primary);
+}
+[data-theme='bakery'] .card {
+  border-radius: 20px;
+  padding: 20px;
+}
+[data-theme='bakery'] .card > h2:first-child,
+[data-theme='bakery'] .card > .row:first-child h2 {
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--border-2);
+}
+/* Buttons sit on a ledge and press into it. */
+[data-theme='bakery'] .btn {
+  border-radius: 14px;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--primary-dark);
+  margin-bottom: 3px;
+}
+[data-theme='bakery'] .btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--primary-dark);
+}
+[data-theme='bakery'] .btn.ghost {
+  border-width: 2px;
+  box-shadow: 0 3px 0 var(--border-2);
+}
+[data-theme='bakery'] .btn.big {
+  border-radius: 18px;
+  font-family: var(--heading);
+  font-size: 21px;
+  box-shadow: 0 5px 0 var(--primary-dark);
+  margin-bottom: 5px;
+}
+[data-theme='bakery'] .field input,
+[data-theme='bakery'] .field textarea,
+[data-theme='bakery'] .input {
+  border-radius: 12px;
+  box-shadow: inset 0 2px 3px rgba(74, 48, 24, 0.07);
+}
+[data-theme='bakery'] .field input:focus,
+[data-theme='bakery'] .field textarea:focus,
+[data-theme='bakery'] .input:focus {
+  box-shadow:
+    inset 0 2px 3px rgba(74, 48, 24, 0.05),
+    0 0 0 3px var(--focus);
+}
+[data-theme='bakery'] .picker-caret {
+  border-radius: 8px;
+}
+/* Tabs as an underlined row, like sections of a menu card. */
+[data-theme='bakery'] .tabs {
+  background: transparent;
+  border-radius: 0;
+  border-bottom: 2px solid var(--border);
+  padding: 0;
+  gap: 4px;
+}
+[data-theme='bakery'] .tabs button,
+[data-theme='bakery'] .tabs a {
+  border-radius: 0;
+  margin-bottom: -2px;
+  border-bottom: 3px solid transparent;
+  padding: 0 14px;
+}
+[data-theme='bakery'] .tabs .on {
+  background: transparent;
+  box-shadow: none;
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+[data-theme='bakery'] .tabs button:not(.on):hover,
+[data-theme='bakery'] .tabs a:not(.on):hover {
+  background: transparent;
+  border-bottom-color: var(--border-2);
+}
+[data-theme='bakery'] .pchip {
+  border-radius: 12px;
+  border-width: 2px;
+}
+[data-theme='bakery'] .pchip[aria-checked='true'] {
+  box-shadow: 0 3px 0 var(--primary-dark);
+}
+[data-theme='bakery'] .kpi {
+  border-radius: 16px;
+  background: var(--surface);
+  border-style: dashed;
+}
+[data-theme='bakery'] .kpi b {
+  font-family: var(--heading);
+}
+[data-theme='bakery'] .side svg,
+[data-theme='bakery'] .tabbar svg {
+  fill: color-mix(in srgb, currentColor 18%, transparent);
+}
+[data-theme='bakery'] .sheet-head {
+  font-size: 19px;
+}
+[data-theme='bakery'] .sheet {
+  border-radius: 24px 24px 0 0;
+  border-top: 4px solid var(--primary);
+}
+[data-theme='bakery'] .brand-org {
+  font-family: var(--heading);
+  font-size: 18px;
+}
+@media (min-width: 761px) {
+  [data-theme='bakery'] .side a {
+    border-radius: 10px;
+  }
+  [data-theme='bakery'] .side a.on {
+    box-shadow: inset 4px 0 0 var(--primary);
+    border-radius: 4px 10px 10px 4px;
+  }
+}
+@media (max-width: 760px) {
+  [data-theme='bakery'] .tabbar a svg {
+    box-sizing: content-box;
+    padding: 4px 14px;
+    border-radius: 14px;
+  }
+  [data-theme='bakery'] .tabbar a.on svg {
+    background: var(--soft);
+  }
+  [data-theme='bakery'] .topbar {
+    border-bottom: 2px solid var(--border);
+  }
+  [data-theme='bakery'] h1 {
+    font-size: 30px;
+  }
+}
+
+/* =====================================================================================
+   NIGHT: a compact console for the night shift. Left titles in one line, tight spacing,
+   outlined tabs and chips, square-ish controls, glowing main actions, a lit tab marker.
+   ===================================================================================== */
+:root[data-theme='night'] {
+  --icon-stroke: 1.6;
+  --radius: 14px;
+  --btn-radius: 10px;
+}
+[data-theme='night'] .page {
+  gap: 12px;
+}
+[data-theme='night'] h1 {
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+[data-theme='night'] h2 {
+  font-size: 16px;
+  letter-spacing: 0;
+}
+[data-theme='night'] .page-head {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  column-gap: 14px;
+  row-gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+[data-theme='night'] .page-head > .muted {
+  flex: 1 1 260px;
+  font-size: 13px;
+}
+[data-theme='night'] .card {
+  padding: 14px;
+  gap: 10px;
+  border-color: var(--border);
+}
+[data-theme='night'] .btn {
+  min-height: 42px;
+  font-size: 14px;
+}
+[data-theme='night'] .btn:not(.ghost):not(.danger) {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--primary) 60%, transparent),
+    0 6px 22px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+[data-theme='night'] .btn.big {
+  min-height: 58px;
+  border-radius: 12px;
+}
+[data-theme='night'] .field input,
+[data-theme='night'] .field textarea,
+[data-theme='night'] .input {
+  border-radius: 8px;
+  min-height: 42px;
+}
+[data-theme='night'] .picker-caret {
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+[data-theme='night'] .tabs {
+  background: transparent;
+  padding: 0;
+  gap: 6px;
+}
+[data-theme='night'] .tabs button,
+[data-theme='night'] .tabs a {
+  min-height: 36px;
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+  padding: 0 14px;
+}
+[data-theme='night'] .tabs .on {
+  background: var(--soft);
+  border-color: var(--primary);
+  color: var(--primary);
+  box-shadow: none;
+}
+[data-theme='night'] .pchip {
+  border-radius: 8px;
+  border-width: 1px;
+  min-height: 34px;
+  background: transparent;
+}
+[data-theme='night'] .pchip[aria-checked='true'] {
+  background: var(--soft);
+  color: var(--primary);
+}
+[data-theme='night'] .kpi {
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 12px;
+}
+[data-theme='night'] .kpi b {
+  font-variant-numeric: tabular-nums;
+}
+[data-theme='night'] .kpi span,
+[data-theme='night'] table.t th {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+[data-theme='night'] .sheet {
+  border-radius: 16px 16px 0 0;
+  border-top: 1px solid var(--border-2);
+}
+[data-theme='night'] .popover {
+  border-radius: 10px;
+}
+[data-theme='night'] .sheet-opt {
+  border-radius: 8px;
+}
+@media (min-width: 761px) {
+  [data-theme='night'] .side {
+    width: 216px;
+    padding: 16px 10px;
+  }
+  [data-theme='night'] .side a {
+    min-height: 38px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  [data-theme='night'] .side a.on {
+    background: var(--soft);
+    color: var(--primary);
+    box-shadow: inset 3px 0 0 var(--primary);
+  }
+  [data-theme='night'] .main {
+    padding: 20px 22px 40px;
+  }
+}
+@media (max-width: 760px) {
+  [data-theme='night'] .tabbar a {
+    position: relative;
+  }
+  [data-theme='night'] .tabbar a.on::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 28%;
+    right: 28%;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--primary);
+    box-shadow: 0 0 12px var(--primary);
+  }
+  [data-theme='night'] h1 {
+    font-size: 22px;
+  }
+}
+
+/* Icons follow the look's line weight (the Icon component draws with currentColor). */
+svg.icon:not([data-fixed]) {
+  stroke-width: var(--icon-stroke, 2);
+}

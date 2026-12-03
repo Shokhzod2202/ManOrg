@@ -8,6 +8,7 @@ import { type ApiError, del, formatDate, patch, post, type Schemas } from '../..
 import { useSession } from '../../../lib/session';
 import { refreshApi, useApi } from '../../../lib/use-api';
 import { t } from '../../../lib/i18n';
+import { Select } from '../../../components/select';
 
 type Member = Schemas['Member'];
 type Application = Schemas['Application'];
@@ -254,7 +255,7 @@ function RemovedMembers() {
             </span>
           ) : null}
           <div className="row wrap">
-            <select
+            <Select
               className="input"
               style={{ width: 'auto', minWidth: 180 }}
               value={to[m.id] ?? ''}
@@ -267,7 +268,7 @@ function RemovedMembers() {
                   {e.displayName || e.user.name}
                 </option>
               ))}
-            </select>
+            </Select>
             <button
               className="btn ghost"
               disabled={!to[m.id] || busy === m.id}
@@ -485,7 +486,7 @@ function Members() {
                   </button>
                 ) : null}
                 {iAmOwner && m.user.id !== me?.id && !m.owner ? (
-                  <select
+                  <Select
                     className="input"
                     value={m.role}
                     onChange={(e) =>
@@ -497,7 +498,7 @@ function Members() {
                   >
                     <option value="employee">{t('Employee')}</option>
                     <option value="admin">{t('Admin')}</option>
-                  </select>
+                  </Select>
                 ) : (
                   <span className="pill">{m.role === 'admin' ? t('Admin') : t('Employee')}</span>
                 )}
@@ -527,7 +528,7 @@ function Members() {
           aria-label={t('Email')}
         />
         {iAmOwner ? (
-          <select
+          <Select
             className="input"
             value={role}
             onChange={(e) => setRole(e.target.value as 'admin' | 'employee')}
@@ -535,7 +536,7 @@ function Members() {
           >
             <option value="admin">{t('Admin')}</option>
             <option value="employee">{t('Employee')}</option>
-          </select>
+          </Select>
         ) : null}
         <button className="btn">{t('Add')}</button>
       </form>

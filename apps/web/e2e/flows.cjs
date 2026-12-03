@@ -265,10 +265,19 @@ async function rowAction(page, rowText, action) {
   await mina.click('[role=tab]:has-text("All")');
   await mina.waitForTimeout(1500);
   log('8 Mine shows', mineCount, 'products; All shows', await mina.locator('.tile').count());
+  // Decided 2026-12-03: a delivery date beside "Due next" shows that day in the same board.
   await admin.goto(`${W}/app/orders`);
-  await admin.click('[role=tab]:has-text("By day")');
-  await admin.waitForSelector('text=Production totals', { timeout: 10000 }).catch(() => null);
-  log('8 By day shows totals:', (await admin.locator('text=Production totals').count()) > 0);
+  const dueDay8 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+  await admin.fill('input[aria-label="Delivery date"]', dueDay8);
+  const dayShown8 = await admin
+    .locator('.tabs[aria-label="View"]')
+    .waitFor({ timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+  const dueNextOff8 = await admin.getAttribute('.date-bar .pchip', 'aria-pressed');
+  await admin.click('.date-bar .pchip');
+  log('8 chosen day shows the board:', dayShown8, '| Due next off then:', dueNextOff8 === 'false');
+  if (!dayShown8 || dueNextOff8 !== 'false') throw new Error('Orders date failed');
 
   // 9. Admin adds a missing punch for Joon yesterday, then corrects it (SHF-4).
   await admin.goto(`${W}/app/shifts`);
@@ -931,17 +940,21 @@ async function rowAction(page, rowText, action) {
   await byContractor.first().waitFor();
   const parts = (await byContractor.allInnerTexts()).map(wonOf);
   const sumOk = grand > 0 && parts.reduce((n, x) => n + x, 0) === grand;
-  await boss.click('[role=tab]:has-text("By day")');
+  // The admin corrects one order from the board (Matrix), then goes back to their own view.
+  const view24 = await boss.locator('.tabs[aria-label="View"] [aria-selected=true]').innerText();
+  await boss.click('.tabs[aria-label="View"] [role=tab]:has-text("Matrix")');
+  await boss.locator('.correct-btn').first().click();
   const orderTotal = await boss
-    .waitForSelector('table.valued tr.sum td.amt b', { timeout: 10000 })
-    .then(
-      (el) => el.innerText(),
-      () => '',
-    );
+    .locator('button:has-text("Save correction")')
+    .waitFor({ timeout: 10000 })
+    .then(() => 'editor open')
+    .catch(() => '');
+  await boss.click('section.card button.ghost:has-text("Cancel")');
+  await boss.click(`.tabs[aria-label="View"] [role=tab]:has-text("${view24.trim()}")`);
   log(
     '24 order value adds up:',
     sumOk,
-    `(₩${grand}) | by day order total:`,
+    `(₩${grand}) | correct from board:`,
     orderTotal || 'missing',
   );
   if (!sumOk || !orderTotal) throw new Error('Order value failed');
@@ -2417,14 +2430,28 @@ async function rowAction(page, rowText, action) {
   const mina49 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
   await mina49.goto(`${W}/app/output`);
   const pinned49 = mina49.locator('[data-testid=pinned-tasks]');
-  const row49 = pinned49.locator('li', { hasText: task49.title });
+  // At most three are pinned (today's first, then the latest missed); older ones are on Tasks.
+  const shown49 = await pinned49
+    .locator('li', { hasText: task49.title })
+    .waitFor({ timeout: 5000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!shown49) {
+    await pinned49.locator('[data-testid=pinned-more]').click();
+    await mina49.waitForURL('**/app/tasks', { timeout: 10000 });
+  }
+  const row49 = shown49
+    ? pinned49.locator('li', { hasText: task49.title })
+    : mina49.locator(`#task-${task49.id}`);
   const flagged49 = await row49
-    .locator('.flag-text')
+    .locator(shown49 ? '.flag-text' : '.pill.bad')
     .waitFor({ timeout: 10000 })
     .then(() => true)
     .catch(() => false);
-  await row49.locator('a:has-text("Do it")').click();
-  await mina49.waitForURL(`**/app/tasks#task-${task49.id}`, { timeout: 10000 });
+  if (shown49) {
+    await row49.locator('a:has-text("Do it")').click();
+    await mina49.waitForURL(`**/app/tasks#task-${task49.id}`, { timeout: 10000 });
+  }
   const opened49 = await mina49
     .locator(`#task-${task49.id}.task-overdue`)
     .waitFor({ timeout: 10000 })
@@ -2441,7 +2468,14 @@ async function rowAction(page, rowText, action) {
     },
     body: JSON.stringify({ dueDate: '2099-12-31' }),
   });
-  log('49 pinned task flagged on Output:', flagged49, '| opens on Tasks:', opened49);
+  log(
+    '49 pinned task flagged on Output:',
+    flagged49,
+    '| among the three:',
+    shown49,
+    '| opens on Tasks:',
+    opened49,
+  );
   if (!flagged49 || !opened49) throw new Error('Pinned tasks failed');
 
   // 50. Decided 2026-11-30: with location refused, Start shift says so at once and offers
@@ -2622,6 +2656,47 @@ async function rowAction(page, rowText, action) {
   }
   log('53 telegram group:', listed53.replace(/\s+/g, ' '), '| disconnected:', gone53);
   if (!gone53) throw new Error('Telegram group flow failed');
+
+  // 54. Decided 2026-12-03: Output starts with the product boxes, the day's numbers sit under
+  // them; the look is chosen in Settings, stays after a reload, and Classic is the default.
+  const p54 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
+  await p54.goto(`${W}/app/output`);
+  const form54 = await p54.locator('#output-form').boundingBox({ timeout: 10000 });
+  const sum54 = p54.locator('[data-testid=output-summary]');
+  const summaryBelow54 =
+    !(await sum54.count()) || (await sum54.boundingBox()).y > form54.y + form54.height;
+  const pinned54 = await p54.locator('.pinned-list li').count();
+  await p54.goto(`${W}/app/settings`);
+  const default54 = await p54.evaluate(() => document.documentElement.dataset.theme ?? 'classic');
+  await p54.locator('[data-testid=theme-picker] [data-theme-id=night]').click();
+  await p54.reload();
+  await p54.locator('[data-testid=theme-picker]').waitFor();
+  const kept54 = await p54.evaluate(() => document.documentElement.dataset.theme);
+  const bg54 = await p54.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await p54.screenshot({ path: require('node:path').join(OUT, 'flow-theme-night.png') });
+  await p54.locator('[data-testid=theme-picker] [data-theme-id=classic]').click();
+  const back54 = await p54.evaluate(() => document.documentElement.dataset.theme ?? 'classic');
+  log(
+    '54 output order ok:',
+    summaryBelow54,
+    '| pinned:',
+    pinned54,
+    '| theme',
+    default54,
+    '→',
+    kept54,
+    bg54,
+    '→',
+    back54,
+  );
+  if (
+    !summaryBelow54 ||
+    pinned54 > 3 ||
+    default54 !== 'classic' ||
+    kept54 !== 'night' ||
+    back54 !== 'classic'
+  )
+    throw new Error('Output order or theme flow failed');
 
   await b.close();
 })().catch((e) => {

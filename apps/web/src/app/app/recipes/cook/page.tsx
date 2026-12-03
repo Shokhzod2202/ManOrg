@@ -25,6 +25,7 @@ import {
 import { useSession } from '../../../../lib/session';
 import { toast } from '../../../../lib/toast';
 import { useApi } from '../../../../lib/use-api';
+import { Select } from '../../../../components/select';
 
 type RunList = { serverTime: string; items: Run[] };
 
@@ -143,7 +144,7 @@ export default function CookPage() {
 
       <section className="card start-cook">
         <div className="row wrap">
-          <select
+          <Select
             className="input"
             value={pick}
             onChange={(e) => setPick(e.target.value)}
@@ -155,7 +156,7 @@ export default function CookPage() {
                 {r.title}
               </option>
             ))}
-          </select>
+          </Select>
           <input
             className="input qty"
             type="number"

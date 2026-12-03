@@ -27,7 +27,7 @@ export default function MorePage() {
                 padding: '0 12px',
                 textDecoration: 'none',
                 color: 'var(--ink)',
-                borderBottom: '1px solid #f1f3f8',
+                borderBottom: '1px solid var(--surface-2)',
               }}
             >
               <Icon name={i.icon} />

@@ -11,6 +11,7 @@ import { useDragOrder } from '../../../lib/use-drag-order';
 import { t } from '../../../lib/i18n';
 import { Flash } from '../../../components/toaster';
 import { toast } from '../../../lib/toast';
+import { Select } from '../../../components/select';
 
 type Product = Schemas['Product'];
 type Member = Schemas['Member'];
@@ -205,7 +206,7 @@ function TypePicker({ value, onChange }: { value: string; onChange: (id: string)
           </button>
         </span>
       ) : (
-        <select
+        <Select
           value={value}
           onChange={(e) => {
             if (e.target.value === '__new') setAdding(true);
@@ -219,7 +220,7 @@ function TypePicker({ value, onChange }: { value: string; onChange: (id: string)
             </option>
           ))}
           <option value="__new">{t('+ New type…')}</option>
-        </select>
+        </Select>
       )}
       <ErrorBox error={err} />
     </div>
@@ -407,7 +408,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
                     })
                   }
                 />
-                <select
+                <Select
                   className="input"
                   aria-label={t('Unit of {name}', { name: i.name })}
                   value={amounts[i.id]?.unit ?? i.packUnit}
@@ -426,7 +427,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
                       {u}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <button
                   type="button"
                   className="btn ghost small-btn"
@@ -442,7 +443,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
               </div>
             ) : null,
           )}
-          <select
+          <Select
             className="input"
             value=""
             aria-label={t('Add an ingredient')}
@@ -460,7 +461,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
                   {i.name}
                 </option>
               ))}
-          </select>
+          </Select>
           {ingredients.data && !ingredients.data.items.length ? (
             <span className="muted small">{t('Add ingredients first.')}</span>
           ) : null}
@@ -528,7 +529,8 @@ function AssignProducts({ products }: { products: Product[] }) {
     <section className="card">
       <h2>{t('Products each employee logs')}</h2>
       <ErrorBox error={err} />
-      <select
+      <Select
+        people
         className="input"
         value={who}
         onChange={(e) => setWho(e.target.value)}
@@ -540,7 +542,7 @@ function AssignProducts({ products }: { products: Product[] }) {
             {m.displayName || m.user.name}
           </option>
         ))}
-      </select>
+      </Select>
       {who ? (
         <>
           <div className="row wrap">
