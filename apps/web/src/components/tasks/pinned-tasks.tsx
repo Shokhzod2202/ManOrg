@@ -17,7 +17,7 @@ const rank = (x: Task, day: string) => (x.dueDate === day ? 0 : x.dueDate ? 1 : 
  * admins are told about it. "Do it" opens the task to finish it with a camera photo.
  */
 export function PinnedTasks() {
-  const { data } = useApi<{ items: Task[] }>('/tasks?status=open', 60_000);
+  const { data } = useApi<{ items: Task[] }>('/tasks?status=open&type=general', 60_000);
   const day = today();
   const mine = (data?.items ?? [])
     .filter((x) => !x.dueDate || x.dueDate <= day)

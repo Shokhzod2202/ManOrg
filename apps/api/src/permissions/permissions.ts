@@ -67,6 +67,8 @@ const MATRIX = {
   'organization.readAll': { employee: false, org_admin: 'any', contractor_admin: 'own' },
   'ingredients.order': { employee: 'any', org_admin: 'any', contractor_admin: 'any' },
   'ingredients.fulfil': { employee: false, org_admin: 'any', contractor_admin: 'any' },
+  // Decided 2026-12-03: whoever receives the goods confirms they arrived; buying stays with admins.
+  'ingredients.check': { employee: 'any', org_admin: 'any', contractor_admin: 'any' },
   'ingredients.assignResponsibility': {
     employee: false,
     org_admin: 'any',

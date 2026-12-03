@@ -64,6 +64,20 @@ describe("Today's Dashboard (DSH-1)", () => {
     expect(res.body.waiting.applications).toBe(1);
   });
 
+  it('counts ingredient orders apart and keeps them out of the tasks list', async () => {
+    // Decided 2026-12-03: ingredient orders have their own page; Today links there.
+    const before = await api.as(w.a.admin, w.a.id).get('/dashboard/today').expect(200);
+    const order = await api
+      .as(w.a.employee, w.a.id)
+      .post('/ingredient-orders')
+      .send({ ingredientId: w.a.ingredientId, quantity: 3 })
+      .expect(201);
+    const res = await api.as(w.a.admin, w.a.id).get('/dashboard/today').expect(200);
+    expect(res.body.waiting.ingredientOrders).toBe(before.body.waiting.ingredientOrders + 1);
+    expect(res.body.tasks.due.map((t: { id: string }) => t.id)).not.toContain(order.body.taskId);
+    expect(res.body.tasks.due.map((t: { title: string }) => t.title)).toContain('Clean ovens');
+  });
+
   it('is for admins of any organization; employees use their own home', async () => {
     await api.as(w.a.employee, w.a.id).get('/dashboard/today').expect(403);
     // Decided 2026-11-29: a contractor admin sees their staff; there is no production board.

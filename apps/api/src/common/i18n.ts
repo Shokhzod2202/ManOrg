@@ -28,6 +28,10 @@ const KO: Record<string, string> = {
   'An ingredient order was bought. Check it when it arrives.':
     '재료 주문을 구매했습니다. 도착하면 확인하세요.',
   'Order today: <b>{name}</b>': '오늘 주문: <b>{name}</b>',
+  'Ingredient order changed: <b>{name}</b> {from} → {quantity} packs':
+    '재료 주문 변경: <b>{name}</b> {from} → {quantity}포장',
+  'Reminder: <b>{name}</b> × {quantity} packs is still not bought':
+    '다시 알림: <b>{name}</b> × {quantity}포장을 아직 구매하지 않았습니다',
   'A contractor placed an order.': '거래처가 주문했습니다.',
   'Your order was changed by the bakery.': '빵집이 주문을 변경했습니다.',
   '<b>{name}</b>, {date}: {message}': '<b>{name}</b>, {date}: {message}',
@@ -150,6 +154,10 @@ const UZ: Record<string, string> = {
   'An ingredient order was bought. Check it when it arrives.':
     'Masalliq buyurtmasi sotib olindi. Kelganda tekshiring.',
   'Order today: <b>{name}</b>': 'Bugun buyurtma qiling: <b>{name}</b>',
+  'Ingredient order changed: <b>{name}</b> {from} → {quantity} packs':
+    'Masalliq buyurtmasi oʻzgardi: <b>{name}</b> {from} → {quantity} qadoq',
+  'Reminder: <b>{name}</b> × {quantity} packs is still not bought':
+    'Eslatma: <b>{name}</b> × {quantity} qadoq hali sotib olinmagan',
   'A contractor placed an order.': 'Mijoz buyurtma berdi.',
   'Your order was changed by the bakery.': 'Novvoyxona buyurtmangizni oʻzgartirdi.',
   '<b>{name}</b>, {date}: {message}': '<b>{name}</b>, {date}: {message}',

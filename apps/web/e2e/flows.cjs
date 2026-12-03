@@ -189,10 +189,19 @@ async function rowAction(page, rowText, action) {
   await lumi.locator('button:has-text("Request a change")').first().click();
   const addSelect = lumi.locator('select[aria-label="Add a product…"]');
   const options = await addSelect.locator('option').allInnerTexts();
-  await addSelect.selectOption({ label: options[1] });
+  let asked5 = options[1];
+  if (asked5) await addSelect.selectOption({ label: asked5 });
+  else {
+    // Every product is already on the order: ask for one more of the first instead (also an
+    // addition staff can accept).
+    const qty5 = lumi.locator('input.qty').first();
+    const now5 = Number(await qty5.inputValue());
+    await qty5.fill(String(now5 + 1));
+    asked5 = `one more (${now5} -> ${now5 + 1})`;
+  }
   await lumi.click('button:has-text("Send request")');
   await lumi.waitForSelector('text=Change waiting');
-  log('5a', other, 'asked to add', options[1]);
+  log('5a', other, 'asked to add', asked5);
   await mina.goto(`${W}/app/orders`);
   await mina.waitForSelector('text=Order changes waiting');
   const before = await mina.locator('button:has-text("Accept")').count();
@@ -2697,6 +2706,108 @@ async function rowAction(page, rowText, action) {
     back54 !== 'classic'
   )
     throw new Error('Output order or theme flow failed');
+
+  // 55. Decided 2026-12-03: ingredient orders have their own page (More), apart from Tasks.
+  // Mina asks for an ingredient; asking again is refused, so she changes the amount instead; the
+  // Today tile carries a red mark and opens the page; the admin buys it, Mina is told and confirms
+  // it arrived; "Remind again" waits an hour; Tasks does not list ingredient orders.
+  const mina55 = await apiLogin('mina@sunrise.test');
+  const busy55 = new Set(
+    (await callAs(sunriseOrg, 'GET', '/ingredient-orders?status=requested')).items.map(
+      (o) => o.ingredient.id,
+    ),
+  );
+  const ing55 = (await callAs(sunriseOrg, 'GET', '/ingredients')).items.find(
+    (i) => !busy55.has(i.id),
+  );
+  if (!ing55) throw new Error('Every ingredient already has an open order');
+  const note55 = `e2e ${Date.now() % 100000}`;
+  const asked55 = await callAs(mina55, 'POST', '/ingredient-orders', {
+    ingredientId: ing55.id,
+    quantity: 2,
+    note: note55,
+  });
+  if (!asked55.id) throw new Error(`Ingredient order not created: ${JSON.stringify(asked55)}`);
+  const twice55 = await callAs(mina55, 'POST', '/ingredient-orders', {
+    ingredientId: ing55.id,
+    quantity: 1,
+  });
+  const boss55 = await as(b, 'admin@sunrise.test');
+  await boss55.goto(`${W}/app`);
+  const tile55 = boss55.locator('a.kpi[href="/app/ingredient-orders"]');
+  const mark55 = await tile55.locator('[data-testid=kpi-mark]').innerText();
+  await tile55.click();
+  await boss55.waitForURL(/\/app\/ingredient-orders$/);
+  const p55 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
+  await p55.goto(`${W}/app/more`);
+  await p55.locator('a[href="/app/ingredient-orders"]:visible').first().click();
+  await p55.waitForURL(/\/app\/ingredient-orders$/);
+  const mine55 = p55.locator(`[data-testid=ing-order]:has-text("${note55}")`);
+  const remindWaits55 = await mine55.locator('[data-testid=io-remind]').isDisabled();
+  await mine55.locator('button:has-text("Change amount")').click();
+  await mine55.locator('input.qty').fill('3');
+  await mine55.locator('button:has-text("Save")').click();
+  await mine55.locator('text=3 packs').waitFor();
+  await boss55.reload();
+  const row55 = boss55.locator(`[data-testid=ing-order]:has-text("${note55}")`);
+  await boss55
+    .locator(`[data-testid=ing-to-buy] [data-testid=ing-order]:has-text("${note55}")`)
+    .waitFor();
+  await row55.locator('button:has-text("Bought")').click();
+  await boss55
+    .locator(`[data-testid=ing-bought] [data-testid=ing-order]:has-text("${note55}")`)
+    .waitFor();
+  await boss55.screenshot({ path: require('node:path').join(OUT, 'flow-ingredient-orders.png') });
+  const told55 = (await callAs(mina55, 'GET', '/notifications?unread=true')).items.some(
+    (n) => n.type === 'ingredient.fulfilled' && n.payload.ingredientOrderId === asked55.id,
+  );
+  await p55.reload();
+  await p55
+    .locator(`[data-testid=ing-bought] [data-testid=ing-order]:has-text("${note55}")`)
+    .locator('button:has-text("Arrived and checked")')
+    .click();
+  await p55
+    .locator(`[data-testid=ing-bought] [data-testid=ing-order]:has-text("${note55}")`)
+    .waitFor({ state: 'detached' });
+  await p55.screenshot({
+    path: require('node:path').join(OUT, 'flow-ingredient-orders-phone.png'),
+    fullPage: true,
+  });
+  const final55 = (await callAs(sunriseOrg, 'GET', '/ingredient-orders')).items.find(
+    (o) => o.id === asked55.id,
+  );
+  await boss55.goto(`${W}/app/tasks`);
+  await boss55.locator('.page h1').waitFor();
+  await boss55.waitForLoadState('networkidle');
+  const inTasks55 = await boss55.locator(`text=packs of ${ing55.name}`).count();
+  log(
+    '55 ingredient orders:',
+    ing55.name,
+    '| asked twice:',
+    twice55.error?.code,
+    '| red mark:',
+    mark55,
+    '| remind waits:',
+    remindWaits55,
+    '| told bought:',
+    told55,
+    '| final:',
+    final55?.status,
+    final55?.quantity,
+    final55?.checkedBy?.name,
+    '| in tasks:',
+    inTasks55,
+  );
+  if (
+    twice55.error?.code !== 'ALREADY_ORDERED' ||
+    !(Number(mark55) >= 1) ||
+    !remindWaits55 ||
+    !told55 ||
+    final55?.status !== 'checked' ||
+    final55?.quantity !== 3 ||
+    inTasks55
+  )
+    throw new Error('Ingredient orders flow failed');
 
   await b.close();
 })().catch((e) => {

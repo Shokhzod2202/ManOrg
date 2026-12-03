@@ -49,6 +49,14 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     { name: p.ingredient, quantity: p.quantity },
   ],
   'ingredient.fulfilled': () => ['An ingredient order was bought. Check it when it arrives.'],
+  'ingredient.changed': (p) => [
+    'Ingredient order changed: <b>{name}</b> {from} → {quantity} packs',
+    { name: p.ingredient, from: p.from, quantity: p.quantity },
+  ],
+  'ingredient.reminder': (p) => [
+    'Reminder: <b>{name}</b> × {quantity} packs is still not bought',
+    { name: p.ingredient, quantity: p.quantity },
+  ],
   'ingredient.due': (p) => ['Order today: <b>{name}</b>', { name: p.name }],
   'order.placed': () => ['A contractor placed an order.'],
   'order.edited': () => ['Your order was changed by the bakery.'],
@@ -124,7 +132,8 @@ const PAGES: Record<string, string> = {
   task: '/app/tasks',
   punch: '/app/shifts',
   application: '/app/people',
-  ingredient: '/app/tasks',
+  // Decided 2026-12-03: ingredient orders have their own page.
+  ingredient: '/app/ingredient-orders',
   order: '/app/orders',
   delivery: '/app/deliveries',
   output: '/app/output',

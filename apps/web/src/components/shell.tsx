@@ -40,6 +40,8 @@ export function navFor(actor: Actor | null, provider = true): Item[] {
       { href: '/app/orders', label: 'Orders', icon: 'orders' },
       { href: '/app/deliveries', label: 'Deliveries', icon: 'deliveries' },
       { href: '/app/shifts', label: 'Shifts', icon: 'shifts' },
+      // Decided 2026-12-03: ingredient orders have their own page, first in More on phones.
+      { href: '/app/ingredient-orders', label: 'Ingredient orders', icon: 'ingredients' },
       // Decided 2026-11-30: worked hours and advances; first in More on phones.
       { href: '/app/hours', label: 'Work hours', icon: 'clock' },
       { href: '/app/output', label: 'Output', icon: 'output' },
@@ -65,6 +67,8 @@ export function navFor(actor: Actor | null, provider = true): Item[] {
       // Decided 2026-11-28: their own output, day by day.
       { href: '/app/output-history', label: 'Output history', icon: 'list' },
       { href: '/app/tasks', label: 'Tasks', icon: 'tasks' },
+      // Decided 2026-12-03: the ingredients they asked for, apart from tasks.
+      { href: '/app/ingredient-orders', label: 'Ingredient orders', icon: 'ingredients' },
       { href: '/app/recipes', label: 'Recipes', icon: 'recipe' },
       { href: '/app/ingredients', label: 'Ingredients', icon: 'ingredients' },
       { href: '/app/settings', label: 'Settings', icon: 'settings' },
@@ -78,6 +82,7 @@ export function navFor(actor: Actor | null, provider = true): Item[] {
       { href: '/app/deliveries', label: 'Deliveries', icon: 'deliveries' },
       // Decided 2026-11-29: contractors run their own staff, products and ingredients too.
       { href: '/app/shifts', label: 'Shifts', icon: 'shifts' },
+      { href: '/app/ingredient-orders', label: 'Ingredient orders', icon: 'ingredients' },
       { href: '/app/hours', label: 'Work hours', icon: 'clock' },
       { href: '/app/output', label: 'Output', icon: 'output' },
       { href: '/app/tasks', label: 'Tasks', icon: 'tasks' },

@@ -64,6 +64,19 @@ export const createIngredientOrderSchema = z.strictObject({
   note: z.string().trim().max(500).optional(),
 });
 
+/**
+ * Decided 2026-12-03: the amount (and note) of an order nobody has bought yet can be changed;
+ * ordering the same ingredient again means changing this order.
+ */
+export const updateIngredientOrderSchema = z
+  .strictObject({
+    quantity: z.number().int().min(1, 'Order at least one pack.').max(10_000).optional(),
+    note: z.string().trim().max(500).nullable().optional(),
+  })
+  .refine((v) => v.quantity !== undefined || v.note !== undefined, {
+    message: 'Change the amount or the note.',
+  });
+
 export const listIngredientOrdersSchema = z.object({
   status: z.enum(['requested', 'fulfilled', 'checked']).optional(),
 });
@@ -73,3 +86,4 @@ export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 export type ListTasksInput = z.infer<typeof listTasksSchema>;
 export type VoluntaryTaskInput = z.infer<typeof voluntaryTaskSchema>;
 export type CreateIngredientOrderInput = z.infer<typeof createIngredientOrderSchema>;
+export type UpdateIngredientOrderInput = z.infer<typeof updateIngredientOrderSchema>;

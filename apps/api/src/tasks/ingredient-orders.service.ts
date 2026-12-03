@@ -8,9 +8,15 @@ import { DatabaseService } from '../database/database.service';
 import { type Tx } from '../database/prisma-client';
 import { packPriceAt } from '../ingredients/ingredients.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { type CreateIngredientOrderInput } from './tasks.schemas';
+import { type CreateIngredientOrderInput, type UpdateIngredientOrderInput } from './tasks.schemas';
 
 type Step = 'fulfil' | 'check';
+
+/** Decided 2026-12-03: "Remind again" works once an hour per order. */
+export const REMIND_EVERY_MS = 60 * 60 * 1000;
+
+const taskTitle = (quantity: number, name: string) =>
+  `Order ${quantity} pack${quantity === 1 ? '' : 's'} of ${name}`;
 
 /** ING-5 to ING-7: employees order ingredients to the admin; each order is an admin task. */
 @Injectable()
@@ -28,6 +34,22 @@ export class IngredientOrdersService {
         where: { id: input.ingredientId, organizationId: org.organizationId, deletedAt: null },
       });
       if (!ingredient) throw Errors.validation({ ingredientId: ['Not an ingredient here.'] });
+      // Decided 2026-12-03: one open order per ingredient; ordering again changes that order.
+      // The lock keeps two people ordering at the same moment from both getting through.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'ingredient-order:' + ingredient.id}))`;
+      const open = await tx.ingredientOrder.findFirst({
+        where: {
+          organizationId: org.organizationId,
+          ingredientId: ingredient.id,
+          status: 'requested',
+        },
+        select: { quantity: true },
+      });
+      if (open)
+        throw Errors.conflict(
+          'ALREADY_ORDERED',
+          `${ingredient.name} is already asked for (${open.quantity} packs, not bought yet). Change that order's amount instead.`,
+        );
       const requester = (await orgPeople(tx, org.organizationId, [user.userId])).get(
         user.userId,
       ) ?? { name: '' };
@@ -37,7 +59,7 @@ export class IngredientOrdersService {
           assigneeId: null,
           createdById: user.userId,
           taskType: 'ingredient_order',
-          title: `Order ${input.quantity} pack${input.quantity === 1 ? '' : 's'} of ${ingredient.name}`,
+          title: taskTitle(input.quantity, ingredient.name),
           description: [`Requested by ${requester.name}. Source: ${ingredient.source}.`, input.note]
             .filter(Boolean)
             .join('\n'),
@@ -77,15 +99,16 @@ export class IngredientOrdersService {
     });
   }
 
-  /** Admins and the bot see every order; an employee sees their own. */
+  /**
+   * Decided 2026-12-03: everyone in the organization sees every order (prices only with
+   * ingredients.readPrices), so nobody orders twice and whoever receives the goods can check them.
+   */
   list(user: AuthUser, org: OrgContext, status?: 'requested' | 'fulfilled' | 'checked') {
-    const all = orgCan(org, 'ingredients.fulfil');
     return this.db.run(dbContext(user, org), async (tx) => {
       const rows = await tx.ingredientOrder.findMany({
         where: {
           organizationId: org.organizationId,
           ...(status ? { status } : {}),
-          ...(all ? {} : { requestedById: user.userId }),
         },
         orderBy: { createdAt: 'desc' },
         select: { id: true },
@@ -95,6 +118,113 @@ export class IngredientOrdersService {
         items: await Promise.all(rows.map((r) => this.present(tx, org, r.id))),
         nextCursor: null,
       };
+    });
+  }
+
+  /** Decided 2026-12-03: change the amount or note while nobody has bought it; audited. */
+  update(user: AuthUser, org: OrgContext, id: string, input: UpdateIngredientOrderInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await tx.ingredientOrder.findFirst({
+        where: { id, organizationId: org.organizationId },
+        include: { ingredient: { select: { name: true } } },
+      });
+      if (!before) throw Errors.notFound('Ingredient order');
+      const quantity = input.quantity ?? before.quantity;
+      const note = input.note === undefined ? before.note : input.note || null;
+      if (quantity === before.quantity && note === before.note)
+        throw Errors.validation({ quantity: ['Nothing changes.'] });
+      const result = await tx.ingredientOrder.updateMany({
+        where: { id, status: 'requested', version: before.version },
+        data: { quantity, note, version: { increment: 1 } },
+      });
+      if (result.count !== 1) {
+        if (before.status !== 'requested')
+          throw Errors.conflict('WRONG_STATUS', 'It is already bought; order it again instead.');
+        throw Errors.versionConflict();
+      }
+      if (before.taskId && quantity !== before.quantity)
+        await tx.task.update({
+          where: { id: before.taskId },
+          data: { title: taskTitle(quantity, before.ingredient.name), version: { increment: 1 } },
+        });
+      const { ingredient: _name, ...old } = before;
+      const after = await tx.ingredientOrder.findUniqueOrThrow({ where: { id } });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'ingredient_order.edit',
+        entity: 'ingredient_order',
+        entityId: id,
+        before: old,
+        after,
+      });
+      if (quantity !== before.quantity)
+        await this.notifications.notify(tx, {
+          organizationId: org.organizationId,
+          userIds: (await this.notifications.admins(tx, org.organizationId)).filter(
+            (u) => u !== user.userId,
+          ),
+          type: 'ingredient.changed',
+          payload: {
+            ingredientOrderId: id,
+            ingredient: before.ingredient.name,
+            quantity,
+            from: before.quantity,
+            byId: user.userId,
+          },
+        });
+      return this.present(tx, org, id);
+    });
+  }
+
+  /**
+   * Decided 2026-12-03: "Remind again" sends the admins another notice about an order nobody has
+   * bought yet, at most once an hour (counted from the order or the last reminder).
+   */
+  remind(user: AuthUser, org: OrgContext, id: string, now = new Date()) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await tx.ingredientOrder.findFirst({
+        where: { id, organizationId: org.organizationId },
+        include: { ingredient: { select: { name: true } } },
+      });
+      if (!before) throw Errors.notFound('Ingredient order');
+      if (before.status !== 'requested')
+        throw Errors.conflict('WRONG_STATUS', 'It is already bought.');
+      const last = before.remindedAt ?? before.createdAt;
+      if (now.getTime() - last.getTime() < REMIND_EVERY_MS)
+        throw Errors.conflict(
+          'REMINDED_RECENTLY',
+          'The admins were told less than an hour ago. Remind again later.',
+        );
+      const result = await tx.ingredientOrder.updateMany({
+        where: { id, status: 'requested', version: before.version },
+        data: { remindedAt: now, remindCount: { increment: 1 }, version: { increment: 1 } },
+      });
+      if (result.count !== 1) throw Errors.versionConflict();
+      const { ingredient: _name, ...old } = before;
+      const after = await tx.ingredientOrder.findUniqueOrThrow({ where: { id } });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'ingredient_order.remind',
+        entity: 'ingredient_order',
+        entityId: id,
+        before: old,
+        after,
+      });
+      await this.notifications.notify(tx, {
+        organizationId: org.organizationId,
+        userIds: await this.notifications.admins(tx, org.organizationId),
+        type: 'ingredient.reminder',
+        payload: {
+          ingredientOrderId: id,
+          ingredient: before.ingredient.name,
+          quantity: before.quantity,
+          count: after.remindCount,
+          byId: user.userId,
+        },
+      });
+      return this.present(tx, org, id);
     });
   }
 
@@ -240,6 +370,9 @@ export class IngredientOrdersService {
       fulfilledAt: o.fulfilledAt,
       checkedBy: person(o.checkedById),
       checkedAt: o.checkedAt,
+      remindedAt: o.remindedAt,
+      remindCount: o.remindCount,
+      version: o.version,
       taskId: o.taskId,
       createdAt: o.createdAt,
     };

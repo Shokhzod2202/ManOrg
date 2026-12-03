@@ -30,6 +30,8 @@ import {
   type CreateTaskInput,
   createTaskSchema,
   listIngredientOrdersSchema,
+  type UpdateIngredientOrderInput,
+  updateIngredientOrderSchema,
   type ListTasksInput,
   listTasksSchema,
   type UpdateTaskInput,
@@ -162,6 +164,30 @@ export class TasksController {
     return this.ingredientOrders.list(user, org, query.status);
   }
 
+  /** Decided 2026-12-03: change the amount or note of an order not bought yet. */
+  @Patch('ingredient-orders/:id')
+  @RequireOrg('ingredients.order')
+  updateIngredientOrder(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(updateIngredientOrderSchema) body: UpdateIngredientOrderInput,
+  ) {
+    return this.ingredientOrders.update(user, org, id, body);
+  }
+
+  /** Decided 2026-12-03: "Remind again" tells the admins once more about an order not bought. */
+  @Post('ingredient-orders/:id/remind')
+  @HttpCode(200)
+  @RequireOrg('ingredients.order')
+  remindIngredientOrder(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.ingredientOrders.remind(user, org, id);
+  }
+
   @Post('ingredient-orders/:id/fulfil')
   @HttpCode(200)
   @RequireOrg('ingredients.fulfil')
@@ -175,7 +201,8 @@ export class TasksController {
 
   @Post('ingredient-orders/:id/check')
   @HttpCode(200)
-  @RequireOrg('ingredients.fulfil')
+  // Decided 2026-12-03: employees confirm the goods arrived too.
+  @RequireOrg('ingredients.check')
   check(
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,

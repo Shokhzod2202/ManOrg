@@ -4,7 +4,7 @@ import { localDate, localTime, weekdayIn } from '../../src/common/time';
 import { jpegWithExifDate } from '../../src/storage/exif';
 import { IngredientOrdersService } from '../../src/tasks/ingredient-orders.service';
 import { Api, auditFor, createTestApp, PNG } from '../helpers/app';
-import { disconnectDatabases, resetDatabase } from '../helpers/db';
+import { asOwner, disconnectDatabases, resetDatabase } from '../helpers/db';
 import { buildWorld, type World } from '../helpers/world';
 
 let app: INestApplication;
@@ -243,6 +243,152 @@ describe('tasks for several people or for everyone (decided 2026-11-24)', () => 
   });
 });
 
+describe('ingredient orders: one open order, amount changes, reminders, arrival (decided 2026-12-03)', () => {
+  async function newIngredient(name: string) {
+    const res = await api
+      .as(w.a.admin, w.a.id)
+      .post('/ingredients')
+      .send({ name, source: 'Market', packQuantity: 1, packUnit: 'kg' })
+      .expect(201);
+    return res.body.id as string;
+  }
+
+  it('refuses a second open order for the same ingredient; the amount is changed instead', async () => {
+    const ingredientId = await newIngredient('Rye Flour');
+    const first = await api
+      .as(w.a.employee, w.a.id)
+      .post('/ingredient-orders')
+      .send({ ingredientId, quantity: 2 })
+      .expect(201);
+    const again = await api
+      .as(w.a.admin, w.a.id)
+      .post('/ingredient-orders')
+      .send({ ingredientId, quantity: 1 })
+      .expect(409);
+    expect(again.body.error.code).toBe('ALREADY_ORDERED');
+
+    const changed = await api
+      .as(w.a.employee, w.a.id)
+      .patch(`/ingredient-orders/${first.body.id}`)
+      .send({ quantity: 5, note: 'Big weekend' })
+      .expect(200);
+    expect(changed.body).toMatchObject({ quantity: 5, note: 'Big weekend', status: 'requested' });
+    await api
+      .as(w.a.employee, w.a.id)
+      .patch(`/ingredient-orders/${first.body.id}`)
+      .send({ quantity: 5 })
+      .expect(400);
+    const task = await api.as(w.a.admin, w.a.id).get(`/tasks/${first.body.taskId}`).expect(200);
+    expect(task.body.title).toBe('Order 5 packs of Rye Flour');
+    const inbox = await api.as(w.a.admin).get('/notifications?unread=true').expect(200);
+    expect(
+      inbox.body.items.find(
+        (n: { type: string; payload: { ingredientOrderId: string } }) =>
+          n.type === 'ingredient.changed' && n.payload.ingredientOrderId === first.body.id,
+      ),
+    ).toMatchObject({ payload: { from: 2, quantity: 5 } });
+    // Another organization cannot touch it.
+    await api
+      .as(w.b.admin, w.b.id)
+      .patch(`/ingredient-orders/${first.body.id}`)
+      .send({ quantity: 9 })
+      .expect(404);
+
+    // Once bought, the amount stays and a new order may be made.
+    await api.as(w.a.admin, w.a.id).post(`/ingredient-orders/${first.body.id}/fulfil`).expect(200);
+    const late = await api
+      .as(w.a.employee, w.a.id)
+      .patch(`/ingredient-orders/${first.body.id}`)
+      .send({ quantity: 6 })
+      .expect(409);
+    expect(late.body.error.code).toBe('WRONG_STATUS');
+    await api
+      .as(w.a.employee, w.a.id)
+      .post('/ingredient-orders')
+      .send({ ingredientId, quantity: 1 })
+      .expect(201);
+
+    // An employee confirms the bought one arrived.
+    const checked = await api
+      .as(w.a.employee, w.a.id)
+      .post(`/ingredient-orders/${first.body.id}/check`)
+      .expect(200);
+    expect(checked.body).toMatchObject({
+      status: 'checked',
+      checkedBy: { id: w.a.employee.userId },
+    });
+    const audit = await auditFor(first.body.id, {
+      organizationId: w.a.id,
+      userId: w.a.admin.userId,
+    });
+    expect(audit.map((a) => a.action)).toEqual([
+      'ingredient_order.create',
+      'ingredient_order.edit',
+      'ingredient_order.fulfil',
+      'ingredient_order.check',
+    ]);
+    const edit = audit.find((a) => a.action === 'ingredient_order.edit')!;
+    expect(edit.before).toMatchObject({ quantity: 2 });
+    expect(edit.after).toMatchObject({ quantity: 5 });
+  });
+
+  it('reminds the admins again at most once an hour while nobody has bought it', async () => {
+    const ingredientId = await newIngredient('Sesame');
+    const order = await api
+      .as(w.a.employee, w.a.id)
+      .post('/ingredient-orders')
+      .send({ ingredientId, quantity: 1 })
+      .expect(201);
+    const soon = await api
+      .as(w.a.employee, w.a.id)
+      .post(`/ingredient-orders/${order.body.id}/remind`)
+      .expect(409);
+    expect(soon.body.error.code).toBe('REMINDED_RECENTLY');
+
+    // An hour and a bit later.
+    const back = new Date(Date.now() - 61 * 60_000);
+    await asOwner({ organizationId: w.a.id, userId: w.a.admin.userId }, (tx) =>
+      tx.ingredientOrder.update({ where: { id: order.body.id }, data: { createdAt: back } }),
+    );
+    const reminded = await api
+      .as(w.a.employee, w.a.id)
+      .post(`/ingredient-orders/${order.body.id}/remind`)
+      .expect(200);
+    expect(reminded.body).toMatchObject({ remindCount: 1, remindedAt: expect.any(String) });
+    await api
+      .as(w.a.employee, w.a.id)
+      .post(`/ingredient-orders/${order.body.id}/remind`)
+      .expect(409);
+    const inbox = await api.as(w.a.admin).get('/notifications?unread=true').expect(200);
+    expect(
+      inbox.body.items.find(
+        (n: { type: string; payload: { ingredientOrderId: string } }) =>
+          n.type === 'ingredient.reminder' && n.payload.ingredientOrderId === order.body.id,
+      ),
+    ).toMatchObject({ payload: { ingredient: 'Sesame', count: 1 } });
+    const audit = await auditFor(order.body.id, {
+      organizationId: w.a.id,
+      userId: w.a.admin.userId,
+    });
+    expect(audit.map((a) => a.action)).toContain('ingredient_order.remind');
+
+    // Bought: no more reminders.
+    await api.as(w.a.admin, w.a.id).post(`/ingredient-orders/${order.body.id}/fulfil`).expect(200);
+    await api
+      .as(w.a.employee, w.a.id)
+      .post(`/ingredient-orders/${order.body.id}/remind`)
+      .expect(409);
+    // Employees still cannot buy.
+    const other = await newIngredient('Poppy');
+    const o2 = await api
+      .as(w.a.employee, w.a.id)
+      .post('/ingredient-orders')
+      .send({ ingredientId: other, quantity: 1 })
+      .expect(201);
+    await api.as(w.a.employee, w.a.id).post(`/ingredient-orders/${o2.body.id}/fulfil`).expect(403);
+  });
+});
+
 describe('ingredient orders (ING-5 to ING-7)', () => {
   it('turns an employee order into an admin task, then fulfils and checks it', async () => {
     const created = await api
@@ -323,13 +469,16 @@ describe('ingredient orders (ING-5 to ING-7)', () => {
     });
   });
 
-  it('shows employees only their own orders and refuses other organizations’ ingredients', async () => {
-    const mine = await api.as(w.a.employee, w.a.id).get('/ingredient-orders').expect(200);
-    expect(
-      mine.body.items.every(
-        (o: { requestedBy: { id: string } }) => o.requestedBy.id === w.a.employee.userId,
-      ),
-    ).toBe(true);
+  it('shows employees every order of their organization and refuses other organizations’ ingredients', async () => {
+    // Decided 2026-12-03: so nobody orders twice and whoever receives the goods can check them.
+    const all = await api.as(w.a.admin, w.a.id).get('/ingredient-orders').expect(200);
+    const seen = await api.as(w.a.employee, w.a.id).get('/ingredient-orders').expect(200);
+    expect(seen.body.items.map((o: { id: string }) => o.id)).toEqual(
+      all.body.items.map((o: { id: string }) => o.id),
+    );
+    expect(seen.body.items.every((o: object) => !('packPrice' in o))).toBe(true);
+    const other = await api.as(w.b.admin, w.b.id).get('/ingredient-orders').expect(200);
+    expect(other.body.items.map((o: { id: string }) => o.id)).not.toContain(all.body.items[0].id);
     await api
       .as(w.a.employee, w.a.id)
       .post('/ingredient-orders')
