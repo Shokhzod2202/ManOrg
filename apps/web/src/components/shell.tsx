@@ -1,5 +1,6 @@
 'use client';
 
+import { BackButton, useBackTracker } from './back-button';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -113,6 +114,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const s = useSession();
   const router = useRouter();
   const path = usePathname();
+  useBackTracker();
 
   useEffect(() => {
     if (!s.ready) return;
@@ -201,6 +203,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </button>
       </nav>
       <header className="topbar">
+        <BackButton className="back-top" />
         <div className="brand-row">
           <Brand sub={orgName} className="brand-top" />
           <OrgSwitch />

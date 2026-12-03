@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0b3a8c' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#f2f4f8' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

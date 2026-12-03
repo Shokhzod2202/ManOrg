@@ -3,6 +3,7 @@
 import { type InputHTMLAttributes, type ReactNode, useState } from 'react';
 import { type ApiError } from '../lib/api';
 import { t } from '../lib/i18n';
+import { BackButton } from './back-button';
 import { Select } from './select';
 
 const PATHS: Record<string, ReactNode> = {
@@ -247,7 +248,12 @@ export function PageHead({
 }) {
   return (
     <header className="page-head">
-      <h1>{t(title)}</h1>
+      <h1>
+        {/* Decided 2026-12-03: on wide screens the back arrow sits before the title; phones have
+            it in the top bar. */}
+        <BackButton className="back-head" />
+        {t(title)}
+      </h1>
       {sub ? <div className="muted">{sub}</div> : null}
       {children}
     </header>
