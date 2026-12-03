@@ -52,6 +52,9 @@ export default function SettingsPage() {
       {s.actor === 'org_admin' && s.membership?.organization.type === 'provider' ? (
         <WallLinks />
       ) : null}
+      {s.actor === 'org_admin' && s.membership?.organization.type === 'provider' ? (
+        <TelegramGroups />
+      ) : null}
       {/* Decided 2026-11-30: owners of contractor organizations make keys for their side too. */}
       {s.admin && s.membership?.owner ? <AgentKeys contractor={!s.provider} /> : null}
       {s.actor === 'org_admin' && s.membership?.owner ? (
@@ -1161,6 +1164,162 @@ function WallLinks() {
               </li>
             ),
           )}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * Decided 2026-12-03: Telegram groups and topics. A group or topic connected for one contractor
+ * takes its orders (/order, confirmed by the sender) and gets its delivery posts; one connected
+ * for all contractors gets every delivery post. Connected with a one-time code sent in the chat.
+ */
+function TelegramGroups() {
+  const { data, error, loading, reload } = useApi<Schemas['TelegramGroupList']>('/telegram-groups');
+  const contractors = useApi<{
+    items: { contractor: { id: string; name: string } }[];
+  }>('/contractors');
+  const [contractorId, setContractorId] = useState('');
+  const [made, setMade] = useState<Schemas['TelegramGroupCode'] | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [err, setErr] = useState<ApiError | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function create(e: FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    setBusy(true);
+    try {
+      setMade(
+        await post<Schemas['TelegramGroupCode']>('/telegram-groups/codes', {
+          contractorId: contractorId || null,
+        }),
+      );
+      setCopied(false);
+    } catch (x) {
+      setErr(x as ApiError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  async function remove(g: Schemas['TelegramGroup']) {
+    const name = g.title ?? t('Telegram group');
+    const ok = await confirmAction(t('Disconnect “{name}”?', { name }), {
+      detail: t('The bot stops taking orders and posting deliveries there at once.'),
+      confirmLabel: t('Disconnect'),
+      danger: true,
+    });
+    if (!ok) return;
+    setErr(null);
+    try {
+      await del(`/telegram-groups/${g.id}`);
+      reload();
+    } catch (x) {
+      setErr(x as ApiError);
+    }
+  }
+
+  const unavailable = data && !data.available;
+  return (
+    <section className="card" data-testid="telegram-groups">
+      <h2>{t('Telegram groups')}</h2>
+      <p className="muted small" style={{ margin: 0 }}>
+        {t(
+          'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one contractor, its admins order there with /order and its deliveries are posted there. Connected for all contractors, every delivery is posted.',
+          { bot: data?.botUsername ?? 'bot' },
+        )}
+      </p>
+      {unavailable ? (
+        <p className="hint-bad">{t('Telegram is not set up on this server yet.')}</p>
+      ) : (
+        <form className="row wrap" onSubmit={(e) => void create(e)}>
+          <select
+            className="input"
+            style={{ flex: 1, minWidth: 160 }}
+            value={contractorId}
+            onChange={(e) => setContractorId(e.target.value)}
+            aria-label={t('For which contractor')}
+            data-testid="telegram-group-contractor"
+          >
+            <option value="">{t('All contractors (delivery posts only)')}</option>
+            {contractors.data?.items.map((c) => (
+              <option key={c.contractor.id} value={c.contractor.id}>
+                {c.contractor.name}
+              </option>
+            ))}
+          </select>
+          <button className="btn" disabled={busy}>
+            {t('Make a connect code')}
+          </button>
+        </form>
+      )}
+      <ErrorBox error={error ?? err} />
+      {made ? (
+        <div className="stack wall-made" style={{ gap: 8 }} data-testid="telegram-group-code">
+          <b>{t('How to connect')}</b>
+          <ol className="small" style={{ margin: 0, paddingLeft: 20 }}>
+            <li>
+              {t('Add @{bot} to the group (for topics, the group must have topics on).', {
+                bot: data?.botUsername ?? '',
+              })}
+            </li>
+            <li>{t('Open the group, or the topic, and send this message:')}</li>
+          </ol>
+          <input
+            className="input"
+            readOnly
+            value={made.command}
+            aria-label={t('Connect command')}
+            data-testid="telegram-group-command"
+            onFocus={(e) => e.target.select()}
+          />
+          <div className="row wrap">
+            <button type="button" className="btn" onClick={() => void copy(made.command)}>
+              {copied ? t('Copied') : t('Copy')}
+            </button>
+            <a className="btn ghost" href={made.addToGroupUrl} target="_blank" rel="noreferrer">
+              {t('Add the bot to a group')}
+            </a>
+          </div>
+          <span className="muted small">
+            {t(
+              'The code works once, for one hour. Contractor admins connect their own Telegram in Settings before ordering.',
+            )}
+          </span>
+        </div>
+      ) : null}
+      {loading && !data ? <Loading /> : null}
+      {data && !data.items.length ? <Empty>{t('No groups connected yet.')}</Empty> : null}
+      {data?.items.length ? (
+        <ul className="batch-list">
+          {data.items.map((g) => (
+            <li key={g.id} data-testid="telegram-group">
+              <span>
+                <b>{g.title ?? t('Telegram group')}</b>
+                {g.topic ? <span className="muted small"> · {t('one topic')}</span> : null}
+                <span className="muted small">
+                  {' '}
+                  · {g.contractor ? g.contractor.name : t('All contractors')} ·{' '}
+                  {t('connected {date}', { date: formatDate(g.linkedAt.slice(0, 10)) })}
+                </span>
+              </span>
+              <MoreMenu
+                label={t('More actions for {name}', { name: g.title ?? t('Telegram group') })}
+                items={[{ label: t('Disconnect'), danger: true, onSelect: () => void remove(g) }]}
+              />
+            </li>
+          ))}
         </ul>
       ) : null}
     </section>

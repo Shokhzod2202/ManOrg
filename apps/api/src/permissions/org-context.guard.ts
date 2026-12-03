@@ -6,6 +6,7 @@ import {
   type AppRequest,
   memberCan,
   ORG_REQUIREMENT,
+  type OrgContext,
   type OrgRequirement,
 } from '../common/request-context';
 import { DatabaseService } from '../database/database.service';
@@ -121,4 +122,40 @@ function contractorBotCan(
   if (BOT_NEVER.has(capability)) return false;
   const key = BOT_BY_SETTING[capability];
   return key ? settings.botAccess[key] === true : true;
+}
+
+/**
+ * A person's verified context in one organization, built exactly as for a request (without an
+ * API key), for work that does not come through HTTP, such as an order typed in Telegram
+ * (decided 2026-12-03). Null without an active membership.
+ */
+export async function membershipContext(
+  db: DatabaseService,
+  userId: string,
+  organizationId: string,
+): Promise<OrgContext | null> {
+  const membership = await db.run({ organizationId: null, userId }, (tx) =>
+    tx.membership.findFirst({
+      where: { userId, organizationId, status: 'active' },
+      select: {
+        id: true,
+        role: true,
+        owner: true,
+        worksShifts: true,
+        organization: { select: { id: true, type: true, employeeAccess: true, botAccess: true } },
+      },
+    }),
+  );
+  if (!membership) return null;
+  return {
+    organizationId: membership.organization.id,
+    membershipId: membership.id,
+    role: membership.role,
+    actor: actorFor(membership.organization.type, membership.role),
+    organizationType: membership.organization.type,
+    employeeAccess: resolveEmployeeAccess(membership.organization.employeeAccess),
+    botAccess: resolveBotAccess(membership.organization.botAccess),
+    owner: membership.owner,
+    worksShifts: membership.worksShifts,
+  };
 }

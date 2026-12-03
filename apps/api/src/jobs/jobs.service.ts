@@ -8,6 +8,7 @@ import { env } from '../config/env';
 import { IngredientOrdersService } from '../tasks/ingredient-orders.service';
 import { RecurringTasksService } from '../tasks/recurring-tasks.service';
 import { TasksService } from '../tasks/tasks.service';
+import { TelegramGroupsService } from '../telegram/telegram-groups.service';
 import { TelegramService } from '../telegram/telegram.service';
 
 /** Repeating work, by job name: what it does and how often. */
@@ -72,7 +73,9 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
       return this.moduleRef.get(TasksService, { strict: false }).notifyOverdue();
     if (name === 'bot-retention')
       return this.moduleRef.get(BotService, { strict: false }).removeOld();
-    return this.telegram.sendPending();
+    // Decided 2026-12-03: delivery posts to connected groups go out with the private messages.
+    const posts = await this.moduleRef.get(TelegramGroupsService, { strict: false }).sendPosts();
+    return (await this.telegram.sendPending()) + posts;
   }
 
   async onModuleInit(): Promise<void> {

@@ -112,6 +112,9 @@ const MATRIX = {
   // advances ("avans"), which admins log when they transfer the money.
   // Decided 2026-11-28: private links that show the wall screen without an account.
   'wall.manage': { employee: false, org_admin: 'any', contractor_admin: false },
+  // Decided 2026-12-03: Telegram groups and topics that take contractors' orders and get
+  // delivery posts.
+  'telegramGroups.manage': { employee: false, org_admin: 'any', contractor_admin: false },
   // Decided 2026-11-29: API keys for outside bots (the service also checks the owner).
   // Decided 2026-11-30: contractor owners make keys for their own side too.
   'agentKeys.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
@@ -167,6 +170,7 @@ export const BOT_NEVER: ReadonlySet<Capability> = new Set<Capability>([
   'recipes.cook',
   'bot.use',
   'agentKeys.manage',
+  'telegramGroups.manage',
   'organization.create',
   'organization.apply',
 ]);

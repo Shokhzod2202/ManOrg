@@ -303,8 +303,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Updates from Telegram (bot commands /start and /stop)
-         * @description Called by Telegram only, checked with the X-Telegram-Bot-Api-Secret-Token header set in setWebhook (TELEGRAM_WEBHOOK_SECRET). 404 when webhooks are not configured. Only private chats are read.
+         * Updates from Telegram (bot commands, and orders and buttons in groups)
+         * @description Called by Telegram only, checked with the X-Telegram-Bot-Api-Secret-Token header set in setWebhook (TELEGRAM_WEBHOOK_SECRET). 404 when webhooks are not configured. Private chats take /start and /stop; decided 2026-12-03, groups and topics take /connect, /order and /help, and `callback_query` carries Confirm and Cancel under an order. Set the webhook with allowed_updates ["message","callback_query"].
          */
         post: operations["telegramWebhook"];
         delete?: never;
@@ -1556,6 +1556,66 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Telegram groups and topics connected to this provider (admins)
+         * @description Decided 2026-12-03. A group or topic connected for one contractor takes that contractor's orders (/order, confirmed by its sender) and gets its delivery posts; one connected for all contractors gets every delivery post.
+         */
+        get: operations["listTelegramGroups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram-groups/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A one-time code that connects a group or topic (admins)
+         * @description Decided 2026-12-03. Valid one hour. Send `command` in the group or topic, or open `addToGroupUrl` to add the bot to a group. Only a hash of the secret part is stored. Audited. 503 TELEGRAM_NOT_CONFIGURED without a bot token.
+         */
+        post: operations["createTelegramGroupCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram-groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect a group or topic (admins)
+         * @description Stops orders and posts there at once; kept for the audit trail. Audited.
+         */
+        delete: operations["disconnectTelegramGroup"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3799,6 +3859,33 @@ export interface components {
              */
             lastUsedAt: string | null;
         };
+        TelegramGroup: {
+            /** Format: uuid */
+            id: string;
+            /** @description The group's name in Telegram. */
+            title: string | null;
+            /** @description One topic of a group with topics. */
+            topic: boolean;
+            /** @description The contractor it is for; empty for every contractor's delivery posts. */
+            contractor: components["schemas"]["PersonRef"] | null;
+            /** Format: date-time */
+            linkedAt: string;
+        };
+        TelegramGroupList: {
+            /** @description Whether the server has a bot token. */
+            available: boolean;
+            botUsername: string;
+            items: components["schemas"]["TelegramGroup"][];
+        };
+        TelegramGroupCode: {
+            code: string;
+            /** @example /connect@haydar_inc_bot AbC… */
+            command: string;
+            /** Format: uri */
+            addToGroupUrl: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         WallLink: {
             /** Format: uuid */
             id: string;
@@ -5423,13 +5510,32 @@ export interface operations {
                 "application/json": {
                     update_id: number;
                     message?: {
+                        message_id?: number;
                         text?: string;
+                        message_thread_id?: number;
+                        is_topic_message?: boolean;
                         chat: {
                             id: number;
                             type: string;
+                            title?: string;
                         };
                         from?: {
+                            id?: number;
                             username?: string;
+                            first_name?: string;
+                        };
+                    };
+                    callback_query?: {
+                        id: string;
+                        data?: string;
+                        from: {
+                            id: number;
+                        };
+                        message?: {
+                            message_id: number;
+                            chat: {
+                                id: number;
+                            };
                         };
                     };
                 };
@@ -8235,6 +8341,104 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listTelegramGroups: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connected chats. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramGroupList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createTelegramGroupCode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description An approved contractor; empty for every contractor's delivery posts.
+                     */
+                    contractorId?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The code. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramGroupCode"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Telegram is not set up on this server. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    disconnectTelegramGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disconnected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

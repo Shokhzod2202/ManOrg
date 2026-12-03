@@ -269,6 +269,10 @@ model Organization {
   salaryAdvances             SalaryAdvance[]
   hourlyRates                HourlyRate[]
   wallLinks                  WallLink[]
+  telegramChatLinks          TelegramChatLink[]
+  telegramChatCodes          TelegramChatCode[]
+  telegramOrderDrafts        TelegramOrderDraft[]
+  telegramChatPosts          TelegramChatPost[]
   agentKeys                  AgentKey[]
   outputDisputes             OutputDispute[]
   ingredients                Ingredient[]
@@ -1520,4 +1524,89 @@ model RecipeRun {
 
   @@index([organizationId, employeeId, status])
   @@map("recipe_runs")
+}
+
+/// Decided 2026-12-03: a Telegram group, or one topic of a group, connected to a provider. With a
+/// contractor it takes that contractor's orders and gets its delivery posts; without one it gets
+/// every contractor's delivery posts. Disconnecting keeps the row for the audit trail.
+model TelegramChatLink {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String    @map("organization_id") @db.Uuid
+  contractorOrgId  String?   @map("contractor_org_id") @db.Uuid
+  chatId           BigInt    @map("chat_id")
+  /// The topic (message_thread_id) in a group with topics; empty for the whole group.
+  threadId         Int?      @map("thread_id")
+  title            String?
+  locale           String    @default("en")
+  linkedById       String    @map("linked_by") @db.Uuid
+  linkedAt         DateTime  @default(now()) @map("linked_at") @db.Timestamptz(3)
+  disconnectedAt   DateTime? @map("disconnected_at") @db.Timestamptz(3)
+  disconnectedById String?   @map("disconnected_by") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, chatId])
+  @@map("telegram_chat_links")
+}
+
+/// Decided 2026-12-03: a one-time code that connects a group or topic (sent there as /connect).
+/// Only a hash of its secret part is stored.
+model TelegramChatCode {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  contractorOrgId String?   @map("contractor_org_id") @db.Uuid
+  codeHash        String    @unique @map("code_hash")
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt          DateTime? @map("used_at") @db.Timestamptz(3)
+  createdById     String    @map("created_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@map("telegram_chat_codes")
+}
+
+/// Decided 2026-12-03: an order typed in a group, waiting for its sender to press Confirm.
+model TelegramOrderDraft {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String   @map("organization_id") @db.Uuid
+  contractorOrgId String   @map("contractor_org_id") @db.Uuid
+  linkId          String   @map("link_id") @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  chatId          BigInt   @map("chat_id")
+  messageId       Int?     @map("message_id")
+  deliveryDate    DateTime @map("delivery_date") @db.Date
+  lines           Json
+  /// pending, placing, placed, cancelled, expired or failed
+  status          String   @default("pending")
+  orderId         String?  @map("order_id") @db.Uuid
+  expiresAt       DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@map("telegram_order_drafts")
+}
+
+/// Decided 2026-12-03: a delivery post waiting to be sent to a connected group or topic.
+model TelegramChatPost {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  linkId         String    @map("link_id") @db.Uuid
+  deliveryId     String?   @map("delivery_id") @db.Uuid
+  event          String
+  text           String
+  sentAt         DateTime? @map("sent_at") @db.Timestamptz(3)
+  failedAt       DateTime? @map("failed_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, sentAt])
+  @@map("telegram_chat_posts")
 }

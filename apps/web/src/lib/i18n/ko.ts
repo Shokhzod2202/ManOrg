@@ -1402,4 +1402,28 @@ export const ko: Record<string, string> = {
   'Save output and end shift': '생산량 저장 후 근무 종료',
   'Your output is saved, but your shift is not ended yet. Press End shift.':
     '생산량은 저장되었지만 근무가 아직 종료되지 않았습니다. 근무 종료를 누르세요.',
+  // Decided 2026-12-03: Telegram groups.
+  'Telegram group': '텔레그램 그룹',
+  'Disconnect “{name}”?': '“{name}” 연결을 해제할까요?',
+  'The bot stops taking orders and posting deliveries there at once.':
+    '봇이 그곳에서 주문을 받거나 배송 내역을 게시하는 것을 즉시 멈춥니다.',
+  'Telegram groups': '텔레그램 그룹',
+  'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one contractor, its admins order there with /order and its deliveries are posted there. Connected for all contractors, every delivery is posted.':
+    '텔레그램 그룹 또는 그룹의 한 토픽을 @{bot}에 연결하세요. 한 거래처용으로 연결하면 그 거래처 관리자가 /order로 주문하고 배송 내역이 게시됩니다. 모든 거래처용으로 연결하면 모든 배송 내역이 게시됩니다.',
+  'For which contractor': '어느 거래처용',
+  'All contractors (delivery posts only)': '모든 거래처 (배송 게시만)',
+  'Make a connect code': '연결 코드 만들기',
+  'How to connect': '연결 방법',
+  'Add @{bot} to the group (for topics, the group must have topics on).':
+    '@{bot}을 그룹에 추가하세요 (토픽을 쓰려면 그룹에서 토픽이 켜져 있어야 합니다).',
+  'Open the group, or the topic, and send this message:':
+    '그룹 또는 토픽을 열고 이 메시지를 보내세요:',
+  'Connect command': '연결 명령',
+  Copy: '복사',
+  'Add the bot to a group': '봇을 그룹에 추가',
+  'The code works once, for one hour. Contractor admins connect their own Telegram in Settings before ordering.':
+    '코드는 한 번, 1시간 동안 사용할 수 있습니다. 거래처 관리자는 주문하기 전에 설정에서 자신의 텔레그램을 연결해야 합니다.',
+  'No groups connected yet.': '아직 연결된 그룹이 없습니다.',
+  'one topic': '토픽 하나',
+  'connected {date}': '{date} 연결',
 };

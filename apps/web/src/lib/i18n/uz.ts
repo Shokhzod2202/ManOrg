@@ -1423,4 +1423,28 @@ export const uz: Record<string, string> = {
   'Save output and end shift': 'Mahsulotni saqlash va smenani tugatish',
   'Your output is saved, but your shift is not ended yet. Press End shift.':
     'Mahsulotingiz saqlandi, lekin smena hali tugatilmagan. Smenani tugatish tugmasini bosing.',
+  // Decided 2026-12-03: Telegram groups.
+  'Telegram group': 'Telegram guruhi',
+  'Disconnect “{name}”?': '“{name}” uzilsinmi?',
+  'The bot stops taking orders and posting deliveries there at once.':
+    'Bot u yerda buyurtma olishni va yetkazib berishlarni yozishni darhol toʻxtatadi.',
+  'Telegram groups': 'Telegram guruhlari',
+  'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one contractor, its admins order there with /order and its deliveries are posted there. Connected for all contractors, every delivery is posted.':
+    'Telegram guruhini yoki guruhning bitta mavzusini @{bot} ga ulang. Bitta mijoz uchun ulansa, uning adminlari u yerda /order bilan buyurtma beradi va yetkazib berishlari yoziladi. Barcha mijozlar uchun ulansa, har bir yetkazib berish yoziladi.',
+  'For which contractor': 'Qaysi mijoz uchun',
+  'All contractors (delivery posts only)': 'Barcha mijozlar (faqat yetkazib berish xabarlari)',
+  'Make a connect code': 'Ulash kodini yaratish',
+  'How to connect': 'Qanday ulash kerak',
+  'Add @{bot} to the group (for topics, the group must have topics on).':
+    '@{bot} ni guruhga qoʻshing (mavzular uchun guruhda mavzular yoqilgan boʻlishi kerak).',
+  'Open the group, or the topic, and send this message:':
+    'Guruhni yoki mavzuni oching va ushbu xabarni yuboring:',
+  'Connect command': 'Ulash buyrugʻi',
+  Copy: 'Nusxalash',
+  'Add the bot to a group': 'Botni guruhga qoʻshish',
+  'The code works once, for one hour. Contractor admins connect their own Telegram in Settings before ordering.':
+    'Kod bir marta, bir soat ishlaydi. Mijoz adminlari buyurtma berishdan oldin Sozlamalarda oʻz Telegramini ulaydi.',
+  'No groups connected yet.': 'Hali hech qanday guruh ulanmagan.',
+  'one topic': 'bitta mavzu',
+  'connected {date}': '{date} ulangan',
 };

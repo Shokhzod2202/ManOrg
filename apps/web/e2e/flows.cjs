@@ -2571,6 +2571,58 @@ async function rowAction(page, rowText, action) {
   if (!onDone52.includes('Done') || leftover52 || !notice52)
     throw new Error('Voluntary task flow failed');
 
+  // 53. Decided 2026-12-03: a bakery admin connects a Telegram group for one contractor in
+  // Settings; /connect sent in the group (here posted to the webhook as Telegram would) shows it in
+  // the list; Disconnect removes it. Needs an API started with a bot token and webhook secret
+  // (TELEGRAM_WEBHOOK_SECRET in this run's environment); otherwise the step only checks the section.
+  const boss53 = await as(b, 'admin@sunrise.test');
+  await boss53.goto(`${W}/app/settings`);
+  const tg53 = boss53.locator('[data-testid=telegram-groups]');
+  await tg53.waitFor();
+  const secret53 = process.env.TELEGRAM_WEBHOOK_SECRET;
+  let listed53 = 'skipped (no bot on this API)';
+  let gone53 = true;
+  if (secret53 && (await tg53.locator('button:has-text("Make a connect code")').count())) {
+    const select53 = tg53.locator('[data-testid=telegram-group-contractor]');
+    // The contractors load after the section; wait for them so a contractor's group is made.
+    await select53
+      .locator('option:nth-child(2)')
+      .waitFor({ state: 'attached', timeout: 10000 })
+      .catch(() => {});
+    const options53 = await select53.locator('option').count();
+    if (options53 > 1) await select53.selectOption({ index: 1 });
+    await tg53.locator('button:has-text("Make a connect code")').click();
+    const command53 = await tg53.locator('[data-testid=telegram-group-command]').inputValue();
+    const title53 = `E2E orders ${Date.now() % 100000}`;
+    const hook53 = await fetch(`${W}/api/v1/telegram/webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': secret53 },
+      body: JSON.stringify({
+        update_id: Date.now() % 1000000,
+        message: {
+          message_id: 1,
+          text: command53,
+          chat: { id: -100000 - (Date.now() % 100000), type: 'supergroup', title: title53 },
+          from: { id: 42, username: 'e2e' },
+        },
+      }),
+    });
+    if (!hook53.ok) throw new Error(`Telegram webhook answered ${hook53.status}`);
+    await boss53.reload();
+    const row53 = boss53.locator('[data-testid=telegram-group]', { hasText: title53 });
+    listed53 = await row53.innerText({ timeout: 10000 });
+    await boss53.screenshot({ path: require('node:path').join(OUT, 'flow-telegram-groups.png') });
+    await row53.locator('.more-btn').click();
+    await row53.locator('.more-list button:has-text("Disconnect")').click();
+    await confirmInPage(boss53);
+    gone53 = await row53
+      .waitFor({ state: 'detached', timeout: 10000 })
+      .then(() => true)
+      .catch(() => false);
+  }
+  log('53 telegram group:', listed53.replace(/\s+/g, ' '), '| disconnected:', gone53);
+  if (!gone53) throw new Error('Telegram group flow failed');
+
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));

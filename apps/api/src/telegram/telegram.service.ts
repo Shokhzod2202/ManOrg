@@ -7,6 +7,11 @@ import { env } from '../config/env';
 import { describeNotices, type NoticeDetails } from '../notifications/notifications.service';
 import { DatabaseService } from '../database/database.service';
 import { TelegramClient, TelegramError } from './telegram.client';
+import {
+  type CallbackQuery,
+  type GroupMessage,
+  TelegramGroupsService,
+} from './telegram-groups.service';
 import { notificationText, notificationUrl } from './telegram.text';
 
 const CODE_TTL_MS = 15 * 60_000;
@@ -17,11 +22,12 @@ const BATCH = 20;
 /** The parts of a Telegram update the bot reads. */
 export interface TelegramUpdate {
   update_id: number;
-  message?: {
-    text?: string;
-    chat: { id: number; type: string };
-    from?: { username?: string };
+  message?: Omit<GroupMessage, 'message_id' | 'from'> & {
+    message_id?: number;
+    from?: { id?: number; username?: string; first_name?: string };
   };
+  /** A button pressed under one of the bot's messages (decided 2026-12-03). */
+  callback_query?: CallbackQuery;
 }
 
 const hash = (code: string) => createHash('sha256').update(code).digest('hex');
@@ -47,6 +53,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly db: DatabaseService,
     private readonly audit: AuditService,
+    private readonly groups: TelegramGroupsService,
   ) {}
 
   // ------------------------------------------------------------------ account endpoints
@@ -119,8 +126,19 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
   }
 
   async handleUpdate(update: TelegramUpdate): Promise<void> {
+    if (update.callback_query) return this.groups.handleCallback(update.callback_query);
     const msg = update.message;
-    if (!msg?.text || msg.chat.type !== 'private') return;
+    if (!msg?.text) return;
+    // Decided 2026-12-03: groups and topics take orders and get delivery posts.
+    if (msg.chat.type === 'group' || msg.chat.type === 'supergroup') {
+      if (msg.message_id === undefined || msg.from?.id === undefined) return;
+      return this.groups.handleMessage({
+        ...msg,
+        message_id: msg.message_id,
+        from: { ...msg.from, id: msg.from.id },
+      });
+    }
+    if (msg.chat.type !== 'private') return;
     const [command, arg] = msg.text.trim().split(/\s+/, 2);
     const chatId = BigInt(msg.chat.id);
     if (command === '/start' && arg) return this.link(chatId, arg, msg.from?.username ?? null);
@@ -321,7 +339,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
       try {
         const updates = await this.client!.call<TelegramUpdate[]>(
           'getUpdates',
-          { offset, timeout: 25, allowed_updates: ['message'] },
+          { offset, timeout: 25, allowed_updates: ['message', 'callback_query'] },
           signal,
         );
         for (const u of updates) {

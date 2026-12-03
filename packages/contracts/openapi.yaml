@@ -391,8 +391,8 @@ paths:
   /telegram/webhook:
     post:
       operationId: telegramWebhook
-      summary: Updates from Telegram (bot commands /start and /stop)
-      description: 'Called by Telegram only, checked with the X-Telegram-Bot-Api-Secret-Token header set in setWebhook (TELEGRAM_WEBHOOK_SECRET). 404 when webhooks are not configured. Only private chats are read.'
+      summary: Updates from Telegram (bot commands, and orders and buttons in groups)
+      description: 'Called by Telegram only, checked with the X-Telegram-Bot-Api-Secret-Token header set in setWebhook (TELEGRAM_WEBHOOK_SECRET). 404 when webhooks are not configured. Private chats take /start and /stop; decided 2026-12-03, groups and topics take /connect, /order and /help, and `callback_query` carries Confirm and Cancel under an order. Set the webhook with allowed_updates ["message","callback_query"].'
       tags: [account]
       security: []
       parameters:
@@ -413,17 +413,44 @@ paths:
                   type: object
                   required: [chat]
                   properties:
+                    message_id: { type: integer }
                     text: { type: string, maxLength: 4096 }
+                    message_thread_id: { type: integer }
+                    is_topic_message: { type: boolean }
                     chat:
                       type: object
                       required: [id, type]
                       properties:
                         id: { type: integer }
                         type: { type: string }
+                        title: { type: string, maxLength: 256 }
                     from:
                       type: object
                       properties:
+                        id: { type: integer }
                         username: { type: string }
+                        first_name: { type: string }
+                callback_query:
+                  type: object
+                  required: [id, from]
+                  properties:
+                    id: { type: string, maxLength: 64 }
+                    data: { type: string, maxLength: 64 }
+                    from:
+                      type: object
+                      required: [id]
+                      properties:
+                        id: { type: integer }
+                    message:
+                      type: object
+                      required: [message_id, chat]
+                      properties:
+                        message_id: { type: integer }
+                        chat:
+                          type: object
+                          required: [id]
+                          properties:
+                            id: { type: integer }
       responses:
         '200':
           description: Handled.
@@ -2768,6 +2795,84 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Efficiency' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /telegram-groups:
+    get:
+      operationId: listTelegramGroups
+      x-tenant-scoped: true
+      summary: Telegram groups and topics connected to this provider (admins)
+      description: >-
+        Decided 2026-12-03. A group or topic connected for one contractor takes that contractor's
+        orders (/order, confirmed by its sender) and gets its delivery posts; one connected for all
+        contractors gets every delivery post.
+      tags: [deliveries]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The connected chats.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TelegramGroupList' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /telegram-groups/codes:
+    post:
+      operationId: createTelegramGroupCode
+      x-tenant-scoped: true
+      summary: A one-time code that connects a group or topic (admins)
+      description: >-
+        Decided 2026-12-03. Valid one hour. Send `command` in the group or topic, or open
+        `addToGroupUrl` to add the bot to a group. Only a hash of the secret part is stored.
+        Audited. 503 TELEGRAM_NOT_CONFIGURED without a bot token.
+      tags: [deliveries]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                contractorId:
+                  type: [string, 'null']
+                  format: uuid
+                  description: An approved contractor; empty for every contractor's delivery posts.
+      responses:
+        '201':
+          description: The code.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TelegramGroupCode' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503':
+          description: Telegram is not set up on this server.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /telegram-groups/{id}:
+    delete:
+      operationId: disconnectTelegramGroup
+      x-tenant-scoped: true
+      summary: Disconnect a group or topic (admins)
+      description: Stops orders and posts there at once; kept for the audit trail. Audited.
+      tags: [deliveries]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Disconnected. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -6294,6 +6399,34 @@ components:
           type: [string, 'null']
           format: date-time
           description: When a bot last used the key (updated once a minute at most).
+    TelegramGroup:
+      type: object
+      required: [id, title, topic, contractor, linkedAt]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: [string, 'null'], description: The group's name in Telegram. }
+        topic: { type: boolean, description: One topic of a group with topics. }
+        contractor:
+          oneOf:
+            - $ref: '#/components/schemas/PersonRef'
+            - type: 'null'
+          description: The contractor it is for; empty for every contractor's delivery posts.
+        linkedAt: { type: string, format: date-time }
+    TelegramGroupList:
+      type: object
+      required: [available, botUsername, items]
+      properties:
+        available: { type: boolean, description: Whether the server has a bot token. }
+        botUsername: { type: string }
+        items: { type: array, items: { $ref: '#/components/schemas/TelegramGroup' } }
+    TelegramGroupCode:
+      type: object
+      required: [code, command, addToGroupUrl, expiresAt]
+      properties:
+        code: { type: string }
+        command: { type: string, example: '/connect@haydar_inc_bot AbC…' }
+        addToGroupUrl: { type: string, format: uri }
+        expiresAt: { type: string, format: date-time }
     WallLink:
       type: object
       required: [id, name, createdAt, lastSeenAt]

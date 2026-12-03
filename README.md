@@ -66,6 +66,11 @@ connect in **Settings → Telegram → Connect Telegram**, which opens the bot w
      `curl "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" -d url=https://<api-host>/api/v1/telegram/webhook -d secret_token=$TELEGRAM_WEBHOOK_SECRET`
    - Development: `TELEGRAM_POLLING=true` (no public URL needed).
 4. Set `WEB_APP_URL` to the https site so messages get an "Open Haydar" button.
+5. Groups and topics (decided 2026-12-03): a bakery admin connects a group in **Settings →
+   Telegram groups**. Contractor admins order there with `/order` and press Confirm; completed and
+   corrected deliveries are posted there. Webhooks must receive `callback_query` updates (the
+   default); if the webhook was set with `allowed_updates`, set it again with
+   `-d allowed_updates='["message","callback_query"]'`. Polling asks for both already.
 
 ## Phone app (apps/mobile)
 

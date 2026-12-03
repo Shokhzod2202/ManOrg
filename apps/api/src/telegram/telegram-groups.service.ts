@@ -1,0 +1,781 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { HttpStatus, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
+import { actorFor, AuditService, userActor } from '../audit/audit.service';
+import { AppError, Errors } from '../common/errors';
+import { type AuthUser, dbContext, memberCan, type OrgContext } from '../common/request-context';
+import { localDate } from '../common/time';
+import { env } from '../config/env';
+import { DatabaseService } from '../database/database.service';
+import { placeOrderSchema } from '../orders/orders.schemas';
+import { OrdersService } from '../orders/orders.service';
+import { membershipContext } from '../permissions/org-context.guard';
+import { groupHelp, matchProducts, orderPreview, parseCommand, parseOrder, t } from './group-text';
+import { TelegramClient, TelegramError } from './telegram.client';
+import { esc } from './telegram.text';
+
+const SYSTEM_USER = '00000000-0000-4000-8000-000000000000';
+const CODE_TTL_MS = 60 * 60_000;
+const DRAFT_TTL_MS = 30 * 60_000;
+/** A post the bot could not send within a day is dropped rather than sent late. */
+const STALE_MS = 24 * 60 * 60_000;
+const BATCH = 20;
+
+const hash = (s: string) => createHash('sha256').update(s).digest('hex');
+
+/** An organization or draft id in 22 characters, so codes and buttons can carry them. */
+function packId(uuid: string): string {
+  return Buffer.from(uuid.replace(/-/g, ''), 'hex').toString('base64url');
+}
+function unpackId(packed: string): string | null {
+  if (!/^[\w-]{22}$/.test(packed)) return null;
+  const hex = Buffer.from(packed, 'base64url').toString('hex');
+  if (hex.length !== 32) return null;
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** The parts of a group message the bot reads. */
+export interface GroupMessage {
+  message_id: number;
+  text?: string;
+  message_thread_id?: number;
+  is_topic_message?: boolean;
+  chat: { id: number; type: string; title?: string };
+  from?: { id: number; username?: string; first_name?: string };
+}
+
+export interface CallbackQuery {
+  id: string;
+  data?: string;
+  from: { id: number };
+  message?: { message_id: number; chat: { id: number } };
+}
+
+/** The topic a message was written in; replies in groups without topics have no topic. */
+const topicOf = (m: GroupMessage) =>
+  m.is_topic_message && m.message_thread_id ? m.message_thread_id : null;
+
+/**
+ * Decided 2026-12-03: the bot in Telegram groups and topics. A provider admin connects a group or
+ * a topic with a one-time code, for one contractor or for all. There:
+ * - the contractor's admins order with /order; each order is shown back and placed only when its
+ *   sender presses Confirm, as that person, through the same order rules and permission checks
+ *   as the app (the sender must have connected their own Telegram in Settings);
+ * - completed, confirmed and corrected deliveries are posted.
+ * The bot never deletes anything and never acts for someone who is not identified.
+ */
+@Injectable()
+export class TelegramGroupsService implements OnModuleInit {
+  private readonly logger = new Logger(TelegramGroupsService.name);
+  private readonly config = env();
+  private readonly client: TelegramClient | null = this.config.TELEGRAM_BOT_TOKEN
+    ? new TelegramClient(this.config.TELEGRAM_BOT_TOKEN, this.config.TELEGRAM_API_URL)
+    : null;
+  private sending = false;
+
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly audit: AuditService,
+    private readonly moduleRef: ModuleRef,
+  ) {}
+
+  /**
+   * Orders are placed through the app's own order service. Looked up when needed: importing the
+   * orders module here would register its routes before others and change how paths match.
+   */
+  private get orders(): OrdersService {
+    return this.moduleRef.get(OrdersService, { strict: false });
+  }
+
+  /** The command menu people see in groups; Telegram keeps it, so failing here is harmless. */
+  onModuleInit(): void {
+    if (!this.client || this.config.NODE_ENV === 'test') return;
+    void this.client
+      .call('setMyCommands', {
+        scope: { type: 'all_group_chats' },
+        commands: [
+          { command: 'order', description: 'Order: one product per line, e.g. Baguette 20' },
+          { command: 'help', description: 'How to order here' },
+          { command: 'connect', description: 'Connect this chat with a code from Haydar' },
+        ],
+      })
+      .catch((error: unknown) =>
+        this.logger.warn(error instanceof Error ? error.message : 'setMyCommands failed'),
+      );
+  }
+
+  // ------------------------------------------------------------------ admin endpoints
+
+  /** Connected groups and topics, newest first, with the contractor they are for. */
+  list(user: AuthUser, org: OrgContext) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const rows = await tx.telegramChatLink.findMany({
+        where: { organizationId: org.organizationId, disconnectedAt: null },
+        orderBy: { linkedAt: 'desc' },
+      });
+      const contractorIds = [...new Set(rows.map((r) => r.contractorOrgId).filter(Boolean))];
+      const names = new Map(
+        (
+          await tx.organization.findMany({
+            where: { id: { in: contractorIds as string[] } },
+            select: { id: true, name: true },
+          })
+        ).map((o) => [o.id, o.name]),
+      );
+      return {
+        available: this.client !== null,
+        botUsername: this.config.TELEGRAM_BOT_USERNAME,
+        items: rows.map((r) => ({
+          id: r.id,
+          title: r.title,
+          topic: r.threadId !== null,
+          contractor: r.contractorOrgId
+            ? { id: r.contractorOrgId, name: names.get(r.contractorOrgId) ?? '' }
+            : null,
+          linkedAt: r.linkedAt,
+        })),
+      };
+    });
+  }
+
+  /**
+   * A one-time code (one hour) for /connect in a group or topic. It carries the organization, so
+   * the bot finds the code inside it; only a hash of the secret part is stored.
+   */
+  createCode(user: AuthUser, org: OrgContext, contractorId: string | null) {
+    if (!this.client) {
+      throw new AppError(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        'TELEGRAM_NOT_CONFIGURED',
+        'Telegram is not set up on this server yet.',
+      );
+    }
+    if (org.organizationType !== 'provider') throw Errors.forbidden();
+    return this.db.run(dbContext(user, org), async (tx) => {
+      if (contractorId) {
+        const link = await tx.contractorLink.findFirst({
+          where: {
+            organizationId: org.organizationId,
+            contractorOrgId: contractorId,
+            status: 'approved',
+          },
+          select: { id: true },
+        });
+        if (!link) throw Errors.notFound('Contractor');
+      }
+      const secret = randomBytes(18).toString('base64url');
+      const code = `${packId(org.organizationId)}${secret}`;
+      const expiresAt = new Date(Date.now() + CODE_TTL_MS);
+      const row = await tx.telegramChatCode.create({
+        data: {
+          organizationId: org.organizationId,
+          contractorOrgId: contractorId,
+          codeHash: hash(secret),
+          expiresAt,
+          createdById: user.userId,
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'telegram_group.code',
+        entity: 'telegram_chat_code',
+        entityId: row.id,
+        after: { contractorId, expiresAt },
+      });
+      const bot = this.config.TELEGRAM_BOT_USERNAME;
+      return {
+        code,
+        command: `/connect@${bot} ${code}`,
+        // Opens Telegram's "add to group" screen; the bot then connects the chosen group.
+        addToGroupUrl: `https://t.me/${bot}?startgroup=${code}`,
+        expiresAt,
+      };
+    });
+  }
+
+  /** Stops posts and orders in that group or topic at once; the row stays for the audit trail. */
+  async disconnect(user: AuthUser, org: OrgContext, id: string): Promise<void> {
+    const link = await this.db.run(dbContext(user, org), async (tx) => {
+      const found = await tx.telegramChatLink.findFirst({
+        where: { id, organizationId: org.organizationId, disconnectedAt: null },
+      });
+      if (!found) throw Errors.notFound('Telegram group');
+      await tx.telegramChatLink.update({
+        where: { id },
+        data: { disconnectedAt: new Date(), disconnectedById: user.userId },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'telegram_group.disconnect',
+        entity: 'telegram_chat_link',
+        entityId: id,
+        before: { title: found.title, contractorOrgId: found.contractorOrgId },
+        after: { disconnected: true },
+      });
+      return found;
+    });
+    await this.say(
+      link.chatId,
+      link.threadId,
+      t('This chat was disconnected from Haydar.', link.locale),
+    );
+  }
+
+  // ------------------------------------------------------------------ messages from groups
+
+  async handleMessage(msg: GroupMessage): Promise<void> {
+    if (!msg.text) return;
+    const command = parseCommand(msg.text, this.config.TELEGRAM_BOT_USERNAME);
+    if (!command) return;
+    if ((command.name === 'connect' || command.name === 'start') && command.body)
+      return this.connect(msg, command.body.split(/\s+/)[0]!);
+    if (command.name === 'order') return this.order(msg, command.body);
+    if (command.name === 'help' || command.name === 'start' || command.name === 'connect')
+      return this.note(msg, groupHelp(this.config.TELEGRAM_BOT_USERNAME, null));
+  }
+
+  private async connect(msg: GroupMessage, code: string): Promise<void> {
+    const organizationId = unpackId(code.slice(0, 22));
+    const secret = code.slice(22);
+    const fail = () =>
+      this.note(
+        msg,
+        t('This code has expired. Make a new one in Haydar: Settings → Telegram groups.', null),
+      );
+    if (!organizationId || secret.length < 20 || secret.length > 40) return fail();
+    const threadId = topicOf(msg);
+    const result = await this.db.run({ organizationId, userId: null }, async (tx) => {
+      const found = await tx.telegramChatCode.findFirst({
+        where: { organizationId, codeHash: hash(secret) },
+      });
+      if (!found || found.usedAt || found.expiresAt < new Date()) return null;
+      const used = await tx.telegramChatCode.updateMany({
+        where: { id: found.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      if (used.count !== 1) return null;
+      return found;
+    });
+    if (!result) return fail();
+    // Read as the admin who made the code: names and their language.
+    const linked = await this.db.run({ organizationId, userId: result.createdById }, async (tx) => {
+      const admin = await tx.user.findUnique({
+        where: { id: result.createdById },
+        select: { locale: true },
+      });
+      const orgs = await tx.organization.findMany({
+        where: { id: { in: [organizationId, result.contractorOrgId].filter(Boolean) as string[] } },
+        select: { id: true, name: true },
+      });
+      const nameOf = (id: string | null) => orgs.find((o) => o.id === id)?.name ?? '';
+      // One connection per group or topic: connecting again replaces the old one.
+      const chatId = BigInt(msg.chat.id);
+      const replaced = await tx.telegramChatLink.updateMany({
+        where: { organizationId, chatId, threadId, disconnectedAt: null },
+        data: { disconnectedAt: new Date(), disconnectedById: result.createdById },
+      });
+      const link = await tx.telegramChatLink.create({
+        data: {
+          organizationId,
+          contractorOrgId: result.contractorOrgId,
+          chatId,
+          threadId,
+          title: msg.chat.title?.slice(0, 200) ?? null,
+          locale: admin?.locale ?? 'en',
+          linkedById: result.createdById,
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId,
+        actor: userActor(result.createdById),
+        action: 'telegram_group.connect',
+        entity: 'telegram_chat_link',
+        entityId: link.id,
+        after: {
+          title: link.title,
+          topic: threadId !== null,
+          contractorOrgId: result.contractorOrgId,
+          replaced: replaced.count,
+          telegramUser: msg.from?.username ?? null,
+        },
+      });
+      return {
+        locale: link.locale,
+        bakery: nameOf(organizationId),
+        contractor: result.contractorOrgId ? nameOf(result.contractorOrgId) : null,
+      };
+    });
+    const l = linked.locale;
+    const lines = linked.contractor
+      ? [
+          t('Connected to <b>{bakery}</b> for <b>{contractor}</b>.', l, {
+            bakery: esc(linked.bakery),
+            contractor: esc(linked.contractor),
+          }),
+          t(
+            "Here the contractor's admins can order with /order, and its deliveries are posted.",
+            l,
+          ),
+        ]
+      : [
+          t('Connected to <b>{bakery}</b>.', l, { bakery: esc(linked.bakery) }),
+          t("Every contractor's deliveries are posted here.", l),
+        ];
+    await this.note(msg, [...lines, '', t('Send /help to see how to order.', l)].join('\n'));
+  }
+
+  private async order(msg: GroupMessage, body: string): Promise<void> {
+    if (!msg.from) return;
+    // Who is ordering: the app account that connected this Telegram account in Settings.
+    const person = await this.db.run({ organizationId: null, userId: null }, (tx) =>
+      tx.telegramLink.findUnique({ where: { chatId: BigInt(msg.from!.id) } }),
+    );
+    if (!person) {
+      return this.note(
+        msg,
+        t(
+          'I do not know you yet. Open Haydar → Settings → Connect Telegram, then send the order again.',
+          null,
+        ),
+      );
+    }
+    const userId = person.userId;
+    const user: AuthUser = { userId };
+    const target = await this.findOrderLink(userId, BigInt(msg.chat.id), topicOf(msg));
+    if (target === 'none') {
+      return this.note(
+        msg,
+        t(
+          'This chat does not take your orders. A bakery admin connects it for your company in Haydar.',
+          null,
+        ),
+      );
+    }
+    if (target === 'ambiguous') {
+      return this.note(
+        msg,
+        t('You order for more than one company here. Order in your company’s own topic.', null),
+      );
+    }
+    const l = target.locale;
+    const org = await membershipContext(this.db, userId, target.contractorOrgId);
+    if (!org || !memberCan(org.actor, 'orders.place', org, org.worksShifts)) {
+      return this.note(msg, t('Only the contractor’s admins can order.', l));
+    }
+    const { date: defaultDate, timezone } = await this.orders.defaultDate(
+      user,
+      org,
+      target.organizationId,
+    );
+    const parsed = parseOrder(body, localDate(timezone));
+    if (parsed.lines.length === 0) {
+      return this.note(msg, groupHelp(this.config.TELEGRAM_BOT_USERNAME, l));
+    }
+    const catalog = await this.orders.catalog(user, org, target.organizationId);
+    const matched = matchProducts(parsed.lines, catalog.items);
+    const problems = [
+      ...parsed.unreadable.map((p) => t('No number: {line}', l, { line: esc(p) })),
+      ...matched.unknown.map((p) => t('Not found: {name}', l, { name: esc(p) })),
+      ...matched.ambiguous.map((a) =>
+        t('Which one? {name}: {options}', l, {
+          name: esc(a.text),
+          options: esc(a.options.join(', ')),
+        }),
+      ),
+    ];
+    if (problems.length || matched.lines.length === 0) {
+      const names = catalog.items.slice(0, 40).map((p) => esc(p.name));
+      return this.note(
+        msg,
+        [
+          ...problems,
+          '',
+          t('Products you can order:', l),
+          names.join(', ') || '—',
+          '',
+          t('Nothing was ordered. Send /order again.', l),
+        ].join('\n'),
+      );
+    }
+    const date = parsed.date ?? defaultDate;
+    const names = await this.db.run({ organizationId: target.organizationId, userId }, (tx) =>
+      tx.organization.findMany({
+        where: { id: { in: [target.organizationId, target.contractorOrgId] } },
+        select: { id: true, name: true },
+      }),
+    );
+    const nameOf = (id: string) => names.find((o) => o.id === id)?.name ?? '';
+    const sender = await this.db.run({ organizationId: null, userId }, (tx) =>
+      tx.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true } }),
+    );
+    const draft = await this.db.run({ organizationId: target.organizationId, userId }, (tx) =>
+      tx.telegramOrderDraft.create({
+        data: {
+          organizationId: target.organizationId,
+          contractorOrgId: target.contractorOrgId,
+          linkId: target.linkId,
+          userId,
+          chatId: BigInt(msg.chat.id),
+          deliveryDate: new Date(`${date}T00:00:00Z`),
+          lines: matched.lines,
+          expiresAt: new Date(Date.now() + DRAFT_TTL_MS),
+        },
+      }),
+    );
+    const key = `${packId(target.organizationId)}${packId(draft.id)}`;
+    const sent = await this.reply(
+      msg,
+      orderPreview(
+        {
+          date,
+          bakery: nameOf(target.organizationId),
+          contractor: nameOf(target.contractorOrgId),
+          sender: sender.name,
+          lines: matched.lines,
+        },
+        l,
+      ),
+      [
+        [
+          { text: `✅ ${t('Confirm', l)}`, callback_data: `y:${key}` },
+          { text: `✖️ ${t('Cancel', l)}`, callback_data: `n:${key}` },
+        ],
+      ],
+    );
+    if (sent) {
+      await this.db.run({ organizationId: target.organizationId, userId }, (tx) =>
+        tx.telegramOrderDraft.update({ where: { id: draft.id }, data: { messageId: sent } }),
+      );
+    }
+  }
+
+  /**
+   * The connection of this chat (the topic first, then the whole group) that takes this person's
+   * orders: in a provider that approved a contractor where the person is a member, and for that
+   * contractor or for all. Read in each provider's organization, as row-level security requires.
+   */
+  private async findOrderLink(
+    userId: string,
+    chatId: bigint,
+    threadId: number | null,
+  ): Promise<
+    | 'none'
+    | 'ambiguous'
+    | {
+        linkId: string;
+        organizationId: string;
+        contractorOrgId: string;
+        locale: string;
+      }
+  > {
+    const memberships = await this.db.run({ organizationId: null, userId }, (tx) =>
+      tx.membership.findMany({
+        where: { userId, status: 'active', organization: { type: 'contractor' } },
+        select: { organizationId: true },
+      }),
+    );
+    const found: {
+      linkId: string;
+      organizationId: string;
+      contractorOrgId: string;
+      locale: string;
+      topic: boolean;
+      forOne: boolean;
+    }[] = [];
+    for (const m of memberships) {
+      const providers = await this.db.run({ organizationId: m.organizationId, userId }, (tx) =>
+        tx.contractorLink.findMany({
+          where: { contractorOrgId: m.organizationId, status: 'approved' },
+          select: { organizationId: true },
+        }),
+      );
+      for (const p of providers) {
+        const links = await this.db.run({ organizationId: p.organizationId, userId }, (tx) =>
+          tx.telegramChatLink.findMany({
+            where: {
+              organizationId: p.organizationId,
+              chatId,
+              disconnectedAt: null,
+              threadId,
+              OR: [{ contractorOrgId: null }, { contractorOrgId: m.organizationId }],
+            },
+          }),
+        );
+        // A topic without its own connection falls back to the whole group's.
+        const all =
+          links.length || threadId === null
+            ? links
+            : await this.db.run({ organizationId: p.organizationId, userId }, (tx) =>
+                tx.telegramChatLink.findMany({
+                  where: {
+                    organizationId: p.organizationId,
+                    chatId,
+                    disconnectedAt: null,
+                    threadId: null,
+                    OR: [{ contractorOrgId: null }, { contractorOrgId: m.organizationId }],
+                  },
+                }),
+              );
+        for (const l of all) {
+          found.push({
+            linkId: l.id,
+            organizationId: p.organizationId,
+            contractorOrgId: m.organizationId,
+            locale: l.locale,
+            topic: l.threadId !== null,
+            forOne: l.contractorOrgId !== null,
+          });
+        }
+      }
+    }
+    if (found.length === 0) return 'none';
+    // A connection made for one contractor wins over one for all.
+    const best = found.filter((f) => f.forOne);
+    const pick = best.length ? best : found;
+    const pairs = new Set(pick.map((f) => `${f.organizationId}:${f.contractorOrgId}`));
+    if (pairs.size > 1) return 'ambiguous';
+    const { linkId, organizationId, contractorOrgId, locale } = pick[0]!;
+    return { linkId, organizationId, contractorOrgId, locale };
+  }
+
+  /** Confirm or Cancel under an order preview. Only the person who typed the order decides. */
+  async handleCallback(cb: CallbackQuery): Promise<void> {
+    const m = /^([yn]):([\w-]{22})([\w-]{22})$/.exec(cb.data ?? '');
+    const organizationId = m ? unpackId(m[2]!) : null;
+    const draftId = m ? unpackId(m[3]!) : null;
+    if (!m || !organizationId || !draftId) return this.answer(cb.id);
+    const person = await this.db.run({ organizationId: null, userId: null }, (tx) =>
+      tx.telegramLink.findUnique({ where: { chatId: BigInt(cb.from.id) } }),
+    );
+    const draft = person
+      ? await this.db.run({ organizationId, userId: person.userId }, (tx) =>
+          tx.telegramOrderDraft.findFirst({ where: { id: draftId, organizationId } }),
+        )
+      : null;
+    if (!person || !draft || draft.userId !== person.userId) {
+      return this.answer(cb.id, t('Only the person who sent this order can confirm it.', null));
+    }
+    const link = await this.db.run({ organizationId, userId: person.userId }, (tx) =>
+      tx.telegramChatLink.findUnique({ where: { id: draft.linkId }, select: { locale: true } }),
+    );
+    const l = link?.locale ?? 'en';
+    const date = draft.deliveryDate.toISOString().slice(0, 10);
+    const ctx = { organizationId, userId: person.userId };
+    const settle = (from: string, to: string) =>
+      this.db.run(ctx, (tx) =>
+        tx.telegramOrderDraft.updateMany({
+          where: { id: draft.id, status: from },
+          data: { status: to },
+        }),
+      );
+    const finish = async (text: string) => {
+      await this.answer(cb.id);
+      if (draft.messageId) await this.editMessage(draft.chatId, draft.messageId, text);
+    };
+    if (draft.status !== 'pending') {
+      return this.answer(cb.id, t('This order was already answered.', l));
+    }
+    if (m[1] === 'n') {
+      if ((await settle('pending', 'cancelled')).count !== 1)
+        return this.answer(cb.id, t('This order was already answered.', l));
+      return finish(`✖️ ${t('Order for {date} cancelled. Nothing was sent.', l, { date })}`);
+    }
+    if (draft.expiresAt < new Date()) {
+      await settle('pending', 'expired');
+      return finish(t('This order expired. Send /order again.', l));
+    }
+    // One press places it, even if the button is pressed twice.
+    if ((await settle('pending', 'placing')).count !== 1)
+      return this.answer(cb.id, t('This order was already answered.', l));
+    const user: AuthUser = { userId: person.userId };
+    const org = await membershipContext(this.db, person.userId, draft.contractorOrgId);
+    if (!org || !memberCan(org.actor, 'orders.place', org, org.worksShifts)) {
+      await settle('placing', 'failed');
+      return finish(t('Only the contractor’s admins can order.', l));
+    }
+    const lines = (draft.lines as { productId: string; name: string; quantity: number }[]) ?? [];
+    try {
+      const order = await this.orders.place(
+        user,
+        org,
+        placeOrderSchema.parse({
+          providerId: organizationId,
+          deliveryDate: date,
+          lines: lines.map((x) => ({ productId: x.productId, quantity: x.quantity })),
+        }),
+      );
+      await this.db.run(ctx, (tx) =>
+        tx.telegramOrderDraft.update({
+          where: { id: draft.id },
+          data: { status: 'placed', orderId: (order as { id: string }).id },
+        }),
+      );
+      return finish(
+        [
+          `✅ ${t('<b>Order placed for {date}</b>', l, { date })}`,
+          ...lines.map((x) => `• ${esc(x.name)} × <b>${x.quantity}</b>`),
+        ].join('\n'),
+      );
+    } catch (error) {
+      await settle('placing', 'failed');
+      const reason =
+        error instanceof AppError && error.code === 'ORDER_EXISTS'
+          ? t('There is already an order for {date}. Change it in the Haydar app.', l, { date })
+          : error instanceof AppError
+            ? esc(error.message)
+            : t('Something went wrong. Nothing was ordered.', l);
+      if (!(error instanceof AppError))
+        this.logger.warn(error instanceof Error ? error.message : 'Telegram order failed');
+      return finish(`⚠️ ${t('Not ordered.', l)} ${reason}`);
+    }
+  }
+
+  // ------------------------------------------------------------------ delivery posts
+
+  get configured(): boolean {
+    return this.client !== null;
+  }
+
+  /** Sends waiting delivery posts, oldest first, each read in its provider's organization. */
+  async sendPosts(now = new Date()): Promise<number> {
+    if (!this.client || this.sending) return 0;
+    this.sending = true;
+    let sent = 0;
+    try {
+      const orgs = await this.db.run({ organizationId: null, userId: SYSTEM_USER }, (tx) =>
+        tx.organization.findMany({ where: { type: 'provider' }, select: { id: true } }),
+      );
+      for (const o of orgs) {
+        const result = await this.sendFor(o.id, now);
+        sent += result.sent;
+        if (result.rateLimited) break;
+      }
+    } finally {
+      this.sending = false;
+    }
+    return sent;
+  }
+
+  private async sendFor(
+    organizationId: string,
+    now: Date,
+  ): Promise<{ sent: number; rateLimited: boolean }> {
+    const ctx = { organizationId, userId: null };
+    const posts = await this.db.run(ctx, (tx) =>
+      tx.telegramChatPost.findMany({
+        where: { organizationId, sentAt: null, failedAt: null },
+        orderBy: { createdAt: 'asc' },
+        take: BATCH,
+      }),
+    );
+    if (!posts.length) return { sent: 0, rateLimited: false };
+    const links = new Map(
+      (
+        await this.db.run(ctx, (tx) =>
+          tx.telegramChatLink.findMany({
+            where: { id: { in: [...new Set(posts.map((p) => p.linkId))] } },
+          }),
+        )
+      ).map((l) => [l.id, l]),
+    );
+    let sent = 0;
+    for (const post of posts) {
+      const mark = (data: { sentAt?: Date; failedAt?: Date }) =>
+        this.db.run(ctx, (tx) => tx.telegramChatPost.update({ where: { id: post.id }, data }));
+      const link = links.get(post.linkId);
+      if (!link || link.disconnectedAt || now.getTime() - post.createdAt.getTime() > STALE_MS) {
+        await mark({ failedAt: new Date() });
+        continue;
+      }
+      try {
+        await this.client!.post(link.chatId, post.text, { threadId: link.threadId });
+        await mark({ sentAt: new Date() });
+        sent += 1;
+      } catch (error) {
+        if (error instanceof TelegramError && error.migrateTo) {
+          // The group became a supergroup: follow it and send on the next run.
+          await this.db.run(ctx, (tx) =>
+            tx.telegramChatLink.update({
+              where: { id: link.id },
+              data: { chatId: BigInt(error.migrateTo!) },
+            }),
+          );
+          link.chatId = BigInt(error.migrateTo);
+          continue;
+        }
+        if (error instanceof TelegramError && error.chatGone) {
+          // The bot was removed from the group: stop posting there (no one disconnected it, so
+          // disconnected_by stays empty).
+          await this.db.run(ctx, (tx) =>
+            tx.telegramChatLink.update({
+              where: { id: link.id },
+              data: { disconnectedAt: new Date() },
+            }),
+          );
+          link.disconnectedAt = new Date();
+          await mark({ failedAt: new Date() });
+          continue;
+        }
+        const rateLimited = error instanceof TelegramError && error.status === 429;
+        if (rateLimited) return { sent, rateLimited };
+        this.logger.warn(error instanceof Error ? error.message : 'Telegram post failed');
+        // Telegram refused this post (a deleted topic, for example): do not try it forever.
+        if (error instanceof TelegramError && error.status === 400)
+          await mark({ failedAt: new Date() });
+        return { sent, rateLimited: false };
+      }
+    }
+    return { sent, rateLimited: false };
+  }
+
+  // ------------------------------------------------------------------ helpers
+
+  /** Answers in the same topic, as a reply to the command. Returns the new message's id. */
+  private async reply(
+    msg: GroupMessage,
+    text: string,
+    buttons?: { text: string; callback_data: string }[][],
+  ): Promise<number | null> {
+    try {
+      const sent = await this.client?.post(msg.chat.id, text, {
+        threadId: topicOf(msg),
+        replyTo: msg.message_id,
+        ...(buttons ? { buttons } : {}),
+      });
+      return sent?.message_id ?? null;
+    } catch (error) {
+      this.logger.warn(error instanceof Error ? error.message : 'Telegram reply failed');
+      return null;
+    }
+  }
+
+  private async note(msg: GroupMessage, text: string): Promise<void> {
+    await this.reply(msg, text);
+  }
+
+  private async say(chatId: bigint, threadId: number | null, text: string): Promise<void> {
+    try {
+      await this.client?.post(chatId, text, { threadId });
+    } catch (error) {
+      this.logger.warn(error instanceof Error ? error.message : 'Telegram message failed');
+    }
+  }
+
+  private async editMessage(chatId: bigint, messageId: number, text: string): Promise<void> {
+    try {
+      await this.client?.edit(chatId, messageId, text);
+    } catch (error) {
+      this.logger.warn(error instanceof Error ? error.message : 'Telegram edit failed');
+    }
+  }
+
+  private async answer(id: string, text?: string): Promise<void> {
+    try {
+      await this.client?.answer(id, text);
+    } catch (error) {
+      this.logger.warn(error instanceof Error ? error.message : 'Telegram answer failed');
+    }
+  }
+}
