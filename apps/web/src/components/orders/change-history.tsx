@@ -1,7 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { type ApiError, formatDate, formatTime, post, type Schemas } from '../../lib/api';
+import {
+  type ApiError,
+  formatDate,
+  formatDay,
+  formatTime,
+  post,
+  type Schemas,
+} from '../../lib/api';
 import { t } from '../../lib/i18n';
 import { refreshApi, useApi } from '../../lib/use-api';
 import { confirmAction } from '../confirm';
@@ -69,7 +76,7 @@ export function ChangeHistory({ canUndo }: { canUndo: boolean }) {
             <span className="muted small">
               {t('asked by {name}, {when}', {
                 name: c.requestedBy?.name ?? '?',
-                when: `${formatDate(c.createdAt.slice(0, 10))} ${formatTime(c.createdAt)}`,
+                when: `${formatDay(c.createdAt)} ${formatTime(c.createdAt)}`,
               })}
             </span>
           </div>
@@ -102,7 +109,7 @@ export function ChangeHistory({ canUndo }: { canUndo: boolean }) {
                   <span className="muted small">
                     {t('by {name}, {when}', {
                       name: i.decidedBy.name,
-                      when: `${formatDate(String(i.decidedAt).slice(0, 10))} ${formatTime(String(i.decidedAt))}`,
+                      when: `${formatDay(String(i.decidedAt))} ${formatTime(String(i.decidedAt))}`,
                     })}
                   </span>
                 ) : null}

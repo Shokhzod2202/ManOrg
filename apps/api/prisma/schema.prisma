@@ -283,6 +283,8 @@ model Organization {
   tasks                      Task[]
   taskPhotos                 TaskPhoto[]
   taskAssignees              TaskAssignee[]
+  taskReactions              TaskReaction[]
+  taskComments               TaskComment[]
   ordersAsBakery             Order[]                    @relation("orderBakery")
   ordersAsBuyer              Order[]                    @relation("orderContractor")
   orderLines                 OrderLine[]
@@ -748,12 +750,49 @@ model Task {
   photos           TaskPhoto[]
   ingredientOrders IngredientOrder[]
   assignees        TaskAssignee[]
+  reactions        TaskReaction[]
+  comments         TaskComment[]
 
   @@unique([id, organizationId])
   @@unique([recurringTaskId, occurrenceDate])
   @@index([organizationId, assigneeId, status])
   @@index([organizationId, completedAt])
   @@map("tasks")
+}
+
+/// Decided 2026-12-04: one reaction per person on a done task; taking it back sets it to null
+/// (rows are never deleted). Values: thumbs_up, clap, heart, fire, thumbs_down.
+model TaskReaction {
+  organizationId String   @map("organization_id") @db.Uuid
+  taskId         String   @map("task_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  reaction       String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  task         Task         @relation(fields: [taskId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@id([taskId, userId])
+  @@index([organizationId])
+  @@map("task_reactions")
+}
+
+/// Decided 2026-12-04: comments on a done task, between the admins and the people who did it.
+model TaskComment {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  taskId         String   @map("task_id") @db.Uuid
+  authorId       String   @map("author_id") @db.Uuid
+  body           String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  task         Task         @relation(fields: [taskId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([organizationId, taskId, createdAt])
+  @@map("task_comments")
 }
 
 /// Camera capture only (TSK-2). taken_at is recorded by the server.

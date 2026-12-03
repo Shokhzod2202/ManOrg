@@ -199,6 +199,14 @@ export function formatDate(iso: string): string {
   });
 }
 
+/**
+ * Decided 2026-12-04: the day of a moment (a timestamp), in the organization's time zone. Cutting
+ * the UTC text instead showed the day before for anything between midnight and 9 am in Seoul.
+ */
+export function formatDay(iso: string, timeZone = 'Asia/Seoul'): string {
+  return formatDate(today(timeZone, 0, new Date(iso)));
+}
+
 export function formatTime(iso: string | null | undefined, timeZone = 'Asia/Seoul'): string {
   if (!iso) return '';
   return new Intl.DateTimeFormat(INTL[getLocale()], {

@@ -2177,6 +2177,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tasks/{id}/reaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * React to a done task (decided 2026-12-04)
+         * @description One reaction per person; another one replaces it and null takes it back. Admins react to any done task, employees to done tasks that were theirs. The person who did the task is told (task.reaction). 409 TASK_NOT_DONE for an open task. Audited.
+         */
+        put: operations["reactToTask"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comment on a done task (decided 2026-12-04)
+         * @description The person who did the task, the person who gave it and earlier commenters are told (task.comment), never the writer. 409 TASK_NOT_DONE for an open task. Audited.
+         */
+        post: operations["commentOnTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ingredient-orders": {
         parameters: {
             query?: never;
@@ -4371,9 +4411,33 @@ export interface components {
             }[];
             /** Format: uuid */
             ingredientOrderId: string | null;
+            /** @description Decided 2026-12-04: one reaction per person on a done task, oldest first. */
+            reactions: {
+                reaction: components["schemas"]["TaskReactionKind"];
+                person: components["schemas"]["PersonRef"];
+            }[];
+            /** @description Decided 2026-12-04: comments on a done task, oldest first. */
+            comments: components["schemas"]["TaskComment"][];
             version: number;
             /** Format: date-time */
             createdAt: string;
+        };
+        /** @enum {string} */
+        TaskReactionKind: "thumbs_up" | "clap" | "heart" | "fire" | "thumbs_down";
+        TaskReactionRequest: {
+            /** @description null takes one's reaction back. */
+            reaction: components["schemas"]["TaskReactionKind"] | null;
+        };
+        TaskComment: {
+            /** Format: uuid */
+            id: string;
+            author: components["schemas"]["PersonRef"];
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TaskCommentRequest: {
+            body: string;
         };
         VoluntaryTaskRequest: {
             title: string;
@@ -9744,6 +9808,74 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+        };
+    };
+    reactToTask: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskReactionRequest"];
+            };
+        };
+        responses: {
+            /** @description The task with its reactions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    commentOnTask: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskCommentRequest"];
+            };
+        };
+        responses: {
+            /** @description The task with its comments. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listIngredientOrders: {

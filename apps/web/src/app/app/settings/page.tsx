@@ -10,6 +10,7 @@ import {
   type ApiError,
   del,
   formatDate,
+  formatDay,
   formatTime,
   get,
   patch,
@@ -1149,10 +1150,10 @@ function WallLinks() {
                   <b>{l.name}</b>
                   <span className="muted small">
                     {' '}
-                    · {t('made {date}', { date: formatDate(l.createdAt.slice(0, 10)) })} ·{' '}
+                    · {t('made {date}', { date: formatDay(l.createdAt) })} ·{' '}
                     {l.lastSeenAt
                       ? t('last opened {when}', {
-                          when: `${formatDate(l.lastSeenAt.slice(0, 10))} ${formatTime(l.lastSeenAt)}`,
+                          when: `${formatDay(l.lastSeenAt)} ${formatTime(l.lastSeenAt)}`,
                         })
                       : t('not opened yet')}
                   </span>
@@ -1314,7 +1315,7 @@ function TelegramGroups() {
                 <span className="muted small">
                   {' '}
                   · {g.contractor ? g.contractor.name : t('All contractors')} ·{' '}
-                  {t('connected {date}', { date: formatDate(g.linkedAt.slice(0, 10)) })}
+                  {t('connected {date}', { date: formatDay(g.linkedAt) })}
                 </span>
               </span>
               <MoreMenu
@@ -1501,7 +1502,7 @@ function AgentKeys({ contractor = false }: { contractor?: boolean }) {
                   · …{k.hint} ·{' '}
                   {k.lastUsedAt
                     ? t('last used {when}', {
-                        when: `${formatDate(k.lastUsedAt.slice(0, 10))} ${formatTime(k.lastUsedAt)}`,
+                        when: `${formatDay(k.lastUsedAt)} ${formatTime(k.lastUsedAt)}`,
                       })
                     : t('not used yet')}
                 </span>

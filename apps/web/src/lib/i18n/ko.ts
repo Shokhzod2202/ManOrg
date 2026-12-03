@@ -1472,4 +1472,17 @@ export const ko: Record<string, string> = {
   '{who} changed {item} to {n} packs.': '{who}님이 {item}을(를) {n}포장으로 바꿨습니다.',
   '{who} reminds you: {item} is still not bought.':
     '{who}님의 다시 알림: {item}을(를) 아직 구매하지 않았습니다.',
+  'Done by': '완료한 사람',
+  Reactions: '반응',
+  Good: '좋아요',
+  'Well done': '잘했어요',
+  'Love it': '최고예요',
+  Great: '훌륭해요',
+  'Not good': '별로예요',
+  'Write a comment…': '댓글 쓰기…',
+  Comment: '댓글',
+  'Someone reacted to your task.': '누군가 내 작업에 반응했습니다.',
+  'New comment on a task.': '작업에 새 댓글이 있습니다.',
+  '{who} reacted {emoji} to {item}': '{who}님이 {item}에 {emoji}',
+  '{who} commented on {item}': '{who}님이 {item}에 댓글을 남겼습니다',
 };

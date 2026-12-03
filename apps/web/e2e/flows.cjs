@@ -2886,6 +2886,93 @@ async function rowAction(page, rowText, action) {
   );
   if (tall57 > 72 || !stays57) throw new Error('Top message swipe failed');
 
+  // 58. Decided 2026-12-04: who did a task is big and bold; the admin reacts and comments, the
+  // person who did it is told, opens the task from the notice and answers.
+  const mina58 = await apiLogin('mina@sunrise.test');
+  const minaId58 = (
+    await (await fetch(`${W}/api/v1/me`, { headers: { Authorization: `Bearer ${mina58}` } })).json()
+  ).id;
+  const day58 = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+  const title58 = `Wash the trays ${Date.now() % 100000}`;
+  const task58 = await callAs(sunriseOrg, 'POST', '/tasks', {
+    title: title58,
+    assigneeId: minaId58,
+    dueDate: day58,
+  });
+  const tok58 = await callAs(mina58, 'POST', `/tasks/${task58.id}/capture-token`);
+  const form58 = new FormData();
+  form58.append('captureToken', tok58.captureToken);
+  form58.append(
+    'photo',
+    new Blob(
+      [require('node:fs').readFileSync(require('node:path').join(__dirname, '../public/logo.png'))],
+      {
+        type: 'image/png',
+      },
+    ),
+    'camera.png',
+  );
+  const done58 = await fetch(`${W}/api/v1/tasks/${task58.id}/complete`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${mina58}`, 'X-Organization-Id': sunriseId },
+    body: form58,
+  });
+  if (!done58.ok) throw new Error(`Task 58 not done: ${done58.status}`);
+  const card58 = (p) => p.locator(`#task-${task58.id}`);
+  await p56.goto(`${W}/app/tasks?done=${day58}#task-${task58.id}`);
+  await card58(p56).locator('[data-testid=done-by]').waitFor();
+  const look58 = await card58(p56)
+    .locator('[data-testid=done-by] b')
+    .evaluate((el) => {
+      const c = getComputedStyle(el);
+      return { size: parseFloat(c.fontSize), weight: Number(c.fontWeight), text: el.textContent };
+    });
+  await card58(p56).locator('[data-testid=react-clap]').click();
+  await card58(p56).locator('[data-testid=react-clap][aria-pressed=true]').waitFor();
+  await card58(p56).locator('[data-testid=task-comment-open]').click();
+  await card58(p56).locator('.tfb-form input').fill('Corners next time, please.');
+  await card58(p56).locator('.tfb-form button').click();
+  await card58(p56).locator('[data-testid=task-comment]').first().waitFor();
+  const minaPage58 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
+  await minaPage58.goto(`${W}/app/notifications`);
+  const notice58 = minaPage58.locator(`[data-testid=notification]:has-text("${title58}")`);
+  await notice58.first().waitFor();
+  const notices58 = await notice58.allInnerTexts();
+  await minaPage58
+    .locator(`[data-testid=notification]:has-text("commented on ${title58}")`)
+    .first()
+    .click();
+  await minaPage58.waitForURL(new RegExp(`/app/tasks\\?done=${day58}#task-${task58.id}`));
+  await card58(minaPage58).locator('[data-testid=task-comment]').first().waitFor();
+  const reacted58 = await card58(minaPage58).locator('[data-testid=reacted-by]').innerText();
+  await card58(minaPage58).locator('.tfb-form input').fill('OK, will do.');
+  await card58(minaPage58).locator('.tfb-form button').click();
+  await card58(minaPage58).locator('[data-testid=task-comment]').nth(1).waitFor();
+  const adminInbox58 = await callAs(sunriseOrg, 'GET', '/notifications');
+  const replyTold58 = adminInbox58.items.some(
+    (n) => n.type === 'task.comment' && n.payload.taskId === task58.id,
+  );
+  log(
+    '58 task feedback: done by',
+    look58.text,
+    `${look58.size}px/${look58.weight}`,
+    '| mina told:',
+    notices58.length,
+    '| she sees:',
+    reacted58,
+    '| reply reached admin:',
+    replyTold58,
+  );
+  await minaPage58.screenshot({ path: require('node:path').join(OUT, 'flow-task-feedback.png') });
+  if (
+    look58.size < 17 ||
+    look58.weight < 700 ||
+    notices58.length < 2 ||
+    !reacted58.includes('👏') ||
+    !replyTold58
+  )
+    throw new Error('Task feedback failed');
+
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));

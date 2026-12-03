@@ -205,6 +205,12 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         sizeBytes: 1000,
       },
     });
+    await tx.taskReaction.create({
+      data: { ...org, taskId: task.id, userId: admin!.id, reaction: 'clap' },
+    });
+    await tx.taskComment.create({
+      data: { ...org, taskId: task.id, authorId: admin!.id, body: 'Well done' },
+    });
     await tx.ingredientOrder.create({
       data: {
         ...org,

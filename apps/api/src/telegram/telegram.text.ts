@@ -15,6 +15,15 @@ const won = (v: unknown) => Number(v ?? 0).toLocaleString('en-US');
 /** A message: English template with {name} holes, and the values that fill them. */
 type Msg = [template: string, vars?: Payload];
 
+/** Decided 2026-12-04: reactions on done tasks, as people see them. */
+export const REACTION_EMOJI: Record<string, string> = {
+  thumbs_up: '👍',
+  clap: '👏',
+  heart: '❤️',
+  fire: '🔥',
+  thumbs_down: '👎',
+};
+
 /** One line per notification type; unknown types still say something useful. */
 export const LINES: Record<string, (p: Payload) => Msg> = {
   'task.assigned': (p) =>
@@ -34,6 +43,12 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
       who: p.forAll ? 'everyone' : ((p.names as string[] | undefined) ?? []).join(', '),
     },
   ],
+  // Decided 2026-12-04: who reacted or commented follows on the "by" line.
+  'task.reaction': (p) => [
+    '{emoji} on your task <b>{title}</b>',
+    { emoji: REACTION_EMOJI[String(p.reaction)] ?? '', title: p.title },
+  ],
+  'task.comment': (p) => ['Comment on <b>{title}</b>: {text}', { title: p.title, text: p.text }],
   'application.created': (p) =>
     p.name
       ? p.kind === 'contractor'

@@ -4,7 +4,15 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { confirmAction } from '../../../components/confirm';
 import { MoreMenu } from '../../../components/menu';
 import { Avatar, Empty, ErrorBox, Loading, PageHead } from '../../../components/ui';
-import { type ApiError, del, formatDate, patch, post, type Schemas } from '../../../lib/api';
+import {
+  type ApiError,
+  del,
+  formatDate,
+  formatDay,
+  patch,
+  post,
+  type Schemas,
+} from '../../../lib/api';
 import { useSession } from '../../../lib/session';
 import { refreshApi, useApi } from '../../../lib/use-api';
 import { t } from '../../../lib/i18n';
@@ -97,7 +105,7 @@ function Applications() {
             <b>{a.kind === 'contractor' ? a.contractor?.name : a.applicant?.name}</b>
             <span className="muted small">
               {' '}
-              · {a.applicant?.email} · {formatDate(a.createdAt.slice(0, 10))}
+              · {a.applicant?.email} · {formatDay(a.createdAt)}
             </span>
           </span>
           <span className="row">
@@ -222,9 +230,7 @@ function RemovedMembers() {
       <Avatar name={m.user.name} url={m.user.avatarUrl} size={32} />
       <b>{m.displayName || m.user.name}</b>
       {m.removedAt ? (
-        <span className="muted small">
-          {t('removed {date}', { date: formatDate(m.removedAt.slice(0, 10)) })}
-        </span>
+        <span className="muted small">{t('removed {date}', { date: formatDay(m.removedAt) })}</span>
       ) : null}
     </span>
   );

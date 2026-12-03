@@ -8,6 +8,7 @@ import {
   type ApiError,
   del,
   formatDate,
+  formatDay,
   formatTime,
   patch,
   post,
@@ -19,6 +20,7 @@ import { useApi } from '../../../lib/use-api';
 import { t } from '../../../lib/i18n';
 import { toast } from '../../../lib/toast';
 import { Select } from '../../../components/select';
+import { TaskFeedback } from '../../../components/tasks/task-feedback';
 
 type Task = Schemas['Task'];
 type Member = Schemas['Member'];
@@ -56,6 +58,14 @@ export default function TasksPage() {
     60_000,
   );
   const [rulesVersion, setRulesVersion] = useState(0);
+  // Decided 2026-12-04: a notice about a done task opens Done at its day (?done=YYYY-MM-DD).
+  useEffect(() => {
+    const d = new URLSearchParams(window.location.search).get('done');
+    if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) {
+      setStatus('done');
+      setDay(d);
+    }
+  }, []);
 
   return (
     <div className="page">
@@ -253,8 +263,22 @@ function RepeatingTasks() {
 }
 
 /** TSK-2: done needs a photo taken now with the camera; the server refuses gallery pictures. */
-function TaskCard({ task, onDone, admin }: { task: Task; onDone: () => void; admin: boolean }) {
+function TaskCard({
+  task: given,
+  onDone,
+  admin,
+}: {
+  task: Task;
+  onDone: () => void;
+  admin: boolean;
+}) {
   const { me } = useSession();
+  // Reactions and comments change here without reloading the list (and its photos).
+  const [feedback, setFeedback] = useState<Pick<Task, 'reactions' | 'comments'> | null>(null);
+  useEffect(() => setFeedback(null), [given]);
+  const task = feedback
+    ? { ...given, reactions: feedback.reactions, comments: feedback.comments }
+    : given;
   const input = useRef<HTMLInputElement>(null);
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -363,10 +387,22 @@ function TaskCard({ task, onDone, admin }: { task: Task; onDone: () => void; adm
       <span className="muted small">
         {forText(task)}
         {task.createdBy ? ` · ${t('from {name}', { name: task.createdBy.name })}` : ''}
-        {task.completedAt
-          ? ` · ${t('done {date} {time} by {name}', { date: formatDate(task.completedAt.slice(0, 10)), time: formatTime(task.completedAt), name: task.completedBy?.name ?? '' })}`
-          : ''}
       </span>
+      {task.completedAt ? (
+        // Decided 2026-12-04: who did it, big and bold.
+        <div className="task-doneby" data-testid="done-by">
+          <span className="task-doneby-tick" aria-hidden>
+            <Icon name="check" size={16} />
+          </span>
+          <span>
+            <span className="task-doneby-label">{t('Done by')}</span>{' '}
+            <b>{task.completedBy?.name ?? t('someone')}</b>
+            <span className="muted small task-doneby-when">
+              {formatDay(task.completedAt)} {formatTime(task.completedAt)}
+            </span>
+          </span>
+        </div>
+      ) : null}
       {admin && task.status === 'open' && task.type === 'general' && !task.voluntary && !editing ? (
         <button
           className="btn ghost"
@@ -387,6 +423,7 @@ function TaskCard({ task, onDone, admin }: { task: Task; onDone: () => void; adm
           })}
         />
       ))}
+      {task.status === 'done' ? <TaskFeedback task={task} onChange={setFeedback} /> : null}
       <ErrorBox error={err} />
       {task.status === 'open' && task.type === 'general' && mine ? (
         <>

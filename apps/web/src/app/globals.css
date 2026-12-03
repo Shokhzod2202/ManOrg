@@ -3490,3 +3490,115 @@ label.chip:focus-within {
     margin-right: -2px;
   }
 }
+
+/* Decided 2026-12-04: who did a task, big and bold; reactions and comments under done tasks. */
+.task-doneby {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  line-height: 1.3;
+}
+.task-doneby b {
+  font-weight: 800;
+}
+.task-doneby-tick {
+  flex: 0 0 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.task-doneby-label {
+  color: var(--muted);
+}
+.task-doneby-when {
+  display: block;
+}
+.tfb {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+.tfb-reacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tfb-react {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+.tfb-react.on {
+  border-color: var(--primary);
+  background: var(--soft);
+  box-shadow: 0 0 0 1px var(--primary) inset;
+}
+.tfb-react:disabled {
+  cursor: default;
+}
+.tfb-react:not(.on):disabled {
+  opacity: 0.85;
+}
+.tfb-react:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.tfb-n {
+  font-size: 14px;
+  font-weight: 700;
+}
+.tfb-comments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tfb-c {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  max-width: 92%;
+}
+.tfb-c.me {
+  align-self: flex-end;
+  background: var(--soft);
+}
+.tfb-c-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.tfb-c-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tfb-form {
+  display: flex;
+  gap: 8px;
+}
+.tfb-form .input {
+  flex: 1;
+  min-width: 0;
+}
+.tfb-open {
+  align-self: flex-start;
+}

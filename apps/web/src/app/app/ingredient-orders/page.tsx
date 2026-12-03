@@ -4,7 +4,15 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Flash } from '../../../components/toaster';
 import { Empty, ErrorBox, Icon, Loading, PageHead } from '../../../components/ui';
-import { type ApiError, formatDate, formatTime, patch, post, type Schemas } from '../../../lib/api';
+import {
+  type ApiError,
+  formatDate,
+  formatDay,
+  formatTime,
+  patch,
+  post,
+  type Schemas,
+} from '../../../lib/api';
 import { t } from '../../../lib/i18n';
 import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';
@@ -156,7 +164,7 @@ export default function IngredientOrdersPage() {
                   o.fulfilledAt
                     ? t('Bought by {name}, {when}', {
                         name: o.fulfilledBy?.name ?? t('someone'),
-                        when: `${formatDate(o.fulfilledAt.slice(0, 10))} ${formatTime(o.fulfilledAt)}`,
+                        when: `${formatDay(o.fulfilledAt)} ${formatTime(o.fulfilledAt)}`,
                       })
                     : undefined
                 }
@@ -195,7 +203,7 @@ export default function IngredientOrdersPage() {
                 o.checkedAt
                   ? t('Checked by {name}, {date}', {
                       name: o.checkedBy?.name ?? t('someone'),
-                      date: formatDate(o.checkedAt.slice(0, 10)),
+                      date: formatDay(o.checkedAt),
                     })
                   : undefined
               }
@@ -236,7 +244,7 @@ function ToBuy({
         o.remindCount > 0 && o.remindedAt
           ? t('Reminded {n}× · last {when}', {
               n: o.remindCount,
-              when: `${formatDate(o.remindedAt.slice(0, 10))} ${formatTime(o.remindedAt)}`,
+              when: `${formatDay(o.remindedAt)} ${formatTime(o.remindedAt)}`,
             })
           : undefined
       }
@@ -334,7 +342,7 @@ function Row({
         </span>
         <span className="muted small">
           {t('Asked by {name}', { name: o.requestedBy?.name ?? t('someone') })} ·{' '}
-          {formatDate(o.createdAt.slice(0, 10))} {formatTime(o.createdAt)}
+          {formatDay(o.createdAt)} {formatTime(o.createdAt)}
           {o.note ? ` · “${o.note}”` : ''}
         </span>
         {extra ? (

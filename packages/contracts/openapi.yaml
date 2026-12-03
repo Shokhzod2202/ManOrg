@@ -3928,6 +3928,58 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /tasks/{id}/reaction:
+    put:
+      operationId: reactToTask
+      summary: 'React to a done task (decided 2026-12-04)'
+      description: 'One reaction per person; another one replaces it and null takes it back. Admins react to any done task, employees to done tasks that were theirs. The person who did the task is told (task.reaction). 409 TASK_NOT_DONE for an open task. Audited.'
+      tags: [tasks]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskReactionRequest' }
+      responses:
+        '200':
+          description: The task with its reactions.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /tasks/{id}/comments:
+    post:
+      operationId: commentOnTask
+      summary: 'Comment on a done task (decided 2026-12-04)'
+      description: 'The person who did the task, the person who gave it and earlier commenters are told (task.comment), never the writer. 409 TASK_NOT_DONE for an open task. Audited.'
+      tags: [tasks]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskCommentRequest' }
+      responses:
+        '201':
+          description: The task with its comments.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
   /ingredient-orders:
     post:
       operationId: orderIngredient
@@ -7006,6 +7058,8 @@ components:
           completedBy,
           photos,
           ingredientOrderId,
+          reactions,
+          comments,
           version,
           createdAt,
         ]
@@ -7052,8 +7106,48 @@ components:
               url: { type: string, description: Short-lived link. }
               takenAt: { type: string, format: date-time, description: Recorded by the server. }
         ingredientOrderId: { type: [string, 'null'], format: uuid }
+        reactions:
+          type: array
+          description: 'Decided 2026-12-04: one reaction per person on a done task, oldest first.'
+          items:
+            type: object
+            required: [reaction, person]
+            properties:
+              reaction: { $ref: '#/components/schemas/TaskReactionKind' }
+              person: { $ref: '#/components/schemas/PersonRef' }
+        comments:
+          type: array
+          description: 'Decided 2026-12-04: comments on a done task, oldest first.'
+          items: { $ref: '#/components/schemas/TaskComment' }
         version: { type: integer }
         createdAt: { type: string, format: date-time }
+    TaskReactionKind:
+      type: string
+      enum: [thumbs_up, clap, heart, fire, thumbs_down]
+    TaskReactionRequest:
+      type: object
+      additionalProperties: false
+      required: [reaction]
+      properties:
+        reaction:
+          oneOf:
+            - $ref: '#/components/schemas/TaskReactionKind'
+            - type: 'null'
+          description: null takes one's reaction back.
+    TaskComment:
+      type: object
+      required: [id, author, body, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        author: { $ref: '#/components/schemas/PersonRef' }
+        body: { type: string }
+        createdAt: { type: string, format: date-time }
+    TaskCommentRequest:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body: { type: string, minLength: 1, maxLength: 1000 }
     VoluntaryTaskRequest:
       type: object
       additionalProperties: false

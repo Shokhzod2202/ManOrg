@@ -32,6 +32,8 @@ const KO: Record<string, string> = {
     '재료 주문 변경: <b>{name}</b> {from} → {quantity}포장',
   'Reminder: <b>{name}</b> × {quantity} packs is still not bought':
     '다시 알림: <b>{name}</b> × {quantity}포장을 아직 구매하지 않았습니다',
+  '{emoji} on your task <b>{title}</b>': '내 작업 <b>{title}</b>에 {emoji}',
+  'Comment on <b>{title}</b>: {text}': '<b>{title}</b>에 댓글: {text}',
   'A contractor placed an order.': '거래처가 주문했습니다.',
   'Your order was changed by the bakery.': '빵집이 주문을 변경했습니다.',
   '<b>{name}</b>, {date}: {message}': '<b>{name}</b>, {date}: {message}',
@@ -158,6 +160,8 @@ const UZ: Record<string, string> = {
     'Masalliq buyurtmasi oʻzgardi: <b>{name}</b> {from} → {quantity} qadoq',
   'Reminder: <b>{name}</b> × {quantity} packs is still not bought':
     'Eslatma: <b>{name}</b> × {quantity} qadoq hali sotib olinmagan',
+  '{emoji} on your task <b>{title}</b>': 'Vazifangiz <b>{title}</b> uchun {emoji}',
+  'Comment on <b>{title}</b>: {text}': '<b>{title}</b> boʻyicha izoh: {text}',
   'A contractor placed an order.': 'Mijoz buyurtma berdi.',
   'Your order was changed by the bakery.': 'Novvoyxona buyurtmangizni oʻzgartirdi.',
   '<b>{name}</b>, {date}: {message}': '<b>{name}</b>, {date}: {message}',

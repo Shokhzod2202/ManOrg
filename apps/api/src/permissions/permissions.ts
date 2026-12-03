@@ -53,6 +53,8 @@ const MATRIX = {
   'output.log': { employee: 'own', org_admin: 'any', contractor_admin: 'any' },
   'tasks.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   'tasks.complete': { employee: 'own', org_admin: false, contractor_admin: false },
+  // Decided 2026-12-04: react to and comment on done tasks; employees on tasks that were theirs.
+  'tasks.feedback': { employee: 'own', org_admin: 'any', contractor_admin: 'any' },
   'products.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   'products.setAvailability': { employee: false, org_admin: 'any', contractor_admin: false },
   'ingredients.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
@@ -170,6 +172,8 @@ export const BOT_NEVER: ReadonlySet<Capability> = new Set<Capability>([
   'botAccess.manage',
   // A bot does not stand at the stove.
   'recipes.cook',
+  // Praise and remarks on someone's work come from a person.
+  'tasks.feedback',
   'bot.use',
   'agentKeys.manage',
   'telegramGroups.manage',

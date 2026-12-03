@@ -5,7 +5,16 @@ import { type FormEvent, useState } from 'react';
 import { MoreMenu } from '../../../components/menu';
 import { SourceChip, SourcePicker } from '../../../components/ingredients/source-picker';
 import { Empty, ErrorBox, Loading, PageHead } from '../../../components/ui';
-import { type ApiError, formatDate, get, patch, post, put, type Schemas } from '../../../lib/api';
+import {
+  type ApiError,
+  formatDate,
+  formatDay,
+  get,
+  patch,
+  post,
+  put,
+  type Schemas,
+} from '../../../lib/api';
 import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';
 import { t } from '../../../lib/i18n';
@@ -596,7 +605,7 @@ function IngredientCard({
             <tbody>
               {history.map((h) => (
                 <tr key={h.id}>
-                  <td>{formatDate(h.effectiveFrom.slice(0, 10))}</td>
+                  <td>{formatDay(h.effectiveFrom)}</td>
                   <td style={{ textAlign: 'right' }}>{won(h.packPrice)}</td>
                 </tr>
               ))}

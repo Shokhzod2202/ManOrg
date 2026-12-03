@@ -243,6 +243,121 @@ describe('tasks for several people or for everyone (decided 2026-11-24)', () => 
   });
 });
 
+describe('reactions and comments on done tasks (decided 2026-12-04)', () => {
+  async function doneTask(title: string) {
+    const id = await newTask(title);
+    const token = await api.as(w.a.employee, w.a.id).post(`/tasks/${id}/capture-token`).expect(201);
+    await api
+      .as(w.a.employee, w.a.id)
+      .post(`/tasks/${id}/complete`)
+      .field('captureToken', token.body.captureToken)
+      .attach('photo', jpegWithExifDate(exifAgo(1)), 'camera.jpg')
+      .expect(200);
+    return id;
+  }
+  const inbox = async (type: string, taskId: string) => {
+    const res = await api.as(w.a.employee).get('/notifications').expect(200);
+    return res.body.items.filter(
+      (n: { type: string; payload: { taskId?: string } }) =>
+        n.type === type && n.payload.taskId === taskId,
+    );
+  };
+
+  it('the admin reacts; the person who did it is told and sees it; one reaction per person', async () => {
+    const id = await doneTask('Wash the trays');
+    const res = await api
+      .as(w.a.admin, w.a.id)
+      .put(`/tasks/${id}/reaction`)
+      .send({ reaction: 'clap' })
+      .expect(200);
+    expect(res.body.reactions).toEqual([
+      { reaction: 'clap', person: { id: w.a.admin.userId, name: expect.any(String) } },
+    ]);
+    const told = await inbox('task.reaction', id);
+    expect(told).toHaveLength(1);
+    expect(told[0].payload).toMatchObject({ reaction: 'clap', title: 'Wash the trays' });
+    expect(told[0].details).toMatchObject({ item: 'Wash the trays', by: expect.any(String) });
+    // Another reaction replaces it; null takes it back.
+    await api.as(w.a.admin, w.a.id).put(`/tasks/${id}/reaction`).send({ reaction: 'fire' });
+    const seen = await api.as(w.a.employee, w.a.id).get(`/tasks/${id}`).expect(200);
+    expect(seen.body.reactions.map((r: { reaction: string }) => r.reaction)).toEqual(['fire']);
+    const back = await api
+      .as(w.a.admin, w.a.id)
+      .put(`/tasks/${id}/reaction`)
+      .send({ reaction: null })
+      .expect(200);
+    expect(back.body.reactions).toEqual([]);
+    // Taking it back tells nobody.
+    expect(await inbox('task.reaction', id)).toHaveLength(2);
+    const audit = await auditFor(id, { organizationId: w.a.id, userId: w.a.admin.userId });
+    expect(audit.filter((a) => a.action === 'task.react')).toHaveLength(3);
+  });
+
+  it('comments go both ways: the employee is told, and a reply reaches the admin', async () => {
+    const id = await doneTask('Mop the floor');
+    await api
+      .as(w.a.admin, w.a.id)
+      .post(`/tasks/${id}/comments`)
+      .send({ body: '  Corners next time, please.  ' })
+      .expect(201);
+    const told = await inbox('task.comment', id);
+    expect(told[0].payload).toMatchObject({ text: 'Corners next time, please.' });
+    const reply = await api
+      .as(w.a.employee, w.a.id)
+      .post(`/tasks/${id}/comments`)
+      .send({ body: 'OK, will do.' })
+      .expect(201);
+    expect(reply.body.comments.map((c: { body: string }) => c.body)).toEqual([
+      'Corners next time, please.',
+      'OK, will do.',
+    ]);
+    expect(reply.body.comments[1].author.id).toBe(w.a.employee.userId);
+    const admin = await api.as(w.a.admin).get('/notifications').expect(200);
+    expect(
+      admin.body.items.some(
+        (n: { type: string; payload: { taskId?: string } }) =>
+          n.type === 'task.comment' && n.payload.taskId === id,
+      ),
+    ).toBe(true);
+    // Nobody is told about their own comment.
+    expect(await inbox('task.comment', id)).toHaveLength(1);
+    const audit = await auditFor(id, { organizationId: w.a.id, userId: w.a.admin.userId });
+    expect(audit.filter((a) => a.action === 'task.comment')).toHaveLength(2);
+  });
+
+  it('only for done tasks, valid bodies, and never across organizations', async () => {
+    const open = await newTask('Not done yet');
+    const r1 = await api
+      .as(w.a.admin, w.a.id)
+      .put(`/tasks/${open}/reaction`)
+      .send({ reaction: 'heart' })
+      .expect(409);
+    expect(r1.body.error.code).toBe('TASK_NOT_DONE');
+    const id = await doneTask('Sweep the yard');
+    await api
+      .as(w.a.admin, w.a.id)
+      .put(`/tasks/${id}/reaction`)
+      .send({ reaction: 'party' })
+      .expect(400);
+    await api.as(w.a.admin, w.a.id).post(`/tasks/${id}/comments`).send({ body: '   ' }).expect(400);
+    await api
+      .as(w.a.admin, w.a.id)
+      .post(`/tasks/${id}/comments`)
+      .send({ body: 'x'.repeat(1001) })
+      .expect(400);
+    await api
+      .as(w.b.admin, w.b.id)
+      .put(`/tasks/${id}/reaction`)
+      .send({ reaction: 'heart' })
+      .expect(404);
+    await api
+      .as(w.b.employee, w.b.id)
+      .post(`/tasks/${id}/comments`)
+      .send({ body: 'hi' })
+      .expect(404);
+  });
+});
+
 describe('ingredient orders: one open order, amount changes, reminders, arrival (decided 2026-12-03)', () => {
   async function newIngredient(name: string) {
     const res = await api

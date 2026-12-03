@@ -1493,4 +1493,17 @@ export const uz: Record<string, string> = {
   '{who} changed {item} to {n} packs.': '{who} {item} miqdorini {n} qadoqqa oʻzgartirdi.',
   '{who} reminds you: {item} is still not bought.':
     '{who} eslatmoqda: {item} hali sotib olinmagan.',
+  'Done by': 'Bajardi',
+  Reactions: 'Munosabatlar',
+  Good: 'Yaxshi',
+  'Well done': 'Barakalla',
+  'Love it': 'Juda yoqdi',
+  Great: 'Ajoyib',
+  'Not good': 'Yaxshi emas',
+  'Write a comment…': 'Izoh yozing…',
+  Comment: 'Izoh',
+  'Someone reacted to your task.': 'Kimdir vazifangizga munosabat bildirdi.',
+  'New comment on a task.': 'Vazifaga yangi izoh.',
+  '{who} reacted {emoji} to {item}': '{who}: {item} uchun {emoji}',
+  '{who} commented on {item}': '{who} {item} boʻyicha izoh qoldirdi',
 };

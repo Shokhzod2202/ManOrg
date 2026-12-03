@@ -8,6 +8,7 @@ import { formatDate, formatTime, post, type Schemas, today } from '../../../lib/
 import { useSession } from '../../../lib/session';
 import { refreshApi, useApi } from '../../../lib/use-api';
 import { flagText, t } from '../../../lib/i18n';
+import { emojiOf } from '../../../components/tasks/task-feedback';
 
 type N = Schemas['Notification'];
 
@@ -15,6 +16,8 @@ const TEXT: Record<string, string> = {
   'task.assigned': 'You have a new task.',
   'task.completed': 'A task was finished with a photo.',
   'task.overdue': 'A task was not done on time.',
+  'task.reaction': 'Someone reacted to your task.',
+  'task.comment': 'New comment on a task.',
   'application.created': 'Someone applied to join.',
   'ingredient.ordered': 'An ingredient order was requested.',
   'ingredient.fulfilled': 'An ingredient order was bought.',
@@ -60,6 +63,9 @@ function notificationPage(n: N): string {
     if (n.type === 'delivery.change_requested') return '/app/deliveries?changes=1';
     return p.deliveryDate ? `/app/deliveries?date=${String(p.deliveryDate)}` : '/app/deliveries';
   }
+  // Decided 2026-12-04: reactions and comments open the done task, at its day.
+  if (area === 'task' && p.taskId && p.date)
+    return `/app/tasks?done=${String(p.date)}#task-${String(p.taskId)}`;
   if (area === 'ingredient' && p.ingredientOrderId)
     return `/app/ingredient-orders#io-${String(p.ingredientOrderId)}`;
   const pages: Record<string, string> = {
@@ -145,6 +151,13 @@ function noticeTitle(n: N): string {
       if (d?.item && d.by && p.voluntary) return t('{who} did on their own: {item}', v);
       if (d?.item && d.by) return t('{who} finished the task: {item}', v);
       break;
+    case 'task.reaction':
+      if (d?.item && d.by)
+        return t('{who} reacted {emoji} to {item}', { ...v, emoji: emojiOf(p.reaction) });
+      break;
+    case 'task.comment':
+      if (d?.item && d.by) return t('{who} commented on {item}', v);
+      break;
     case 'ingredient.ordered':
       if (d?.item && d.by) return t('{who} asked to order {item}.', v);
       break;
@@ -199,6 +212,7 @@ function detail(n: N): string {
     return `${t('{amount} won', { amount: Number(p.amount).toLocaleString() })}${p.reason ? ` · ${String(p.reason)}` : ''}`;
   if (n.type === 'settlement.closed') return `${String(p.startDate)} – ${String(p.endDate)}`;
   if (n.type === 'ingredient.due' && p.name) return String(p.name);
+  if (n.type === 'task.comment' && p.text) return `“${String(p.text)}”`;
   return '';
 }
 
