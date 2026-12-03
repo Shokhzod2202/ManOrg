@@ -1580,6 +1580,8 @@ model TelegramOrderDraft {
   messageId       Int?     @map("message_id")
   deliveryDate    DateTime @map("delivery_date") @db.Date
   lines           Json
+  /// Decided 2026-12-03: instructions written with a free-text order, in the sender's words.
+  note            String?
   /// pending, placing, placed, cancelled, expired or failed
   status          String   @default("pending")
   orderId         String?  @map("order_id") @db.Uuid

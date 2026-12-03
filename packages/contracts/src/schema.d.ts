@@ -304,7 +304,7 @@ export interface paths {
         put?: never;
         /**
          * Updates from Telegram (bot commands, and orders and buttons in groups)
-         * @description Called by Telegram only, checked with the X-Telegram-Bot-Api-Secret-Token header set in setWebhook (TELEGRAM_WEBHOOK_SECRET). 404 when webhooks are not configured. Private chats take /start and /stop; decided 2026-12-03, groups and topics take /connect, /order and /help, and `callback_query` carries Confirm and Cancel under an order. Set the webhook with allowed_updates ["message","callback_query"].
+         * @description Called by Telegram only, checked with the X-Telegram-Bot-Api-Secret-Token header set in setWebhook (TELEGRAM_WEBHOOK_SECRET). 404 when webhooks are not configured. Private chats take /start and /stop; decided 2026-12-03, groups and topics take /connect, /order and /help, any other message (or photo caption) in a chat connected for a contractor is read as a possible order, and `callback_query` carries Confirm and Cancel under an order. Set the webhook with allowed_updates ["message","callback_query"].
          */
         post: operations["telegramWebhook"];
         delete?: never;
@@ -1570,7 +1570,7 @@ export interface paths {
         };
         /**
          * Telegram groups and topics connected to this provider (admins)
-         * @description Decided 2026-12-03. A group or topic connected for one contractor takes that contractor's orders (/order, confirmed by its sender) and gets its delivery posts; one connected for all contractors gets every delivery post.
+         * @description Decided 2026-12-03. A group or topic connected for one contractor takes that contractor's orders (written as usual or with /order, confirmed by the sender) and gets its delivery posts; one connected for all contractors gets every delivery post and takes no orders.
          */
         get: operations["listTelegramGroups"];
         put?: never;
@@ -5512,6 +5512,7 @@ export interface operations {
                     message?: {
                         message_id?: number;
                         text?: string;
+                        caption?: string;
                         message_thread_id?: number;
                         is_topic_message?: boolean;
                         chat: {

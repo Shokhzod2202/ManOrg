@@ -4,7 +4,7 @@ import { type INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addDays, localDate } from '../../src/common/time';
 import { TelegramGroupsService } from '../../src/telegram/telegram-groups.service';
-import { Api, auditFor, createTestApp, type Session } from '../helpers/app';
+import { Api, auditFor, createProduct, createTestApp, type Session } from '../helpers/app';
 import { disconnectDatabases, resetDatabase } from '../helpers/db';
 import { buildWorld, type World } from '../helpers/world';
 
@@ -19,6 +19,10 @@ interface Call {
 let calls: Call[] = [];
 let failWith: { status: number; description: string } | null = null;
 let fake: Server;
+/** Stand-in for the AI model: reads the catalogue from the prompt and answers like the model. */
+let llmServer: Server;
+let llmFails = false;
+let llmCalls = 0;
 let app: INestApplication;
 let api: Api;
 let groups: TelegramGroupsService;
@@ -49,8 +53,60 @@ beforeAll(async () => {
     });
   });
   await new Promise<void>((r) => fake.listen(0, '127.0.0.1', r));
+  llmServer = createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => (raw += c));
+    req.on('end', () => {
+      llmCalls += 1;
+      res.setHeader('content-type', 'application/json');
+      if (llmFails) {
+        res.statusCode = 400;
+        res.end(
+          JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'x' } }),
+        );
+        return;
+      }
+      const body = JSON.parse(raw) as {
+        model: string;
+        system: string;
+        messages: { content: { text: string }[] }[];
+      };
+      const text = body.messages[0]!.content[0]!.text;
+      const number = (name: string) =>
+        Number(new RegExp(`^(\\d+): ${name}$`, 'm').exec(body.system)?.[1] ?? 0);
+      const isOrder = /non/i.test(text);
+      const input = {
+        is_order: isOrder,
+        delivery_date: /\d{4}-\d{2}-\d{2}/.exec(text)?.[0] ?? null,
+        lines: isOrder
+          ? [
+              { product: number('Non 1kg'), quantity: 50, written: 'Non 1kg - 50' },
+              { product: number('Non 900g'), quantity: 36, written: 'Non 900g 3 ta (12 talik)' },
+            ]
+          : [],
+        not_found: isOrder ? ['Pitsa'] : [],
+        note: isOrder ? 'Ertalab 7 gacha olib keling' : null,
+      };
+      res.end(
+        JSON.stringify({
+          id: 'msg',
+          type: 'message',
+          role: 'assistant',
+          model: body.model,
+          content: [{ type: 'tool_use', id: `toolu_${llmCalls}`, name: 'record_order', input }],
+          stop_reason: 'tool_use',
+          stop_sequence: null,
+          usage: { input_tokens: 10, output_tokens: 10 },
+        }),
+      );
+    });
+  });
+  await new Promise<void>((r) => llmServer.listen(0, '127.0.0.1', r));
   await resetDatabase();
   app = await createTestApp({
+    LLM_PROVIDER: 'anthropic',
+    LLM_API_KEY: 'test-key',
+    LLM_BASE_URL: `http://127.0.0.1:${(llmServer.address() as AddressInfo).port}`,
     TELEGRAM_BOT_TOKEN: '123456:test-token',
     TELEGRAM_API_URL: `http://127.0.0.1:${(fake.address() as AddressInfo).port}`,
     TELEGRAM_WEBHOOK_SECRET: SECRET,
@@ -61,17 +117,22 @@ beforeAll(async () => {
   // The cafe's admin and a bakery employee connect their own Telegram in Settings.
   await connectPerson(w.contractor.admin, CAFE_TG);
   await connectPerson(w.a.employee, EMPLOYEE_TG);
+  for (const name of ['Non 1kg', 'Non 900g'])
+    await createProduct(api, w.a.admin, w.a.id, w.a.ingredientId, name);
 });
 
 afterAll(async () => {
   await app.close();
   await new Promise((r) => fake.close(r));
+  await new Promise((r) => llmServer.close(r));
   await disconnectDatabases();
 });
 
 beforeEach(() => {
   calls = [];
   failWith = null;
+  llmFails = false;
+  llmCalls = 0;
 });
 
 const sent = () => calls.filter((c) => c.method === 'sendMessage');
@@ -262,6 +323,56 @@ describe('orders typed in the topic', () => {
   });
 });
 
+describe('orders written as usual, without /order', () => {
+  const day = () => addDays(tomorrow(), 6);
+  const message = () =>
+    `Vaalaykum assalom.\n${day()}\n\nNon 1kg - 50\nNon 900g 3 ta (12 talik)\nPitsa-0\nErtalab 7 gacha olib keling`;
+
+  it('says nothing to chat, to messages without numbers, or to people who cannot order', async () => {
+    await say('Assalomu alaykum, aka zakaz tashlab yuborolasizlarmi', CAFE_TG);
+    await say('Non 1kg 50', STRANGER_TG);
+    await say('Non 1kg 50', EMPLOYEE_TG);
+    expect(sent()).toHaveLength(0);
+    expect(llmCalls).toBe(0);
+    // The model decides a message with numbers is chat: still no answer.
+    await say('Soat 7 da kelaman, 2 ta mashina', CAFE_TG);
+    expect(llmCalls).toBe(1);
+    expect(sent()).toHaveLength(0);
+  });
+
+  it('reads an order list with the model and asks to confirm it, with the note', async () => {
+    await say(message(), CAFE_TG);
+    expect(calls.some((c) => c.method === 'sendChatAction')).toBe(true);
+    const preview = sent().at(-1)!;
+    const text = String(preview.body.text);
+    expect(text).toContain(`Order for ${day()}`);
+    expect(text).toContain('Non 1kg × <b>50</b>');
+    expect(text).toContain('Non 900g × <b>36</b>');
+    expect(text).toContain('not ordered: Pitsa');
+    expect(text).toContain('📝 Ertalab 7 gacha olib keling');
+    const markup = preview.body.reply_markup as { inline_keyboard: { callback_data: string }[][] };
+    await press(markup.inline_keyboard[0]![0]!.callback_data, CAFE_TG);
+    const edit = calls.filter((c) => c.method === 'editMessageText').at(-1)!;
+    expect(String(edit.body.text)).toContain(`Order placed for ${day()}`);
+    expect(String(edit.body.text)).toContain('📝 Ertalab 7 gacha olib keling');
+    const placed = await api
+      .as(w.contractor.admin, w.contractor.id)
+      .get(`/orders?from=${day()}&to=${day()}`)
+      .expect(200);
+    expect(placed.body.items[0].lines.map((l: { quantity: number }) => l.quantity).sort()).toEqual([
+      36, 50,
+    ]);
+  });
+
+  it('falls back to plain lines when the model fails', async () => {
+    llmFails = true;
+    await say(`${addDays(day(), 1)}\nNon 1kg - 7\nAlpha Bread 3`, CAFE_TG);
+    const text = String(sent().at(-1)?.body.text);
+    expect(text).toContain('Non 1kg × <b>7</b>');
+    expect(text).toContain('Alpha Bread × <b>3</b>');
+  });
+});
+
 describe('delivery posts', () => {
   it('posts completed, confirmed and corrected deliveries to the connected topics', async () => {
     // A group-wide connection for every contractor's deliveries, too.
@@ -298,8 +409,8 @@ describe('delivery posts', () => {
     expect(audit.map((a) => a.action)).toContain('telegram_group.disconnect');
 
     await say('/order\nAlpha Bread 1', CAFE_TG);
-    // The topic falls back to the group-wide connection, which takes every contractor's orders.
-    expect(lastText()).toContain('Order for');
+    // A chat for all contractors gets delivery posts only; it takes no orders.
+    expect(lastText()).toContain('does not take your orders');
 
     calls = [];
     const day = addDays(tomorrow(), 3);

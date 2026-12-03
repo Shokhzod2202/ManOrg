@@ -1408,8 +1408,8 @@ export const ko: Record<string, string> = {
   'The bot stops taking orders and posting deliveries there at once.':
     '봇이 그곳에서 주문을 받거나 배송 내역을 게시하는 것을 즉시 멈춥니다.',
   'Telegram groups': '텔레그램 그룹',
-  'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one contractor, its admins order there with /order and its deliveries are posted there. Connected for all contractors, every delivery is posted.':
-    '텔레그램 그룹 또는 그룹의 한 토픽을 @{bot}에 연결하세요. 한 거래처용으로 연결하면 그 거래처 관리자가 /order로 주문하고 배송 내역이 게시됩니다. 모든 거래처용으로 연결하면 모든 배송 내역이 게시됩니다.',
+  'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one contractor, its admins write their orders there as usual and confirm them with one tap, and its deliveries are posted there. Connected for all contractors, every delivery is posted (no orders).':
+    '텔레그램 그룹 또는 그룹의 한 토픽을 @{bot}에 연결하세요. 한 거래처용으로 연결하면 그 거래처 관리자가 평소처럼 주문을 쓰고 한 번 눌러 확인하며, 배송 내역이 게시됩니다. 모든 거래처용으로 연결하면 모든 배송 내역이 게시됩니다(주문 없음).',
   'For which contractor': '어느 거래처용',
   'All contractors (delivery posts only)': '모든 거래처 (배송 게시만)',
   'Make a connect code': '연결 코드 만들기',

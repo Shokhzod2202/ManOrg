@@ -98,8 +98,8 @@ const KO: Record<string, string> = {
     '이 코드는 만료되었습니다. Haydar에서 새로 만드세요: 설정 → 텔레그램 그룹.',
   'Connected to <b>{bakery}</b> for <b>{contractor}</b>.':
     '<b>{contractor}</b>용으로 <b>{bakery}</b>에 연결되었습니다.',
-  "Here the contractor's admins can order with /order, and its deliveries are posted.":
-    '여기에서 거래처 관리자가 /order로 주문할 수 있고, 배송 내역이 게시됩니다.',
+  "Here the contractor's admins write their orders as usual and confirm them with one tap, and its deliveries are posted.":
+    '여기에서 거래처 관리자가 평소처럼 주문을 쓰고 한 번 눌러 확인하며, 배송 내역이 게시됩니다.',
   'Connected to <b>{bakery}</b>.': '<b>{bakery}</b>에 연결되었습니다.',
   "Every contractor's deliveries are posted here.": '모든 거래처의 배송 내역이 여기에 게시됩니다.',
   'Send /help to see how to order.': '주문 방법은 /help 를 보내 확인하세요.',
@@ -120,6 +120,9 @@ const KO: Record<string, string> = {
     '{date} 주문이 이미 있습니다. Haydar 앱에서 변경하세요.',
   'Something went wrong. Nothing was ordered.': '문제가 발생했습니다. 주문되지 않았습니다.',
   'Not ordered.': '주문되지 않음.',
+  'Not in the product list, not ordered: {names}': '상품 목록에 없어 주문하지 않음: {names}',
+  'Or just write your order here as usual: I read it and reply with Confirm.':
+    '또는 평소처럼 여기에 주문을 쓰세요. 읽고 확인 버튼으로 답합니다.',
 };
 
 const UZ: Record<string, string> = {
@@ -222,8 +225,8 @@ const UZ: Record<string, string> = {
     'Bu kodning muddati tugagan. Haydarda yangisini yarating: Sozlamalar → Telegram guruhlari.',
   'Connected to <b>{bakery}</b> for <b>{contractor}</b>.':
     '<b>{bakery}</b>ga <b>{contractor}</b> uchun ulandi.',
-  "Here the contractor's admins can order with /order, and its deliveries are posted.":
-    'Bu yerda mijoz adminlari /order bilan buyurtma beradi va yetkazib berishlar shu yerga yoziladi.',
+  "Here the contractor's admins write their orders as usual and confirm them with one tap, and its deliveries are posted.":
+    'Bu yerda mijoz adminlari buyurtmani odatdagidek yozadi va bir bosishda tasdiqlaydi, yetkazib berishlar ham shu yerga yoziladi.',
   'Connected to <b>{bakery}</b>.': '<b>{bakery}</b>ga ulandi.',
   "Every contractor's deliveries are posted here.":
     'Barcha mijozlarning yetkazib berishlari shu yerga yoziladi.',
@@ -246,6 +249,10 @@ const UZ: Record<string, string> = {
     '{date} uchun buyurtma allaqachon bor. Uni Haydar ilovasida oʻzgartiring.',
   'Something went wrong. Nothing was ordered.': 'Xatolik yuz berdi. Hech narsa buyurtma qilinmadi.',
   'Not ordered.': 'Buyurtma qilinmadi.',
+  'Not in the product list, not ordered: {names}':
+    'Mahsulotlar roʻyxatida yoʻq, buyurtma qilinmadi: {names}',
+  'Or just write your order here as usual: I read it and reply with Confirm.':
+    'Yoki buyurtmangizni bu yerga odatdagidek yozing: men uni oʻqib, Tasdiqlash tugmasi bilan javob beraman.',
 };
 
 export const SERVER_TEXT: Record<Exclude<Locale, 'en'>, Record<string, string>> = {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deliveryPost, matchProducts, parseCommand, parseOrder } from './group-text';
+import { readOrderByRules, readOrderWithAi } from './order-reader';
 
 describe('group commands (decided 2026-12-03)', () => {
   it('reads commands for this bot only, keeping the lines after them', () => {
@@ -122,3 +123,80 @@ function line(productId: string, productName: string, ordered: number, delivered
     isUnordered: false,
   };
 }
+
+describe('orders written as usual, without /order (decided 2026-12-03)', () => {
+  const catalog = [
+    { id: 'n1', name: 'Non 1kg' },
+    { id: 'n9', name: 'Non 900g' },
+    { id: 'bx', name: 'Buxanka' },
+    { id: 'ms', name: 'Mol somsa' },
+    { id: 'pz', name: 'Pitsa' },
+  ];
+  const message = [
+    'Vaalaykum assalom va rahmatullohu va barokotuh.',
+    '',
+    'Non 1kg - 50',
+    'Non 900g-50',
+    'Buxanka 8',
+    'Mol somsa 30',
+    'Pitsa-0',
+    'Hot dog - 0',
+  ].join('\n');
+
+  it('reads plain lines without the model: sizes in names stay names, zeros are skipped', () => {
+    const read = readOrderByRules(message, catalog, '2026-12-03');
+    expect(read).toMatchObject({ isOrder: true, by: 'rules', notFound: [] });
+    expect(read.lines).toEqual([
+      { productId: 'n1', name: 'Non 1kg', quantity: 50 },
+      { productId: 'n9', name: 'Non 900g', quantity: 50 },
+      { productId: 'bx', name: 'Buxanka', quantity: 8 },
+      { productId: 'ms', name: 'Mol somsa', quantity: 30 },
+    ]);
+    expect(
+      readOrderByRules('Assalomu alaykum, soat 7 da kelaman', catalog, '2026-12-03'),
+    ).toMatchObject({ isOrder: false, lines: [] });
+  });
+
+  it('takes the model’s answer only for catalogue products, adding repeats, ignoring past dates', async () => {
+    const llm = {
+      id: 'fake',
+      complete: async () => ({
+        content: [
+          {
+            type: 'tool_use' as const,
+            id: 't1',
+            name: 'record_order',
+            input: {
+              is_order: true,
+              delivery_date: '2026-12-01',
+              lines: [
+                { product: 1, quantity: 50, written: 'Non 1kg - 50' },
+                { product: 3, quantity: 36, written: 'Buxanka 3 ta (12 talik)' },
+                { product: 3, quantity: 4, written: 'yana 4 buxanka' },
+                { product: 5, quantity: 0, written: 'Pitsa-0' },
+                { product: 99, quantity: 3, written: '?' },
+              ],
+              not_found: ['Hot dog'],
+              note: ' Ertalab 7 gacha olib keling ',
+            },
+          },
+        ],
+        stopReason: 'tool_use' as const,
+        usage: { inputTokens: 1, outputTokens: 1 },
+        from: 'fake',
+      }),
+    };
+    const read = await readOrderWithAi(llm, message, catalog, '2026-12-03', '2026-12-04');
+    expect(read).toEqual({
+      isOrder: true,
+      date: null,
+      lines: [
+        { productId: 'n1', name: 'Non 1kg', quantity: 50 },
+        { productId: 'bx', name: 'Buxanka', quantity: 40 },
+      ],
+      notFound: ['Hot dog'],
+      note: 'Ertalab 7 gacha olib keling',
+      by: 'ai',
+    });
+  });
+});

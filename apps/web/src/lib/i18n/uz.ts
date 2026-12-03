@@ -1429,8 +1429,8 @@ export const uz: Record<string, string> = {
   'The bot stops taking orders and posting deliveries there at once.':
     'Bot u yerda buyurtma olishni va yetkazib berishlarni yozishni darhol toʻxtatadi.',
   'Telegram groups': 'Telegram guruhlari',
-  'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one contractor, its admins order there with /order and its deliveries are posted there. Connected for all contractors, every delivery is posted.':
-    'Telegram guruhini yoki guruhning bitta mavzusini @{bot} ga ulang. Bitta mijoz uchun ulansa, uning adminlari u yerda /order bilan buyurtma beradi va yetkazib berishlari yoziladi. Barcha mijozlar uchun ulansa, har bir yetkazib berish yoziladi.',
+  'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one contractor, its admins write their orders there as usual and confirm them with one tap, and its deliveries are posted there. Connected for all contractors, every delivery is posted (no orders).':
+    'Telegram guruhini yoki guruhning bitta mavzusini @{bot} ga ulang. Bitta mijoz uchun ulansa, uning adminlari buyurtmani u yerga odatdagidek yozadi va bir bosishda tasdiqlaydi, yetkazib berishlari ham shu yerga yoziladi. Barcha mijozlar uchun ulansa, har bir yetkazib berish yoziladi (buyurtmasiz).',
   'For which contractor': 'Qaysi mijoz uchun',
   'All contractors (delivery posts only)': 'Barcha mijozlar (faqat yetkazib berish xabarlari)',
   'Make a connect code': 'Ulash kodini yaratish',

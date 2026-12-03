@@ -16,6 +16,7 @@ const updateSchema = z.object({
     .object({
       message_id: z.number().int().optional(),
       text: z.string().max(4096).optional(),
+      caption: z.string().max(1024).optional(),
       message_thread_id: z.number().int().optional(),
       is_topic_message: z.boolean().optional(),
       chat: z.object({

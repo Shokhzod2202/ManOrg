@@ -9,8 +9,18 @@ import { env } from '../config/env';
 import { DatabaseService } from '../database/database.service';
 import { placeOrderSchema } from '../orders/orders.schemas';
 import { OrdersService } from '../orders/orders.service';
+import { createLlmProvider } from '../bot/llm/factory';
 import { membershipContext } from '../permissions/org-context.guard';
-import { groupHelp, matchProducts, orderPreview, parseCommand, parseOrder, t } from './group-text';
+import { readOrderByRules, readOrderWithAi, type ReadOrder } from './order-reader';
+import {
+  type CatalogItem,
+  groupHelp,
+  matchProducts,
+  orderPreview,
+  parseCommand,
+  parseOrder,
+  t,
+} from './group-text';
 import { TelegramClient, TelegramError } from './telegram.client';
 import { esc } from './telegram.text';
 
@@ -38,6 +48,8 @@ function unpackId(packed: string): string | null {
 export interface GroupMessage {
   message_id: number;
   text?: string;
+  /** The words under a photo. */
+  caption?: string;
   message_thread_id?: number;
   is_topic_message?: boolean;
   chat: { id: number; type: string; title?: string };
@@ -72,6 +84,11 @@ export class TelegramGroupsService implements OnModuleInit {
     ? new TelegramClient(this.config.TELEGRAM_BOT_TOKEN, this.config.TELEGRAM_API_URL)
     : null;
   private sending = false;
+  /**
+   * Decided 2026-12-03: the same AI model as the in-app bot reads free-text orders, at low effort
+   * (a short extraction, answered while people wait in the chat). None configured: rules only.
+   */
+  private readonly llm = createLlmProvider({ ...this.config, LLM_EFFORT: 'low' });
 
   constructor(
     private readonly db: DatabaseService,
@@ -226,9 +243,11 @@ export class TelegramGroupsService implements OnModuleInit {
   // ------------------------------------------------------------------ messages from groups
 
   async handleMessage(msg: GroupMessage): Promise<void> {
-    if (!msg.text) return;
-    const command = parseCommand(msg.text, this.config.TELEGRAM_BOT_USERNAME);
-    if (!command) return;
+    const text = msg.text ?? msg.caption;
+    if (!text) return;
+    const command = parseCommand(text, this.config.TELEGRAM_BOT_USERNAME);
+    // Decided 2026-12-03: any other message may be an order written as usual, without /order.
+    if (!command) return text.startsWith('/') ? undefined : this.freeText(msg, text);
     if ((command.name === 'connect' || command.name === 'start') && command.body)
       return this.connect(msg, command.body.split(/\s+/)[0]!);
     if (command.name === 'order') return this.order(msg, command.body);
@@ -315,7 +334,7 @@ export class TelegramGroupsService implements OnModuleInit {
             contractor: esc(linked.contractor),
           }),
           t(
-            "Here the contractor's admins can order with /order, and its deliveries are posted.",
+            "Here the contractor's admins write their orders as usual and confirm them with one tap, and its deliveries are posted.",
             l,
           ),
         ]
@@ -326,15 +345,22 @@ export class TelegramGroupsService implements OnModuleInit {
     await this.note(msg, [...lines, '', t('Send /help to see how to order.', l)].join('\n'));
   }
 
-  private async order(msg: GroupMessage, body: string): Promise<void> {
-    if (!msg.from) return;
+  /**
+   * Who is writing and for which contractor, with the right to order. With `loud`, a person the
+   * bot cannot act for is told why; free text from them is simply ignored.
+   */
+  private async sender(msg: GroupMessage, loud: boolean): Promise<Sender | null> {
+    if (!msg.from) return null;
+    const say = async (text: string) => {
+      if (loud) await this.note(msg, text);
+      return null;
+    };
     // Who is ordering: the app account that connected this Telegram account in Settings.
     const person = await this.db.run({ organizationId: null, userId: null }, (tx) =>
       tx.telegramLink.findUnique({ where: { chatId: BigInt(msg.from!.id) } }),
     );
     if (!person) {
-      return this.note(
-        msg,
+      return say(
         t(
           'I do not know you yet. Open Haydar → Settings → Connect Telegram, then send the order again.',
           null,
@@ -342,11 +368,9 @@ export class TelegramGroupsService implements OnModuleInit {
       );
     }
     const userId = person.userId;
-    const user: AuthUser = { userId };
     const target = await this.findOrderLink(userId, BigInt(msg.chat.id), topicOf(msg));
     if (target === 'none') {
-      return this.note(
-        msg,
+      return say(
         t(
           'This chat does not take your orders. A bakery admin connects it for your company in Haydar.',
           null,
@@ -354,26 +378,32 @@ export class TelegramGroupsService implements OnModuleInit {
       );
     }
     if (target === 'ambiguous') {
-      return this.note(
-        msg,
+      return say(
         t('You order for more than one company here. Order in your company’s own topic.', null),
       );
     }
-    const l = target.locale;
     const org = await membershipContext(this.db, userId, target.contractorOrgId);
     if (!org || !memberCan(org.actor, 'orders.place', org, org.worksShifts)) {
-      return this.note(msg, t('Only the contractor’s admins can order.', l));
+      return say(t('Only the contractor’s admins can order.', target.locale));
     }
+    const user: AuthUser = { userId };
     const { date: defaultDate, timezone } = await this.orders.defaultDate(
       user,
       org,
       target.organizationId,
     );
-    const parsed = parseOrder(body, localDate(timezone));
+    return { userId, user, org, target, defaultDate, today: localDate(timezone) };
+  }
+
+  private async order(msg: GroupMessage, body: string): Promise<void> {
+    const s = await this.sender(msg, true);
+    if (!s) return;
+    const l = s.target.locale;
+    const parsed = parseOrder(body, s.today);
     if (parsed.lines.length === 0) {
       return this.note(msg, groupHelp(this.config.TELEGRAM_BOT_USERNAME, l));
     }
-    const catalog = await this.orders.catalog(user, org, target.organizationId);
+    const catalog = await this.orders.catalog(s.user, s.org, s.target.organizationId);
     const matched = matchProducts(parsed.lines, catalog.items);
     const problems = [
       ...parsed.unreadable.map((p) => t('No number: {line}', l, { line: esc(p) })),
@@ -386,20 +416,79 @@ export class TelegramGroupsService implements OnModuleInit {
       ),
     ];
     if (problems.length || matched.lines.length === 0) {
-      const names = catalog.items.slice(0, 40).map((p) => esc(p.name));
-      return this.note(
-        msg,
-        [
-          ...problems,
-          '',
-          t('Products you can order:', l),
-          names.join(', ') || '—',
-          '',
-          t('Nothing was ordered. Send /order again.', l),
-        ].join('\n'),
+      return this.note(msg, this.cannotOrder(problems, catalog.items, l));
+    }
+    await this.propose(msg, s, {
+      date: parsed.date ?? s.defaultDate,
+      lines: matched.lines,
+      notFound: [],
+      note: null,
+    });
+  }
+
+  /**
+   * Decided 2026-12-03: an ordinary message in a contractor's chat, read as an order when it is
+   * one. Chat, greetings and messages from people who cannot order get no answer. A message
+   * without any number is not read at all (no order list lacks one), which keeps the model for
+   * real lists.
+   */
+  private async freeText(msg: GroupMessage, text: string): Promise<void> {
+    if (!/\d/.test(text)) return;
+    const s = await this.sender(msg, false);
+    if (!s) return;
+    const l = s.target.locale;
+    const catalog = await this.orders.catalog(s.user, s.org, s.target.organizationId);
+    if (!catalog.items.length) return;
+    let read: ReadOrder | null = null;
+    if (this.llm) {
+      await this.typing(msg);
+      read = await readOrderWithAi(this.llm, text, catalog.items, s.today, s.defaultDate).catch(
+        (error: unknown) => {
+          this.logger.warn(error instanceof Error ? error.message : 'Reading the order failed');
+          return null;
+        },
       );
     }
-    const date = parsed.date ?? defaultDate;
+    read ??= readOrderByRules(text, catalog.items, s.today);
+    if (!read.isOrder) return;
+    if (read.lines.length === 0) {
+      const problems = read.notFound.map((p) => t('Not found: {name}', l, { name: esc(p) }));
+      if (problems.length) await this.note(msg, this.cannotOrder(problems, catalog.items, l));
+      return;
+    }
+    await this.propose(msg, s, {
+      date: read.date ?? s.defaultDate,
+      lines: read.lines,
+      notFound: read.notFound,
+      note: read.note,
+    });
+  }
+
+  private cannotOrder(problems: string[], catalog: CatalogItem[], l: string): string {
+    const names = catalog.slice(0, 40).map((p) => esc(p.name));
+    return [
+      ...problems,
+      '',
+      t('Products you can order:', l),
+      names.join(', ') || '—',
+      '',
+      t('Nothing was ordered. Send /order again.', l),
+    ].join('\n');
+  }
+
+  /** The order shown back with Confirm and Cancel; it waits, unplaced, as a draft. */
+  private async propose(
+    msg: GroupMessage,
+    s: Sender,
+    order: {
+      date: string;
+      lines: { productId: string; name: string; quantity: number }[];
+      notFound: string[];
+      note: string | null;
+    },
+  ): Promise<void> {
+    const { userId, target } = s;
+    const l = target.locale;
     const names = await this.db.run({ organizationId: target.organizationId, userId }, (tx) =>
       tx.organization.findMany({
         where: { id: { in: [target.organizationId, target.contractorOrgId] } },
@@ -418,8 +507,9 @@ export class TelegramGroupsService implements OnModuleInit {
           linkId: target.linkId,
           userId,
           chatId: BigInt(msg.chat.id),
-          deliveryDate: new Date(`${date}T00:00:00Z`),
-          lines: matched.lines,
+          deliveryDate: new Date(`${order.date}T00:00:00Z`),
+          lines: order.lines,
+          note: order.note,
           expiresAt: new Date(Date.now() + DRAFT_TTL_MS),
         },
       }),
@@ -429,11 +519,13 @@ export class TelegramGroupsService implements OnModuleInit {
       msg,
       orderPreview(
         {
-          date,
+          date: order.date,
           bakery: nameOf(target.organizationId),
           contractor: nameOf(target.contractorOrgId),
           sender: sender.name,
-          lines: matched.lines,
+          lines: order.lines,
+          notFound: order.notFound,
+          note: order.note,
         },
         l,
       ),
@@ -453,8 +545,8 @@ export class TelegramGroupsService implements OnModuleInit {
 
   /**
    * The connection of this chat (the topic first, then the whole group) that takes this person's
-   * orders: in a provider that approved a contractor where the person is a member, and for that
-   * contractor or for all. Read in each provider's organization, as row-level security requires.
+   * orders: in a provider that approved a contractor where the person is a member, connected for
+   * that contractor. Read in each provider's organization, as row-level security requires.
    */
   private async findOrderLink(
     userId: string,
@@ -482,7 +574,6 @@ export class TelegramGroupsService implements OnModuleInit {
       contractorOrgId: string;
       locale: string;
       topic: boolean;
-      forOne: boolean;
     }[] = [];
     for (const m of memberships) {
       const providers = await this.db.run({ organizationId: m.organizationId, userId }, (tx) =>
@@ -499,7 +590,8 @@ export class TelegramGroupsService implements OnModuleInit {
               chatId,
               disconnectedAt: null,
               threadId,
-              OR: [{ contractorOrgId: null }, { contractorOrgId: m.organizationId }],
+              // Chats for all contractors get delivery posts only.
+              contractorOrgId: m.organizationId,
             },
           }),
         );
@@ -514,7 +606,8 @@ export class TelegramGroupsService implements OnModuleInit {
                     chatId,
                     disconnectedAt: null,
                     threadId: null,
-                    OR: [{ contractorOrgId: null }, { contractorOrgId: m.organizationId }],
+                    // Chats for all contractors get delivery posts only.
+                    contractorOrgId: m.organizationId,
                   },
                 }),
               );
@@ -525,15 +618,12 @@ export class TelegramGroupsService implements OnModuleInit {
             contractorOrgId: m.organizationId,
             locale: l.locale,
             topic: l.threadId !== null,
-            forOne: l.contractorOrgId !== null,
           });
         }
       }
     }
     if (found.length === 0) return 'none';
-    // A connection made for one contractor wins over one for all.
-    const best = found.filter((f) => f.forOne);
-    const pick = best.length ? best : found;
+    const pick = found;
     const pairs = new Set(pick.map((f) => `${f.organizationId}:${f.contractorOrgId}`));
     if (pairs.size > 1) return 'ambiguous';
     const { linkId, organizationId, contractorOrgId, locale } = pick[0]!;
@@ -616,6 +706,7 @@ export class TelegramGroupsService implements OnModuleInit {
         [
           `✅ ${t('<b>Order placed for {date}</b>', l, { date })}`,
           ...lines.map((x) => `• ${esc(x.name)} × <b>${x.quantity}</b>`),
+          ...(draft.note ? ['', `📝 ${esc(draft.note)}`] : []),
         ].join('\n'),
       );
     } catch (error) {
@@ -751,6 +842,19 @@ export class TelegramGroupsService implements OnModuleInit {
     }
   }
 
+  /** "typing…" in the chat while the order is read. */
+  private async typing(msg: GroupMessage): Promise<void> {
+    try {
+      await this.client?.call('sendChatAction', {
+        chat_id: String(msg.chat.id),
+        action: 'typing',
+        ...(topicOf(msg) ? { message_thread_id: topicOf(msg) } : {}),
+      });
+    } catch {
+      // Only a hint; the answer still comes.
+    }
+  }
+
   private async note(msg: GroupMessage, text: string): Promise<void> {
     await this.reply(msg, text);
   }
@@ -778,4 +882,13 @@ export class TelegramGroupsService implements OnModuleInit {
       this.logger.warn(error instanceof Error ? error.message : 'Telegram answer failed');
     }
   }
+}
+
+interface Sender {
+  userId: string;
+  user: AuthUser;
+  org: OrgContext;
+  target: { linkId: string; organizationId: string; contractorOrgId: string; locale: string };
+  defaultDate: string;
+  today: string;
 }

@@ -1236,7 +1236,7 @@ function TelegramGroups() {
       <h2>{t('Telegram groups')}</h2>
       <p className="muted small" style={{ margin: 0 }}>
         {t(
-          'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one contractor, its admins order there with /order and its deliveries are posted there. Connected for all contractors, every delivery is posted.',
+          'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one contractor, its admins write their orders there as usual and confirm them with one tap, and its deliveries are posted there. Connected for all contractors, every delivery is posted (no orders).',
           { bot: data?.botUsername ?? 'bot' },
         )}
       </p>

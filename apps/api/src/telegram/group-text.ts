@@ -148,6 +148,7 @@ export function groupHelp(botUsername: string, locale: string | null | undefined
     '',
     t('To order, send one product per line:', locale),
     '<code>/order\nBaguette 20\nCroissant 10</code>',
+    t('Or just write your order here as usual: I read it and reply with Confirm.', locale),
     t('Add a date on the first line to order for another day: {example}', locale, {
       example: '<code>/order 2026-12-24</code>',
     }),
@@ -167,6 +168,9 @@ export function orderPreview(
     contractor: string;
     sender: string;
     lines: { name: string; quantity: number }[];
+    /** Read from a free-text message: products it could not find, and instructions. */
+    notFound?: string[];
+    note?: string | null;
   },
   locale: string | null | undefined,
 ): string {
@@ -175,6 +179,15 @@ export function orderPreview(
     `${esc(input.contractor)} → ${esc(input.bakery)}`,
     '',
     ...input.lines.map((l) => `• ${esc(l.name)} × <b>${l.quantity}</b>`),
+    ...(input.notFound?.length
+      ? [
+          '',
+          `⚠️ ${t('Not in the product list, not ordered: {names}', locale, {
+            names: esc(input.notFound.join(', ')),
+          })}`,
+        ]
+      : []),
+    ...(input.note ? ['', `📝 ${esc(input.note)}`] : []),
     '',
     t('{name}, press Confirm to send this order.', locale, { name: esc(input.sender) }),
   ].join('\n');

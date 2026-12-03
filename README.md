@@ -67,8 +67,11 @@ connect in **Settings → Telegram → Connect Telegram**, which opens the bot w
    - Development: `TELEGRAM_POLLING=true` (no public URL needed).
 4. Set `WEB_APP_URL` to the https site so messages get an "Open Haydar" button.
 5. Groups and topics (decided 2026-12-03): a bakery admin connects a group in **Settings →
-   Telegram groups**. Contractor admins order there with `/order` and press Confirm; completed and
-   corrected deliveries are posted there. Webhooks must receive `callback_query` updates (the
+   Telegram groups**. In a chat connected for one contractor, its admins write their orders as
+   usual (or with `/order`) and press Confirm; completed and corrected deliveries are posted there.
+   To read ordinary messages the bot must be a group admin, or have privacy mode off in BotFather
+   (`/setprivacy` → Disable, then remove and re-add the bot to the group). Free-text orders use
+   the AI model of the in-app bot (`LLM_PROVIDER`); without it plain "name number" lines work. Webhooks must receive `callback_query` updates (the
    default); if the webhook was set with `allowed_updates`, set it again with
    `-d allowed_updates='["message","callback_query"]'`. Polling asks for both already.
 
