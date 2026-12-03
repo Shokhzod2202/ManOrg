@@ -1442,4 +1442,17 @@ export const ko: Record<string, string> = {
   'Value of orders for {date}': '{date} 주문 금액',
   'ordered amounts at today’s prices; Deliveries has the real amounts':
     '오늘 가격 기준 주문 금액입니다. 실제 금액은 배송에 있습니다',
+  'To buy': '구매할 것',
+  Arrived: '도착함',
+  Checked: '확인됨',
+  'Order an ingredient': '재료 주문하기',
+  'about {amount}': '약 {amount}',
+  'No place set': '구매처 없음',
+  'latest {n}': '최근 {n}건',
+  'Checked by {name}, {date}': '확인: {name}, {date}',
+  'Bought by {name}, {when}': '구매: {name}, {when}',
+  'Bought · check when it arrives': '구매함 · 도착하면 확인',
+  'The ingredients you asked for.': '내가 요청한 재료입니다.',
+  'Nothing to buy or check. New ingredient orders appear here.':
+    '구매하거나 확인할 것이 없습니다. 새 재료 주문이 여기에 표시됩니다.',
 };

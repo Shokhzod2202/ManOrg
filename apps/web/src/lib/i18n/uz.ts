@@ -1463,4 +1463,17 @@ export const uz: Record<string, string> = {
   'Value of orders for {date}': '{date} buyurtmalari qiymati',
   'ordered amounts at today’s prices; Deliveries has the real amounts':
     'bugungi narxlarda buyurtma qiymati; haqiqiy summa Yetkazishlarda',
+  'To buy': 'Sotib olish kerak',
+  Arrived: 'Yetib kelgan',
+  Checked: 'Tekshirildi',
+  'Order an ingredient': 'Masalliq buyurtma qilish',
+  'about {amount}': 'taxminan {amount}',
+  'No place set': 'Joy belgilanmagan',
+  'latest {n}': 'oxirgi {n} ta',
+  'Checked by {name}, {date}': 'Tekshirdi: {name}, {date}',
+  'Bought by {name}, {when}': 'Sotib oldi: {name}, {when}',
+  'Bought · check when it arrives': 'Sotib olindi · kelganda tekshiring',
+  'The ingredients you asked for.': 'Siz soʻragan masalliqlar.',
+  'Nothing to buy or check. New ingredient orders appear here.':
+    'Sotib olish yoki tekshirish uchun hech narsa yoʻq. Yangi masalliq buyurtmalari shu yerda chiqadi.',
 };

@@ -62,7 +62,7 @@ export function AdminToday() {
           },
         ]
       : []),
-    { n: w.ingredientOrders ?? 0, label: 'Ingredient orders', href: '/app/tasks' },
+    { n: w.ingredientOrders ?? 0, label: 'Ingredient orders', href: '/app/ingredient-orders' },
   ];
   const deliveries = data.deliveriesToday as unknown as DeliveryRow[];
   const tasks = (data.tasks.due ?? []) as unknown as TaskRow[];

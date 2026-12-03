@@ -80,6 +80,8 @@ export class DashboardService {
           where: {
             organizationId: org.organizationId,
             status: 'open',
+            // Decided 2026-12-03: ingredient orders have their own page and count; not tasks.
+            taskType: 'general',
             OR: [{ dueDate: { lte: dateOf(today) } }, { dueDate: null }],
           },
           select: { id: true, title: true, dueDate: true, assigneeId: true, taskType: true },
@@ -173,6 +175,7 @@ export class DashboardService {
           where: {
             organizationId: org.organizationId,
             status: 'open',
+            taskType: 'general',
             // Theirs, shared with them, or for everyone (decided 2026-11-24).
             OR: [
               { assigneeId: user.userId },

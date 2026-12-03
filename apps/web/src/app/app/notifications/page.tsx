@@ -61,7 +61,7 @@ function notificationPage(n: N): string {
   const pages: Record<string, string> = {
     task: '/app/tasks',
     punch: '/app/shifts',
-    ingredient: '/app/tasks',
+    ingredient: '/app/ingredient-orders',
     order: '/app/orders',
     output: '/app/output',
     payment: '/app/finance',

@@ -3322,3 +3322,65 @@ label.chip:focus-within {
   font-size: 12px;
   font-weight: 600;
 }
+
+/* Ingredient orders page (decided 2026-12-03): to buy by shop, bought, arrived. */
+.io-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 0;
+}
+.io-step-n {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+.io-shop-name {
+  font-size: 15px;
+}
+.io-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.card > .io-row:first-child {
+  border-top: 0;
+}
+.io-shop .io-row:last-child {
+  padding-bottom: 0;
+}
+.io-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.io-qty {
+  font-weight: 600;
+}
+.io-act {
+  flex: none;
+}
+.io-done summary {
+  cursor: pointer;
+  list-style-position: inside;
+}
+@media (max-width: 520px) {
+  .io-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .io-act .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

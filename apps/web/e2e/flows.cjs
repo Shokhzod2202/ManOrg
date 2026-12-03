@@ -189,10 +189,19 @@ async function rowAction(page, rowText, action) {
   await lumi.locator('button:has-text("Request a change")').first().click();
   const addSelect = lumi.locator('select[aria-label="Add a product…"]');
   const options = await addSelect.locator('option').allInnerTexts();
-  await addSelect.selectOption({ label: options[1] });
+  let asked5 = options[1];
+  if (asked5) await addSelect.selectOption({ label: asked5 });
+  else {
+    // Every product is already on the order: ask for one more of the first instead (also an
+    // addition staff can accept).
+    const qty5 = lumi.locator('input.qty').first();
+    const now5 = Number(await qty5.inputValue());
+    await qty5.fill(String(now5 + 1));
+    asked5 = `one more (${now5} -> ${now5 + 1})`;
+  }
   await lumi.click('button:has-text("Send request")');
   await lumi.waitForSelector('text=Change waiting');
-  log('5a', other, 'asked to add', options[1]);
+  log('5a', other, 'asked to add', asked5);
   await mina.goto(`${W}/app/orders`);
   await mina.waitForSelector('text=Order changes waiting');
   const before = await mina.locator('button:has-text("Accept")').count();
@@ -2697,6 +2706,58 @@ async function rowAction(page, rowText, action) {
     back54 !== 'classic'
   )
     throw new Error('Output order or theme flow failed');
+
+  // 55. Decided 2026-12-03: ingredient orders have their own page (More), apart from Tasks. An
+  // employee asks for one; the Today tile opens the page; the admin marks it bought, then
+  // checked on arrival; Tasks does not list it; the employee sees their own, without the buttons.
+  const mina55 = await apiLogin('mina@sunrise.test');
+  const ing55 = (await callAs(sunriseOrg, 'GET', '/ingredients')).items[0];
+  const note55 = `e2e ${Date.now() % 100000}`;
+  const asked55 = await callAs(mina55, 'POST', '/ingredient-orders', {
+    ingredientId: ing55.id,
+    quantity: 2,
+    note: note55,
+  });
+  if (!asked55.id) throw new Error(`Ingredient order not created: ${JSON.stringify(asked55)}`);
+  const boss55 = await as(b, 'admin@sunrise.test');
+  await boss55.goto(`${W}/app`);
+  await boss55.locator('a.kpi[href="/app/ingredient-orders"]').click();
+  await boss55.waitForURL(/\/app\/ingredient-orders$/);
+  const row55 = boss55.locator(`[data-testid=ing-order]:has-text("${note55}")`);
+  await boss55
+    .locator(`[data-testid=ing-to-buy] [data-testid=ing-order]:has-text("${note55}")`)
+    .waitFor();
+  await row55.locator('button:has-text("Bought")').click();
+  await boss55
+    .locator(`[data-testid=ing-bought] [data-testid=ing-order]:has-text("${note55}")`)
+    .waitFor();
+  await boss55.screenshot({ path: require('node:path').join(OUT, 'flow-ingredient-orders.png') });
+  await row55.locator('button:has-text("Arrived and checked")').click();
+  await boss55
+    .locator(`[data-testid=ing-bought] [data-testid=ing-order]:has-text("${note55}")`)
+    .waitFor({ state: 'detached' });
+  await boss55.goto(`${W}/app/tasks`);
+  await boss55.locator('.page h1').waitFor();
+  await boss55.waitForLoadState('networkidle');
+  const inTasks55 = await boss55.locator(`text=packs of ${ing55.name}`).count();
+  const p55 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
+  await p55.goto(`${W}/app/more`);
+  await p55.locator('a[href="/app/ingredient-orders"]').click();
+  await p55.waitForURL(/\/app\/ingredient-orders$/);
+  await p55.locator('.io-done summary').click();
+  const own55 = await p55.locator(`[data-testid=ing-order]:has-text("${note55}")`).count();
+  const buttons55 = await p55.locator('.io-act button').count();
+  log(
+    '55 ingredient orders page:',
+    ing55.name,
+    '| in tasks:',
+    inTasks55,
+    '| employee sees own:',
+    own55,
+    '| buttons:',
+    buttons55,
+  );
+  if (inTasks55 || own55 !== 1 || buttons55) throw new Error('Ingredient orders page failed');
 
   await b.close();
 })().catch((e) => {

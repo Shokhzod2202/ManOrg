@@ -22,7 +22,6 @@ import { Select } from '../../../components/select';
 
 type Task = Schemas['Task'];
 type Member = Schemas['Member'];
-type IngOrder = Schemas['IngredientOrder'];
 type Rule = Schemas['RecurringTask'];
 /** Decided 2026-12-02: done tasks come one day at a time, with the nearest days that have any. */
 type TaskPage = {
@@ -50,7 +49,10 @@ export default function TasksPage() {
   const [status, setStatus] = useState<'open' | 'done' | 'repeating'>('open');
   const [day, setDay] = useState(() => today());
   const { data, error, loading, reload } = useApi<TaskPage>(
-    status === 'done' ? `/tasks?status=done&date=${day}` : '/tasks?status=open',
+    // Decided 2026-12-03: ingredient orders have their own page; Tasks lists only tasks.
+    status === 'done'
+      ? `/tasks?status=done&type=general&date=${day}`
+      : '/tasks?status=open&type=general',
     60_000,
   );
   const [rulesVersion, setRulesVersion] = useState(0);
@@ -151,7 +153,6 @@ function TaskList({
   }, [data]);
   return (
     <>
-      <IngredientOrders admin={admin} />
       {loading && !data ? <Loading /> : null}
       <ErrorBox error={error} onRetry={reload} />
       {data && !data.items.length ? (
@@ -900,54 +901,5 @@ function TaskForm({
         </button>
       </div>
     </form>
-  );
-}
-
-/** ING-5, ING-6: requested → fulfilled (bought) → checked. */
-function IngredientOrders({ admin }: { admin: boolean }) {
-  const { data, reload } = useApi<{ items: IngOrder[] }>('/ingredient-orders', 60_000);
-  const [err, setErr] = useState<ApiError | null>(null);
-  const open = (data?.items ?? []).filter((o) => o.status !== 'checked');
-  if (!open.length) return null;
-  async function act(id: string, step: 'fulfil' | 'check') {
-    setErr(null);
-    try {
-      await post(`/ingredient-orders/${id}/${step}`);
-      reload();
-    } catch (e) {
-      setErr(e as ApiError);
-    }
-  }
-  return (
-    <section className="card">
-      <h2>{t('Ingredient orders')}</h2>
-      <ErrorBox error={err} />
-      {open.map((o) => (
-        <div key={o.id} className="row between wrap">
-          <span>
-            <b>{o.ingredient.name}</b> × {t('{n} packs', { n: o.quantity })} (
-            {o.ingredient.packQuantity} {o.ingredient.packUnit}) · {o.ingredient.source}
-            <br />
-            <span className="muted small">
-              {t('Asked by {name}', { name: o.requestedBy?.name ?? t('someone') })}
-              {o.note ? ` · “${o.note}”` : ''}
-            </span>
-          </span>
-          {o.status === 'requested' ? (
-            admin ? (
-              <button className="btn" onClick={() => act(o.id, 'fulfil')}>
-                {t('Bought')}
-              </button>
-            ) : (
-              <span className="pill">{t('Requested')}</span>
-            )
-          ) : (
-            <button className="btn ghost" onClick={() => act(o.id, 'check')}>
-              {t('Arrived and checked')}
-            </button>
-          )}
-        </div>
-      ))}
-    </section>
   );
 }
