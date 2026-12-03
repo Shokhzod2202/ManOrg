@@ -36,8 +36,20 @@
 [data-theme='modern'] .page-head > .muted {
   grid-column: 1;
 }
+/* Placed first, so the controls take the columns to their right. */
+[data-theme='modern'] .page-head > h1 {
+  grid-row: 1;
+}
+[data-theme='modern'] .page-head > .muted {
+  grid-row: 2;
+}
+/* Several controls (Output: the person and the view) sit side by side, never on top of each
+   other: each takes the next column on the right. */
+[data-theme='modern'] .page-head {
+  grid-auto-columns: auto;
+}
 [data-theme='modern'] .page-head > :not(h1):not(.muted) {
-  grid-column: 2;
+  grid-column: auto;
   grid-row: 1 / span 2;
   justify-self: end;
 }
