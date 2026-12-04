@@ -409,6 +409,17 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         productId: product.id,
       },
     });
+    // Store platform M4.
+    await tx.operationManual.create({ data: { ...org, title: 'Opening', createdById: admin!.id } });
+    await tx.expense.create({
+      data: {
+        ...org,
+        spentOn: new Date('2026-11-13'),
+        category: 'Rent',
+        amount: 1,
+        createdById: admin!.id,
+      },
+    });
     return {
       productId: product.id,
       ingredientId: ingredient.id,

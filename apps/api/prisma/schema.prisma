@@ -351,6 +351,8 @@ model Organization {
   stockLots                  StockLot[]
   stockMovements             StockMovement[]
   supplierProductMaps        SupplierProductMap[]
+  operationManuals           OperationManual[]
+  expenses                   Expense[]
 
   @@index([name])
   @@map("organizations")
@@ -1913,4 +1915,55 @@ model SupplierProductMap {
 
   @@unique([organizationId, supplierProductId])
   @@map("supplier_product_maps")
+}
+
+// ---------------------------------------------------------------------------
+// Store platform M4: operation manuals and expenses (docs/store/DESIGN.md section 8)
+// ---------------------------------------------------------------------------
+
+/// The store app's "operation manual": step-by-step instructions for staff, e.g. "Opening the
+/// warehouse". Same shape as a recipe but tied to no product (the Bakery app keeps recipes).
+model OperationManual {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  title          String
+  description    String    @default("")
+  category       String?
+  /// ["Wear gloves", ...]
+  rules          Json      @default("[]")
+  /// [{ id, title, text, timerSeconds? }]
+  steps          Json      @default("[]")
+  createdById    String    @map("created_by") @db.Uuid
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, archivedAt])
+  @@map("operation_manuals")
+}
+
+/// A one-off business expense (rent, fuel, repairs). Recurring supplies use the ingredient
+/// ordering flow, which the store app shows as "Expenses" too.
+model Expense {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  spentOn        DateTime  @map("spent_on") @db.Date
+  category       String
+  description    String    @default("")
+  /// Whole won.
+  amount         Int
+  paidTo         String?   @map("paid_to")
+  createdById    String    @map("created_by") @db.Uuid
+  voidedAt       DateTime? @map("voided_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, spentOn])
+  @@map("expenses")
 }

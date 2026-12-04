@@ -7039,6 +7039,355 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/manuals:
+    get:
+      operationId: listOperationManuals
+      summary: Operation manuals for staff (store platform M4)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: archived
+          in: query
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OperationManual'
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createOperationManual
+      summary: Write an operation manual (M4)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - title
+              properties:
+                title: &id001
+                  type: string
+                  maxLength: 120
+                description: &id002
+                  type: string
+                category: &id003
+                  type:
+                    - string
+                    - 'null'
+                rules: &id004
+                  type: array
+                  items:
+                    type: string
+                steps: &id005
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - id
+                      - text
+                    properties:
+                      id:
+                        type: string
+                      title:
+                        type: string
+                      text:
+                        type: string
+                      timerSeconds:
+                        type: integer
+                        minimum: 1
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationManual'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/manuals/{id}:
+    get:
+      operationId: getOperationManual
+      summary: One operation manual (M4)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationManual'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateOperationManual
+      summary: Edit or archive an operation manual (M4)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                title: *id001
+                description: *id002
+                category: *id003
+                rules: *id004
+                steps: *id005
+                archived:
+                  type: boolean
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationManual'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+  /market/expenses:
+    get:
+      operationId: listExpenses
+      summary: Expenses in a date range with totals by category (M4)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - total
+                  - byCategory
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Expense'
+                  total:
+                    type: integer
+                  byCategory:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - category
+                        - amount
+                      properties:
+                        category:
+                          type: string
+                        amount:
+                          type: integer
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createExpense
+      summary: Record a one-off expense (M4)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - spentOn
+                - category
+                - amount
+              properties:
+                spentOn: &id006
+                  type: string
+                  format: date
+                category: &id007
+                  type: string
+                  maxLength: 60
+                description: &id008
+                  type: string
+                amount: &id009
+                  type: integer
+                  minimum: 1
+                paidTo: &id010
+                  type:
+                    - string
+                    - 'null'
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/expenses/{id}:
+    patch:
+      operationId: updateExpense
+      summary: Edit or void an expense; voided ones stay listed (M4)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                spentOn: *id006
+                category: *id007
+                description: *id008
+                amount: *id009
+                paidTo: *id010
+                voided:
+                  type: boolean
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
 components:
   securitySchemes:
     bearerAuth:
@@ -7125,6 +7474,89 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    OperationManual:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - category
+        - rules
+        - steps
+        - archived
+        - version
+      properties:
+        id: &id001
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type:
+            - string
+            - 'null'
+        rules:
+          type: array
+          items:
+            type: string
+        steps:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - text
+            properties:
+              id:
+                type: string
+              title:
+                type: string
+              text:
+                type: string
+              timerSeconds:
+                type: integer
+                minimum: 1
+        archived:
+          type: boolean
+        createdById: *id001
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+    Expense:
+      type: object
+      required:
+        - id
+        - spentOn
+        - category
+        - description
+        - amount
+        - paidTo
+        - voided
+        - version
+      properties:
+        id: *id001
+        spentOn:
+          type: string
+          format: date
+        category:
+          type: string
+        description:
+          type: string
+        amount:
+          type: integer
+        paidTo:
+          type:
+            - string
+            - 'null'
+        voided:
+          type: boolean
+        createdById: *id001
+        version:
+          type: integer
     StockLocation:
       type: object
       required:
