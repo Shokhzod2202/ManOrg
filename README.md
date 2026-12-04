@@ -16,6 +16,9 @@ photo-proof tasks, ingredient ordering, next-day contractor orders and deliverie
 | `apps/api`           | NestJS REST API under `/api/v1`, Prisma, PostgreSQL               |
 | `apps/web`           | Next.js web app for admins and contractors                        |
 | `apps/mobile`        | Expo (React Native) app for employees                             |
+| `apps/market-web`    | store.haydar.store: stores and distributors (docs/store)          |
+| `apps/admin-web`     | System admin console for the whole platform (docs/store)          |
+| `apps/market-mobile` | Haydar Store phone app with barcode scanning (docs/store)         |
 | `packages/contracts` | `openapi.yaml` (the API contract) and the types generated from it |
 | `packages/ui`        | Design tokens shared by web and mobile                            |
 | `packages/config`    | Shared TypeScript, ESLint and Prettier config                     |

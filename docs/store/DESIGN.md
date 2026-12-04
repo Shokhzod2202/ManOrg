@@ -1,6 +1,6 @@
 # Design: stores and distributors platform (store.haydar.store)
 
-Status: approved by the product owner on 2026-12-04 ("Go", then "Finish all phases"). M0 to M5 are being built; the handheld POS (M6) and sales analytics (M7) wait for the POS spec. Decisions are recorded in [DECISIONS.md](DECISIONS.md).
+Status: approved by the product owner on 2026-12-04 ("Go", then "Finish all phases"). M0 to M5 are built (see [README.md](README.md)); the handheld POS (M6) and sales analytics (M7) wait for the POS spec. Decisions are recorded in [DECISIONS.md](DECISIONS.md).
 Based on: the Bakery repo (`Shokhzod2202/ManOrg`, branch `claude/artifact-session-ac7k5h`, commit 5175d2b), `docs/SPEC.md`, `docs/F-001.md`, `apps/api/prisma/schema.prisma`.
 
 ## 1. The idea in one paragraph
