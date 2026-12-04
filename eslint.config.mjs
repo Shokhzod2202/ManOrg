@@ -13,6 +13,7 @@ export default [
         console: 'readonly',
         document: 'readonly',
         window: 'readonly',
+        getComputedStyle: 'readonly',
         crypto: 'readonly',
         fetch: 'readonly',
         Blob: 'readonly',
