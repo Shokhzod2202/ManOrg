@@ -120,4 +120,4 @@ Everything is in [`packages/contracts/openapi.yaml`](../../packages/contracts/op
 - `/platform-admin/*` (system admin only)
 
 An AI assistant connects with `Authorization: Bearer <key>` and `X-Organization-Id`, and reads the
-API description from `GET /api/v1/agent/openapi.yaml`. Keys never delete anything.
+API description from `GET /api/v1/openapi.yaml`. Keys never delete anything.
