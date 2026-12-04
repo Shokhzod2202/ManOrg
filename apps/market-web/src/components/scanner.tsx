@@ -7,6 +7,9 @@ interface Detector {
 declare global {
   interface Window {
     BarcodeDetector?: new (opts?: { formats?: string[] }) => Detector;
+    /** Set by the Haydar Store phone app (apps/market-mobile), which scans with the camera. */
+    HaydarNative?: { scanner?: boolean };
+    ReactNativeWebView?: { postMessage: (data: string) => void };
   }
 }
 
@@ -18,10 +21,24 @@ export function Scanner({ onCode }: { onCode: (code: string) => void }) {
   const [on, setOn] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const supported = typeof window !== 'undefined' && Boolean(window.BarcodeDetector);
+  const native =
+    typeof window !== 'undefined' &&
+    Boolean(window.HaydarNative?.scanner && window.ReactNativeWebView);
+  const supported = native || (typeof window !== 'undefined' && Boolean(window.BarcodeDetector));
+
+  // The phone app hands back the code it read as an event (apps/market-mobile/src/bridge.ts).
+  useEffect(() => {
+    if (!native) return;
+    const got = (e: Event) => {
+      const code = (e as CustomEvent<unknown>).detail;
+      if (typeof code === 'string') onCode(code);
+    };
+    window.addEventListener('haydar:barcode', got);
+    return () => window.removeEventListener('haydar:barcode', got);
+  }, [native, onCode]);
 
   useEffect(() => {
-    if (!on || !window.BarcodeDetector) return;
+    if (!on || native || !window.BarcodeDetector) return;
     let stream: MediaStream | null = null;
     let stop = false;
     const detector = new window.BarcodeDetector({
@@ -53,7 +70,7 @@ export function Scanner({ onCode }: { onCode: (code: string) => void }) {
       stop = true;
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [on, onCode]);
+  }, [on, native, onCode]);
 
   const [typed, setTyped] = useState('');
   const find = () => {
@@ -79,7 +96,13 @@ export function Scanner({ onCode }: { onCode: (code: string) => void }) {
           Find
         </button>
         {supported ? (
-          <button type="button" onClick={() => setOn(!on)}>
+          <button
+            type="button"
+            onClick={() => {
+              if (native) window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'scan' }));
+              else setOn(!on);
+            }}
+          >
             {on ? 'Stop camera' : 'Scan with camera'}
           </button>
         ) : null}
