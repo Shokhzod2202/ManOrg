@@ -55,13 +55,18 @@ export class PlatformAdminService {
 
   overview(user: AuthUser) {
     return this.run(user, async (tx) => {
-      const [byType, users] = await Promise.all([
+      // Store platform M5: sign-ups in the last 30 days and suspended organizations, for the console.
+      const since = new Date(Date.now() - 30 * 86_400_000);
+      const [byType, users, newOrganizations30d, newUsers30d, suspended] = await Promise.all([
         tx.organization.groupBy({ by: ['type'], _count: { _all: true } }),
         tx.user.count({ where: { deletedAt: null } }),
+        tx.organization.count({ where: { createdAt: { gte: since } } }),
+        tx.user.count({ where: { deletedAt: null, createdAt: { gte: since } } }),
+        tx.organization.count({ where: { suspendedAt: { not: null } } }),
       ]);
       const organizations = { provider: 0, contractor: 0, distributor: 0 };
       for (const row of byType) organizations[row.type] = row._count._all;
-      return { organizations, users };
+      return { organizations, users, newOrganizations30d, newUsers30d, suspended };
     });
   }
 

@@ -55,6 +55,7 @@ describe('/platform-admin', () => {
     expect(me.body).toMatchObject({ userId: admin.userId, role: 'owner' });
     const overview = await api.as(admin).get('/platform-admin/overview').expect(200);
     expect(overview.body.organizations).toEqual({ provider: 0, contractor: 1, distributor: 1 });
+    expect(overview.body).toMatchObject({ newOrganizations30d: 2, suspended: 0 });
     const list = await api.as(admin).get('/platform-admin/organizations').expect(200);
     expect(list.body.items.map((o: { typeLabel: string }) => o.typeLabel).sort()).toEqual([
       'Distributor',

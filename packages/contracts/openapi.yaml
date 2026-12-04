@@ -5286,6 +5286,11 @@ paths:
                       contractor: { type: integer }
                       distributor: { type: integer }
                   users: { type: integer }
+                  newOrganizations30d:
+                    { type: integer, description: Created in the last 30 days (M5). }
+                  newUsers30d:
+                    { type: integer, description: Accounts made in the last 30 days (M5). }
+                  suspended: { type: integer, description: Suspended organizations (M5). }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
   /platform-admin/organizations:

@@ -12628,6 +12628,12 @@ export interface operations {
                             distributor: number;
                         };
                         users: number;
+                        /** @description Created in the last 30 days (M5). */
+                        newOrganizations30d?: number;
+                        /** @description Accounts made in the last 30 days (M5). */
+                        newUsers30d?: number;
+                        /** @description Suspended organizations (M5). */
+                        suspended?: number;
                     };
                 };
             };
