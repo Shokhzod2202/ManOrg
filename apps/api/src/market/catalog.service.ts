@@ -35,7 +35,7 @@ const dateOnly = (d: string | null | undefined) =>
   d === undefined ? undefined : d === null ? null : new Date(`${d}T00:00:00Z`);
 
 /**
- * Store platform M1 (docs/STORE-PLATFORM.md section 5): products with store and distributor
+ * Store platform M1 (docs/store/DESIGN.md section 5): products with store and distributor
  * fields, barcodes, named price tiers, the seller's customers, the organization profile and
  * directory, and a store's view of its suppliers' catalogs. Every change is audited.
  */

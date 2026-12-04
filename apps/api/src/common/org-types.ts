@@ -1,7 +1,7 @@
 import { type OrganizationType } from '../generated/prisma/client';
 
 /**
- * Store platform (decided 2026-12-04, docs/STORE-PLATFORM.md): producers (`provider`, the bakery)
+ * Store platform (decided 2026-12-04, docs/store/DESIGN.md): producers (`provider`, the bakery)
  * and wholesale distributors both sell to stores (`contractor`). Code that is about selling, such
  * as recording deliveries or reviewing payments, asks isSeller instead of naming `provider`.
  */

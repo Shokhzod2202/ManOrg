@@ -130,7 +130,7 @@ const MATRIX = {
   'recipes.cook': { employee: 'own', org_admin: 'any', contractor_admin: 'any' },
   'advances.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
 
-  // Store platform (decided 2026-12-04, docs/STORE-PLATFORM.md). A distributor's admin is an
+  // Store platform (decided 2026-12-04, docs/store/DESIGN.md). A distributor's admin is an
   // org_admin (a seller, like a producer); a store's admin is a contractor_admin.
   'market.products.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   'market.products.read': { employee: 'any', org_admin: 'any', contractor_admin: 'any' },

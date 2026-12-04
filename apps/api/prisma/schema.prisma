@@ -27,7 +27,7 @@ datasource db {
 enum OrganizationType {
   /// Sells to contractors: a bakery, a cake shop or any other producer (decided 2026-11-13).
   provider
-  /// Shown as "Store" in the store and distributor app (docs/STORE-PLATFORM.md); the value stays.
+  /// Shown as "Store" in the store and distributor app (docs/store/DESIGN.md); the value stays.
   contractor
   /// Decided 2026-12-04: a wholesale distributor that sells to stores (store platform M0).
   distributor
@@ -1721,7 +1721,7 @@ model TelegramChatPost {
 }
 
 // ---------------------------------------------------------------------------
-// System admin of the whole platform (store platform M0, docs/STORE-PLATFORM.md)
+// System admin of the whole platform (store platform M0, docs/store/DESIGN.md)
 // ---------------------------------------------------------------------------
 
 /// Decided 2026-12-04: the people who run the platform. Not an organization membership, so they
@@ -1760,7 +1760,7 @@ model PlatformAccessLog {
 }
 
 // ---------------------------------------------------------------------------
-// Store platform M1: catalog, barcodes and price tiers (docs/STORE-PLATFORM.md)
+// Store platform M1: catalog, barcodes and price tiers (docs/store/DESIGN.md)
 // ---------------------------------------------------------------------------
 
 /// A barcode on a product. One product can carry several, e.g. a unit and a box of 12.
@@ -1823,7 +1823,7 @@ model ProductTierPrice {
 }
 
 // ---------------------------------------------------------------------------
-// Store platform M3: inventory (docs/STORE-PLATFORM.md section 6)
+// Store platform M3: inventory (docs/store/DESIGN.md section 6)
 // ---------------------------------------------------------------------------
 
 /// A place stock is kept: warehouse, shop floor, van. Each organization gets a default one.

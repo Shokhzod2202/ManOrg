@@ -22,7 +22,7 @@ const SYSTEM_USER = '00000000-0000-4000-8000-000000000000';
 const iso = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
 
 /**
- * Store platform M3 (docs/STORE-PLATFORM.md section 6): stock on hand by lot and expiry,
+ * Store platform M3 (docs/store/DESIGN.md section 6): stock on hand by lot and expiry,
  * receiving (by hand or from a supplier's delivery), sales and write-offs, counts, admin
  * corrections, the movement history, expiry alerts and their settings.
  */

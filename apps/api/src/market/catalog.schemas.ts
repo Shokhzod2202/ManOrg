@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { paginationSchema } from '../common/pagination';
 
-/** Store platform M1 (docs/STORE-PLATFORM.md section 5). */
+/** Store platform M1 (docs/store/DESIGN.md section 5). */
 const money = z.number().int().min(0).max(1_000_000_000);
 const isoDate = z.iso.date();
 

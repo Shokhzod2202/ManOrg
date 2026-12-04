@@ -1,7 +1,7 @@
 import { type Tx } from '../database/prisma-client';
 
 /**
- * Store platform M1 (docs/STORE-PLATFORM.md section 5): what a buyer pays.
+ * Store platform M1 (docs/store/DESIGN.md section 5): what a buyer pays.
  * Price = the tier's fixed price for the product when one is in force, else the anchor price less
  * the tier's discount, rounded to whole won. No tier (every bakery link) means the anchor price.
  * Runs inside the seller's organization (row-level security).

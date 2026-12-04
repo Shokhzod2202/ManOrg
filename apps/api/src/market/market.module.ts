@@ -4,7 +4,7 @@ import { CatalogService } from './catalog.service';
 import { InventoryController } from './inventory.controller';
 import { InventoryService } from './inventory.service';
 
-/** Store platform (docs/STORE-PLATFORM.md): the store and distributor app's API under /market. */
+/** Store platform (docs/store/DESIGN.md): the store and distributor app's API under /market. */
 @Module({
   controllers: [CatalogController, InventoryController],
   providers: [CatalogService, InventoryService],

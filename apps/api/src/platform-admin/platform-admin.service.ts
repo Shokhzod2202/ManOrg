@@ -13,7 +13,7 @@ import {
 
 /**
  * Store platform M0: the system admin's read-only view of every organization and account
- * (docs/STORE-PLATFORM.md). Each detail view writes one platform_access_log row. Nothing here
+ * (docs/store/DESIGN.md). Each detail view writes one platform_access_log row. Nothing here
  * changes customer data; support actions come in a later step.
  */
 @Injectable()

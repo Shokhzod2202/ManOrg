@@ -1,4 +1,4 @@
--- Store platform M3 (decided 2026-12-04, docs/STORE-PLATFORM.md section 6): inventory with lots,
+-- Store platform M3 (decided 2026-12-04, docs/store/DESIGN.md section 6): inventory with lots,
 -- expiry dates and an append-only movement ledger. Adds only.
 
 -- CreateEnum

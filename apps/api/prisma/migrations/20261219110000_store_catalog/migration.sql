@@ -1,4 +1,4 @@
--- Store platform M1 (decided 2026-12-04, docs/STORE-PLATFORM.md): product fields for stores and
+-- Store platform M1 (decided 2026-12-04, docs/store/DESIGN.md): product fields for stores and
 -- distributors, barcodes, named price tiers, and organization contact details. Adds only.
 
 -- CreateEnum

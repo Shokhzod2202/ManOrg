@@ -12,7 +12,7 @@ import {
 } from './platform-admin.schemas';
 import { PlatformAdminService } from './platform-admin.service';
 
-/** Store platform M0: the system admin console's read-only API (docs/STORE-PLATFORM.md). */
+/** Store platform M0: the system admin console's read-only API (docs/store/DESIGN.md). */
 @UseGuards(PlatformAdminGuard)
 @Controller('platform-admin')
 export class PlatformAdminController {

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Store platform M3 (docs/STORE-PLATFORM.md section 6). */
+/** Store platform M3 (docs/store/DESIGN.md section 6). */
 const qty = z.number().int().min(1).max(1_000_000);
 const isoDate = z.iso.date();
 

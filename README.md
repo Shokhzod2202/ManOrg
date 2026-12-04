@@ -6,6 +6,8 @@ photo-proof tasks, ingredient ordering, next-day contractor orders and deliverie
 - Spec: [`docs/SPEC.md`](docs/SPEC.md) (source of truth)
 - Decisions and the spec defaults the code relies on: [`docs/DECISIONS.md`](docs/DECISIONS.md)
 - Rules for contributors and agents: [`CLAUDE.md`](CLAUDE.md)
+- The store and distributor platform (store.haydar.store), which shares this API and database:
+  [`docs/store/README.md`](docs/store/README.md)
 
 ## Layout
 

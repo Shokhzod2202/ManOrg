@@ -1,4 +1,4 @@
--- Store platform M0 (decided 2026-12-04, docs/STORE-PLATFORM.md): the distributor organization type,
+-- Store platform M0 (decided 2026-12-04, docs/store/DESIGN.md): the distributor organization type,
 -- and the platform's system admins with a log of what they open. Adds only.
 
 -- AlterEnum
