@@ -3,6 +3,7 @@ import { Errors } from '../common/errors';
 import { pageArgs, toPage } from '../common/pagination';
 import { type AuthUser } from '../common/request-context';
 import { DatabaseService } from '../database/database.service';
+import { SupportService } from './support.service';
 import { type Tx } from '../database/prisma-client';
 import { TYPE_LABEL } from '../common/org-types';
 import {
@@ -18,7 +19,10 @@ import {
  */
 @Injectable()
 export class PlatformAdminService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly support: SupportService,
+  ) {}
 
   /** Runs in system admin mode: the database's platform-admin policies apply to this transaction. */
   private run<T>(user: AuthUser, fn: (tx: Tx) => Promise<T>): Promise<T> {
@@ -111,6 +115,11 @@ export class PlatformAdminService {
           longitude: true,
           orderCutoffTime: true,
           createdAt: true,
+          address: true,
+          phone: true,
+          contactEmail: true,
+          suspendedAt: true,
+          subscription: { include: { plan: true } },
           memberships: {
             orderBy: { createdAt: 'asc' },
             select: {
@@ -150,6 +159,11 @@ export class PlatformAdminService {
         longitude: org.longitude === null ? null : Number(org.longitude),
         orderCutoffTime: org.orderCutoffTime,
         createdAt: org.createdAt,
+        address: org.address,
+        phone: org.phone,
+        contactEmail: org.contactEmail,
+        suspendedAt: org.suspendedAt,
+        subscription: this.support.presentSubscription(org.subscription),
         members: org.memberships.map((m) => ({
           id: m.id,
           role: m.role,

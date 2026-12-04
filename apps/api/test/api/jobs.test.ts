@@ -34,6 +34,7 @@ describe('scheduled jobs on Redis (BullMQ)', () => {
     const names = (await app.get(JobsService).schedulers()).map((s) => s.key ?? s.name).sort();
     // Telegram delivery is scheduled only when a bot token is set.
     expect(names).toEqual([
+      'announcements-send',
       'bot-retention',
       'ingredient-reminders',
       'punch-flags',

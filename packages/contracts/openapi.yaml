@@ -3017,6 +3017,16 @@ paths:
               properties:
                 name: { type: string, minLength: 1, maxLength: 60, example: Grok }
                 access: { type: string, enum: [read, write] }
+                scopes:
+                  type: array
+                  maxItems: 8
+                  items: { $ref: '#/components/schemas/AgentScope' }
+                  description: Store platform M5. Areas the key may use; empty means every area.
+                expiresInDays:
+                  type: [integer, 'null']
+                  minimum: 1
+                  maximum: 730
+                  description: Store platform M5. The key stops working after this many days.
       responses:
         '201':
           description: The key, shown once.
@@ -5352,6 +5362,11 @@ paths:
                   longitude: { type: [number, 'null'] }
                   orderCutoffTime: { type: string }
                   createdAt: { type: string, format: date-time }
+                  address: { type: [string, 'null'] }
+                  phone: { type: [string, 'null'] }
+                  contactEmail: { type: [string, 'null'] }
+                  suspendedAt: { type: [string, 'null'], format: date-time }
+                  subscription: { $ref: '#/components/schemas/Subscription' }
                   members:
                     type: array
                     items:
@@ -7388,6 +7403,649 @@ paths:
           $ref: '#/components/responses/Conflict'
         '428':
           $ref: '#/components/responses/PreconditionRequired'
+  /platform-admin/plans:
+    get:
+      operationId: platformAdminListPlans
+      summary: Every plan (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Plan'
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /platform-admin/plans/{code}:
+    put:
+      operationId: platformAdminUpsertPlan
+      summary: Create or change a plan by its code (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+                - priceMonthly
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                priceMonthly:
+                  type: integer
+                  minimum: 0
+                features:
+                  type: array
+                  maxItems: 30
+                  items: &id001
+                    type: string
+                active:
+                  type: boolean
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /platform-admin/organizations/{id}/subscription:
+    put:
+      operationId: platformAdminSetSubscription
+      summary: Put an organization on a plan; audited in the organization's log (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - planCode
+                - status
+              properties:
+                planCode: *id001
+                status:
+                  type: string
+                  enum:
+                    - trial
+                    - active
+                    - past_due
+                    - cancelled
+                trialEndsAt: &id002
+                  type:
+                    - string
+                    - 'null'
+                  format: date-time
+                currentPeriodEnd: *id002
+                note:
+                  type:
+                    - string
+                    - 'null'
+                  maxLength: 500
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /platform-admin/organizations/{id}/suspension:
+    post:
+      operationId: platformAdminSuspendOrganization
+      summary:
+        Suspend or resume an organization; members get 403 ORGANIZATION_SUSPENDED while suspended
+        (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - suspended
+                - reason
+              properties:
+                suspended:
+                  type: boolean
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - suspended
+                  - suspendedAt
+                properties:
+                  suspended:
+                    type: boolean
+                  suspendedAt: *id002
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /platform-admin/organizations/{id}/owner:
+    post:
+      operationId: platformAdminTransferOwnership
+      summary: Hand an organization to another active member (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - userId
+              properties:
+                userId: &id003
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ownerId
+                properties:
+                  ownerId: *id003
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /platform-admin/users/{id}/sign-out-everywhere:
+    post:
+      operationId: platformAdminSignOutEverywhere
+      summary: End every session of an account (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - sessionsEnded
+                properties:
+                  sessionsEnded:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /platform-admin/users/{id}/password-reset:
+    post:
+      operationId: platformAdminSendPasswordReset
+      summary: Email the account a password reset link (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '202':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - sent
+                properties:
+                  sent:
+                    type: boolean
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /platform-admin/announcements:
+    get:
+      operationId: platformAdminListAnnouncements
+      summary: Every notice and ad, newest first (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Announcement'
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      operationId: platformAdminCreateAnnouncement
+      summary: Write a notice or an ad as a draft (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-actor: platform-admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - kind
+                - title
+                - body
+              properties:
+                kind: &id004
+                  type: string
+                  enum:
+                    - notice
+                    - ad
+                title: &id005
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                body: &id006
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                linkUrl: &id007
+                  type:
+                    - string
+                    - 'null'
+                  format: uri
+                  maxLength: 500
+                audience: &id008
+                  $ref: '#/components/schemas/AnnouncementAudience'
+                channels: &id009
+                  type: array
+                  minItems: 1
+                  maxItems: 3
+                  items:
+                    type: string
+                    enum:
+                      - in_app
+                      - push
+                      - telegram
+                  description: Always includes in_app.
+                startsAt: &id010
+                  type: string
+                  format: date-time
+                endsAt: *id002
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /platform-admin/announcements/{id}:
+    patch:
+      operationId: platformAdminUpdateAnnouncement
+      summary: Change, publish or withdraw an announcement (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                kind: *id004
+                title: *id005
+                body: *id006
+                linkUrl: *id007
+                audience: *id008
+                channels: *id009
+                startsAt: *id010
+                endsAt: *id002
+                status:
+                  type: string
+                  enum:
+                    - draft
+                    - published
+                    - withdrawn
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+  /platform-admin/announcements/{id}/stats:
+    get:
+      operationId: platformAdminAnnouncementStats
+      summary: How many saw, clicked and dismissed, and messages sent (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                  - seen
+                  - clicked
+                  - dismissed
+                  - messagesSent
+                properties:
+                  id: *id003
+                  seen:
+                    type: integer
+                  clicked:
+                    type: integer
+                  dismissed:
+                    type: integer
+                  messagesSent:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /announcements:
+    get:
+      operationId: listAnnouncementsFeed
+      summary:
+        Notices for me, and ads if I allowed them in the app; dismissed ones are left out (store
+        platform M5)
+      tags:
+        - announcements
+      x-tenant-scoped: false
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Announcement'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /announcements/{id}/receipts:
+    post:
+      operationId: recordAnnouncementReceipt
+      summary: Record that I saw, clicked or dismissed an announcement (store platform M5)
+      tags:
+        - announcements
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - event
+              properties:
+                event:
+                  type: string
+                  enum:
+                    - seen
+                    - clicked
+                    - dismissed
+      responses:
+        '204':
+          description: OK.
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /announcements/consents:
+    get:
+      operationId: listMarketingConsents
+      summary: My ad consent for each channel (store platform M5)
+      tags:
+        - announcements
+      x-tenant-scoped: false
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: &id011
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MarketingConsent'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    put:
+      operationId: setMarketingConsent
+      summary: Allow or stop ads on one channel (store platform M5)
+      tags:
+        - announcements
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - channel
+                - consented
+              properties:
+                channel:
+                  type: string
+                  enum:
+                    - in_app
+                    - push
+                    - telegram
+                    - email
+                consented:
+                  type: boolean
+                nightOk:
+                  type: boolean
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: *id011
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /market/subscription:
+    get:
+      operationId: getMarketSubscription
+      summary: This organization's plan (store platform M5)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   securitySchemes:
     bearerAuth:
@@ -7474,6 +8132,169 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    Plan:
+      type: object
+      required:
+        - id
+        - code
+        - name
+        - priceMonthly
+        - features
+        - active
+      properties:
+        id: &id003
+          type: string
+          format: uuid
+        code: &id001
+          type: string
+        name: *id001
+        priceMonthly:
+          type: integer
+          description: Whole won a month.
+        features:
+          type: array
+          items: *id001
+        active:
+          type: boolean
+    Subscription:
+      type: object
+      required:
+        - plan
+        - status
+        - trialEndsAt
+        - currentPeriodEnd
+      properties:
+        plan:
+          type: object
+          required:
+            - code
+            - name
+            - priceMonthly
+          properties:
+            code: *id001
+            name: *id001
+            priceMonthly:
+              type: integer
+        status:
+          type: string
+          enum:
+            - trial
+            - active
+            - past_due
+            - cancelled
+        trialEndsAt: &id002
+          type:
+            - string
+            - 'null'
+          format: date-time
+        currentPeriodEnd: *id002
+        note:
+          type:
+            - string
+            - 'null'
+        version:
+          type: integer
+    AnnouncementAudience:
+      type: object
+      additionalProperties: false
+      properties:
+        orgTypes:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/OrganizationType'
+        roles:
+          type: array
+          maxItems: 2
+          items:
+            type: string
+            enum:
+              - admin
+              - employee
+        ownersOnly:
+          type: boolean
+        organizationIds:
+          type: array
+          maxItems: 500
+          items: *id003
+    Announcement:
+      type: object
+      required:
+        - id
+        - kind
+        - title
+        - label
+        - body
+        - linkUrl
+        - audience
+        - channels
+        - status
+        - startsAt
+        - endsAt
+        - sentAt
+        - version
+      properties:
+        id: *id003
+        kind:
+          type: string
+          enum:
+            - notice
+            - ad
+        title: *id001
+        label:
+          type:
+            - string
+            - 'null'
+          description: '"(광고)" on every ad, added by the server.'
+        body: *id001
+        linkUrl:
+          type:
+            - string
+            - 'null'
+        audience:
+          $ref: '#/components/schemas/AnnouncementAudience'
+        channels:
+          type: array
+          items:
+            type: string
+            enum:
+              - in_app
+              - push
+              - telegram
+        status:
+          type: string
+          enum:
+            - draft
+            - published
+            - withdrawn
+        startsAt:
+          type: string
+          format: date-time
+        endsAt: *id002
+        sentAt: *id002
+        version:
+          type: integer
+    MarketingConsent:
+      type: object
+      required:
+        - channel
+        - consented
+        - nightOk
+        - updatedAt
+      properties:
+        channel:
+          type: string
+          enum:
+            - in_app
+            - push
+            - telegram
+            - email
+        consented:
+          type: boolean
+        nightOk:
+          type: boolean
+          description: Ads may also come between 21:00 and 08:00.
+        updatedAt: *id002
     OperationManual:
       type: object
       required:
@@ -9166,10 +9987,21 @@ components:
             daysWithoutHours:
               type: integer
               description: Days with output but no finished shift, so no labor is counted for them.
+    AgentScope:
+      type: string
+      enum: [catalog, inventory, orders, finance, staff, tasks, manuals, expenses]
     AgentKey:
       type: object
-      required: [id, name, access, hint, createdAt, lastUsedAt]
+      required: [id, name, access, hint, createdAt, lastUsedAt, scopes, expiresAt]
       properties:
+        scopes:
+          type: array
+          items: { $ref: '#/components/schemas/AgentScope' }
+          description: Areas the key may use (store platform M5); empty means every area.
+        expiresAt:
+          type: [string, 'null']
+          format: date-time
+          description: When the key stops working (store platform M5); empty means never.
         id: { type: string, format: uuid }
         name: { type: string }
         access: { type: string, enum: [read, write] }

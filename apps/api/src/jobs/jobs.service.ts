@@ -6,6 +6,7 @@ import { ShiftsService } from '../shifts/shifts.service';
 import { type ConnectionOptions, Queue, Worker } from 'bullmq';
 import { env } from '../config/env';
 import { InventoryService } from '../market/inventory.service';
+import { AnnouncementsService } from '../announcements/announcements.service';
 import { IngredientOrdersService } from '../tasks/ingredient-orders.service';
 import { RecurringTasksService } from '../tasks/recurring-tasks.service';
 import { TasksService } from '../tasks/tasks.service';
@@ -30,6 +31,8 @@ const SCHEDULE = {
   'task-overdue': 15 * 60_000,
   /** Store platform M3: stock expiring soon or expired, to the admins (each threshold once). */
   'stock-expiry': 60 * 60_000,
+  /** Store platform M5: announcements with push or Telegram go out when they start. */
+  'announcements-send': 5 * 60_000,
 } as const;
 export type JobName = keyof typeof SCHEDULE;
 
@@ -74,6 +77,8 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
       return this.moduleRef.get(ShiftsService, { strict: false }).notifyFlags();
     if (name === 'task-overdue')
       return this.moduleRef.get(TasksService, { strict: false }).notifyOverdue();
+    if (name === 'announcements-send')
+      return this.moduleRef.get(AnnouncementsService, { strict: false }).sendDue();
     if (name === 'stock-expiry')
       return this.moduleRef.get(InventoryService, { strict: false }).sendExpiryAlerts();
     if (name === 'bot-retention')

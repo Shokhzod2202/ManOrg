@@ -10,10 +10,15 @@ import { createTenantWithEveryTable, type TenantFixture } from './helpers/tenant
 /** Global tables with no organization_id; everything else must be isolated. */
 const GLOBAL_TABLES = [
   '_prisma_migrations',
+  // Store platform M5 (2026-12-04): system-wide announcements, ad consent and plans.
+  'announcement_receipts',
+  'announcements',
   'device_tokens',
+  'marketing_consents',
   'organizations',
   // Account-level, like refresh tokens (decided 2026-11-29).
   'password_resets',
+  'plans',
   // Store platform M0 (decided 2026-12-04): system admins and what they opened.
   'platform_access_log',
   'platform_admins',

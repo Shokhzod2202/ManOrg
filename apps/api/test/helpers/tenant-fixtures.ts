@@ -420,6 +420,12 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         createdById: admin!.id,
       },
     });
+    // Store platform M5: the organization's plan. Only the system admin writes subscriptions, so
+    // the fixture lifts FORCE row-level security for this one insert (the table owner may).
+    await tx.$executeRawUnsafe('ALTER TABLE "subscriptions" NO FORCE ROW LEVEL SECURITY');
+    await tx.$executeRaw`INSERT INTO "subscriptions" ("organization_id", "plan_id")
+      SELECT ${bakery.id}::uuid, "id" FROM "plans" WHERE "code" = 'beta'`;
+    await tx.$executeRawUnsafe('ALTER TABLE "subscriptions" FORCE ROW LEVEL SECURITY');
     return {
       productId: product.id,
       ingredientId: ingredient.id,

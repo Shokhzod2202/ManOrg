@@ -233,4 +233,27 @@ export class WorkplaceService {
       return this.expense(after);
     });
   }
+
+  /** Store platform M5: this organization's plan, as the system admin set it. */
+  subscription(user: AuthUser, org: OrgContext) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const s = await tx.subscription.findUnique({
+        where: { organizationId: org.organizationId },
+        include: { plan: true },
+      });
+      if (!s)
+        return {
+          plan: { code: 'beta', name: 'Free beta', priceMonthly: 0 },
+          status: 'trial',
+          trialEndsAt: null,
+          currentPeriodEnd: null,
+        };
+      return {
+        plan: { code: s.plan.code, name: s.plan.name, priceMonthly: s.plan.priceMonthly },
+        status: s.status,
+        trialEndsAt: s.trialEndsAt,
+        currentPeriodEnd: s.currentPeriodEnd,
+      };
+    });
+  }
 }

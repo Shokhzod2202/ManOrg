@@ -6,6 +6,8 @@
 export type Locale = 'en' | 'ko' | 'uz';
 
 const KO: Record<string, string> = {
+  // Store platform M5: the system admin's words go in the holes untranslated.
+  '<b>{title}</b>\n{body}': '<b>{title}</b>\n{body}',
   // Store platform M3: stock expiry alerts.
   '{item}: {quantity} expire on {date} ({days} days left)':
     '{item}: {quantity}개가 {date}에 만료됩니다 ({days}일 남음)',
@@ -136,6 +138,8 @@ const KO: Record<string, string> = {
 };
 
 const UZ: Record<string, string> = {
+  // Store platform M5: the system admin's words go in the holes untranslated.
+  '<b>{title}</b>\n{body}': '<b>{title}</b>\n{body}',
   // Store platform M3: stock expiry alerts.
   '{item}: {quantity} expire on {date} ({days} days left)':
     '{item}: {quantity} dona {date} kuni muddati tugaydi ({days} kun qoldi)',

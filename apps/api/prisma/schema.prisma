@@ -206,15 +206,17 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  memberships       Membership[]
-  refreshTokens     RefreshToken[]
-  passwordResets    PasswordReset[]
-  deviceTokens      DeviceToken[]
-  telegramLink      TelegramLink?
-  telegramLinkCodes TelegramLinkCode[]
-  platformAdmin     PlatformAdmin?
-  platformAccesses  PlatformAccessLog[] @relation("platformAccessAdmin")
-  platformAccessed  PlatformAccessLog[] @relation("platformAccessTarget")
+  memberships          Membership[]
+  refreshTokens        RefreshToken[]
+  passwordResets       PasswordReset[]
+  deviceTokens         DeviceToken[]
+  telegramLink         TelegramLink?
+  telegramLinkCodes    TelegramLinkCode[]
+  platformAdmin        PlatformAdmin?
+  announcementReceipts AnnouncementReceipt[]
+  marketingConsents    MarketingConsent[]
+  platformAccesses     PlatformAccessLog[]   @relation("platformAccessAdmin")
+  platformAccessed     PlatformAccessLog[]   @relation("platformAccessTarget")
 
   @@map("users")
 }
@@ -290,6 +292,8 @@ model Organization {
   directoryListed        Boolean          @default(false) @map("directory_listed")
   /// Store platform M3: days before expiry that stock alerts go out (e.g. 7, 3 and 1).
   expiryAlertDays        Int[]            @default([7, 3, 1]) @map("expiry_alert_days")
+  /// Store platform M5: set by the system admin; a suspended organization's members are refused.
+  suspendedAt            DateTime?        @map("suspended_at") @db.Timestamptz(3)
   createdById            String           @map("created_by") @db.Uuid
   version                Int              @default(1)
   createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -353,6 +357,7 @@ model Organization {
   supplierProductMaps        SupplierProductMap[]
   operationManuals           OperationManual[]
   expenses                   Expense[]
+  subscription               Subscription?
 
   @@index([name])
   @@map("organizations")
@@ -1511,6 +1516,10 @@ model AgentKey {
   lastUsedAt     DateTime? @map("last_used_at") @db.Timestamptz(3)
   revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
   revokedById    String?   @map("revoked_by") @db.Uuid
+  /// Store platform M5: areas this key may use (src/agents/scopes.ts); empty means every area.
+  scopes         String[]  @default([])
+  /// Store platform M5: the key stops working after this time; empty means no end.
+  expiresAt      DateTime? @map("expires_at") @db.Timestamptz(3)
   version        Int       @default(1)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1966,4 +1975,110 @@ model Expense {
 
   @@index([organizationId, spentOn])
   @@map("expenses")
+}
+
+// ---------------------------------------------------------------------------
+// Store platform M5: subscriptions, announcements and ads (docs/store/DESIGN.md section 10)
+// ---------------------------------------------------------------------------
+
+/// A subscription plan the system admin offers. Platform-wide, not one organization's.
+model Plan {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code         String   @unique
+  name         String
+  /// Whole won a month.
+  priceMonthly Int      @default(0) @map("price_monthly")
+  /// What the plan includes, as shown on the console, e.g. ["Inventory", "5 staff"].
+  features     Json     @default("[]")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+/// An organization's plan and its state. Changed only by the system admin (until payments exist).
+model Subscription {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String    @unique @map("organization_id") @db.Uuid
+  planId           String    @map("plan_id") @db.Uuid
+  /// trial, active, past_due or cancelled.
+  status           String    @default("trial")
+  trialEndsAt      DateTime? @map("trial_ends_at") @db.Timestamptz(3)
+  currentPeriodEnd DateTime? @map("current_period_end") @db.Timestamptz(3)
+  note             String?
+  version          Int       @default(1)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  plan         Plan         @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@map("subscriptions")
+}
+
+/// A notice or an ad from the system admin to all users or a chosen audience.
+model Announcement {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// "notice" (service news) or "ad" (promotion; needs the person's consent, see design).
+  kind        String
+  title       String
+  body        String
+  linkUrl     String?   @map("link_url")
+  /// { orgTypes?: [...], roles?: ["admin" | "employee"], ownersOnly?: bool, organizationIds?: [...] }
+  audience    Json      @default("{}")
+  /// Where it shows: in_app always; push and telegram also send a message.
+  channels    String[]  @default(["in_app"])
+  /// draft, published or withdrawn. A published one shows between starts_at and ends_at.
+  status      String    @default("draft")
+  startsAt    DateTime  @default(now()) @map("starts_at") @db.Timestamptz(3)
+  endsAt      DateTime? @map("ends_at") @db.Timestamptz(3)
+  /// When the push and Telegram messages went out (once).
+  sentAt      DateTime? @map("sent_at") @db.Timestamptz(3)
+  /// How many people the push and Telegram messages went to.
+  sentCount   Int       @default(0) @map("sent_count")
+  createdById String    @map("created_by") @db.Uuid
+  version     Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  receipts AnnouncementReceipt[]
+
+  @@index([status, startsAt])
+  @@map("announcements")
+}
+
+/// What one person did with one announcement: saw it, clicked it, dismissed it.
+model AnnouncementReceipt {
+  announcementId String    @map("announcement_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  seenAt         DateTime? @map("seen_at") @db.Timestamptz(3)
+  clickedAt      DateTime? @map("clicked_at") @db.Timestamptz(3)
+  dismissedAt    DateTime? @map("dismissed_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Restrict)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([announcementId, userId])
+  @@map("announcement_receipts")
+}
+
+/// A person's opt-in to ads on one channel (in_app, push, telegram), and its withdrawal.
+model MarketingConsent {
+  userId      String    @map("user_id") @db.Uuid
+  channel     String
+  consentedAt DateTime? @map("consented_at") @db.Timestamptz(3)
+  withdrawnAt DateTime? @map("withdrawn_at") @db.Timestamptz(3)
+  /// Separate consent for ads at night (21:00 to 08:00), as Korean rules require.
+  nightOk     Boolean   @default(false) @map("night_ok")
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([userId, channel])
+  @@map("marketing_consents")
 }

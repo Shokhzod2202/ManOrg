@@ -102,4 +102,10 @@ export class WorkplaceController {
   ) {
     return this.workplace.updateExpense(user, org, id, version, body);
   }
+
+  @Get('subscription')
+  @RequireOrg('market.subscription.read')
+  subscription(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.workplace.subscription(user, org);
+  }
 }

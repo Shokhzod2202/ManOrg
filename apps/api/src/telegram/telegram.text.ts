@@ -43,6 +43,8 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     '{item}: {quantity} expired on {date}',
     { item: p.item, quantity: p.quantity, date: p.expiresOn },
   ],
+  // Store platform M5: the system admin's notice or ad; the admin's words are not translated.
+  announcement: (p) => ['<b>{title}</b>\n{body}', { title: p.title, body: p.body }],
   // Decided 2026-11-30: a task still open after its day.
   'task.overdue': (p) => [
     'Not done by {date}: <b>{title}</b> ({who})',
