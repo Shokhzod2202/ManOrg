@@ -34,6 +34,15 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     p.voluntary
       ? ['Done on their own, with a photo: <b>{title}</b>', { title: p.title }]
       : ['Task done with a photo: <b>{title}</b>', { title: p.title }],
+  // Store platform M3: stock that expires soon, or has expired.
+  'stock.expiring': (p) => [
+    '{item}: {quantity} expire on {date} ({days} days left)',
+    { item: p.item, quantity: p.quantity, date: p.expiresOn, days: p.daysLeft },
+  ],
+  'stock.expired': (p) => [
+    '{item}: {quantity} expired on {date}',
+    { item: p.item, quantity: p.quantity, date: p.expiresOn },
+  ],
   // Decided 2026-11-30: a task still open after its day.
   'task.overdue': (p) => [
     'Not done by {date}: <b>{title}</b> ({who})',

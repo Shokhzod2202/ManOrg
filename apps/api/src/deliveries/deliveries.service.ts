@@ -8,6 +8,7 @@ import { type AuthUser, dbContext, orgCan, type OrgContext } from '../common/req
 import { hhmmToTime, localDate, timeToHhmm, zonedToUtc } from '../common/time';
 import { DatabaseService } from '../database/database.service';
 import { inClosedPeriod, priceDelivery } from '../finance/pricing';
+import { shipDelivery } from '../market/stock-ledger';
 import { switchOrganization, type Tx } from '../database/prisma-client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { queueDeliveryPosts } from '../telegram/group-posts';
@@ -225,6 +226,9 @@ export class DeliveriesService {
       async (tx, d) => {
         // F-001: the value is fixed now, from the delivered numbers and today's prices.
         const total = await priceDelivery(tx, d.id, new Date(), false);
+        // Store platform M3: a distributor's delivered goods leave its stock.
+        if (org.organizationType === 'distributor')
+          await shipDelivery(tx, org.organizationId, d.id, user.userId);
         // A delivery completed after its settlement period closed counts in the open period.
         if (
           total !== 0 &&

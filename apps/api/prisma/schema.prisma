@@ -156,6 +156,20 @@ enum HalalStatus {
   @@map("halal_status")
 }
 
+/// Store platform M3: why stock changed.
+enum StockMovementKind {
+  receive
+  sale
+  delivery_out
+  adjust
+  waste
+  count
+  transfer_in
+  transfer_out
+
+  @@map("stock_movement_kind")
+}
+
 enum ActorType {
   user
   bot
@@ -274,6 +288,8 @@ model Organization {
   contactEmail           String?          @map("contact_email")
   description            String?          @map("description")
   directoryListed        Boolean          @default(false) @map("directory_listed")
+  /// Store platform M3: days before expiry that stock alerts go out (e.g. 7, 3 and 1).
+  expiryAlertDays        Int[]            @default([7, 3, 1]) @map("expiry_alert_days")
   createdById            String           @map("created_by") @db.Uuid
   version                Int              @default(1)
   createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -331,6 +347,10 @@ model Organization {
   productBarcodes            ProductBarcode[]
   priceTiers                 PriceTier[]
   productTierPrices          ProductTierPrice[]
+  stockLocations             StockLocation[]
+  stockLots                  StockLot[]
+  stockMovements             StockMovement[]
+  supplierProductMaps        SupplierProductMap[]
 
   @@index([name])
   @@map("organizations")
@@ -518,6 +538,8 @@ model Product {
   recipes          Recipe[]
   barcodes         ProductBarcode[]
   tierPrices       ProductTierPrice[]
+  stockLots        StockLot[]
+  stockMovements   StockMovement[]
 
   @@unique([id, organizationId])
   @@map("products")
@@ -1798,4 +1820,97 @@ model ProductTierPrice {
 
   @@index([organizationId, productId, tierId, effectiveFrom])
   @@map("product_tier_prices")
+}
+
+// ---------------------------------------------------------------------------
+// Store platform M3: inventory (docs/STORE-PLATFORM.md section 6)
+// ---------------------------------------------------------------------------
+
+/// A place stock is kept: warehouse, shop floor, van. Each organization gets a default one.
+model StockLocation {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  name           String
+  isDefault      Boolean   @default(false) @map("is_default")
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  lots         StockLot[]
+  movements    StockMovement[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId])
+  @@map("stock_locations")
+}
+
+/// One batch of a product at a location, with its expiry date. quantity caches the sum of its
+/// movements so lists stay fast; movements are the record.
+model StockLot {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  productId      String    @map("product_id") @db.Uuid
+  locationId     String    @map("location_id") @db.Uuid
+  lotCode        String?   @map("lot_code")
+  expiresOn      DateTime? @map("expires_on") @db.Date
+  quantity       Int       @default(0)
+  /// The smallest alert threshold (in days) already sent for this lot, so each goes out once.
+  alertedDays    Int?      @map("alerted_days")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product         @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  location     StockLocation   @relation(fields: [locationId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  movements    StockMovement[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, productId, expiresOn])
+  @@index([organizationId, expiresOn])
+  @@map("stock_lots")
+}
+
+/// Append-only ledger of every stock change, with server time and who did it. Corrections are new
+/// movements, never edits. ref_type and ref_id point at the delivery, order or (later) sale.
+model StockMovement {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String            @map("organization_id") @db.Uuid
+  productId      String            @map("product_id") @db.Uuid
+  locationId     String            @map("location_id") @db.Uuid
+  lotId          String?           @map("lot_id") @db.Uuid
+  kind           StockMovementKind
+  /// Signed: positive adds stock, negative takes it away.
+  quantity       Int
+  reason         String?
+  refType        String?           @map("ref_type")
+  refId          String?           @map("ref_id") @db.Uuid
+  actorId        String            @map("actor_id") @db.Uuid
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product       @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  location     StockLocation @relation(fields: [locationId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  lot          StockLot?     @relation(fields: [lotId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([organizationId, productId, createdAt])
+  @@index([organizationId, refType, refId])
+  @@map("stock_movements")
+}
+
+/// Which of a store's own products a supplier's product is, remembered at the first receiving.
+model SupplierProductMap {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String   @map("organization_id") @db.Uuid
+  supplierOrgId     String   @map("supplier_org_id") @db.Uuid
+  supplierProductId String   @map("supplier_product_id") @db.Uuid
+  productId         String   @map("product_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, supplierProductId])
+  @@map("supplier_product_maps")
 }

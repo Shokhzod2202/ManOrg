@@ -6343,6 +6343,702 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/stock:
+    get:
+      operationId: listStock
+      summary: Stock on hand by product and lot, soonest expiry first (store platform M3)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: location_id
+          in: query
+          schema: &id001
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StockItem'
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/locations:
+    get:
+      operationId: listStockLocations
+      summary: Where stock is kept; the main one is made on first use (M3)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StockLocation'
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createStockLocation
+      summary: Add a location (M3)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  maxLength: 80
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockLocation'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/locations/{id}:
+    patch:
+      operationId: updateStockLocation
+      summary: Rename or archive an empty location (M3)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name:
+                  type: string
+                archived:
+                  type: boolean
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockLocation'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /market/stock/receive:
+    post:
+      operationId: receiveStock
+      summary: Receive goods into stock, with expiry dates (M3)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - lines
+              properties:
+                locationId: *id001
+                note:
+                  type: string
+                lines:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - productId
+                      - quantity
+                    properties:
+                      productId: *id001
+                      quantity:
+                        type: integer
+                        minimum: 1
+                      expiresOn:
+                        type: string
+                        format: date
+                      lotCode:
+                        type: string
+                        maxLength: 64
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - received
+                properties:
+                  received:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/receive-delivery/{deliveryId}:
+    post:
+      operationId: receiveDeliveryStock
+      summary: A store takes a supplier’s completed delivery into stock, once (M3)
+      tags:
+        - market
+      parameters:
+        - name: deliveryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                locationId: *id001
+                lines:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - supplierProductId
+                    properties:
+                      supplierProductId: *id001
+                      productId: *id001
+                      quantity:
+                        type: integer
+                        minimum: 0
+                      expiresOn:
+                        type: string
+                        format: date
+                      lotCode:
+                        type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - received
+                properties:
+                  received:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /market/stock/out:
+    post:
+      operationId: stockOut
+      summary: Record a sale or a write-off, soonest expiry first (M3)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - kind
+                - lines
+              properties:
+                kind:
+                  type: string
+                  enum:
+                    - sale
+                    - waste
+                reason:
+                  type: string
+                lines:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - productId
+                      - quantity
+                    properties:
+                      productId: *id001
+                      quantity:
+                        type: integer
+                        minimum: 1
+                      lotId: *id001
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - recorded
+                  - short
+                properties:
+                  recorded:
+                    type: integer
+                  short:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - productId
+                        - short
+                      properties:
+                        productId: *id001
+                        short:
+                          type: integer
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/adjust:
+    post:
+      operationId: adjustStock
+      summary: An admin’s correction with a reason; audited (M3)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - productId
+                - quantity
+                - reason
+              properties:
+                productId: *id001
+                lotId: *id001
+                locationId: *id001
+                quantity:
+                  type: integer
+                  description: Signed, not 0.
+                reason:
+                  type: string
+                  minLength: 1
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - adjusted
+                properties:
+                  adjusted:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/count:
+    post:
+      operationId: countStock
+      summary: Set counted quantities at a location; differences become count movements (M3)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - lines
+              properties:
+                locationId: *id001
+                lines:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - productId
+                      - counted
+                    properties:
+                      productId: *id001
+                      counted:
+                        type: integer
+                        minimum: 0
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - counted
+                  - changed
+                properties:
+                  counted:
+                    type: integer
+                  changed:
+                    type: array
+                    items:
+                      type: object
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/movements:
+    get:
+      operationId: listStockMovements
+      summary: The stock ledger, newest first (M3)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: product_id
+          in: query
+          schema: *id001
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - kind
+                        - quantity
+                        - product
+                        - createdAt
+                      properties:
+                        id: *id001
+                        kind:
+                          type: string
+                          enum:
+                            - receive
+                            - sale
+                            - delivery_out
+                            - adjust
+                            - waste
+                            - count
+                            - transfer_in
+                            - transfer_out
+                        quantity:
+                          type: integer
+                        product:
+                          type: object
+                        expiresOn: &id002
+                          type:
+                            - string
+                            - 'null'
+                          format: date
+                        lotCode:
+                          type:
+                            - string
+                            - 'null'
+                        reason:
+                          type:
+                            - string
+                            - 'null'
+                        refType:
+                          type:
+                            - string
+                            - 'null'
+                        refId:
+                          type:
+                            - string
+                            - 'null'
+                        actorId: *id001
+                        createdAt:
+                          type: string
+                          format: date-time
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/expiring:
+    get:
+      operationId: listExpiringStock
+      summary: Lots expiring within some days, or already expired (M3)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: days
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 365
+            default: 7
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - lotId
+                        - product
+                        - location
+                        - quantity
+                        - expiresOn
+                        - expired
+                      properties:
+                        lotId: *id001
+                        product:
+                          type: object
+                        location:
+                          type: object
+                        quantity:
+                          type: integer
+                        expiresOn: *id002
+                        lotCode:
+                          type:
+                            - string
+                            - 'null'
+                        expired:
+                          type: boolean
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/settings:
+    get:
+      operationId: getStockSettings
+      summary: Expiry alert days (M3)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - expiryAlertDays
+                properties:
+                  expiryAlertDays:
+                    type: array
+                    items:
+                      type: integer
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateStockSettings
+      summary: Set the days before expiry that alerts go out (M3)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - expiryAlertDays
+              properties:
+                expiryAlertDays:
+                  type: array
+                  maxItems: 5
+                  items:
+                    type: integer
+                    minimum: 0
+                    maximum: 365
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - expiryAlertDays
+                properties:
+                  expiryAlertDays:
+                    type: array
+                    items:
+                      type: integer
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   securitySchemes:
     bearerAuth:
@@ -6429,6 +7125,81 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    StockLocation:
+      type: object
+      required:
+        - id
+        - name
+        - isDefault
+        - archived
+        - version
+      properties:
+        id: &id001
+          type: string
+          format: uuid
+        name:
+          type: string
+        isDefault:
+          type: boolean
+        archived:
+          type: boolean
+        version:
+          type: integer
+    StockItem:
+      type: object
+      required:
+        - productId
+        - name
+        - onHand
+        - nearestExpiry
+        - expired
+        - lots
+      properties:
+        productId: *id001
+        name:
+          type: string
+        productCode:
+          type:
+            - string
+            - 'null'
+        onHand:
+          type: integer
+          description: Below 0 after a shortfall, until counted.
+        nearestExpiry: &id002
+          type:
+            - string
+            - 'null'
+          format: date
+        expired:
+          type: boolean
+        lots:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - quantity
+              - expiresOn
+              - lotCode
+              - location
+            properties:
+              id: *id001
+              quantity:
+                type: integer
+              expiresOn: *id002
+              lotCode:
+                type:
+                  - string
+                  - 'null'
+              location:
+                type: object
+                required:
+                  - id
+                  - name
+                properties:
+                  id: *id001
+                  name:
+                    type: string
     MarketProduct:
       type: object
       required:

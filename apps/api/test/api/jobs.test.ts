@@ -39,6 +39,7 @@ describe('scheduled jobs on Redis (BullMQ)', () => {
       'punch-flags',
       'push-send',
       'recurring-tasks',
+      'stock-expiry',
       'task-overdue',
     ]);
   });
