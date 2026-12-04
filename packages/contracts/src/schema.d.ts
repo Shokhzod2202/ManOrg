@@ -4036,7 +4036,7 @@ export interface components {
         };
         MarketingConsent: {
             /** @enum {string} */
-            channel: "in_app" | "push" | "telegram" | "email";
+            channel: "in_app" | "push" | "telegram";
             consented: boolean;
             /** @description Ads may also come between 21:00 and 08:00. */
             nightOk: boolean;
@@ -14795,7 +14795,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    channel: "in_app" | "push" | "telegram" | "email";
+                    channel: "in_app" | "push" | "telegram";
                     consented: boolean;
                     nightOk?: boolean;
                 };

@@ -4,7 +4,7 @@ export default [
   ...config,
   {
     // Local developer tools: Node scripts and browser checks, not shipped code.
-    files: ['scripts/**', 'apps/web/e2e/**'],
+    files: ['scripts/**', 'apps/web/e2e/**', 'apps/*/e2e/**'],
     languageOptions: {
       globals: {
         require: 'readonly',

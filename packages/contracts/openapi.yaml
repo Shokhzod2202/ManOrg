@@ -8009,7 +8009,6 @@ paths:
                     - in_app
                     - push
                     - telegram
-                    - email
                 consented:
                   type: boolean
                 nightOk:
@@ -8288,7 +8287,6 @@ components:
             - in_app
             - push
             - telegram
-            - email
         consented:
           type: boolean
         nightOk:
