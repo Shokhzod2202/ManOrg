@@ -99,3 +99,5 @@ export type CreateTierInput = z.infer<typeof createTierSchema>;
 export type UpdateTierInput = z.infer<typeof updateTierSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type DirectoryInput = z.infer<typeof directorySchema>;
+
+export const searchSchema = z.object({ q: z.string().trim().max(120).default('') });

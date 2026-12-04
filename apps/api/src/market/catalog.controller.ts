@@ -1,5 +1,4 @@
 import { Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
-import { z } from 'zod';
 import { IfMatchVersion } from '../common/if-match';
 import {
   type AuthUser,
@@ -21,6 +20,7 @@ import {
   type ListMarketProductsInput,
   listMarketProductsSchema,
   priceSchema,
+  searchSchema,
   setCustomerTierSchema,
   tierPriceSchema,
   type UpdateMarketProductInput,
@@ -31,8 +31,6 @@ import {
   updateTierSchema,
 } from './catalog.schemas';
 import { CatalogService } from './catalog.service';
-
-const qSchema = z.object({ q: z.string().trim().max(120).default('') });
 
 /** Store platform M1: catalog, barcodes, tiers, customers, profile and suppliers. */
 @Controller('market')
@@ -225,7 +223,7 @@ export class CatalogController {
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,
     @Param('id', new ParseUUIDPipe()) id: string,
-    @ZodQuery(qSchema) query: { q: string },
+    @ZodQuery(searchSchema) query: { q: string },
   ) {
     return this.catalog.supplierCatalog(user, org, id, query.q);
   }
