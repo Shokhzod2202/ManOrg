@@ -3,6 +3,7 @@ const { chromium } = require('playwright');
 const BASE = process.env.MARKET_WEB_URL ?? 'http://localhost:3100';
 const OUT = process.env.SHOTS_DIR ?? '/tmp';
 const stamp = Date.now();
+const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
 (async () => {
   const browser = await chromium.launch();
   const shot = async (page, name) =>
@@ -18,7 +19,7 @@ const stamp = Date.now();
   await d.fill('label:has-text("Your name") input', 'Dina Dist');
   await d.fill('input[type=email]', `dina${stamp}@test.local`);
   await d.fill('input[type=password]', 'Password123!');
-  await d.fill('label:has-text("Company name") input', 'Seoul Halal Wholesale');
+  await d.fill('label:has-text("Company name") input', DIST);
   await d.click('button:has-text("Create account")');
   await d.waitForURL('**/app');
   await d.waitForSelector('text=Orders in the next 7 days');
@@ -70,8 +71,12 @@ const stamp = Date.now();
   await s.click('button:has-text("Create account")');
   await s.waitForURL('**/app');
   await s.click('nav >> text=Suppliers');
-  await s.waitForSelector('text=Seoul Halal Wholesale');
-  await s.click('button:has-text("Ask to buy from them")');
+  await s.fill('input[placeholder="Search by name"]', DIST);
+  await s.waitForSelector(`h3:has-text("${DIST}")`);
+  await s
+    .locator('.card', { has: s.locator(`h3:has-text("${DIST}")`) })
+    .locator('button:has-text("Ask to buy from them")')
+    .click();
   await s.waitForSelector('text=Waiting for approval');
   await shot(s, '05-store-suppliers');
 
