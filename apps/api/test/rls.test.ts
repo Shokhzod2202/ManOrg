@@ -14,6 +14,9 @@ const GLOBAL_TABLES = [
   'organizations',
   // Account-level, like refresh tokens (decided 2026-11-29).
   'password_resets',
+  // Store platform M0 (decided 2026-12-04): system admins and what they opened.
+  'platform_access_log',
+  'platform_admins',
   'refresh_tokens',
   'telegram_link_codes',
   'telegram_links',

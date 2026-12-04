@@ -3082,6 +3082,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/platform-admin/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in system admin (store platform M0); 404 for anyone else */
+        get: operations["platformAdminMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform-admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Counts of organizations by type and of accounts (store platform M0) */
+        get: operations["platformAdminOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform-admin/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every organization on the platform, newest first (store platform M0) */
+        get: operations["platformAdminListOrganizations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform-admin/organizations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One organization with members and links; logged in the access log (store platform M0) */
+        get: operations["platformAdminGetOrganization"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform-admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every account on the platform, newest first (store platform M0) */
+        get: operations["platformAdminListUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform-admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One account with its memberships; logged in the access log (store platform M0) */
+        get: operations["platformAdminGetUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform-admin/access-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What system admins opened, newest first (store platform M0) */
+        get: operations["platformAdminAccessLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3210,11 +3329,34 @@ export interface components {
         };
         /** Format: uuid */
         NextCursor: string | null;
+        PlatformPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string | null;
+        };
+        PlatformRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        PlatformLink: {
+            /** Format: uuid */
+            linkId: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected";
+            organization: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                type: components["schemas"]["OrganizationType"];
+            };
+        };
         /**
          * @description A provider sells (a bakery, a cake shop or any producer); a contractor buys.
          * @enum {string}
          */
-        OrganizationType: "provider" | "contractor";
+        OrganizationType: "provider" | "contractor" | "distributor";
         /** @enum {string} */
         MembershipRole: "admin" | "employee";
         /** @enum {string} */
@@ -8815,7 +8957,7 @@ export interface operations {
                             id: string;
                             name: string;
                             /** @enum {string} */
-                            type: "provider" | "contractor";
+                            type: "provider" | "contractor" | "distributor";
                         };
                         key: {
                             name: string;
@@ -11400,6 +11542,287 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    platformAdminMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The system admin. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        userId: string;
+                        name: string;
+                        /** @enum {string} */
+                        role: "owner" | "support";
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAdminOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        organizations: {
+                            provider: number;
+                            contractor: number;
+                            distributor: number;
+                        };
+                        users: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAdminListOrganizations: {
+        parameters: {
+            query?: {
+                q?: string;
+                type?: components["schemas"]["OrganizationType"];
+                limit?: components["parameters"]["Limit"];
+                /** @description `nextCursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of organizations. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            type: components["schemas"]["OrganizationType"];
+                            typeLabel: string;
+                            timezone: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            activeMembers: number;
+                            owner: components["schemas"]["PlatformPerson"] | null;
+                        }[];
+                        nextCursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAdminGetOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The organization. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        type: components["schemas"]["OrganizationType"];
+                        typeLabel: string;
+                        timezone: string;
+                        latitude?: number | null;
+                        longitude?: number | null;
+                        orderCutoffTime?: string;
+                        /** Format: date-time */
+                        createdAt?: string;
+                        members: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            role: "admin" | "employee";
+                            status: string;
+                            owner: boolean;
+                            /** Format: date-time */
+                            joinedAt?: string;
+                            user: components["schemas"]["PlatformPerson"];
+                        }[];
+                        sellsTo: components["schemas"]["PlatformLink"][];
+                        buysFrom: components["schemas"]["PlatformLink"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAdminListUsers: {
+        parameters: {
+            query?: {
+                /** @description Part of the name or email. */
+                q?: string;
+                limit?: components["parameters"]["Limit"];
+                /** @description `nextCursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of accounts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            email: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            deleted: boolean;
+                            telegramLinked: boolean;
+                            activeOrganizations: number;
+                        }[];
+                        nextCursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAdminGetUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account. Never includes the password hash. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        email: string | null;
+                        locale?: string;
+                        /** Format: date-time */
+                        createdAt?: string;
+                        deleted: boolean;
+                        hasPassword: boolean;
+                        telegramLinked: boolean;
+                        memberships: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            role: "admin" | "employee";
+                            status: string;
+                            owner: boolean;
+                            organization: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                type: components["schemas"]["OrganizationType"];
+                                typeLabel: string;
+                            };
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAdminAccessLog: {
+        parameters: {
+            query?: {
+                organization_id?: string;
+                limit?: components["parameters"]["Limit"];
+                /** @description `nextCursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of entries. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            action: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            admin: components["schemas"]["PlatformRef"];
+                            targetOrg?: components["schemas"]["PlatformRef"] | null;
+                            targetUser?: components["schemas"]["PlatformRef"] | null;
+                        }[];
+                        nextCursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
         };
     };
 }

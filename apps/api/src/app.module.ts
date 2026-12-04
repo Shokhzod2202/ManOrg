@@ -45,6 +45,7 @@ import { MembersService } from './members/members.service';
 import { OrganizationsController } from './organizations/organizations.controller';
 import { OrganizationsService } from './organizations/organizations.service';
 import { OrgContextGuard } from './permissions/org-context.guard';
+import { PlatformAdminModule } from './platform-admin/platform-admin.module';
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { OrgContextGuard } from './permissions/org-context.guard';
     AgentsModule,
     StorageModule,
     RecipesModule,
+    PlatformAdminModule,
     ShiftsModule,
     OutputModule,
     NotificationsModule,

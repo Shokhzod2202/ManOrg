@@ -3072,7 +3072,7 @@ paths:
                     properties:
                       id: { type: string, format: uuid }
                       name: { type: string }
-                      type: { type: string, enum: [provider, contractor] }
+                      type: { type: string, enum: [provider, contractor, distributor] }
                   key:
                     oneOf:
                       - type: object
@@ -5231,6 +5231,267 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  /platform-admin/me:
+    get:
+      operationId: platformAdminMe
+      summary: The signed-in system admin (store platform M0); 404 for anyone else
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      responses:
+        '200':
+          description: The system admin.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [userId, name, role]
+                properties:
+                  userId: { type: string, format: uuid }
+                  name: { type: string }
+                  role: { type: string, enum: [owner, support] }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /platform-admin/overview:
+    get:
+      operationId: platformAdminOverview
+      summary: Counts of organizations by type and of accounts (store platform M0)
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      responses:
+        '200':
+          description: Counts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [organizations, users]
+                properties:
+                  organizations:
+                    type: object
+                    required: [provider, contractor, distributor]
+                    properties:
+                      provider: { type: integer }
+                      contractor: { type: integer }
+                      distributor: { type: integer }
+                  users: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /platform-admin/organizations:
+    get:
+      operationId: platformAdminListOrganizations
+      summary: Every organization on the platform, newest first (store platform M0)
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/OrganizationType' }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of organizations.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        [id, name, type, typeLabel, timezone, createdAt, activeMembers, owner]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        type: { $ref: '#/components/schemas/OrganizationType' }
+                        typeLabel: { type: string }
+                        timezone: { type: string }
+                        createdAt: { type: string, format: date-time }
+                        activeMembers: { type: integer }
+                        owner:
+                          oneOf:
+                            - $ref: '#/components/schemas/PlatformPerson'
+                            - type: 'null'
+                  nextCursor: { $ref: '#/components/schemas/NextCursor' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /platform-admin/organizations/{id}:
+    get:
+      operationId: platformAdminGetOrganization
+      summary: One organization with members and links; logged in the access log (store platform M0)
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The organization.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, name, type, typeLabel, timezone, members, sellsTo, buysFrom]
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  type: { $ref: '#/components/schemas/OrganizationType' }
+                  typeLabel: { type: string }
+                  timezone: { type: string }
+                  latitude: { type: [number, 'null'] }
+                  longitude: { type: [number, 'null'] }
+                  orderCutoffTime: { type: string }
+                  createdAt: { type: string, format: date-time }
+                  members:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, role, status, owner, user]
+                      properties:
+                        id: { type: string, format: uuid }
+                        role: { type: string, enum: [admin, employee] }
+                        status: { type: string }
+                        owner: { type: boolean }
+                        joinedAt: { type: string, format: date-time }
+                        user: { $ref: '#/components/schemas/PlatformPerson' }
+                  sellsTo:
+                    type: array
+                    items: { $ref: '#/components/schemas/PlatformLink' }
+                  buysFrom:
+                    type: array
+                    items: { $ref: '#/components/schemas/PlatformLink' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /platform-admin/users:
+    get:
+      operationId: platformAdminListUsers
+      summary: Every account on the platform, newest first (store platform M0)
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      parameters:
+        - name: q
+          in: query
+          description: Part of the name or email.
+          schema: { type: string, maxLength: 254 }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of accounts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        [id, name, email, createdAt, deleted, telegramLinked, activeOrganizations]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        email: { type: [string, 'null'] }
+                        createdAt: { type: string, format: date-time }
+                        deleted: { type: boolean }
+                        telegramLinked: { type: boolean }
+                        activeOrganizations: { type: integer }
+                  nextCursor: { $ref: '#/components/schemas/NextCursor' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /platform-admin/users/{id}:
+    get:
+      operationId: platformAdminGetUser
+      summary: One account with its memberships; logged in the access log (store platform M0)
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The account. Never includes the password hash.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, name, email, deleted, hasPassword, telegramLinked, memberships]
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  email: { type: [string, 'null'] }
+                  locale: { type: string }
+                  createdAt: { type: string, format: date-time }
+                  deleted: { type: boolean }
+                  hasPassword: { type: boolean }
+                  telegramLinked: { type: boolean }
+                  memberships:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, role, status, owner, organization]
+                      properties:
+                        id: { type: string, format: uuid }
+                        role: { type: string, enum: [admin, employee] }
+                        status: { type: string }
+                        owner: { type: boolean }
+                        organization:
+                          type: object
+                          required: [id, name, type, typeLabel]
+                          properties:
+                            id: { type: string, format: uuid }
+                            name: { type: string }
+                            type: { $ref: '#/components/schemas/OrganizationType' }
+                            typeLabel: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /platform-admin/access-log:
+    get:
+      operationId: platformAdminAccessLog
+      summary: What system admins opened, newest first (store platform M0)
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      parameters:
+        - name: organization_id
+          in: query
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, action, createdAt, admin]
+                      properties:
+                        id: { type: string, format: uuid }
+                        action: { type: string }
+                        createdAt: { type: string, format: date-time }
+                        admin: { $ref: '#/components/schemas/PlatformRef' }
+                        targetOrg:
+                          oneOf: [{ $ref: '#/components/schemas/PlatformRef' }, { type: 'null' }]
+                        targetUser:
+                          oneOf: [{ $ref: '#/components/schemas/PlatformRef' }, { type: 'null' }]
+                  nextCursor: { $ref: '#/components/schemas/NextCursor' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
 components:
   securitySchemes:
     bearerAuth:
@@ -5512,9 +5773,35 @@ components:
       type: [string, 'null']
       format: uuid
 
+    PlatformPerson:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: [string, 'null'] }
+    PlatformRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    PlatformLink:
+      type: object
+      required: [linkId, status, organization]
+      properties:
+        linkId: { type: string, format: uuid }
+        status: { type: string, enum: [pending, approved, rejected] }
+        organization:
+          type: object
+          required: [id, name, type]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            type: { $ref: '#/components/schemas/OrganizationType' }
     OrganizationType:
       type: string
-      enum: [provider, contractor]
+      enum: [provider, contractor, distributor]
       description: A provider sells (a bakery, a cake shop or any producer); a contractor buys.
     MembershipRole:
       type: string

@@ -27,7 +27,10 @@ datasource db {
 enum OrganizationType {
   /// Sells to contractors: a bakery, a cake shop or any other producer (decided 2026-11-13).
   provider
+  /// Shown as "Store" in the store and distributor app (docs/STORE-PLATFORM.md); the value stays.
   contractor
+  /// Decided 2026-12-04: a wholesale distributor that sells to stores (store platform M0).
+  distributor
 
   @@map("organization_type")
 }
@@ -186,6 +189,9 @@ model User {
   deviceTokens      DeviceToken[]
   telegramLink      TelegramLink?
   telegramLinkCodes TelegramLinkCode[]
+  platformAdmin     PlatformAdmin?
+  platformAccesses  PlatformAccessLog[] @relation("platformAccessAdmin")
+  platformAccessed  PlatformAccessLog[] @relation("platformAccessTarget")
 
   @@map("users")
 }
@@ -306,6 +312,7 @@ model Organization {
   ingredientSources          IngredientSource[]
   recipes                    Recipe[]
   recipeRuns                 RecipeRun[]
+  platformAccessed           PlatformAccessLog[]
 
   @@index([name])
   @@map("organizations")
@@ -1653,4 +1660,43 @@ model TelegramChatPost {
 
   @@index([organizationId, sentAt])
   @@map("telegram_chat_posts")
+}
+
+// ---------------------------------------------------------------------------
+// System admin of the whole platform (store platform M0, docs/STORE-PLATFORM.md)
+// ---------------------------------------------------------------------------
+
+/// Decided 2026-12-04: the people who run the platform. Not an organization membership, so they
+/// never appear inside a customer's organization. Rows are added with
+/// `pnpm --filter @manorg/api platform-admin:add <email>` (database owner); the API can only read.
+model PlatformAdmin {
+  userId    String    @id @map("user_id") @db.Uuid
+  /// "owner" or "support".
+  role      String    @default("owner")
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("platform_admins")
+}
+
+/// Decided 2026-12-04: every time a system admin opens an organization or an account, one row.
+/// Append-only. Uses target_org_id (not organization_id) because it is a platform table.
+model PlatformAccessLog {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  adminUserId  String   @map("admin_user_id") @db.Uuid
+  /// e.g. "organization.view", "user.view"
+  action       String
+  targetOrgId  String?  @map("target_org_id") @db.Uuid
+  targetUserId String?  @map("target_user_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  admin      User          @relation("platformAccessAdmin", fields: [adminUserId], references: [id], onDelete: Restrict)
+  targetOrg  Organization? @relation(fields: [targetOrgId], references: [id], onDelete: Restrict)
+  targetUser User?         @relation("platformAccessTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@index([targetOrgId, createdAt])
+  @@map("platform_access_log")
 }

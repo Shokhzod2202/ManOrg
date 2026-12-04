@@ -12,6 +12,7 @@ import { type AuthUser, type OrgContext } from '../common/request-context';
 import { DatabaseService } from '../database/database.service';
 import { switchOrganization, type Tx } from '../database/prisma-client';
 import { env } from '../config/env';
+import { type OrganizationType } from '../generated/prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
   type CreateOrganizationInput,
@@ -152,7 +153,7 @@ export class OrganizationsService {
   private async applyAsEmployee(
     tx: Tx,
     user: AuthUser,
-    target: { id: string; name: string; type: 'provider' | 'contractor' },
+    target: { id: string; name: string; type: OrganizationType },
   ) {
     await assertNotInOrganization(tx, user.userId, target.id, 'you');
     const lastRejected = await tx.membership.findFirst({
@@ -206,7 +207,7 @@ export class OrganizationsService {
     tx: Tx,
     user: AuthUser,
     org: OrgContext,
-    target: { id: string; name: string; type: 'provider' | 'contractor' },
+    target: { id: string; name: string; type: OrganizationType },
   ) {
     if (org.organizationType !== 'contractor') {
       throw Errors.forbidden('Only a contractor organization can apply to buy from a provider.');
