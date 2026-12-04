@@ -1,3 +1,4 @@
+import { isSeller } from '../common/org-types';
 import { PERSON, personOf, WORKS_SHIFTS } from '../common/memberships';
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
@@ -31,7 +32,7 @@ export class DueNextService {
    * Decided 2026-12-03: with a date, the same board for that delivery day instead (Orders page).
    */
   dueNext(user: AuthUser, org: OrgContext, contractorId?: string, date?: string) {
-    if (org.organizationType !== 'provider') throw Errors.forbidden();
+    if (!isSeller(org.organizationType)) throw Errors.forbidden();
     return this.db.run(dbContext(user, org), async (tx) => {
       const orders = await this.select(tx, org.organizationId, contractorId, date);
       const result = board(orders, seesMoney(org));
@@ -80,7 +81,7 @@ export class DueNextService {
    * admin splits shared work by hand). An employee opens their own; the admin opens anyone's.
    */
   forEmployee(user: AuthUser, org: OrgContext, employeeId: string, date?: string) {
-    if (org.organizationType !== 'provider') throw Errors.forbidden();
+    if (!isSeller(org.organizationType)) throw Errors.forbidden();
     if (employeeId !== user.userId && org.actor !== 'org_admin' && org.actor !== 'bot')
       throw Errors.forbidden();
     return this.db.run(dbContext(user, org), async (tx) => {
@@ -113,7 +114,7 @@ export class DueNextService {
     org: OrgContext,
     input: { productId: string; contractorId?: string; made: boolean; date?: string },
   ) {
-    if (org.organizationType !== 'provider') throw Errors.forbidden();
+    if (!isSeller(org.organizationType)) throw Errors.forbidden();
     return this.db.run(dbContext(user, org), async (tx) => {
       const orders = await this.select(tx, org.organizationId, input.contractorId, input.date);
       const lines = orders.flatMap((o) => o.lines.filter((l) => l.productId === input.productId));
@@ -320,7 +321,7 @@ type Total = Line & { done: boolean };
 
 /** Prices are finance data: only people who may see finance get them (F-001, Employee access). */
 function seesMoney(org: OrgContext) {
-  return org.organizationType === 'provider' && orgCan(org, 'finance.view');
+  return isSeller(org.organizationType) && orgCan(org, 'finance.view');
 }
 
 /**

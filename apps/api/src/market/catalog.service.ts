@@ -1,0 +1,716 @@
+import { Injectable } from '@nestjs/common';
+import { actorFor, AuditService } from '../audit/audit.service';
+import { Errors } from '../common/errors';
+import { isSeller, TYPE_LABEL } from '../common/org-types';
+import { pageArgs, toPage } from '../common/pagination';
+import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
+import { DatabaseService } from '../database/database.service';
+import { switchOrganization, type Tx } from '../database/prisma-client';
+import { Prisma } from '../generated/prisma/client';
+import { unitPriceAt } from '../finance/pricing';
+import {
+  type BarcodeInput,
+  type CreateMarketProductInput,
+  type CreateTierInput,
+  type DirectoryInput,
+  type ListMarketProductsInput,
+  type UpdateMarketProductInput,
+  type UpdateProfileInput,
+  type UpdateTierInput,
+} from './catalog.schemas';
+import { priceForTier, tierForBuyer } from './tier-pricing';
+
+const productInclude = {
+  barcodes: { orderBy: { createdAt: 'asc' as const } },
+  prices: {
+    orderBy: [{ effectiveFrom: 'desc' as const }, { createdAt: 'desc' as const }],
+    take: 1,
+  },
+  type: { select: { id: true, name: true } },
+} satisfies Prisma.ProductInclude;
+
+type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
+
+const dateOnly = (d: string | null | undefined) =>
+  d === undefined ? undefined : d === null ? null : new Date(`${d}T00:00:00Z`);
+
+/**
+ * Store platform M1 (docs/STORE-PLATFORM.md section 5): products with store and distributor
+ * fields, barcodes, named price tiers, the seller's customers, the organization profile and
+ * directory, and a store's view of its suppliers' catalogs. Every change is audited.
+ */
+@Injectable()
+export class CatalogService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly audit: AuditService,
+  ) {}
+
+  // ---------------------------------------------------------------- products
+
+  present(p: ProductRow) {
+    return {
+      id: p.id,
+      name: p.name,
+      productCode: p.productCode,
+      packQuantity: p.packQuantity === null ? null : Number(p.packQuantity),
+      packUnit: p.packUnit,
+      halalStatus: p.halalStatus,
+      halalCertNo: p.halalCertNo,
+      halalCertUntil: p.halalCertUntil?.toISOString().slice(0, 10) ?? null,
+      hidden: p.hidden,
+      available: p.available,
+      shelfLifeDays: p.shelfLifeDays,
+      type: p.type,
+      anchorPrice: p.prices[0]?.unitPrice ?? null,
+      barcodes: p.barcodes.map((b) => ({
+        id: b.id,
+        barcode: b.barcode,
+        unitsPerScan: b.unitsPerScan,
+      })),
+      version: p.version,
+    };
+  }
+
+  private async find(tx: Tx, org: OrgContext, id: string) {
+    const row = await tx.product.findFirst({
+      where: { id, organizationId: org.organizationId, deletedAt: null },
+      include: productInclude,
+    });
+    if (!row) throw Errors.notFound('Product');
+    return row;
+  }
+
+  private async assertCodeFree(tx: Tx, org: OrgContext, code: string, exceptId?: string) {
+    const taken = await tx.product.findFirst({
+      where: {
+        organizationId: org.organizationId,
+        productCode: code,
+        deletedAt: null,
+        ...(exceptId ? { id: { not: exceptId } } : {}),
+      },
+      select: { id: true },
+    });
+    if (taken)
+      throw Errors.conflict('PRODUCT_CODE_TAKEN', 'Another product already uses this code.');
+  }
+
+  private async assertBarcodeFree(tx: Tx, org: OrgContext, barcode: string) {
+    const taken = await tx.productBarcode.findFirst({
+      where: { organizationId: org.organizationId, barcode },
+      select: { id: true },
+    });
+    if (taken) throw Errors.conflict('BARCODE_TAKEN', 'Another product already has this barcode.');
+  }
+
+  listProducts(user: AuthUser, org: OrgContext, input: ListMarketProductsInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const rows = await tx.product.findMany({
+        where: {
+          organizationId: org.organizationId,
+          deletedAt: null,
+          ...(input.include_hidden ? {} : { hidden: false }),
+          ...(input.q
+            ? {
+                OR: [
+                  { name: { contains: input.q, mode: 'insensitive' as const } },
+                  { productCode: { contains: input.q, mode: 'insensitive' as const } },
+                  { barcodes: { some: { barcode: input.q } } },
+                ],
+              }
+            : {}),
+        },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        include: productInclude,
+        ...pageArgs(input),
+      });
+      return toPage(rows, input, (r) => this.present(r));
+    });
+  }
+
+  getProduct(user: AuthUser, org: OrgContext, id: string) {
+    return this.db.run(dbContext(user, org), async (tx) =>
+      this.present(await this.find(tx, org, id)),
+    );
+  }
+
+  createProduct(user: AuthUser, org: OrgContext, input: CreateMarketProductInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      if (input.productCode) await this.assertCodeFree(tx, org, input.productCode);
+      const codes = new Set<string>();
+      for (const b of input.barcodes) {
+        if (codes.has(b.barcode))
+          throw Errors.validation({ barcodes: ['The same barcode is listed twice.'] });
+        codes.add(b.barcode);
+        await this.assertBarcodeFree(tx, org, b.barcode);
+      }
+      if (input.typeId) await this.assertType(tx, org, input.typeId);
+      const created = await tx.product.create({
+        data: {
+          organizationId: org.organizationId,
+          name: input.name,
+          productCode: input.productCode ?? null,
+          packQuantity: input.packQuantity ?? null,
+          packUnit: input.packUnit ?? null,
+          halalStatus: input.halalStatus,
+          halalCertNo: input.halalCertNo ?? null,
+          halalCertUntil: dateOnly(input.halalCertUntil) ?? null,
+          hidden: input.hidden,
+          available: input.available,
+          shelfLifeDays: input.shelfLifeDays ?? null,
+          typeId: input.typeId ?? null,
+        },
+      });
+      if (input.barcodes.length) {
+        await tx.productBarcode.createMany({
+          data: input.barcodes.map((b) => ({
+            organizationId: org.organizationId,
+            productId: created.id,
+            barcode: b.barcode,
+            unitsPerScan: b.unitsPerScan,
+          })),
+        });
+      }
+      if (input.anchorPrice !== undefined) {
+        await tx.productPrice.create({
+          data: {
+            organizationId: org.organizationId,
+            productId: created.id,
+            unitPrice: input.anchorPrice,
+            createdById: user.userId,
+          },
+        });
+      }
+      const row = await this.find(tx, org, created.id);
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'product.create',
+        entity: 'product',
+        entityId: row.id,
+        after: this.present(row),
+      });
+      return this.present(row);
+    });
+  }
+
+  private async assertType(tx: Tx, org: OrgContext, typeId: string) {
+    const t = await tx.productType.findFirst({
+      where: { id: typeId, organizationId: org.organizationId },
+      select: { id: true },
+    });
+    if (!t) throw Errors.validation({ typeId: ['Unknown product type.'] });
+  }
+
+  updateProduct(
+    user: AuthUser,
+    org: OrgContext,
+    id: string,
+    version: number,
+    input: UpdateMarketProductInput,
+  ) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await this.find(tx, org, id);
+      if (input.productCode) await this.assertCodeFree(tx, org, input.productCode, id);
+      if (input.typeId) await this.assertType(tx, org, input.typeId);
+      const result = await tx.product.updateMany({
+        where: { id, organizationId: org.organizationId, version },
+        data: {
+          ...(input.name !== undefined ? { name: input.name } : {}),
+          ...(input.productCode !== undefined ? { productCode: input.productCode } : {}),
+          ...(input.packQuantity !== undefined ? { packQuantity: input.packQuantity } : {}),
+          ...(input.packUnit !== undefined ? { packUnit: input.packUnit } : {}),
+          ...(input.halalStatus !== undefined ? { halalStatus: input.halalStatus } : {}),
+          ...(input.halalCertNo !== undefined ? { halalCertNo: input.halalCertNo } : {}),
+          ...(input.halalCertUntil !== undefined
+            ? { halalCertUntil: dateOnly(input.halalCertUntil) }
+            : {}),
+          ...(input.hidden !== undefined ? { hidden: input.hidden } : {}),
+          ...(input.available !== undefined ? { available: input.available } : {}),
+          ...(input.shelfLifeDays !== undefined ? { shelfLifeDays: input.shelfLifeDays } : {}),
+          ...(input.typeId !== undefined ? { typeId: input.typeId } : {}),
+          version: { increment: 1 },
+        },
+      });
+      if (result.count === 0) throw Errors.versionConflict();
+      const after = await this.find(tx, org, id);
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'product.update',
+        entity: 'product',
+        entityId: id,
+        before: this.present(before),
+        after: this.present(after),
+      });
+      return this.present(after);
+    });
+  }
+
+  setAnchorPrice(user: AuthUser, org: OrgContext, id: string, unitPrice: number) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await this.find(tx, org, id);
+      await tx.productPrice.create({
+        data: {
+          organizationId: org.organizationId,
+          productId: id,
+          unitPrice,
+          createdById: user.userId,
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'product.price',
+        entity: 'product',
+        entityId: id,
+        before: { unitPrice: before.prices[0]?.unitPrice ?? null },
+        after: { unitPrice },
+      });
+      return this.present(await this.find(tx, org, id));
+    });
+  }
+
+  addBarcode(user: AuthUser, org: OrgContext, id: string, input: BarcodeInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      await this.find(tx, org, id);
+      await this.assertBarcodeFree(tx, org, input.barcode);
+      const row = await tx.productBarcode.create({
+        data: {
+          organizationId: org.organizationId,
+          productId: id,
+          barcode: input.barcode,
+          unitsPerScan: input.unitsPerScan,
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'product.barcode.add',
+        entity: 'product',
+        entityId: id,
+        after: { barcode: row.barcode, unitsPerScan: row.unitsPerScan },
+      });
+      return this.present(await this.find(tx, org, id));
+    });
+  }
+
+  removeBarcode(user: AuthUser, org: OrgContext, id: string, barcodeId: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const row = await tx.productBarcode.findFirst({
+        where: { id: barcodeId, productId: id, organizationId: org.organizationId },
+      });
+      if (!row) throw Errors.notFound('Barcode');
+      await tx.productBarcode.delete({ where: { id: row.id } });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'product.barcode.remove',
+        entity: 'product',
+        entityId: id,
+        before: { barcode: row.barcode, unitsPerScan: row.unitsPerScan },
+      });
+      return this.present(await this.find(tx, org, id));
+    });
+  }
+
+  /** Scanning: which of this organization's products carries the barcode. */
+  lookupBarcode(user: AuthUser, org: OrgContext, code: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const hit = await tx.productBarcode.findFirst({
+        where: { organizationId: org.organizationId, barcode: code },
+        select: { productId: true, unitsPerScan: true },
+      });
+      if (!hit) throw Errors.notFound('Barcode');
+      const product = await this.find(tx, org, hit.productId);
+      return { unitsPerScan: hit.unitsPerScan, product: this.present(product) };
+    });
+  }
+
+  // ---------------------------------------------------------------- tiers
+
+  private assertSeller(org: OrgContext) {
+    if (!isSeller(org.organizationType))
+      throw Errors.forbidden('Only a distributor or a producer sets price tiers.');
+  }
+
+  private presentTier(t: {
+    id: string;
+    name: string;
+    discountPercent: Prisma.Decimal;
+    sortOrder: number;
+    deletedAt: Date | null;
+    version: number;
+  }) {
+    return {
+      id: t.id,
+      name: t.name,
+      discountPercent: Number(t.discountPercent),
+      sortOrder: t.sortOrder,
+      archived: t.deletedAt !== null,
+      version: t.version,
+    };
+  }
+
+  listTiers(user: AuthUser, org: OrgContext) {
+    this.assertSeller(org);
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const rows = await tx.priceTier.findMany({
+        where: { organizationId: org.organizationId },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      });
+      return { items: rows.map((t) => this.presentTier(t)), nextCursor: null };
+    });
+  }
+
+  createTier(user: AuthUser, org: OrgContext, input: CreateTierInput) {
+    this.assertSeller(org);
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const clash = await tx.priceTier.findFirst({
+        where: {
+          organizationId: org.organizationId,
+          deletedAt: null,
+          name: { equals: input.name, mode: 'insensitive' },
+        },
+      });
+      if (clash) throw Errors.conflict('TIER_NAME_TAKEN', 'A tier with this name already exists.');
+      const t = await tx.priceTier.create({
+        data: {
+          organizationId: org.organizationId,
+          name: input.name,
+          discountPercent: input.discountPercent,
+          sortOrder: input.sortOrder,
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'price_tier.create',
+        entity: 'price_tier',
+        entityId: t.id,
+        after: this.presentTier(t),
+      });
+      return this.presentTier(t);
+    });
+  }
+
+  updateTier(user: AuthUser, org: OrgContext, id: string, version: number, input: UpdateTierInput) {
+    this.assertSeller(org);
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await tx.priceTier.findFirst({
+        where: { id, organizationId: org.organizationId },
+      });
+      if (!before) throw Errors.notFound('Price tier');
+      const result = await tx.priceTier.updateMany({
+        where: { id, organizationId: org.organizationId, version },
+        data: {
+          ...(input.name !== undefined ? { name: input.name } : {}),
+          ...(input.discountPercent !== undefined
+            ? { discountPercent: input.discountPercent }
+            : {}),
+          ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
+          ...(input.archived !== undefined
+            ? { deletedAt: input.archived ? (before.deletedAt ?? new Date()) : null }
+            : {}),
+          version: { increment: 1 },
+        },
+      });
+      if (result.count === 0) throw Errors.versionConflict();
+      const after = await tx.priceTier.findUniqueOrThrow({ where: { id } });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'price_tier.update',
+        entity: 'price_tier',
+        entityId: id,
+        before: this.presentTier(before),
+        after: this.presentTier(after),
+      });
+      return this.presentTier(after);
+    });
+  }
+
+  setTierPrice(
+    user: AuthUser,
+    org: OrgContext,
+    productId: string,
+    tierId: string,
+    unitPrice: number | null,
+  ) {
+    this.assertSeller(org);
+    return this.db.run(dbContext(user, org), async (tx) => {
+      await this.find(tx, org, productId);
+      const tier = await tx.priceTier.findFirst({
+        where: { id: tierId, organizationId: org.organizationId },
+      });
+      if (!tier) throw Errors.notFound('Price tier');
+      const row = await tx.productTierPrice.create({
+        data: {
+          organizationId: org.organizationId,
+          productId,
+          tierId,
+          unitPrice,
+          createdById: user.userId,
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'product.tier_price',
+        entity: 'product',
+        entityId: productId,
+        after: { tierId, unitPrice, effectiveFrom: row.effectiveFrom },
+      });
+      return this.tierPrices(tx, org, productId);
+    });
+  }
+
+  /** For each live tier: the price a buyer on it pays now, and whether it is a fixed price. */
+  private async tierPrices(tx: Tx, org: OrgContext, productId: string) {
+    const now = new Date();
+    const [tiers, anchor] = await Promise.all([
+      tx.priceTier.findMany({
+        where: { organizationId: org.organizationId, deletedAt: null },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      }),
+      unitPriceAt(tx, productId, now),
+    ]);
+    const items = [];
+    for (const t of tiers) {
+      const ref = { id: t.id, discountPercent: Number(t.discountPercent) };
+      const fixed = await tx.productTierPrice.findFirst({
+        where: { tierId: t.id, productId, effectiveFrom: { lte: now } },
+        orderBy: [{ effectiveFrom: 'desc' }, { createdAt: 'desc' }],
+        select: { unitPrice: true },
+      });
+      items.push({
+        tierId: t.id,
+        name: t.name,
+        discountPercent: ref.discountPercent,
+        fixedPrice: fixed?.unitPrice ?? null,
+        unitPrice: await priceForTier(tx, ref, productId, anchor, now),
+      });
+    }
+    return { anchorPrice: anchor, items };
+  }
+
+  getTierPrices(user: AuthUser, org: OrgContext, productId: string) {
+    this.assertSeller(org);
+    return this.db.run(dbContext(user, org), async (tx) => {
+      await this.find(tx, org, productId);
+      return this.tierPrices(tx, org, productId);
+    });
+  }
+
+  // ---------------------------------------------------------------- customers
+
+  listCustomers(user: AuthUser, org: OrgContext) {
+    this.assertSeller(org);
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const links = await tx.contractorLink.findMany({
+        where: { organizationId: org.organizationId, status: { in: ['pending', 'approved'] } },
+        orderBy: { createdAt: 'asc' },
+        include: {
+          contractor: { select: { id: true, name: true, type: true } },
+          priceTier: { select: { id: true, name: true, discountPercent: true } },
+        },
+      });
+      return {
+        items: links.map((l) => ({
+          linkId: l.id,
+          status: l.status,
+          organization: { ...l.contractor, typeLabel: TYPE_LABEL[l.contractor.type] },
+          tier: l.priceTier
+            ? { ...l.priceTier, discountPercent: Number(l.priceTier.discountPercent) }
+            : null,
+          version: l.version,
+        })),
+        nextCursor: null,
+      };
+    });
+  }
+
+  setCustomerTier(user: AuthUser, org: OrgContext, linkId: string, tierId: string | null) {
+    this.assertSeller(org);
+    return this.db
+      .run(dbContext(user, org), async (tx) => {
+        const link = await tx.contractorLink.findFirst({
+          where: { id: linkId, organizationId: org.organizationId },
+        });
+        if (!link) throw Errors.notFound('Customer');
+        if (tierId) {
+          const tier = await tx.priceTier.findFirst({
+            where: { id: tierId, organizationId: org.organizationId, deletedAt: null },
+          });
+          if (!tier) throw Errors.validation({ tierId: ['Unknown or archived tier.'] });
+        }
+        await tx.contractorLink.update({
+          where: { id: linkId },
+          data: { priceTierId: tierId, version: { increment: 1 } },
+        });
+        await this.audit.record(tx, {
+          organizationId: org.organizationId,
+          actor: actorFor(user),
+          action: 'contractor_link.tier',
+          entity: 'contractor_link',
+          entityId: linkId,
+          before: { priceTierId: link.priceTierId },
+          after: { priceTierId: tierId },
+        });
+      })
+      .then(() => this.listCustomers(user, org));
+  }
+
+  // ---------------------------------------------------------------- profile and directory
+
+  private presentProfile(o: {
+    id: string;
+    name: string;
+    type: Prisma.OrganizationGetPayload<object>['type'];
+    address: string | null;
+    phone: string | null;
+    contactEmail: string | null;
+    description: string | null;
+    directoryListed: boolean;
+    version: number;
+  }) {
+    return {
+      id: o.id,
+      name: o.name,
+      type: o.type,
+      typeLabel: TYPE_LABEL[o.type],
+      address: o.address,
+      phone: o.phone,
+      contactEmail: o.contactEmail,
+      description: o.description,
+      directoryListed: o.directoryListed,
+      version: o.version,
+    };
+  }
+
+  getProfile(user: AuthUser, org: OrgContext) {
+    return this.db.run(dbContext(user, org), async (tx) =>
+      this.presentProfile(
+        await tx.organization.findUniqueOrThrow({ where: { id: org.organizationId } }),
+      ),
+    );
+  }
+
+  updateProfile(user: AuthUser, org: OrgContext, version: number, input: UpdateProfileInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await tx.organization.findUniqueOrThrow({ where: { id: org.organizationId } });
+      if (input.directoryListed && !isSeller(org.organizationType))
+        throw Errors.validation({ directoryListed: ['Only sellers are listed in the directory.'] });
+      const result = await tx.organization.updateMany({
+        where: { id: org.organizationId, version },
+        data: { ...input, version: { increment: 1 } },
+      });
+      if (result.count === 0) throw Errors.versionConflict();
+      const after = await tx.organization.findUniqueOrThrow({ where: { id: org.organizationId } });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'organization.profile',
+        entity: 'organization',
+        entityId: org.organizationId,
+        before: this.presentProfile(before),
+        after: this.presentProfile(after),
+      });
+      return this.presentProfile(after);
+    });
+  }
+
+  /** Distributors that chose to be listed; any signed-in person can browse them. */
+  directory(user: AuthUser, input: DirectoryInput) {
+    return this.db.run({ organizationId: null, userId: user.userId }, async (tx) => {
+      const rows = await tx.organization.findMany({
+        where: {
+          type: 'distributor',
+          directoryListed: true,
+          ...(input.q ? { name: { contains: input.q, mode: 'insensitive' as const } } : {}),
+        },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        select: { id: true, name: true, type: true, address: true, description: true },
+        ...pageArgs(input),
+      });
+      return toPage(rows, input, (r) => ({ ...r, typeLabel: TYPE_LABEL[r.type] }));
+    });
+  }
+
+  // ---------------------------------------------------------------- a store's suppliers
+
+  listSuppliers(user: AuthUser, org: OrgContext) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const links = await tx.contractorLink.findMany({
+        where: { contractorOrgId: org.organizationId, status: { in: ['pending', 'approved'] } },
+        orderBy: { createdAt: 'asc' },
+        include: {
+          bakery: { select: { id: true, name: true, type: true, phone: true, address: true } },
+        },
+      });
+      return {
+        items: links.map((l) => ({
+          linkId: l.id,
+          status: l.status,
+          organization: { ...l.bakery, typeLabel: TYPE_LABEL[l.bakery.type] },
+        })),
+        nextCursor: null,
+      };
+    });
+  }
+
+  /** A supplier's catalog as this store sees it: visible products at the store's own price. */
+  supplierCatalog(user: AuthUser, org: OrgContext, supplierId: string, q: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const link = await tx.contractorLink.findFirst({
+        where: {
+          organizationId: supplierId,
+          contractorOrgId: org.organizationId,
+          status: 'approved',
+        },
+        select: { id: true },
+      });
+      if (!link) throw Errors.notFound('Supplier');
+      await switchOrganization(tx, supplierId);
+      const tier = await tierForBuyer(tx, supplierId, org.organizationId);
+      const now = new Date();
+      const rows = await tx.product.findMany({
+        where: {
+          organizationId: supplierId,
+          deletedAt: null,
+          hidden: false,
+          ...(q
+            ? {
+                OR: [
+                  { name: { contains: q, mode: 'insensitive' as const } },
+                  { productCode: { contains: q, mode: 'insensitive' as const } },
+                  { barcodes: { some: { barcode: q } } },
+                ],
+              }
+            : {}),
+        },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        include: productInclude,
+      });
+      const items = [];
+      for (const p of rows) {
+        const anchor = p.prices[0]?.unitPrice ?? null;
+        const base = this.present(p);
+        items.push({
+          id: base.id,
+          name: base.name,
+          productCode: base.productCode,
+          packQuantity: base.packQuantity,
+          packUnit: base.packUnit,
+          halalStatus: base.halalStatus,
+          available: base.available,
+          barcodes: base.barcodes.map((b) => b.barcode),
+          imageUrl: p.imageUrl || null,
+          anchorPrice: anchor,
+          yourPrice: await priceForTier(tx, tier, p.id, anchor, now),
+        });
+      }
+      return { items, nextCursor: null };
+    });
+  }
+}

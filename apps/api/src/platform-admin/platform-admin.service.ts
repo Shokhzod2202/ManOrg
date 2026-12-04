@@ -4,19 +4,12 @@ import { pageArgs, toPage } from '../common/pagination';
 import { type AuthUser } from '../common/request-context';
 import { DatabaseService } from '../database/database.service';
 import { type Tx } from '../database/prisma-client';
-import { type OrganizationType } from '../generated/prisma/client';
+import { TYPE_LABEL } from '../common/org-types';
 import {
   type ListAccessLogInput,
   type ListOrganizationsInput,
   type ListUsersInput,
 } from './platform-admin.schemas';
-
-/** How the new app names organization types; the database keeps provider and contractor. */
-export const TYPE_LABEL: Record<OrganizationType, string> = {
-  provider: 'Producer',
-  contractor: 'Store',
-  distributor: 'Distributor',
-};
 
 /**
  * Store platform M0: the system admin's read-only view of every organization and account

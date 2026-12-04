@@ -1,3 +1,4 @@
+import { isSeller } from '../common/org-types';
 import { byProductOrder, productOrder } from '../common/memberships';
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
@@ -644,7 +645,7 @@ export class DeliveriesService {
   }
 
   private async link(tx: Tx, org: OrgContext, contractorId: string) {
-    if (org.organizationType !== 'provider') throw Errors.forbidden();
+    if (!isSeller(org.organizationType)) throw Errors.forbidden();
     const link = await tx.contractorLink.findFirst({
       where: {
         organizationId: org.organizationId,

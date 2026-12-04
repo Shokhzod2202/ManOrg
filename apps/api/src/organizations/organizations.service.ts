@@ -1,3 +1,4 @@
+import { isSeller } from '../common/org-types';
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
@@ -137,10 +138,10 @@ export class OrganizationsService {
         // Decided 2026-11-29: people apply to work at any organization; only bakeries take
         // contractors as buyers.
         if (org) {
-          if (target.type !== 'provider') {
+          if (!isSeller(target.type)) {
             throw Errors.unprocessable(
               'PROVIDERS_ONLY',
-              'Only a bakery (a provider) takes contractors as buyers.',
+              'Only a producer or a distributor takes stores as buyers.',
             );
           }
           return this.applyAsContractor(tx, user, org, target);

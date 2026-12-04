@@ -1,3 +1,4 @@
+import { isSeller } from '../common/org-types';
 import { PERSON, personOf, WORKS_SHIFTS } from '../common/memberships';
 import { Injectable } from '@nestjs/common';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
@@ -156,7 +157,7 @@ export class DashboardService {
     const [output, ordersDueNext] = await Promise.all([
       this.output.shiftOutput(user, org, base.today),
       // Decided 2026-11-29: a contractor has no production board; its orders are on Orders.
-      org.organizationType === 'provider' ? this.dueNext.dueNext(user, org) : Promise.resolve(null),
+      isSeller(org.organizationType) ? this.dueNext.dueNext(user, org) : Promise.resolve(null),
     ]);
     return { ...base, outputTotals: output.totals, ordersDueNext };
   }
@@ -193,7 +194,7 @@ export class DashboardService {
           orderBy: [{ dueDate: 'asc' }],
         }),
       ),
-      org.organizationType !== 'provider' ||
+      !isSeller(org.organizationType) ||
       (org.actor === 'employee' && !org.employeeAccess.ordersDueNext)
         ? Promise.resolve(null)
         : this.dueNext.forEmployee(user, org, user.userId),

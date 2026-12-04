@@ -5237,6 +5237,7 @@ paths:
       summary: The signed-in system admin (store platform M0); 404 for anyone else
       tags: [platform-admin]
       x-tenant-scoped: false
+      x-tenant-actor: platform-admin
       responses:
         '200':
           description: The system admin.
@@ -5257,6 +5258,7 @@ paths:
       summary: Counts of organizations by type and of accounts (store platform M0)
       tags: [platform-admin]
       x-tenant-scoped: false
+      x-tenant-actor: platform-admin
       responses:
         '200':
           description: Counts.
@@ -5282,6 +5284,7 @@ paths:
       summary: Every organization on the platform, newest first (store platform M0)
       tags: [platform-admin]
       x-tenant-scoped: false
+      x-tenant-actor: platform-admin
       parameters:
         - name: q
           in: query
@@ -5328,6 +5331,7 @@ paths:
       summary: One organization with members and links; logged in the access log (store platform M0)
       tags: [platform-admin]
       x-tenant-scoped: false
+      x-tenant-actor: platform-admin
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
@@ -5374,6 +5378,7 @@ paths:
       summary: Every account on the platform, newest first (store platform M0)
       tags: [platform-admin]
       x-tenant-scoped: false
+      x-tenant-actor: platform-admin
       parameters:
         - name: q
           in: query
@@ -5414,6 +5419,7 @@ paths:
       summary: One account with its memberships; logged in the access log (store platform M0)
       tags: [platform-admin]
       x-tenant-scoped: false
+      x-tenant-actor: platform-admin
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
@@ -5459,6 +5465,7 @@ paths:
       summary: What system admins opened, newest first (store platform M0)
       tags: [platform-admin]
       x-tenant-scoped: false
+      x-tenant-actor: platform-admin
       parameters:
         - name: organization_id
           in: query
@@ -5492,6 +5499,850 @@ paths:
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /market/products:
+    get:
+      operationId: listMarketProducts
+      summary: Products of this organization with store and distributor fields (store platform M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: include_hidden
+          in: query
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+        - name: limit
+          in: query
+          schema: &id002
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          schema: &id003
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items: &id001
+                      $ref: '#/components/schemas/MarketProduct'
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createMarketProduct
+      summary: Create a product with code, pack size, halal flag, barcodes and anchor price (M1)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMarketProductRequest'
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /market/products/{id}:
+    get:
+      operationId: getMarketProduct
+      summary: One product (M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: *id001
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateMarketProduct
+      summary: Edit a product (M1)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMarketProductRequest'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+  /market/products/{id}/anchor-price:
+    put:
+      operationId: setMarketAnchorPrice
+      summary: Set the anchor price from now on; past deliveries keep theirs (M1)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - unitPrice
+              properties:
+                unitPrice:
+                  type: integer
+                  minimum: 0
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/products/{id}/tier-prices:
+    get:
+      operationId: getMarketTierPrices
+      summary: What each tier pays for a product now (M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TierPrices'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/products/{id}/tier-prices/{tierId}:
+    put:
+      operationId: setMarketTierPrice
+      summary: Fix a tier price for a product, or clear it with null (M1)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: tierId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - unitPrice
+              properties:
+                unitPrice:
+                  type:
+                    - integer
+                    - 'null'
+                  minimum: 0
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TierPrices'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/products/{id}/barcodes:
+    post:
+      operationId: addMarketBarcode
+      summary: Add a barcode to a product (M1)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BarcodeInput'
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /market/products/{id}/barcodes/{barcodeId}:
+    delete:
+      operationId: removeMarketBarcode
+      summary: Remove a barcode from a product; audited (M1)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: barcodeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: *id001
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/barcodes/{code}:
+    get:
+      operationId: lookupMarketBarcode
+      summary: Which product carries a scanned barcode (M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - unitsPerScan
+                  - product
+                properties:
+                  unitsPerScan:
+                    type: integer
+                  product: *id001
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/price-tiers:
+    get:
+      operationId: listPriceTiers
+      summary: A seller’s named price tiers (M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PriceTier'
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createPriceTier
+      summary: Create a named tier, e.g. VIP 10% off (M1)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+                - discountPercent
+              properties:
+                name:
+                  type: string
+                  maxLength: 40
+                discountPercent:
+                  type: number
+                  minimum: 0
+                  maximum: 100
+                sortOrder:
+                  type: integer
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceTier'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /market/price-tiers/{id}:
+    patch:
+      operationId: updatePriceTier
+      summary: Rename, re-price, reorder or archive a tier (M1)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name:
+                  type: string
+                  maxLength: 40
+                discountPercent:
+                  type: number
+                  minimum: 0
+                  maximum: 100
+                sortOrder:
+                  type: integer
+                archived:
+                  type: boolean
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceTier'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+  /market/customers:
+    get:
+      operationId: listMarketCustomers
+      summary: A seller’s stores and their tiers (M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketCustomers'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/customers/{linkId}/tier:
+    put:
+      operationId: setMarketCustomerTier
+      summary: Put a store on a tier, or back on the anchor price with null (M1)
+      tags:
+        - market
+      parameters:
+        - name: linkId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - tierId
+              properties:
+                tierId:
+                  type:
+                    - string
+                    - 'null'
+                  format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketCustomers'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/profile:
+    get:
+      operationId: getMarketProfile
+      summary: This organization’s contact details and directory listing (M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketProfile'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateMarketProfile
+      summary: Edit contact details and directory listing (M1)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                address:
+                  type:
+                    - string
+                    - 'null'
+                phone:
+                  type:
+                    - string
+                    - 'null'
+                contactEmail:
+                  type:
+                    - string
+                    - 'null'
+                  format: email
+                description:
+                  type:
+                    - string
+                    - 'null'
+                directoryListed:
+                  type: boolean
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketProfile'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+  /market/directory:
+    get:
+      operationId: marketDirectory
+      summary: Distributors listed in the directory (M1)
+      tags:
+        - market
+      x-tenant-scoped: false
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: limit
+          in: query
+          schema: *id002
+        - name: cursor
+          in: query
+          schema: *id003
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - name
+                        - type
+                        - typeLabel
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        type:
+                          $ref: '#/components/schemas/OrganizationType'
+                        typeLabel:
+                          type: string
+                        address:
+                          type:
+                            - string
+                            - 'null'
+                        description:
+                          type:
+                            - string
+                            - 'null'
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /market/suppliers:
+    get:
+      operationId: listMarketSuppliers
+      summary: A store’s producers and distributors (M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - linkId
+                        - status
+                        - organization
+                      properties:
+                        linkId:
+                          type: string
+                          format: uuid
+                        status:
+                          type: string
+                        organization:
+                          type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/suppliers/{id}/catalog:
+    get:
+      operationId: marketSupplierCatalog
+      summary: A supplier’s visible products at this store’s price (M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - name
+                        - halalStatus
+                        - available
+                        - anchorPrice
+                        - yourPrice
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        productCode:
+                          type:
+                            - string
+                            - 'null'
+                        packQuantity:
+                          type:
+                            - number
+                            - 'null'
+                        packUnit:
+                          type:
+                            - string
+                            - 'null'
+                        halalStatus:
+                          type: string
+                        available:
+                          type: boolean
+                        barcodes:
+                          type: array
+                          items:
+                            type: string
+                        imageUrl:
+                          type:
+                            - string
+                            - 'null'
+                        anchorPrice:
+                          type:
+                            - integer
+                            - 'null'
+                        yourPrice:
+                          type:
+                            - integer
+                            - 'null'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   securitySchemes:
     bearerAuth:
@@ -5578,6 +6429,330 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    MarketProduct:
+      type: object
+      required:
+        - id
+        - name
+        - halalStatus
+        - hidden
+        - available
+        - anchorPrice
+        - barcodes
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        productCode:
+          type:
+            - string
+            - 'null'
+        packQuantity:
+          type:
+            - number
+            - 'null'
+        packUnit:
+          type:
+            - string
+            - 'null'
+          enum:
+            - g
+            - kg
+            - pc
+            - L
+            - mL
+            - null
+        halalStatus:
+          type: string
+          enum:
+            - halal
+            - not_halal
+            - unknown
+        halalCertNo:
+          type:
+            - string
+            - 'null'
+        halalCertUntil:
+          type:
+            - string
+            - 'null'
+          format: date
+        hidden:
+          type: boolean
+        available:
+          type: boolean
+        shelfLifeDays:
+          type:
+            - integer
+            - 'null'
+        type:
+          oneOf:
+            - type: object
+              required:
+                - id
+                - name
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+            - type: 'null'
+        anchorPrice:
+          type:
+            - integer
+            - 'null'
+          description: Whole won; the price before any tier.
+        barcodes:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - barcode
+              - unitsPerScan
+            properties:
+              id:
+                type: string
+                format: uuid
+              barcode:
+                type: string
+              unitsPerScan:
+                type: integer
+        version:
+          type: integer
+    BarcodeInput:
+      type: object
+      additionalProperties: false
+      required:
+        - barcode
+      properties:
+        barcode:
+          type: string
+          minLength: 4
+          maxLength: 64
+        unitsPerScan:
+          type: integer
+          minimum: 1
+          default: 1
+    CreateMarketProductRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name: &id001
+          type: string
+          maxLength: 120
+        productCode: &id002
+          type:
+            - string
+            - 'null'
+          maxLength: 64
+        packQuantity: &id003
+          type:
+            - number
+            - 'null'
+        packUnit: &id004
+          type:
+            - string
+            - 'null'
+          enum:
+            - g
+            - kg
+            - pc
+            - L
+            - mL
+            - null
+        halalStatus: &id005
+          type: string
+          enum:
+            - halal
+            - not_halal
+            - unknown
+        halalCertNo: &id006
+          type:
+            - string
+            - 'null'
+        halalCertUntil: &id007
+          type:
+            - string
+            - 'null'
+          format: date
+        hidden: &id008
+          type: boolean
+        available: &id009
+          type: boolean
+        shelfLifeDays: &id010
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+        typeId: &id011
+          type:
+            - string
+            - 'null'
+          format: uuid
+        anchorPrice:
+          type: integer
+          minimum: 0
+        barcodes:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/BarcodeInput'
+    UpdateMarketProductRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: *id001
+        productCode: *id002
+        packQuantity: *id003
+        packUnit: *id004
+        halalStatus: *id005
+        halalCertNo: *id006
+        halalCertUntil: *id007
+        hidden: *id008
+        available: *id009
+        shelfLifeDays: *id010
+        typeId: *id011
+    PriceTier:
+      type: object
+      required:
+        - id
+        - name
+        - discountPercent
+        - sortOrder
+        - archived
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        discountPercent:
+          type: number
+        sortOrder:
+          type: integer
+        archived:
+          type: boolean
+        version:
+          type: integer
+    TierPrices:
+      type: object
+      required:
+        - anchorPrice
+        - items
+      properties:
+        anchorPrice:
+          type:
+            - integer
+            - 'null'
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - tierId
+              - name
+              - discountPercent
+              - fixedPrice
+              - unitPrice
+            properties:
+              tierId:
+                type: string
+                format: uuid
+              name:
+                type: string
+              discountPercent:
+                type: number
+              fixedPrice:
+                type:
+                  - integer
+                  - 'null'
+              unitPrice:
+                type:
+                  - integer
+                  - 'null'
+    MarketCustomers:
+      type: object
+      required:
+        - items
+        - nextCursor
+      properties:
+        nextCursor:
+          $ref: '#/components/schemas/NextCursor'
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - linkId
+              - status
+              - organization
+              - tier
+              - version
+            properties:
+              linkId:
+                type: string
+                format: uuid
+              status:
+                type: string
+                enum:
+                  - pending
+                  - approved
+              organization:
+                type: object
+              tier:
+                type:
+                  - object
+                  - 'null'
+              version:
+                type: integer
+    MarketProfile:
+      type: object
+      required:
+        - id
+        - name
+        - type
+        - typeLabel
+        - directoryListed
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/OrganizationType'
+        typeLabel:
+          type: string
+        address:
+          type:
+            - string
+            - 'null'
+        phone:
+          type:
+            - string
+            - 'null'
+        contactEmail:
+          type:
+            - string
+            - 'null'
+        description:
+          type:
+            - string
+            - 'null'
+        directoryListed:
+          type: boolean
+        version:
+          type: integer
     RecipeMedia:
       type: object
       required: [kind, key]

@@ -46,6 +46,7 @@ import { OrganizationsController } from './organizations/organizations.controlle
 import { OrganizationsService } from './organizations/organizations.service';
 import { OrgContextGuard } from './permissions/org-context.guard';
 import { PlatformAdminModule } from './platform-admin/platform-admin.module';
+import { MarketModule } from './market/market.module';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { PlatformAdminModule } from './platform-admin/platform-admin.module';
     StorageModule,
     RecipesModule,
     PlatformAdminModule,
+    MarketModule,
     ShiftsModule,
     OutputModule,
     NotificationsModule,

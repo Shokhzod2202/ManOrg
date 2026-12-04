@@ -1,3 +1,4 @@
+import { isSeller } from '../common/org-types';
 import { byProductOrder, productOrder } from '../common/memberships';
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
@@ -79,7 +80,7 @@ export class FinanceService {
     org: OrgContext,
     q: { contractor_id?: string; provider_id?: string },
   ): Promise<Pair[]> {
-    if (org.organizationType === 'provider' && !q.contractor_id) {
+    if (isSeller(org.organizationType) && !q.contractor_id) {
       return (await this.contractorsOf(tx, org.organizationId)).map((c) => ({
         providerId: org.organizationId,
         contractorId: c.id,
@@ -170,7 +171,7 @@ export class FinanceService {
   ) {
     return this.db.run(dbContext(user, org), async (tx) => {
       const pairs: (Pair & { name: string })[] = [];
-      if (org.organizationType === 'provider' && !q.contractor_id) {
+      if (isSeller(org.organizationType) && !q.contractor_id) {
         for (const c of await this.contractorsOf(tx, org.organizationId)) {
           pairs.push({ providerId: org.organizationId, contractorId: c.id, name: c.name });
         }

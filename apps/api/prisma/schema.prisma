@@ -147,6 +147,15 @@ enum PackUnit {
   @@map("pack_unit")
 }
 
+/// Store platform M1: whether a product is halal.
+enum HalalStatus {
+  halal
+  not_halal
+  unknown
+
+  @@map("halal_status")
+}
+
 enum ActorType {
   user
   bot
@@ -259,6 +268,12 @@ model Organization {
   employeeAccess         Json             @default("{}") @map("employee_access")
   /// Extra powers the admin grants the AI bot; all off by default (decided 2026-11-13).
   botAccess              Json             @default("{}") @map("bot_access")
+  /// Store platform M1 (decided 2026-12-04): contact details and the distributor directory.
+  address                String?          @map("address")
+  phone                  String?          @map("phone")
+  contactEmail           String?          @map("contact_email")
+  description            String?          @map("description")
+  directoryListed        Boolean          @default(false) @map("directory_listed")
   createdById            String           @map("created_by") @db.Uuid
   version                Int              @default(1)
   createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -313,6 +328,9 @@ model Organization {
   recipes                    Recipe[]
   recipeRuns                 RecipeRun[]
   platformAccessed           PlatformAccessLog[]
+  productBarcodes            ProductBarcode[]
+  priceTiers                 PriceTier[]
+  productTierPrices          ProductTierPrice[]
 
   @@index([name])
   @@map("organizations")
@@ -369,6 +387,8 @@ model ContractorLink {
   /// DTM-1: standing approximate delivery time, every day the contractor has a delivery.
   approxStart     DateTime?  @map("approx_start") @db.Time(0)
   approxEnd       DateTime?  @map("approx_end") @db.Time(0)
+  /// Store platform M1: the seller's price tier for this buyer; empty means the anchor price.
+  priceTierId     String?    @map("price_tier_id") @db.Uuid
   decidedById     String?    @map("decided_by") @db.Uuid
   decidedAt       DateTime?  @map("decided_at") @db.Timestamptz(3)
   version         Int        @default(1)
@@ -377,6 +397,7 @@ model ContractorLink {
 
   bakery     Organization @relation("bakery", fields: [organizationId], references: [id], onDelete: Restrict)
   contractor Organization @relation("contractor", fields: [contractorOrgId], references: [id], onDelete: Restrict)
+  priceTier  PriceTier?   @relation(fields: [priceTierId, organizationId], references: [id, organizationId], onDelete: Restrict)
 
   @@index([organizationId, status])
   @@index([contractorOrgId, status])
@@ -457,23 +478,36 @@ model PunchChangeRequest {
 // ---------------------------------------------------------------------------
 
 model Product {
-  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String    @map("organization_id") @db.Uuid
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
   name           String
-  imageUrl       String    @map("image_url")
-  /// Minutes an employee needs to prepare 10 units.
-  minutesPer10   Int       @map("minutes_per_10")
-  available      Boolean   @default(true)
+  /// Defaults to '' since store platform M1: a distributor product needs no picture.
+  imageUrl       String      @default("") @map("image_url")
+  /// Minutes an employee needs to prepare 10 units. Defaults to 1 (the check needs more than 0);
+  /// only producers use it (store platform M1).
+  minutesPer10   Int         @default(1) @map("minutes_per_10")
+  available      Boolean     @default(true)
   /// Decided 2026-11-30: the product's type (e.g. Meal, Bakery), and its place in the admin's
   /// custom order.
-  typeId         String?   @map("type_id") @db.Uuid
-  sortOrder      Int       @default(0) @map("sort_order")
+  typeId         String?     @map("type_id") @db.Uuid
+  sortOrder      Int         @default(0) @map("sort_order")
   /// Decided 2026-12-01: how many pieces one batch makes (optional), for the cost per piece.
-  batchYield     Int?      @map("batch_yield")
-  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
-  version        Int       @default(1)
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  batchYield     Int?        @map("batch_yield")
+  /// Store platform M1 (decided 2026-12-04): fields for stores and distributors. All optional;
+  /// the Bakery app ignores them. Real expiry dates live on stock lots (M3).
+  productCode    String?     @map("product_code")
+  packQuantity   Decimal?    @map("pack_quantity") @db.Decimal(12, 3)
+  packUnit       PackUnit?   @map("pack_unit")
+  halalStatus    HalalStatus @default(unknown) @map("halal_status")
+  halalCertNo    String?     @map("halal_cert_no")
+  halalCertUntil DateTime?   @map("halal_cert_until") @db.Date
+  /// Hidden products never show in the catalog; unavailable ones show but cannot be ordered.
+  hidden         Boolean     @default(false)
+  shelfLifeDays  Int?        @map("shelf_life_days")
+  deletedAt      DateTime?   @map("deleted_at") @db.Timestamptz(3)
+  version        Int         @default(1)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   type             ProductType?        @relation(fields: [typeId], references: [id], onDelete: SetNull)
@@ -482,6 +516,8 @@ model Product {
   outputEntries    OutputEntry[]
   prices           ProductPrice[]
   recipes          Recipe[]
+  barcodes         ProductBarcode[]
+  tierPrices       ProductTierPrice[]
 
   @@unique([id, organizationId])
   @@map("products")
@@ -1699,4 +1735,67 @@ model PlatformAccessLog {
   @@index([createdAt])
   @@index([targetOrgId, createdAt])
   @@map("platform_access_log")
+}
+
+// ---------------------------------------------------------------------------
+// Store platform M1: catalog, barcodes and price tiers (docs/STORE-PLATFORM.md)
+// ---------------------------------------------------------------------------
+
+/// A barcode on a product. One product can carry several, e.g. a unit and a box of 12.
+model ProductBarcode {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  productId      String   @map("product_id") @db.Uuid
+  barcode        String
+  /// How many units one scan counts as (1 for a unit barcode, 12 for a box of 12).
+  unitsPerScan   Int      @default(1) @map("units_per_scan")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product      @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([organizationId, barcode])
+  @@index([organizationId, productId])
+  @@map("product_barcodes")
+}
+
+/// A seller's named price tier, e.g. "VIP" 10% off or "VVIP" 20% off the anchor price.
+model PriceTier {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  name            String
+  discountPercent Decimal   @default(0) @map("discount_percent") @db.Decimal(5, 2)
+  sortOrder       Int       @default(0) @map("sort_order")
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(3)
+  version         Int       @default(1)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  links        ContractorLink[]
+  prices       ProductTierPrice[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId])
+  @@map("price_tiers")
+}
+
+/// A fixed price for one product in one tier, replacing the percentage. History like product_prices;
+/// a row with a null unit price ends the override from its time on.
+model ProductTierPrice {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  productId      String   @map("product_id") @db.Uuid
+  tierId         String   @map("tier_id") @db.Uuid
+  unitPrice      Int?     @map("unit_price")
+  effectiveFrom  DateTime @default(now()) @map("effective_from") @db.Timestamptz(3)
+  createdById    String   @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product      @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  tier         PriceTier    @relation(fields: [tierId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([organizationId, productId, tierId, effectiveFrom])
+  @@map("product_tier_prices")
 }

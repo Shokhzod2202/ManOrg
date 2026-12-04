@@ -1,0 +1,233 @@
+/**
+ * Store platform M1 and M2: a distributor's catalog with barcodes and named price tiers, a store
+ * linking to it, browsing it at its tier price, ordering, and paying the tier price on delivery.
+ */
+import { type INestApplication } from '@nestjs/common';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { addDays, localDate } from '../../../src/common/time';
+import { Api, auditFor, createTestApp, type Session } from '../../helpers/app';
+import { disconnectDatabases, resetDatabase } from '../../helpers/db';
+
+let app: INestApplication;
+let api: Api;
+let distAdmin: Session;
+let storeAdmin: Session;
+let otherStoreAdmin: Session;
+let distId: string;
+let storeId: string;
+let otherStoreId: string;
+let riceId: string;
+let oilId: string;
+let vipId: string;
+let linkId: string;
+
+const dist = () => api.as(distAdmin, distId);
+const store = () => api.as(storeAdmin, storeId);
+
+beforeAll(async () => {
+  await resetDatabase();
+  app = await createTestApp();
+  api = new Api(app);
+  distAdmin = await api.register('Dist Admin');
+  storeAdmin = await api.register('Store Admin');
+  otherStoreAdmin = await api.register('Other Store');
+  distId = await api.createOrganization(distAdmin, 'Seoul Halal Wholesale', 'distributor');
+  storeId = await api.createOrganization(storeAdmin, 'Itaewon Halal Mart', 'contractor');
+  otherStoreId = await api.createOrganization(otherStoreAdmin, 'Ansan Mart', 'contractor');
+});
+
+afterAll(async () => {
+  await app.close();
+  await disconnectDatabases();
+});
+
+describe('distributor products (M1)', () => {
+  it('creates a product with code, pack size, halal flag, barcodes and an anchor price', async () => {
+    const res = await dist()
+      .post('/market/products')
+      .send({
+        name: 'Basmati Rice 5 kg',
+        productCode: 'RICE-5',
+        packQuantity: 5,
+        packUnit: 'kg',
+        halalStatus: 'halal',
+        anchorPrice: 20000,
+        barcodes: [{ barcode: '8801234567890' }, { barcode: '8801234567999', unitsPerScan: 4 }],
+      })
+      .expect(201);
+    expect(res.body).toMatchObject({
+      name: 'Basmati Rice 5 kg',
+      productCode: 'RICE-5',
+      packQuantity: 5,
+      packUnit: 'kg',
+      halalStatus: 'halal',
+      hidden: false,
+      available: true,
+      anchorPrice: 20000,
+      version: 1,
+    });
+    expect(res.body.barcodes).toHaveLength(2);
+    riceId = res.body.id;
+    expect(
+      (await auditFor(riceId, { organizationId: distId, userId: distAdmin.userId })).map(
+        (a) => a.action,
+      ),
+    ).toContain('product.create');
+    const oil = await dist()
+      .post('/market/products')
+      .send({ name: 'Sunflower Oil 1 L', anchorPrice: 5000, hidden: true })
+      .expect(201);
+    oilId = oil.body.id;
+  });
+
+  it('refuses a product code or barcode that is already used', async () => {
+    await dist().post('/market/products').send({ name: 'Copy', productCode: 'RICE-5' }).expect(409);
+    await dist()
+      .post(`/market/products/${oilId}/barcodes`)
+      .send({ barcode: '8801234567890' })
+      .expect(409);
+  });
+
+  it('finds a product by scanning a barcode, with how many units the scan counts', async () => {
+    const res = await dist().get('/market/barcodes/8801234567999').expect(200);
+    expect(res.body).toMatchObject({ unitsPerScan: 4, product: { id: riceId } });
+    await dist().get('/market/barcodes/0000').expect(404);
+  });
+
+  it('edits with the row version and searches by code', async () => {
+    await dist().patch(`/market/products/${riceId}`).send({ available: false }).expect(428);
+    const res = await dist()
+      .patch(`/market/products/${riceId}`)
+      .set('If-Match', '1')
+      .send({ available: true, shelfLifeDays: 365 })
+      .expect(200);
+    expect(res.body).toMatchObject({ shelfLifeDays: 365, version: 2 });
+    const list = await dist().get('/market/products?q=rice-5').expect(200);
+    expect(list.body.items.map((p: { id: string }) => p.id)).toEqual([riceId]);
+  });
+});
+
+describe('price tiers (M1)', () => {
+  it('lets the distributor name its own tiers', async () => {
+    const vip = await dist()
+      .post('/market/price-tiers')
+      .send({ name: 'VIP', discountPercent: 10 })
+      .expect(201);
+    vipId = vip.body.id;
+    await dist()
+      .post('/market/price-tiers')
+      .send({ name: 'VVIP', discountPercent: 20 })
+      .expect(201);
+    await dist().post('/market/price-tiers').send({ name: 'vip', discountPercent: 5 }).expect(409);
+    const tiers = await dist().get('/market/price-tiers').expect(200);
+    expect(tiers.body.items.map((t: { name: string }) => t.name)).toEqual(['VIP', 'VVIP']);
+  });
+
+  it('shows each tier’s price for a product, and a fixed price overrides the percentage', async () => {
+    const before = await dist().get(`/market/products/${oilId}/tier-prices`).expect(200);
+    expect(before.body.items.map((t: { unitPrice: number }) => t.unitPrice)).toEqual([4500, 4000]);
+    const after = await dist()
+      .put(`/market/products/${oilId}/tier-prices/${vipId}`)
+      .send({ unitPrice: 4200 })
+      .expect(200);
+    expect(after.body.items[0]).toMatchObject({ name: 'VIP', fixedPrice: 4200, unitPrice: 4200 });
+  });
+
+  it('is only for sellers', async () => {
+    await store().get('/market/price-tiers').expect(403);
+  });
+});
+
+describe('a store links to the distributor (M1)', () => {
+  it('finds listed distributors in the directory', async () => {
+    let dir = await store().get('/market/directory').expect(200);
+    expect(dir.body.items).toEqual([]);
+    const profile = await dist().get('/market/profile').expect(200);
+    await dist()
+      .patch('/market/profile')
+      .set('If-Match', String(profile.body.version))
+      .send({ directoryListed: true, address: 'Yongsan-gu, Seoul', phone: '02-000-0000' })
+      .expect(200);
+    dir = await store().get('/market/directory?q=halal').expect(200);
+    expect(dir.body.items).toEqual([
+      expect.objectContaining({
+        id: distId,
+        typeLabel: 'Distributor',
+        address: 'Yongsan-gu, Seoul',
+      }),
+    ]);
+  });
+
+  it('a store cannot list itself in the directory', async () => {
+    const profile = await store().get('/market/profile').expect(200);
+    await store()
+      .patch('/market/profile')
+      .set('If-Match', String(profile.body.version))
+      .send({ directoryListed: true })
+      .expect(400);
+  });
+
+  it('applies, the distributor approves and puts it on VIP', async () => {
+    const applied = await store().post(`/organizations/${distId}/applications`).expect(201);
+    linkId = applied.body.id;
+    await dist().post(`/applications/${linkId}/approve`).expect(200);
+    const res = await dist()
+      .put(`/market/customers/${linkId}/tier`)
+      .send({ tierId: vipId })
+      .expect(200);
+    expect(res.body.items[0]).toMatchObject({
+      linkId,
+      status: 'approved',
+      organization: { id: storeId, typeLabel: 'Store' },
+      tier: { id: vipId, discountPercent: 10 },
+    });
+  });
+
+  it('the store sees visible products at its own price', async () => {
+    const suppliers = await store().get('/market/suppliers').expect(200);
+    expect(suppliers.body.items[0]).toMatchObject({
+      status: 'approved',
+      organization: { id: distId },
+    });
+    const cat = await store().get(`/market/suppliers/${distId}/catalog`).expect(200);
+    expect(cat.body.items).toEqual([
+      expect.objectContaining({
+        id: riceId,
+        anchorPrice: 20000,
+        yourPrice: 18000,
+        halalStatus: 'halal',
+      }),
+    ]);
+  });
+
+  it('a store that is not linked sees nothing', async () => {
+    await api
+      .as(otherStoreAdmin, otherStoreId)
+      .get(`/market/suppliers/${distId}/catalog`)
+      .expect(404);
+  });
+});
+
+describe('ordering from the distributor (M2)', () => {
+  it('the store orders, the distributor delivers and the tier price is what is owed', async () => {
+    const date = addDays(localDate('Asia/Seoul'), 2);
+    const order = await store()
+      .post('/orders')
+      .send({
+        providerId: distId,
+        deliveryDate: date,
+        lines: [{ productId: riceId, quantity: 10 }],
+      })
+      .expect(201);
+    expect(order.body.lines[0]).toMatchObject({ productId: riceId, quantity: 10 });
+    const listed = await dist().get(`/orders?from=${date}&to=${date}`).expect(200);
+    expect(listed.body.items[0].value).toMatchObject({ kind: 'estimate', amount: 180000 });
+    const saved = await dist()
+      .put(`/deliveries/${storeId}/${date}`)
+      .send({ lines: [{ productId: riceId, deliveredQuantity: 8 }] })
+      .expect(200);
+    const done = await dist().post(`/deliveries/${saved.body.id}/complete`).expect(200);
+    expect(done.body.totalValue).toBe(144000);
+    expect(done.body.lines[0]).toMatchObject({ unitPrice: 18000, lineValue: 144000 });
+  });
+});
