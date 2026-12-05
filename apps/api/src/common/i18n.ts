@@ -55,6 +55,14 @@ const KO: Record<string, string> = {
   'Your payment of <b>{amount} won</b> was approved.': '<b>{amount}원</b> 입금이 승인되었습니다.',
   'Your payment of <b>{amount} won</b> was not approved: {reason}':
     '<b>{amount}원</b> 입금이 승인되지 않았습니다: {reason}',
+  'The bakery logged a payment of <b>{amount} won</b>. Confirm it in Finance.':
+    '베이커리가 <b>{amount}원</b> 입금을 기록했습니다. 정산에서 확인하세요.',
+  'The bakery changed a payment of <b>{amount} won</b>. Confirm it in Finance.':
+    '베이커리가 <b>{amount}원</b> 입금 기록을 수정했습니다. 정산에서 확인하세요.',
+  'A contractor confirmed the payment of <b>{amount} won</b> you logged.':
+    '거래처가 기록하신 <b>{amount}원</b> 입금을 확인했습니다.',
+  'A contractor did not confirm the payment of <b>{amount} won</b> you logged: {reason}':
+    '거래처가 기록하신 <b>{amount}원</b> 입금을 확인하지 않았습니다: {reason}',
   'A payment of <b>{amount} won</b> was reversed: {reason}':
     '<b>{amount}원</b> 입금이 취소되었습니다: {reason}',
   'Settlement {start} to {end} is closed. Balance: <b>{amount} won</b>':
@@ -190,6 +198,14 @@ const UZ: Record<string, string> = {
     '<b>{amount} von</b> toʻlovingiz tasdiqlandi.',
   'Your payment of <b>{amount} won</b> was not approved: {reason}':
     '<b>{amount} von</b> toʻlovingiz tasdiqlanmadi: {reason}',
+  'The bakery logged a payment of <b>{amount} won</b>. Confirm it in Finance.':
+    'Novvoyxona <b>{amount} von</b> toʻlovni qayd etdi. Uni Moliya boʻlimida tasdiqlang.',
+  'The bakery changed a payment of <b>{amount} won</b>. Confirm it in Finance.':
+    'Novvoyxona <b>{amount} von</b> toʻlovni oʻzgartirdi. Uni Moliya boʻlimida tasdiqlang.',
+  'A contractor confirmed the payment of <b>{amount} won</b> you logged.':
+    'Mijoz siz qayd etgan <b>{amount} von</b> toʻlovni tasdiqladi.',
+  'A contractor did not confirm the payment of <b>{amount} won</b> you logged: {reason}':
+    'Mijoz siz qayd etgan <b>{amount} von</b> toʻlovni tasdiqlamadi: {reason}',
   'A payment of <b>{amount} won</b> was reversed: {reason}':
     '<b>{amount} von</b> toʻlov bekor qilindi: {reason}',
   'Settlement {start} to {end} is closed. Balance: <b>{amount} won</b>':

@@ -111,6 +111,20 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     'Your payment of <b>{amount} won</b> was not approved: {reason}',
     { amount: won(p.amount), reason: p.reason },
   ],
+  'payment.logged': (p) => [
+    p.edited
+      ? 'The bakery changed a payment of <b>{amount} won</b>. Confirm it in Finance.'
+      : 'The bakery logged a payment of <b>{amount} won</b>. Confirm it in Finance.',
+    { amount: won(p.amount) },
+  ],
+  'payment.confirmed': (p) => [
+    'A contractor confirmed the payment of <b>{amount} won</b> you logged.',
+    { amount: won(p.amount) },
+  ],
+  'payment.disputed': (p) => [
+    'A contractor did not confirm the payment of <b>{amount} won</b> you logged: {reason}',
+    { amount: won(p.amount), reason: p.reason },
+  ],
   'payment.reversed': (p) => [
     'A payment of <b>{amount} won</b> was reversed: {reason}',
     { amount: won(p.amount), reason: p.reason },

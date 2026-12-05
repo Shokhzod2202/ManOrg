@@ -1487,4 +1487,44 @@ export const ko: Record<string, string> = {
   '{who} commented on {item}': '{who}님이 {item}에 댓글을 남겼습니다',
   'No changes for {date}.': '{date} 변경 내역이 없습니다.',
   'Close notifications': '알림 닫기',
+  // Bakery-logged payments (decided 2026-12-05).
+  'Log a payment': '입금 기록',
+  'Log a payment from {contractor}': '{contractor} 입금 기록',
+  'Choose a contractor above to log a payment you received from them.':
+    '받은 입금을 기록하려면 위에서 거래처를 선택하세요.',
+  'Received a payment? Log it here. Their admin confirms it, and then it counts.':
+    '입금을 받으셨나요? 여기에 기록하세요. 거래처 관리자가 확인하면 반영됩니다.',
+  'Logged by you, waiting for confirmation': '직접 기록함, 확인 대기 중',
+  'logged by you, confirmed by them': '직접 기록, 거래처 확인 완료',
+  'Allocated {allocated} of {amount}': '{amount} 중 {allocated} 배분됨',
+  'Saved. {contractor} is asked to confirm it; it counts once they do.':
+    '저장했습니다. {contractor}에 확인을 요청했으며, 확인 후 반영됩니다.',
+  'Amount received (won)': '받은 금액(원)',
+  'For example: bank transfer, cash': '예: 계좌이체, 현금',
+  'Save and ask again': '저장하고 다시 확인 요청',
+  'Log and ask to confirm': '기록하고 확인 요청',
+  'Withdraw this payment? The contractor will no longer see it to confirm.':
+    '이 입금 기록을 철회할까요? 거래처는 더 이상 확인할 수 없습니다.',
+  'Not confirmed': '확인되지 않음',
+  'Waiting for the contractor': '거래처 확인 대기',
+  'Their reason: {reason}': '거래처 사유: {reason}',
+  'Logged by the bakery: please confirm': '베이커리가 기록한 입금: 확인해 주세요',
+  'The bakery recorded these payments from you. They count once you confirm them.':
+    '베이커리가 귀사의 입금을 기록했습니다. 확인하면 반영됩니다.',
+  'Waiting for your confirmation': '확인 대기 중',
+  'You did not confirm': '확인하지 않음',
+  'logged by the bakery': '베이커리 기록',
+  'Confirmed. Your balance is updated.': '확인했습니다. 잔액이 반영되었습니다.',
+  'Sent back to the bakery with your reason.': '사유와 함께 베이커리에 돌려보냈습니다.',
+  'What is wrong with it?': '무엇이 잘못되었나요?',
+  'Not right': '맞지 않음',
+  '{contractor} confirmed a payment you logged.':
+    '{contractor}이(가) 기록하신 입금을 확인했습니다.',
+  '{contractor} did not confirm a payment you logged.':
+    '{contractor}이(가) 기록하신 입금을 확인하지 않았습니다.',
+  'The bakery logged a payment. Confirm it in Finance.':
+    '베이커리가 입금을 기록했습니다. 정산에서 확인하세요.',
+  'A contractor confirmed a payment you logged.': '거래처가 기록하신 입금을 확인했습니다.',
+  'A contractor did not confirm a payment you logged.':
+    '거래처가 기록하신 입금을 확인하지 않았습니다.',
 };

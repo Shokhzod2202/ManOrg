@@ -1508,4 +1508,44 @@ export const uz: Record<string, string> = {
   '{who} commented on {item}': '{who} {item} boʻyicha izoh qoldirdi',
   'No changes for {date}.': '{date} uchun oʻzgarishlar yoʻq.',
   'Close notifications': 'Bildirishnomalarni yopish',
+  // Bakery-logged payments (decided 2026-12-05).
+  'Log a payment': 'Toʻlovni qayd etish',
+  'Log a payment from {contractor}': '{contractor} toʻlovini qayd etish',
+  'Choose a contractor above to log a payment you received from them.':
+    'Olingan toʻlovni qayd etish uchun yuqorida mijozni tanlang.',
+  'Received a payment? Log it here. Their admin confirms it, and then it counts.':
+    'Toʻlov oldingizmi? Shu yerda qayd eting. Mijoz admini tasdiqlagach, hisobga olinadi.',
+  'Logged by you, waiting for confirmation': 'Siz qayd etgansiz, tasdiq kutilmoqda',
+  'logged by you, confirmed by them': 'siz qayd etgansiz, mijoz tasdiqlagan',
+  'Allocated {allocated} of {amount}': '{amount} dan {allocated} taqsimlandi',
+  'Saved. {contractor} is asked to confirm it; it counts once they do.':
+    'Saqlandi. {contractor} tasdiqlashi soʻraldi; tasdiqlagach hisobga olinadi.',
+  'Amount received (won)': 'Olingan summa (von)',
+  'For example: bank transfer, cash': 'Masalan: bank oʻtkazmasi, naqd',
+  'Save and ask again': 'Saqlash va qayta soʻrash',
+  'Log and ask to confirm': 'Qayd etish va tasdiq soʻrash',
+  'Withdraw this payment? The contractor will no longer see it to confirm.':
+    'Bu toʻlov qaytarib olinsinmi? Mijoz uni tasdiqlash uchun koʻrmaydi.',
+  'Not confirmed': 'Tasdiqlanmagan',
+  'Waiting for the contractor': 'Mijoz kutilmoqda',
+  'Their reason: {reason}': 'Ularning sababi: {reason}',
+  'Logged by the bakery: please confirm': 'Novvoyxona qayd etgan: iltimos, tasdiqlang',
+  'The bakery recorded these payments from you. They count once you confirm them.':
+    'Novvoyxona sizdan olingan ushbu toʻlovlarni qayd etdi. Tasdiqlaganingizdan keyin hisobga olinadi.',
+  'Waiting for your confirmation': 'Tasdiqingiz kutilmoqda',
+  'You did not confirm': 'Siz tasdiqlamadingiz',
+  'logged by the bakery': 'novvoyxona qayd etgan',
+  'Confirmed. Your balance is updated.': 'Tasdiqlandi. Qoldiq yangilandi.',
+  'Sent back to the bakery with your reason.': 'Sababingiz bilan novvoyxonaga qaytarildi.',
+  'What is wrong with it?': 'Unda nima notoʻgʻri?',
+  'Not right': 'Notoʻgʻri',
+  '{contractor} confirmed a payment you logged.':
+    '{contractor} siz qayd etgan toʻlovni tasdiqladi.',
+  '{contractor} did not confirm a payment you logged.':
+    '{contractor} siz qayd etgan toʻlovni tasdiqlamadi.',
+  'The bakery logged a payment. Confirm it in Finance.':
+    'Novvoyxona toʻlovni qayd etdi. Uni Moliya boʻlimida tasdiqlang.',
+  'A contractor confirmed a payment you logged.': 'Mijoz siz qayd etgan toʻlovni tasdiqladi.',
+  'A contractor did not confirm a payment you logged.':
+    'Mijoz siz qayd etgan toʻlovni tasdiqlamadi.',
 };

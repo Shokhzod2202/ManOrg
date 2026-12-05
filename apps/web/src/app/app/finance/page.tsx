@@ -246,7 +246,11 @@ function AdminFinance() {
         </>
       ) : null}
       {tab === 'payments' ? (
-        <PaymentReview contractor={contractor} onChange={summary.reload} />
+        <PaymentReview
+          contractor={contractor}
+          contractors={contractors.map((c) => c.contractor)}
+          onChange={summary.reload}
+        />
       ) : null}
       {tab === 'deliveries' ? <DeliveriesAndHistory query={q} from={from} to={to} /> : null}
       {tab === 'settlement' ? (
@@ -261,25 +265,87 @@ function AdminFinance() {
 }
 
 /** AFD-8, PAY-3, PAY-7: review queue with proof, approve with allocation, reject with reason. */
-function PaymentReview({ contractor, onChange }: { contractor: string; onChange: () => void }) {
+function PaymentReview({
+  contractor,
+  contractors,
+  onChange,
+}: {
+  contractor: string;
+  contractors: { id: string; name: string }[];
+  onChange: () => void;
+}) {
   const q = contractor ? `&contractor_id=${contractor}` : '';
   const pending = useApi<{ items: Payment[] }>(`/payments?status=pending${q}`);
+  const disputed = useApi<{ items: Payment[] }>(`/payments?status=rejected${q}`);
   const recent = useApi<{ items: Payment[] }>(`/payments?status=approved${q}`);
   const [open, setOpen] = useState<string | null>(null);
-  const reload = () => {
+  const [logging, setLogging] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const reload = (m?: string) => {
+    setMsg(m ?? null);
     pending.reload();
+    disputed.reload();
     recent.reload();
     onChange();
   };
+  const chosen = contractors.find((c) => c.id === contractor);
+  const toReview = (pending.data?.items ?? []).filter((p) => p.origin === 'contractor');
+  const logged = [
+    ...(pending.data?.items ?? []).filter((p) => p.origin === 'provider'),
+    ...(disputed.data?.items ?? []).filter((p) => p.origin === 'provider'),
+  ];
   return (
     <div className="stack">
       <section className="card">
+        <div className="row between wrap">
+          <h2>{t('Log a payment')}</h2>
+          {chosen && !logging ? (
+            <button className="btn" onClick={() => setLogging(true)}>
+              {t('Log a payment from {contractor}', { contractor: chosen.name })}
+            </button>
+          ) : null}
+        </div>
+        <Flash msg={msg} />
+        {!chosen ? (
+          <p className="muted small" style={{ margin: 0 }}>
+            {t('Choose a contractor above to log a payment you received from them.')}
+          </p>
+        ) : !logging ? (
+          <p className="muted small" style={{ margin: 0 }}>
+            {t('Received a payment? Log it here. Their admin confirms it, and then it counts.')}
+          </p>
+        ) : (
+          <LogPaymentForm
+            key={chosen.id}
+            contractorId={chosen.id}
+            contractorName={chosen.name}
+            onDone={(m) => {
+              setLogging(false);
+              reload(m);
+            }}
+            onCancel={() => setLogging(false)}
+          />
+        )}
+      </section>
+      {logged.length ? (
+        <section className="card">
+          <h2>{t('Logged by you, waiting for confirmation')}</h2>
+          {logged.map((p) => (
+            <LoggedRow
+              key={p.id}
+              p={p}
+              editing={open === p.id}
+              onEdit={(o) => setOpen(o ? p.id : null)}
+              onDone={reload}
+            />
+          ))}
+        </section>
+      ) : null}
+      <section className="card">
         <h2>{t('Waiting for review')}</h2>
         <ErrorBox error={pending.error} onRetry={pending.reload} />
-        {pending.data && !pending.data.items.length ? (
-          <Empty>{t('No payments waiting.')}</Empty>
-        ) : null}
-        {pending.data?.items.map((p) => (
+        {pending.data && !toReview.length ? <Empty>{t('No payments waiting.')}</Empty> : null}
+        {toReview.map((p) => (
           <div
             key={p.id}
             className="stack"
@@ -291,15 +357,17 @@ function PaymentReview({ contractor, onChange }: { contractor: string; onChange:
                 {p.note ? <span className="muted"> · “{p.note}”</span> : null}
               </span>
               <span className="row">
-                <a className="btn ghost" href={p.proofUrl} target="_blank" rel="noreferrer">
-                  {t('View proof')}
-                </a>
+                {p.proofUrl ? (
+                  <a className="btn ghost" href={p.proofUrl} target="_blank" rel="noreferrer">
+                    {t('View proof')}
+                  </a>
+                ) : null}
                 <button className="btn" onClick={() => setOpen(open === p.id ? null : p.id)}>
                   {t('Review')}
                 </button>
               </span>
             </div>
-            {p.proofType.startsWith('image/') ? (
+            {p.proofUrl && p.proofType?.startsWith('image/') ? (
               <img
                 className="photo"
                 src={p.proofUrl}
@@ -352,6 +420,9 @@ function ApprovedRow({ p, onDone }: { p: Payment; onDone: () => void }) {
       <span>
         <b>{p.contractor.name}</b> · {won(p.approvedAmount)} on{' '}
         {p.paymentDate ? formatDate(p.paymentDate) : '—'}
+        {p.origin === 'provider' ? (
+          <span className="muted small"> · {t('logged by you, confirmed by them')}</span>
+        ) : null}
         <br />
         <span className="muted small">
           {p.allocations
@@ -372,44 +443,15 @@ function ReviewForm({ payment, onDone }: { payment: Payment; onDone: () => void 
   const [amount, setAmount] = useState(payment.submittedAmount);
   const [date, setDate] = useState(today());
   const [reason, setReason] = useState('');
-  const [split, setSplit] = useState<Record<string, number>>({});
   const [err, setErr] = useState<ApiError | null>(null);
-  const open = useApi<{ items: FDelivery[] }>(
-    // Deliveries can be completed ahead of their date, so look a month ahead too (400-day limit).
-    `/finance/deliveries?contractor_id=${payment.contractor.id}&from=${today('Asia/Seoul', -369)}&to=${today('Asia/Seoul', 30)}`,
-  );
-  const owing = useMemo(
-    () =>
-      (open.data?.items ?? [])
-        .filter((d) => d.remainingValue > 0)
-        .sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate)),
-    [open.data],
-  );
-  const allocated = Object.values(split).reduce((s, v) => s + (v || 0), 0);
-
-  function oldestFirst() {
-    let left = amount;
-    const next: Record<string, number> = {};
-    for (const d of owing) {
-      if (left <= 0) break;
-      const take = Math.min(left, d.remainingValue);
-      next[d.id] = take;
-      left -= take;
-    }
-    setSplit(next);
-  }
-  useEffect(() => {
-    if (owing.length && !Object.keys(split).length) oldestFirst();
-    // Fill once when the deliveries arrive.
-  }, [owing.length]);
+  const split = useSplit(payment.contractor.id, amount);
+  const allocated = split.allocated;
 
   async function approve(e: FormEvent) {
     e.preventDefault();
     setErr(null);
     try {
-      const allocations = Object.entries(split)
-        .filter(([, v]) => v > 0)
-        .map(([deliveryId, v]) => ({ deliveryId, amount: v }));
+      const allocations = split.allocations();
       await post(`/payments/${payment.id}/approve`, {
         approvedAmount: amount,
         paymentDate: date,
@@ -460,42 +502,7 @@ function ReviewForm({ payment, onDone }: { payment: Payment; onDone: () => void 
           <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
         </label>
       </div>
-      <div className="row between wrap">
-        <b>{t('Allocate to deliveries')}</b>
-        <button type="button" className="btn ghost" onClick={oldestFirst}>
-          {t('Oldest first')}
-        </button>
-      </div>
-      {open.loading && !open.data ? <Loading /> : null}
-      {open.data && !owing.length ? (
-        <Empty>{t('This contractor has no delivery left to pay.')}</Empty>
-      ) : null}
-      {owing.map((d) => (
-        <label key={d.id} className="row between wrap">
-          <span>
-            {formatDate(d.deliveryDate)} · {t('value {amount}', { amount: won(d.totalValue) })} ·{' '}
-            {t('left {amount}', { amount: won(d.remainingValue) })}
-          </span>
-          <input
-            className="input qty"
-            style={{ width: 130 }}
-            type="number"
-            min={0}
-            max={d.remainingValue}
-            value={split[d.id] ?? ''}
-            onChange={(e) =>
-              setSplit({ ...split, [d.id]: Math.max(0, Math.round(Number(e.target.value))) })
-            }
-            aria-label={t('Amount for {date}', { date: d.deliveryDate })}
-          />
-        </label>
-      ))}
-      <span
-        className={allocated === amount ? 'pill ok' : 'pill warn'}
-        style={{ alignSelf: 'flex-start' }}
-      >
-        Allocated {won(allocated)} of {won(amount)}
-      </span>
+      <SplitFields split={split} amount={amount} />
       <div className="row wrap">
         <button className="btn" disabled={allocated !== amount || amount <= 0}>
           {t('Approve')}
@@ -513,6 +520,290 @@ function ReviewForm({ payment, onDone }: { payment: Payment; onDone: () => void 
         </button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Rule 4: how a payment is split across the contractor's deliveries with something left to pay,
+ * filled oldest first. `initial` keeps an existing split (editing a logged payment); its own
+ * amounts count as still to pay, since a pending payment pays nothing yet.
+ */
+function useSplit(contractorId: string, amount: number, initial?: Record<string, number>) {
+  const [split, setSplit] = useState<Record<string, number>>(initial ?? {});
+  const open = useApi<{ items: FDelivery[] }>(
+    // Deliveries can be completed ahead of their date, so look a month ahead too (400-day limit).
+    `/finance/deliveries?contractor_id=${contractorId}&from=${today('Asia/Seoul', -369)}&to=${today('Asia/Seoul', 30)}`,
+  );
+  const owing = useMemo(
+    () =>
+      (open.data?.items ?? [])
+        .filter((d) => d.remainingValue > 0)
+        .sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate)),
+    [open.data],
+  );
+  const allocated = Object.values(split).reduce((s, v) => s + (v || 0), 0);
+  function oldestFirst(total = amount) {
+    let left = total;
+    const next: Record<string, number> = {};
+    for (const d of owing) {
+      if (left <= 0) break;
+      const take = Math.min(left, d.remainingValue);
+      next[d.id] = take;
+      left -= take;
+    }
+    setSplit(next);
+  }
+  useEffect(() => {
+    if (owing.length && !Object.keys(split).length) oldestFirst();
+    // Fill once when the deliveries arrive.
+  }, [owing.length]);
+  return {
+    split,
+    setSplit,
+    owing,
+    loading: open.loading && !open.data,
+    loaded: !!open.data,
+    allocated,
+    oldestFirst,
+    allocations: () =>
+      Object.entries(split)
+        .filter(([, v]) => v > 0)
+        .map(([deliveryId, v]) => ({ deliveryId, amount: v })),
+  };
+}
+
+function SplitFields({ split, amount }: { split: ReturnType<typeof useSplit>; amount: number }) {
+  return (
+    <>
+      <div className="row between wrap">
+        <b>{t('Allocate to deliveries')}</b>
+        <button type="button" className="btn ghost" onClick={() => split.oldestFirst(amount)}>
+          {t('Oldest first')}
+        </button>
+      </div>
+      {split.loading ? <Loading /> : null}
+      {split.loaded && !split.owing.length ? (
+        <Empty>{t('This contractor has no delivery left to pay.')}</Empty>
+      ) : null}
+      {split.owing.map((d) => (
+        <label key={d.id} className="row between wrap">
+          <span>
+            {formatDate(d.deliveryDate)} · {t('value {amount}', { amount: won(d.totalValue) })} ·{' '}
+            {t('left {amount}', { amount: won(d.remainingValue) })}
+          </span>
+          <input
+            className="input qty"
+            style={{ width: 130 }}
+            type="number"
+            min={0}
+            max={d.remainingValue}
+            value={split.split[d.id] ?? ''}
+            onChange={(e) =>
+              split.setSplit({
+                ...split.split,
+                [d.id]: Math.max(0, Math.round(Number(e.target.value))),
+              })
+            }
+            aria-label={t('Amount for {date}', { date: d.deliveryDate })}
+          />
+        </label>
+      ))}
+      <span
+        className={split.allocated === amount ? 'pill ok' : 'pill warn'}
+        style={{ alignSelf: 'flex-start' }}
+      >
+        {t('Allocated {allocated} of {amount}', {
+          allocated: won(split.allocated),
+          amount: won(amount),
+        })}
+      </span>
+    </>
+  );
+}
+
+/**
+ * PAY-9, PAY-10 (decided 2026-12-05): the bakery admin logs a payment it received, or edits one it
+ * logged that is not confirmed yet. The contractor admin then confirms it; until then it does not
+ * change the balance.
+ */
+function LogPaymentForm({
+  contractorId,
+  contractorName,
+  payment,
+  onDone,
+  onCancel,
+}: {
+  contractorId: string;
+  contractorName: string;
+  payment?: Payment;
+  onDone: (msg: string) => void;
+  onCancel: () => void;
+}) {
+  const [amount, setAmount] = useState<number>(payment?.submittedAmount ?? 0);
+  const [date, setDate] = useState(payment?.paymentDate ?? today());
+  const [note, setNote] = useState(payment?.note ?? '');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<ApiError | null>(null);
+  const split = useSplit(
+    contractorId,
+    amount,
+    payment
+      ? Object.fromEntries(payment.allocations.map((a) => [a.deliveryId, a.amount]))
+      : undefined,
+  );
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setErr(null);
+    try {
+      const body = {
+        amount,
+        paymentDate: date,
+        ...(note.trim() ? { note: note.trim() } : {}),
+        allocations: split.allocations(),
+      };
+      if (payment) await put(`/payments/${payment.id}/logged`, body);
+      else await post('/payments/logged', { contractorId, ...body });
+      onDone(
+        t('Saved. {contractor} is asked to confirm it; it counts once they do.', {
+          contractor: contractorName,
+        }),
+      );
+    } catch (e2) {
+      setErr(e2 as ApiError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form
+      className="stack"
+      onSubmit={save}
+      style={{ background: 'var(--surface)', padding: 12, borderRadius: 10 }}
+    >
+      <ErrorBox error={err} />
+      <div className="grid2">
+        <label className="field">
+          {t('Amount received (won)')}
+          <input
+            type="number"
+            min={1}
+            required
+            value={amount || ''}
+            onChange={(e) => {
+              const next = Math.max(0, Math.round(Number(e.target.value)));
+              setAmount(next);
+              split.oldestFirst(next);
+            }}
+          />
+        </label>
+        <label className="field">
+          {t('Payment date')}
+          <input
+            type="date"
+            required
+            value={date}
+            max={today()}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </label>
+      </div>
+      <label className="field">
+        {t('Note (optional)')}
+        <input
+          value={note}
+          maxLength={500}
+          placeholder={t('For example: bank transfer, cash')}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </label>
+      <SplitFields split={split} amount={amount} />
+      <div className="row wrap">
+        <button className="btn" disabled={busy || amount <= 0 || split.allocated !== amount}>
+          {busy ? t('Sending…') : payment ? t('Save and ask again') : t('Log and ask to confirm')}
+        </button>
+        <button type="button" className="btn ghost" onClick={onCancel}>
+          {t('Cancel')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** PAY-10: a payment the bakery logged, waiting for the contractor or disputed by it. */
+function LoggedRow({
+  p,
+  editing,
+  onEdit,
+  onDone,
+}: {
+  p: Payment;
+  editing: boolean;
+  onEdit: (open: boolean) => void;
+  onDone: (msg?: string) => void;
+}) {
+  const [err, setErr] = useState<ApiError | null>(null);
+  async function withdraw() {
+    if (
+      !(await confirmAction(
+        t('Withdraw this payment? The contractor will no longer see it to confirm.'),
+      ))
+    )
+      return;
+    setErr(null);
+    try {
+      await post(`/payments/${p.id}/withdraw`);
+      onDone();
+    } catch (e) {
+      setErr(e as ApiError);
+    }
+  }
+  return (
+    <div className="stack" style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}>
+      <div className="row between wrap">
+        <span>
+          <b>{p.contractor.name}</b> · {won(p.submittedAmount)} ·{' '}
+          {p.paymentDate ? formatDate(p.paymentDate) : '—'}{' '}
+          {p.status === 'rejected' ? (
+            <span className="pill">{t('Not confirmed')}</span>
+          ) : (
+            <span className="pill warn">{t('Waiting for the contractor')}</span>
+          )}
+          {p.note ? <span className="muted"> · “{p.note}”</span> : null}
+          {p.rejectionReason ? (
+            <>
+              <br />
+              <span className="small" style={{ color: 'var(--warn-ink)' }}>
+                {t('Their reason: {reason}', { reason: p.rejectionReason })}
+              </span>
+            </>
+          ) : null}
+        </span>
+        <span className="row">
+          <button className="btn ghost" onClick={withdraw}>
+            {t('Withdraw')}
+          </button>
+          <button className="btn" onClick={() => onEdit(!editing)}>
+            {t('Edit')}
+          </button>
+        </span>
+      </div>
+      <ErrorBox error={err} />
+      {editing ? (
+        <LogPaymentForm
+          contractorId={p.contractor.id}
+          contractorName={p.contractor.name}
+          payment={p}
+          onDone={(msg) => {
+            onEdit(false);
+            onDone(msg);
+          }}
+          onCancel={() => onEdit(false)}
+        />
+      ) : null}
+    </div>
   );
 }
 
@@ -944,6 +1235,9 @@ function ContractorPayments({
       setBusy(false);
     }
   }
+  const toConfirm = (list.data?.items ?? []).filter(
+    (p) => p.origin === 'provider' && p.status === 'pending',
+  );
   async function withdraw(id: string) {
     if (!(await confirmAction(t('Withdraw this payment confirmation?')))) return;
     try {
@@ -957,6 +1251,25 @@ function ContractorPayments({
 
   return (
     <div className="stack">
+      {toConfirm.length ? (
+        <section className="card">
+          <h2>{t('Logged by the bakery: please confirm')}</h2>
+          <p className="muted small" style={{ margin: 0 }}>
+            {t('The bakery recorded these payments from you. They count once you confirm them.')}
+          </p>
+          {toConfirm.map((p) => (
+            <ConfirmLogged
+              key={p.id}
+              p={p}
+              onDone={(m) => {
+                setMsg(m);
+                list.reload();
+                onChange();
+              }}
+            />
+          ))}
+        </section>
+      ) : null}
       <form className="card" onSubmit={submit}>
         <h2>{t('Confirm a payment')}</h2>
         <p className="muted small" style={{ margin: 0 }}>
@@ -1007,7 +1320,16 @@ function ContractorPayments({
             >
               <span>
                 <b>{won(p.approvedAmount ?? p.submittedAmount)}</b> · {formatDay(p.createdAt)}{' '}
-                <span className={s.cls}>{t(s.text)}</span>
+                <span className={s.cls}>
+                  {p.origin === 'provider' && p.status === 'pending'
+                    ? t('Waiting for your confirmation')
+                    : p.origin === 'provider' && p.status === 'rejected'
+                      ? t('You did not confirm')
+                      : t(s.text)}
+                </span>
+                {p.origin === 'provider' ? (
+                  <span className="muted small"> · {t('logged by the bakery')}</span>
+                ) : null}
                 {p.rejectionReason ? (
                   <span className="muted small"> · {p.rejectionReason}</span>
                 ) : null}
@@ -1015,7 +1337,7 @@ function ContractorPayments({
                   <span className="muted small"> · {p.reversedReason}</span>
                 ) : null}
               </span>
-              {p.status === 'pending' ? (
+              {p.status === 'pending' && p.origin === 'contractor' ? (
                 <button className="btn ghost" onClick={() => withdraw(p.id)}>
                   {t('Withdraw')}
                 </button>
@@ -1037,5 +1359,63 @@ function ContractorSchedule({ provider }: { provider: string }) {
       {schedule.loading && !schedule.data ? <Loading /> : null}
       {schedule.data ? <PeriodsTable items={schedule.data.items} /> : null}
     </section>
+  );
+}
+
+/** PAY-11, PAY-12: the contractor admin confirms a payment the bakery logged, or says why not. */
+function ConfirmLogged({ p, onDone }: { p: Payment; onDone: (msg: string) => void }) {
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<ApiError | null>(null);
+  async function act(path: 'confirm' | 'dispute') {
+    setBusy(true);
+    setErr(null);
+    try {
+      await post(`/payments/${p.id}/${path}`, path === 'dispute' ? { reason: reason.trim() } : {});
+      onDone(
+        path === 'confirm'
+          ? t('Confirmed. Your balance is updated.')
+          : t('Sent back to the bakery with your reason.'),
+      );
+    } catch (e) {
+      setErr(e as ApiError);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="stack" style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}>
+      <span>
+        <b>{won(p.submittedAmount)}</b> · {p.paymentDate ? formatDate(p.paymentDate) : '—'}
+        {p.note ? <span className="muted"> · “{p.note}”</span> : null}
+        <br />
+        <span className="muted small">
+          {p.allocations
+            .map((a) => `${a.deliveryDate ? formatDate(a.deliveryDate) : ''}: ${won(a.amount)}`)
+            .join(' · ')}
+        </span>
+      </span>
+      <ErrorBox error={err} />
+      <div className="row wrap">
+        <button className="btn" disabled={busy} onClick={() => act('confirm')}>
+          {t('Confirm')}
+        </button>
+        <input
+          className="input"
+          placeholder={t('What is wrong with it?')}
+          value={reason}
+          maxLength={500}
+          onChange={(e) => setReason(e.target.value)}
+          style={{ flex: 1, minWidth: 180 }}
+        />
+        <button
+          className="btn ghost"
+          disabled={busy || !reason.trim()}
+          onClick={() => act('dispute')}
+        >
+          {t('Not right')}
+        </button>
+      </div>
+    </div>
   );
 }

@@ -22,6 +22,9 @@ export const PUSH_TYPES = new Set([
   'payment.approved',
   'payment.rejected',
   'payment.reversed',
+  'payment.logged',
+  'payment.confirmed',
+  'payment.disputed',
   'settlement.closed',
   // Store platform M3.
   'stock.expiring',
