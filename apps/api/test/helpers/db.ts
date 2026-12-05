@@ -38,6 +38,14 @@ export async function resetDatabase(): Promise<void> {
   if (rows.length === 0) return;
   const list = rows.map((r) => `"${r.tablename}"`).join(', ');
   await ownerDb().$executeRawUnsafe(`TRUNCATE ${list} RESTART IDENTITY CASCADE`);
+  // The free beta plan is seeded by the store platform M5 migration; put it back like production.
+  await ownerDb().$transaction([
+    ownerDb().$executeRawUnsafe('ALTER TABLE "plans" NO FORCE ROW LEVEL SECURITY'),
+    ownerDb().$executeRawUnsafe(
+      `INSERT INTO "plans" ("code", "name", "price_monthly") VALUES ('beta', 'Free beta', 0)`,
+    ),
+    ownerDb().$executeRawUnsafe('ALTER TABLE "plans" FORCE ROW LEVEL SECURITY'),
+  ]);
 }
 
 export async function disconnectDatabases(): Promise<void> {

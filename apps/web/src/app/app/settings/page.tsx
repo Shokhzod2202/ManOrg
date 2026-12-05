@@ -9,7 +9,6 @@ import {
   api,
   type ApiError,
   del,
-  formatDate,
   formatDay,
   formatTime,
   get,

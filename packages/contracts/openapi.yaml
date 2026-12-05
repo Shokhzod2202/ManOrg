@@ -3017,6 +3017,16 @@ paths:
               properties:
                 name: { type: string, minLength: 1, maxLength: 60, example: Grok }
                 access: { type: string, enum: [read, write] }
+                scopes:
+                  type: array
+                  maxItems: 8
+                  items: { $ref: '#/components/schemas/AgentScope' }
+                  description: Store platform M5. Areas the key may use; empty means every area.
+                expiresInDays:
+                  type: [integer, 'null']
+                  minimum: 1
+                  maximum: 730
+                  description: Store platform M5. The key stops working after this many days.
       responses:
         '201':
           description: The key, shown once.
@@ -3072,7 +3082,7 @@ paths:
                     properties:
                       id: { type: string, format: uuid }
                       name: { type: string }
-                      type: { type: string, enum: [provider, contractor] }
+                      type: { type: string, enum: [provider, contractor, distributor] }
                   key:
                     oneOf:
                       - type: object
@@ -5231,6 +5241,2815 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  /platform-admin/me:
+    get:
+      operationId: platformAdminMe
+      summary: The signed-in system admin (store platform M0); 404 for anyone else
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      responses:
+        '200':
+          description: The system admin.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [userId, name, role]
+                properties:
+                  userId: { type: string, format: uuid }
+                  name: { type: string }
+                  role: { type: string, enum: [owner, support] }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /platform-admin/overview:
+    get:
+      operationId: platformAdminOverview
+      summary: Counts of organizations by type and of accounts (store platform M0)
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      responses:
+        '200':
+          description: Counts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [organizations, users]
+                properties:
+                  organizations:
+                    type: object
+                    required: [provider, contractor, distributor]
+                    properties:
+                      provider: { type: integer }
+                      contractor: { type: integer }
+                      distributor: { type: integer }
+                  users: { type: integer }
+                  newOrganizations30d:
+                    { type: integer, description: Created in the last 30 days (M5). }
+                  newUsers30d:
+                    { type: integer, description: Accounts made in the last 30 days (M5). }
+                  suspended: { type: integer, description: Suspended organizations (M5). }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /platform-admin/organizations:
+    get:
+      operationId: platformAdminListOrganizations
+      summary: Every organization on the platform, newest first (store platform M0)
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/OrganizationType' }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of organizations.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        [id, name, type, typeLabel, timezone, createdAt, activeMembers, owner]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        type: { $ref: '#/components/schemas/OrganizationType' }
+                        typeLabel: { type: string }
+                        timezone: { type: string }
+                        createdAt: { type: string, format: date-time }
+                        activeMembers: { type: integer }
+                        owner:
+                          oneOf:
+                            - $ref: '#/components/schemas/PlatformPerson'
+                            - type: 'null'
+                  nextCursor: { $ref: '#/components/schemas/NextCursor' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /platform-admin/organizations/{id}:
+    get:
+      operationId: platformAdminGetOrganization
+      summary: One organization with members and links; logged in the access log (store platform M0)
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The organization.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, name, type, typeLabel, timezone, members, sellsTo, buysFrom]
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  type: { $ref: '#/components/schemas/OrganizationType' }
+                  typeLabel: { type: string }
+                  timezone: { type: string }
+                  latitude: { type: [number, 'null'] }
+                  longitude: { type: [number, 'null'] }
+                  orderCutoffTime: { type: string }
+                  createdAt: { type: string, format: date-time }
+                  address: { type: [string, 'null'] }
+                  phone: { type: [string, 'null'] }
+                  contactEmail: { type: [string, 'null'] }
+                  suspendedAt: { type: [string, 'null'], format: date-time }
+                  subscription: { $ref: '#/components/schemas/Subscription' }
+                  members:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, role, status, owner, user]
+                      properties:
+                        id: { type: string, format: uuid }
+                        role: { type: string, enum: [admin, employee] }
+                        status: { type: string }
+                        owner: { type: boolean }
+                        joinedAt: { type: string, format: date-time }
+                        user: { $ref: '#/components/schemas/PlatformPerson' }
+                  sellsTo:
+                    type: array
+                    items: { $ref: '#/components/schemas/PlatformLink' }
+                  buysFrom:
+                    type: array
+                    items: { $ref: '#/components/schemas/PlatformLink' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /platform-admin/users:
+    get:
+      operationId: platformAdminListUsers
+      summary: Every account on the platform, newest first (store platform M0)
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: q
+          in: query
+          description: Part of the name or email.
+          schema: { type: string, maxLength: 254 }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of accounts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        [id, name, email, createdAt, deleted, telegramLinked, activeOrganizations]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        email: { type: [string, 'null'] }
+                        createdAt: { type: string, format: date-time }
+                        deleted: { type: boolean }
+                        telegramLinked: { type: boolean }
+                        activeOrganizations: { type: integer }
+                  nextCursor: { $ref: '#/components/schemas/NextCursor' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /platform-admin/users/{id}:
+    get:
+      operationId: platformAdminGetUser
+      summary: One account with its memberships; logged in the access log (store platform M0)
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The account. Never includes the password hash.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, name, email, deleted, hasPassword, telegramLinked, memberships]
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  email: { type: [string, 'null'] }
+                  locale: { type: string }
+                  createdAt: { type: string, format: date-time }
+                  deleted: { type: boolean }
+                  hasPassword: { type: boolean }
+                  telegramLinked: { type: boolean }
+                  memberships:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, role, status, owner, organization]
+                      properties:
+                        id: { type: string, format: uuid }
+                        role: { type: string, enum: [admin, employee] }
+                        status: { type: string }
+                        owner: { type: boolean }
+                        organization:
+                          type: object
+                          required: [id, name, type, typeLabel]
+                          properties:
+                            id: { type: string, format: uuid }
+                            name: { type: string }
+                            type: { $ref: '#/components/schemas/OrganizationType' }
+                            typeLabel: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /platform-admin/access-log:
+    get:
+      operationId: platformAdminAccessLog
+      summary: What system admins opened, newest first (store platform M0)
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: organization_id
+          in: query
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, action, createdAt, admin]
+                      properties:
+                        id: { type: string, format: uuid }
+                        action: { type: string }
+                        createdAt: { type: string, format: date-time }
+                        admin: { $ref: '#/components/schemas/PlatformRef' }
+                        targetOrg:
+                          oneOf: [{ $ref: '#/components/schemas/PlatformRef' }, { type: 'null' }]
+                        targetUser:
+                          oneOf: [{ $ref: '#/components/schemas/PlatformRef' }, { type: 'null' }]
+                  nextCursor: { $ref: '#/components/schemas/NextCursor' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/products:
+    get:
+      operationId: listMarketProducts
+      summary: Products of this organization with store and distributor fields (store platform M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: include_hidden
+          in: query
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+        - name: limit
+          in: query
+          schema: &id002
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          schema: &id003
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items: &id001
+                      $ref: '#/components/schemas/MarketProduct'
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createMarketProduct
+      summary: Create a product with code, pack size, halal flag, barcodes and anchor price (M1)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMarketProductRequest'
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /market/products/{id}:
+    get:
+      operationId: getMarketProduct
+      summary: One product (M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: *id001
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateMarketProduct
+      summary: Edit a product (M1)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMarketProductRequest'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+  /market/products/{id}/anchor-price:
+    put:
+      operationId: setMarketAnchorPrice
+      summary: Set the anchor price from now on; past deliveries keep theirs (M1)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - unitPrice
+              properties:
+                unitPrice:
+                  type: integer
+                  minimum: 0
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/products/{id}/tier-prices:
+    get:
+      operationId: getMarketTierPrices
+      summary: What each tier pays for a product now (M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TierPrices'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/products/{id}/tier-prices/{tierId}:
+    put:
+      operationId: setMarketTierPrice
+      summary: Fix a tier price for a product, or clear it with null (M1)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: tierId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - unitPrice
+              properties:
+                unitPrice:
+                  type:
+                    - integer
+                    - 'null'
+                  minimum: 0
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TierPrices'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/products/{id}/barcodes:
+    post:
+      operationId: addMarketBarcode
+      summary: Add a barcode to a product (M1)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BarcodeInput'
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /market/products/{id}/barcodes/{barcodeId}:
+    delete:
+      operationId: removeMarketBarcode
+      summary: Remove a barcode from a product; audited (M1)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: barcodeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: *id001
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/barcodes/{code}:
+    get:
+      operationId: lookupMarketBarcode
+      summary: Which product carries a scanned barcode (M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - unitsPerScan
+                  - product
+                properties:
+                  unitsPerScan:
+                    type: integer
+                  product: *id001
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/price-tiers:
+    get:
+      operationId: listPriceTiers
+      summary: A seller’s named price tiers (M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PriceTier'
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createPriceTier
+      summary: Create a named tier, e.g. VIP 10% off (M1)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+                - discountPercent
+              properties:
+                name:
+                  type: string
+                  maxLength: 40
+                discountPercent:
+                  type: number
+                  minimum: 0
+                  maximum: 100
+                sortOrder:
+                  type: integer
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceTier'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /market/price-tiers/{id}:
+    patch:
+      operationId: updatePriceTier
+      summary: Rename, re-price, reorder or archive a tier (M1)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name:
+                  type: string
+                  maxLength: 40
+                discountPercent:
+                  type: number
+                  minimum: 0
+                  maximum: 100
+                sortOrder:
+                  type: integer
+                archived:
+                  type: boolean
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceTier'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+  /market/customers:
+    get:
+      operationId: listMarketCustomers
+      summary: A seller’s stores and their tiers (M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketCustomers'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/customers/{linkId}/tier:
+    put:
+      operationId: setMarketCustomerTier
+      summary: Put a store on a tier, or back on the anchor price with null (M1)
+      tags:
+        - market
+      parameters:
+        - name: linkId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - tierId
+              properties:
+                tierId:
+                  type:
+                    - string
+                    - 'null'
+                  format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketCustomers'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/profile:
+    get:
+      operationId: getMarketProfile
+      summary: This organization’s contact details and directory listing (M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketProfile'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateMarketProfile
+      summary: Edit contact details and directory listing (M1)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                address:
+                  type:
+                    - string
+                    - 'null'
+                phone:
+                  type:
+                    - string
+                    - 'null'
+                contactEmail:
+                  type:
+                    - string
+                    - 'null'
+                  format: email
+                description:
+                  type:
+                    - string
+                    - 'null'
+                directoryListed:
+                  type: boolean
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketProfile'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+  /market/directory:
+    get:
+      operationId: marketDirectory
+      summary: Distributors listed in the directory (M1)
+      tags:
+        - market
+      x-tenant-scoped: false
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: limit
+          in: query
+          schema: *id002
+        - name: cursor
+          in: query
+          schema: *id003
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - name
+                        - type
+                        - typeLabel
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        type:
+                          $ref: '#/components/schemas/OrganizationType'
+                        typeLabel:
+                          type: string
+                        address:
+                          type:
+                            - string
+                            - 'null'
+                        description:
+                          type:
+                            - string
+                            - 'null'
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /market/suppliers:
+    get:
+      operationId: listMarketSuppliers
+      summary: A store’s producers and distributors (M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - linkId
+                        - status
+                        - organization
+                      properties:
+                        linkId:
+                          type: string
+                          format: uuid
+                        status:
+                          type: string
+                        organization:
+                          type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/suppliers/{id}/catalog:
+    get:
+      operationId: marketSupplierCatalog
+      summary: A supplier’s visible products at this store’s price (M1)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - name
+                        - halalStatus
+                        - available
+                        - anchorPrice
+                        - yourPrice
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        productCode:
+                          type:
+                            - string
+                            - 'null'
+                        packQuantity:
+                          type:
+                            - number
+                            - 'null'
+                        packUnit:
+                          type:
+                            - string
+                            - 'null'
+                        halalStatus:
+                          type: string
+                        available:
+                          type: boolean
+                        barcodes:
+                          type: array
+                          items:
+                            type: string
+                        imageUrl:
+                          type:
+                            - string
+                            - 'null'
+                        anchorPrice:
+                          type:
+                            - integer
+                            - 'null'
+                        yourPrice:
+                          type:
+                            - integer
+                            - 'null'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock:
+    get:
+      operationId: listStock
+      summary: Stock on hand by product and lot, soonest expiry first (store platform M3)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: location_id
+          in: query
+          schema: &id001
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StockItem'
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/locations:
+    get:
+      operationId: listStockLocations
+      summary: Where stock is kept; the main one is made on first use (M3)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StockLocation'
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createStockLocation
+      summary: Add a location (M3)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  maxLength: 80
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockLocation'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/locations/{id}:
+    patch:
+      operationId: updateStockLocation
+      summary: Rename or archive an empty location (M3)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name:
+                  type: string
+                archived:
+                  type: boolean
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockLocation'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /market/stock/receive:
+    post:
+      operationId: receiveStock
+      summary: Receive goods into stock, with expiry dates (M3)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - lines
+              properties:
+                locationId: *id001
+                note:
+                  type: string
+                lines:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - productId
+                      - quantity
+                    properties:
+                      productId: *id001
+                      quantity:
+                        type: integer
+                        minimum: 1
+                      expiresOn:
+                        type: string
+                        format: date
+                      lotCode:
+                        type: string
+                        maxLength: 64
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - received
+                properties:
+                  received:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/receive-delivery/{deliveryId}:
+    post:
+      operationId: receiveDeliveryStock
+      summary: A store takes a supplier’s completed delivery into stock, once (M3)
+      tags:
+        - market
+      parameters:
+        - name: deliveryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                locationId: *id001
+                lines:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - supplierProductId
+                    properties:
+                      supplierProductId: *id001
+                      productId: *id001
+                      quantity:
+                        type: integer
+                        minimum: 0
+                      expiresOn:
+                        type: string
+                        format: date
+                      lotCode:
+                        type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - received
+                properties:
+                  received:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /market/stock/out:
+    post:
+      operationId: stockOut
+      summary: Record a sale or a write-off, soonest expiry first (M3)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - kind
+                - lines
+              properties:
+                kind:
+                  type: string
+                  enum:
+                    - sale
+                    - waste
+                reason:
+                  type: string
+                lines:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - productId
+                      - quantity
+                    properties:
+                      productId: *id001
+                      quantity:
+                        type: integer
+                        minimum: 1
+                      lotId: *id001
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - recorded
+                  - short
+                properties:
+                  recorded:
+                    type: integer
+                  short:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - productId
+                        - short
+                      properties:
+                        productId: *id001
+                        short:
+                          type: integer
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/adjust:
+    post:
+      operationId: adjustStock
+      summary: An admin’s correction with a reason; audited (M3)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - productId
+                - quantity
+                - reason
+              properties:
+                productId: *id001
+                lotId: *id001
+                locationId: *id001
+                quantity:
+                  type: integer
+                  description: Signed, not 0.
+                reason:
+                  type: string
+                  minLength: 1
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - adjusted
+                properties:
+                  adjusted:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/count:
+    post:
+      operationId: countStock
+      summary: Set counted quantities at a location; differences become count movements (M3)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - lines
+              properties:
+                locationId: *id001
+                lines:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - productId
+                      - counted
+                    properties:
+                      productId: *id001
+                      counted:
+                        type: integer
+                        minimum: 0
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - counted
+                  - changed
+                properties:
+                  counted:
+                    type: integer
+                  changed:
+                    type: array
+                    items:
+                      type: object
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/movements:
+    get:
+      operationId: listStockMovements
+      summary: The stock ledger, newest first (M3)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: product_id
+          in: query
+          schema: *id001
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - kind
+                        - quantity
+                        - product
+                        - createdAt
+                      properties:
+                        id: *id001
+                        kind:
+                          type: string
+                          enum:
+                            - receive
+                            - sale
+                            - delivery_out
+                            - adjust
+                            - waste
+                            - count
+                            - transfer_in
+                            - transfer_out
+                        quantity:
+                          type: integer
+                        product:
+                          type: object
+                        expiresOn: &id002
+                          type:
+                            - string
+                            - 'null'
+                          format: date
+                        lotCode:
+                          type:
+                            - string
+                            - 'null'
+                        reason:
+                          type:
+                            - string
+                            - 'null'
+                        refType:
+                          type:
+                            - string
+                            - 'null'
+                        refId:
+                          type:
+                            - string
+                            - 'null'
+                        actorId: *id001
+                        createdAt:
+                          type: string
+                          format: date-time
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/expiring:
+    get:
+      operationId: listExpiringStock
+      summary: Lots expiring within some days, or already expired (M3)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: days
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 365
+            default: 7
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - lotId
+                        - product
+                        - location
+                        - quantity
+                        - expiresOn
+                        - expired
+                      properties:
+                        lotId: *id001
+                        product:
+                          type: object
+                        location:
+                          type: object
+                        quantity:
+                          type: integer
+                        expiresOn: *id002
+                        lotCode:
+                          type:
+                            - string
+                            - 'null'
+                        expired:
+                          type: boolean
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/settings:
+    get:
+      operationId: getStockSettings
+      summary: Expiry alert days (M3)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - expiryAlertDays
+                properties:
+                  expiryAlertDays:
+                    type: array
+                    items:
+                      type: integer
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateStockSettings
+      summary: Set the days before expiry that alerts go out (M3)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - expiryAlertDays
+              properties:
+                expiryAlertDays:
+                  type: array
+                  maxItems: 5
+                  items:
+                    type: integer
+                    minimum: 0
+                    maximum: 365
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - expiryAlertDays
+                properties:
+                  expiryAlertDays:
+                    type: array
+                    items:
+                      type: integer
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/manuals:
+    get:
+      operationId: listOperationManuals
+      summary: Operation manuals for staff (store platform M4)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: archived
+          in: query
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OperationManual'
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createOperationManual
+      summary: Write an operation manual (M4)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - title
+              properties:
+                title: &id001
+                  type: string
+                  maxLength: 120
+                description: &id002
+                  type: string
+                category: &id003
+                  type:
+                    - string
+                    - 'null'
+                rules: &id004
+                  type: array
+                  items:
+                    type: string
+                steps: &id005
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - id
+                      - text
+                    properties:
+                      id:
+                        type: string
+                      title:
+                        type: string
+                      text:
+                        type: string
+                      timerSeconds:
+                        type: integer
+                        minimum: 1
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationManual'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/manuals/{id}:
+    get:
+      operationId: getOperationManual
+      summary: One operation manual (M4)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationManual'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateOperationManual
+      summary: Edit or archive an operation manual (M4)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                title: *id001
+                description: *id002
+                category: *id003
+                rules: *id004
+                steps: *id005
+                archived:
+                  type: boolean
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationManual'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+  /market/expenses:
+    get:
+      operationId: listExpenses
+      summary: Expenses in a date range with totals by category (M4)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - total
+                  - byCategory
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Expense'
+                  total:
+                    type: integer
+                  byCategory:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - category
+                        - amount
+                      properties:
+                        category:
+                          type: string
+                        amount:
+                          type: integer
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createExpense
+      summary: Record a one-off expense (M4)
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - spentOn
+                - category
+                - amount
+              properties:
+                spentOn: &id006
+                  type: string
+                  format: date
+                category: &id007
+                  type: string
+                  maxLength: 60
+                description: &id008
+                  type: string
+                amount: &id009
+                  type: integer
+                  minimum: 1
+                paidTo: &id010
+                  type:
+                    - string
+                    - 'null'
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/expenses/{id}:
+    patch:
+      operationId: updateExpense
+      summary: Edit or void an expense; voided ones stay listed (M4)
+      tags:
+        - market
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                spentOn: *id006
+                category: *id007
+                description: *id008
+                amount: *id009
+                paidTo: *id010
+                voided:
+                  type: boolean
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+  /platform-admin/plans:
+    get:
+      operationId: platformAdminListPlans
+      summary: Every plan (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Plan'
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /platform-admin/plans/{code}:
+    put:
+      operationId: platformAdminUpsertPlan
+      summary: Create or change a plan by its code (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+                - priceMonthly
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                priceMonthly:
+                  type: integer
+                  minimum: 0
+                features:
+                  type: array
+                  maxItems: 30
+                  items: &id001
+                    type: string
+                active:
+                  type: boolean
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /platform-admin/organizations/{id}/subscription:
+    put:
+      operationId: platformAdminSetSubscription
+      summary: Put an organization on a plan; audited in the organization's log (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - planCode
+                - status
+              properties:
+                planCode: *id001
+                status:
+                  type: string
+                  enum:
+                    - trial
+                    - active
+                    - past_due
+                    - cancelled
+                trialEndsAt: &id002
+                  type:
+                    - string
+                    - 'null'
+                  format: date-time
+                currentPeriodEnd: *id002
+                note:
+                  type:
+                    - string
+                    - 'null'
+                  maxLength: 500
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /platform-admin/organizations/{id}/suspension:
+    post:
+      operationId: platformAdminSuspendOrganization
+      summary:
+        Suspend or resume an organization; members get 403 ORGANIZATION_SUSPENDED while suspended
+        (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - suspended
+                - reason
+              properties:
+                suspended:
+                  type: boolean
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - suspended
+                  - suspendedAt
+                properties:
+                  suspended:
+                    type: boolean
+                  suspendedAt: *id002
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /platform-admin/organizations/{id}/owner:
+    post:
+      operationId: platformAdminTransferOwnership
+      summary: Hand an organization to another active member (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - userId
+              properties:
+                userId: &id003
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ownerId
+                properties:
+                  ownerId: *id003
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /platform-admin/users/{id}/sign-out-everywhere:
+    post:
+      operationId: platformAdminSignOutEverywhere
+      summary: End every session of an account (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - sessionsEnded
+                properties:
+                  sessionsEnded:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /platform-admin/users/{id}/password-reset:
+    post:
+      operationId: platformAdminSendPasswordReset
+      summary: Email the account a password reset link (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '202':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - sent
+                properties:
+                  sent:
+                    type: boolean
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /platform-admin/announcements:
+    get:
+      operationId: platformAdminListAnnouncements
+      summary: Every notice and ad, newest first (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - nextCursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Announcement'
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      operationId: platformAdminCreateAnnouncement
+      summary: Write a notice or an ad as a draft (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-actor: platform-admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - kind
+                - title
+                - body
+              properties:
+                kind: &id004
+                  type: string
+                  enum:
+                    - notice
+                    - ad
+                title: &id005
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                body: &id006
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                linkUrl: &id007
+                  type:
+                    - string
+                    - 'null'
+                  format: uri
+                  maxLength: 500
+                audience: &id008
+                  $ref: '#/components/schemas/AnnouncementAudience'
+                channels: &id009
+                  type: array
+                  minItems: 1
+                  maxItems: 3
+                  items:
+                    type: string
+                    enum:
+                      - in_app
+                      - push
+                      - telegram
+                  description: Always includes in_app.
+                startsAt: &id010
+                  type: string
+                  format: date-time
+                endsAt: *id002
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /platform-admin/announcements/{id}:
+    patch:
+      operationId: platformAdminUpdateAnnouncement
+      summary: Change, publish or withdraw an announcement (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                kind: *id004
+                title: *id005
+                body: *id006
+                linkUrl: *id007
+                audience: *id008
+                channels: *id009
+                startsAt: *id010
+                endsAt: *id002
+                status:
+                  type: string
+                  enum:
+                    - draft
+                    - published
+                    - withdrawn
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+  /platform-admin/announcements/{id}/stats:
+    get:
+      operationId: platformAdminAnnouncementStats
+      summary: How many saw, clicked and dismissed, and messages sent (store platform M5)
+      tags:
+        - platform-admin
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                  - seen
+                  - clicked
+                  - dismissed
+                  - messagesSent
+                properties:
+                  id: *id003
+                  seen:
+                    type: integer
+                  clicked:
+                    type: integer
+                  dismissed:
+                    type: integer
+                  messagesSent:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /announcements:
+    get:
+      operationId: listAnnouncementsFeed
+      summary:
+        Notices for me, and ads if I allowed them in the app; dismissed ones are left out (store
+        platform M5)
+      tags:
+        - announcements
+      x-tenant-scoped: false
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Announcement'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /announcements/{id}/receipts:
+    post:
+      operationId: recordAnnouncementReceipt
+      summary: Record that I saw, clicked or dismissed an announcement (store platform M5)
+      tags:
+        - announcements
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - event
+              properties:
+                event:
+                  type: string
+                  enum:
+                    - seen
+                    - clicked
+                    - dismissed
+      responses:
+        '204':
+          description: OK.
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /announcements/consents:
+    get:
+      operationId: listMarketingConsents
+      summary: My ad consent for each channel (store platform M5)
+      tags:
+        - announcements
+      x-tenant-scoped: false
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: &id011
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MarketingConsent'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    put:
+      operationId: setMarketingConsent
+      summary: Allow or stop ads on one channel (store platform M5)
+      tags:
+        - announcements
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - channel
+                - consented
+              properties:
+                channel:
+                  type: string
+                  enum:
+                    - in_app
+                    - push
+                    - telegram
+                consented:
+                  type: boolean
+                nightOk:
+                  type: boolean
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: *id011
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /market/subscription:
+    get:
+      operationId: getMarketSubscription
+      summary: This organization's plan (store platform M5)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   securitySchemes:
     bearerAuth:
@@ -5317,6 +8136,650 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    Plan:
+      type: object
+      required:
+        - id
+        - code
+        - name
+        - priceMonthly
+        - features
+        - active
+      properties:
+        id: &id003
+          type: string
+          format: uuid
+        code: &id001
+          type: string
+        name: *id001
+        priceMonthly:
+          type: integer
+          description: Whole won a month.
+        features:
+          type: array
+          items: *id001
+        active:
+          type: boolean
+    Subscription:
+      type: object
+      required:
+        - plan
+        - status
+        - trialEndsAt
+        - currentPeriodEnd
+      properties:
+        plan:
+          type: object
+          required:
+            - code
+            - name
+            - priceMonthly
+          properties:
+            code: *id001
+            name: *id001
+            priceMonthly:
+              type: integer
+        status:
+          type: string
+          enum:
+            - trial
+            - active
+            - past_due
+            - cancelled
+        trialEndsAt: &id002
+          type:
+            - string
+            - 'null'
+          format: date-time
+        currentPeriodEnd: *id002
+        note:
+          type:
+            - string
+            - 'null'
+        version:
+          type: integer
+    AnnouncementAudience:
+      type: object
+      additionalProperties: false
+      properties:
+        orgTypes:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/OrganizationType'
+        roles:
+          type: array
+          maxItems: 2
+          items:
+            type: string
+            enum:
+              - admin
+              - employee
+        ownersOnly:
+          type: boolean
+        organizationIds:
+          type: array
+          maxItems: 500
+          items: *id003
+    Announcement:
+      type: object
+      required:
+        - id
+        - kind
+        - title
+        - label
+        - body
+        - linkUrl
+        - audience
+        - channels
+        - status
+        - startsAt
+        - endsAt
+        - sentAt
+        - version
+      properties:
+        id: *id003
+        kind:
+          type: string
+          enum:
+            - notice
+            - ad
+        title: *id001
+        label:
+          type:
+            - string
+            - 'null'
+          description: '"(광고)" on every ad, added by the server.'
+        body: *id001
+        linkUrl:
+          type:
+            - string
+            - 'null'
+        audience:
+          $ref: '#/components/schemas/AnnouncementAudience'
+        channels:
+          type: array
+          items:
+            type: string
+            enum:
+              - in_app
+              - push
+              - telegram
+        status:
+          type: string
+          enum:
+            - draft
+            - published
+            - withdrawn
+        startsAt:
+          type: string
+          format: date-time
+        endsAt: *id002
+        sentAt: *id002
+        version:
+          type: integer
+    MarketingConsent:
+      type: object
+      required:
+        - channel
+        - consented
+        - nightOk
+        - updatedAt
+      properties:
+        channel:
+          type: string
+          enum:
+            - in_app
+            - push
+            - telegram
+        consented:
+          type: boolean
+        nightOk:
+          type: boolean
+          description: Ads may also come between 21:00 and 08:00.
+        updatedAt: *id002
+    OperationManual:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - category
+        - rules
+        - steps
+        - archived
+        - version
+      properties:
+        id: &id001
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type:
+            - string
+            - 'null'
+        rules:
+          type: array
+          items:
+            type: string
+        steps:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - text
+            properties:
+              id:
+                type: string
+              title:
+                type: string
+              text:
+                type: string
+              timerSeconds:
+                type: integer
+                minimum: 1
+        archived:
+          type: boolean
+        createdById: *id001
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+    Expense:
+      type: object
+      required:
+        - id
+        - spentOn
+        - category
+        - description
+        - amount
+        - paidTo
+        - voided
+        - version
+      properties:
+        id: *id001
+        spentOn:
+          type: string
+          format: date
+        category:
+          type: string
+        description:
+          type: string
+        amount:
+          type: integer
+        paidTo:
+          type:
+            - string
+            - 'null'
+        voided:
+          type: boolean
+        createdById: *id001
+        version:
+          type: integer
+    StockLocation:
+      type: object
+      required:
+        - id
+        - name
+        - isDefault
+        - archived
+        - version
+      properties:
+        id: &id001
+          type: string
+          format: uuid
+        name:
+          type: string
+        isDefault:
+          type: boolean
+        archived:
+          type: boolean
+        version:
+          type: integer
+    StockItem:
+      type: object
+      required:
+        - productId
+        - name
+        - onHand
+        - nearestExpiry
+        - expired
+        - lots
+      properties:
+        productId: *id001
+        name:
+          type: string
+        productCode:
+          type:
+            - string
+            - 'null'
+        onHand:
+          type: integer
+          description: Below 0 after a shortfall, until counted.
+        nearestExpiry: &id002
+          type:
+            - string
+            - 'null'
+          format: date
+        expired:
+          type: boolean
+        lots:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - quantity
+              - expiresOn
+              - lotCode
+              - location
+            properties:
+              id: *id001
+              quantity:
+                type: integer
+              expiresOn: *id002
+              lotCode:
+                type:
+                  - string
+                  - 'null'
+              location:
+                type: object
+                required:
+                  - id
+                  - name
+                properties:
+                  id: *id001
+                  name:
+                    type: string
+    MarketProduct:
+      type: object
+      required:
+        - id
+        - name
+        - halalStatus
+        - hidden
+        - available
+        - anchorPrice
+        - barcodes
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        productCode:
+          type:
+            - string
+            - 'null'
+        packQuantity:
+          type:
+            - number
+            - 'null'
+        packUnit:
+          type:
+            - string
+            - 'null'
+          enum:
+            - g
+            - kg
+            - pc
+            - L
+            - mL
+            - null
+        halalStatus:
+          type: string
+          enum:
+            - halal
+            - not_halal
+            - unknown
+        halalCertNo:
+          type:
+            - string
+            - 'null'
+        halalCertUntil:
+          type:
+            - string
+            - 'null'
+          format: date
+        hidden:
+          type: boolean
+        available:
+          type: boolean
+        shelfLifeDays:
+          type:
+            - integer
+            - 'null'
+        type:
+          oneOf:
+            - type: object
+              required:
+                - id
+                - name
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+            - type: 'null'
+        anchorPrice:
+          type:
+            - integer
+            - 'null'
+          description: Whole won; the price before any tier.
+        barcodes:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - barcode
+              - unitsPerScan
+            properties:
+              id:
+                type: string
+                format: uuid
+              barcode:
+                type: string
+              unitsPerScan:
+                type: integer
+        version:
+          type: integer
+    BarcodeInput:
+      type: object
+      additionalProperties: false
+      required:
+        - barcode
+      properties:
+        barcode:
+          type: string
+          minLength: 4
+          maxLength: 64
+        unitsPerScan:
+          type: integer
+          minimum: 1
+          default: 1
+    CreateMarketProductRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name: &id001
+          type: string
+          maxLength: 120
+        productCode: &id002
+          type:
+            - string
+            - 'null'
+          maxLength: 64
+        packQuantity: &id003
+          type:
+            - number
+            - 'null'
+        packUnit: &id004
+          type:
+            - string
+            - 'null'
+          enum:
+            - g
+            - kg
+            - pc
+            - L
+            - mL
+            - null
+        halalStatus: &id005
+          type: string
+          enum:
+            - halal
+            - not_halal
+            - unknown
+        halalCertNo: &id006
+          type:
+            - string
+            - 'null'
+        halalCertUntil: &id007
+          type:
+            - string
+            - 'null'
+          format: date
+        hidden: &id008
+          type: boolean
+        available: &id009
+          type: boolean
+        shelfLifeDays: &id010
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+        typeId: &id011
+          type:
+            - string
+            - 'null'
+          format: uuid
+        anchorPrice:
+          type: integer
+          minimum: 0
+        barcodes:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/BarcodeInput'
+    UpdateMarketProductRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: *id001
+        productCode: *id002
+        packQuantity: *id003
+        packUnit: *id004
+        halalStatus: *id005
+        halalCertNo: *id006
+        halalCertUntil: *id007
+        hidden: *id008
+        available: *id009
+        shelfLifeDays: *id010
+        typeId: *id011
+    PriceTier:
+      type: object
+      required:
+        - id
+        - name
+        - discountPercent
+        - sortOrder
+        - archived
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        discountPercent:
+          type: number
+        sortOrder:
+          type: integer
+        archived:
+          type: boolean
+        version:
+          type: integer
+    TierPrices:
+      type: object
+      required:
+        - anchorPrice
+        - items
+      properties:
+        anchorPrice:
+          type:
+            - integer
+            - 'null'
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - tierId
+              - name
+              - discountPercent
+              - fixedPrice
+              - unitPrice
+            properties:
+              tierId:
+                type: string
+                format: uuid
+              name:
+                type: string
+              discountPercent:
+                type: number
+              fixedPrice:
+                type:
+                  - integer
+                  - 'null'
+              unitPrice:
+                type:
+                  - integer
+                  - 'null'
+    MarketCustomers:
+      type: object
+      required:
+        - items
+        - nextCursor
+      properties:
+        nextCursor:
+          $ref: '#/components/schemas/NextCursor'
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - linkId
+              - status
+              - organization
+              - tier
+              - version
+            properties:
+              linkId:
+                type: string
+                format: uuid
+              status:
+                type: string
+                enum:
+                  - pending
+                  - approved
+              organization:
+                type: object
+              tier:
+                type:
+                  - object
+                  - 'null'
+              version:
+                type: integer
+    MarketProfile:
+      type: object
+      required:
+        - id
+        - name
+        - type
+        - typeLabel
+        - directoryListed
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/OrganizationType'
+        typeLabel:
+          type: string
+        address:
+          type:
+            - string
+            - 'null'
+        phone:
+          type:
+            - string
+            - 'null'
+        contactEmail:
+          type:
+            - string
+            - 'null'
+        description:
+          type:
+            - string
+            - 'null'
+        directoryListed:
+          type: boolean
+        version:
+          type: integer
     RecipeMedia:
       type: object
       required: [kind, key]
@@ -5512,9 +8975,35 @@ components:
       type: [string, 'null']
       format: uuid
 
+    PlatformPerson:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: [string, 'null'] }
+    PlatformRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    PlatformLink:
+      type: object
+      required: [linkId, status, organization]
+      properties:
+        linkId: { type: string, format: uuid }
+        status: { type: string, enum: [pending, approved, rejected] }
+        organization:
+          type: object
+          required: [id, name, type]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            type: { $ref: '#/components/schemas/OrganizationType' }
     OrganizationType:
       type: string
-      enum: [provider, contractor]
+      enum: [provider, contractor, distributor]
       description: A provider sells (a bakery, a cake shop or any producer); a contractor buys.
     MembershipRole:
       type: string
@@ -6501,10 +9990,21 @@ components:
             daysWithoutHours:
               type: integer
               description: Days with output but no finished shift, so no labor is counted for them.
+    AgentScope:
+      type: string
+      enum: [catalog, inventory, orders, finance, staff, tasks, manuals, expenses]
     AgentKey:
       type: object
-      required: [id, name, access, hint, createdAt, lastUsedAt]
+      required: [id, name, access, hint, createdAt, lastUsedAt, scopes, expiresAt]
       properties:
+        scopes:
+          type: array
+          items: { $ref: '#/components/schemas/AgentScope' }
+          description: Areas the key may use (store platform M5); empty means every area.
+        expiresAt:
+          type: [string, 'null']
+          format: date-time
+          description: When the key stops working (store platform M5); empty means never.
         id: { type: string, format: uuid }
         name: { type: string }
         access: { type: string, enum: [read, write] }

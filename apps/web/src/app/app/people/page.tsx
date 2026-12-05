@@ -4,15 +4,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { confirmAction } from '../../../components/confirm';
 import { MoreMenu } from '../../../components/menu';
 import { Avatar, Empty, ErrorBox, Loading, PageHead } from '../../../components/ui';
-import {
-  type ApiError,
-  del,
-  formatDate,
-  formatDay,
-  patch,
-  post,
-  type Schemas,
-} from '../../../lib/api';
+import { type ApiError, del, formatDay, patch, post, type Schemas } from '../../../lib/api';
 import { useSession } from '../../../lib/session';
 import { refreshApi, useApi } from '../../../lib/use-api';
 import { t } from '../../../lib/i18n';

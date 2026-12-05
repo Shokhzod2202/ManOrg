@@ -27,7 +27,10 @@ datasource db {
 enum OrganizationType {
   /// Sells to contractors: a bakery, a cake shop or any other producer (decided 2026-11-13).
   provider
+  /// Shown as "Store" in the store and distributor app (docs/store/DESIGN.md); the value stays.
   contractor
+  /// Decided 2026-12-04: a wholesale distributor that sells to stores (store platform M0).
+  distributor
 
   @@map("organization_type")
 }
@@ -144,6 +147,29 @@ enum PackUnit {
   @@map("pack_unit")
 }
 
+/// Store platform M1: whether a product is halal.
+enum HalalStatus {
+  halal
+  not_halal
+  unknown
+
+  @@map("halal_status")
+}
+
+/// Store platform M3: why stock changed.
+enum StockMovementKind {
+  receive
+  sale
+  delivery_out
+  adjust
+  waste
+  count
+  transfer_in
+  transfer_out
+
+  @@map("stock_movement_kind")
+}
+
 enum ActorType {
   user
   bot
@@ -180,12 +206,17 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  memberships       Membership[]
-  refreshTokens     RefreshToken[]
-  passwordResets    PasswordReset[]
-  deviceTokens      DeviceToken[]
-  telegramLink      TelegramLink?
-  telegramLinkCodes TelegramLinkCode[]
+  memberships          Membership[]
+  refreshTokens        RefreshToken[]
+  passwordResets       PasswordReset[]
+  deviceTokens         DeviceToken[]
+  telegramLink         TelegramLink?
+  telegramLinkCodes    TelegramLinkCode[]
+  platformAdmin        PlatformAdmin?
+  announcementReceipts AnnouncementReceipt[]
+  marketingConsents    MarketingConsent[]
+  platformAccesses     PlatformAccessLog[]   @relation("platformAccessAdmin")
+  platformAccessed     PlatformAccessLog[]   @relation("platformAccessTarget")
 
   @@map("users")
 }
@@ -253,6 +284,16 @@ model Organization {
   employeeAccess         Json             @default("{}") @map("employee_access")
   /// Extra powers the admin grants the AI bot; all off by default (decided 2026-11-13).
   botAccess              Json             @default("{}") @map("bot_access")
+  /// Store platform M1 (decided 2026-12-04): contact details and the distributor directory.
+  address                String?          @map("address")
+  phone                  String?          @map("phone")
+  contactEmail           String?          @map("contact_email")
+  description            String?          @map("description")
+  directoryListed        Boolean          @default(false) @map("directory_listed")
+  /// Store platform M3: days before expiry that stock alerts go out (e.g. 7, 3 and 1).
+  expiryAlertDays        Int[]            @default([7, 3, 1]) @map("expiry_alert_days")
+  /// Store platform M5: set by the system admin; a suspended organization's members are refused.
+  suspendedAt            DateTime?        @map("suspended_at") @db.Timestamptz(3)
   createdById            String           @map("created_by") @db.Uuid
   version                Int              @default(1)
   createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -306,6 +347,17 @@ model Organization {
   ingredientSources          IngredientSource[]
   recipes                    Recipe[]
   recipeRuns                 RecipeRun[]
+  platformAccessed           PlatformAccessLog[]
+  productBarcodes            ProductBarcode[]
+  priceTiers                 PriceTier[]
+  productTierPrices          ProductTierPrice[]
+  stockLocations             StockLocation[]
+  stockLots                  StockLot[]
+  stockMovements             StockMovement[]
+  supplierProductMaps        SupplierProductMap[]
+  operationManuals           OperationManual[]
+  expenses                   Expense[]
+  subscription               Subscription?
 
   @@index([name])
   @@map("organizations")
@@ -362,6 +414,8 @@ model ContractorLink {
   /// DTM-1: standing approximate delivery time, every day the contractor has a delivery.
   approxStart     DateTime?  @map("approx_start") @db.Time(0)
   approxEnd       DateTime?  @map("approx_end") @db.Time(0)
+  /// Store platform M1: the seller's price tier for this buyer; empty means the anchor price.
+  priceTierId     String?    @map("price_tier_id") @db.Uuid
   decidedById     String?    @map("decided_by") @db.Uuid
   decidedAt       DateTime?  @map("decided_at") @db.Timestamptz(3)
   version         Int        @default(1)
@@ -370,6 +424,7 @@ model ContractorLink {
 
   bakery     Organization @relation("bakery", fields: [organizationId], references: [id], onDelete: Restrict)
   contractor Organization @relation("contractor", fields: [contractorOrgId], references: [id], onDelete: Restrict)
+  priceTier  PriceTier?   @relation(fields: [priceTierId, organizationId], references: [id, organizationId], onDelete: Restrict)
 
   @@index([organizationId, status])
   @@index([contractorOrgId, status])
@@ -450,23 +505,36 @@ model PunchChangeRequest {
 // ---------------------------------------------------------------------------
 
 model Product {
-  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String    @map("organization_id") @db.Uuid
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
   name           String
-  imageUrl       String    @map("image_url")
-  /// Minutes an employee needs to prepare 10 units.
-  minutesPer10   Int       @map("minutes_per_10")
-  available      Boolean   @default(true)
+  /// Defaults to '' since store platform M1: a distributor product needs no picture.
+  imageUrl       String      @default("") @map("image_url")
+  /// Minutes an employee needs to prepare 10 units. Defaults to 1 (the check needs more than 0);
+  /// only producers use it (store platform M1).
+  minutesPer10   Int         @default(1) @map("minutes_per_10")
+  available      Boolean     @default(true)
   /// Decided 2026-11-30: the product's type (e.g. Meal, Bakery), and its place in the admin's
   /// custom order.
-  typeId         String?   @map("type_id") @db.Uuid
-  sortOrder      Int       @default(0) @map("sort_order")
+  typeId         String?     @map("type_id") @db.Uuid
+  sortOrder      Int         @default(0) @map("sort_order")
   /// Decided 2026-12-01: how many pieces one batch makes (optional), for the cost per piece.
-  batchYield     Int?      @map("batch_yield")
-  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
-  version        Int       @default(1)
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  batchYield     Int?        @map("batch_yield")
+  /// Store platform M1 (decided 2026-12-04): fields for stores and distributors. All optional;
+  /// the Bakery app ignores them. Real expiry dates live on stock lots (M3).
+  productCode    String?     @map("product_code")
+  packQuantity   Decimal?    @map("pack_quantity") @db.Decimal(12, 3)
+  packUnit       PackUnit?   @map("pack_unit")
+  halalStatus    HalalStatus @default(unknown) @map("halal_status")
+  halalCertNo    String?     @map("halal_cert_no")
+  halalCertUntil DateTime?   @map("halal_cert_until") @db.Date
+  /// Hidden products never show in the catalog; unavailable ones show but cannot be ordered.
+  hidden         Boolean     @default(false)
+  shelfLifeDays  Int?        @map("shelf_life_days")
+  deletedAt      DateTime?   @map("deleted_at") @db.Timestamptz(3)
+  version        Int         @default(1)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   type             ProductType?        @relation(fields: [typeId], references: [id], onDelete: SetNull)
@@ -475,6 +543,10 @@ model Product {
   outputEntries    OutputEntry[]
   prices           ProductPrice[]
   recipes          Recipe[]
+  barcodes         ProductBarcode[]
+  tierPrices       ProductTierPrice[]
+  stockLots        StockLot[]
+  stockMovements   StockMovement[]
 
   @@unique([id, organizationId])
   @@map("products")
@@ -1444,6 +1516,10 @@ model AgentKey {
   lastUsedAt     DateTime? @map("last_used_at") @db.Timestamptz(3)
   revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
   revokedById    String?   @map("revoked_by") @db.Uuid
+  /// Store platform M5: areas this key may use (src/agents/scopes.ts); empty means every area.
+  scopes         String[]  @default([])
+  /// Store platform M5: the key stops working after this time; empty means no end.
+  expiresAt      DateTime? @map("expires_at") @db.Timestamptz(3)
   version        Int       @default(1)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1653,4 +1729,356 @@ model TelegramChatPost {
 
   @@index([organizationId, sentAt])
   @@map("telegram_chat_posts")
+}
+
+// ---------------------------------------------------------------------------
+// System admin of the whole platform (store platform M0, docs/store/DESIGN.md)
+// ---------------------------------------------------------------------------
+
+/// Decided 2026-12-04: the people who run the platform. Not an organization membership, so they
+/// never appear inside a customer's organization. Rows are added with
+/// `pnpm --filter @manorg/api platform-admin:add <email>` (database owner); the API can only read.
+model PlatformAdmin {
+  userId    String    @id @map("user_id") @db.Uuid
+  /// "owner" or "support".
+  role      String    @default("owner")
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("platform_admins")
+}
+
+/// Decided 2026-12-04: every time a system admin opens an organization or an account, one row.
+/// Append-only. Uses target_org_id (not organization_id) because it is a platform table.
+model PlatformAccessLog {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  adminUserId  String   @map("admin_user_id") @db.Uuid
+  /// e.g. "organization.view", "user.view"
+  action       String
+  targetOrgId  String?  @map("target_org_id") @db.Uuid
+  targetUserId String?  @map("target_user_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  admin      User          @relation("platformAccessAdmin", fields: [adminUserId], references: [id], onDelete: Restrict)
+  targetOrg  Organization? @relation(fields: [targetOrgId], references: [id], onDelete: Restrict)
+  targetUser User?         @relation("platformAccessTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@index([targetOrgId, createdAt])
+  @@map("platform_access_log")
+}
+
+// ---------------------------------------------------------------------------
+// Store platform M1: catalog, barcodes and price tiers (docs/store/DESIGN.md)
+// ---------------------------------------------------------------------------
+
+/// A barcode on a product. One product can carry several, e.g. a unit and a box of 12.
+model ProductBarcode {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  productId      String   @map("product_id") @db.Uuid
+  barcode        String
+  /// How many units one scan counts as (1 for a unit barcode, 12 for a box of 12).
+  unitsPerScan   Int      @default(1) @map("units_per_scan")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product      @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([organizationId, barcode])
+  @@index([organizationId, productId])
+  @@map("product_barcodes")
+}
+
+/// A seller's named price tier, e.g. "VIP" 10% off or "VVIP" 20% off the anchor price.
+model PriceTier {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  name            String
+  discountPercent Decimal   @default(0) @map("discount_percent") @db.Decimal(5, 2)
+  sortOrder       Int       @default(0) @map("sort_order")
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(3)
+  version         Int       @default(1)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  links        ContractorLink[]
+  prices       ProductTierPrice[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId])
+  @@map("price_tiers")
+}
+
+/// A fixed price for one product in one tier, replacing the percentage. History like product_prices;
+/// a row with a null unit price ends the override from its time on.
+model ProductTierPrice {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  productId      String   @map("product_id") @db.Uuid
+  tierId         String   @map("tier_id") @db.Uuid
+  unitPrice      Int?     @map("unit_price")
+  effectiveFrom  DateTime @default(now()) @map("effective_from") @db.Timestamptz(3)
+  createdById    String   @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product      @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  tier         PriceTier    @relation(fields: [tierId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([organizationId, productId, tierId, effectiveFrom])
+  @@map("product_tier_prices")
+}
+
+// ---------------------------------------------------------------------------
+// Store platform M3: inventory (docs/store/DESIGN.md section 6)
+// ---------------------------------------------------------------------------
+
+/// A place stock is kept: warehouse, shop floor, van. Each organization gets a default one.
+model StockLocation {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  name           String
+  isDefault      Boolean   @default(false) @map("is_default")
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  lots         StockLot[]
+  movements    StockMovement[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId])
+  @@map("stock_locations")
+}
+
+/// One batch of a product at a location, with its expiry date. quantity caches the sum of its
+/// movements so lists stay fast; movements are the record.
+model StockLot {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  productId      String    @map("product_id") @db.Uuid
+  locationId     String    @map("location_id") @db.Uuid
+  lotCode        String?   @map("lot_code")
+  expiresOn      DateTime? @map("expires_on") @db.Date
+  quantity       Int       @default(0)
+  /// The smallest alert threshold (in days) already sent for this lot, so each goes out once.
+  alertedDays    Int?      @map("alerted_days")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product         @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  location     StockLocation   @relation(fields: [locationId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  movements    StockMovement[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, productId, expiresOn])
+  @@index([organizationId, expiresOn])
+  @@map("stock_lots")
+}
+
+/// Append-only ledger of every stock change, with server time and who did it. Corrections are new
+/// movements, never edits. ref_type and ref_id point at the delivery, order or (later) sale.
+model StockMovement {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String            @map("organization_id") @db.Uuid
+  productId      String            @map("product_id") @db.Uuid
+  locationId     String            @map("location_id") @db.Uuid
+  lotId          String?           @map("lot_id") @db.Uuid
+  kind           StockMovementKind
+  /// Signed: positive adds stock, negative takes it away.
+  quantity       Int
+  reason         String?
+  refType        String?           @map("ref_type")
+  refId          String?           @map("ref_id") @db.Uuid
+  actorId        String            @map("actor_id") @db.Uuid
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product       @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  location     StockLocation @relation(fields: [locationId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  lot          StockLot?     @relation(fields: [lotId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([organizationId, productId, createdAt])
+  @@index([organizationId, refType, refId])
+  @@map("stock_movements")
+}
+
+/// Which of a store's own products a supplier's product is, remembered at the first receiving.
+model SupplierProductMap {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String   @map("organization_id") @db.Uuid
+  supplierOrgId     String   @map("supplier_org_id") @db.Uuid
+  supplierProductId String   @map("supplier_product_id") @db.Uuid
+  productId         String   @map("product_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, supplierProductId])
+  @@map("supplier_product_maps")
+}
+
+// ---------------------------------------------------------------------------
+// Store platform M4: operation manuals and expenses (docs/store/DESIGN.md section 8)
+// ---------------------------------------------------------------------------
+
+/// The store app's "operation manual": step-by-step instructions for staff, e.g. "Opening the
+/// warehouse". Same shape as a recipe but tied to no product (the Bakery app keeps recipes).
+model OperationManual {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  title          String
+  description    String    @default("")
+  category       String?
+  /// ["Wear gloves", ...]
+  rules          Json      @default("[]")
+  /// [{ id, title, text, timerSeconds? }]
+  steps          Json      @default("[]")
+  createdById    String    @map("created_by") @db.Uuid
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, archivedAt])
+  @@map("operation_manuals")
+}
+
+/// A one-off business expense (rent, fuel, repairs). Recurring supplies use the ingredient
+/// ordering flow, which the store app shows as "Expenses" too.
+model Expense {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  spentOn        DateTime  @map("spent_on") @db.Date
+  category       String
+  description    String    @default("")
+  /// Whole won.
+  amount         Int
+  paidTo         String?   @map("paid_to")
+  createdById    String    @map("created_by") @db.Uuid
+  voidedAt       DateTime? @map("voided_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, spentOn])
+  @@map("expenses")
+}
+
+// ---------------------------------------------------------------------------
+// Store platform M5: subscriptions, announcements and ads (docs/store/DESIGN.md section 10)
+// ---------------------------------------------------------------------------
+
+/// A subscription plan the system admin offers. Platform-wide, not one organization's.
+model Plan {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code         String   @unique
+  name         String
+  /// Whole won a month.
+  priceMonthly Int      @default(0) @map("price_monthly")
+  /// What the plan includes, as shown on the console, e.g. ["Inventory", "5 staff"].
+  features     Json     @default("[]")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+/// An organization's plan and its state. Changed only by the system admin (until payments exist).
+model Subscription {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String    @unique @map("organization_id") @db.Uuid
+  planId           String    @map("plan_id") @db.Uuid
+  /// trial, active, past_due or cancelled.
+  status           String    @default("trial")
+  trialEndsAt      DateTime? @map("trial_ends_at") @db.Timestamptz(3)
+  currentPeriodEnd DateTime? @map("current_period_end") @db.Timestamptz(3)
+  note             String?
+  version          Int       @default(1)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  plan         Plan         @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@map("subscriptions")
+}
+
+/// A notice or an ad from the system admin to all users or a chosen audience.
+model Announcement {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// "notice" (service news) or "ad" (promotion; needs the person's consent, see design).
+  kind        String
+  title       String
+  body        String
+  linkUrl     String?   @map("link_url")
+  /// { orgTypes?: [...], roles?: ["admin" | "employee"], ownersOnly?: bool, organizationIds?: [...] }
+  audience    Json      @default("{}")
+  /// Where it shows: in_app always; push and telegram also send a message.
+  channels    String[]  @default(["in_app"])
+  /// draft, published or withdrawn. A published one shows between starts_at and ends_at.
+  status      String    @default("draft")
+  startsAt    DateTime  @default(now()) @map("starts_at") @db.Timestamptz(3)
+  endsAt      DateTime? @map("ends_at") @db.Timestamptz(3)
+  /// When the push and Telegram messages went out (once).
+  sentAt      DateTime? @map("sent_at") @db.Timestamptz(3)
+  /// How many people the push and Telegram messages went to.
+  sentCount   Int       @default(0) @map("sent_count")
+  createdById String    @map("created_by") @db.Uuid
+  version     Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  receipts AnnouncementReceipt[]
+
+  @@index([status, startsAt])
+  @@map("announcements")
+}
+
+/// What one person did with one announcement: saw it, clicked it, dismissed it.
+model AnnouncementReceipt {
+  announcementId String    @map("announcement_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  seenAt         DateTime? @map("seen_at") @db.Timestamptz(3)
+  clickedAt      DateTime? @map("clicked_at") @db.Timestamptz(3)
+  dismissedAt    DateTime? @map("dismissed_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Restrict)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([announcementId, userId])
+  @@map("announcement_receipts")
+}
+
+/// A person's opt-in to ads on one channel (in_app, push, telegram), and its withdrawal.
+model MarketingConsent {
+  userId      String    @map("user_id") @db.Uuid
+  channel     String
+  consentedAt DateTime? @map("consented_at") @db.Timestamptz(3)
+  withdrawnAt DateTime? @map("withdrawn_at") @db.Timestamptz(3)
+  /// Separate consent for ads at night (21:00 to 08:00), as Korean rules require.
+  nightOk     Boolean   @default(false) @map("night_ok")
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([userId, channel])
+  @@map("marketing_consents")
 }

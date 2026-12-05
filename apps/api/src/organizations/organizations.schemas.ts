@@ -13,7 +13,8 @@ const isTimeZone = (tz: string) => {
 /** ACC-4: a name and a type; location is optional and used by the phase 2 start-shift prompt. */
 export const createOrganizationSchema = z.strictObject({
   name: z.string().trim().min(1, 'Enter a name.').max(120, 'Use at most 120 characters.'),
-  type: z.enum(['provider', 'contractor']),
+  // Decided 2026-12-04 (store platform M0): distributors sign up through the store app.
+  type: z.enum(['provider', 'contractor', 'distributor']),
   timezone: z.string().refine(isTimeZone, 'Unknown time zone.').optional(),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),

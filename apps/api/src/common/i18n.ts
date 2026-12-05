@@ -6,6 +6,12 @@
 export type Locale = 'en' | 'ko' | 'uz';
 
 const KO: Record<string, string> = {
+  // Store platform M5: the system admin's words go in the holes untranslated.
+  '<b>{title}</b>\n{body}': '<b>{title}</b>\n{body}',
+  // Store platform M3: stock expiry alerts.
+  '{item}: {quantity} expire on {date} ({days} days left)':
+    '{item}: {quantity}개가 {date}에 만료됩니다 ({days}일 남음)',
+  '{item}: {quantity} expired on {date}': '{item}: {quantity}개가 {date}에 만료되었습니다',
   'New task: <b>{title}</b>\nDue {due}': '새 업무: <b>{title}</b>\n마감 {due}',
   'New task: <b>{title}</b>': '새 업무: <b>{title}</b>',
   'Task done with a photo: <b>{title}</b>': '사진과 함께 완료된 업무: <b>{title}</b>',
@@ -132,6 +138,12 @@ const KO: Record<string, string> = {
 };
 
 const UZ: Record<string, string> = {
+  // Store platform M5: the system admin's words go in the holes untranslated.
+  '<b>{title}</b>\n{body}': '<b>{title}</b>\n{body}',
+  // Store platform M3: stock expiry alerts.
+  '{item}: {quantity} expire on {date} ({days} days left)':
+    '{item}: {quantity} dona {date} kuni muddati tugaydi ({days} kun qoldi)',
+  '{item}: {quantity} expired on {date}': '{item}: {quantity} donaning muddati {date} kuni tugadi',
   'New task: <b>{title}</b>\nDue {due}': 'Yangi vazifa: <b>{title}</b>\nMuddat {due}',
   'New task: <b>{title}</b>': 'Yangi vazifa: <b>{title}</b>',
   'Task done with a photo: <b>{title}</b>': 'Vazifa surat bilan bajarildi: <b>{title}</b>',

@@ -1,7 +1,8 @@
-import { type CanActivate, type ExecutionContext, Injectable } from '@nestjs/common';
+import { type CanActivate, type ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { z } from 'zod';
-import { Errors } from '../common/errors';
+import { AppError, Errors } from '../common/errors';
+import { scopeAllows } from '../agents/scopes';
 import {
   type AppRequest,
   memberCan,
@@ -68,12 +69,26 @@ export class OrgContextGuard implements CanActivate {
           owner: true,
           worksShifts: true,
           organization: {
-            select: { id: true, type: true, employeeAccess: true, botAccess: true },
+            select: {
+              id: true,
+              type: true,
+              employeeAccess: true,
+              botAccess: true,
+              suspendedAt: true,
+            },
           },
         },
       }),
     );
     if (!membership) throw Errors.notFound('Organization');
+    // Store platform M5: the system admin suspended this organization.
+    if (membership.organization.suspendedAt) {
+      throw new AppError(
+        HttpStatus.FORBIDDEN,
+        'ORGANIZATION_SUSPENDED',
+        'This organization is suspended. Contact support to reopen it.',
+      );
+    }
 
     const memberActor = actorFor(membership.organization.type, membership.role);
     if (user.agentKey && memberActor !== 'org_admin' && memberActor !== 'contractor_admin')
@@ -89,6 +104,14 @@ export class OrgContextGuard implements CanActivate {
       employeeAccess: resolveEmployeeAccess(membership.organization.employeeAccess),
       botAccess: resolveBotAccess(membership.organization.botAccess),
     };
+    // Store platform M5: a key limited to some areas of the app stays in them.
+    if (user.agentKey && !scopeAllows(user.agentKey.scopes ?? [], requirement.capability)) {
+      throw new AppError(
+        HttpStatus.FORBIDDEN,
+        'AGENT_SCOPE',
+        'This API key is not allowed in this area of the app. The owner can make a key for it.',
+      );
+    }
     if (
       requirement.capability &&
       (!memberCan(actor, requirement.capability, settings, worksShifts) ||

@@ -4,15 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Flash } from '../../../components/toaster';
 import { Empty, ErrorBox, Icon, Loading, PageHead } from '../../../components/ui';
-import {
-  type ApiError,
-  formatDate,
-  formatDay,
-  formatTime,
-  patch,
-  post,
-  type Schemas,
-} from '../../../lib/api';
+import { type ApiError, formatDay, formatTime, patch, post, type Schemas } from '../../../lib/api';
 import { t } from '../../../lib/i18n';
 import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';

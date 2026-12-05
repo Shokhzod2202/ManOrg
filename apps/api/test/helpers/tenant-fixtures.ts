@@ -370,6 +370,62 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     await tx.botUsage.create({
       data: { ...org, month: '2026-11', inputTokens: 1, outputTokens: 1 },
     });
+    // Store platform M1 and M3.
+    const tier = await tx.priceTier.create({ data: { ...org, name: 'VIP', discountPercent: 10 } });
+    await tx.productBarcode.create({
+      data: { ...org, productId: product.id, barcode: `880-${label}` },
+    });
+    await tx.productTierPrice.create({
+      data: {
+        ...org,
+        productId: product.id,
+        tierId: tier.id,
+        unitPrice: 900,
+        createdById: admin!.id,
+      },
+    });
+    const location = await tx.stockLocation.create({
+      data: { ...org, name: 'Main', isDefault: true },
+    });
+    const lot = await tx.stockLot.create({
+      data: { ...org, productId: product.id, locationId: location.id, quantity: 1 },
+    });
+    await tx.stockMovement.create({
+      data: {
+        ...org,
+        productId: product.id,
+        locationId: location.id,
+        lotId: lot.id,
+        kind: 'receive',
+        quantity: 1,
+        actorId: admin!.id,
+      },
+    });
+    await tx.supplierProductMap.create({
+      data: {
+        ...org,
+        supplierOrgId: bakery.id,
+        supplierProductId: product.id,
+        productId: product.id,
+      },
+    });
+    // Store platform M4.
+    await tx.operationManual.create({ data: { ...org, title: 'Opening', createdById: admin!.id } });
+    await tx.expense.create({
+      data: {
+        ...org,
+        spentOn: new Date('2026-11-13'),
+        category: 'Rent',
+        amount: 1,
+        createdById: admin!.id,
+      },
+    });
+    // Store platform M5: the organization's plan. Only the system admin writes subscriptions, so
+    // the fixture lifts FORCE row-level security for this one insert (the table owner may).
+    await tx.$executeRawUnsafe('ALTER TABLE "subscriptions" NO FORCE ROW LEVEL SECURITY');
+    await tx.$executeRaw`INSERT INTO "subscriptions" ("organization_id", "plan_id")
+      SELECT ${bakery.id}::uuid, "id" FROM "plans" WHERE "code" = 'beta'`;
+    await tx.$executeRawUnsafe('ALTER TABLE "subscriptions" FORCE ROW LEVEL SECURITY');
     return {
       productId: product.id,
       ingredientId: ingredient.id,

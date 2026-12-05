@@ -10,5 +10,5 @@
     "isolatedModules": false,
     "types": ["node", "multer"]
   },
-  "include": ["src", "test", "prisma", "vitest.config.mts", "prisma.config.ts"]
+  "include": ["src", "test", "prisma", "scripts", "vitest.config.mts", "prisma.config.ts"]
 }

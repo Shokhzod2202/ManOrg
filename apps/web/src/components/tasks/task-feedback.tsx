@@ -1,15 +1,7 @@
 'use client';
 
 import { type FormEvent, useState } from 'react';
-import {
-  type ApiError,
-  formatDate,
-  formatDay,
-  formatTime,
-  post,
-  put,
-  type Schemas,
-} from '../../lib/api';
+import { type ApiError, formatDay, formatTime, post, put, type Schemas } from '../../lib/api';
 import { t } from '../../lib/i18n';
 import { useSession } from '../../lib/session';
 import { ErrorBox } from '../ui';

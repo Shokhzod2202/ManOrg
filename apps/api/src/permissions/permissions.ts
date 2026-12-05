@@ -130,6 +130,25 @@ const MATRIX = {
   'recipes.cook': { employee: 'own', org_admin: 'any', contractor_admin: 'any' },
   'advances.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
 
+  // Store platform (decided 2026-12-04, docs/store/DESIGN.md). A distributor's admin is an
+  // org_admin (a seller, like a producer); a store's admin is a contractor_admin.
+  'market.products.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
+  'market.products.read': { employee: 'any', org_admin: 'any', contractor_admin: 'any' },
+  'market.tiers.manage': { employee: false, org_admin: 'any', contractor_admin: false },
+  'market.catalog.browse': { employee: false, org_admin: false, contractor_admin: 'own' },
+  'market.profile.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
+  // M3 inventory: staff receive, count and write off stock; corrections are admin-only.
+  'market.stock.read': { employee: 'any', org_admin: 'any', contractor_admin: 'any' },
+  'market.stock.move': { employee: 'any', org_admin: 'any', contractor_admin: 'any' },
+  'market.stock.adjust': { employee: false, org_admin: 'any', contractor_admin: 'any' },
+  'market.stock.settings': { employee: false, org_admin: 'any', contractor_admin: 'any' },
+  // M4: operation manuals (the store app's name for recipes) and expenses.
+  'market.manuals.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
+  'market.manuals.read': { employee: 'any', org_admin: 'any', contractor_admin: 'any' },
+  'market.expenses.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
+  // M5: the organization's plan, and the announcements its people receive.
+  'market.subscription.read': { employee: false, org_admin: 'any', contractor_admin: 'any' },
+
   // docs/F-001.md section 3 (built after the MVP gate)
   'prices.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   'finance.view': { employee: setting('finance'), org_admin: 'any', contractor_admin: 'own' },
