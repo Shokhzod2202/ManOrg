@@ -12,7 +12,13 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { StorageService } from '../storage/storage.service';
 import { CONTENT_TYPES, newKey, sniffProof } from '../storage/storage-keys';
 import { inClosedPeriod } from './pricing';
-import { type ApproveInput, type ReallocateInput, type ScheduleInput } from './finance.schemas';
+import {
+  type ApproveInput,
+  type EditLoggedPaymentInput,
+  type LogPaymentInput,
+  type ReallocateInput,
+  type ScheduleInput,
+} from './finance.schemas';
 
 /** Deliveries whose value counts: done by the bakery (F-001 rule 1). */
 const VALUED = ['completed', 'confirmed', 'change_requested'] as const;
@@ -444,6 +450,11 @@ export class FinanceService {
         where: { id, contractorOrgId: org.organizationId },
       });
       if (!payment || org.organizationType !== 'contractor') throw Errors.notFound('Payment');
+      if (payment.origin !== 'contractor')
+        throw Errors.conflict(
+          'LOGGED_BY_BAKERY',
+          'The bakery logged this payment. Confirm it, or say what is wrong with it.',
+        );
       if (payment.status !== 'pending')
         throw Errors.conflict('NOT_PENDING', 'Only a pending payment can be withdrawn.');
       await switchOrganization(tx, payment.organizationId);
@@ -673,11 +684,322 @@ export class FinanceService {
     });
   }
 
+  // ------------------------------------------------------------------ bakery-logged (PAY-9 to PAY-12)
+
+  /**
+   * PAY-9 (decided 2026-12-05): the bakery admin logs a payment it received, split across
+   * deliveries. It stays pending, outside the official balance, until the contractor admin
+   * confirms it (PAY-11).
+   */
+  logPayment(user: AuthUser, org: OrgContext, input: LogPaymentInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const p = await this.pair(tx, org, { contractor_id: input.contractorId });
+      await this.checkLogged(tx, p, input);
+      const payment = await tx.payment.create({
+        data: {
+          organizationId: p.providerId,
+          contractorOrgId: p.contractorId,
+          origin: 'provider',
+          submittedById: user.userId,
+          submittedAmount: input.amount,
+          paymentDate: day(input.paymentDate),
+          note: input.note ?? null,
+        },
+      });
+      await this.saveAllocations(tx, payment, input.allocations, user.userId);
+      await this.audit.record(tx, {
+        organizationId: p.providerId,
+        actor: actorFor(user),
+        action: 'payment.log',
+        entity: 'payment',
+        entityId: payment.id,
+        after: { status: 'pending', contractorOrgId: p.contractorId, ...this.loggedValues(input) },
+      });
+      await this.tellContractor(tx, payment, 'payment.logged', {
+        paymentId: payment.id,
+        amount: input.amount,
+      });
+      return this.presentPayment(tx, payment.id);
+    });
+  }
+
+  /**
+   * PAY-10: the bakery edits a payment it logged until the contractor confirms it. Editing a
+   * disputed one sends it back for confirmation. A confirmed payment is never edited (rule 6).
+   */
+  editLogged(user: AuthUser, org: OrgContext, id: string, input: EditLoggedPaymentInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const payment = await this.logged(tx, org, id);
+      const p = { providerId: payment.organizationId, contractorId: payment.contractorOrgId };
+      await this.checkLogged(tx, p, input, id);
+      await tx.payment.update({
+        where: { id },
+        data: {
+          submittedAmount: input.amount,
+          paymentDate: day(input.paymentDate),
+          note: input.note ?? null,
+          status: 'pending',
+          rejectionReason: null,
+          reviewedById: null,
+          reviewedAt: null,
+          version: { increment: 1 },
+        },
+      });
+      await tx.paymentAllocation.deleteMany({ where: { paymentId: id } });
+      await this.saveAllocations(tx, payment, input.allocations, user.userId);
+      await this.audit.record(tx, {
+        organizationId: payment.organizationId,
+        actor: actorFor(user),
+        action: 'payment.edit',
+        entity: 'payment',
+        entityId: id,
+        before: {
+          status: payment.status,
+          amount: payment.submittedAmount,
+          paymentDate: payment.paymentDate ? iso(payment.paymentDate) : null,
+          note: payment.note,
+          allocations: payment.allocations.map((a) => ({
+            deliveryId: a.deliveryId,
+            amount: a.amount,
+          })),
+          ...(payment.rejectionReason ? { rejectionReason: payment.rejectionReason } : {}),
+        },
+        after: { status: 'pending', ...this.loggedValues(input) },
+      });
+      await this.tellContractor(tx, payment, 'payment.logged', {
+        paymentId: id,
+        amount: input.amount,
+        edited: true,
+      });
+      return this.presentPayment(tx, id);
+    });
+  }
+
+  /** PAY-10: the bakery withdraws a payment it logged before the contractor confirms it. */
+  withdrawLogged(user: AuthUser, org: OrgContext, id: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const payment = await this.logged(tx, org, id);
+      await tx.payment.update({
+        where: { id },
+        data: { status: 'cancelled', version: { increment: 1 } },
+      });
+      await this.audit.record(tx, {
+        organizationId: payment.organizationId,
+        actor: actorFor(user),
+        action: 'payment.cancel',
+        entity: 'payment',
+        entityId: id,
+        before: { status: payment.status },
+        after: { status: 'cancelled' },
+      });
+      return this.presentPayment(tx, id);
+    });
+  }
+
+  /**
+   * PAY-11: the contractor admin confirms a payment the bakery logged. Only then does it count in
+   * the official balance, at the logged amount and date, with the bakery's split.
+   */
+  confirm(user: AuthUser, org: OrgContext, id: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const payment = await this.toConfirm(tx, org, id);
+      await switchOrganization(tx, payment.organizationId);
+      if (
+        await inClosedPeriod(
+          tx,
+          payment.organizationId,
+          payment.contractorOrgId,
+          payment.paymentDate!,
+        )
+      ) {
+        throw Errors.conflict(
+          'PERIOD_CLOSED',
+          'This payment is dated in a closed settlement period. Ask the bakery to change its date.',
+        );
+      }
+      // Other payments may have been approved since it was logged: the split must still fit.
+      await this.checkAllocations(
+        tx,
+        payment,
+        payment.submittedAmount,
+        payment.allocations.map((a) => ({ deliveryId: a.deliveryId, amount: a.amount })),
+        id,
+      ).catch((e: unknown) => {
+        if (e instanceof Error && 'getStatus' in e)
+          throw Errors.conflict(
+            'ALLOCATION_STALE',
+            'The deliveries this payment pays for have changed. Ask the bakery to update it.',
+          );
+        throw e;
+      });
+      await tx.payment.update({
+        where: { id },
+        data: {
+          status: 'approved',
+          approvedAmount: payment.submittedAmount,
+          reviewedById: user.userId,
+          reviewedAt: new Date(),
+          version: { increment: 1 },
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: payment.organizationId,
+        actor: actorFor(user),
+        action: 'payment.confirm',
+        entity: 'payment',
+        entityId: id,
+        before: { status: 'pending' },
+        after: {
+          status: 'approved',
+          approvedAmount: payment.submittedAmount,
+          paymentDate: iso(payment.paymentDate!),
+        },
+      });
+      await this.notifications.notify(tx, {
+        organizationId: payment.organizationId,
+        userIds: await this.notifications.admins(tx, payment.organizationId),
+        type: 'payment.confirmed',
+        payload: { paymentId: id, amount: payment.submittedAmount },
+      });
+      return this.presentPayment(tx, id);
+    });
+  }
+
+  /** PAY-12: the contractor admin says what is wrong; the bakery edits or withdraws it. */
+  dispute(user: AuthUser, org: OrgContext, id: string, reason: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const payment = await this.toConfirm(tx, org, id);
+      await switchOrganization(tx, payment.organizationId);
+      await tx.payment.update({
+        where: { id },
+        data: {
+          status: 'rejected',
+          rejectionReason: reason,
+          reviewedById: user.userId,
+          reviewedAt: new Date(),
+          version: { increment: 1 },
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: payment.organizationId,
+        actor: actorFor(user),
+        action: 'payment.dispute',
+        entity: 'payment',
+        entityId: id,
+        before: { status: 'pending' },
+        after: { status: 'rejected', reason },
+      });
+      await this.notifications.notify(tx, {
+        organizationId: payment.organizationId,
+        userIds: await this.notifications.admins(tx, payment.organizationId),
+        type: 'payment.disputed',
+        payload: { paymentId: id, amount: payment.submittedAmount, reason },
+      });
+      return this.presentPayment(tx, id);
+    });
+  }
+
+  /** A payment this bakery logged that may still change: pending, or disputed by the contractor. */
+  private async logged(tx: Tx, org: OrgContext, id: string) {
+    const payment = await tx.payment.findFirst({
+      where: { id, organizationId: org.organizationId },
+      include: { allocations: true },
+    });
+    if (!payment) throw Errors.notFound('Payment');
+    if (payment.origin !== 'provider')
+      throw Errors.conflict(
+        'SUBMITTED_BY_CONTRACTOR',
+        'The contractor sent this payment; approve or reject it instead.',
+      );
+    if (payment.status !== 'pending' && payment.status !== 'rejected')
+      throw Errors.conflict(
+        'NOT_EDITABLE',
+        payment.status === 'approved'
+          ? 'The contractor already confirmed this payment. Reverse it and log a new one.'
+          : `This payment is ${payment.status}.`,
+      );
+    return payment;
+  }
+
+  /** A bakery-logged payment waiting for this contractor's confirmation. */
+  private async toConfirm(tx: Tx, org: OrgContext, id: string) {
+    const payment = await tx.payment.findFirst({
+      where: { id, contractorOrgId: org.organizationId },
+      include: { allocations: true },
+    });
+    if (!payment || org.organizationType !== 'contractor') throw Errors.notFound('Payment');
+    if (payment.origin !== 'provider')
+      throw Errors.conflict('SUBMITTED_BY_CONTRACTOR', 'The bakery reviews payments you send.');
+    if (payment.status !== 'pending')
+      throw Errors.conflict('NOT_PENDING', `This payment is already ${payment.status}.`);
+    return payment;
+  }
+
+  /** Rules 4 and 5 for the split, a date not in the future and not in a closed period. */
+  private async checkLogged(
+    tx: Tx,
+    p: Pair,
+    input: {
+      amount: number;
+      paymentDate: string;
+      allocations: { deliveryId: string; amount: number }[];
+    },
+    exceptPaymentId?: string,
+  ) {
+    if (input.paymentDate > (await this.today(tx, p.providerId)))
+      throw Errors.validation({ paymentDate: ['The payment date cannot be in the future.'] });
+    if (await inClosedPeriod(tx, p.providerId, p.contractorId, day(input.paymentDate))) {
+      throw Errors.conflict(
+        'PERIOD_CLOSED',
+        'That payment date is in a closed settlement period. Use a date in the open period.',
+      );
+    }
+    await this.checkAllocations(
+      tx,
+      { organizationId: p.providerId, contractorOrgId: p.contractorId },
+      input.amount,
+      input.allocations,
+      exceptPaymentId,
+    );
+  }
+
+  private async saveAllocations(
+    tx: Tx,
+    payment: { id: string; organizationId: string; contractorOrgId: string },
+    allocations: { deliveryId: string; amount: number }[],
+    userId: string,
+  ) {
+    await tx.paymentAllocation.createMany({
+      data: allocations.map((a) => ({
+        organizationId: payment.organizationId,
+        contractorOrgId: payment.contractorOrgId,
+        paymentId: payment.id,
+        deliveryId: a.deliveryId,
+        amount: a.amount,
+        createdById: userId,
+      })),
+    });
+  }
+
+  private loggedValues(input: EditLoggedPaymentInput) {
+    return {
+      amount: input.amount,
+      paymentDate: input.paymentDate,
+      note: input.note ?? null,
+      allocations: input.allocations,
+    };
+  }
+
   private async reviewable(tx: Tx, org: OrgContext, id: string) {
     const payment = await tx.payment.findFirst({
       where: { id, organizationId: org.organizationId },
     });
     if (!payment) throw Errors.notFound('Payment');
+    if (payment.origin !== 'contractor')
+      throw Errors.conflict(
+        'LOGGED_BY_BAKERY',
+        'You logged this payment; the contractor confirms it. You can edit or withdraw it.',
+      );
     if (payment.status !== 'pending')
       throw Errors.conflict('NOT_PENDING', `This payment is already ${payment.status}.`);
     return payment;
@@ -770,8 +1092,9 @@ export class FinanceService {
       contractor,
       submittedAmount: p.submittedAmount,
       note: p.note,
-      proofUrl: await this.storage.signedUrl(p.proofKey),
+      proofUrl: p.proofKey ? await this.storage.signedUrl(p.proofKey) : null,
       proofType: p.proofType,
+      origin: p.origin,
       status: p.status,
       approvedAmount: p.approvedAmount,
       paymentDate: p.paymentDate ? iso(p.paymentDate) : null,

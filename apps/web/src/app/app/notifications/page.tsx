@@ -37,6 +37,9 @@ const TEXT: Record<string, string> = {
   'payment.approved': 'Your payment was approved.',
   'payment.rejected': 'Your payment was not approved.',
   'payment.reversed': 'A payment was reversed.',
+  'payment.logged': 'The bakery logged a payment. Confirm it in Finance.',
+  'payment.confirmed': 'A contractor confirmed a payment you logged.',
+  'payment.disputed': 'A contractor did not confirm a payment you logged.',
   'settlement.closed': 'A settlement period was closed.',
   'delivery.completed': 'A delivery is waiting for your confirmation.',
   'delivery.change_requested': 'A contractor asked to change a delivery.',
@@ -127,6 +130,12 @@ function noticeTitle(n: N): string {
       break;
     case 'payment.submitted':
       if (c) return t('{contractor} confirmed a payment.', v);
+      break;
+    case 'payment.confirmed':
+      if (c) return t('{contractor} confirmed a payment you logged.', v);
+      break;
+    case 'payment.disputed':
+      if (c) return t('{contractor} did not confirm a payment you logged.', v);
       break;
     case 'task.assigned':
       if (d?.item) return t('New task: {item}', v);

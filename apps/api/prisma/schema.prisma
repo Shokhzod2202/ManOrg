@@ -1260,6 +1260,15 @@ enum PaymentStatus {
   @@map("payment_status")
 }
 
+/// Who recorded a payment. Decided 2026-12-05 (owner): the bakery admin may also log a payment;
+/// it then waits for the contractor admin's confirmation instead of the bakery's review.
+enum PaymentOrigin {
+  contractor
+  provider
+
+  @@map("payment_origin")
+}
+
 enum SettlementKind {
   mid_month
   month_end
@@ -1292,7 +1301,8 @@ model ProductPrice {
   @@map("product_prices")
 }
 
-/// F-001 PAY-1 to PAY-8: a contractor's payment confirmation and its review.
+/// F-001 PAY-1 to PAY-8: a contractor's payment confirmation and its review, or (PAY-9 to PAY-12)
+/// a payment the bakery logged and the contractor confirms. Proof is required only from a contractor.
 model Payment {
   id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId  String        @map("organization_id") @db.Uuid
@@ -1300,8 +1310,9 @@ model Payment {
   submittedById   String        @map("submitted_by") @db.Uuid
   submittedAmount Int           @map("submitted_amount")
   note            String?
-  proofKey        String        @map("proof_key")
-  proofType       String        @map("proof_type")
+  proofKey        String?       @map("proof_key")
+  proofType       String?       @map("proof_type")
+  origin          PaymentOrigin @default(contractor)
   status          PaymentStatus @default(pending)
   approvedAmount  Int?          @map("approved_amount")
   paymentDate     DateTime?     @map("payment_date") @db.Date

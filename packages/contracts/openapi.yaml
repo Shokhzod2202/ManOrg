@@ -1161,6 +1161,159 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /payments/logged:
+    post:
+      operationId: logPayment
+      summary: 'Log a payment the bakery received (PAY-9)'
+      description: 'Bakery admins. Stays pending, outside the official balance, until the contractor admin confirms it. Allocations add up to the amount. The date may not be in the future or in a closed period (409 PERIOD_CLOSED). Audited; the contractor admins are notified.'
+      tags: [finance]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                type: object,
+                additionalProperties: false,
+                required: [contractorId, amount, paymentDate, allocations],
+                properties:
+                  {
+                    contractorId: { type: string, format: uuid },
+                    amount: { type: integer, minimum: 1 },
+                    paymentDate: { type: string, format: date },
+                    note: { type: string, maxLength: 500 },
+                    allocations:
+                      {
+                        type: array,
+                        minItems: 1,
+                        items: { $ref: '#/components/schemas/Allocation' },
+                      },
+                  },
+              }
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /payments/{id}/logged:
+    put:
+      operationId: editLoggedPayment
+      summary: 'Edit a payment the bakery logged, while pending or disputed (PAY-10)'
+      description: 'It goes (back) to pending and the contractor admins are asked to confirm it again. 409 NOT_EDITABLE once confirmed. Audited with old and new values.'
+      tags: [finance]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                type: object,
+                additionalProperties: false,
+                required: [amount, paymentDate, allocations],
+                properties:
+                  {
+                    amount: { type: integer, minimum: 1 },
+                    paymentDate: { type: string, format: date },
+                    note: { type: string, maxLength: 500 },
+                    allocations:
+                      {
+                        type: array,
+                        minItems: 1,
+                        items: { $ref: '#/components/schemas/Allocation' },
+                      },
+                  },
+              }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /payments/{id}/withdraw:
+    post:
+      operationId: withdrawLoggedPayment
+      summary: 'Withdraw a payment the bakery logged, before it is confirmed (PAY-10)'
+      tags: [finance]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /payments/{id}/confirm:
+    post:
+      operationId: confirmLoggedPayment
+      summary: 'Confirm a payment the bakery logged (contractor admin, PAY-11)'
+      description: 'Only now does it change the official balance, at the logged amount, date and split. 409 PERIOD_CLOSED or ALLOCATION_STALE when the bakery must update it first. Audited; the bakery admins are notified.'
+      tags: [finance]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /payments/{id}/dispute:
+    post:
+      operationId: disputeLoggedPayment
+      summary: 'Say what is wrong with a payment the bakery logged (contractor admin, PAY-12)'
+      tags: [finance]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                type: object,
+                additionalProperties: false,
+                required: [reason],
+                properties: { reason: { type: string, minLength: 1, maxLength: 500 } },
+              }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /settlement-schedules:
     get:
       operationId: listSettlementSchedule
@@ -9293,6 +9446,7 @@ components:
           note,
           proofUrl,
           proofType,
+          origin,
           status,
           approvedAmount,
           paymentDate,
@@ -9309,9 +9463,24 @@ components:
         contractor: { $ref: '#/components/schemas/PersonRef' }
         submittedAmount: { type: integer }
         note: { type: [string, 'null'] }
-        proofUrl: { type: string, description: Short-lived link. }
-        proofType: { type: string }
-        status: { type: string, enum: [pending, approved, rejected, cancelled, reversed] }
+        proofUrl:
+          {
+            type: [string, 'null'],
+            description: 'Short-lived link. Null for a payment the bakery logged (it has no proof).',
+          }
+        proofType: { type: [string, 'null'] }
+        origin:
+          {
+            type: string,
+            enum: [contractor, provider],
+            description: 'contractor: sent by the contractor, reviewed by the bakery (PAY-1 to PAY-3). provider: logged by the bakery, confirmed by the contractor (PAY-9 to PAY-12).',
+          }
+        status:
+          {
+            type: string,
+            enum: [pending, approved, rejected, cancelled, reversed],
+            description: 'For a bakery-logged payment, approved means the contractor confirmed it and rejected means the contractor disputed it.',
+          }
         approvedAmount: { type: [integer, 'null'] }
         paymentDate: { type: [string, 'null'], format: date }
         rejectionReason: { type: [string, 'null'] }

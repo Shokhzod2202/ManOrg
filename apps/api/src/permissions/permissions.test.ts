@@ -127,6 +127,13 @@ describe('permission matrix (spec section 2)', () => {
     expect(can('contractor_admin', 'payments.review', allOpen)).toBe(false);
   });
 
+  it('the bakery admin logs payments and the contractor admin confirms them (PAY-9 to PAY-12)', () => {
+    expect(can('org_admin', 'payments.log', allOpen)).toBe(true);
+    expect(can('contractor_admin', 'payments.log', allOpen)).toBe(false);
+    expect(grantFor('contractor_admin', 'payments.confirm')).toBe('own');
+    expect(can('org_admin', 'payments.confirm', allOpen)).toBe(false);
+  });
+
   it('lists every actor for every capability', () => {
     for (const [capability, grants] of Object.entries(CAPABILITIES)) {
       expect({ capability, actors: Object.keys(grants).sort() }).toEqual({
@@ -198,6 +205,7 @@ describe('AI bot (decided 2026-11-13)', () => {
       'orders.place',
       'deliveries.confirm',
       'payments.submit',
+      'payments.confirm',
     ] as const) {
       expect(can('bot', capability, allOpen)).toBe(false);
     }
@@ -246,6 +254,8 @@ describe('employee access setting (decided 2026-11-12)', () => {
       'orders.place',
       'payments.review',
       'payments.submit',
+      'payments.log',
+      'payments.confirm',
       'prices.manage',
       'settlement.edit',
       'settlement.close',

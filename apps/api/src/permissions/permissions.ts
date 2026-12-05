@@ -155,6 +155,9 @@ const MATRIX = {
   'payments.submit': { employee: false, org_admin: false, contractor_admin: 'own' },
   'payments.view': { employee: setting('finance'), org_admin: 'any', contractor_admin: 'own' },
   'payments.review': { employee: false, org_admin: 'any', contractor_admin: false },
+  // PAY-9 to PAY-12 (decided 2026-12-05): the bakery logs, the contractor confirms or disputes.
+  'payments.log': { employee: false, org_admin: 'any', contractor_admin: false },
+  'payments.confirm': { employee: false, org_admin: false, contractor_admin: 'own' },
   'settlement.edit': { employee: false, org_admin: 'any', contractor_admin: false },
   'settlement.view': { employee: setting('finance'), org_admin: 'any', contractor_admin: 'own' },
   'settlement.close': { employee: false, org_admin: 'any', contractor_admin: false },

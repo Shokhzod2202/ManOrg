@@ -464,3 +464,161 @@ describe('settlement (SET-1 to SET-6)', () => {
     });
   });
 });
+
+describe('payments the bakery logs and the contractor confirms (PAY-9 to PAY-12)', () => {
+  let delivery: string;
+  const deliCtx = () => api.as(deli.admin, deli.id);
+  const log = (amount: number, extra: Record<string, unknown> = {}) =>
+    admin()
+      .post('/payments/logged')
+      .send({
+        contractorId: w.contractor.id,
+        amount,
+        paymentDate: ago(2),
+        note: 'Cash at the door',
+        allocations: [{ deliveryId: delivery, amount }],
+        ...extra,
+      });
+
+  it('a logged payment stays pending, with no proof, until the contractor confirms it', async () => {
+    delivery = (await deliver(w.contractor.id, ago(3), 100, 100)).id;
+    const before = await outstanding();
+    const res = await log(60_000).expect(201);
+    expect(res.body).toMatchObject({
+      origin: 'provider',
+      status: 'pending',
+      submittedAmount: 60_000,
+      paymentDate: ago(2),
+      proofUrl: null,
+      note: 'Cash at the door',
+      allocations: [{ deliveryId: delivery, amount: 60_000 }],
+    });
+    expect(await outstanding()).toBe(before);
+    // The contractor sees it among its payments, waiting for its confirmation.
+    const theirs = await cafe().get(`/payments?provider_id=${w.a.id}&status=pending`).expect(200);
+    expect(theirs.body.items.map((x: { id: string }) => x.id)).toContain(res.body.id);
+    const audit = await auditFor(res.body.id, {
+      organizationId: w.a.id,
+      userId: w.a.admin.userId,
+    });
+    expect(audit.map((a) => a.action)).toEqual(['payment.log']);
+
+    // The bakery edits it before it is confirmed; old and new values are audited.
+    const edited = await admin()
+      .put(`/payments/${res.body.id}/logged`)
+      .send({
+        amount: 70_000,
+        paymentDate: ago(1),
+        allocations: [{ deliveryId: delivery, amount: 70_000 }],
+      })
+      .expect(200);
+    expect(edited.body).toMatchObject({ submittedAmount: 70_000, paymentDate: ago(1), note: null });
+    const editAudit = (
+      await auditFor(res.body.id, { organizationId: w.a.id, userId: w.a.admin.userId })
+    ).find((a) => a.action === 'payment.edit');
+    expect(editAudit?.before).toMatchObject({ amount: 60_000, paymentDate: ago(2) });
+    expect(editAudit?.after).toMatchObject({ amount: 70_000, paymentDate: ago(1) });
+
+    // Only the contractor confirms; the bakery cannot approve its own entry.
+    const own = await admin()
+      .post(`/payments/${res.body.id}/approve`)
+      .send({
+        approvedAmount: 70_000,
+        paymentDate: ago(1),
+        allocations: [{ deliveryId: delivery, amount: 70_000 }],
+      })
+      .expect(409);
+    expect(own.body.error.code).toBe('LOGGED_BY_BAKERY');
+    await admin().post(`/payments/${res.body.id}/confirm`).expect(403);
+    await deliCtx().post(`/payments/${res.body.id}/confirm`).expect(404);
+    await cafe().post(`/payments/${res.body.id}/cancel`).expect(409);
+
+    const confirmed = await cafe().post(`/payments/${res.body.id}/confirm`).expect(200);
+    expect(confirmed.body).toMatchObject({ status: 'approved', approvedAmount: 70_000 });
+    expect(await outstanding()).toBe(before - 70_000);
+    const deliveries = await admin()
+      .get(`/finance/deliveries?contractor_id=${w.contractor.id}&from=${ago(3)}&to=${ago(3)}`)
+      .expect(200);
+    expect(deliveries.body.items.find((d: { id: string }) => d.id === delivery)).toMatchObject({
+      paidValue: 70_000,
+      remainingValue: 30_000,
+    });
+    const finalAudit = await auditFor(res.body.id, {
+      organizationId: w.a.id,
+      userId: w.a.admin.userId,
+    });
+    expect(finalAudit.at(-1)).toMatchObject({
+      action: 'payment.confirm',
+      actorId: w.contractor.admin.userId,
+    });
+
+    // A confirmed payment is never edited; it is reversed instead (rule 6).
+    const late = await admin()
+      .put(`/payments/${res.body.id}/logged`)
+      .send({
+        amount: 1_000,
+        paymentDate: ago(1),
+        allocations: [{ deliveryId: delivery, amount: 1_000 }],
+      })
+      .expect(409);
+    expect(late.body.error.code).toBe('NOT_EDITABLE');
+    await admin().post(`/payments/${res.body.id}/withdraw`).expect(409);
+  });
+
+  it('a disputed payment changes nothing; editing sends it back, and the bakery may withdraw it', async () => {
+    const before = await outstanding();
+    const p = (await log(10_000).expect(201)).body;
+    await cafe().post(`/payments/${p.id}/dispute`).send({ reason: '' }).expect(400);
+    const disputed = await cafe()
+      .post(`/payments/${p.id}/dispute`)
+      .send({ reason: 'We paid 12,000' })
+      .expect(200);
+    expect(disputed.body).toMatchObject({ status: 'rejected', rejectionReason: 'We paid 12,000' });
+    expect(await outstanding()).toBe(before);
+    await cafe().post(`/payments/${p.id}/confirm`).expect(409);
+
+    const again = await admin()
+      .put(`/payments/${p.id}/logged`)
+      .send({
+        amount: 12_000,
+        paymentDate: ago(1),
+        allocations: [{ deliveryId: delivery, amount: 12_000 }],
+      })
+      .expect(200);
+    expect(again.body).toMatchObject({ status: 'pending', rejectionReason: null });
+
+    const gone = await admin().post(`/payments/${p.id}/withdraw`).expect(200);
+    expect(gone.body.status).toBe('cancelled');
+    await cafe().post(`/payments/${p.id}/confirm`).expect(409);
+    expect(await outstanding()).toBe(before);
+    const actions = (
+      await auditFor(p.id, { organizationId: w.a.id, userId: w.a.admin.userId })
+    ).map((a) => a.action);
+    expect(actions).toEqual(['payment.log', 'payment.dispute', 'payment.edit', 'payment.cancel']);
+  });
+
+  it('refuses a future date, too much on a delivery, and contractors logging', async () => {
+    const future = await log(1_000, { paymentDate: addDays(today(), 1) }).expect(400);
+    expect(future.body.error.fields.paymentDate).toBeDefined();
+    await log(1_000_000).expect(400);
+    await cafe()
+      .post('/payments/logged')
+      .send({
+        contractorId: w.contractor.id,
+        amount: 1_000,
+        paymentDate: ago(1),
+        allocations: [{ deliveryId: delivery, amount: 1_000 }],
+      })
+      .expect(403);
+    await api
+      .as(w.a.employee, w.a.id)
+      .post('/payments/logged')
+      .send({
+        contractorId: w.contractor.id,
+        amount: 1_000,
+        paymentDate: ago(1),
+        allocations: [{ deliveryId: delivery, amount: 1_000 }],
+      })
+      .expect(403);
+  });
+});
