@@ -3,7 +3,16 @@
 import { confirmAction } from '../../../components/confirm';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { Empty, ErrorBox, Loading, PageHead } from '../../../components/ui';
-import { api, type ApiError, formatDate, post, put, type Schemas, today } from '../../../lib/api';
+import {
+  api,
+  type ApiError,
+  formatDate,
+  formatDay,
+  post,
+  put,
+  type Schemas,
+  today,
+} from '../../../lib/api';
 import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';
 import { t } from '../../../lib/i18n';
@@ -278,8 +287,7 @@ function PaymentReview({ contractor, onChange }: { contractor: string; onChange:
           >
             <div className="row between wrap">
               <span>
-                <b>{p.contractor.name}</b> · {won(p.submittedAmount)} ·{' '}
-                {formatDate(p.createdAt.slice(0, 10))}
+                <b>{p.contractor.name}</b> · {won(p.submittedAmount)} · {formatDay(p.createdAt)}
                 {p.note ? <span className="muted"> · “{p.note}”</span> : null}
               </span>
               <span className="row">
@@ -998,8 +1006,8 @@ function ContractorPayments({
               style={{ borderTop: '1px solid var(--border)', paddingTop: 8 }}
             >
               <span>
-                <b>{won(p.approvedAmount ?? p.submittedAmount)}</b> ·{' '}
-                {formatDate(p.createdAt.slice(0, 10))} <span className={s.cls}>{t(s.text)}</span>
+                <b>{won(p.approvedAmount ?? p.submittedAmount)}</b> · {formatDay(p.createdAt)}{' '}
+                <span className={s.cls}>{t(s.text)}</span>
                 {p.rejectionReason ? (
                   <span className="muted small"> · {p.rejectionReason}</span>
                 ) : null}

@@ -1991,8 +1991,17 @@ async function rowAction(page, rowText, action) {
   await waiting43.locator('button:has-text("Reject")').click();
   await waiting43.waitFor({ state: 'detached', timeout: 10000 });
   await boss43.reload();
+  // Decided 2026-12-04: the history shows the day on the page; pick the order's day.
+  await boss43.locator('.date-bar input[type=date]').fill(target.deliveryDate);
   const hist = boss43.locator('[data-testid=change-history]');
   await hist.locator('summary').click();
+  await hist.locator('.change-entry').first().waitFor();
+  const days43 = new Set(
+    (await hist.locator('.change-entry > .row:first-child b').allInnerTexts()).map((x) =>
+      x.split(' · ').at(-1),
+    ),
+  );
+  if (days43.size !== 1) throw new Error(`History shows other days: ${[...days43].join(', ')}`);
   const rejectedRow = hist
     .locator('[data-testid=change-item]', {
       hasText: `${line43.productName}: ${line43.quantity} → ${line43.quantity + 3}`,
@@ -2841,6 +2850,157 @@ async function rowAction(page, rowText, action) {
   );
   if (onHome56 || !desk56) throw new Error('Back arrow failed');
 
+  // 57. Decided 2026-12-04: the top message is smaller and can be swiped away (up or sideways)
+  // or tapped closed before it goes by itself.
+  const refuse57 = (m) =>
+    p56.evaluate((msg) => {
+      window.dispatchEvent(
+        new CustomEvent('manorg:api-refused', { detail: { message: msg, status: 400 } }),
+      );
+    }, m);
+  const swipe57 = async (m, dx, dy) => {
+    await refuse57(m);
+    const t57 = p56.locator(`[data-testid=toast]:has-text("${m}")`);
+    await t57.waitFor();
+    const r = await t57.boundingBox();
+    const x = r.x + r.width / 2;
+    const y = r.y + r.height / 2;
+    await p56.mouse.move(x, y);
+    await p56.mouse.down();
+    for (let i = 1; i <= 6; i++) await p56.mouse.move(x + (dx * i) / 6, y + (dy * i) / 6);
+    await p56.mouse.up();
+    // Errors stay 7 s by themselves; gone well before that means the swipe took it.
+    await t57.waitFor({ state: 'detached', timeout: 2000 });
+    return Math.round(r.height);
+  };
+  const tall57 = await swipe57('Swipe up test', 0, -80);
+  await swipe57('Swipe side test', 120, 0);
+  await refuse57('Small drag test');
+  const k57 = p56.locator('[data-testid=toast]:has-text("Small drag test")');
+  const box57 = await k57.boundingBox();
+  await p56.mouse.move(box57.x + 40, box57.y + 20);
+  await p56.mouse.down();
+  await p56.mouse.move(box57.x + 55, box57.y + 20);
+  await p56.mouse.up();
+  await p56.waitForTimeout(500);
+  const stays57 = await k57.isVisible();
+  await k57.click();
+  await k57.waitFor({ state: 'detached', timeout: 2000 });
+  log(
+    '57 top message: height',
+    tall57,
+    '| swipe up/side closes | small drag springs back:',
+    stays57,
+    '| tap closes',
+  );
+  if (tall57 > 72 || !stays57) throw new Error('Top message swipe failed');
+
+  // 58. Decided 2026-12-04: who did a task is big and bold; the admin reacts and comments, the
+  // person who did it is told, opens the task from the notice and answers.
+  const mina58 = await apiLogin('mina@sunrise.test');
+  const minaId58 = (
+    await (await fetch(`${W}/api/v1/me`, { headers: { Authorization: `Bearer ${mina58}` } })).json()
+  ).id;
+  const day58 = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+  const title58 = `Wash the trays ${Date.now() % 100000}`;
+  const task58 = await callAs(sunriseOrg, 'POST', '/tasks', {
+    title: title58,
+    assigneeId: minaId58,
+    dueDate: day58,
+  });
+  const tok58 = await callAs(mina58, 'POST', `/tasks/${task58.id}/capture-token`);
+  const form58 = new FormData();
+  form58.append('captureToken', tok58.captureToken);
+  form58.append(
+    'photo',
+    new Blob(
+      [require('node:fs').readFileSync(require('node:path').join(__dirname, '../public/logo.png'))],
+      {
+        type: 'image/png',
+      },
+    ),
+    'camera.png',
+  );
+  const done58 = await fetch(`${W}/api/v1/tasks/${task58.id}/complete`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${mina58}`, 'X-Organization-Id': sunriseId },
+    body: form58,
+  });
+  if (!done58.ok) throw new Error(`Task 58 not done: ${done58.status}`);
+  const card58 = (p) => p.locator(`#task-${task58.id}`);
+  await p56.goto(`${W}/app/tasks?done=${day58}#task-${task58.id}`);
+  await card58(p56).locator('[data-testid=done-by]').waitFor();
+  const look58 = await card58(p56)
+    .locator('[data-testid=done-by] b')
+    .evaluate((el) => {
+      const c = getComputedStyle(el);
+      return { size: parseFloat(c.fontSize), weight: Number(c.fontWeight), text: el.textContent };
+    });
+  await card58(p56).locator('[data-testid=react-clap]').click();
+  await card58(p56).locator('[data-testid=react-clap][aria-pressed=true]').waitFor();
+  await card58(p56).locator('[data-testid=task-comment-open]').click();
+  await card58(p56).locator('.tfb-form input').fill('Corners next time, please.');
+  await card58(p56).locator('.tfb-form button').click();
+  await card58(p56).locator('[data-testid=task-comment]').first().waitFor();
+  const minaPage58 = await as(b, 'mina@sunrise.test', { width: 390, height: 844 });
+  await minaPage58.goto(`${W}/app/notifications`);
+  const notice58 = minaPage58.locator(`[data-testid=notification]:has-text("${title58}")`);
+  await notice58.first().waitFor();
+  const notices58 = await notice58.allInnerTexts();
+  await minaPage58
+    .locator(`[data-testid=notification]:has-text("commented on ${title58}")`)
+    .first()
+    .click();
+  await minaPage58.waitForURL(new RegExp(`/app/tasks\\?done=${day58}#task-${task58.id}`));
+  await card58(minaPage58).locator('[data-testid=task-comment]').first().waitFor();
+  const reacted58 = await card58(minaPage58).locator('[data-testid=reacted-by]').innerText();
+  await card58(minaPage58).locator('.tfb-form input').fill('OK, will do.');
+  await card58(minaPage58).locator('.tfb-form button').click();
+  await card58(minaPage58).locator('[data-testid=task-comment]').nth(1).waitFor();
+  const adminInbox58 = await callAs(sunriseOrg, 'GET', '/notifications');
+  const replyTold58 = adminInbox58.items.some(
+    (n) => n.type === 'task.comment' && n.payload.taskId === task58.id,
+  );
+  log(
+    '58 task feedback: done by',
+    look58.text,
+    `${look58.size}px/${look58.weight}`,
+    '| mina told:',
+    notices58.length,
+    '| she sees:',
+    reacted58,
+    '| reply reached admin:',
+    replyTold58,
+  );
+  await minaPage58.screenshot({ path: require('node:path').join(OUT, 'flow-task-feedback.png') });
+  if (
+    look58.size < 17 ||
+    look58.weight < 700 ||
+    notices58.length < 2 ||
+    !reacted58.includes('👏') ||
+    !replyTold58
+  )
+    throw new Error('Task feedback failed');
+
+  // 59. Decided 2026-12-04: the bell opens Notifications; tapped again it closes them and goes
+  // back to the page before (Today when there is none).
+  await p56.goto(`${W}/app/orders`);
+  await p56.locator('.page-head h1').waitFor();
+  await p56.locator('.topbar [data-testid=bell]').click();
+  await p56.waitForURL(/\/app\/notifications$/);
+  const pressed59 = await p56.locator('.topbar [data-testid=bell]').getAttribute('aria-current');
+  await p56.locator('.topbar [data-testid=bell]').click();
+  await p56.waitForURL(/\/app\/orders$/);
+  await p56.goto(`${W}/app/notifications`);
+  await p56.locator('.page-head h1').waitFor();
+  await p56.locator('.topbar [data-testid=bell]').click();
+  await p56.waitForURL(/\/app$/);
+  log(
+    '59 bell: opens notifications, shown open:',
+    pressed59,
+    '| again: back to Orders | direct visit: to Today',
+  );
+  if (pressed59 !== 'page') throw new Error('Bell not shown open');
   await b.close();
 })().catch((e) => {
   console.error('FAILED', e.message.slice(0, 400));

@@ -22,10 +22,18 @@ import {
 import { ZodBody } from '../common/zod';
 import { DatabaseService } from '../database/database.service';
 import { AgentKeysService } from './agent-keys.service';
+import { AGENT_SCOPES } from './scopes';
 
 const createSchema = z.strictObject({
   name: z.string().trim().min(1, 'Give the key a name.').max(60),
   access: z.enum(['read', 'write']),
+  // Store platform M5: limit the key to areas of the app, and give it an end date.
+  scopes: z
+    .array(z.enum(AGENT_SCOPES))
+    .max(AGENT_SCOPES.length)
+    .refine((s) => new Set(s).size === s.length, 'List each area once.')
+    .optional(),
+  expiresInDays: z.number().int().min(1).max(730).optional(),
 });
 
 /** The API description outside bots read to learn the endpoints (packages/contracts). */

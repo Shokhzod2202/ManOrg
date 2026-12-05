@@ -1,0 +1,150 @@
+/** Browser check of the store and distributor flow against a running API and market-web (docs/store/README.md). */
+const { chromium } = require('playwright');
+const BASE = process.env.MARKET_WEB_URL ?? 'http://localhost:3100';
+const OUT = process.env.SHOTS_DIR ?? '/tmp';
+const stamp = Date.now();
+const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
+(async () => {
+  const browser = await chromium.launch();
+  const shot = async (page, name) =>
+    page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
+  const errors = [];
+  const ctxD = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const d = await ctxD.newPage();
+  d.on('pageerror', (e) => errors.push('dist: ' + e.message));
+  await d.goto(BASE);
+  await shot(d, '01-landing');
+  // Distributor signs up
+  await d.click('text=I am a distributor');
+  await d.fill('label:has-text("Your name") input', 'Dina Dist');
+  await d.fill('input[type=email]', `dina${stamp}@test.local`);
+  await d.fill('input[type=password]', 'Password123!');
+  await d.fill('label:has-text("Company name") input', DIST);
+  await d.click('button:has-text("Create account")');
+  await d.waitForURL('**/app');
+  await d.waitForSelector('text=Orders in the next 7 days');
+  await shot(d, '02-dist-home');
+  // Profile: list in directory
+  await d.click('nav >> text=Settings');
+  await d.waitForSelector('text=List us in the distributor directory');
+  await d.check('text=List us in the distributor directory');
+  await d.fill('label:has-text("Address") input', 'Itaewon-ro 1, Seoul');
+  await d.click('form >> button:has-text("Save")');
+  await d.waitForTimeout(600);
+  // Tier
+  await d.click('nav >> text=Price tiers');
+  await d.fill('label:has-text("Tier name") input', 'VIP');
+  await d.fill('label:has-text("Discount") input', '10');
+  await d.click('button:has-text("Add tier")');
+  await d.waitForSelector('td:has-text("VIP")');
+  // Product
+  await d.click('nav >> text=Products');
+  await d.click('button:has-text("New product")');
+  await d.fill('label:has-text("Name") input', 'Basmati rice 5 kg');
+  await d.fill('label:has-text("Product code") input', 'RICE-5');
+  await d.fill('label:has-text("Barcode") input', '8801234567890');
+  await d.fill('label:has-text("Price (₩)") input', '20000');
+  await d.fill('label:has-text("Certificate number") input', 'KMF-2026-118');
+  await d.click('button:has-text("Save product")');
+  await d.waitForSelector('text=Basmati rice 5 kg');
+  await shot(d, '03-dist-products');
+  // Warehouse stock in
+  await d.click('nav >> text=Warehouse stock');
+  await d.fill('input[placeholder="Scan or type a barcode"]', '8801234567890');
+  await d.click('button:has-text("Find")');
+  await d.waitForSelector('text=Found Basmati rice 5 kg');
+  await d.fill('label:has-text("Quantity") input', '50');
+  await d.fill('label:has-text("Expires on") input', '2026-12-09');
+  await d.click('form >> button:has-text("Save")');
+  await d.waitForSelector('td.num:has-text("50")');
+  await shot(d, '04-dist-stock');
+
+  // Store signs up and links
+  const ctxS = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const s = await ctxS.newPage();
+  s.on('pageerror', (e) => errors.push('store: ' + e.message));
+  await s.goto(BASE + '/signup?type=contractor');
+  await s.fill('label:has-text("Your name") input', 'Sam Store');
+  await s.fill('input[type=email]', `sam${stamp}@test.local`);
+  await s.fill('input[type=password]', 'Password123!');
+  await s.fill('label:has-text("Store name") input', 'Itaewon Halal Mart');
+  await s.click('button:has-text("Create account")');
+  await s.waitForURL('**/app');
+  await s.click('nav >> text=Suppliers');
+  await s.fill('input[placeholder="Search by name"]', DIST);
+  await s.waitForSelector(`h3:has-text("${DIST}")`);
+  await s
+    .locator('.card', { has: s.locator(`h3:has-text("${DIST}")`) })
+    .locator('button:has-text("Ask to buy from them")')
+    .click();
+  await s.waitForSelector('text=Waiting for approval');
+  await shot(s, '05-store-suppliers');
+
+  // Distributor approves and puts the store on VIP
+  await d.click('nav >> text=Stores');
+  await d.click('button:has-text("Approve")');
+  await d.waitForSelector('text=Buying');
+  await d.selectOption('td select', { label: 'VIP (−10%)' });
+  await d.waitForTimeout(800);
+  await shot(d, '06-dist-stores');
+
+  // Store orders at the VIP price
+  await s.click('nav >> text=Place an order');
+  await s.waitForSelector('text=Basmati rice 5 kg');
+  await s.waitForSelector('td:has-text("₩18,000")');
+  await s.fill('td input[type=number]', '8');
+  await shot(s, '07-store-order');
+  await s.click('button:has-text("Place order")');
+  await s.waitForURL('**/app/orders');
+  await s.waitForSelector('text=Basmati rice 5 kg × 8');
+  // Distributor records delivery
+  await d.click('nav >> text=Orders');
+  await d.click('button:has-text("Record delivery")');
+  await d.click('button:has-text("Save and complete delivery")');
+  await d.waitForSelector('text=delivered');
+  await shot(d, '08-dist-orders');
+  // Store takes it into stock: needs its own product first
+  await s.click('nav >> text=My products');
+  await s.click('button:has-text("New product")');
+  await s.fill('label:has-text("Name") input', 'Basmati rice 5 kg');
+  await s.fill('label:has-text("Price (₩)") input', '24000');
+  await s.click('button:has-text("Save product")');
+  await s.waitForSelector('td:has-text("Basmati rice 5 kg")');
+  await s.click('nav >> text=Orders');
+  await s.click('button:has-text("Take into stock")');
+  await s.selectOption('td select', { label: 'Basmati rice 5 kg' });
+  await s.fill('td input[type=date]', '2026-12-07');
+  await s.click('button:has-text("Add to stock")');
+  await s.waitForTimeout(800);
+  await s.click('nav >> text=Inventory');
+  await s.waitForSelector('text=Expiring in 14 days');
+  await shot(s, '09-store-inventory');
+  await s.click('nav >> text=Home');
+  await s.waitForSelector('text=Expiring soon');
+  await shot(s, '10-store-home');
+  // Dist warehouse went down to 42
+  await d.click('nav >> text=Warehouse stock');
+  await d.waitForSelector('td.num:has-text("42")');
+  // Workplace pages render
+  for (const [label, file] of [
+    ['Operation manuals', '11-manuals'],
+    ['Expenses', '12-expenses'],
+    ['AI assistant keys', '13-ai-keys'],
+    ['Staff', '14-staff'],
+  ]) {
+    await s.click(`nav >> text=${label}`);
+    await s.waitForTimeout(700);
+    await shot(s, file);
+  }
+  await s.click('nav >> text=AI assistant keys');
+  await s.fill('label:has-text("Name") input', 'My assistant');
+  await s.check('label:has-text("Stock") input');
+  await s.click('button:has-text("Create key")');
+  await s.waitForSelector('text=Copy this key now');
+  await shot(s, '15-ai-key');
+  console.log('OK', errors);
+  await browser.close();
+})().catch((e) => {
+  console.error('FAIL', e.message);
+  process.exit(1);
+});

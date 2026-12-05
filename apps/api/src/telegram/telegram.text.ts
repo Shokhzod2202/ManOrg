@@ -15,6 +15,15 @@ const won = (v: unknown) => Number(v ?? 0).toLocaleString('en-US');
 /** A message: English template with {name} holes, and the values that fill them. */
 type Msg = [template: string, vars?: Payload];
 
+/** Decided 2026-12-04: reactions on done tasks, as people see them. */
+export const REACTION_EMOJI: Record<string, string> = {
+  thumbs_up: '👍',
+  clap: '👏',
+  heart: '❤️',
+  fire: '🔥',
+  thumbs_down: '👎',
+};
+
 /** One line per notification type; unknown types still say something useful. */
 export const LINES: Record<string, (p: Payload) => Msg> = {
   'task.assigned': (p) =>
@@ -25,6 +34,17 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     p.voluntary
       ? ['Done on their own, with a photo: <b>{title}</b>', { title: p.title }]
       : ['Task done with a photo: <b>{title}</b>', { title: p.title }],
+  // Store platform M3: stock that expires soon, or has expired.
+  'stock.expiring': (p) => [
+    '{item}: {quantity} expire on {date} ({days} days left)',
+    { item: p.item, quantity: p.quantity, date: p.expiresOn, days: p.daysLeft },
+  ],
+  'stock.expired': (p) => [
+    '{item}: {quantity} expired on {date}',
+    { item: p.item, quantity: p.quantity, date: p.expiresOn },
+  ],
+  // Store platform M5: the system admin's notice or ad; the admin's words are not translated.
+  announcement: (p) => ['<b>{title}</b>\n{body}', { title: p.title, body: p.body }],
   // Decided 2026-11-30: a task still open after its day.
   'task.overdue': (p) => [
     'Not done by {date}: <b>{title}</b> ({who})',
@@ -34,6 +54,12 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
       who: p.forAll ? 'everyone' : ((p.names as string[] | undefined) ?? []).join(', '),
     },
   ],
+  // Decided 2026-12-04: who reacted or commented follows on the "by" line.
+  'task.reaction': (p) => [
+    '{emoji} on your task <b>{title}</b>',
+    { emoji: REACTION_EMOJI[String(p.reaction)] ?? '', title: p.title },
+  ],
+  'task.comment': (p) => ['Comment on <b>{title}</b>: {text}', { title: p.title, text: p.text }],
   'application.created': (p) =>
     p.name
       ? p.kind === 'contractor'

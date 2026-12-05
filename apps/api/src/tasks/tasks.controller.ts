@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
@@ -34,6 +35,10 @@ import {
   updateIngredientOrderSchema,
   type ListTasksInput,
   listTasksSchema,
+  type TaskCommentInput,
+  taskCommentSchema,
+  type TaskReactionInput,
+  taskReactionSchema,
   type UpdateTaskInput,
   updateTaskSchema,
   type VoluntaryTaskInput,
@@ -162,6 +167,30 @@ export class TasksController {
     @ZodQuery(listIngredientOrdersSchema) query: z.infer<typeof listIngredientOrdersSchema>,
   ) {
     return this.ingredientOrders.list(user, org, query.status);
+  }
+
+  /** Decided 2026-12-04: react to a done task (null takes the reaction back). */
+  @Put('tasks/:id/reaction')
+  @RequireOrg('tasks.feedback')
+  react(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(taskReactionSchema) body: TaskReactionInput,
+  ) {
+    return this.tasks.react(user, org, id, body);
+  }
+
+  /** Decided 2026-12-04: comment on a done task; the person who did it is told. */
+  @Post('tasks/:id/comments')
+  @RequireOrg('tasks.feedback')
+  comment(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(taskCommentSchema) body: TaskCommentInput,
+  ) {
+    return this.tasks.comment(user, org, id, body);
   }
 
   /** Decided 2026-12-03: change the amount or note of an order not bought yet. */

@@ -58,7 +58,11 @@ export class AgentKeysService {
     });
   }
 
-  create(user: AuthUser, org: OrgContext, input: { name: string; access: AgentAccess }) {
+  create(
+    user: AuthUser,
+    org: OrgContext,
+    input: { name: string; access: AgentAccess; scopes?: string[]; expiresInDays?: number },
+  ) {
     this.ownerOnly(user, org);
     return this.db.run(dbContext(user, org), async (tx) => {
       const key = `${PREFIX}${org.organizationId.replace(/-/g, '')}_${randomBytes(32).toString('base64url')}`;
@@ -67,6 +71,10 @@ export class AgentKeysService {
           organizationId: org.organizationId,
           name: input.name,
           access: input.access,
+          scopes: input.scopes ?? [],
+          expiresAt: input.expiresInDays
+            ? new Date(Date.now() + input.expiresInDays * 86_400_000)
+            : null,
           tokenHash: hash(key),
           hint: key.slice(-4),
           createdById: user.userId,
@@ -78,7 +86,12 @@ export class AgentKeysService {
         action: 'agent_key.create',
         entity: 'agent_key',
         entityId: row.id,
-        after: { name: row.name, access: row.access },
+        after: {
+          name: row.name,
+          access: row.access,
+          scopes: row.scopes,
+          expiresAt: row.expiresAt,
+        },
       });
       // The only time the key leaves the server.
       return { ...present(row), key };
@@ -121,6 +134,10 @@ export class AgentKeysService {
     );
     if (!key || key.organizationId !== organizationId) {
       throw Errors.unauthenticated('This API key is not valid or was deleted.');
+    }
+    // Store platform M5: a key with an end date stops then.
+    if (key.expiresAt && key.expiresAt.getTime() <= Date.now()) {
+      throw Errors.unauthenticated('This API key has expired. The owner can make a new one.');
     }
     const owner = await this.db.run({ organizationId: null, userId: key.createdById }, (tx) =>
       tx.membership.findFirst({
@@ -168,6 +185,7 @@ export class AgentKeysService {
       name: key.name,
       access: key.access as AgentAccess,
       organizationId,
+      scopes: key.scopes,
     };
     return { userId: key.createdById, viaBot: true, agentKey };
   }
@@ -196,6 +214,8 @@ function present(row: {
   name: string;
   access: string;
   hint: string;
+  scopes: string[];
+  expiresAt: Date | null;
   createdAt: Date;
   lastUsedAt: Date | null;
 }) {
@@ -204,6 +224,8 @@ function present(row: {
     name: row.name,
     access: row.access as AgentAccess,
     hint: row.hint,
+    scopes: row.scopes,
+    expiresAt: row.expiresAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
   };

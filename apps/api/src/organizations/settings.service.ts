@@ -1,3 +1,4 @@
+import { isSeller } from '../common/org-types';
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { actorFor, AuditService } from '../audit/audit.service';
@@ -175,7 +176,7 @@ export class SettingsService {
 
   /** Decided 2026-11-29: whether contractors' order changes are accepted automatically. */
   orderChanges(user: AuthUser, org: OrgContext) {
-    if (org.organizationType !== 'provider') throw Errors.forbidden();
+    if (!isSeller(org.organizationType)) throw Errors.forbidden();
     return this.db.run(dbContext(user, org), async (tx) => {
       const o = await tx.organization.findUniqueOrThrow({
         where: { id: org.organizationId },
@@ -186,7 +187,7 @@ export class SettingsService {
   }
 
   updateOrderChanges(user: AuthUser, org: OrgContext, version: number, autoAccept: boolean) {
-    if (org.organizationType !== 'provider') throw Errors.forbidden();
+    if (!isSeller(org.organizationType)) throw Errors.forbidden();
     return this.db.run(dbContext(user, org), async (tx) => {
       const before = await tx.organization.findUniqueOrThrow({
         where: { id: org.organizationId },

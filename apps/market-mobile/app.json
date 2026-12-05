@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Haydar Store",
+    "slug": "haydar-store",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "store.haydar.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Scan product barcodes to find products, take stock in and record sales."
+      }
+    },
+    "android": {
+      "package": "store.haydar.app",
+      "permissions": ["CAMERA"]
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scan product barcodes to find products, take stock in and record sales.",
+          "recordAudioAndroid": false
+        }
+      ]
+    ],
+    "extra": {
+      "webUrl": "https://store.haydar.store"
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { Errors } from '../common/errors';
 import { type Tx } from '../database/prisma-client';
+import { priceForTier, tierForBuyer } from '../market/tier-pricing';
 
 /** F-001 FIN-1: the price in force at a moment, or null when the product has none. */
 export async function unitPriceAt(tx: Tx, productId: string, at: Date): Promise<number | null> {
@@ -23,11 +24,19 @@ export async function priceDelivery(
   keep: boolean,
 ): Promise<number> {
   const lines = await tx.deliveryLine.findMany({ where: { deliveryId } });
+  // Store platform M1: a buyer on a seller's price tier pays the tier price.
+  const delivery = await tx.delivery.findUniqueOrThrow({
+    where: { id: deliveryId },
+    select: { organizationId: true, contractorOrgId: true },
+  });
+  const tier = await tierForBuyer(tx, delivery.organizationId, delivery.contractorOrgId);
   const missing: string[] = [];
   const priced: { id: string; unitPrice: number | null; lineValue: number | null }[] = [];
   for (const l of lines) {
     const price =
-      keep && l.unitPrice !== null ? l.unitPrice : await unitPriceAt(tx, l.productId, at);
+      keep && l.unitPrice !== null
+        ? l.unitPrice
+        : await priceForTier(tx, tier, l.productId, await unitPriceAt(tx, l.productId, at), at);
     if (price === null) {
       if (l.deliveredQuantity > 0) missing.push(l.productName);
       priced.push({ id: l.id, unitPrice: null, lineValue: l.deliveredQuantity > 0 ? null : 0 });

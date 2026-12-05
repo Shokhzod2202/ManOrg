@@ -1,0 +1,106 @@
+import { z } from 'zod';
+
+/** Store platform M3 (docs/store/DESIGN.md section 6). */
+const qty = z.number().int().min(1).max(1_000_000);
+const isoDate = z.iso.date();
+
+export const stockQuerySchema = z.object({
+  q: z.string().trim().max(120).default(''),
+  location_id: z.uuid().optional(),
+});
+
+export const locationSchema = z.strictObject({ name: z.string().trim().min(1).max(80) });
+export const updateLocationSchema = z
+  .strictObject({ name: z.string().trim().min(1).max(80), archived: z.boolean() })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
+
+export const receiveSchema = z.strictObject({
+  locationId: z.uuid().optional(),
+  note: z.string().trim().max(300).optional(),
+  lines: z
+    .array(
+      z.strictObject({
+        productId: z.uuid(),
+        quantity: qty,
+        expiresOn: isoDate.optional(),
+        lotCode: z.string().trim().max(64).optional(),
+      }),
+    )
+    .min(1)
+    .max(200),
+});
+
+export const receiveDeliverySchema = z.strictObject({
+  locationId: z.uuid().optional(),
+  lines: z
+    .array(
+      z.strictObject({
+        /** The supplier's product on the delivery line. */
+        supplierProductId: z.uuid(),
+        /** This store's own product; remembered for next time. Optional once remembered. */
+        productId: z.uuid().optional(),
+        /** Defaults to the delivered quantity. 0 skips the line. */
+        quantity: z.number().int().min(0).max(1_000_000).optional(),
+        expiresOn: isoDate.optional(),
+        lotCode: z.string().trim().max(64).optional(),
+      }),
+    )
+    .max(200)
+    .default([]),
+});
+
+export const stockOutSchema = z.strictObject({
+  kind: z.enum(['sale', 'waste']),
+  reason: z.string().trim().max(300).optional(),
+  lines: z
+    .array(z.strictObject({ productId: z.uuid(), quantity: qty, lotId: z.uuid().optional() }))
+    .min(1)
+    .max(200),
+});
+
+export const adjustSchema = z.strictObject({
+  productId: z.uuid(),
+  lotId: z.uuid().optional(),
+  locationId: z.uuid().optional(),
+  quantity: z
+    .number()
+    .int()
+    .min(-1_000_000)
+    .max(1_000_000)
+    .refine((n) => n !== 0, 'Use a number other than 0.'),
+  reason: z.string().trim().min(1, 'Say why.').max(300),
+});
+
+export const countSchema = z.strictObject({
+  locationId: z.uuid().optional(),
+  lines: z
+    .array(z.strictObject({ productId: z.uuid(), counted: z.number().int().min(0).max(1_000_000) }))
+    .min(1)
+    .max(500),
+});
+
+export const movementsQuerySchema = z.object({
+  product_id: z.uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+});
+
+export const expiringQuerySchema = z.object({
+  days: z.coerce.number().int().min(0).max(365).default(7),
+});
+
+export const stockSettingsSchema = z.strictObject({
+  expiryAlertDays: z
+    .array(z.number().int().min(0).max(365))
+    .max(5)
+    .refine((d) => new Set(d).size === d.length, 'List each day once.'),
+});
+
+export type StockQuery = z.infer<typeof stockQuerySchema>;
+export type ReceiveInput = z.infer<typeof receiveSchema>;
+export type ReceiveDeliveryInput = z.infer<typeof receiveDeliverySchema>;
+export type StockOutInput = z.infer<typeof stockOutSchema>;
+export type AdjustInput = z.infer<typeof adjustSchema>;
+export type CountInput = z.infer<typeof countSchema>;
+export type MovementsQuery = z.infer<typeof movementsQuerySchema>;
+export type ExpiringQuery = z.infer<typeof expiringQuerySchema>;

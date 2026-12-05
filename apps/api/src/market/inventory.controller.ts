@@ -1,0 +1,168 @@
+import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
+import { IfMatchVersion } from '../common/if-match';
+import {
+  type AuthUser,
+  CurrentOrg,
+  CurrentUser,
+  type OrgContext,
+  RequireOrg,
+} from '../common/request-context';
+import { ZodBody, ZodQuery } from '../common/zod';
+import {
+  type AdjustInput,
+  adjustSchema,
+  type CountInput,
+  countSchema,
+  type ExpiringQuery,
+  expiringQuerySchema,
+  locationSchema,
+  type MovementsQuery,
+  movementsQuerySchema,
+  type ReceiveDeliveryInput,
+  receiveDeliverySchema,
+  type ReceiveInput,
+  receiveSchema,
+  type StockOutInput,
+  stockOutSchema,
+  type StockQuery,
+  stockQuerySchema,
+  stockSettingsSchema,
+  updateLocationSchema,
+} from './inventory.schemas';
+import { InventoryService } from './inventory.service';
+
+/** Store platform M3: inventory for stores and distributors. */
+@Controller('market/stock')
+export class InventoryController {
+  constructor(private readonly inventory: InventoryService) {}
+
+  @Get()
+  @RequireOrg('market.stock.read')
+  stock(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(stockQuerySchema) q: StockQuery,
+  ) {
+    return this.inventory.stock(user, org, q);
+  }
+
+  @Get('locations')
+  @RequireOrg('market.stock.read')
+  locations(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.inventory.locations(user, org);
+  }
+
+  @Post('locations')
+  @RequireOrg('market.stock.settings')
+  createLocation(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(locationSchema) body: { name: string },
+  ) {
+    return this.inventory.createLocation(user, org, body.name);
+  }
+
+  @Patch('locations/:id')
+  @RequireOrg('market.stock.settings')
+  updateLocation(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @IfMatchVersion() version: number,
+    @ZodBody(updateLocationSchema) body: { name?: string; archived?: boolean },
+  ) {
+    return this.inventory.updateLocation(user, org, id, version, body);
+  }
+
+  @Post('receive')
+  @HttpCode(200)
+  @RequireOrg('market.stock.move')
+  receive(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(receiveSchema) body: ReceiveInput,
+  ) {
+    return this.inventory.receive(user, org, body);
+  }
+
+  @Post('receive-delivery/:deliveryId')
+  @HttpCode(200)
+  @RequireOrg('market.stock.move')
+  receiveDelivery(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('deliveryId', new ParseUUIDPipe()) deliveryId: string,
+    @ZodBody(receiveDeliverySchema) body: ReceiveDeliveryInput,
+  ) {
+    return this.inventory.receiveDelivery(user, org, deliveryId, body);
+  }
+
+  @Post('out')
+  @HttpCode(200)
+  @RequireOrg('market.stock.move')
+  stockOut(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(stockOutSchema) body: StockOutInput,
+  ) {
+    return this.inventory.stockOut(user, org, body);
+  }
+
+  @Post('adjust')
+  @HttpCode(200)
+  @RequireOrg('market.stock.adjust')
+  adjust(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(adjustSchema) body: AdjustInput,
+  ) {
+    return this.inventory.adjust(user, org, body);
+  }
+
+  @Post('count')
+  @HttpCode(200)
+  @RequireOrg('market.stock.move')
+  count(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(countSchema) body: CountInput,
+  ) {
+    return this.inventory.count(user, org, body);
+  }
+
+  @Get('movements')
+  @RequireOrg('market.stock.read')
+  movements(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(movementsQuerySchema) q: MovementsQuery,
+  ) {
+    return this.inventory.movements(user, org, q);
+  }
+
+  @Get('expiring')
+  @RequireOrg('market.stock.read')
+  expiring(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(expiringQuerySchema) q: ExpiringQuery,
+  ) {
+    return this.inventory.expiring(user, org, q);
+  }
+
+  @Get('settings')
+  @RequireOrg('market.stock.read')
+  settings(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.inventory.settings(user, org);
+  }
+
+  @Put('settings')
+  @RequireOrg('market.stock.settings')
+  updateSettings(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(stockSettingsSchema) body: { expiryAlertDays: number[] },
+  ) {
+    return this.inventory.updateSettings(user, org, body.expiryAlertDays);
+  }
+}

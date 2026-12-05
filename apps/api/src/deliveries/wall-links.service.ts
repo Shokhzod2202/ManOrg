@@ -1,3 +1,4 @@
+import { isSeller } from '../common/org-types';
 import { Injectable } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { actorFor, AuditService } from '../audit/audit.service';
@@ -37,7 +38,7 @@ export class WallLinksService {
   }
 
   create(user: AuthUser, org: OrgContext, name: string) {
-    if (org.organizationType !== 'provider') throw Errors.forbidden();
+    if (!isSeller(org.organizationType)) throw Errors.forbidden();
     return this.db.run(dbContext(user, org), async (tx) => {
       const secret = randomBytes(24).toString('base64url');
       const row = await tx.wallLink.create({
@@ -127,7 +128,7 @@ export class WallLinksService {
         where: { id: organizationId },
         select: { name: true, type: true, timezone: true },
       });
-      if (!org || org.type !== 'provider') throw Errors.notFound('Link');
+      if (!org || !isSeller(org.type)) throw Errors.notFound('Link');
       return {
         organization: { name: org.name },
         link: { name: link.name },

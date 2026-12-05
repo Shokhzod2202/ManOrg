@@ -2285,30 +2285,37 @@ button.kpi.on {
 /* Decided 2026-11-30: big done / not saved messages at the top of the screen. */
 .toasts {
   position: fixed;
-  top: max(12px, env(safe-area-inset-top));
+  top: max(10px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
-  width: min(520px, calc(100vw - 24px));
+  width: min(440px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   z-index: 1000;
   pointer-events: none;
 }
+/* Decided 2026-12-04: smaller, and it can be swiped away (up or sideways) or tapped closed. */
 .toast {
   all: unset;
   box-sizing: border-box;
-  /* Never in the way: taps go through to the page underneath. */
-  pointer-events: none;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   width: 100%;
-  padding: 16px 18px;
-  border-radius: 16px;
+  padding: 10px 14px;
+  border-radius: 14px;
   color: #fff;
-  box-shadow: 0 12px 32px rgba(10, 20, 50, 0.28);
-  animation: toast-in 0.25s ease-out;
+  box-shadow: 0 8px 24px rgba(10, 20, 50, 0.26);
+  animation: toast-in 0.22s ease-out;
+}
+.toast:active {
+  cursor: grabbing;
 }
 .toast.ok {
   background: #1f7a35;
@@ -2317,28 +2324,28 @@ button.kpi.on {
   background: var(--flag);
 }
 .toast-icon {
-  flex: 0 0 40px;
-  height: 40px;
+  flex: 0 0 28px;
+  height: 28px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.22);
   display: grid;
   place-items: center;
-  font-size: 22px;
+  font-size: 15px;
   font-weight: 800;
 }
 .toast-text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 .toast-text b {
-  font-size: 18px;
+  font-size: 15px;
   line-height: 1.25;
 }
 .toast-text span {
-  font-size: 14px;
-  line-height: 1.35;
+  font-size: 13px;
+  line-height: 1.3;
   opacity: 0.95;
   overflow-wrap: anywhere;
 }
@@ -3482,4 +3489,127 @@ label.chip:focus-within {
   .back-top {
     margin-right: -2px;
   }
+}
+
+/* Decided 2026-12-04: who did a task, big and bold; reactions and comments under done tasks. */
+.task-doneby {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  line-height: 1.3;
+}
+.task-doneby b {
+  font-weight: 800;
+}
+.task-doneby-tick {
+  flex: 0 0 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.task-doneby-label {
+  color: var(--muted);
+}
+.task-doneby-when {
+  display: block;
+}
+.tfb {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+.tfb-reacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tfb-react {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+.tfb-react.on {
+  border-color: var(--primary);
+  background: var(--soft);
+  box-shadow: 0 0 0 1px var(--primary) inset;
+}
+.tfb-react:disabled {
+  cursor: default;
+}
+.tfb-react:not(.on):disabled {
+  opacity: 0.85;
+}
+.tfb-react:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.tfb-n {
+  font-size: 14px;
+  font-weight: 700;
+}
+.tfb-comments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tfb-c {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  max-width: 92%;
+}
+.tfb-c.me {
+  align-self: flex-end;
+  background: var(--soft);
+}
+.tfb-c-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.tfb-c-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tfb-form {
+  display: flex;
+  gap: 8px;
+}
+.tfb-form .input {
+  flex: 1;
+  min-width: 0;
+}
+.tfb-open {
+  align-self: flex-start;
+}
+
+/* Decided 2026-12-04: the bell, tapped again on Notifications, closes them (shown pressed). */
+.topbar .bell-btn {
+  padding: 0;
+  width: 44px;
+}
+.topbar .bell-btn.on {
+  background: var(--soft);
+  border-color: var(--primary);
+  color: var(--primary-dark);
 }

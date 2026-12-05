@@ -87,3 +87,16 @@ export type ListTasksInput = z.infer<typeof listTasksSchema>;
 export type VoluntaryTaskInput = z.infer<typeof voluntaryTaskSchema>;
 export type CreateIngredientOrderInput = z.infer<typeof createIngredientOrderSchema>;
 export type UpdateIngredientOrderInput = z.infer<typeof updateIngredientOrderSchema>;
+
+/** Decided 2026-12-04: reactions on a done task; null takes one's reaction back. */
+export const TASK_REACTIONS = ['thumbs_up', 'clap', 'heart', 'fire', 'thumbs_down'] as const;
+export const taskReactionSchema = z.strictObject({
+  reaction: z.enum(TASK_REACTIONS).nullable(),
+});
+export type TaskReactionInput = z.infer<typeof taskReactionSchema>;
+
+/** Decided 2026-12-04: a comment on a done task. */
+export const taskCommentSchema = z.strictObject({
+  body: z.string().trim().min(1, 'Write a comment.').max(1000),
+});
+export type TaskCommentInput = z.infer<typeof taskCommentSchema>;

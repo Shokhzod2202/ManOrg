@@ -1,0 +1,230 @@
+import { Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
+import { IfMatchVersion } from '../common/if-match';
+import {
+  type AuthUser,
+  CurrentOrg,
+  CurrentUser,
+  type OrgContext,
+  RequireOrg,
+} from '../common/request-context';
+import { ZodBody, ZodQuery } from '../common/zod';
+import {
+  type BarcodeInput,
+  barcodeSchema,
+  type CreateMarketProductInput,
+  createMarketProductSchema,
+  type CreateTierInput,
+  createTierSchema,
+  type DirectoryInput,
+  directorySchema,
+  type ListMarketProductsInput,
+  listMarketProductsSchema,
+  priceSchema,
+  searchSchema,
+  setCustomerTierSchema,
+  tierPriceSchema,
+  type UpdateMarketProductInput,
+  updateMarketProductSchema,
+  type UpdateProfileInput,
+  updateProfileSchema,
+  type UpdateTierInput,
+  updateTierSchema,
+} from './catalog.schemas';
+import { CatalogService } from './catalog.service';
+
+/** Store platform M1: catalog, barcodes, tiers, customers, profile and suppliers. */
+@Controller('market')
+export class CatalogController {
+  constructor(private readonly catalog: CatalogService) {}
+
+  @Get('products')
+  @RequireOrg('market.products.read')
+  listProducts(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(listMarketProductsSchema) query: ListMarketProductsInput,
+  ) {
+    return this.catalog.listProducts(user, org, query);
+  }
+
+  @Post('products')
+  @RequireOrg('market.products.manage')
+  createProduct(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(createMarketProductSchema) body: CreateMarketProductInput,
+  ) {
+    return this.catalog.createProduct(user, org, body);
+  }
+
+  @Get('products/:id')
+  @RequireOrg('market.products.read')
+  getProduct(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.catalog.getProduct(user, org, id);
+  }
+
+  @Patch('products/:id')
+  @RequireOrg('market.products.manage')
+  updateProduct(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @IfMatchVersion() version: number,
+    @ZodBody(updateMarketProductSchema) body: UpdateMarketProductInput,
+  ) {
+    return this.catalog.updateProduct(user, org, id, version, body);
+  }
+
+  @Put('products/:id/anchor-price')
+  @RequireOrg('market.products.manage')
+  setAnchorPrice(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(priceSchema) body: { unitPrice: number },
+  ) {
+    return this.catalog.setAnchorPrice(user, org, id, body.unitPrice);
+  }
+
+  @Get('products/:id/tier-prices')
+  @RequireOrg('market.tiers.manage')
+  getTierPrices(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.catalog.getTierPrices(user, org, id);
+  }
+
+  @Put('products/:id/tier-prices/:tierId')
+  @RequireOrg('market.tiers.manage')
+  setTierPrice(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('tierId', new ParseUUIDPipe()) tierId: string,
+    @ZodBody(tierPriceSchema) body: { unitPrice: number | null },
+  ) {
+    return this.catalog.setTierPrice(user, org, id, tierId, body.unitPrice);
+  }
+
+  @Post('products/:id/barcodes')
+  @RequireOrg('market.products.manage')
+  addBarcode(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(barcodeSchema) body: BarcodeInput,
+  ) {
+    return this.catalog.addBarcode(user, org, id, body);
+  }
+
+  @Delete('products/:id/barcodes/:barcodeId')
+  @RequireOrg('market.products.manage')
+  removeBarcode(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('barcodeId', new ParseUUIDPipe()) barcodeId: string,
+  ) {
+    return this.catalog.removeBarcode(user, org, id, barcodeId);
+  }
+
+  @Get('barcodes/:code')
+  @RequireOrg('market.products.read')
+  lookupBarcode(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('code') code: string,
+  ) {
+    return this.catalog.lookupBarcode(user, org, code.slice(0, 64));
+  }
+
+  @Get('price-tiers')
+  @RequireOrg('market.tiers.manage')
+  listTiers(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.catalog.listTiers(user, org);
+  }
+
+  @Post('price-tiers')
+  @RequireOrg('market.tiers.manage')
+  createTier(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(createTierSchema) body: CreateTierInput,
+  ) {
+    return this.catalog.createTier(user, org, body);
+  }
+
+  @Patch('price-tiers/:id')
+  @RequireOrg('market.tiers.manage')
+  updateTier(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @IfMatchVersion() version: number,
+    @ZodBody(updateTierSchema) body: UpdateTierInput,
+  ) {
+    return this.catalog.updateTier(user, org, id, version, body);
+  }
+
+  @Get('customers')
+  @RequireOrg('market.tiers.manage')
+  listCustomers(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.catalog.listCustomers(user, org);
+  }
+
+  @Put('customers/:linkId/tier')
+  @RequireOrg('market.tiers.manage')
+  setCustomerTier(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('linkId', new ParseUUIDPipe()) linkId: string,
+    @ZodBody(setCustomerTierSchema) body: { tierId: string | null },
+  ) {
+    return this.catalog.setCustomerTier(user, org, linkId, body.tierId);
+  }
+
+  @Get('profile')
+  @RequireOrg('market.products.read')
+  getProfile(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.catalog.getProfile(user, org);
+  }
+
+  @Patch('profile')
+  @RequireOrg('market.profile.manage')
+  updateProfile(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @IfMatchVersion() version: number,
+    @ZodBody(updateProfileSchema) body: UpdateProfileInput,
+  ) {
+    return this.catalog.updateProfile(user, org, version, body);
+  }
+
+  @Get('directory')
+  directory(@CurrentUser() user: AuthUser, @ZodQuery(directorySchema) query: DirectoryInput) {
+    return this.catalog.directory(user, query);
+  }
+
+  @Get('suppliers')
+  @RequireOrg('market.catalog.browse')
+  listSuppliers(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.catalog.listSuppliers(user, org);
+  }
+
+  @Get('suppliers/:id/catalog')
+  @RequireOrg('market.catalog.browse')
+  supplierCatalog(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodQuery(searchSchema) query: { q: string },
+  ) {
+    return this.catalog.supplierCatalog(user, org, id, query.q);
+  }
+}

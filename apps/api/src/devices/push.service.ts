@@ -23,6 +23,11 @@ export const PUSH_TYPES = new Set([
   'payment.rejected',
   'payment.reversed',
   'settlement.closed',
+  // Store platform M3.
+  'stock.expiring',
+  'stock.expired',
+  // Store platform M5: system announcements and ads (ads only with consent).
+  'announcement',
 ]);
 const MAX_ATTEMPTS = 3;
 const STALE_MS = 24 * 60 * 60_000;

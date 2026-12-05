@@ -1,3 +1,5 @@
+import { isSeller } from '../common/org-types';
+import { priceForTier, tierForBuyer } from '../market/tier-pricing';
 import { byProductOrder, productOrder } from '../common/memberships';
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
@@ -349,6 +351,20 @@ export class OrdersService {
     ]);
     const current = new Map<string, number>();
     for (const p of prices) if (!current.has(p.productId)) current.set(p.productId, p.unitPrice);
+    // Store platform M1: each buyer's estimate uses its price tier at this seller.
+    const tiered = new Map<string, number | null>();
+    for (const o of orders) {
+      const tier = await tierForBuyer(tx, providerId, o.contractor.id);
+      if (!tier) continue;
+      for (const l of o.lines) {
+        const key = `${o.contractor.id}:${l.productId}`;
+        if (!tiered.has(key))
+          tiered.set(
+            key,
+            await priceForTier(tx, tier, l.productId, current.get(l.productId) ?? null, now),
+          );
+      }
+    }
     return orders.map((o) => {
       const d = deliveries.find(
         (x) => x.contractorOrgId === o.contractor.id && isoOf(x.deliveryDate) === o.deliveryDate,
@@ -383,7 +399,10 @@ export class OrdersService {
         };
       }
       const lines = o.lines.map((l) => {
-        const unitPrice = current.get(l.productId) ?? null;
+        const key = `${o.contractor.id}:${l.productId}`;
+        const unitPrice = tiered.has(key)
+          ? (tiered.get(key) ?? null)
+          : (current.get(l.productId) ?? null);
         return {
           productId: l.productId,
           productName: l.productName,
@@ -441,7 +460,7 @@ export class OrdersService {
 
   /** The provider admin corrects an order directly; audited (orders.edit). */
   setLines(user: AuthUser, org: OrgContext, id: string, version: number, input: SetLinesInput) {
-    if (org.organizationType !== 'provider')
+    if (!isSeller(org.organizationType))
       throw Errors.forbidden('Contractors change orders through change requests.');
     return this.db.run(dbContext(user, org), async (tx) => {
       const order = await tx.order.findFirst({
@@ -488,7 +507,7 @@ export class OrdersService {
   }
 
   /** Open change requests: everyone at the provider who sees orders; a contractor sees its own. */
-  listChangeRequests(user: AuthUser, org: OrgContext, status: 'open' | 'closed') {
+  listChangeRequests(user: AuthUser, org: OrgContext, status: 'open' | 'closed', dates?: string[]) {
     const contractorSide = org.organizationType === 'contractor';
     if (!contractorSide && !orgCan(org, 'orders.readDueNext')) throw Errors.forbidden();
     return this.db.run(dbContext(user, org), async (tx) => {
@@ -498,10 +517,14 @@ export class OrdersService {
           ...(contractorSide
             ? { contractorOrgId: org.organizationId }
             : { organizationId: org.organizationId }),
+          // Decided 2026-12-04: the Orders page shows the history of the day it shows.
+          ...(dates?.length
+            ? { order: { deliveryDate: { in: dates.map((d) => new Date(`${d}T00:00:00Z`)) } } }
+            : {}),
         },
         // Decided 2026-11-29: closed ones are the change history, newest first.
         orderBy: { createdAt: status === 'closed' ? 'desc' : 'asc' },
-        ...(status === 'closed' ? { take: 100 } : {}),
+        ...(status === 'closed' ? { take: dates?.length ? 500 : 100 } : {}),
         select: { id: true },
       });
       return {
@@ -521,7 +544,7 @@ export class OrdersService {
    * employee or admin. Decreases and removals: the admin only. Accepting applies it to the order.
    */
   decideItem(user: AuthUser, org: OrgContext, itemId: string, accept: boolean) {
-    if (org.organizationType !== 'provider') throw Errors.forbidden();
+    if (!isSeller(org.organizationType)) throw Errors.forbidden();
     return this.db.run(dbContext(user, org), async (tx) => {
       const item = await tx.orderChangeItem.findFirst({
         where: { id: itemId, organizationId: org.organizationId },
@@ -599,8 +622,7 @@ export class OrdersService {
    * and the contractor is told.
    */
   acceptRejected(user: AuthUser, org: OrgContext, itemId: string) {
-    if (org.organizationType !== 'provider' || !orgCan(org, 'orders.edit'))
-      throw Errors.forbidden();
+    if (!isSeller(org.organizationType) || !orgCan(org, 'orders.edit')) throw Errors.forbidden();
     return this.db.run(dbContext(user, org), async (tx) => {
       const item = await tx.orderChangeItem.findFirst({
         where: { id: itemId, organizationId: org.organizationId },

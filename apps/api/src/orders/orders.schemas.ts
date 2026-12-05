@@ -36,7 +36,14 @@ export const listOrdersSchema = z
     path: ['to'],
   });
 export const totalsQuerySchema = z.object({ delivery_date: isoDate });
-export const changeListSchema = z.object({ status: z.enum(['open', 'closed']).default('open') });
+export const changeListSchema = z.object({
+  status: z.enum(['open', 'closed']).default('open'),
+  /** Decided 2026-12-04: only changes to orders for these delivery days (comma separated). */
+  dates: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}(,\d{4}-\d{2}-\d{2}){0,13}$/, 'Give delivery days as YYYY-MM-DD.')
+    .optional(),
+});
 
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 export type ChangeRequestInput = z.infer<typeof changeRequestSchema>;

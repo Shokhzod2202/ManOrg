@@ -13,7 +13,11 @@ import { buildWorld, type World } from '../helpers/world';
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const { operations } = loadOpenApi();
-const listOps = operations.filter((op) => op.method === 'GET' && !op.path.includes('{'));
+// The system admin console (store platform M0) sees every organization by design; its own suite
+// (test/api/market/platform-admin.test.ts) covers who may call it.
+const listOps = operations.filter(
+  (op) => op.method === 'GET' && !op.path.includes('{') && op.actor !== 'platform-admin',
+);
 
 /** Fills required query parameters from the contract: dates span the last two weeks. */
 function urlFor(

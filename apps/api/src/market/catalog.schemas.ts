@@ -1,0 +1,103 @@
+import { z } from 'zod';
+import { paginationSchema } from '../common/pagination';
+
+/** Store platform M1 (docs/store/DESIGN.md section 5). */
+const money = z.number().int().min(0).max(1_000_000_000);
+const isoDate = z.iso.date();
+
+export const barcodeSchema = z.strictObject({
+  barcode: z
+    .string()
+    .trim()
+    .regex(/^[0-9A-Za-z\-.]{4,64}$/, 'Use 4 to 64 letters or digits.'),
+  unitsPerScan: z.number().int().min(1).max(10_000).default(1),
+});
+
+const productFields = {
+  name: z.string().trim().min(1, 'Enter a name.').max(120),
+  productCode: z.string().trim().min(1).max(64).nullable(),
+  packQuantity: z.number().positive().max(1_000_000).nullable(),
+  packUnit: z.enum(['g', 'kg', 'pc', 'L', 'mL']).nullable(),
+  halalStatus: z.enum(['halal', 'not_halal', 'unknown']),
+  halalCertNo: z.string().trim().max(120).nullable(),
+  halalCertUntil: isoDate.nullable(),
+  hidden: z.boolean(),
+  available: z.boolean(),
+  shelfLifeDays: z.number().int().min(1).max(3650).nullable(),
+  typeId: z.uuid().nullable(),
+};
+
+export const createMarketProductSchema = z.strictObject({
+  ...productFields,
+  productCode: productFields.productCode.optional(),
+  packQuantity: productFields.packQuantity.optional(),
+  packUnit: productFields.packUnit.optional(),
+  halalStatus: productFields.halalStatus.default('unknown'),
+  halalCertNo: productFields.halalCertNo.optional(),
+  halalCertUntil: productFields.halalCertUntil.optional(),
+  hidden: productFields.hidden.default(false),
+  available: productFields.available.default(true),
+  shelfLifeDays: productFields.shelfLifeDays.optional(),
+  typeId: productFields.typeId.optional(),
+  anchorPrice: money.optional(),
+  barcodes: z.array(barcodeSchema).max(20).default([]),
+});
+
+export const updateMarketProductSchema = z
+  .strictObject(productFields)
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
+
+export const listMarketProductsSchema = paginationSchema.extend({
+  q: z.string().trim().max(120).default(''),
+  include_hidden: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
+});
+
+export const priceSchema = z.strictObject({ unitPrice: money });
+export const tierPriceSchema = z.strictObject({ unitPrice: money.nullable() });
+
+export const createTierSchema = z.strictObject({
+  name: z.string().trim().min(1, 'Enter a name.').max(40),
+  discountPercent: z.number().min(0).max(100).multipleOf(0.01),
+  sortOrder: z.number().int().min(0).max(1000).default(0),
+});
+export const updateTierSchema = z
+  .strictObject({
+    name: createTierSchema.shape.name,
+    discountPercent: createTierSchema.shape.discountPercent,
+    sortOrder: z.number().int().min(0).max(1000),
+    archived: z.boolean(),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
+
+export const setCustomerTierSchema = z.strictObject({ tierId: z.uuid().nullable() });
+
+export const updateProfileSchema = z
+  .strictObject({
+    address: z.string().trim().max(300).nullable(),
+    phone: z.string().trim().max(40).nullable(),
+    contactEmail: z.email().max(254).nullable(),
+    description: z.string().trim().max(1000).nullable(),
+    directoryListed: z.boolean(),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
+
+export const directorySchema = paginationSchema.extend({
+  q: z.string().trim().max(120).default(''),
+});
+
+export type CreateMarketProductInput = z.infer<typeof createMarketProductSchema>;
+export type UpdateMarketProductInput = z.infer<typeof updateMarketProductSchema>;
+export type ListMarketProductsInput = z.infer<typeof listMarketProductsSchema>;
+export type BarcodeInput = z.infer<typeof barcodeSchema>;
+export type CreateTierInput = z.infer<typeof createTierSchema>;
+export type UpdateTierInput = z.infer<typeof updateTierSchema>;
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type DirectoryInput = z.infer<typeof directorySchema>;
+
+export const searchSchema = z.object({ q: z.string().trim().max(120).default('') });

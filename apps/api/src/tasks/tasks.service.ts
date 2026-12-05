@@ -15,6 +15,8 @@ import { StorageService } from '../storage/storage.service';
 import {
   type CreateTaskInput,
   type ListTasksInput,
+  type TaskCommentInput,
+  type TaskReactionInput,
   type UpdateTaskInput,
   type VoluntaryTaskInput,
 } from './tasks.schemas';
@@ -458,6 +460,139 @@ export class TasksService {
   }
 
   /**
+   * Decided 2026-12-04: a reaction on a done task (one per person; another one replaces it, null
+   * takes it back). The person who did the task is told.
+   */
+  react(user: AuthUser, org: OrgContext, id: string, input: TaskReactionInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const task = await this.doneTask(tx, user, org, id);
+      const key = { taskId_userId: { taskId: task.id, userId: user.userId } };
+      const old = await tx.taskReaction.findUnique({ where: key });
+      if ((old?.reaction ?? null) !== input.reaction) {
+        await tx.taskReaction.upsert({
+          where: key,
+          create: {
+            organizationId: org.organizationId,
+            taskId: task.id,
+            userId: user.userId,
+            reaction: input.reaction,
+          },
+          update: { reaction: input.reaction },
+        });
+        await this.audit.record(tx, {
+          organizationId: org.organizationId,
+          actor: actorFor(user),
+          action: 'task.react',
+          entity: 'task',
+          entityId: task.id,
+          before: { reaction: old?.reaction ?? null },
+          after: { reaction: input.reaction },
+        });
+        if (input.reaction) {
+          await this.notifications.notify(tx, {
+            organizationId: org.organizationId,
+            userIds: await this.feedbackAudience(tx, org, task, user.userId, false),
+            type: 'task.reaction',
+            payload: {
+              taskId: task.id,
+              title: task.title,
+              reaction: input.reaction,
+              byId: user.userId,
+              date: await this.doneDay(tx, org, task.completedAt),
+            },
+          });
+        }
+      }
+      return this.present(tx, task.id);
+    });
+  }
+
+  /**
+   * Decided 2026-12-04: a comment on a done task. The person who did it is told; so are the
+   * one who gave the task and earlier commenters, so a reply reaches the admin.
+   */
+  comment(user: AuthUser, org: OrgContext, id: string, input: TaskCommentInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const task = await this.doneTask(tx, user, org, id);
+      const c = await tx.taskComment.create({
+        data: {
+          organizationId: org.organizationId,
+          taskId: task.id,
+          authorId: user.userId,
+          body: input.body,
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'task.comment',
+        entity: 'task',
+        entityId: task.id,
+        after: { commentId: c.id, body: c.body },
+      });
+      await this.notifications.notify(tx, {
+        organizationId: org.organizationId,
+        userIds: await this.feedbackAudience(tx, org, task, user.userId, true),
+        type: 'task.comment',
+        payload: {
+          taskId: task.id,
+          title: task.title,
+          text: input.body.length > 140 ? `${input.body.slice(0, 139)}…` : input.body,
+          byId: user.userId,
+          date: await this.doneDay(tx, org, task.completedAt),
+        },
+      });
+      return this.present(tx, task.id);
+    });
+  }
+
+  /** A done task the caller may see: any for admins; for employees, tasks that were theirs. */
+  private async doneTask(tx: Tx, user: AuthUser, org: OrgContext, id: string) {
+    const task = await this.visible(tx, user, org, id);
+    if (task.status !== 'done')
+      throw Errors.conflict('TASK_NOT_DONE', 'Reactions and comments are for done tasks.');
+    return task;
+  }
+
+  /** The organization's day the task was done, so a notice opens Tasks › Done at that day. */
+  private async doneDay(tx: Tx, org: OrgContext, at: Date | null): Promise<string | null> {
+    if (!at) return null;
+    const { timezone } = await tx.organization.findUniqueOrThrow({
+      where: { id: org.organizationId },
+      select: { timezone: true },
+    });
+    return localDate(timezone, at);
+  }
+
+  /** Who hears about feedback: whoever did it, plus (for comments) the giver and earlier commenters. */
+  private async feedbackAudience(
+    tx: Tx,
+    org: OrgContext,
+    task: { id: string; completedById: string | null; createdById: string },
+    actorId: string,
+    thread: boolean,
+  ): Promise<string[]> {
+    const ids = new Set<string>(task.completedById ? [task.completedById] : []);
+    if (thread) {
+      ids.add(task.createdById);
+      const earlier = await tx.taskComment.findMany({
+        where: { organizationId: org.organizationId, taskId: task.id },
+        select: { authorId: true },
+      });
+      for (const e of earlier) ids.add(e.authorId);
+    }
+    ids.delete(actorId);
+    ids.delete(SYSTEM_USER);
+    if (!ids.size) return [];
+    // Only people still in the organization.
+    const rows = await tx.membership.findMany({
+      where: { organizationId: org.organizationId, userId: { in: [...ids] }, status: 'active' },
+      select: { userId: true },
+    });
+    return [...new Set(rows.map((r) => r.userId))];
+  }
+
+  /**
    * Decided 2026-11-30: a task still open after its due day is told to the admins, once (the
    * morning after, by the organization's time zone), with who it was for. Repeating tasks' daily
    * tasks count too. Run by the "task-overdue" job.
@@ -551,12 +686,26 @@ export class TasksService {
         photos: { orderBy: { takenAt: 'desc' } },
         ingredientOrders: { select: { id: true } },
         assignees: { select: { employeeId: true }, orderBy: { createdAt: 'asc' } },
+        reactions: {
+          where: { reaction: { not: null } },
+          select: { userId: true, reaction: true },
+          orderBy: { updatedAt: 'asc' },
+        },
+        comments: {
+          select: { id: true, authorId: true, body: true, createdAt: true },
+          orderBy: { createdAt: 'asc' },
+        },
       },
     });
     const shared = task.assignees.map((a) => a.employeeId);
-    const ids = [task.assigneeId, task.completedById, task.createdById, ...shared].filter(
-      (x): x is string => !!x,
-    );
+    const ids = [
+      task.assigneeId,
+      task.completedById,
+      task.createdById,
+      ...shared,
+      ...task.reactions.map((r) => r.userId),
+      ...task.comments.map((c) => c.authorId),
+    ].filter((x): x is string => !!x);
     // Decided 2026-11-29: as the organization names them.
     const people = [...(await orgPeople(tx, task.organizationId, ids)).values()].map((x) => ({
       id: x.id,
@@ -589,6 +738,17 @@ export class TasksService {
         })),
       ),
       ingredientOrderId: task.ingredientOrders[0]?.id ?? null,
+      // Decided 2026-12-04: reactions and comments on done tasks.
+      reactions: task.reactions.map((r) => ({
+        reaction: r.reaction!,
+        person: person(r.userId) ?? { id: r.userId, name: '' },
+      })),
+      comments: task.comments.map((c) => ({
+        id: c.id,
+        author: person(c.authorId) ?? { id: c.authorId, name: '' },
+        body: c.body,
+        createdAt: c.createdAt,
+      })),
       version: task.version,
       createdAt: task.createdAt,
     };

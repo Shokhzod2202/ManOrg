@@ -24,7 +24,8 @@ function show(kind: Toast['kind'], title: string, detail?: string) {
     { id, kind, title, detail },
   ].slice(-3);
   emit();
-  setTimeout(() => dismiss(id), kind === 'ok' ? 3500 : 7000);
+  // Decided 2026-12-04: "done" goes sooner (it covered the page too long); errors stay to be read.
+  setTimeout(() => dismiss(id), kind === 'ok' ? 2500 : 7000);
 }
 
 export function dismiss(id: number) {

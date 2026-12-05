@@ -69,6 +69,20 @@ describe('order change history', () => {
     expect(await quantity()).toBe(10);
   });
 
+  it('shows only the chosen delivery days when asked (decided 2026-12-04)', async () => {
+    const day = addDays(localDate('Asia/Seoul'), 2);
+    const that = await admin().get(`/order-change-requests?status=closed&dates=${day}`).expect(200);
+    expect(that.body.items.length).toBeGreaterThan(0);
+    expect(that.body.items.every((c: { deliveryDate: string }) => c.deliveryDate === day)).toBe(
+      true,
+    );
+    const other = await admin()
+      .get(`/order-change-requests?status=closed&dates=${addDays(day, 1)},${addDays(day, 2)}`)
+      .expect(200);
+    expect(other.body.items).toEqual([]);
+    await admin().get('/order-change-requests?status=closed&dates=tomorrow').expect(400);
+  });
+
   it('lets an admin accept a rejected change later, audited', async () => {
     await api
       .as(w.a.employee, w.a.id)

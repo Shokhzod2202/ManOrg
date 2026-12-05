@@ -28,11 +28,14 @@ export function OrdersBoard({
   refreshMs = 30_000,
   wall = false,
   date = null,
+  onDays,
 }: {
   refreshMs?: number;
   wall?: boolean;
   /** Decided 2026-12-03: one delivery day's orders (Orders page); null means due next. */
   date?: string | null;
+  /** Decided 2026-12-04: the delivery days on the board, once known (for the change history). */
+  onDays?: (days: string[]) => void;
 }) {
   const s = useSession();
   const admin = s.actor === 'org_admin';
@@ -93,6 +96,12 @@ export function OrdersBoard({
     }
   }
 
+  const boardDays = data
+    ? [...new Set(data.orders.map((o) => o.deliveryDate))].sort().join(',')
+    : null;
+  useEffect(() => {
+    if (boardDays !== null) onDays?.(boardDays ? boardDays.split(',') : []);
+  }, [boardDays, onDays]);
   if (loading && !data) return <Loading />;
   if (error && !data) return <ErrorBox error={error} onRetry={reload} />;
   if (!data) return null;

@@ -17,6 +17,8 @@ export interface AgentKeyRef {
   name: string;
   access: 'read' | 'write';
   organizationId: string;
+  /** Store platform M5: areas the key is limited to; empty means every area. */
+  scopes: string[];
 }
 
 export interface AuthUser {
