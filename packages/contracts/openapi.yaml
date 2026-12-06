@@ -3468,11 +3468,17 @@ paths:
     get:
       operationId: listTeams
       summary: "The caller's saved teams (TEAM-1, OUT-5)"
-      description: 'Private to their creator.'
+      description: >-
+        Private to their creator. With employee_id (admins only, decided 2026-12-06): every team
+        that person is in, private ones included, for logging output on their behalf.
       tags: [output]
       x-tenant-scoped: true
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
+        - name: employee_id
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
       responses:
         '200':
           description: OK.
@@ -10884,17 +10890,25 @@ components:
           type: array
           items:
             type: object
-            required: [productId, name, quantity, expectedMinutes]
+            required: [productId, name, quantity, expectedMinutes, enteredBy]
             properties:
               productId: { type: string, format: uuid }
               name: { type: string }
               quantity: { type: integer }
               expectedMinutes: { type: number }
+              enteredBy:
+                description: >-
+                  Who saved this number when it was not the person who logged the line (an admin
+                  logging or correcting it, decided 2026-12-06); null otherwise.
+                oneOf:
+                  - { $ref: '#/components/schemas/PersonRef' }
+                  - type: 'null'
         team:
           type: array
           items:
             type: object
-            required: [team, loggedBy, members, productId, name, quantity, creditedQuantity]
+            required:
+              [team, loggedBy, members, productId, name, quantity, creditedQuantity, enteredBy]
             properties:
               team: { $ref: '#/components/schemas/PersonRef' }
               loggedBy: { type: string, format: uuid }
@@ -10903,6 +10917,13 @@ components:
               name: { type: string }
               quantity: { type: integer, description: 'Counted once for the team.' }
               creditedQuantity: { type: number, description: 'Equal share for each member.' }
+              enteredBy:
+                description: >-
+                  Who saved this number when it was not the person who logged the line (an admin
+                  logging or correcting it, decided 2026-12-06); null otherwise.
+                oneOf:
+                  - { $ref: '#/components/schemas/PersonRef' }
+                  - type: 'null'
         cleaningHours: { type: number }
         cleaningMinutes:
           { type: integer, description: The cleaning time in minutes (decided 2026-12-02). }

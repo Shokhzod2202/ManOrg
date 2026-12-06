@@ -32,8 +32,11 @@ export function EmployeeDays({
   employeeId,
   onBack,
   title,
+  onEdit,
 }: {
   employeeId: string;
+  /** Admins (decided 2026-12-06): log or correct this person's output for a day. */
+  onEdit?: (date: string) => void;
   /** Leave out on the person's own page (decided 2026-11-28: Output history). */
   onBack?: () => void;
   title?: string;
@@ -118,6 +121,16 @@ export function EmployeeDays({
             ›
           </button>
         </div>
+        {onEdit ? (
+          <button
+            type="button"
+            className="btn small-btn"
+            onClick={() => onEdit(today())}
+            data-testid="log-output-for"
+          >
+            {t('Log output')}
+          </button>
+        ) : null}
       </div>
       {loading ? <Loading /> : null}
       <ErrorBox error={out.error ?? hours.error} onRetry={out.reload} />
@@ -176,10 +189,24 @@ export function EmployeeDays({
                       <span className="muted small"> · {t('today')}</span>
                     ) : null}
                   </h3>
-                  <span
-                    className={dayPace == null ? 'pill' : dayPace >= 100 ? 'pill ok' : 'pill warn'}
-                  >
-                    {t('Pace')} {fmtPace(dayPace)}
+                  <span className="row" style={{ gap: 6 }}>
+                    <span
+                      className={
+                        dayPace == null ? 'pill' : dayPace >= 100 ? 'pill ok' : 'pill warn'
+                      }
+                    >
+                      {t('Pace')} {fmtPace(dayPace)}
+                    </span>
+                    {onEdit ? (
+                      <button
+                        type="button"
+                        className="btn ghost small-btn"
+                        onClick={() => onEdit(d.date)}
+                        data-testid="edit-output-day"
+                      >
+                        {t('Edit')}
+                      </button>
+                    ) : null}
                   </span>
                 </div>
                 <div className="day-stats">
@@ -204,7 +231,10 @@ export function EmployeeDays({
                   <ul className="batch-list">
                     {d.personal.map((l) => (
                       <li key={`p${l.productId}`}>
-                        <span>{l.name}</span>
+                        <span>
+                          {l.name}
+                          <EnteredBy by={l.enteredBy} />
+                        </span>
                         <b>{l.quantity}</b>
                       </li>
                     ))}
@@ -215,6 +245,7 @@ export function EmployeeDays({
                           <span className="muted small">
                             · {t('team {team}: {n} in all', { team: l.team.name, n: l.quantity })}
                           </span>
+                          <EnteredBy by={l.enteredBy} />
                         </span>
                         <b>{l.creditedQuantity}</b>
                       </li>
@@ -242,6 +273,16 @@ export function EmployeeDays({
       ) : null}
     </div>
   );
+}
+
+/** Decided 2026-12-06: a number an admin logged or changed says who. */
+function EnteredBy({ by }: { by: { name: string } | null | undefined }) {
+  return by ? (
+    <span className="muted small" data-testid="entered-by">
+      {' '}
+      · {t('by {name}', { name: by.name })}
+    </span>
+  ) : null;
 }
 
 export function Stat({ label, value }: { label: string; value: string }) {

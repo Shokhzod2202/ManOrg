@@ -54,8 +54,11 @@ export class OutputService {
    * The caller's teams: their own private teams (open questions 16 and 17) and the shared teams
    * an admin made that include them. Admins see every shared team.
    */
-  listTeams(user: AuthUser, org: OrgContext) {
+  listTeams(user: AuthUser, org: OrgContext, employeeId?: string) {
     const admin = orgCan(org, 'teams.manageShared');
+    // Decided 2026-12-06: an admin logging output for someone picks from that person's teams,
+    // their private ones included.
+    if (employeeId && !admin) throw Errors.forbidden();
     return this.db.run(dbContext(user, org), async (tx) => ({
       items: await Promise.all(
         (
@@ -63,12 +66,16 @@ export class OutputService {
             where: {
               organizationId: org.organizationId,
               deletedAt: null,
-              OR: [
-                { shared: false, ownerId: user.userId },
-                admin
-                  ? { shared: true }
-                  : { shared: true, members: { some: { employeeId: user.userId } } },
-              ],
+              ...(employeeId
+                ? { members: { some: { employeeId } } }
+                : {
+                    OR: [
+                      { shared: false, ownerId: user.userId },
+                      admin
+                        ? { shared: true }
+                        : { shared: true, members: { some: { employeeId: user.userId } } },
+                    ],
+                  }),
             },
             orderBy: [{ shared: 'desc' }, { name: 'asc' }, { id: 'asc' }],
             select: { id: true },
@@ -271,11 +278,25 @@ export class OutputService {
           'Output cannot be entered for a future day.',
         );
 
+      // Decided 2026-12-06: an admin correcting a day may keep a product already logged on it,
+      // even if it was taken off the person's products since.
+      const kept = forOther
+        ? (
+            await tx.outputEntry.findMany({
+              where: {
+                organizationId: org.organizationId,
+                employeeId: target,
+                workDate: dateOf(date),
+              },
+              select: { productId: true },
+            })
+          ).map((x) => x.productId)
+        : [];
       await this.assertProducts(
         tx,
         org,
         target,
-        input.lines.map((l) => l.productId),
+        input.lines.map((l) => l.productId).filter((id) => !kept.includes(id)),
       );
       const teamIds = [...new Set(input.lines.flatMap((l) => (l.teamId ? [l.teamId] : [])))];
       const teams = await tx.team.findMany({
@@ -346,6 +367,18 @@ export class OutputService {
         }
       }
 
+      // Decided 2026-12-06: each line keeps who saved its number; a line saved again unchanged
+      // keeps the person who entered it, so an admin's correction stays marked as theirs.
+      const previous = await tx.outputEntry.findMany({
+        where: { organizationId: org.organizationId, employeeId: target, workDate: dateOf(date) },
+        select: { productId: true, teamId: true, quantity: true, enteredById: true },
+      });
+      const enteredBy = (productId: string, teamId: string | null, quantity: number) => {
+        const was = previous.find(
+          (p) => p.productId === productId && p.teamId === teamId && p.quantity === quantity,
+        );
+        return was ? (was.enteredById ?? target) : user.userId;
+      };
       await tx.outputEntry.deleteMany({
         where: { organizationId: org.organizationId, employeeId: target, workDate: dateOf(date) },
       });
@@ -359,7 +392,9 @@ export class OutputService {
             )
           : undefined;
         if (dup) {
-          const asked = l.quantity !== dup.quantity;
+          // An admin logging for someone does not ask the teammate; they correct that line on
+          // the teammate's own day instead (decided 2026-12-06).
+          const asked = l.quantity !== dup.quantity && !forOther;
           if (asked) await this.askLogger(tx, org, user, target, dup, l.quantity);
           notices.push({
             kind: 'already_logged',
@@ -392,6 +427,7 @@ export class OutputService {
             productId: l.productId,
             quantity: l.quantity,
             teamId: l.teamId,
+            enteredById: enteredBy(l.productId, l.teamId, l.quantity),
             // Removed people get no share of output logged after their removal (2026-11-28).
             teamMemberIds: team
               ? team.members
@@ -699,7 +735,7 @@ export class OutputService {
         }
         await tx.outputEntry.update({
           where: { id: line.id },
-          data: { quantity: d.quantity, version: { increment: 1 } },
+          data: { quantity: d.quantity, enteredById: user.userId, version: { increment: 1 } },
         });
         await this.audit.record(tx, {
           organizationId: org.organizationId,
@@ -1091,7 +1127,11 @@ export class OutputService {
     });
     const people = [
       ...(
-        await orgPeople(tx, org.organizationId, [...new Set(lines.flatMap((l) => l.teamMemberIds))])
+        await orgPeople(tx, org.organizationId, [
+          ...new Set(
+            lines.flatMap((l) => [...l.teamMemberIds, ...(l.enteredById ? [l.enteredById] : [])]),
+          ),
+        ])
       ).values(),
     ];
     // Decided 2026-11-30: each day's lines in the custom product order.
@@ -1104,6 +1144,12 @@ export class OutputService {
       (rank.get(a.productId) ?? Number.MAX_SAFE_INTEGER) -
         (rank.get(b.productId) ?? Number.MAX_SAFE_INTEGER) ||
       (names.get(a.productId) ?? '').localeCompare(names.get(b.productId) ?? '');
+    // Decided 2026-12-06: lines someone other than their logger saved (an admin) say who.
+    const enteredBy = (l: { enteredById: string | null; employeeId: string }) => {
+      if (!l.enteredById || l.enteredById === l.employeeId) return null;
+      const p = people.find((x) => x.id === l.enteredById);
+      return { id: l.enteredById, name: p?.name ?? '' };
+    };
     const out = new Map<string, unknown[]>();
     for (const id of employeeIds) {
       const days = [];
@@ -1121,6 +1167,7 @@ export class OutputService {
               name: names.get(l.productId) ?? '',
               quantity: l.quantity,
               expectedMinutes: expectedMinutes(l.quantity, l.minutesPer10),
+              enteredBy: enteredBy(l),
             })),
           team: mine
             .filter((l) => l.teamId !== null)
@@ -1136,6 +1183,7 @@ export class OutputService {
               quantity: l.quantity,
               creditedQuantity:
                 Math.round((l.quantity / Math.max(l.teamMemberIds.length, 1)) * 100) / 100,
+              enteredBy: enteredBy(l),
             })),
           cleaningHours: Number(
             logs.find((g) => g.employeeId === id && isoOf(g.workDate) === d)?.cleaningHours ?? 0,
@@ -1159,7 +1207,7 @@ export class OutputService {
     org: OrgContext,
     from: string,
     to: string,
-  ): Promise<(LineLike & { date: string })[]> {
+  ): Promise<(LineLike & { date: string; enteredById: string | null })[]> {
     const rows = await tx.outputEntry.findMany({
       where: {
         organizationId: org.organizationId,
@@ -1176,6 +1224,7 @@ export class OutputService {
       teamId: r.teamId,
       teamMemberIds: r.teamMemberIds,
       employeeId: r.employeeId,
+      enteredById: r.enteredById,
     }));
   }
 
