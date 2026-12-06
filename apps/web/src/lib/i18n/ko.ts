@@ -1,9 +1,9 @@
 /** Korean. Keys are the English text shown on screen; `{name}` parts are filled in at run time. */
 export const ko: Record<string, string> = {
   '1 new notification': '새 알림 1개',
-  'A contractor asked to change a delivery.': '거래처가 배송 변경을 요청했습니다.',
-  'A contractor confirmed a payment.': '거래처가 입금을 확인했습니다.',
-  'A contractor placed an order.': '거래처가 주문했습니다.',
+  'A store asked to change a delivery.': '매장이 배송 변경을 요청했습니다.',
+  'A store confirmed a payment.': '매장이 입금을 확인했습니다.',
+  'A store placed an order.': '매장이 주문했습니다.',
   'A delivery is waiting for your confirmation.': '배송 확인을 기다리고 있습니다.',
   'A new task is made on each of these days, starting {date}. Finished tasks still need a camera photo.':
     '{date}부터 해당 요일마다 새 업무가 만들어집니다. 완료할 때는 카메라 사진이 필요합니다.',
@@ -32,7 +32,7 @@ export const ko: Record<string, string> = {
   Admins: '관리자',
   After: '변경 후',
   All: '전체',
-  'All contractors': '모든 거래처',
+  'All stores': '모든 매장',
   'All products': '모든 제품',
   'All tasks': '모든 업무',
   'Allocate to deliveries': '배송에 배분',
@@ -83,9 +83,9 @@ export const ko: Record<string, string> = {
   'Change waiting': '변경 대기 중',
   'Change what employees can see': '직원이 볼 수 있는 항목 변경',
   Choose: '선택',
-  'Choose a contractor to record what was delivered.': '배송 내용을 기록할 거래처를 선택하세요.',
-  'Choose a contractor to see and edit its settlement schedule.':
-    '정산 일정을 보고 수정할 거래처를 선택하세요.',
+  'Choose a store to record what was delivered.': '배송 내용을 기록할 매장을 선택하세요.',
+  'Choose a store to see and edit its settlement schedule.':
+    '정산 일정을 보고 수정할 매장을 선택하세요.',
   'Choose an employee': '직원 선택',
   Cleaning: '청소',
   'Cleaning hours': '청소 시간',
@@ -100,8 +100,8 @@ export const ko: Record<string, string> = {
   'Confirm delivery': '배송 확인',
   Confirmed: '확인됨',
   'Connect Telegram': '텔레그램 연결',
-  Contractor: '거래처',
-  'Contractor (orders from bakeries)': '거래처(빵집에 주문)',
+  Store: '매장',
+  'Store (orders from bakeries)': '매장(빵집에 주문)',
   Conversation: '대화',
   Correct: '수정',
   'Correct {name}': '{name} 주문 수정',
@@ -154,8 +154,8 @@ export const ko: Record<string, string> = {
   'Ends next day': '다음 날 종료',
   'Every change shows a preview first. Nothing changes until you press Confirm.':
     '모든 변경은 먼저 미리 보기로 보여 줍니다. 확인을 누르기 전에는 아무것도 바뀌지 않습니다.',
-  'Every contractor’s order in one list, matrix or tile view, with Made ticks the whole team can see.':
-    '모든 거래처 주문을 목록, 표, 타일로 한눈에 보고, 팀 전체가 볼 수 있게 완료 표시를 합니다.',
+  'Every store’s order in one list, matrix or tile view, with Made ticks the whole team can see.':
+    '모든 매장 주문을 목록, 표, 타일로 한눈에 보고, 팀 전체가 볼 수 있게 완료 표시를 합니다.',
   'Every day': '매일',
   'Every month on day {day}': '매월 {day}일',
   'Every month on the last day': '매월 마지막 날',
@@ -243,9 +243,9 @@ export const ko: Record<string, string> = {
   'New task': '새 업무',
   'New team': '새 팀',
   Next: '다음',
-  'No approved contractors yet.': '승인된 거래처가 아직 없습니다.',
-  'No approved contractors yet. Approve applications under People.':
-    '승인된 거래처가 아직 없습니다. 사람 메뉴에서 신청을 승인하세요.',
+  'No approved stores yet.': '승인된 매장이 아직 없습니다.',
+  'No approved stores yet. Approve applications under People.':
+    '승인된 매장이 아직 없습니다. 사람 메뉴에서 신청을 승인하세요.',
   'No approved payments yet.': '승인된 입금이 아직 없습니다.',
   'No bakery has approved you yet.': '아직 승인한 빵집이 없습니다.',
   'No bakery has approved you yet. Apply from Settings and wait for approval.':
@@ -267,8 +267,8 @@ export const ko: Record<string, string> = {
   'No open tasks.': '진행 중인 업무가 없습니다.',
   'No open tasks. Well done.': '진행 중인 업무가 없습니다. 수고하셨습니다.',
   'No order for this day.': '이 날 주문이 없습니다.',
-  'No orders are due next. New orders appear here as contractors place them.':
-    '다음 배송할 주문이 없습니다. 거래처가 주문하면 여기에 표시됩니다.',
+  'No orders are due next. New orders appear here as stores place them.':
+    '다음 배송할 주문이 없습니다. 매장이 주문하면 여기에 표시됩니다.',
   'No orders for {date}.': '{date} 주문이 없습니다.',
   'No output logged yet today.': '오늘 기록된 생산량이 아직 없습니다.',
   'No payments waiting.': '대기 중인 입금이 없습니다.',
@@ -376,8 +376,8 @@ export const ko: Record<string, string> = {
   'Radius (metres)': '반경(미터)',
   Reason: '사유',
   'Reason for rejecting': '거절 사유',
-  'Record what was delivered, keep the ordered numbers, and let contractors confirm.':
-    '배송 내용을 기록하고, 주문 수량은 그대로 두고, 거래처가 확인하게 합니다.',
+  'Record what was delivered, keep the ordered numbers, and let stores confirm.':
+    '배송 내용을 기록하고, 주문 수량은 그대로 두고, 매장이 확인하게 합니다.',
   Reject: '거절',
   'Remind from (minutes before the shift)': '알림 시작(근무 시작 전 분)',
   'Remind me when I arrive': '도착하면 알려 주기',
@@ -428,8 +428,8 @@ export const ko: Record<string, string> = {
   'Server time': '서버 시간',
   'Set 0 to remove a product. Smaller quantities and removals need the provider admin; additions can be accepted by staff.':
     '0을 입력하면 제품이 빠집니다. 수량 감소와 삭제는 빵집 관리자가, 추가는 직원도 수락할 수 있습니다.',
-  'Set 0 to remove a product. The contractor is notified and the change is recorded.':
-    '0을 입력하면 제품이 빠집니다. 거래처에 알림이 가고 변경 내용이 기록됩니다.',
+  'Set 0 to remove a product. The store is notified and the change is recorded.':
+    '0을 입력하면 제품이 빠집니다. 매장에 알림이 가고 변경 내용이 기록됩니다.',
   'Set price': '가격 설정',
   Settings: '설정',
   Settlement: '정산',
@@ -438,8 +438,8 @@ export const ko: Record<string, string> = {
   'Shift not ended after the planned end.': '계획된 종료 시간이 지났는데 퇴근하지 않았습니다.',
   Shifts: '근무',
   'Shifts and punch card': '근무와 출퇴근 카드',
-  'Shifts, output, tasks, ingredient ordering, next-day orders and deliveries for your team and your contractors.':
-    '팀과 거래처를 위한 근무, 생산량, 업무, 재료 주문, 다음 날 주문과 배송.',
+  'Shifts, output, tasks, ingredient ordering, next-day orders and deliveries for your team and your stores.':
+    '팀과 매장을 위한 근무, 생산량, 업무, 재료 주문, 다음 날 주문과 배송.',
   'Shifts, output, tasks, orders and deliveries for your organization.':
     '조직의 근무, 생산량, 업무, 주문, 배송.',
   'Sign in': '로그인',
@@ -484,13 +484,13 @@ export const ko: Record<string, string> = {
     '이 서버에는 아직 AI 봇이 설정되지 않았습니다. 관리자가 LLM_PROVIDER와 모델 키를 설정합니다.',
   'The Haydar phone app can remind you “You came to work. Start shift” when you arrive before a planned shift. It never starts your shift by itself, and your location is never sent or stored.':
     '계획된 근무 전에 도착하면 Haydar 휴대폰 앱이 “출근했어요. 근무를 시작하세요”라고 알려 줍니다. 근무를 스스로 시작하지 않으며 위치는 전송되거나 저장되지 않습니다.',
-  'The contractor asks for a change': '거래처가 변경을 요청했습니다',
+  'The store asks for a change': '매장이 변경을 요청했습니다',
   'The delivery time changed.': '배송 시간이 바뀌었습니다.',
   'The phone app reminds employees “You came to work. Start shift” when they arrive within the radius before a planned shift. It never punches by itself, and employees’ locations are never stored.':
     '계획된 근무 전에 직원이 반경 안에 도착하면 휴대폰 앱이 “출근했어요. 근무를 시작하세요”라고 알려 줍니다. 출퇴근을 스스로 기록하지 않으며 직원 위치는 저장되지 않습니다.',
   'The request is not valid.': '요청이 올바르지 않습니다.',
   'This bakery has no products to order yet.': '이 빵집에는 아직 주문할 제품이 없습니다.',
-  'This contractor has no delivery left to pay.': '이 거래처는 결제할 배송이 남아 있지 않습니다.',
+  'This store has no delivery left to pay.': '이 매장은 결제할 배송이 남아 있지 않습니다.',
   'This device cannot share its location.': '이 기기는 위치를 공유할 수 없습니다.',
   Thu: '목',
   Thursday: '목요일',
@@ -498,8 +498,8 @@ export const ko: Record<string, string> = {
   Title: '제목',
   To: '종료',
   'To make': '만들 것',
-  'To order as a contractor, create a contractor organization first, then apply from its Settings.':
-    '거래처로 주문하려면 먼저 거래처 조직을 만들고 그 설정에서 신청하세요.',
+  'To order as a store, create a store organization first, then apply from its Settings.':
+    '매장으로 주문하려면 먼저 매장 조직을 만들고 그 설정에서 신청하세요.',
   Today: '오늘',
   Total: '합계',
   'Try again': '다시 시도',
@@ -521,7 +521,7 @@ export const ko: Record<string, string> = {
   'Waiting for an admin': '관리자 대기 중',
   'Waiting for approval: {names}. You will be notified when an admin decides.':
     '승인 대기 중: {names}. 관리자가 결정하면 알려 드립니다.',
-  'Waiting for contractor': '거래처 확인 대기',
+  'Waiting for store': '매장 확인 대기',
   'Waiting for review': '검토 대기 중',
   'Waiting for review (not counted yet)': '검토 대기 중(아직 반영 안 됨)',
   'Waiting for you': '내 확인 대기',
@@ -594,8 +594,8 @@ export const ko: Record<string, string> = {
   '{n} h': '{n}시간',
   '{n} new notifications': '새 알림 {n}개',
   '{n} packs': '{n}포장',
-  '{orders} contractors · {units} items · {done}/{total} made':
-    '거래처 {orders}곳 · {units}개 · {done}/{total} 완료',
+  '{orders} stores · {units} items · {done}/{total} made':
+    '매장 {orders}곳 · {units}개 · {done}/{total} 완료',
   '{orders} orders · {units} items': '주문 {orders}건 · {units}개',
   '{product} for {contractor}': '{contractor}용 {product}',
   '{qty} {unit} per pack': '포장당 {qty}{unit}',
@@ -605,7 +605,7 @@ export const ko: Record<string, string> = {
   'Already yours': '이미 내 조직',
   'Applied to {name}. You can switch to it once an admin approves.':
     '{name}에 신청했습니다. 관리자가 승인하면 전환할 수 있습니다.',
-  'Contractor (orders from organizations)': '거래처(조직에 주문)',
+  'Store (orders from organizations)': '매장(조직에 주문)',
   'Create a new organization': '새 조직 만들기',
   'Edit {name}': '{name} 수정',
   'Everyone (also people who join later)': '모두(나중에 들어오는 사람 포함)',
@@ -763,7 +763,7 @@ export const ko: Record<string, string> = {
   'Another type has this name.': '같은 이름의 종류가 있습니다.',
   'estimate until delivered': '배송 전 예상 금액',
   '{n} without a price': '가격 없는 제품 {n}개',
-  'By contractor': '거래처별',
+  'By store': '매장별',
   'A shared product counts in full for each person.':
     '함께 맡은 제품은 각 사람에게 전부 포함됩니다.',
   'By product': '제품별',
@@ -1151,9 +1151,9 @@ export const ko: Record<string, string> = {
   Accepted: '수락됨',
   Rejected: '거절됨',
   'by {name}, {when}': '{name}, {when}',
-  "Accept contractors' order changes automatically": '거래처의 주문 변경을 자동으로 수락',
-  'On: a change a contractor saves is applied to the order at once, without anyone accepting it. Every change stays in the order change history.':
-    '켜면 거래처가 저장한 변경이 누구의 수락 없이 바로 주문에 반영됩니다. 모든 변경은 주문 변경 기록에 남습니다.',
+  "Accept stores' order changes automatically": '매장의 주문 변경을 자동으로 수락',
+  'On: a change a store saves is applied to the order at once, without anyone accepting it. Every change stays in the order change history.':
+    '켜면 매장이 저장한 변경이 누구의 수락 없이 바로 주문에 반영됩니다. 모든 변경은 주문 변경 기록에 남습니다.',
   'Start or resume': '시작 또는 다시 시작',
   'Move {name}’s output of {from} to {to}, the day the shift started?':
     '{name}님의 {from} 생산량을 근무가 시작된 날인 {to}(으)로 옮길까요?',
@@ -1165,7 +1165,7 @@ export const ko: Record<string, string> = {
   'Your shift started on {date}, so its output counts on that day.':
     '근무가 {date}에 시작되어 생산량은 그날로 계산됩니다.',
   'Log for {date}': '{date}(으)로 기록',
-  'A contractor asked to change an order.': '거래처가 주문 변경을 요청했습니다.',
+  'A store asked to change an order.': '매장이 주문 변경을 요청했습니다.',
   'A teammate logged a different number for your team.':
     '팀원이 팀 생산량을 다른 숫자로 기록했습니다.',
   'Your team’s output was decided.': '팀 생산량이 결정되었습니다.',
@@ -1206,7 +1206,7 @@ export const ko: Record<string, string> = {
   'Mark all read': '모두 읽음으로 표시',
   'Mark as unread': '읽지 않음으로 표시',
   'Mark as read': '읽음으로 표시',
-  '{contractor} applied to order from you.': '{contractor}이(가) 거래처로 주문을 신청했습니다.',
+  '{contractor} applied to order from you.': '{contractor}이(가) 매장으로 주문을 신청했습니다.',
   '{who} applied to join as an employee.': '{who}님이 직원으로 가입을 신청했습니다.',
   '{contractor} placed an order for {date}.': '{contractor}이(가) {date} 주문을 넣었습니다.',
   '{contractor} asked to change the order for {date}.':
@@ -1408,10 +1408,10 @@ export const ko: Record<string, string> = {
   'The bot stops taking orders and posting deliveries there at once.':
     '봇이 그곳에서 주문을 받거나 배송 내역을 게시하는 것을 즉시 멈춥니다.',
   'Telegram groups': '텔레그램 그룹',
-  'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one contractor, its admins write their orders there as usual and confirm them with one tap, and its deliveries are posted there. Connected for all contractors, every delivery is posted (no orders).':
-    '텔레그램 그룹 또는 그룹의 한 토픽을 @{bot}에 연결하세요. 한 거래처용으로 연결하면 그 거래처 관리자가 평소처럼 주문을 쓰고 한 번 눌러 확인하며, 배송 내역이 게시됩니다. 모든 거래처용으로 연결하면 모든 배송 내역이 게시됩니다(주문 없음).',
-  'For which contractor': '어느 거래처용',
-  'All contractors (delivery posts only)': '모든 거래처 (배송 게시만)',
+  'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one store, its admins write their orders there as usual and confirm them with one tap, and its deliveries are posted there. Connected for all stores, every delivery is posted (no orders).':
+    '텔레그램 그룹 또는 그룹의 한 토픽을 @{bot}에 연결하세요. 한 매장용으로 연결하면 그 매장 관리자가 평소처럼 주문을 쓰고 한 번 눌러 확인하며, 배송 내역이 게시됩니다. 모든 매장용으로 연결하면 모든 배송 내역이 게시됩니다(주문 없음).',
+  'For which store': '어느 매장용',
+  'All stores (delivery posts only)': '모든 매장 (배송 게시만)',
   'Make a connect code': '연결 코드 만들기',
   'How to connect': '연결 방법',
   'Add @{bot} to the group (for topics, the group must have topics on).':
@@ -1421,8 +1421,8 @@ export const ko: Record<string, string> = {
   'Connect command': '연결 명령',
   Copy: '복사',
   'Add the bot to a group': '봇을 그룹에 추가',
-  'The code works once, for one hour. Contractor admins connect their own Telegram in Settings before ordering.':
-    '코드는 한 번, 1시간 동안 사용할 수 있습니다. 거래처 관리자는 주문하기 전에 설정에서 자신의 텔레그램을 연결해야 합니다.',
+  'The code works once, for one hour. Store admins connect their own Telegram in Settings before ordering.':
+    '코드는 한 번, 1시간 동안 사용할 수 있습니다. 매장 관리자는 주문하기 전에 설정에서 자신의 텔레그램을 연결해야 합니다.',
   'No groups connected yet.': '아직 연결된 그룹이 없습니다.',
   'one topic': '토픽 하나',
   'connected {date}': '{date} 연결',

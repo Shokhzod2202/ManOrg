@@ -92,7 +92,7 @@ function Applications() {
         <div key={a.id} className="row between wrap">
           <span>
             <span className="pill blue">
-              {a.kind === 'contractor' ? t('Contractor') : t('Employee')}
+              {a.kind === 'contractor' ? t('Store') : t('Employee')}
             </span>{' '}
             <b>{a.kind === 'contractor' ? a.contractor?.name : a.applicant?.name}</b>
             <span className="muted small">

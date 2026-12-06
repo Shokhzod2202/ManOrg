@@ -211,7 +211,7 @@ export class OrganizationsService {
     target: { id: string; name: string; type: OrganizationType },
   ) {
     if (org.organizationType !== 'contractor') {
-      throw Errors.forbidden('Only a contractor organization can apply to buy from a provider.');
+      throw Errors.forbidden('Only a store organization can apply to buy from a provider.');
     }
     const existing = await tx.contractorLink.findFirst({
       where: {

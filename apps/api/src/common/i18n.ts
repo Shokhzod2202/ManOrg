@@ -18,15 +18,15 @@ const KO: Record<string, string> = {
   'Done on their own, with a photo: <b>{title}</b>': '자발적으로 한 일, 사진 포함: <b>{title}</b>',
   '{name} logged that they made nothing on {date}.':
     '{name}님이 {date}에 만든 것이 없다고 기록했습니다.',
-  'A contractor applied to order from you.': '거래처가 주문을 신청했습니다.',
+  'A store applied to order from you.': '매장이 주문을 신청했습니다.',
   'Someone applied to join as an employee.': '누군가 직원으로 가입을 신청했습니다.',
   'Not done by {date}: <b>{title}</b> ({who})': '{date}까지 하지 않음: <b>{title}</b> ({who})',
   'for {date}': '{date} 배송',
   'by {name}': '{name} 님',
   '<b>{name}</b> applied to join as an employee.':
     '<b>{name}</b>님이 직원으로 가입을 신청했습니다.',
-  '<b>{name}</b> applied to order from you as a contractor.':
-    '<b>{name}</b>이(가) 거래처로 주문을 신청했습니다.',
+  '<b>{name}</b> applied to order from you as a store.':
+    '<b>{name}</b>이(가) 매장으로 주문을 신청했습니다.',
   'Your application was approved. You can sign in and start.':
     '신청이 승인되었습니다. 로그인해서 시작하세요.',
   'Your application was not approved.': '신청이 승인되지 않았습니다.',
@@ -40,7 +40,7 @@ const KO: Record<string, string> = {
     '다시 알림: <b>{name}</b> × {quantity}포장을 아직 구매하지 않았습니다',
   '{emoji} on your task <b>{title}</b>': '내 작업 <b>{title}</b>에 {emoji}',
   'Comment on <b>{title}</b>: {text}': '<b>{title}</b>에 댓글: {text}',
-  'A contractor placed an order.': '거래처가 주문했습니다.',
+  'A store placed an order.': '매장이 주문했습니다.',
   'Your order was changed by the bakery.': '빵집이 주문을 변경했습니다.',
   '<b>{name}</b>, {date}: {message}': '<b>{name}</b>, {date}: {message}',
   'Your shift correction for <b>{date}</b> was approved.':
@@ -50,8 +50,8 @@ const KO: Record<string, string> = {
   'Change accepted: <b>{product}</b> now {quantity}':
     '변경 수락: <b>{product}</b> 이제 {quantity}개',
   'Change not accepted: <b>{product}</b>': '변경 거절: <b>{product}</b>',
-  'A contractor confirmed a payment of <b>{amount} won</b>. Review it in Finance.':
-    '거래처가 <b>{amount}원</b> 입금을 확인했습니다. 정산에서 검토하세요.',
+  'A store confirmed a payment of <b>{amount} won</b>. Review it in Finance.':
+    '매장이 <b>{amount}원</b> 입금을 확인했습니다. 정산에서 검토하세요.',
   'Your payment of <b>{amount} won</b> was approved.': '<b>{amount}원</b> 입금이 승인되었습니다.',
   'Your payment of <b>{amount} won</b> was not approved: {reason}':
     '<b>{amount}원</b> 입금이 승인되지 않았습니다: {reason}',
@@ -61,7 +61,7 @@ const KO: Record<string, string> = {
     '{start}~{end} 정산이 마감되었습니다. 잔액: <b>{amount}원</b>',
   'Delivery for <b>{date}</b> is done. Please confirm it.':
     '<b>{date}</b> 배송이 완료되었습니다. 확인해 주세요.',
-  'A contractor asked to change a delivery.': '거래처가 배송 변경을 요청했습니다.',
+  'A store asked to change a delivery.': '매장이 배송 변경을 요청했습니다.',
   '{name} ended their shift outside the bakery (about {distance} m away).':
     '{name}님이 빵집 밖에서 근무를 종료했습니다 (약 {distance}m 거리).',
   '{name} paused outside the bakery (about {distance} m away).':
@@ -87,19 +87,19 @@ const KO: Record<string, string> = {
   'To order, send one product per line:': '주문하려면 한 줄에 상품 하나씩 보내세요:',
   'Add a date on the first line to order for another day: {example}':
     '다른 날짜로 주문하려면 첫 줄에 날짜를 적으세요: {example}',
-  'Only contractor admins who connected their Telegram in the app (Settings) can order.':
-    '앱(설정)에서 텔레그램을 연결한 거래처 관리자만 주문할 수 있습니다.',
+  'Only store admins who connected their Telegram in the app (Settings) can order.':
+    '앱(설정)에서 텔레그램을 연결한 매장 관리자만 주문할 수 있습니다.',
   'A bakery admin connects this group in Haydar: Settings → Telegram groups.':
     '베이커리 관리자가 Haydar에서 이 그룹을 연결합니다: 설정 → 텔레그램 그룹.',
   '<b>Order for {date}</b>': '<b>{date} 주문</b>',
   '{name}, press Confirm to send this order.': '{name}님, 확인을 눌러 이 주문을 보내세요.',
   '🚚 <b>Delivery completed</b>': '🚚 <b>배송 완료</b>',
-  '☑️ <b>Delivery confirmed by the contractor</b>': '☑️ <b>거래처가 배송을 확인했습니다</b>',
+  '☑️ <b>Delivery confirmed by the store</b>': '☑️ <b>매장이 배송을 확인했습니다</b>',
   '✏️ <b>Delivery correction asked</b>': '✏️ <b>배송 수정 요청</b>',
   '✅ <b>Delivery correction approved</b>': '✅ <b>배송 수정 승인</b>',
   '↩️ <b>Delivery correction rejected</b>': '↩️ <b>배송 수정 거절</b>',
   'Asked by the bakery': '베이커리의 요청',
-  'Asked by the contractor': '거래처의 요청',
+  'Asked by the store': '매장의 요청',
   Reason: '사유',
   'The delivery stays as it was.': '배송은 그대로 유지됩니다.',
   'not ordered': '주문 외',
@@ -110,12 +110,12 @@ const KO: Record<string, string> = {
     '이 코드는 만료되었습니다. Haydar에서 새로 만드세요: 설정 → 텔레그램 그룹.',
   'Connected to <b>{bakery}</b> for <b>{contractor}</b>.':
     '<b>{contractor}</b>용으로 <b>{bakery}</b>에 연결되었습니다.',
-  "Here the contractor's admins write their orders as usual and confirm them with one tap, and its deliveries are posted.":
-    '여기에서 거래처 관리자가 평소처럼 주문을 쓰고 한 번 눌러 확인하며, 배송 내역이 게시됩니다.',
+  "Here the store's admins write their orders as usual and confirm them with one tap, and its deliveries are posted.":
+    '여기에서 매장 관리자가 평소처럼 주문을 쓰고 한 번 눌러 확인하며, 배송 내역이 게시됩니다.',
   'Connected to <b>{bakery}</b>.': '<b>{bakery}</b>에 연결되었습니다.',
-  "Every contractor's deliveries are posted here.": '모든 거래처의 배송 내역이 여기에 게시됩니다.',
+  "Every store's deliveries are posted here.": '모든 매장의 배송 내역이 여기에 게시됩니다.',
   'Send /help to see how to order.': '주문 방법은 /help 를 보내 확인하세요.',
-  'Only the contractor’s admins can order.': '거래처 관리자만 주문할 수 있습니다.',
+  'Only the store’s admins can order.': '매장 관리자만 주문할 수 있습니다.',
   'No number: {line}': '수량 없음: {line}',
   'Not found: {name}': '찾을 수 없음: {name}',
   'Which one? {name}: {options}': '어느 것인가요? {name}: {options}',
@@ -151,15 +151,15 @@ const UZ: Record<string, string> = {
     "O'z xohishi bilan bajarildi, surat bilan: <b>{title}</b>",
   '{name} logged that they made nothing on {date}.':
     '{name} {date} kuni hech narsa qilmaganini qayd etdi.',
-  'A contractor applied to order from you.': 'Mijoz sizdan buyurtma berish uchun ariza berdi.',
+  'A store applied to order from you.': 'Doʻkon sizdan buyurtma berish uchun ariza berdi.',
   'Someone applied to join as an employee.': 'Kimdir xodim sifatida qoʻshilish uchun ariza berdi.',
   'Not done by {date}: <b>{title}</b> ({who})': '{date} gacha bajarilmadi: <b>{title}</b> ({who})',
   '<b>{name}</b> applied to join as an employee.':
     '<b>{name}</b> xodim sifatida qoʻshilish uchun ariza berdi.',
   'for {date}': '{date} uchun',
   'by {name}': '{name} tomonidan',
-  '<b>{name}</b> applied to order from you as a contractor.':
-    '<b>{name}</b> mijoz sifatida buyurtma berish uchun ariza berdi.',
+  '<b>{name}</b> applied to order from you as a store.':
+    '<b>{name}</b> doʻkon sifatida buyurtma berish uchun ariza berdi.',
   'Your application was approved. You can sign in and start.':
     'Arizangiz tasdiqlandi. Kirib, ishni boshlashingiz mumkin.',
   'Your application was not approved.': 'Arizangiz tasdiqlanmadi.',
@@ -174,7 +174,7 @@ const UZ: Record<string, string> = {
     'Eslatma: <b>{name}</b> × {quantity} qadoq hali sotib olinmagan',
   '{emoji} on your task <b>{title}</b>': 'Vazifangiz <b>{title}</b> uchun {emoji}',
   'Comment on <b>{title}</b>: {text}': '<b>{title}</b> boʻyicha izoh: {text}',
-  'A contractor placed an order.': 'Mijoz buyurtma berdi.',
+  'A store placed an order.': 'Doʻkon buyurtma berdi.',
   'Your order was changed by the bakery.': 'Novvoyxona buyurtmangizni oʻzgartirdi.',
   '<b>{name}</b>, {date}: {message}': '<b>{name}</b>, {date}: {message}',
   'Your shift correction for <b>{date}</b> was approved.':
@@ -184,8 +184,8 @@ const UZ: Record<string, string> = {
   'Change accepted: <b>{product}</b> now {quantity}':
     'Oʻzgarish qabul qilindi: <b>{product}</b> endi {quantity}',
   'Change not accepted: <b>{product}</b>': 'Oʻzgarish qabul qilinmadi: <b>{product}</b>',
-  'A contractor confirmed a payment of <b>{amount} won</b>. Review it in Finance.':
-    'Mijoz <b>{amount} von</b> toʻlovni tasdiqladi. Uni Moliya boʻlimida koʻrib chiqing.',
+  'A store confirmed a payment of <b>{amount} won</b>. Review it in Finance.':
+    'Doʻkon <b>{amount} von</b> toʻlovni tasdiqladi. Uni Moliya boʻlimida koʻrib chiqing.',
   'Your payment of <b>{amount} won</b> was approved.':
     '<b>{amount} von</b> toʻlovingiz tasdiqlandi.',
   'Your payment of <b>{amount} won</b> was not approved: {reason}':
@@ -196,7 +196,7 @@ const UZ: Record<string, string> = {
     '{start} – {end} hisob-kitobi yopildi. Qoldiq: <b>{amount} von</b>',
   'Delivery for <b>{date}</b> is done. Please confirm it.':
     '<b>{date}</b> yetkazishi bajarildi. Iltimos, tasdiqlang.',
-  'A contractor asked to change a delivery.': 'Mijoz yetkazishni oʻzgartirishni soʻradi.',
+  'A store asked to change a delivery.': 'Doʻkon yetkazishni oʻzgartirishni soʻradi.',
   '{name} ended their shift outside the bakery (about {distance} m away).':
     '{name} smenani novvoyxonadan tashqarida tugatdi (taxminan {distance} m uzoqda).',
   '{name} paused outside the bakery (about {distance} m away).':
@@ -224,20 +224,20 @@ const UZ: Record<string, string> = {
     'Buyurtma berish uchun har qatorga bitta mahsulot yozing:',
   'Add a date on the first line to order for another day: {example}':
     'Boshqa kunga buyurtma uchun birinchi qatorga sanani yozing: {example}',
-  'Only contractor admins who connected their Telegram in the app (Settings) can order.':
-    'Faqat ilovada (Sozlamalar) Telegramini ulagan mijoz adminlari buyurtma bera oladi.',
+  'Only store admins who connected their Telegram in the app (Settings) can order.':
+    'Faqat ilovada (Sozlamalar) Telegramini ulagan doʻkon adminlari buyurtma bera oladi.',
   'A bakery admin connects this group in Haydar: Settings → Telegram groups.':
     'Nonvoyxona admini bu guruhni Haydarda ulaydi: Sozlamalar → Telegram guruhlari.',
   '<b>Order for {date}</b>': '<b>{date} uchun buyurtma</b>',
   '{name}, press Confirm to send this order.':
     '{name}, buyurtmani yuborish uchun Tasdiqlash tugmasini bosing.',
   '🚚 <b>Delivery completed</b>': '🚚 <b>Yetkazib berildi</b>',
-  '☑️ <b>Delivery confirmed by the contractor</b>': '☑️ <b>Mijoz yetkazib berishni tasdiqladi</b>',
+  '☑️ <b>Delivery confirmed by the store</b>': '☑️ <b>Doʻkon yetkazib berishni tasdiqladi</b>',
   '✏️ <b>Delivery correction asked</b>': '✏️ <b>Yetkazib berishni tuzatish soʻraldi</b>',
   '✅ <b>Delivery correction approved</b>': '✅ <b>Tuzatish tasdiqlandi</b>',
   '↩️ <b>Delivery correction rejected</b>': '↩️ <b>Tuzatish rad etildi</b>',
   'Asked by the bakery': 'Nonvoyxona soʻradi',
-  'Asked by the contractor': 'Mijoz soʻradi',
+  'Asked by the store': 'Doʻkon soʻradi',
   Reason: 'Sabab',
   'The delivery stays as it was.': 'Yetkazib berish oʻzgarishsiz qoladi.',
   'not ordered': 'buyurtmada yoʻq',
@@ -249,13 +249,13 @@ const UZ: Record<string, string> = {
     'Bu kodning muddati tugagan. Haydarda yangisini yarating: Sozlamalar → Telegram guruhlari.',
   'Connected to <b>{bakery}</b> for <b>{contractor}</b>.':
     '<b>{bakery}</b>ga <b>{contractor}</b> uchun ulandi.',
-  "Here the contractor's admins write their orders as usual and confirm them with one tap, and its deliveries are posted.":
-    'Bu yerda mijoz adminlari buyurtmani odatdagidek yozadi va bir bosishda tasdiqlaydi, yetkazib berishlar ham shu yerga yoziladi.',
+  "Here the store's admins write their orders as usual and confirm them with one tap, and its deliveries are posted.":
+    'Bu yerda doʻkon adminlari buyurtmani odatdagidek yozadi va bir bosishda tasdiqlaydi, yetkazib berishlar ham shu yerga yoziladi.',
   'Connected to <b>{bakery}</b>.': '<b>{bakery}</b>ga ulandi.',
-  "Every contractor's deliveries are posted here.":
-    'Barcha mijozlarning yetkazib berishlari shu yerga yoziladi.',
+  "Every store's deliveries are posted here.":
+    'Barcha doʻkonlarning yetkazib berishlari shu yerga yoziladi.',
   'Send /help to see how to order.': 'Qanday buyurtma berishni bilish uchun /help yuboring.',
-  'Only the contractor’s admins can order.': 'Faqat mijoz adminlari buyurtma bera oladi.',
+  'Only the store’s admins can order.': 'Faqat doʻkon adminlari buyurtma bera oladi.',
   'No number: {line}': 'Soni yoʻq: {line}',
   'Not found: {name}': 'Topilmadi: {name}',
   'Which one? {name}: {options}': 'Qaysi biri? {name}: {options}',

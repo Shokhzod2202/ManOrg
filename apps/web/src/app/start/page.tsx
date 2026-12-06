@@ -147,7 +147,7 @@ export default function StartPage() {
             ))}
             <p className="muted small">
               {t(
-                'To order as a contractor, create a contractor organization first, then apply from its Settings.',
+                'To order as a store, create a store organization first, then apply from its Settings.',
               )}
             </p>
           </form>
@@ -167,7 +167,7 @@ export default function StartPage() {
                 onChange={(e) => setType(e.target.value as 'provider' | 'contractor')}
               >
                 <option value="provider">{t('Organization (makes and delivers products)')}</option>
-                <option value="contractor">{t('Contractor (orders from organizations)')}</option>
+                <option value="contractor">{t('Store (orders from organizations)')}</option>
               </Select>
             </Field>
             <button className="btn big" disabled={busy}>

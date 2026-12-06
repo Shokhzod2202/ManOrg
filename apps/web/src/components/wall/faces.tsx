@@ -29,9 +29,7 @@ export function WallFaces({ face, data }: { face: WallFace; data: Screen }) {
   );
   if (!orders.length) {
     return (
-      <Empty>
-        {t('No orders are due next. New orders appear here as contractors place them.')}
-      </Empty>
+      <Empty>{t('No orders are due next. New orders appear here as stores place them.')}</Empty>
     );
   }
   if (face === 'list') return <ListFace totals={totals} orders={orders} />;
@@ -81,7 +79,7 @@ function ListFace({ totals, orders }: { totals: Total[]; orders: Screen['orders'
       <table className="list">
         <thead>
           <tr>
-            <th className="who">{t('Contractor')}</th>
+            <th className="who">{t('Store')}</th>
             {totals.map((tm) => (
               <th key={tm.productId} className="ph" scope="col">
                 <span>{tm.productName}</span>

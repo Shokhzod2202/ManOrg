@@ -178,7 +178,7 @@ export class TelegramGroupsService implements OnModuleInit {
           },
           select: { id: true },
         });
-        if (!link) throw Errors.notFound('Contractor');
+        if (!link) throw Errors.notFound('Store');
       }
       const secret = randomBytes(18).toString('base64url');
       const code = `${packId(org.organizationId)}${secret}`;
@@ -334,13 +334,13 @@ export class TelegramGroupsService implements OnModuleInit {
             contractor: esc(linked.contractor),
           }),
           t(
-            "Here the contractor's admins write their orders as usual and confirm them with one tap, and its deliveries are posted.",
+            "Here the store's admins write their orders as usual and confirm them with one tap, and its deliveries are posted.",
             l,
           ),
         ]
       : [
           t('Connected to <b>{bakery}</b>.', l, { bakery: esc(linked.bakery) }),
-          t("Every contractor's deliveries are posted here.", l),
+          t("Every store's deliveries are posted here.", l),
         ];
     await this.note(msg, [...lines, '', t('Send /help to see how to order.', l)].join('\n'));
   }
@@ -384,7 +384,7 @@ export class TelegramGroupsService implements OnModuleInit {
     }
     const org = await membershipContext(this.db, userId, target.contractorOrgId);
     if (!org || !memberCan(org.actor, 'orders.place', org, org.worksShifts)) {
-      return say(t('Only the contractor’s admins can order.', target.locale));
+      return say(t('Only the store’s admins can order.', target.locale));
     }
     const user: AuthUser = { userId };
     const { date: defaultDate, timezone } = await this.orders.defaultDate(
@@ -683,7 +683,7 @@ export class TelegramGroupsService implements OnModuleInit {
     const org = await membershipContext(this.db, person.userId, draft.contractorOrgId);
     if (!org || !memberCan(org.actor, 'orders.place', org, org.worksShifts)) {
       await settle('placing', 'failed');
-      return finish(t('Only the contractor’s admins can order.', l));
+      return finish(t('Only the store’s admins can order.', l));
     }
     const lines = (draft.lines as { productId: string; name: string; quantity: number }[]) ?? [];
     try {

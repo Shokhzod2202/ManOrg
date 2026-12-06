@@ -16,12 +16,12 @@ const POINTS = [
   {
     icon: 'orders',
     title: 'Orders due next',
-    text: 'Every contractor’s order in one list, matrix or tile view, with Made ticks the whole team can see.',
+    text: 'Every store’s order in one list, matrix or tile view, with Made ticks the whole team can see.',
   },
   {
     icon: 'deliveries',
     title: 'Deliveries',
-    text: 'Record what was delivered, keep the ordered numbers, and let contractors confirm.',
+    text: 'Record what was delivered, keep the ordered numbers, and let stores confirm.',
   },
   {
     icon: 'tasks',
@@ -73,7 +73,7 @@ export default function Landing() {
         <h1>{t('Run your organization’s day in one place')}</h1>
         <p className="muted">
           {t(
-            'Shifts, output, tasks, ingredient ordering, next-day orders and deliveries for your team and your contractors.',
+            'Shifts, output, tasks, ingredient ordering, next-day orders and deliveries for your team and your stores.',
           )}
         </p>
         <div className="row wrap" style={{ justifyContent: 'center' }}>

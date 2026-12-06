@@ -461,7 +461,7 @@ export class OrdersService {
   /** The provider admin corrects an order directly; audited (orders.edit). */
   setLines(user: AuthUser, org: OrgContext, id: string, version: number, input: SetLinesInput) {
     if (!isSeller(org.organizationType))
-      throw Errors.forbidden('Contractors change orders through change requests.');
+      throw Errors.forbidden('Stores change orders through change requests.');
     return this.db.run(dbContext(user, org), async (tx) => {
       const order = await tx.order.findFirst({
         where: { id, organizationId: org.organizationId },

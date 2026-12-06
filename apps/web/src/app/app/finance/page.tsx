@@ -174,9 +174,9 @@ function AdminFinance() {
           className="input"
           value={contractor}
           onChange={(e) => setContractor(e.target.value)}
-          aria-label={t('Contractor')}
+          aria-label={t('Store')}
         >
-          <option value="">{t('All contractors')}</option>
+          <option value="">{t('All stores')}</option>
           {contractors.map((c) => (
             <option key={c.contractor.id} value={c.contractor.id}>
               {c.contractor.name}
@@ -208,12 +208,12 @@ function AdminFinance() {
                     : summary.data.totals
                 }
               />
-              {!contractors.length ? <Empty>{t('No approved contractors yet.')}</Empty> : null}
+              {!contractors.length ? <Empty>{t('No approved stores yet.')}</Empty> : null}
               {contractors.length ? (
                 <table className="t cards">
                   <thead>
                     <tr>
-                      <th>{t('Contractor')}</th>
+                      <th>{t('Store')}</th>
                       <th>{t('Delivered')}</th>
                       <th>{t('Approved')}</th>
                       <th>{t('Waiting')}</th>
@@ -227,7 +227,7 @@ function AdminFinance() {
                         onClick={() => setContractor(c.contractor.id)}
                         style={{ cursor: 'pointer' }}
                       >
-                        <td data-label={t('Contractor')}>
+                        <td data-label={t('Store')}>
                           <b>{c.contractor.name}</b>
                         </td>
                         <td data-label={t('Delivered')}>{won(c.deliveredValue)}</td>
@@ -253,7 +253,7 @@ function AdminFinance() {
         contractor ? (
           <SettlementAdmin contractorId={contractor} />
         ) : (
-          <Empty>{t('Choose a contractor to see and edit its settlement schedule.')}</Empty>
+          <Empty>{t('Choose a store to see and edit its settlement schedule.')}</Empty>
         )
       ) : null}
     </div>
@@ -468,7 +468,7 @@ function ReviewForm({ payment, onDone }: { payment: Payment; onDone: () => void 
       </div>
       {open.loading && !open.data ? <Loading /> : null}
       {open.data && !owing.length ? (
-        <Empty>{t('This contractor has no delivery left to pay.')}</Empty>
+        <Empty>{t('This store has no delivery left to pay.')}</Empty>
       ) : null}
       {owing.map((d) => (
         <label key={d.id} className="row between wrap">

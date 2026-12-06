@@ -313,7 +313,7 @@ function OrgSwitch() {
                   <b>{m.organization.name}</b>
                   <span className="muted small">
                     {t(m.role === 'admin' ? 'Admin' : 'Employee')} ·{' '}
-                    {m.organization.type === 'contractor' ? t('Contractor') : t('Organization')}
+                    {m.organization.type === 'contractor' ? t('Store') : t('Organization')}
                   </span>
                 </span>
                 {here ? <Icon name="check" size={18} /> : null}
