@@ -1180,6 +1180,18 @@ export const ko: Record<string, string> = {
   'Enter how many you made first.': '먼저 만든 개수를 입력하세요.',
   'Saved numbers corrected': '저장된 숫자가 수정되었습니다',
   'Output saved': '생산량이 저장되었습니다',
+  // Decided 2026-12-06: admins log and correct anyone's output.
+  'Output of {name}': '{name}님의 생산량',
+  'Correcting the saved numbers for {date}. Saving replaces them, and the numbers you change show your name.':
+    '{date}에 저장된 수량을 수정합니다. 저장하면 기존 수량을 대체하며, 변경한 수량에는 내 이름이 표시됩니다.',
+  'Nothing is logged for {date} yet. What you save shows your name.':
+    '{date}에 기록된 내용이 아직 없습니다. 저장한 수량에는 내 이름이 표시됩니다.',
+  Alone: '혼자',
+  'No products are assigned to {name} yet.': '{name}님에게 배정된 제품이 아직 없습니다.',
+  'Logged with {name} by teammates': '팀원이 {name}님과 함께 기록함',
+  'Correct on {name}’s day': '{name}님의 날짜에서 수정',
+  'Saved now: {items} items, expected {expected}, cleaning {n} min.':
+    '현재 저장됨: {items}개, 예상 {expected}, 청소 {n}분.',
   '{product} +{n} (total {total})': '{product} +{n} (합계 {total})',
   'Cleaning +{n} h': '청소 +{n}시간',
   'Correcting the saved numbers for {date}. Saving replaces them.':

@@ -1865,7 +1865,7 @@ export interface paths {
         };
         /**
          * The caller's saved teams (TEAM-1, OUT-5)
-         * @description Private to their creator.
+         * @description Private to their creator. With employee_id (admins only, decided 2026-12-06): every team that person is in, private ones included, for logging output on their behalf.
          */
         get: operations["listTeams"];
         put?: never;
@@ -5485,6 +5485,8 @@ export interface components {
                 name: string;
                 quantity: number;
                 expectedMinutes: number;
+                /** @description Who saved this number when it was not the person who logged the line (an admin logging or correcting it, decided 2026-12-06); null otherwise. */
+                enteredBy: components["schemas"]["PersonRef"] | null;
             }[];
             team: {
                 team: components["schemas"]["PersonRef"];
@@ -5498,6 +5500,8 @@ export interface components {
                 quantity: number;
                 /** @description Equal share for each member. */
                 creditedQuantity: number;
+                /** @description Who saved this number when it was not the person who logged the line (an admin logging or correcting it, decided 2026-12-06); null otherwise. */
+                enteredBy: components["schemas"]["PersonRef"] | null;
             }[];
             cleaningHours: number;
             /** @description The cleaning time in minutes (decided 2026-12-02). */
@@ -10247,7 +10251,9 @@ export interface operations {
     };
     listTeams: {
         parameters: {
-            query?: never;
+            query?: {
+                employee_id?: string;
+            };
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
                 "X-Organization-Id": components["parameters"]["OrganizationId"];

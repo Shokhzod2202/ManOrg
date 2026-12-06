@@ -758,6 +758,9 @@ model OutputEntry {
   teamId         String?  @map("team_id") @db.Uuid
   /// Team members when the line was logged (TEAM-5); empty for personal lines.
   teamMemberIds  String[] @default([]) @map("team_member_ids") @db.Uuid
+  /// Decided 2026-12-06: who saved this line's number last (the employee, an admin or the bot).
+  /// Empty on lines saved before it was recorded.
+  enteredById    String?  @map("entered_by") @db.Uuid
   version        Int      @default(1)
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)

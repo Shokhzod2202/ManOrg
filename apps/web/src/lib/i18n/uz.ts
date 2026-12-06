@@ -1199,6 +1199,18 @@ export const uz: Record<string, string> = {
   'Enter how many you made first.': 'Avval nechta qilganingizni kiriting.',
   'Saved numbers corrected': 'Saqlangan sonlar tuzatildi',
   'Output saved': 'Mahsulot saqlandi',
+  // Decided 2026-12-06: admins log and correct anyone's output.
+  'Output of {name}': '{name} mahsuloti',
+  'Correcting the saved numbers for {date}. Saving replaces them, and the numbers you change show your name.':
+    '{date} uchun saqlangan sonlar tuzatilmoqda. Saqlash ularni almashtiradi, siz oʻzgartirgan sonlarda ismingiz koʻrinadi.',
+  'Nothing is logged for {date} yet. What you save shows your name.':
+    '{date} uchun hali hech narsa yozilmagan. Siz saqlagan sonlarda ismingiz koʻrinadi.',
+  Alone: 'Yakka oʻzi',
+  'No products are assigned to {name} yet.': '{name} ga hali mahsulot biriktirilmagan.',
+  'Logged with {name} by teammates': 'Jamoadoshlar {name} bilan yozgan',
+  'Correct on {name}’s day': '{name} kunida tuzatish',
+  'Saved now: {items} items, expected {expected}, cleaning {n} min.':
+    'Hozir saqlangan: {items} ta, kutilgan {expected}, tozalash {n} daq.',
   '{product} +{n} (total {total})': '{product} +{n} (jami {total})',
   'Cleaning +{n} h': 'Tozalash +{n} soat',
   'Correcting the saved numbers for {date}. Saving replaces them.':
