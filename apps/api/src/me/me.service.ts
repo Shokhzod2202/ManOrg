@@ -102,6 +102,31 @@ export class MeService {
     });
   }
 
+  /**
+   * Remembers the organization this person opened last (decided 2026-12-06). Only an active
+   * membership counts. This is a screen choice, like the orders view, so it is not audited.
+   */
+  async setLastOrganization(user: AuthUser, organizationId: string): Promise<void> {
+    await this.db.run({ organizationId: null, userId: user.userId }, async (tx) => {
+      const current = await tx.user.findUnique({
+        where: { id: user.userId },
+        select: { preferences: true, deletedAt: true },
+      });
+      if (!current || current.deletedAt) throw Errors.unauthenticated();
+      const member = await tx.membership.findFirst({
+        where: { userId: user.userId, organizationId, status: 'active' },
+        select: { id: true },
+      });
+      if (!member) throw Errors.notFound('Organization');
+      const stored = (current.preferences ?? {}) as Record<string, unknown>;
+      if (stored.lastOrganizationId === organizationId) return;
+      await tx.user.update({
+        where: { id: user.userId },
+        data: { preferences: { ...stored, lastOrganizationId: organizationId } },
+      });
+    });
+  }
+
   /** A profile picture: JPEG, PNG or WebP up to 5 MB, checked by its content. */
   async setAvatar(user: AuthUser, file: Express.Multer.File | undefined) {
     if (!file) throw Errors.validation({ file: ['Attach a picture.'] });
@@ -197,12 +222,14 @@ function readPreferences(stored: unknown): {
   arrivalPrompt: boolean;
   productSort: 'custom' | 'name' | 'type';
   showShiftPlan: boolean;
+  lastOrganizationId: string | null;
 } {
   const p = (stored ?? {}) as {
     ordersView?: unknown;
     arrivalPrompt?: unknown;
     productSort?: unknown;
     showShiftPlan?: unknown;
+    lastOrganizationId?: unknown;
   };
   return {
     ordersView:
@@ -215,5 +242,8 @@ function readPreferences(stored: unknown): {
     productSort: p.productSort === 'name' || p.productSort === 'type' ? p.productSort : 'custom',
     // Decided 2026-11-28: whether the Shifts page shows the planned shifts (on by default).
     showShiftPlan: p.showShiftPlan !== false,
+    // Decided 2026-12-06: the organization opened last, in either app; set by
+    // PUT /me/last-organization only.
+    lastOrganizationId: typeof p.lastOrganizationId === 'string' ? p.lastOrganizationId : null,
   };
 }

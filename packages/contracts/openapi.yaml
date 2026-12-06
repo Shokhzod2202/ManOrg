@@ -298,6 +298,31 @@ paths:
               schema: { $ref: '#/components/schemas/Me' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
+  /me/last-organization:
+    put:
+      operationId: setLastOrganization
+      summary: Remember the organization opened last
+      description: >-
+        Decided 2026-12-06: the Bakery app and the store app both open this organization after
+        sign-in, so switching in one app carries over to the other. Only an active membership
+        counts. A screen choice, so not audited.
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [organizationId]
+              properties:
+                organizationId: { type: string, format: uuid }
+      responses:
+        '204': { description: Remembered. }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /me/sign-out-everywhere:
     post:
       operationId: signOutEverywhere
@@ -11910,6 +11935,10 @@ components:
         arrivalPrompt:
           type: boolean
           description: 'Spec section 9: show "You came to work. Start shift" on arrival. Default on.'
+        lastOrganizationId:
+          type: [string, 'null']
+          format: uuid
+          description: 'The organization opened last in the Bakery app or the store app; both open it after sign-in (decided 2026-12-06). Set with PUT /me/last-organization.'
     Member:
       type: object
       required:

@@ -27,3 +27,11 @@ export const updateMeSchema = z
 // made through Telegram adds its first email and password without one (checked in MeService).
 
 export type UpdateMeInput = z.infer<typeof updateMeSchema>;
+
+/**
+ * Decided 2026-12-06 (owner): the organization opened last, in the Bakery app or the store app,
+ * opens again after sign-in in either app. Kept on the account, so both apps (on different web
+ * addresses) agree.
+ */
+export const lastOrganizationSchema = z.strictObject({ organizationId: z.uuid() });
+export type LastOrganizationInput = z.infer<typeof lastOrganizationSchema>;

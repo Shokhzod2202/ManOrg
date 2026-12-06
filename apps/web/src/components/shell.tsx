@@ -170,7 +170,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       (m) =>
         m.status === 'active' &&
         m.organization.id === wanted &&
-        !opensInStoreApp(m.organization.type),
+        !opensInStoreApp(m.organization.type, me.memberships),
     );
     if (member && wanted !== currentOrg) chooseOrg(wanted);
     url.searchParams.delete('org');
@@ -246,7 +246,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <BellButton open={path === '/app/notifications'} />
       </header>
-      <main className="main">{children}</main>
+      {/* Decided 2026-12-06: a new organization loads every list again, never the last one's. */}
+      <main className="main" key={s.membership.organization.id}>
+        {children}
+      </main>
       <Toaster />
       <nav className="tabbar" aria-label={t('Main')}>
         {tabs.map((i) => (
@@ -317,7 +320,7 @@ function OrgSwitch() {
                 onClick={() => {
                   setOpen(false);
                   if (here) return;
-                  if (opensInStoreApp(m.organization.type)) {
+                  if (opensInStoreApp(m.organization.type, s.me?.memberships)) {
                     window.location.href = storeAppLink(m.organization.id);
                     return;
                   }
