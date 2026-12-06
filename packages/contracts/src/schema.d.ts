@@ -1442,7 +1442,7 @@ export interface paths {
         };
         /**
          * Download a stored file through a signed, expiring link
-         * @description Links come from API responses (for example Product.imageUrl). Used with local storage; production links point at the bucket instead.
+         * @description Links come from API responses (for example Product.imageUrl). Used with local storage. A link stays the same for a whole time window (valid between one and two link lifetimes), so repeat loads hit the browser cache. Profile pictures point at a 256 px WebP copy when one exists.
          */
         get: operations["getFile"];
         put?: never;
@@ -4656,7 +4656,7 @@ export interface components {
             /** @description Decimal Telegram user id when the account is linked. */
             telegramUserId?: string | null;
             telegramUsername?: string | null;
-            /** @description Short-lived link to the profile picture. */
+            /** @description Short-lived link to the profile picture (a 256 px WebP copy when one exists; the link stays the same within its time window). */
             avatarUrl?: string | null;
         };
         AuthResult: {
@@ -4701,7 +4701,7 @@ export interface components {
             telegramUsername: string | null;
             /** @description False until an account made through Telegram sets a password. */
             hasPassword: boolean;
-            /** @description Short-lived link to the profile picture. */
+            /** @description Short-lived link to the profile picture (a 256 px WebP copy when one exists; the link stays the same within its time window). */
             avatarUrl: string | null;
             /** @enum {string} */
             locale: "en" | "ko" | "uz";
@@ -9669,7 +9669,10 @@ export interface operations {
                 expires: number;
                 signature: string;
             };
-            header?: never;
+            header?: {
+                /** @description The ETag of a copy the browser already has (issue */
+                "If-None-Match"?: string;
+            };
             path: {
                 key: string;
             };
@@ -9677,9 +9680,11 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The file. */
+            /** @description The file, with an ETag and `Cache-Control private, max-age` up to when the link expires (at most a day). */
             200: {
                 headers: {
+                    ETag?: string;
+                    "Cache-Control"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -9687,6 +9692,13 @@ export interface operations {
                     "image/png": string;
                     "image/webp": string;
                 };
+            };
+            /** @description The browser's copy is current; no body. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["ValidationFailed"];
             404: components["responses"]["NotFound"];
