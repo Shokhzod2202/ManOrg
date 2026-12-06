@@ -57,7 +57,9 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.fill('label:has-text("Quantity") input', '50');
   await d.fill('label:has-text("Expires on") input', '2026-12-09');
   await d.click('form >> button:has-text("Save")');
-  await d.waitForSelector('[data-testid="stock-Basmati rice 5 kg"] [data-testid=on-hand]:has-text("50")');
+  await d.waitForSelector(
+    '[data-testid="stock-Basmati rice 5 kg"] [data-testid=on-hand]:has-text("50")',
+  );
   await shot(d, '04-dist-stock');
 
   // Store signs up and links
@@ -169,7 +171,9 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await shot(d, '17-dist-payments');
   // Dist warehouse went down to 43 (7 delivered)
   await d.click('aside nav >> text=Warehouse');
-  await d.waitForSelector('[data-testid="stock-Basmati rice 5 kg"] [data-testid=on-hand]:has-text("43")');
+  await d.waitForSelector(
+    '[data-testid="stock-Basmati rice 5 kg"] [data-testid=on-hand]:has-text("43")',
+  );
   // Admin gives a task to everyone
   await s.click('aside nav >> text=Tasks');
   await s.click('button:has-text("New task")');

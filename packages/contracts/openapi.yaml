@@ -4425,7 +4425,7 @@ paths:
     post:
       operationId: confirmOrder
       summary: 'The seller confirms an order, with an optional note (store plan, 2026-12-06)'
-      description: 'Seller admins only. Audited (order.confirm); the store''s admins are told.'
+      description: "Seller admins only. Audited (order.confirm); the store's admins are told."
       tags: [orders]
       parameters:
         - $ref: '#/components/parameters/IdPath'
@@ -7021,6 +7021,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /market/stock/counts/{id}/review:
     post:
       operationId: reviewStockCount
