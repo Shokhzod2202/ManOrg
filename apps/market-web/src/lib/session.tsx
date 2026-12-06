@@ -1,6 +1,6 @@
 'use client';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
-import { get, refresh, session, sessionCall } from './api';
+import { ApiError, ensureFresh, get, refresh, SIGNED_OUT, session, sessionCall } from './api';
 
 export type OrgType = 'provider' | 'contractor' | 'distributor';
 
@@ -43,8 +43,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const m = await get<Me>('/me', { org: null });
       setMe(m);
       return m;
-    } catch {
-      setMe(null);
+    } catch (e) {
+      // Only a refused session signs the person out; a dropped connection keeps them in.
+      if (e instanceof ApiError && e.status === 401) {
+        session.setAccess(null);
+        setMe(null);
+      }
       return null;
     }
   }, []);
@@ -65,6 +69,36 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setReady(true);
     })();
   }, [reloadMe]);
+
+  // The session ended on the server (signed out elsewhere, password changed, cookie gone): drop
+  // the account here too, so the app goes to sign-in instead of showing "Sign in to continue."
+  // on every screen while the name still shows under More.
+  useEffect(() => {
+    const onSignedOut = () => setMe(null);
+    window.addEventListener(SIGNED_OUT, onSignedOut);
+    return () => window.removeEventListener(SIGNED_OUT, onSignedOut);
+  }, []);
+
+  // Keep the access token fresh while the app is open, and renew it the moment the app comes
+  // back (a phone wakes, a home-screen app is reopened), before any screen loads its data.
+  useEffect(() => {
+    if (!me) return;
+    const renew = () => {
+      if (document.visibilityState === 'visible') void ensureFresh();
+    };
+    document.addEventListener('visibilitychange', renew);
+    window.addEventListener('focus', renew);
+    window.addEventListener('pageshow', renew);
+    window.addEventListener('online', renew);
+    const timer = setInterval(renew, 30_000);
+    return () => {
+      document.removeEventListener('visibilitychange', renew);
+      window.removeEventListener('focus', renew);
+      window.removeEventListener('pageshow', renew);
+      window.removeEventListener('online', renew);
+      clearInterval(timer);
+    };
+  }, [me]);
 
   const orgs = (me?.memberships ?? []).filter(
     (m) => m.status === 'active' || m.status === 'approved',
