@@ -170,6 +170,15 @@ enum StockMovementKind {
   @@map("stock_movement_kind")
 }
 
+/// Decided 2026-12-06 (store plan): an employee's stock count waits for an admin.
+enum StockCountStatus {
+  pending
+  approved
+  rejected
+
+  @@map("stock_count_status")
+}
+
 enum ActorType {
   user
   bot
@@ -352,6 +361,7 @@ model Organization {
   priceTiers                 PriceTier[]
   productTierPrices          ProductTierPrice[]
   stockLocations             StockLocation[]
+  stockCounts                StockCount[]
   stockLots                  StockLot[]
   stockMovements             StockMovement[]
   supplierProductMaps        SupplierProductMap[]
@@ -1864,6 +1874,7 @@ model StockLocation {
   organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   lots         StockLot[]
   movements    StockMovement[]
+  counts       StockCount[]
 
   @@unique([id, organizationId])
   @@index([organizationId])
@@ -1921,6 +1932,30 @@ model StockMovement {
   @@index([organizationId, productId, createdAt])
   @@index([organizationId, refType, refId])
   @@map("stock_movements")
+}
+
+/// A stock count someone submitted. lines holds { productId, counted, system } where system is
+/// what the app showed at counting time; approving applies counted - system to today's stock, so
+/// sales made since are kept. An admin's own count is applied at once and stored as approved.
+model StockCount {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  locationId     String           @map("location_id") @db.Uuid
+  status         StockCountStatus @default(pending)
+  lines          Json
+  note           String?
+  submittedById  String           @map("submitted_by") @db.Uuid
+  submittedAt    DateTime         @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  reviewedById   String?          @map("reviewed_by") @db.Uuid
+  reviewedAt     DateTime?        @map("reviewed_at") @db.Timestamptz(3)
+  reviewNote     String?          @map("review_note")
+  version        Int              @default(1)
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  location     StockLocation @relation(fields: [locationId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([organizationId, status, submittedAt])
+  @@map("stock_counts")
 }
 
 /// Which of a store's own products a supplier's product is, remembered at the first receiving.

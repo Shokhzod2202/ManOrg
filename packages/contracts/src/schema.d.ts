@@ -3646,8 +3646,42 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Set counted quantities at a location; differences become count movements (M3) */
+        /** Submit a stock count. An admin's count applies at once; an employee's waits for an admin (decided 2026-12-06) */
         post: operations["countStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/stock/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stock counts, newest first; employees see only their own (decided 2026-12-06) */
+        get: operations["listStockCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/stock/counts/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** An admin approves (applies counted minus shown to today's stock) or rejects a count, with a reason */
+        post: operations["reviewStockCount"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14033,6 +14067,7 @@ export interface operations {
                 "application/json": {
                     /** Format: uuid */
                     locationId?: string;
+                    note?: string;
                     lines: {
                         /** Format: uuid */
                         productId: string;
@@ -14049,6 +14084,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "pending" | "approved";
+                        differences: number;
                         counted: number;
                         changed: Record<string, never>[];
                     };
@@ -14058,6 +14098,112 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listStockCounts: {
+        parameters: {
+            query?: {
+                status?: "pending" | "approved" | "rejected";
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected";
+                            location: {
+                                /** Format: uuid */
+                                id?: string;
+                                name?: string;
+                            };
+                            note?: string | null;
+                            submittedBy: {
+                                /** Format: uuid */
+                                id?: string;
+                                name?: string | null;
+                            };
+                            /** Format: date-time */
+                            submittedAt: string;
+                            reviewedBy?: Record<string, never> | null;
+                            /** Format: date-time */
+                            reviewedAt?: string | null;
+                            reviewNote?: string | null;
+                            version: number;
+                            lines: {
+                                /** Format: uuid */
+                                productId: string;
+                                productName?: string | null;
+                                counted: number;
+                                /** @description What the app showed when counting. */
+                                system: number;
+                                difference: number;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    reviewStockCount: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    approve: boolean;
+                    /** @description Required when rejecting. */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "approved" | "rejected";
+                        changed: Record<string, never>[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listStockMovements: {

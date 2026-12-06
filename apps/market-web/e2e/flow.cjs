@@ -50,13 +50,14 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await shot(d, '03-dist-products');
   // Warehouse stock in
   await d.click('aside nav >> text=Warehouse');
+  await d.click('button:has-text("Stock in or out")');
   await d.fill('input[placeholder="Scan or type a barcode"]', '8801234567890');
   await d.click('button:has-text("Find")');
   await d.waitForSelector('text=Found Basmati rice 5 kg');
   await d.fill('label:has-text("Quantity") input', '50');
   await d.fill('label:has-text("Expires on") input', '2026-12-09');
   await d.click('form >> button:has-text("Save")');
-  await d.waitForSelector('td.num:has-text("50")');
+  await d.waitForSelector('[data-testid="stock-Basmati rice 5 kg"] [data-testid=on-hand]:has-text("50")');
   await shot(d, '04-dist-stock');
 
   // Store signs up and links
@@ -127,8 +128,18 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.click('button:has-text("Add to stock")');
   await s.waitForTimeout(800);
   await s.click('aside nav >> text=Stock');
-  await s.waitForSelector('text=Expiring in 14 days');
+  await s.click('[data-testid="stock-Basmati rice 5 kg"]');
+  await s.waitForSelector('[data-testid=item-detail] >> text=Stock in');
   await shot(s, '09-store-inventory');
+  await s.click('button[role=tab]:has-text("Expiring")');
+  await s.waitForSelector('[data-testid=expiring] >> text=Basmati rice 5 kg');
+  await shot(s, '09b-store-expiring');
+  await s.click('button[role=tab]:has-text("Count")');
+  await s.fill('input[aria-label="Counted Basmati rice 5 kg"]', '6');
+  await s.waitForSelector('text=difference -1');
+  await shot(s, '09c-store-count');
+  await s.click('button:has-text("Save count")');
+  await s.waitForSelector('text=Stock now matches your count');
   await s.click('aside nav >> text=Today');
   await s.waitForSelector('text=Expiring in 3 days');
   await shot(s, '10-store-home');
@@ -158,7 +169,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await shot(d, '17-dist-payments');
   // Dist warehouse went down to 43 (7 delivered)
   await d.click('aside nav >> text=Warehouse');
-  await d.waitForSelector('td.num:has-text("43")');
+  await d.waitForSelector('[data-testid="stock-Basmati rice 5 kg"] [data-testid=on-hand]:has-text("43")');
   // Workplace pages render
   for (const [label, file] of [
     ['Operation manuals', '11-manuals'],
