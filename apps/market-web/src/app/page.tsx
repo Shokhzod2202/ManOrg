@@ -1,13 +1,12 @@
 import Link from 'next/link';
+import { SiteBrand } from '../components/top-bar';
 
 /** store.haydar.store landing page: one page for stores and one for distributors. */
 export default function Landing() {
   return (
     <div className="landing">
       <header>
-        <div className="brand" style={{ color: 'var(--green-deep)' }}>
-          Haydar <span>Store</span>
-        </div>
+        <SiteBrand />
         <nav className="row">
           <a href="#stores">For stores</a>
           <a href="#distributors">For distributors</a>

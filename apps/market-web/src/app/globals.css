@@ -128,7 +128,7 @@ textarea {
 input:focus,
 select:focus,
 textarea:focus {
-  outline: 2px solid var(--saffron);
+  outline: 2px solid var(--green);
   outline-offset: 1px;
 }
 input[type='checkbox'] {
@@ -263,42 +263,224 @@ th.num {
 .main-col {
   min-width: 0;
 }
+/* Decided 2026-12-06 (owner): the top bar and logo area are the Bakery app's (Modern look):
+   back arrow, the Haydar logo with "HAYDAR SYSTEMS" over the organization, a small ▾ beside it
+   and the bell on the right, on a see-through bar that stays at the top. */
 .top {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 16px 8px;
-  max-width: 1100px;
+  padding: 8px 14px;
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
-.logo {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: #0b2a6f;
-  color: #fff;
-  font-weight: 800;
+.brand-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  flex: none;
-}
-.who {
+  gap: 8px;
   flex: 1;
   min-width: 0;
-  display: grid;
 }
-.who b {
-  font-size: 1.05rem;
+.brand,
+.brand-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+.brand-top {
+  flex: 0 1 auto;
+}
+.brand img,
+.brand-top img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  flex: none;
+}
+.side .brand img {
+  width: 44px;
+  height: 44px;
+}
+.brand-system {
   white-space: nowrap;
+}
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+/* "HAYDAR SYSTEMS" is the maker's mark: smaller than the organization's name. */
+.brand-system {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--green);
+}
+.brand-org {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.eyebrow {
-  font-size: 0.7rem;
-  letter-spacing: 0.14em;
-  font-weight: 700;
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow:
+    0 1px 2px rgb(16 24 40 / 5%),
+    0 4px 14px rgb(16 24 40 / 6%);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.1s;
+}
+.back-btn:hover {
+  background: #eef1f6;
+}
+.back-btn:active {
+  transform: scale(0.92);
+}
+.bell-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 48px;
+  margin-left: auto;
+  border-radius: 999px;
+  background: var(--green-soft);
   color: var(--green-deep);
+  text-decoration: none;
+}
+.bell-btn:hover {
+  background: color-mix(in srgb, var(--green-soft) 70%, var(--green) 12%);
+}
+.bell-btn.on {
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+.bell-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.bell-count {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.org-pick {
+  position: relative;
+  flex: none;
+}
+.org-pick-btn {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--green);
+}
+.org-pick-btn:hover,
+.org-pick-btn.on {
+  background: var(--green-soft);
+}
+.org-pick-btn.on svg {
+  transform: rotate(180deg);
+}
+.org-pick-list {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 60;
+  width: 280px;
+  background: var(--card);
+  border-radius: 18px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 12%);
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+.org-pick-list button,
+.org-pick-add {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  background: none;
+  border-radius: 12px;
+  padding: 10px 12px;
+  min-height: 52px;
+  font-weight: 400;
+  color: var(--ink);
+}
+.org-pick-list button:hover,
+.org-pick-list button:focus-visible,
+.org-pick-list button.here {
+  background: var(--green-soft);
+}
+.org-pick-list button.here {
+  color: var(--green-deep);
+}
+.org-pick-add {
+  justify-content: flex-start;
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 12px 12px;
+}
+.org-pick-add:hover {
+  background: var(--paper);
+}
+.org-pick-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.org-pick-name b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 899px) {
+  /* Under the top bar, across the screen, whatever the length of the name. */
+  .org-pick-list {
+    position: fixed;
+    top: 62px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
 }
 .icon-btn {
   width: 44px;
@@ -524,8 +706,43 @@ main.content {
   main.content {
     padding: 8px 32px 48px;
   }
+  /* Wide screens: the logo, switcher and bell are in the side menu, as in the Bakery app; the
+     top bar keeps only the back arrow. */
   .top {
-    padding: 18px 32px 8px;
+    padding: 18px 32px 0;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    position: static;
+  }
+  .top .brand-row,
+  .top .bell-btn {
+    display: none;
+  }
+  .top:not(:has(.back-btn)) {
+    display: none;
+  }
+  .side-brand {
+    flex: none;
+    padding: 0 0.4rem 0.4rem;
+  }
+  /* The side menu scrolls, so the list sits over the page instead of inside the menu. */
+  .side .brand-row .org-pick-list {
+    position: fixed;
+    top: 84px;
+    left: 16px;
+  }
+  .side .foot > a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0.55rem 0;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .side .foot > a.on {
+    color: var(--green-deep);
   }
 }
 
@@ -755,4 +972,36 @@ main.content {
   .order-bar {
     bottom: 16px;
   }
+}
+
+/* Notifications (the bell): one row per notice, unread ones marked with a dot. */
+button.notice-row {
+  width: 100%;
+  background: none;
+  border-radius: 0;
+  padding: 12px 0;
+  font-weight: 400;
+  text-align: left;
+  justify-content: flex-start;
+}
+button.notice-row:hover {
+  background: none;
+}
+.notice-row.unread b {
+  color: var(--green-deep);
+}
+.notice-row .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+  flex: none;
+}
+.site-brand img {
+  width: 44px;
+  height: 44px;
+}
+.site-brand .brand-org {
+  font-size: 18px;
+  font-weight: 800;
 }

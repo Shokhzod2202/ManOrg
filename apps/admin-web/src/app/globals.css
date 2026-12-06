@@ -1,19 +1,22 @@
-/* store.haydar.store: deep green and saffron on warm paper. */
+/* admin.haydar.store: the system admin console, in the Haydar Systems look. */
 :root {
-  --ink: #14231d;
-  --muted: #5d6b64;
-  --paper: #faf7f0;
+  /* Decided 2026-12-06 (owner): the Haydar Systems look of the Bakery app (Modern): soft grey,
+     white cards, Haydar blue. The variable names are kept from the first look; --green is the
+     brand blue and --saffron the warm accent. */
+  --ink: #101828;
+  --muted: #5d6b82;
+  --paper: #f2f4f8;
   --card: #ffffff;
-  --line: #e6e0d2;
-  --green: #0f5132;
-  --green-deep: #0a3a24;
-  --green-soft: #e3efe8;
-  --saffron: #e39b25;
-  --saffron-soft: #fdf1dc;
+  --line: #e6e9f0;
+  --green: #2456e6;
+  --green-deep: #1a43bd;
+  --green-soft: #e8eeff;
+  --saffron: #b7791f;
+  --saffron-soft: #fff1cc;
   --red: #b42318;
   --red-soft: #fde8e6;
-  --radius: 14px;
-  --shadow: 0 1px 2px rgb(20 35 29 / 6%), 0 8px 24px rgb(20 35 29 / 6%);
+  --radius: 16px;
+  --shadow: 0 1px 2px rgb(16 24 40 / 5%), 0 4px 14px rgb(16 24 40 / 6%);
   color-scheme: light;
 }
 * {
@@ -34,8 +37,9 @@ body {
 h1,
 h2,
 h3 {
-  font-family: 'Fraunces', Georgia, serif;
-  letter-spacing: -0.01em;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   margin: 0 0 0.5rem;
 }
 h1 {
@@ -121,7 +125,7 @@ textarea {
 input:focus,
 select:focus,
 textarea:focus {
-  outline: 2px solid var(--saffron);
+  outline: 2px solid var(--green);
   outline-offset: 1px;
 }
 input[type='checkbox'] {
@@ -267,13 +271,44 @@ th.num {
   text-decoration: none;
 }
 .brand {
-  font-family: 'Fraunces', Georgia, serif;
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
 }
-.brand span {
-  color: var(--saffron);
+.brand img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex: none;
+  border-radius: 10px;
+  background: #fff;
+}
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+/* "HAYDAR SYSTEMS" is the maker's mark: smaller than the name under it. */
+.brand-system {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--green);
+}
+.brand-org {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.side .brand-system {
+  color: #9db5ff;
+}
+.side .brand-org {
+  color: #fff;
 }
 .nav {
   display: grid;
@@ -375,12 +410,9 @@ main.content {
   color: var(--muted);
 }
 
-/* Console: a slate side bar so it never looks like a customer's app. */
+/* Console: a dark Haydar navy side bar, so it never looks like a customer's app. */
 .side {
-  background: #1d2433;
-}
-.brand span {
-  color: #f0b44c;
+  background: #0f1a33;
 }
 .kv {
   display: grid;
