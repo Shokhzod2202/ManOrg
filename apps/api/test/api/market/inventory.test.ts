@@ -81,7 +81,7 @@ describe('receiving and taking stock', () => {
   });
 
   it('a completed delivery takes stock out, soonest expiry first', async () => {
-    const date = addDays(today(), 1);
+    const date = addDays(today(), 2);
     await store()
       .post('/orders')
       .send({ providerId: distId, deliveryDate: date, lines: [{ productId: riceId, quantity: 7 }] })
