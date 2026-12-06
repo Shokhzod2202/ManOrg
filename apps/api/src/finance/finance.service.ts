@@ -68,7 +68,7 @@ export class FinanceService {
       if (!link) throw Errors.notFound('Bakery');
       return { providerId: q.provider_id, contractorId: org.organizationId };
     }
-    if (!q.contractor_id) throw Errors.validation({ contractor_id: ['Choose the contractor.'] });
+    if (!q.contractor_id) throw Errors.validation({ contractor_id: ['Choose the store.'] });
     const link = await tx.contractorLink.findFirst({
       where: {
         organizationId: org.organizationId,
@@ -76,7 +76,7 @@ export class FinanceService {
         status: 'approved',
       },
     });
-    if (!link) throw Errors.notFound('Contractor');
+    if (!link) throw Errors.notFound('Store');
     return { providerId: org.organizationId, contractorId: q.contractor_id };
   }
 
@@ -1033,7 +1033,7 @@ export class FinanceService {
       });
       if (!d || d.totalValue === null) {
         throw Errors.validation({
-          allocations: ['Allocate only to completed deliveries of this contractor.'],
+          allocations: ['Allocate only to completed deliveries of this store.'],
         });
       }
       const remaining = d.totalValue - (await this.paidFor(tx, d.id, exceptPaymentId));

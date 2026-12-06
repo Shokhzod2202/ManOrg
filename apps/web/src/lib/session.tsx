@@ -24,7 +24,7 @@ export const STORE_APP_URL = process.env.NEXT_PUBLIC_STORE_APP_URL ?? 'https://s
 export const opensInStoreApp = (type: string) => type === 'distributor';
 /** The English label of an organization type; pass it through t(). */
 export const orgTypeLabel = (type: string) =>
-  type === 'contractor' ? 'Contractor' : type === 'distributor' ? 'Distributor' : 'Organization';
+  type === 'contractor' ? 'Store' : type === 'distributor' ? 'Distributor' : 'Organization';
 /** The store app, opened in the given organization. */
 export const storeAppLink = (orgId: string) =>
   `${STORE_APP_URL}/app?org=${encodeURIComponent(orgId)}`;

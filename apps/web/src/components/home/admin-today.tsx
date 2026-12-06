@@ -33,7 +33,7 @@ interface TotalRow {
 const STATUS: Record<string, string> = {
   not_started: 'Not started',
   draft: 'Draft',
-  completed: 'Waiting for contractor',
+  completed: 'Waiting for store',
   confirmed: 'Confirmed',
   change_requested: 'Change requested',
 };
@@ -160,7 +160,7 @@ export function AdminToday() {
               <table className="t cards">
                 <thead>
                   <tr>
-                    <th>{t('Contractor')}</th>
+                    <th>{t('Store')}</th>
                     <th>{t('Time')}</th>
                     <th>{t('Status')}</th>
                   </tr>
@@ -168,7 +168,7 @@ export function AdminToday() {
                 <tbody>
                   {deliveries.map((d) => (
                     <tr key={d.id}>
-                      <td data-label={t('Contractor')}>
+                      <td data-label={t('Store')}>
                         <Link href={`/app/deliveries?contractor=${d.contractor.id}`}>
                           <b>{d.contractor.name}</b>
                         </Link>

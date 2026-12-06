@@ -98,7 +98,7 @@ export class AgentKeysController {
         'Every change is recorded in the audit log as the bot, on behalf of the owner.',
         ...(organization.type === 'contractor'
           ? [
-              'This is a contractor organization (a buyer): it places and changes orders with its bakery, confirms deliveries and runs its own staff, products and ingredients. It acts with an admin’s permissions there.',
+              'This is a store organization (a buyer): it places and changes orders with its bakery, confirms deliveries and runs its own staff, products and ingredients. It acts with an admin’s permissions there.',
             ]
           : []),
       ],

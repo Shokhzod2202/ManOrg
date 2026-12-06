@@ -241,7 +241,7 @@ function Organizations() {
             {t('Type')}
             <Select value={type} onChange={(e) => setType(e.target.value as OrgType)}>
               <option value="provider">{t('Organization (makes and delivers products)')}</option>
-              <option value="contractor">{t('Contractor (orders from organizations)')}</option>
+              <option value="contractor">{t('Store (orders from organizations)')}</option>
               <option value="distributor">
                 {t('Wholesale distributor (sells to stores, opens in the store app)')}
               </option>
@@ -1266,7 +1266,7 @@ function TelegramGroups() {
       <h2>{t('Telegram groups')}</h2>
       <p className="muted small" style={{ margin: 0 }}>
         {t(
-          'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one contractor, its admins write their orders there as usual and confirm them with one tap, and its deliveries are posted there. Connected for all contractors, every delivery is posted (no orders).',
+          'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one store, its admins write their orders there as usual and confirm them with one tap, and its deliveries are posted there. Connected for all stores, every delivery is posted (no orders).',
           { bot: data?.botUsername ?? 'bot' },
         )}
       </p>
@@ -1279,10 +1279,10 @@ function TelegramGroups() {
             style={{ flex: 1, minWidth: 160 }}
             value={contractorId}
             onChange={(e) => setContractorId(e.target.value)}
-            aria-label={t('For which contractor')}
+            aria-label={t('For which store')}
             data-testid="telegram-group-contractor"
           >
-            <option value="">{t('All contractors (delivery posts only)')}</option>
+            <option value="">{t('All stores (delivery posts only)')}</option>
             {contractors.data?.items.map((c) => (
               <option key={c.contractor.id} value={c.contractor.id}>
                 {c.contractor.name}
@@ -1324,7 +1324,7 @@ function TelegramGroups() {
           </div>
           <span className="muted small">
             {t(
-              'The code works once, for one hour. Contractor admins connect their own Telegram in Settings before ordering.',
+              'The code works once, for one hour. Store admins connect their own Telegram in Settings before ordering.',
             )}
           </span>
         </div>
@@ -1340,7 +1340,7 @@ function TelegramGroups() {
                 {g.topic ? <span className="muted small"> · {t('one topic')}</span> : null}
                 <span className="muted small">
                   {' '}
-                  · {g.contractor ? g.contractor.name : t('All contractors')} ·{' '}
+                  · {g.contractor ? g.contractor.name : t('All stores')} ·{' '}
                   {t('connected {date}', { date: formatDay(g.linkedAt) })}
                 </span>
               </span>
@@ -1402,7 +1402,7 @@ function AgentKeys({ contractor = false }: { contractor?: boolean }) {
       'Start with GET /agent/whoami to see the organization and the rules.',
       ...(contractor
         ? [
-            'This is a contractor (a buyer of the bakery): you can place and change orders, confirm deliveries, and run its own staff, products and ingredients.',
+            'This is a store (a buyer of the bakery): you can place and change orders, confirm deliveries, and run its own staff, products and ingredients.',
           ]
         : []),
       keyAccess === 'write'
@@ -1576,11 +1576,11 @@ function OrderChangeSettings() {
       {data ? (
         <label className="row between" style={{ minHeight: 44 }}>
           <span>
-            {t("Accept contractors' order changes automatically")}
+            {t("Accept stores' order changes automatically")}
             <br />
             <span className="muted small">
               {t(
-                'On: a change a contractor saves is applied to the order at once, without anyone accepting it. Every change stays in the order change history.',
+                'On: a change a store saves is applied to the order at once, without anyone accepting it. Every change stays in the order change history.',
               )}
             </span>
           </span>
@@ -1588,7 +1588,7 @@ function OrderChangeSettings() {
             type="checkbox"
             role="switch"
             checked={data.autoAccept}
-            aria-label={t("Accept contractors' order changes automatically")}
+            aria-label={t("Accept stores' order changes automatically")}
             onChange={(e) => void toggle(e.target.checked)}
             style={{ width: 22, height: 22 }}
           />

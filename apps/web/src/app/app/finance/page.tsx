@@ -583,7 +583,7 @@ function SplitFields({ split, amount }: { split: ReturnType<typeof useSplit>; am
       </div>
       {split.loading ? <Loading /> : null}
       {split.loaded && !split.owing.length ? (
-        <Empty>{t('This contractor has no delivery left to pay.')}</Empty>
+        <Empty>{t('This store has no delivery left to pay.')}</Empty>
       ) : null}
       {split.owing.map((d) => (
         <label key={d.id} className="row between wrap">
