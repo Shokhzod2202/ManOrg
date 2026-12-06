@@ -1558,8 +1558,7 @@ export const uz: Record<string, string> = {
   'The bakery logged a payment. Confirm it in Finance.':
     'Novvoyxona toʻlovni qayd etdi. Uni Moliya boʻlimida tasdiqlang.',
   'A store confirmed a payment you logged.': 'Doʻkon siz qayd etgan toʻlovni tasdiqladi.',
-  'A store did not confirm a payment you logged.':
-    'Doʻkon siz qayd etgan toʻlovni tasdiqlamadi.',
+  'A store did not confirm a payment you logged.': 'Doʻkon siz qayd etgan toʻlovni tasdiqlamadi.',
   Distributor: 'Ulgurji distribyutor',
   'Stock, distributors and expenses': 'Ombor, distribyutorlar va xarajatlar',
   'These live in Haydar Store, with the same sign-in.':

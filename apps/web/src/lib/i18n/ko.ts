@@ -1537,8 +1537,7 @@ export const ko: Record<string, string> = {
   'The bakery logged a payment. Confirm it in Finance.':
     '베이커리가 입금을 기록했습니다. 정산에서 확인하세요.',
   'A store confirmed a payment you logged.': '매장가 기록하신 입금을 확인했습니다.',
-  'A store did not confirm a payment you logged.':
-    '매장가 기록하신 입금을 확인하지 않았습니다.',
+  'A store did not confirm a payment you logged.': '매장가 기록하신 입금을 확인하지 않았습니다.',
   Distributor: '도매 유통업체',
   'Stock, distributors and expenses': '재고, 도매업체, 비용',
   'These live in Haydar Store, with the same sign-in.':
