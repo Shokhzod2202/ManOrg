@@ -48,6 +48,16 @@ describe('navFor (decided 2026-12-06, store plan)', () => {
     }
   });
 
+  it('gives employees Tasks as a tab and their own shift; admins plan shifts', () => {
+    for (const type of ['contractor', 'distributor'] as const) {
+      expect(navFor(type, 'employee').tabs.map((t) => t.label)[3]).toBe('Tasks');
+      expect(labels(type, 'employee')).toContain('My shift and hours');
+      expect(labels(type, 'admin')).toEqual(
+        expect.arrayContaining(['Tasks', 'Shifts and hours', 'People']),
+      );
+    }
+  });
+
   it('does not open pages marked Later', () => {
     expect(allowedPaths(navFor('contractor', 'admin'))).not.toContain('/app/checkout');
   });

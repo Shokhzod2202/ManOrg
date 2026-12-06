@@ -603,7 +603,9 @@ export class InventoryService {
     input: { approve: boolean; note?: string },
   ) {
     return this.db.run(dbContext(user, org), async (tx) => {
-      const c = await tx.stockCount.findFirst({ where: { id, organizationId: org.organizationId } });
+      const c = await tx.stockCount.findFirst({
+        where: { id, organizationId: org.organizationId },
+      });
       if (!c) throw Errors.notFound('Count');
       if (c.status !== 'pending')
         throw Errors.conflict('NOT_PENDING', `This count is already ${c.status}.`);

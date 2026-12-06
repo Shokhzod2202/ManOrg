@@ -45,7 +45,8 @@ const KO: Record<string, string> = {
   'Your supplier confirmed your order.': '공급업체가 주문을 확인했습니다.',
   'A stock count is waiting for your approval.': '재고 실사가 승인을 기다리고 있습니다.',
   'Your stock count was approved.': '재고 실사가 승인되었습니다.',
-  'Your stock count was rejected. Please count again.': '재고 실사가 반려되었습니다. 다시 세어 주세요.',
+  'Your stock count was rejected. Please count again.':
+    '재고 실사가 반려되었습니다. 다시 세어 주세요.',
   '<b>{name}</b>, {date}: {message}': '<b>{name}</b>, {date}: {message}',
   'Your shift correction for <b>{date}</b> was approved.':
     '<b>{date}</b> 근무 수정 요청이 승인되었습니다.',
@@ -183,7 +184,8 @@ const UZ: Record<string, string> = {
   'Your supplier confirmed your order.': 'Yetkazib beruvchi buyurtmangizni tasdiqladi.',
   'A stock count is waiting for your approval.': 'Ombor sanog‘i tasdiqlashingizni kutmoqda.',
   'Your stock count was approved.': 'Ombor sanog‘ingiz tasdiqlandi.',
-  'Your stock count was rejected. Please count again.': 'Ombor sanog‘ingiz rad etildi. Iltimos, qayta sanang.',
+  'Your stock count was rejected. Please count again.':
+    'Ombor sanog‘ingiz rad etildi. Iltimos, qayta sanang.',
   '<b>{name}</b>, {date}: {message}': '<b>{name}</b>, {date}: {message}',
   'Your shift correction for <b>{date}</b> was approved.':
     '<b>{date}</b> smenasi uchun tuzatish tasdiqlandi.',

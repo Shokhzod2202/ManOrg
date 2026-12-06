@@ -49,6 +49,9 @@ const AI_KEYS: NavItem = { href: '/app/ai-keys', label: 'AI assistant keys', ico
 const MANUALS: NavItem = { href: '/app/manuals', label: 'Operation manuals', icon: 'book' };
 const STAFF: NavItem = { href: '/app/staff', label: 'People', icon: 'users' };
 const EXPENSES: NavItem = { href: '/app/expenses', label: 'Expenses', icon: 'receipt' };
+const TASKS: NavItem = { href: '/app/tasks', label: 'Tasks', icon: 'tasks' };
+const SHIFTS: NavItem = { href: '/app/shifts', label: 'Shifts and hours', icon: 'cal' };
+const MY_SHIFT: NavItem = { ...SHIFTS, label: 'My shift and hours' };
 const PAYMENTS: NavItem = { href: '/app/payments', label: 'Payments', icon: 'wallet' };
 const REPORTS: NavItem = {
   href: '/app/reports',
@@ -68,11 +71,9 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
     const warehouse: NavItem = { href: '/app/inventory', label: 'Warehouse', icon: 'stock' };
     if (!admin)
       return {
-        tabs: [TODAY, warehouse, SCAN, MANUALS, MORE].map((i) =>
-          i === MANUALS ? { ...i, label: 'Manuals' } : i,
-        ),
+        tabs: [TODAY, warehouse, SCAN, TASKS, MORE],
         groups: [
-          { name: 'Team', items: [MANUALS] },
+          { name: 'Team', items: [MY_SHIFT, MANUALS] },
           { name: 'Account', items: [SETTINGS] },
         ],
       };
@@ -89,7 +90,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
           ],
         },
         { name: 'Business', items: [EXPENSES, REPORTS] },
-        { name: 'Team', items: [STAFF, MANUALS] },
+        { name: 'Team', items: [TASKS, SHIFTS, STAFF, MANUALS] },
         { name: 'Organization', items: [SETTINGS, AI_KEYS] },
       ],
     };
@@ -98,9 +99,9 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
   const stock: NavItem = { href: '/app/inventory', label: 'Stock', icon: 'stock' };
   if (!admin)
     return {
-      tabs: [TODAY, stock, SCAN, { ...MANUALS, label: 'Manuals' }, MORE],
+      tabs: [TODAY, stock, SCAN, TASKS, MORE],
       groups: [
-        { name: 'Team', items: [MANUALS] },
+        { name: 'Team', items: [MY_SHIFT, MANUALS] },
         { name: 'Account', items: [SETTINGS] },
       ],
     };
@@ -124,7 +125,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
           { href: '/app/checkout', label: 'Handheld checkout', icon: 'pos', later: true },
         ],
       },
-      { name: 'Team', items: [STAFF, MANUALS] },
+      { name: 'Team', items: [TASKS, SHIFTS, STAFF, MANUALS] },
       { name: 'Organization', items: [SETTINGS, AI_KEYS] },
     ],
   };

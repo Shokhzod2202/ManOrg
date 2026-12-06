@@ -170,9 +170,18 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   // Dist warehouse went down to 43 (7 delivered)
   await d.click('aside nav >> text=Warehouse');
   await d.waitForSelector('[data-testid="stock-Basmati rice 5 kg"] [data-testid=on-hand]:has-text("43")');
+  // Admin gives a task to everyone
+  await s.click('aside nav >> text=Tasks');
+  await s.click('button:has-text("New task")');
+  await s.fill('label:has-text("What needs doing") input', 'Clean the chiller');
+  await s.click('[data-testid=new-task] >> button:has-text("Give task")');
+  await s.waitForSelector('[data-testid=task] >> text=Clean the chiller');
+  await s.waitForSelector('[data-testid=task] >> text=For everyone');
+  await shot(s, '11a-tasks');
   // Workplace pages render
   for (const [label, file] of [
     ['Operation manuals', '11-manuals'],
+    ['Shifts and hours', '11b-shifts'],
     ['Expenses', '12-expenses'],
     ['AI assistant keys', '13-ai-keys'],
     ['People', '14-staff'],
