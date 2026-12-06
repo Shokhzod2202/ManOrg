@@ -4,7 +4,13 @@ import { BackButton, useBackTracker, useGoBack } from './back-button';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { type Actor, useSession } from '../lib/session';
+import {
+  type Actor,
+  opensInStoreApp,
+  orgTypeLabel,
+  storeAppLink,
+  useSession,
+} from '../lib/session';
 import { Avatar, Icon, Loading } from './ui';
 import { t } from '../lib/i18n';
 import { useApi } from '../lib/use-api';
@@ -158,7 +164,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     const wanted = url.searchParams.get('org');
     if (!wanted) return;
     const member = me.memberships.some(
-      (m) => m.status === 'active' && m.organization.id === wanted,
+      (m) =>
+        m.status === 'active' &&
+        m.organization.id === wanted &&
+        !opensInStoreApp(m.organization.type),
     );
     if (member && wanted !== currentOrg) chooseOrg(wanted);
     url.searchParams.delete('org');
@@ -305,6 +314,10 @@ function OrgSwitch() {
                 onClick={() => {
                   setOpen(false);
                   if (here) return;
+                  if (opensInStoreApp(m.organization.type)) {
+                    window.location.href = storeAppLink(m.organization.id);
+                    return;
+                  }
                   s.chooseOrg(m.organization.id);
                   router.push('/app');
                 }}
@@ -313,7 +326,7 @@ function OrgSwitch() {
                   <b>{m.organization.name}</b>
                   <span className="muted small">
                     {t(m.role === 'admin' ? 'Admin' : 'Employee')} ·{' '}
-                    {m.organization.type === 'contractor' ? t('Contractor') : t('Organization')}
+                    {t(orgTypeLabel(m.organization.type))}
                   </span>
                 </span>
                 {here ? <Icon name="check" size={18} /> : null}

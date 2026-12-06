@@ -1527,4 +1527,10 @@ export const ko: Record<string, string> = {
   'A contractor confirmed a payment you logged.': '거래처가 기록하신 입금을 확인했습니다.',
   'A contractor did not confirm a payment you logged.':
     '거래처가 기록하신 입금을 확인하지 않았습니다.',
+  Distributor: '도매 유통업체',
+  'Open in the store app': '스토어 앱에서 열기',
+  'Wholesale distributor (sells to stores, opens in the store app)':
+    '도매 유통업체(매장에 판매, 스토어 앱에서 열림)',
+  '{name} is ready. Distributors work in the store app: products, price tiers, stores and orders. Sign in there with this same account.':
+    '{name} 준비가 완료되었습니다. 유통업체는 스토어 앱에서 제품, 가격 등급, 매장, 주문을 관리합니다. 같은 계정으로 로그인하세요.',
 };

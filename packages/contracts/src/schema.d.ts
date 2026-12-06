@@ -857,7 +857,7 @@ export interface paths {
         /** Searchable account pool (ACC-3) */
         get: operations["searchOrganizations"];
         put?: never;
-        /** Create a bakery or contractor organization; the creator becomes its first admin (ACC-4) */
+        /** Create a bakery, contractor (store) or wholesale distributor organization; the creator becomes its first admin (ACC-4) */
         post: operations["createOrganization"];
         delete?: never;
         options?: never;
@@ -4468,7 +4468,7 @@ export interface components {
             };
         };
         /**
-         * @description A provider sells (a bakery, a cake shop or any producer); a contractor buys.
+         * @description A provider sells (a bakery, a cake shop or any producer); a contractor buys; a distributor sells to stores and opens in the store app.
          * @enum {string}
          */
         OrganizationType: "provider" | "contractor" | "distributor";

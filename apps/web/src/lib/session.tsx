@@ -14,6 +14,20 @@ import { ACCESS_CHANGED, get, patch, refresh, type Schemas, session, sessionCall
 import { linkPhoneApp, phoneAppOrg, phoneAppSignedOut } from './native';
 
 type Me = Schemas['Me'];
+
+/**
+ * Decided 2026-12-06: a wholesale distributor can be created from Settings here, but it works in
+ * the store app (store.haydar.store, apps/market-web), which holds its products, price tiers and
+ * stores. The Bakery app lists it and opens it there.
+ */
+export const STORE_APP_URL = process.env.NEXT_PUBLIC_STORE_APP_URL ?? 'https://store.haydar.store';
+export const opensInStoreApp = (type: string) => type === 'distributor';
+/** The English label of an organization type; pass it through t(). */
+export const orgTypeLabel = (type: string) =>
+  type === 'contractor' ? 'Contractor' : type === 'distributor' ? 'Distributor' : 'Organization';
+/** The store app, opened in the given organization. */
+export const storeAppLink = (orgId: string) =>
+  `${STORE_APP_URL}/app?org=${encodeURIComponent(orgId)}`;
 type Membership = Me['memberships'][number];
 export type Actor = 'employee' | 'org_admin' | 'contractor_admin';
 
@@ -72,7 +86,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         );
       } else if (isLocale(data.locale)) setLocale(data.locale);
       setMe(data);
-      const active = data.memberships.filter((m) => m.status === 'active');
+      // Distributors open in the store app, never here (decided 2026-12-06).
+      const active = data.memberships.filter(
+        (m) => m.status === 'active' && !opensInStoreApp(m.organization.type),
+      );
       const stored = session.org();
       const chosen = active.find((m) => m.organization.id === stored) ?? active[0];
       setOrgId(chosen?.organization.id ?? null);
@@ -120,7 +137,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<SessionValue>(() => {
     const membership =
-      me?.memberships.find((m) => m.status === 'active' && m.organization.id === orgId) ?? null;
+      me?.memberships.find(
+        (m) =>
+          m.status === 'active' &&
+          m.organization.id === orgId &&
+          !opensInStoreApp(m.organization.type),
+      ) ?? null;
     // Decided 2026-11-29: contractors have employees too.
     const actor: Actor | null = membership
       ? membership.role === 'employee'

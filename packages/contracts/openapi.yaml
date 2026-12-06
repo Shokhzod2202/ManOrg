@@ -1481,7 +1481,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
     post:
       operationId: createOrganization
-      summary: Create a bakery or contractor organization; the creator becomes its first admin (ACC-4)
+      summary: Create a bakery, contractor (store) or wholesale distributor organization; the creator becomes its first admin (ACC-4)
       tags: [organizations]
       requestBody:
         required: true
@@ -9157,7 +9157,7 @@ components:
     OrganizationType:
       type: string
       enum: [provider, contractor, distributor]
-      description: A provider sells (a bakery, a cake shop or any producer); a contractor buys.
+      description: A provider sells (a bakery, a cake shop or any producer); a contractor buys; a distributor sells to stores and opens in the store app.
     MembershipRole:
       type: string
       enum: [admin, employee]
