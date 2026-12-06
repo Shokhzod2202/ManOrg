@@ -29,7 +29,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.waitForSelector('text=List us in the distributor directory');
   await d.check('text=List us in the distributor directory');
   await d.fill('label:has-text("Address") input', 'Itaewon-ro 1, Seoul');
-  await d.click('form >> button:has-text("Save")');
+  await d.click('[data-testid=profile] >> button:has-text("Save")');
   await d.waitForTimeout(600);
   // Tier
   await d.click('aside nav >> text=Price tiers');
@@ -102,7 +102,9 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await shot(s, '07-store-order');
   await s.click('[data-testid=review] >> button:has-text("Place order")');
   await s.waitForURL('**/app/orders');
-  await s.waitForSelector('text=Basmati rice 5 kg × 8');
+  // Orders are a short list; a tap shows the lines (decided 2026-12-07).
+  await s.click('[data-testid=order] >> button');
+  await s.waitForSelector('[data-testid=order] td:has-text("Basmati rice 5 kg")');
   // Distributor records delivery
   await d.click('aside nav >> text=Orders');
   await d.click('button:has-text("Check and confirm")');
@@ -111,6 +113,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.click('[data-testid=confirm-order] >> button:has-text("Confirm order")');
   await d.waitForSelector('[data-testid=order] .pill:has-text("Confirmed")');
   await s.reload();
+  await s.click('[data-testid=order] >> button');
   await s.waitForSelector('text=Only 7 left this week');
   await d.click('button:has-text("Record delivery")');
   await d.click('button:has-text("Save and complete delivery")');
@@ -123,8 +126,13 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.fill('label:has-text("Price (₩)") input', '24000');
   await s.click('button:has-text("Save product")');
   await s.waitForSelector('td:has-text("Basmati rice 5 kg")');
-  await s.click('aside nav >> text=Orders');
-  await s.click('button:has-text("Take into stock")');
+  await s.click('aside nav >> text=Orders and invoices');
+  // Each delivery is an invoice row that opens into the full invoice.
+  await s.click('[data-testid=invoice-row]');
+  await s.waitForSelector('[data-testid=invoice] >> text=Balance due');
+  await s.waitForSelector('[data-testid=invoice] >> text=₩126,000');
+  await shot(s, '08b-store-invoice');
+  await s.click('[data-testid=invoice] >> button:has-text("Take into stock")');
   await s.selectOption('td select', { label: 'Basmati rice 5 kg' });
   await s.fill('td input[type=date]', '2026-12-07');
   await s.click('button:has-text("Add to stock")');
@@ -169,6 +177,34 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.waitForSelector('[data-testid=payment] >> text=Confirmed');
   await d.waitForSelector('[data-testid=total] >> text=₩26,000');
   await shot(d, '17-dist-payments');
+  // Distributors: the store's suppliers, each with its own page (decided 2026-12-07)
+  await s.click('aside nav >> text=Distributors');
+  await s.waitForSelector(`[data-testid=distributor]:has-text("${DIST}")`);
+  await shot(s, '18-store-distributors');
+  await s.click('button:has-text("Sort")');
+  await s.waitForSelector('[data-testid=distributor] .sort-btns');
+  await s.click('button:has-text("Done")');
+  await s.click(`[data-testid=distributor]:has-text("${DIST}")`);
+  await s.waitForSelector('[data-testid="item-Basmati rice 5 kg"]');
+  await shot(s, '19-store-distributor-order');
+  await s.click('button[role=tab]:has-text("Invoices")');
+  await s.click('[data-testid=invoice-row]');
+  await s.waitForSelector('[data-testid=invoice] >> text=Balance due');
+  await shot(s, '20-store-distributor-invoice');
+  await s.click('button[role=tab]:has-text("Money")');
+  await s.waitForSelector('[data-testid=supplier-money] >> text=₩26,000');
+  await shot(s, '21-store-distributor-money');
+  await s.click('[data-testid=supplier-more]');
+  await s.waitForSelector('[data-testid=supplier-sheet] >> text=Buying terms');
+  await shot(s, '22-store-distributor-more');
+  await s.click('[data-testid=supplier-sheet] >> button:has-text("Close")');
+  // Settings: no plan or ads; the Bakery app's account and store sections
+  await s.click('aside nav >> text=Settings');
+  await s.waitForSelector('[data-testid=account] >> text=Change password');
+  await s.waitForSelector('[data-testid=employee-access]');
+  await s.waitForSelector('[data-testid=who-works-shifts] >> text=Sam Store');
+  if (await s.locator('text=Offers from Haydar').count()) throw new Error('ads card still shown');
+  await shot(s, '23-store-settings');
   // Dist warehouse went down to 43 (7 delivered)
   await d.click('aside nav >> text=Warehouse');
   await d.waitForSelector(

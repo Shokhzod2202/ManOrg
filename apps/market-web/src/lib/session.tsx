@@ -25,9 +25,16 @@ export interface Me {
   id: string;
   name: string;
   email: string | null;
+  avatarUrl?: string | null;
+  /** False for accounts made through Telegram that never set a password. */
+  hasPassword?: boolean;
   memberships: Membership[];
   /** Decided 2026-12-06: the organization opened last in this app or the Bakery app. */
-  preferences?: { lastOrganizationId?: string | null };
+  preferences?: {
+    lastOrganizationId?: string | null;
+    /** Decided 2026-12-07: this person's order of suppliers, by organization id. */
+    supplierOrder?: Record<string, string[]>;
+  };
 }
 
 /** A bakery (producer) opens in the Bakery app, at that bakery. */
