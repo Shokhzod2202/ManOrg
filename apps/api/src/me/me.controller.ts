@@ -15,6 +15,8 @@ import { ZodBody } from '../common/zod';
 import {
   type LastOrganizationInput,
   lastOrganizationSchema,
+  type SupplierOrderInput,
+  supplierOrderSchema,
   type UpdateMeInput,
   updateMeSchema,
 } from './me.schemas';
@@ -42,6 +44,16 @@ export class MeController {
     @ZodBody(lastOrganizationSchema) body: LastOrganizationInput,
   ): Promise<void> {
     await this.me.setLastOrganization(user, body.organizationId);
+  }
+
+  /** Saves this person's order of suppliers for one organization (decided 2026-12-07). */
+  @Put('supplier-order')
+  @HttpCode(204)
+  async setSupplierOrder(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(supplierOrderSchema) body: SupplierOrderInput,
+  ): Promise<void> {
+    await this.me.setSupplierOrder(user, body);
   }
 
   /** Decided 2026-11-25: each person can set a profile picture. */

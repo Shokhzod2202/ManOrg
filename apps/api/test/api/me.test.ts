@@ -180,6 +180,7 @@ describe('preferences (decided 2026-11-13)', () => {
       productSort: 'custom',
       showShiftPlan: true,
       lastOrganizationId: null,
+      supplierOrder: {},
     });
     await api
       .as(fresh)
@@ -192,6 +193,7 @@ describe('preferences (decided 2026-11-13)', () => {
       productSort: 'custom',
       showShiftPlan: true,
       lastOrganizationId: null,
+      supplierOrder: {},
     });
     await api
       .as(fresh)
@@ -249,5 +251,52 @@ describe('/me/last-organization (decided 2026-12-06)', () => {
       .put('/me/last-organization')
       .send({ organizationId: 'not-a-uuid' })
       .expect(400);
+  });
+});
+
+describe('/me/supplier-order (decided 2026-12-07)', () => {
+  it('keeps each person their own order of suppliers, per store', async () => {
+    const owner = await api.register('Sorting Owner');
+    const storeA = await api.createOrganization(owner, 'Sort Store A', 'contractor');
+    const storeB = await api.createOrganization(owner, 'Sort Store B', 'contractor');
+    const one = crypto.randomUUID();
+    const two = crypto.randomUUID();
+    expect((await api.as(owner).get('/me').expect(200)).body.preferences.supplierOrder).toEqual({});
+    await api
+      .as(owner)
+      .put('/me/supplier-order')
+      .send({ organizationId: storeA, supplierIds: [two, one, two] })
+      .expect(204);
+    await api
+      .as(owner)
+      .put('/me/supplier-order')
+      .send({ organizationId: storeB, supplierIds: [one] })
+      .expect(204);
+    // Other preferences keep it.
+    await api
+      .as(owner)
+      .patch('/me')
+      .send({ preferences: { productSort: 'name' } })
+      .expect(200);
+    const prefs = (await api.as(owner).get('/me').expect(200)).body.preferences;
+    expect(prefs.supplierOrder).toEqual({ [storeA]: [two, one], [storeB]: [one] });
+    expect(prefs.productSort).toBe('name');
+  });
+
+  it('refuses an organization the person is not an active member of, and bad bodies', async () => {
+    const stranger = await api.register('Sort Stranger');
+    const other = await api.register('Sort Other');
+    const orgId = await api.createOrganization(other, 'Sort Not Yours', 'contractor');
+    await api
+      .as(stranger)
+      .put('/me/supplier-order')
+      .send({ organizationId: orgId, supplierIds: [] })
+      .expect(404);
+    await api
+      .as(other)
+      .put('/me/supplier-order')
+      .send({ organizationId: orgId, supplierIds: ['not-an-id'] })
+      .expect(400);
+    await api.http.put('/api/v1/me/supplier-order').send({ organizationId: orgId }).expect(401);
   });
 });

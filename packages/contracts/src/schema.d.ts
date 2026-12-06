@@ -215,6 +215,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/supplier-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save this person's order of suppliers for one organization
+         * @description Decided 2026-12-07 (owner): the store app's Distributors page lists suppliers in the order each person sets. Kept per organization on the account; suppliers not listed follow by name. Only an active membership counts. A screen choice, so not audited.
+         */
+        put: operations["setSupplierOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/sign-out-everywhere": {
         parameters: {
             query?: never;
@@ -6394,6 +6414,10 @@ export interface components {
              * @description The organization opened last in the Bakery app or the store app; both open it after sign-in (decided 2026-12-06). Set with PUT /me/last-organization.
              */
             lastOrganizationId?: string | null;
+            /** @description This person's order of suppliers on the store app's Distributors page, by organization id (decided 2026-12-07). Set with PUT /me/supplier-order. */
+            supplierOrder?: {
+                [key: string]: string[];
+            };
         };
         Member: {
             /**
@@ -6887,6 +6911,35 @@ export interface operations {
         };
         responses: {
             /** @description Remembered. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setSupplierOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    organizationId: string;
+                    supplierIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
             204: {
                 headers: {
                     [name: string]: unknown;

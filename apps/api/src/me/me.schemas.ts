@@ -35,3 +35,13 @@ export type UpdateMeInput = z.infer<typeof updateMeSchema>;
  */
 export const lastOrganizationSchema = z.strictObject({ organizationId: z.uuid() });
 export type LastOrganizationInput = z.infer<typeof lastOrganizationSchema>;
+
+/**
+ * Decided 2026-12-07 (owner): each person keeps their own order of the suppliers they buy from,
+ * per store, on the Distributors page. Suppliers not listed follow, by name.
+ */
+export const supplierOrderSchema = z.strictObject({
+  organizationId: z.uuid(),
+  supplierIds: z.array(z.uuid()).max(200),
+});
+export type SupplierOrderInput = z.infer<typeof supplierOrderSchema>;
