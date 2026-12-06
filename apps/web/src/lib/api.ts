@@ -47,13 +47,30 @@ function write(key: string, value: unknown): void {
   }
 }
 
+const orgListeners = new Set<() => void>();
+
+/**
+ * Calls `fn` when this tab switches organization. Data loaded for the old organization is then
+ * stale: the same path (for example /dashboard/today) answers differently per organization.
+ */
+export function onOrgChange(fn: () => void): () => void {
+  orgListeners.add(fn);
+  return () => {
+    orgListeners.delete(fn);
+  };
+}
+
 export const session = {
   access: () => accessToken,
   setAccess: (t: string | null) => {
     accessToken = t;
   },
   org: () => read<string>(ORG),
-  setOrg: (id: string | null) => write(ORG, id),
+  setOrg: (id: string | null) => {
+    const changed = read<string>(ORG) !== id;
+    write(ORG, id);
+    if (changed) for (const l of orgListeners) l();
+  },
 };
 
 export interface CallOptions {

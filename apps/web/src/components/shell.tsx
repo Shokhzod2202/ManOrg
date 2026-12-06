@@ -252,7 +252,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <BellButton open={path === '/app/notifications'} />
       </header>
-      <main className="main">{children}</main>
+      {/* Decided 2026-12-07: each organization gets a fresh page, so nothing typed, opened or
+          loaded in the old one stays on screen after a switch. */}
+      <main className="main" key={s.orgId ?? ''}>
+        {children}
+      </main>
       <Toaster />
       <nav className="tabbar" aria-label={t('Main')}>
         {tabs.map((i) => (
