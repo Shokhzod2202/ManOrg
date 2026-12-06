@@ -42,6 +42,7 @@ const KO: Record<string, string> = {
   'Comment on <b>{title}</b>: {text}': '<b>{title}</b>에 댓글: {text}',
   'A contractor placed an order.': '거래처가 주문했습니다.',
   'Your order was changed by the bakery.': '빵집이 주문을 변경했습니다.',
+  'Your supplier confirmed your order.': '공급업체가 주문을 확인했습니다.',
   '<b>{name}</b>, {date}: {message}': '<b>{name}</b>, {date}: {message}',
   'Your shift correction for <b>{date}</b> was approved.':
     '<b>{date}</b> 근무 수정 요청이 승인되었습니다.',
@@ -176,6 +177,7 @@ const UZ: Record<string, string> = {
   'Comment on <b>{title}</b>: {text}': '<b>{title}</b> boʻyicha izoh: {text}',
   'A contractor placed an order.': 'Mijoz buyurtma berdi.',
   'Your order was changed by the bakery.': 'Novvoyxona buyurtmangizni oʻzgartirdi.',
+  'Your supplier confirmed your order.': 'Yetkazib beruvchi buyurtmangizni tasdiqladi.',
   '<b>{name}</b>, {date}: {message}': '<b>{name}</b>, {date}: {message}',
   'Your shift correction for <b>{date}</b> was approved.':
     '<b>{date}</b> smenasi uchun tuzatish tasdiqlandi.',

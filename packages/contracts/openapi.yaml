@@ -4421,6 +4421,36 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
 
+  /orders/{id}/confirm:
+    post:
+      operationId: confirmOrder
+      summary: 'The seller confirms an order, with an optional note (store plan, 2026-12-06)'
+      description: 'Seller admins only. Audited (order.confirm); the store''s admins are told.'
+      tags: [orders]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                note: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
   /orders/{id}/change-requests:
     post:
       operationId: requestOrderChange
@@ -6044,6 +6074,56 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/customers/{linkId}/terms:
+    put:
+      operationId: setMarketCustomerTerms
+      summary: A store's tier, delivery days, order cut-off and minimum order (store plan, 2026-12-06)
+      description: >-
+        Orders from the store must be for one of the delivery weekdays (empty means any day), placed
+        before `cutoffDaysBefore` days earlier at `cutoffTime` (null uses the seller's order cut-off
+        time), and worth at least `minOrderValue` won at the store's prices. Audited.
+      tags:
+        - market
+      parameters:
+        - name: linkId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [tierId, deliveryWeekdays, cutoffDaysBefore, cutoffTime, minOrderValue]
+              properties:
+                tierId: { type: [string, 'null'], format: uuid }
+                deliveryWeekdays:
+                  type: array
+                  maxItems: 7
+                  items: { type: integer, minimum: 0, maximum: 6, description: '0 = Sunday' }
+                cutoffDaysBefore: { type: integer, minimum: 0, maximum: 14 }
+                cutoffTime: { type: [string, 'null'], pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }
+                minOrderValue: { type: [integer, 'null'], minimum: 0 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketCustomers'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /market/customers/{linkId}/tier:
     put:
       operationId: setMarketCustomerTier
@@ -6267,6 +6347,25 @@ paths:
                           type: string
                         organization:
                           type: object
+                        tier:
+                          description: Decided 2026-12-06. The store's price tier at this supplier.
+                          type: [object, 'null']
+                        terms:
+                          $ref: '#/components/schemas/MarketOrderTerms'
+                        nextDeliveryDays:
+                          description: Distributors only; the next three weeks' delivery days.
+                          type: array
+                          items:
+                            type: object
+                            required: [date, orderBy, open]
+                            properties:
+                              date: { type: string, format: date }
+                              orderBy:
+                                type: object
+                                properties:
+                                  date: { type: string, format: date }
+                                  time: { type: string }
+                              open: { type: boolean }
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -8739,6 +8838,8 @@ components:
                 type:
                   - object
                   - 'null'
+              terms:
+                $ref: '#/components/schemas/MarketOrderTerms'
               version:
                 type: integer
     MarketProfile:
@@ -10994,6 +11095,13 @@ components:
               productName: { type: string, description: 'Copied when ordered.' }
               quantity: { type: integer }
         openChangeRequestIds: { type: array, items: { type: string, format: uuid } }
+        confirmedAt:
+          type: [string, 'null']
+          format: date-time
+          description: 'Decided 2026-12-06: when the seller (a distributor) confirmed the order.'
+        sellerNote:
+          type: [string, 'null']
+          description: 'Decided 2026-12-06: why the seller changed quantities, shown to the store.'
         approxTime:
           description: 'The standing approximate delivery time for this contractor (DTM-4).'
           oneOf:
@@ -11007,6 +11115,14 @@ components:
           oneOf:
             - $ref: '#/components/schemas/OrderValue'
             - type: 'null'
+    MarketOrderTerms:
+      type: object
+      required: [deliveryWeekdays, cutoffDaysBefore, cutoffTime, minOrderValue]
+      properties:
+        deliveryWeekdays: { type: array, items: { type: integer } }
+        cutoffDaysBefore: { type: integer }
+        cutoffTime: { type: string }
+        minOrderValue: { type: [integer, 'null'] }
     OrderValue:
       type: object
       description: >-

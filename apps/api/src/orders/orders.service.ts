@@ -1,5 +1,7 @@
 import { isSeller } from '../common/org-types';
+import { dayProblem, localNow } from '../market/order-terms';
 import { priceForTier, tierForBuyer } from '../market/tier-pricing';
+import { unitPriceAt } from '../finance/pricing';
 import { byProductOrder, productOrder } from '../common/memberships';
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
@@ -120,6 +122,13 @@ export class OrdersService {
         tx,
         provider.id,
         input.lines.map((l) => l.productId),
+      );
+      await this.assertDistributorTerms(
+        tx,
+        provider,
+        org.organizationId,
+        input.deliveryDate,
+        input.lines,
       );
       const order = await tx.order.create({
         data: {
@@ -698,13 +707,99 @@ export class OrdersService {
         contractorOrgId: org.organizationId,
         status: 'approved',
       },
-      select: { id: true },
+      select: {
+        id: true,
+        deliveryWeekdays: true,
+        cutoffDaysBefore: true,
+        cutoffTime: true,
+        minOrderValue: true,
+      },
     });
     if (!link) throw Errors.notFound('Provider');
     await switchOrganization(tx, providerId);
-    return tx.organization.findUniqueOrThrow({
+    const provider = await tx.organization.findUniqueOrThrow({
       where: { id: providerId },
-      select: { id: true, timezone: true },
+      select: { id: true, timezone: true, type: true, orderCutoffTime: true },
+    });
+    return { ...provider, link };
+  }
+
+  /**
+   * Decided 2026-12-06 (store plan): a distributor's store orders follow the delivery days,
+   * cut-off and minimum order it set for that store. Bakery orders keep their own rules.
+   */
+  private async assertDistributorTerms(
+    tx: Tx,
+    provider: Awaited<ReturnType<OrdersService['enterProvider']>>,
+    buyerId: string,
+    deliveryDate: string,
+    lines: { productId: string; quantity: number }[],
+  ) {
+    if (provider.type !== 'distributor') return;
+    const terms = {
+      deliveryWeekdays: provider.link.deliveryWeekdays,
+      cutoffDaysBefore: provider.link.cutoffDaysBefore,
+      cutoffTime: provider.link.cutoffTime ?? provider.orderCutoffTime,
+    };
+    const { today, now } = localNow(provider.timezone);
+    const problem = dayProblem(terms, deliveryDate, today, now);
+    if (problem) throw Errors.validation({ deliveryDate: [problem] });
+    const min = provider.link.minOrderValue;
+    if (!min) return;
+    const tier = await tierForBuyer(tx, provider.id, buyerId);
+    const at = new Date();
+    let total = 0;
+    for (const l of lines) {
+      const anchor = await unitPriceAt(tx, l.productId, at);
+      total += ((await priceForTier(tx, tier, l.productId, anchor, at)) ?? 0) * l.quantity;
+    }
+    if (total < min)
+      throw Errors.validation({
+        lines: [
+          `The smallest order is ₩${min.toLocaleString('ko-KR')}; this one is ₩${total.toLocaleString('ko-KR')}.`,
+        ],
+      });
+  }
+
+  /**
+   * Decided 2026-12-06 (store plan): the distributor confirms a store's order after checking
+   * stock. A note tells the store why quantities changed. Audited; the store's admins are told.
+   */
+  confirm(user: AuthUser, org: OrgContext, orderId: string, note: string | undefined) {
+    if (!isSeller(org.organizationType) || !orgCan(org, 'orders.edit')) throw Errors.forbidden();
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const order = await tx.order.findFirst({
+        where: { id: orderId, organizationId: org.organizationId },
+      });
+      if (!order) throw Errors.notFound('Order');
+      if (order.status !== 'placed')
+        throw Errors.conflict('ORDER_CANCELLED', 'This order is cancelled.');
+      const at = new Date();
+      await tx.order.update({
+        where: { id: orderId },
+        data: {
+          confirmedAt: at,
+          confirmedById: user.userId,
+          sellerNote: note ?? null,
+          version: { increment: 1 },
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'order.confirm',
+        entity: 'order',
+        entityId: orderId,
+        before: { confirmedAt: order.confirmedAt, sellerNote: order.sellerNote },
+        after: { confirmedAt: at, sellerNote: note ?? null },
+      });
+      await this.notifications.notify(tx, {
+        organizationId: org.organizationId,
+        userIds: await this.contractorAdmins(tx, order.contractorOrgId),
+        type: 'order.confirmed',
+        payload: { orderId, byId: user.userId },
+      });
+      return this.present(tx, orderId);
     });
   }
 
@@ -849,6 +944,9 @@ export class OrdersService {
         quantity: l.quantity,
       })),
       openChangeRequestIds: o.changeRequests.map((r) => r.id),
+      // Decided 2026-12-06: the seller checked the order; its note says why quantities changed.
+      confirmedAt: o.confirmedAt,
+      sellerNote: o.sellerNote,
       approxTime:
         link?.approxStart && link.approxEnd
           ? { start: timeToHhmm(link.approxStart), end: timeToHhmm(link.approxEnd) }

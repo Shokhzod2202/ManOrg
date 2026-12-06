@@ -82,26 +82,36 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
 
   // Distributor approves and puts the store on VIP
   await d.click('aside nav >> text=Stores');
-  await d.click('button:has-text("Approve")');
-  await d.waitForSelector('text=Buying');
-  await d.selectOption('td select', { label: 'VIP (−10%)' });
-  await d.waitForTimeout(800);
+  await d.waitForSelector('[data-testid=request]');
+  await d.click('[data-testid=request] >> button:has-text("VIP")');
+  await d.click('[data-testid=request] >> button:has-text("Accept")');
+  await d.waitForSelector('.list-row:has-text("Itaewon Halal Mart") >> .pill:has-text("VIP")');
   await shot(d, '06-dist-stores');
 
   // Store orders at the VIP price
   await s.click('aside nav >> text=New order');
-  await s.waitForSelector('text=Basmati rice 5 kg');
-  await s.waitForSelector('td:has-text("₩18,000")');
-  await s.fill('td input[type=number]', '8');
+  const rice = s.locator('[data-testid="item-Basmati rice 5 kg"]');
+  await rice.waitFor();
+  await rice.locator('text=₩18,000').waitFor();
+  await rice.locator('input[type=number]').fill('8');
+  await s.click('button:has-text("Review")');
+  await s.waitForSelector('[data-testid=review]');
   await shot(s, '07-store-order');
-  await s.click('button:has-text("Place order")');
+  await s.click('[data-testid=review] >> button:has-text("Place order")');
   await s.waitForURL('**/app/orders');
   await s.waitForSelector('text=Basmati rice 5 kg × 8');
   // Distributor records delivery
   await d.click('aside nav >> text=Orders');
+  await d.click('button:has-text("Check and confirm")');
+  await d.fill('input[aria-label="Confirmed Basmati rice 5 kg"]', '7');
+  await d.fill('label:has-text("Reason for the store") input', 'Only 7 left this week');
+  await d.click('[data-testid=confirm-order] >> button:has-text("Confirm order")');
+  await d.waitForSelector('[data-testid=order] .pill:has-text("Confirmed")');
+  await s.reload();
+  await s.waitForSelector('text=Only 7 left this week');
   await d.click('button:has-text("Record delivery")');
   await d.click('button:has-text("Save and complete delivery")');
-  await d.waitForSelector('text=delivered');
+  await d.waitForSelector('[data-testid=order] .pill:has-text("Delivered")');
   await shot(d, '08-dist-orders');
   // Store takes it into stock: needs its own product first
   await s.click('aside nav >> text=My items');
@@ -122,9 +132,9 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.click('aside nav >> text=Today');
   await s.waitForSelector('text=Expiring in 3 days');
   await shot(s, '10-store-home');
-  // Dist warehouse went down to 42
+  // Dist warehouse went down to 43 (7 delivered)
   await d.click('aside nav >> text=Warehouse');
-  await d.waitForSelector('td.num:has-text("42")');
+  await d.waitForSelector('td.num:has-text("43")');
   // Workplace pages render
   for (const [label, file] of [
     ['Operation manuals', '11-manuals'],

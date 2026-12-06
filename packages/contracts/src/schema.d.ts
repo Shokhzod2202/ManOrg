@@ -2527,6 +2527,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The seller confirms an order, with an optional note (store plan, 2026-12-06)
+         * @description Seller admins only. Audited (order.confirm); the store's admins are told.
+         */
+        post: operations["confirmOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/{id}/change-requests": {
         parameters: {
             query?: never;
@@ -3391,6 +3411,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/customers/{linkId}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * A store's tier, delivery days, order cut-off and minimum order (store plan, 2026-12-06)
+         * @description Orders from the store must be for one of the delivery weekdays (empty means any day), placed before `cutoffDaysBefore` days earlier at `cutoffTime` (null uses the seller's order cut-off time), and worth at least `minOrderValue` won at the store's prices. Audited.
+         */
+        put: operations["setMarketCustomerTerms"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/customers/{linkId}/tier": {
         parameters: {
             query?: never;
@@ -4210,6 +4250,7 @@ export interface components {
                 status: "pending" | "approved";
                 organization: Record<string, never>;
                 tier: Record<string, never> | null;
+                terms?: components["schemas"]["MarketOrderTerms"];
                 version: number;
             }[];
         };
@@ -5851,11 +5892,24 @@ export interface components {
                 quantity: number;
             }[];
             openChangeRequestIds: string[];
+            /**
+             * Format: date-time
+             * @description Decided 2026-12-06: when the seller (a distributor) confirmed the order.
+             */
+            confirmedAt?: string | null;
+            /** @description Decided 2026-12-06: why the seller changed quantities, shown to the store. */
+            sellerNote?: string | null;
             /** @description The standing approximate delivery time for this contractor (DTM-4). */
             approxTime?: components["schemas"]["ApproxTime"] | null;
             version: number;
             /** @description Decided 2026-11-30: what the order is worth. Only in the provider's order list, for people who may see finance; null for a cancelled order. */
             value?: components["schemas"]["OrderValue"] | null;
+        };
+        MarketOrderTerms: {
+            deliveryWeekdays: number[];
+            cutoffDaysBefore: number;
+            cutoffTime: string;
+            minOrderValue: number | null;
         };
         /** @description An estimate (ordered quantity at today's price) until the delivery is completed, then the real amount the delivery recorded (delivered quantity at the price copied then, F-001). */
         OrderValue: {
@@ -11589,6 +11643,42 @@ export interface operations {
             428: components["responses"]["PreconditionRequired"];
         };
     };
+    confirmOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     requestOrderChange: {
         parameters: {
             query?: never;
@@ -13329,6 +13419,46 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    setMarketCustomerTerms: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    tierId: string | null;
+                    deliveryWeekdays: number[];
+                    cutoffDaysBefore: number;
+                    cutoffTime: string | null;
+                    minOrderValue: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketCustomers"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     setMarketCustomerTier: {
         parameters: {
             query?: never;
@@ -13495,6 +13625,20 @@ export interface operations {
                             linkId: string;
                             status: string;
                             organization: Record<string, never>;
+                            /** @description Decided 2026-12-06. The store's price tier at this supplier. */
+                            tier?: Record<string, never> | null;
+                            terms?: components["schemas"]["MarketOrderTerms"];
+                            /** @description Distributors only; the next three weeks' delivery days. */
+                            nextDeliveryDays?: {
+                                /** Format: date */
+                                date: string;
+                                orderBy: {
+                                    /** Format: date */
+                                    date?: string;
+                                    time?: string;
+                                };
+                                open: boolean;
+                            }[];
                         }[];
                     };
                 };

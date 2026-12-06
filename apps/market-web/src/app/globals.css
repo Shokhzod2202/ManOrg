@@ -658,3 +658,101 @@ main.content {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Segmented choices, day chips and expandable rows (store plan, 2026-12-06). */
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--line);
+  border-radius: 999px;
+  padding: 4px;
+  gap: 4px;
+}
+.seg button {
+  flex: 1;
+  min-height: 38px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.85rem;
+  padding: 0.3rem 0.8rem;
+}
+.seg button.on {
+  background: var(--card);
+  color: var(--green-deep);
+}
+.seg-field {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.seg-field legend {
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+}
+.chip-btn {
+  min-height: 40px;
+  min-width: 52px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0.3rem 0.7rem;
+}
+.chip-btn.on {
+  background: var(--green);
+  color: #fff;
+}
+.list-row.as-button {
+  width: 100%;
+  background: none;
+  border-radius: 0;
+  font-weight: 500;
+  text-align: left;
+}
+.notice-card {
+  background: var(--saffron-soft);
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stepper button {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  font-size: 1.2rem;
+}
+.stepper input {
+  width: 56px;
+  text-align: center;
+}
+.order-bar {
+  position: sticky;
+  bottom: 96px;
+  background: var(--ink);
+  color: #fff;
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 10;
+}
+.notice.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.list-row.as-button[aria-pressed='true'] {
+  color: var(--green-deep);
+}
+.list-row.as-button:disabled {
+  opacity: 0.5;
+}
+@media (min-width: 900px) {
+  .order-bar {
+    bottom: 16px;
+  }
+}

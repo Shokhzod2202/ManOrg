@@ -231,3 +231,96 @@ describe('ordering from the distributor (M2)', () => {
     expect(done.body.lines[0]).toMatchObject({ unitPrice: 18000, lineValue: 144000 });
   });
 });
+
+describe('delivery days, cut-off, minimum and confirming (decided 2026-12-06)', () => {
+  const weekday = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay();
+  const today = () => localDate('Asia/Seoul');
+
+  it('the distributor sets the store’s tier, delivery days, cut-off and minimum, audited', async () => {
+    const open = addDays(today(), 3);
+    const res = await dist()
+      .put(`/market/customers/${linkId}/terms`)
+      .send({
+        tierId: vipId,
+        deliveryWeekdays: [weekday(open)],
+        cutoffDaysBefore: 2,
+        cutoffTime: '15:00',
+        minOrderValue: 50000,
+      })
+      .expect(200);
+    expect(res.body.items[0]).toMatchObject({
+      linkId,
+      tier: { id: vipId },
+      terms: {
+        deliveryWeekdays: [weekday(open)],
+        cutoffDaysBefore: 2,
+        cutoffTime: '15:00',
+        minOrderValue: 50000,
+      },
+    });
+    const audit = await auditFor(linkId, { organizationId: distId, userId: distAdmin.userId });
+    expect(audit.at(-1)).toMatchObject({
+      action: 'contractor_link.terms',
+      after: expect.objectContaining({ minOrderValue: 50000 }),
+    });
+  });
+
+  it('the store sees its tier and the next delivery days with their cut-off', async () => {
+    const res = await store().get('/market/suppliers').expect(200);
+    const s = res.body.items[0];
+    expect(s.tier).toMatchObject({ discountPercent: 10 });
+    expect(s.terms.minOrderValue).toBe(50000);
+    expect(s.nextDeliveryDays.length).toBeGreaterThan(0);
+    for (const d of s.nextDeliveryDays) expect(weekday(d.date)).toBe(weekday(addDays(today(), 3)));
+    expect(
+      s.nextDeliveryDays.find((d: { date: string }) => d.date === addDays(today(), 3)),
+    ).toMatchObject({
+      open: true,
+      orderBy: { date: addDays(today(), 1), time: '15:00' },
+    });
+  });
+
+  it('refuses a day the distributor does not deliver, and an order under the minimum', async () => {
+    const wrong = await store()
+      .post('/orders')
+      .send({
+        providerId: distId,
+        deliveryDate: addDays(today(), 4),
+        lines: [{ productId: riceId, quantity: 5 }],
+      })
+      .expect(400);
+    expect(wrong.body.error.fields.deliveryDate[0]).toMatch(/does not deliver/);
+    const small = await store()
+      .post('/orders')
+      .send({
+        providerId: distId,
+        deliveryDate: addDays(today(), 3),
+        lines: [{ productId: riceId, quantity: 2 }],
+      })
+      .expect(400);
+    expect(small.body.error.fields.lines[0]).toMatch(/smallest order is ₩50,000/);
+  });
+
+  it('the distributor confirms with a note; the store sees it; the store cannot confirm', async () => {
+    const date = addDays(today(), 3);
+    const placed = await store()
+      .post('/orders')
+      .send({ providerId: distId, deliveryDate: date, lines: [{ productId: riceId, quantity: 5 }] })
+      .expect(201);
+    expect(placed.body.confirmedAt).toBeNull();
+    await store().post(`/orders/${placed.body.id}/confirm`).send({}).expect(403);
+    const confirmed = await dist()
+      .post(`/orders/${placed.body.id}/confirm`)
+      .send({ note: 'Rice short this week' })
+      .expect(200);
+    expect(confirmed.body).toMatchObject({ sellerNote: 'Rice short this week' });
+    expect(confirmed.body.confirmedAt).toBeTruthy();
+    const seen = await store().get(`/orders?from=${date}&to=${date}`).expect(200);
+    expect(seen.body.items[0]).toMatchObject({ sellerNote: 'Rice short this week' });
+    const audit = await auditFor(placed.body.id, {
+      organizationId: distId,
+      userId: distAdmin.userId,
+    });
+    expect(audit.map((a) => a.action)).toContain('order.confirm');
+  });
+});

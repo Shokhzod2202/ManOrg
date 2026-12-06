@@ -13,6 +13,7 @@ export const PUSH_TYPES = new Set([
   'punch.change_decided',
   'order.placed',
   'order.edited',
+  'order.confirmed',
   'delivery.completed',
   'delivery.change_requested',
   'ingredient.ordered',

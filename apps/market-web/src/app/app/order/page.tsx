@@ -1,14 +1,25 @@
 'use client';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useMemo, useState } from 'react';
+import { Icon } from '../../../components/icons';
+import { Scanner } from '../../../components/scanner';
+import { type Terms, termsText } from '../../../components/terms';
 import { ErrorNote, HalalPill, Loaded, PageHead } from '../../../components/ui';
 import { get, post } from '../../../lib/api';
 import { seoulDate, won } from '../../../lib/format';
 import { useAction, useLoad } from '../../../lib/use-load';
 
+interface DeliveryDay {
+  date: string;
+  orderBy: { date: string; time: string };
+  open: boolean;
+}
 interface Supplier {
   status: string;
-  organization: { id: string; name: string };
+  organization: { id: string; name: string; type: string; typeLabel: string };
+  tier: { name: string; discountPercent: number } | null;
+  terms: Terms;
+  nextDeliveryDays: DeliveryDay[];
 }
 interface Item {
   id: string;
@@ -22,13 +33,31 @@ interface Item {
   yourPrice: number | null;
 }
 
+const dayLabel = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+
+/**
+ * Ordering from a supplier, phone first (decided 2026-12-06, store plan): pick the supplier, a
+ * delivery day with its cut-off, add items at your own price (search, scan or type), review and
+ * place. The server checks the day, the cut-off and the minimum again.
+ */
 function OrderForm() {
   const params = useSearchParams();
   const router = useRouter();
   const suppliers = useLoad(() => get<{ items: Supplier[] }>('/market/suppliers'));
   const approved = (suppliers.data?.items ?? []).filter((s) => s.status === 'approved');
   const [chosen, setChosen] = useState(params.get('supplier') ?? '');
-  const supplierId = chosen || approved[0]?.organization.id || '';
+  const supplier = approved.find((s) => s.organization.id === chosen) ?? approved[0] ?? null;
+  const supplierId = supplier?.organization.id ?? '';
+  const distributor = supplier?.organization.type === 'distributor';
+  const firstOpen = supplier?.nextDeliveryDays.find((d) => d.open)?.date ?? '';
+  const [pickedDate, setPickedDate] = useState('');
+  const date = pickedDate || (distributor ? firstOpen : seoulDate(1));
   const [q, setQ] = useState('');
   const catalog = useLoad(
     () =>
@@ -40,14 +69,22 @@ function OrderForm() {
     [supplierId, q],
   );
   const [qty, setQty] = useState<Record<string, number>>({});
-  const [date, setDate] = useState(seoulDate(1));
+  const [names, setNames] = useState<Record<string, Item>>({});
+  const [reviewing, setReviewing] = useState(false);
   const act = useAction();
 
   const lines = Object.entries(qty).filter(([, n]) => n > 0);
-  const total = useMemo(() => {
-    const byId = new Map((catalog.data?.items ?? []).map((i) => [i.id, i]));
-    return lines.reduce((s, [id, n]) => s + (byId.get(id)?.yourPrice ?? 0) * n, 0);
-  }, [lines, catalog.data]);
+  const total = useMemo(
+    () => lines.reduce((s, [id, n]) => s + (names[id]?.yourPrice ?? 0) * n, 0),
+    [lines, names],
+  );
+  const min = supplier?.terms.minOrderValue ?? null;
+  const short = min !== null && total < min;
+
+  const setLine = (i: Item, n: number) => {
+    setNames({ ...names, [i.id]: i });
+    setQty({ ...qty, [i.id]: Math.max(0, Math.floor(n)) });
+  };
 
   async function place() {
     const ok = await act.run(() =>
@@ -62,129 +99,227 @@ function OrderForm() {
 
   return (
     <div className="stack">
-      <PageHead
-        title="Place an order"
-        sub="Prices are the ones your supplier gave you. You pay for what is actually delivered."
-      />
+      <PageHead title="New order" sub="You pay your own price, for what is actually delivered." />
       <Loaded
         state={suppliers}
         isEmpty={() => !approved.length}
-        empty="No approved suppliers yet. Ask one under Suppliers."
+        empty="No suppliers yet. Find a distributor under Suppliers."
       >
         {() => (
           <>
-            <div className="card row">
-              <label style={{ flex: 2 }}>
-                Supplier
-                <select
-                  value={supplierId}
-                  onChange={(e) => {
-                    setChosen(e.target.value);
-                    setQty({});
-                  }}
-                >
-                  {approved.map((s) => (
-                    <option key={s.organization.id} value={s.organization.id}>
-                      {s.organization.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label style={{ flex: 1 }}>
-                Delivery date
-                <input
-                  type="date"
-                  value={date}
-                  min={seoulDate()}
-                  onChange={(e) => setDate(e.target.value)}
-                />
-              </label>
-              <label style={{ flex: 2 }}>
-                Search
+            <section className="stack" style={{ gap: 8 }}>
+              <h2 className="group-name">Supplier</h2>
+              <div className="list">
+                {approved.map((s) => {
+                  const on = s.organization.id === supplierId;
+                  return (
+                    <button
+                      key={s.organization.id}
+                      type="button"
+                      className="list-row as-button"
+                      aria-pressed={on}
+                      onClick={() => {
+                        setChosen(s.organization.id);
+                        setPickedDate('');
+                        setQty({});
+                        setReviewing(false);
+                      }}
+                    >
+                      <span className="ico">
+                        <Icon name={s.organization.type === 'distributor' ? 'truck' : 'store'} />
+                      </span>
+                      <span className="grow">
+                        <b>{s.organization.name}</b>
+                        <span className="muted small">
+                          {s.organization.type === 'distributor'
+                            ? termsText(s.terms)
+                            : s.organization.typeLabel}
+                        </span>
+                      </span>
+                      {s.tier ? <span className="pill">{s.tier.name}</span> : null}
+                      {on ? <Icon name="check" /> : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="stack" style={{ gap: 8 }}>
+              <h2 className="group-name">Delivery day</h2>
+              {distributor ? (
+                supplier?.nextDeliveryDays.length ? (
+                  <div className="list">
+                    {supplier.nextDeliveryDays.slice(0, 6).map((d) => (
+                      <button
+                        key={d.date}
+                        type="button"
+                        className="list-row as-button"
+                        disabled={!d.open}
+                        aria-pressed={d.date === date}
+                        onClick={() => setPickedDate(d.date)}
+                      >
+                        <span className="ico">
+                          <Icon name="cal" />
+                        </span>
+                        <span className="grow">
+                          <b>{dayLabel(d.date)}</b>
+                          <span className="muted small">
+                            {d.open
+                              ? `Order by ${dayLabel(d.orderBy.date)} ${d.orderBy.time}`
+                              : 'Orders closed'}
+                          </span>
+                        </span>
+                        {d.date === date ? <Icon name="check" /> : null}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="empty">This supplier has no delivery days for you yet.</div>
+                )
+              ) : (
+                <div className="card">
+                  <label>
+                    Delivery date
+                    <input
+                      type="date"
+                      value={date}
+                      min={seoulDate()}
+                      onChange={(e) => setPickedDate(e.target.value)}
+                    />
+                  </label>
+                </div>
+              )}
+            </section>
+
+            <section className="stack" style={{ gap: 8 }}>
+              <h2 className="group-name">Items</h2>
+              <div className="card stack">
                 <input
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  placeholder="Name, code or barcode"
+                  placeholder="Search name or code"
+                  aria-label="Search the catalog"
                 />
-              </label>
-            </div>
-            <Loaded
-              state={catalog}
-              isEmpty={(d) => !d.items.length}
-              empty="This supplier has no products to show."
-            >
-              {(d) => (
-                <div className="card">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Product</th>
-                        <th>Halal</th>
-                        <th className="num">Your price</th>
-                        <th className="num">Quantity</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {d.items.map((i) => (
-                        <tr key={i.id} style={{ opacity: i.available ? 1 : 0.5 }}>
-                          <td>
-                            <strong>{i.name}</strong>
-                            <div className="muted small">
-                              {[
-                                i.productCode,
-                                i.packQuantity ? `${i.packQuantity} ${i.packUnit ?? ''}` : null,
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                              {!i.available ? ' · out of stock' : ''}
-                            </div>
-                          </td>
-                          <td>
+                <Scanner onCode={(c) => setQ(c)} />
+              </div>
+              <Loaded state={catalog} isEmpty={(d) => !d.items.length} empty="No products match.">
+                {(d) => (
+                  <div className="list">
+                    {d.items.map((i) => (
+                      <div
+                        key={i.id}
+                        className="list-row"
+                        data-testid={`item-${i.name}`}
+                        style={{ opacity: i.available ? 1 : 0.5 }}
+                      >
+                        <span className="grow">
+                          <b>{i.name}</b>
+                          <span className="muted small row" style={{ gap: 6 }}>
                             <HalalPill status={i.halalStatus} />
-                          </td>
-                          <td className="num">
-                            {won(i.yourPrice)}
-                            {i.anchorPrice && i.yourPrice && i.yourPrice < i.anchorPrice ? (
-                              <div
-                                className="muted small"
-                                style={{ textDecoration: 'line-through' }}
-                              >
-                                {won(i.anchorPrice)}
-                              </div>
-                            ) : null}
-                          </td>
-                          <td className="num">
+                            {i.available ? (
+                              <>
+                                <span>{won(i.yourPrice)}</span>
+                                {i.anchorPrice && i.yourPrice && i.yourPrice < i.anchorPrice ? (
+                                  <s>{won(i.anchorPrice)}</s>
+                                ) : null}
+                              </>
+                            ) : (
+                              <span>Unavailable</span>
+                            )}
+                          </span>
+                        </span>
+                        {i.available ? (
+                          <span className="stepper">
+                            <button
+                              type="button"
+                              className="ghost"
+                              aria-label={`Fewer ${i.name}`}
+                              onClick={() => setLine(i, (qty[i.id] ?? 0) - 1)}
+                            >
+                              −
+                            </button>
                             <input
                               type="number"
                               min={0}
-                              disabled={!i.available}
+                              inputMode="numeric"
+                              aria-label={`Quantity of ${i.name}`}
                               value={qty[i.id] ?? ''}
-                              onChange={(e) =>
-                                setQty({
-                                  ...qty,
-                                  [i.id]: Math.max(0, Math.floor(Number(e.target.value) || 0)),
-                                })
-                              }
-                              style={{ width: 90, textAlign: 'right' }}
+                              onChange={(e) => setLine(i, Number(e.target.value) || 0)}
                             />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                            <button
+                              type="button"
+                              aria-label={`More ${i.name}`}
+                              onClick={() => setLine(i, (qty[i.id] ?? 0) + 1)}
+                            >
+                              +
+                            </button>
+                          </span>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Loaded>
+            </section>
+
+            {reviewing && lines.length ? (
+              <section className="card stack" data-testid="review">
+                <h2 style={{ margin: 0 }}>Review order</h2>
+                <span className="muted small">
+                  {supplier?.organization.name} · delivery {date ? dayLabel(date) : '—'}
+                </span>
+                <div className="list" style={{ padding: 0 }}>
+                  {lines.map(([id, n]) => (
+                    <div key={id} className="list-row">
+                      <span className="grow">
+                        <b>{names[id]?.name}</b>
+                        <span className="muted small">
+                          {n} × {won(names[id]?.yourPrice)}
+                        </span>
+                      </span>
+                      <b>{won((names[id]?.yourPrice ?? 0) * n)}</b>
+                    </div>
+                  ))}
                 </div>
-              )}
-            </Loaded>
-            <div className="card row between">
+                <div className="row between">
+                  <b>Total</b>
+                  <b>{won(total)}</b>
+                </div>
+                {min !== null ? (
+                  <div className={`notice ${short ? 'error' : 'ok'}`}>
+                    {short
+                      ? `The smallest order is ${won(min)}. Add ${won(min - total)} more.`
+                      : `Over the ${won(min)} minimum.`}
+                  </div>
+                ) : null}
+                <button disabled={act.busy || short || !date} onClick={() => void place()}>
+                  {act.busy ? 'Placing…' : 'Place order'}
+                </button>
+                <ErrorNote error={act.error} />
+              </section>
+            ) : null}
+
+            <div className="order-bar">
               <div>
-                <strong>{lines.length} products</strong>
-                <div className="muted small">Estimated {won(total)}</div>
+                <b>{lines.length} lines</b>
+                <div className="small">{won(total)}</div>
               </div>
-              <button disabled={!lines.length || act.busy} onClick={() => void place()}>
-                {act.busy ? 'Placing…' : 'Place order'}
+              <button
+                disabled={!lines.length || !date}
+                onClick={() => {
+                  setReviewing(true);
+                  setTimeout(
+                    () =>
+                      document
+                        .querySelector('[data-testid=review]')
+                        ?.scrollIntoView({ behavior: 'smooth' }),
+                    50,
+                  );
+                }}
+              >
+                Review
               </button>
             </div>
-            <ErrorNote error={act.error} />
           </>
         )}
       </Loaded>
