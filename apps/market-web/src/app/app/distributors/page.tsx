@@ -14,10 +14,10 @@ interface Totals {
 }
 
 /**
- * Decided 2026-12-07 (owner): the store's Distributors tab. Every distributor and bakery it buys
+ * Decided 2026-12-07 (owner): the store's Suppliers tab (first named Distributors). Every distributor and bakery it buys
  * from, in the order this person sets; a tap opens that supplier's page.
  */
-export default function Distributors() {
+export default function Suppliers() {
   const { org, me, reloadMe } = useSession();
   const orgId = org?.organization.id ?? '';
   const list = useLoad(() => get<{ items: Supplier[] }>('/market/suppliers'));
@@ -54,7 +54,7 @@ export default function Distributors() {
   return (
     <div className="stack">
       <PageHead
-        title="Distributors"
+        title="Suppliers"
         sub="Distributors and bakeries you buy from, in your order."
         actions={
           <>

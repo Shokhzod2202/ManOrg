@@ -7,10 +7,10 @@ const labels = (type: 'contractor' | 'distributor', role: 'admin' | 'employee') 
 };
 
 describe('navFor (decided 2026-12-06, store plan)', () => {
-  it('gives store admins Today, Distributors, Scan, Stock, More (decided 2026-12-07)', () => {
+  it('gives store admins Today, Suppliers, Scan, Stock, More (decided 2026-12-07)', () => {
     expect(navFor('contractor', 'admin').tabs.map((t) => t.label)).toEqual([
       'Today',
-      'Distributors',
+      'Suppliers',
       'Scan',
       'Stock',
       'More',

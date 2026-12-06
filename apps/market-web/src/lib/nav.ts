@@ -105,9 +105,9 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
         { name: 'Account', items: [SETTINGS] },
       ],
     };
-  // Decided 2026-12-07 (owner): a store buys through Distributors, in its own order, each with its
+  // Decided 2026-12-07 (owner): a store buys through Suppliers (first named Distributors), in its own order, each with its
   // catalog, orders, invoices and money; Orders lists every supplier's orders and invoices.
-  const distributors: NavItem = { href: '/app/distributors', label: 'Distributors', icon: 'truck' };
+  const distributors: NavItem = { href: '/app/distributors', label: 'Suppliers', icon: 'truck' };
   return {
     tabs: [TODAY, distributors, SCAN, stock, MORE],
     groups: [

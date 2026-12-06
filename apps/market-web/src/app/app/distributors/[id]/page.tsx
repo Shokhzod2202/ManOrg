@@ -61,14 +61,14 @@ export default function DistributorPage() {
   return (
     <div className="stack">
       <Link href="/app/distributors" className="muted small row" style={{ gap: 4 }}>
-        <Icon name="back" size={16} /> Distributors
+        <Icon name="back" size={16} /> Suppliers
       </Link>
       <Loaded state={list}>
         {() =>
           !s ? (
             <div className="empty">
               This supplier is not in your list, or has not approved you yet.{' '}
-              <Link href="/app/distributors">Back to Distributors</Link>
+              <Link href="/app/distributors">Back to Suppliers</Link>
             </div>
           ) : (
             <>

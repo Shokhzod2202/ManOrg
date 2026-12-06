@@ -73,7 +73,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.fill('label:has-text("Store name") input', 'Itaewon Halal Mart');
   await s.click('button:has-text("Create account")');
   await s.waitForURL('**/app');
-  await s.click('aside nav >> text=Suppliers');
+  await s.click('aside nav >> text=Find suppliers');
   await s.fill('input[placeholder="Search by name"]', DIST);
   await s.waitForSelector(`h3:has-text("${DIST}")`);
   await s
@@ -177,10 +177,10 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.waitForSelector('[data-testid=payment] >> text=Confirmed');
   await d.waitForSelector('[data-testid=total] >> text=₩26,000');
   await shot(d, '17-dist-payments');
-  // Distributors: the store's suppliers, each with its own page (decided 2026-12-07)
-  await s.click('aside nav >> text=Distributors');
+  // Suppliers: the store's distributors and bakeries, each with its own page (decided 2026-12-07)
+  await s.click('aside nav >> text="Suppliers"');
   await s.waitForSelector(`[data-testid=distributor]:has-text("${DIST}")`);
-  await shot(s, '18-store-distributors');
+  await shot(s, '18-store-suppliers');
   await s.click('button:has-text("Sort")');
   await s.waitForSelector('[data-testid=distributor] .sort-btns');
   await s.click('button:has-text("Done")');
