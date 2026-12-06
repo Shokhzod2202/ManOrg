@@ -4,24 +4,52 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useState } from 'react';
 import { FieldError, ErrorNote } from '../../components/ui';
 import { post, sessionCall } from '../../lib/api';
+import { BAKERY_APP_URL } from '../../lib/links';
 import { useSession } from '../../lib/session';
 import { useAction } from '../../lib/use-load';
 import { SiteBrand } from '../../components/top-bar';
 
-type Kind = 'contractor' | 'distributor';
+type Kind = 'provider' | 'contractor' | 'distributor';
+
+const KINDS: { kind: Kind; title: string; blurb: string; orgLabel: string }[] = [
+  {
+    kind: 'provider',
+    title: 'Bakery',
+    blurb: 'I bake and deliver to stores.',
+    orgLabel: 'Bakery name',
+  },
+  {
+    kind: 'contractor',
+    title: 'Store',
+    blurb: 'I sell to shoppers and order from suppliers.',
+    orgLabel: 'Store name',
+  },
+  {
+    kind: 'distributor',
+    title: 'Distributor',
+    blurb: 'I sell wholesale to stores.',
+    orgLabel: 'Company name',
+  },
+];
+
+function kindFrom(value: string | null): Kind | null {
+  return KINDS.some((k) => k.kind === value) ? (value as Kind) : null;
+}
 
 function SignUp() {
   const params = useSearchParams();
   const router = useRouter();
   const { me, reloadMe, chooseOrg } = useSession();
-  const [kind, setKind] = useState<Kind>(
-    params.get('type') === 'distributor' ? 'distributor' : 'contractor',
-  );
+  // The landing page already asked which kind of business this is; ask again only if it did not.
+  const fromLink = kindFrom(params.get('type'));
+  const [kind, setKind] = useState<Kind>(fromLink ?? 'contractor');
+  const [picking, setPicking] = useState(fromLink === null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [orgName, setOrgName] = useState('');
   const act = useAction();
+  const chosen = KINDS.find((k) => k.kind === kind) ?? KINDS[1]!;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -32,6 +60,11 @@ function SignUp() {
         { name: orgName, type: kind },
         { org: null },
       );
+      if (kind === 'provider') {
+        // Bakeries run in the Bakery app until the two apps merge.
+        window.location.href = `${BAKERY_APP_URL}/app?org=${created.organization.id}`;
+        return;
+      }
       chooseOrg(created.organization.id);
       await reloadMe();
       router.push('/app');
@@ -43,28 +76,35 @@ function SignUp() {
       <form className="card form" onSubmit={submit}>
         <SiteBrand />
         <h2>Create your account</h2>
-        <div className="choice">
-          <button
-            type="button"
-            className={kind === 'contractor' ? 'on' : ''}
-            onClick={() => setKind('contractor')}
-          >
-            Store
-            <span>I sell to shoppers and order from suppliers.</span>
-          </button>
-          <button
-            type="button"
-            className={kind === 'distributor' ? 'on' : ''}
-            onClick={() => setKind('distributor')}
-          >
-            Distributor
-            <span>I sell wholesale to stores.</span>
-          </button>
-        </div>
+        {picking ? (
+          <div className="choice" role="radiogroup" aria-label="Kind of business">
+            {KINDS.map((k) => (
+              <button
+                key={k.kind}
+                type="button"
+                role="radio"
+                aria-checked={kind === k.kind}
+                className={kind === k.kind ? 'on' : ''}
+                onClick={() => setKind(k.kind)}
+              >
+                {k.title}
+                <span>{k.blurb}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="chosen-kind">
+            <span>
+              <b>{chosen.title}</b> · {chosen.blurb}
+            </span>
+            <button type="button" className="link" onClick={() => setPicking(true)}>
+              Change
+            </button>
+          </p>
+        )}
         {me ? (
           <p className="muted small">
-            Signed in as {me.name}. The new {kind === 'distributor' ? 'distributor' : 'store'} joins
-            your account.
+            Signed in as {me.name}. The new {chosen.title.toLowerCase()} joins your account.
           </p>
         ) : (
           <>
@@ -75,6 +115,7 @@ function SignUp() {
                 onChange={(e) => setName(e.target.value)}
                 required
                 maxLength={80}
+                autoComplete="name"
               />
               <FieldError fields={act.fields} name="name" />
             </label>
@@ -85,6 +126,7 @@ function SignUp() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                autoComplete="email"
               />
               <FieldError fields={act.fields} name="email" />
             </label>
@@ -103,7 +145,7 @@ function SignUp() {
           </>
         )}
         <label>
-          {kind === 'distributor' ? 'Company name' : 'Store name'}
+          {chosen.orgLabel}
           <input
             value={orgName}
             onChange={(e) => setOrgName(e.target.value)}

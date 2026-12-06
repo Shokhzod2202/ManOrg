@@ -1,15 +1,18 @@
 import Link from 'next/link';
 import { SiteBrand } from '../components/top-bar';
+import { BAKERY_APP_URL } from '../lib/links';
 
-/** store.haydar.store landing page: one page for stores and one for distributors. */
+/**
+ * haydar.store front page: our solutions for bakeries, halal stores and wholesale distributors.
+ * Each solution links to sign-up with its type already chosen, so sign-up does not ask again.
+ */
 export default function Landing() {
   return (
     <div className="landing">
       <header>
         <SiteBrand />
         <nav className="row">
-          <a href="#stores">For stores</a>
-          <a href="#distributors">For distributors</a>
+          <a href="#solutions">Our solutions</a>
           <Link className="btn ghost" href="/login">
             Sign in
           </Link>
@@ -18,25 +21,25 @@ export default function Landing() {
 
       <section className="hero">
         <div>
-          <p className="pill">Halal stores · Wholesale distributors</p>
+          <p className="pill">Bakeries · Halal stores · Wholesale distributors</p>
           <h1>
-            Your shelves, your suppliers, <em>one halal marketplace.</em>
+            Bake, stock and supply, <em>all in one place.</em>
           </h1>
           <p className="lead">
-            Stores order from their distributors at their own price and see every expiry date
-            coming. Distributors keep one catalog with halal certificates, price tiers and orders
-            from every store they serve.
+            Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers
+            at their own price and see every expiry date coming. Distributors keep one catalog with
+            halal certificates, price tiers and orders from every store they serve.
           </p>
           <div className="row">
-            <Link className="btn" href="/signup?type=contractor">
-              Open a store account
-            </Link>
-            <Link className="btn saffron" href="/signup?type=distributor">
-              I am a distributor
+            <a className="btn" href="#solutions">
+              See our solutions
+            </a>
+            <Link className="btn ghost" href="/login">
+              Sign in
             </Link>
           </div>
           <p className="muted small" style={{ marginTop: '0.8rem' }}>
-            Free during the beta. One account works for every store, warehouse or bakery you run.
+            One account works for every bakery, store or warehouse you run.
           </p>
         </div>
         <div className="hero-card" aria-hidden>
@@ -62,47 +65,58 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="band">
-        <div className="inner for">
-          <div className="card" id="stores">
-            <h2>For stores</h2>
-            <ul>
-              <li>Find halal distributors and order at the price they gave you.</li>
-              <li>Take deliveries into stock in one tap; scan barcodes with the phone camera.</li>
-              <li>Expiry alerts 7, 3 and 1 day ahead, so nothing goes off on the shelf.</li>
-              <li>Operation manuals for staff, expenses, shifts and punch cards.</li>
-            </ul>
-            <Link className="btn" href="/signup?type=contractor">
-              Sign up as a store
-            </Link>
-          </div>
-          <div className="card" id="distributors">
-            <h2>For distributors</h2>
-            <ul>
-              <li>
-                One catalog: product codes, pack sizes, halal certificates, hide or pause items.
-              </li>
-              <li>Price tiers you name yourself, like VIP 10% or VVIP 20%, per store.</li>
-              <li>
-                Every store&apos;s order in one list; deliveries take stock out of the warehouse.
-              </li>
-              <li>Connect your own AI assistant with a key limited to the areas you choose.</li>
-            </ul>
-            <Link className="btn saffron" href="/signup?type=distributor">
-              Sign up as a distributor
-            </Link>
+      <section className="band" id="solutions">
+        <div className="inner">
+          <h2 className="solutions-title">Our solutions</h2>
+          <div className="for">
+            <div className="card">
+              <h3>For bakeries</h3>
+              <ul>
+                <li>Shifts, punch cards and daily output for each baker and team.</li>
+                <li>Tasks with photo proof, ingredients and ordering.</li>
+                <li>Next-day orders from your stores, deliveries and payments.</li>
+              </ul>
+              <Link className="btn" href="/signup?type=provider">
+                Start a bakery
+              </Link>
+            </div>
+            <div className="card">
+              <h3>For halal stores</h3>
+              <ul>
+                <li>Find halal distributors and order at the price they gave you.</li>
+                <li>Take deliveries into stock in one tap; scan barcodes with the phone camera.</li>
+                <li>Expiry alerts 7, 3 and 1 day ahead, so nothing goes off on the shelf.</li>
+                <li>Operation manuals for staff, expenses, shifts and punch cards.</li>
+              </ul>
+              <Link className="btn" href="/signup?type=contractor">
+                Start a store
+              </Link>
+            </div>
+            <div className="card">
+              <h3>For wholesale distributors</h3>
+              <ul>
+                <li>
+                  One catalog: product codes, pack sizes, halal certificates, hide or pause items.
+                </li>
+                <li>Price tiers you name yourself, like VIP 10% or VVIP 20%, per store.</li>
+                <li>
+                  Every store&apos;s order in one list; deliveries take stock out of the warehouse.
+                </li>
+                <li>Connect your own AI assistant with a key limited to the areas you choose.</li>
+              </ul>
+              <Link className="btn" href="/signup?type=distributor">
+                Start a distributor
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
       <footer>
         <div className="row between">
-          <span>© Haydar · store.haydar.store</span>
+          <span>© Haydar Systems · haydar.store</span>
           <span>
-            Run a bakery?{' '}
-            <a href={process.env.NEXT_PUBLIC_BAKERY_APP_URL ?? 'https://haydar.store'}>
-              Open the Bakery app
-            </a>
+            Already run a bakery here? <a href={BAKERY_APP_URL}>Open the Bakery app</a>
           </span>
         </div>
       </footer>
