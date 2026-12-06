@@ -1509,6 +1509,10 @@ export const uz: Record<string, string> = {
   'No changes for {date}.': '{date} uchun oʻzgarishlar yoʻq.',
   'Close notifications': 'Bildirishnomalarni yopish',
   Distributor: 'Ulgurji distribyutor',
+  'Stock, distributors and expenses': 'Ombor, distribyutorlar va xarajatlar',
+  'These live in Haydar Store, with the same sign-in.':
+    "Ular Haydar Store'da, xuddi shu hisob bilan.",
+  'Open Haydar Store': "Haydar Store'ni ochish",
   'Open in the store app': "Do'kon ilovasida ochish",
   'Wholesale distributor (sells to stores, opens in the store app)':
     "Ulgurji distribyutor (do'konlarga sotadi, do'kon ilovasida ochiladi)",

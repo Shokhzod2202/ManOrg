@@ -95,16 +95,22 @@ export function navFor(actor: Actor | null, provider = true): Item[] {
       { href: '/app', label: 'Home', icon: 'home' },
       // A contractor's employees see no orders (decided 2026-11-29).
       ...(provider ? [{ href: '/app/orders', label: 'Orders', icon: 'orders' }] : []),
-      { href: '/app/output', label: 'Output', icon: 'output' },
+      // Decided 2026-12-06: a store's employees get no bakery production (output, recipes,
+      // ingredients); the server refuses those too.
+      ...(provider ? [{ href: '/app/output', label: 'Output', icon: 'output' }] : []),
       { href: '/app/shifts', label: 'Shifts', icon: 'shifts' },
       { href: '/app/hours', label: 'Work hours', icon: 'clock' },
       // Decided 2026-11-28: their own output, day by day.
-      { href: '/app/output-history', label: 'Output history', icon: 'list' },
+      ...(provider ? [{ href: '/app/output-history', label: 'Output history', icon: 'list' }] : []),
       { href: '/app/tasks', label: 'Tasks', icon: 'tasks' },
       // Decided 2026-12-03: the ingredients they asked for, apart from tasks.
-      { href: '/app/ingredient-orders', label: 'Ingredient orders', icon: 'ingredients' },
-      { href: '/app/recipes', label: 'Recipes', icon: 'recipe' },
-      { href: '/app/ingredients', label: 'Ingredients', icon: 'ingredients' },
+      ...(provider
+        ? [
+            { href: '/app/ingredient-orders', label: 'Ingredient orders', icon: 'ingredients' },
+            { href: '/app/recipes', label: 'Recipes', icon: 'recipe' },
+            { href: '/app/ingredients', label: 'Ingredients', icon: 'ingredients' },
+          ]
+        : []),
       { href: '/app/settings', label: 'Settings', icon: 'settings' },
     ];
   if (actor === 'contractor_admin')
@@ -114,15 +120,12 @@ export function navFor(actor: Actor | null, provider = true): Item[] {
       { href: '/app/orders', label: 'Orders', icon: 'orders' },
       { href: '/app/orders/new', label: 'New order', icon: 'products' },
       { href: '/app/deliveries', label: 'Deliveries', icon: 'deliveries' },
-      // Decided 2026-11-29: contractors run their own staff, products and ingredients too.
+      // Decided 2026-11-29: contractors run their own staff. Decided 2026-12-06: a store gets no
+      // bakery production (ingredient orders, output, products, recipes, ingredients); its stock,
+      // distributors and expenses are in the store app (store.haydar.store).
       { href: '/app/shifts', label: 'Shifts', icon: 'shifts' },
-      { href: '/app/ingredient-orders', label: 'Ingredient orders', icon: 'ingredients' },
       { href: '/app/hours', label: 'Work hours', icon: 'clock' },
-      { href: '/app/output', label: 'Output', icon: 'output' },
       { href: '/app/tasks', label: 'Tasks', icon: 'tasks' },
-      { href: '/app/products', label: 'Products', icon: 'products' },
-      { href: '/app/recipes', label: 'Recipes', icon: 'recipe' },
-      { href: '/app/ingredients', label: 'Ingredients', icon: 'ingredients' },
       { href: '/app/people', label: 'People and teams', icon: 'people' },
       { href: '/app/finance', label: 'Finance', icon: 'money' },
       { href: '/app/settings', label: 'Settings', icon: 'settings' },

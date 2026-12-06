@@ -1488,6 +1488,10 @@ export const ko: Record<string, string> = {
   'No changes for {date}.': '{date} 변경 내역이 없습니다.',
   'Close notifications': '알림 닫기',
   Distributor: '도매 유통업체',
+  'Stock, distributors and expenses': '재고, 도매업체, 비용',
+  'These live in Haydar Store, with the same sign-in.':
+    '같은 계정으로 Haydar Store에서 관리합니다.',
+  'Open Haydar Store': 'Haydar Store 열기',
   'Open in the store app': '스토어 앱에서 열기',
   'Wholesale distributor (sells to stores, opens in the store app)':
     '도매 유통업체(매장에 판매, 스토어 앱에서 열림)',
