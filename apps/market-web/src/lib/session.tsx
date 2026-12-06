@@ -107,4 +107,4 @@ export const TYPE_LABEL: Record<OrgType, string> = {
 };
 
 /** Where producer (bakery) organizations open, until the two apps merge (decided 2026-12-04). */
-export const BAKERY_APP_URL = process.env.NEXT_PUBLIC_BAKERY_APP_URL ?? 'https://haydar.store';
+export { BAKERY_APP_URL } from './links';

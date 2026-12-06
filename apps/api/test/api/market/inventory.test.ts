@@ -81,7 +81,9 @@ describe('receiving and taking stock', () => {
   });
 
   it('a completed delivery takes stock out, soonest expiry first', async () => {
-    const date = addDays(today(), 1);
+    // Two days ahead: orders for tomorrow close at 20:00 Seoul today (the default cut-off), so
+    // tomorrow would fail when the suite runs late in the evening.
+    const date = addDays(today(), 2);
     await store()
       .post('/orders')
       .send({ providerId: distId, deliveryDate: date, lines: [{ productId: riceId, quantity: 7 }] })

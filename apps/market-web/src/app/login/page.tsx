@@ -6,6 +6,7 @@ import { ErrorNote } from '../../components/ui';
 import { sessionCall } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import { useAction } from '../../lib/use-load';
+import { SiteBrand } from '../../components/top-bar';
 
 export default function Login() {
   const router = useRouter();
@@ -26,13 +27,7 @@ export default function Login() {
   return (
     <div className="auth">
       <form className="card form" onSubmit={submit}>
-        <Link
-          href="/"
-          className="brand"
-          style={{ color: 'var(--green-deep)', textDecoration: 'none' }}
-        >
-          Haydar <span>Store</span>
-        </Link>
+        <SiteBrand />
         <h2>Sign in</h2>
         <p className="muted small">The same account works here and in the Bakery app.</p>
         <label>

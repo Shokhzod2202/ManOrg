@@ -1,19 +1,20 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo } from 'react';
 import { Icon } from '../../components/icons';
+import { BackButton, BellButton, Brand, OrgSwitch, useBackTracker } from '../../components/top-bar';
 import { allowedPaths, isUnder, navFor } from '../../lib/nav';
-import { BAKERY_APP_URL, TYPE_LABEL, useSession } from '../../lib/session';
+import { BAKERY_APP_URL, useSession } from '../../lib/session';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
-  const { me, ready, org, orgs, chooseOrg, signOut } = useSession();
+  const { me, ready, org, orgs, signOut } = useSession();
   const path = usePathname();
   const router = useRouter();
-  const [switching, setSwitching] = useState(false);
   const type = org?.organization.type;
   const role = org?.role;
   const nav = useMemo(() => (type && role ? navFor(type, role) : null), [type, role]);
+  useBackTracker();
 
   useEffect(() => {
     if (ready && !me) router.replace('/login');
@@ -22,7 +23,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   // A page this role cannot use (for example after being made an employee) goes back to Today.
   useEffect(() => {
     if (!nav) return;
-    if (!allowedPaths(nav).some((h) => isUnder(path, h))) router.replace('/app');
+    // Notifications are open to everyone (the bell).
+    const allowed = [...allowedPaths(nav), '/app/notifications'];
+    if (!allowed.some((h) => isUnder(path, h))) router.replace('/app');
   }, [nav, path, router]);
 
   if (!ready || !me) return <div className="empty">Loading…</div>;
@@ -50,19 +53,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </div>
     );
 
-  function switchTo(id: string) {
-    setSwitching(false);
-    const m = orgs.find((x) => x.organization.id === id);
-    if (!m) return;
-    // Decided 2026-12-04: bakeries open in the Bakery app until the two apps merge.
-    if (m.organization.type === 'provider') {
-      window.location.href = BAKERY_APP_URL;
-      return;
-    }
-    chooseOrg(id);
-    router.push('/app');
-  }
-
   const n = nav ?? navFor(org.organization.type, org.role);
   // The longest matching item is the one shown as open.
   const best = [...n.tabs, ...n.groups.flatMap((g) => g.items)]
@@ -74,6 +64,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <aside className="side" aria-label="Main">
+        <div className="brand-row side-brand">
+          <Brand sub={org.organization.name} />
+          <OrgSwitch />
+        </div>
         <nav className="nav">
           {n.tabs
             .filter((t) => t.href !== '/app/more')
@@ -104,6 +98,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="foot">
+          <BellButton side />
           <span className="muted">{me.name}</span>
           <button
             className="link"
@@ -118,67 +113,13 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </aside>
       <div className="main-col">
         <header className="top">
-          <Link href="/app" className="logo" aria-label="Today">
-            H
-          </Link>
-          <div className="who">
-            <span className="eyebrow">HAYDAR SYSTEMS</span>
-            <b>{org.organization.name}</b>
+          <BackButton />
+          <div className="brand-row">
+            <Brand sub={org.organization.name} className="brand-top" />
+            <OrgSwitch />
           </div>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Switch organization"
-            aria-expanded={switching}
-            onClick={() => setSwitching(!switching)}
-          >
-            <Icon name="down" />
-          </button>
+          <BellButton />
         </header>
-        {switching ? (
-          <div className="sheet-wrap" onClick={() => setSwitching(false)}>
-            <div
-              className="sheet"
-              role="dialog"
-              aria-label="Your organizations"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h2>Your organizations</h2>
-              {orgs.map((m) => (
-                <button
-                  key={m.organization.id}
-                  type="button"
-                  className="sheet-row"
-                  onClick={() => switchTo(m.organization.id)}
-                >
-                  <span className="ico">
-                    <Icon
-                      name={
-                        m.organization.type === 'distributor'
-                          ? 'truck'
-                          : m.organization.type === 'provider'
-                            ? 'orders'
-                            : 'store'
-                      }
-                    />
-                  </span>
-                  <span className="grow">
-                    <b>{m.organization.name}</b>
-                    <span className="muted small">
-                      {TYPE_LABEL[m.organization.type]} ·{' '}
-                      {m.role === 'admin' ? 'Admin' : 'Employee'}
-                      {m.organization.type === 'provider' ? ' · opens the Bakery app' : ''}
-                    </span>
-                  </span>
-                  {m.organization.id === org.organization.id ? <Icon name="check" /> : null}
-                </button>
-              ))}
-              <Link className="btn ghost" href="/signup" onClick={() => setSwitching(false)}>
-                <Icon name="plus" /> Add a store or distributor
-              </Link>
-            </div>
-          </div>
-        ) : null}
         <main className="content" key={org.organization.id}>
           {children}
         </main>

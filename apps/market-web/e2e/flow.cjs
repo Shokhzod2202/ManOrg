@@ -15,7 +15,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.goto(BASE);
   await shot(d, '01-landing');
   // Distributor signs up
-  await d.click('text=I am a distributor');
+  await d.click('text=Start a distributor');
   await d.fill('label:has-text("Your name") input', 'Dina Dist');
   await d.fill('input[type=email]', `dina${stamp}@test.local`);
   await d.fill('input[type=password]', 'Password123!');
