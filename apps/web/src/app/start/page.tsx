@@ -5,7 +5,7 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { AuthFrame } from '../../components/auth-frame';
 import { ErrorBox, Field, Loading } from '../../components/ui';
 import { type ApiError, get, post, type Schemas } from '../../lib/api';
-import { useSession } from '../../lib/session';
+import { opensInStoreApp, storeAppLink, useSession } from '../../lib/session';
 import { t } from '../../lib/i18n';
 import { Select } from '../../components/select';
 
@@ -84,18 +84,25 @@ export default function StartPage() {
         {active.length ? (
           <div className="card stack">
             <b>{t('Your organizations')}</b>
-            {active.map((m) => (
-              <button
-                key={m.id}
-                className="btn ghost"
-                onClick={() => {
-                  s.chooseOrg(m.organization.id);
-                  router.push('/app');
-                }}
-              >
-                {m.organization.name}
-              </button>
-            ))}
+            {active.map((m) =>
+              // Decided 2026-12-06: distributors open in the store app.
+              opensInStoreApp(m.organization.type) ? (
+                <a key={m.id} className="btn ghost" href={storeAppLink(m.organization.id)}>
+                  {m.organization.name} · {t('Open in the store app')}
+                </a>
+              ) : (
+                <button
+                  key={m.id}
+                  className="btn ghost"
+                  onClick={() => {
+                    s.chooseOrg(m.organization.id);
+                    router.push('/app');
+                  }}
+                >
+                  {m.organization.name}
+                </button>
+              ),
+            )}
           </div>
         ) : null}
         {pending.length ? (

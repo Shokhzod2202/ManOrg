@@ -1487,4 +1487,10 @@ export const ko: Record<string, string> = {
   '{who} commented on {item}': '{who}님이 {item}에 댓글을 남겼습니다',
   'No changes for {date}.': '{date} 변경 내역이 없습니다.',
   'Close notifications': '알림 닫기',
+  Distributor: '도매 유통업체',
+  'Open in the store app': '스토어 앱에서 열기',
+  'Wholesale distributor (sells to stores, opens in the store app)':
+    '도매 유통업체(매장에 판매, 스토어 앱에서 열림)',
+  '{name} is ready. Distributors work in the store app: products, price tiers, stores and orders. Sign in there with this same account.':
+    '{name} 준비가 완료되었습니다. 유통업체는 스토어 앱에서 제품, 가격 등급, 매장, 주문을 관리합니다. 같은 계정으로 로그인하세요.',
 };
