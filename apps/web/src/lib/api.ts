@@ -164,7 +164,25 @@ export async function api<T>(
   return data as T;
 }
 
-export const get = <T>(path: string, opts?: CallOptions) => api<T>('GET', path, opts);
+/**
+ * Identical GETs that are still on their way share one request (issue #13): at sign-in the
+ * session, the bell and the page each asked for /me and the notifications at the same moment.
+ * Only requests in flight are shared; nothing is cached once the answer is in.
+ */
+const inFlight = new Map<string, Promise<unknown>>();
+
+export function get<T>(path: string, opts: CallOptions = {}): Promise<T> {
+  if (opts.form || opts.body !== undefined || opts.ifMatch !== undefined) {
+    return api<T>('GET', path, opts);
+  }
+  const org = opts.org === undefined ? session.org() : opts.org;
+  const key = [accessToken ?? '', org ?? '', opts.quiet ? 'q' : '', path].join('\n');
+  const pending = inFlight.get(key);
+  if (pending) return pending as Promise<T>;
+  const call = api<T>('GET', path, opts).finally(() => inFlight.delete(key));
+  inFlight.set(key, call);
+  return call;
+}
 export const post = <T>(path: string, body?: unknown, opts?: CallOptions) =>
   api<T>('POST', path, { ...opts, body });
 export const put = <T>(path: string, body?: unknown, opts?: CallOptions) =>

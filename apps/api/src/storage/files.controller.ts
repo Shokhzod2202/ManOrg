@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Controller, Get, Headers, Param, Res } from '@nestjs/common';
 import { type Response } from 'express';
 import { z } from 'zod';
@@ -27,6 +28,7 @@ export class FilesController {
     @ZodQuery(signedQuery) query: z.infer<typeof signedQuery>,
     @Res() res: Response,
     @Headers('range') range?: string,
+    @Headers('if-none-match') ifNoneMatch?: string,
   ): Promise<void> {
     const parsed = parseKey(key);
     if (!parsed || !verifyFileSignature(key, query.expires, query.signature)) {
@@ -34,12 +36,22 @@ export class FilesController {
     }
     const body = await this.storage.readLocal(key);
     if (!body) throw Errors.notFound('File');
+    // Issue #13: a stored file never changes (every upload gets a new key), so its key names its
+    // content: the tag answers "not modified" even when the link's signature is a newer one, and
+    // the browser keeps it for as long as this link is valid (at most a day).
+    const etag = `"${createHash('sha256').update(key).digest('base64url').slice(0, 27)}"`;
+    const left = query.expires - Math.floor(Date.now() / 1000);
     const headers = {
       'Content-Type': CONTENT_TYPES[parsed.ext],
-      'Cache-Control': 'private, max-age=60',
+      'Cache-Control': `private, max-age=${Math.max(0, Math.min(left, 86_400))}`,
+      ETag: etag,
       'X-Content-Type-Options': 'nosniff',
       'Accept-Ranges': 'bytes',
     };
+    if (ifNoneMatch && ifNoneMatch.split(',').some((t) => t.trim().replace(/^W\//, '') === etag)) {
+      res.status(304).set(headers).end();
+      return;
+    }
     // Decided 2026-11-30: parts of a file (HTTP Range), which phones need to play videos.
     const part = range ? /^bytes=(\d*)-(\d*)$/.exec(range.trim()) : null;
     if (part && (part[1] || part[2])) {

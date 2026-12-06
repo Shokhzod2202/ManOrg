@@ -42,6 +42,7 @@ function BellButton({ open, side = false }: { open: boolean; side?: boolean }) {
   return (
     <Link
       href="/app/notifications"
+      prefetch={false}
       aria-label={side ? undefined : label}
       title={label}
       aria-current={open ? 'page' : undefined}
@@ -213,6 +214,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link
             key={i.href}
             href={i.href}
+            prefetch={false}
             className={isOn(i.href) ? 'on' : ''}
             aria-current={isOn(i.href) ? 'page' : undefined}
           >
@@ -221,7 +223,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
         ))}
         <span className="grow" />
-        <Link href="/app/settings" className={path === '/app/settings' ? 'on' : ''}>
+        <Link
+          href="/app/settings"
+          prefetch={false}
+          className={path === '/app/settings' ? 'on' : ''}
+        >
           <Avatar name={s.me.name} url={s.me.avatarUrl} size={28} />
           {/* The name this organization gave you, else your account name (2026-11-29). */}
           {s.membership.displayName || s.me.name}
@@ -253,6 +259,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link
             key={i.href}
             href={i.href}
+            prefetch={false}
             className={isOn(i.href) ? 'on' : ''}
             aria-current={isOn(i.href) ? 'page' : undefined}
           >

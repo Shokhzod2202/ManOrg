@@ -10,11 +10,22 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Injectable } from '@nestjs/common';
 import { env } from '../config/env';
-import { parseKey } from './storage-keys';
+import { parseKey, thumbKey } from './storage-keys';
+
+/**
+ * Issue #13: a link's expiry is rounded up to a fixed window, so asking again within the window
+ * gives the very same link and the browser's cache can answer. A link is valid for at least one
+ * TTL and at most two.
+ */
+export function windowedExpiry(ttlSeconds: number, nowMs = Date.now()): number {
+  const now = Math.floor(nowMs / 1000);
+  return (Math.floor(now / ttlSeconds) + 2) * ttlSeconds;
+}
 
 interface Driver {
   put(key: string, body: Buffer, contentType: string): Promise<void>;
   exists(key: string): Promise<boolean>;
+  read(key: string): Promise<Buffer | null>;
   signedUrl(key: string, ttlSeconds: number): Promise<string>;
 }
 
@@ -44,7 +55,7 @@ class LocalDriver implements Driver {
   }
 
   async signedUrl(key: string, ttlSeconds: number): Promise<string> {
-    const expires = Math.floor(Date.now() / 1000) + ttlSeconds;
+    const expires = windowedExpiry(ttlSeconds);
     const signature = signFile(key, expires);
     return `${env().PUBLIC_API_URL}/api/v1/files/${key}?expires=${expires}&signature=${signature}`;
   }
@@ -85,9 +96,22 @@ class S3Driver implements Driver {
     }
   }
 
+  async read(key: string): Promise<Buffer | null> {
+    try {
+      const res = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+      return res.Body ? Buffer.from(await res.Body.transformToByteArray()) : null;
+    } catch {
+      return null;
+    }
+  }
+
   signedUrl(key: string, ttlSeconds: number): Promise<string> {
+    // Issue #13: signed at the start of the window, so the link stays the same within it.
+    const expires = windowedExpiry(ttlSeconds);
+    const signingDate = new Date((expires - 2 * ttlSeconds) * 1000);
     return getSignedUrl(this.client, new GetObjectCommand({ Bucket: this.bucket, Key: key }), {
-      expiresIn: ttlSeconds,
+      expiresIn: 2 * ttlSeconds,
+      signingDate,
     });
   }
 }
@@ -137,5 +161,26 @@ export class StorageService {
   /** Only the local driver serves files through the API. */
   readLocal(key: string): Promise<Buffer | null> {
     return this.driver instanceof LocalDriver ? this.driver.read(key) : Promise.resolve(null);
+  }
+
+  /** A stored file's bytes, from either driver (the avatar backfill reads originals). */
+  read(key: string): Promise<Buffer | null> {
+    return this.driver.read(key);
+  }
+
+  /** Profile pictures whose small copy is known to exist (it never goes away once written). */
+  private readonly thumbs = new Set<string>();
+
+  /**
+   * Issue #13: a link to a profile picture, to its small copy when there is one, else to the
+   * original as uploaded.
+   */
+  async avatarUrl(key: string): Promise<string> {
+    const small = thumbKey(key);
+    if (small && (this.thumbs.has(small) || (await this.exists(small)))) {
+      this.thumbs.add(small);
+      return this.signedUrl(small);
+    }
+    return this.signedUrl(key);
   }
 }

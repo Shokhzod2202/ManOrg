@@ -90,7 +90,7 @@ export class MembersService {
       const withAvatars = await Promise.all(
         rows.map(async (r) => ({
           ...r,
-          avatarUrl: r.user.avatarKey ? await this.storage.signedUrl(r.user.avatarKey) : null,
+          avatarUrl: r.user.avatarKey ? await this.storage.avatarUrl(r.user.avatarKey) : null,
         })),
       );
       return toPage(withAvatars, input, (m) => ({
