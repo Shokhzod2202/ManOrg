@@ -9,6 +9,7 @@ import { switchOrganization, type Tx } from '../database/prisma-client';
 import { Prisma } from '../generated/prisma/client';
 import { unitPriceAt } from '../finance/pricing';
 import {
+  type CustomerTermsInput,
   type BarcodeInput,
   type CreateMarketProductInput,
   type CreateTierInput,
@@ -18,6 +19,7 @@ import {
   type UpdateProfileInput,
   type UpdateTierInput,
 } from './catalog.schemas';
+import { deliveryDays, localNow, type OrderTerms } from './order-terms';
 import { priceForTier, tierForBuyer } from './tier-pricing';
 
 const productInclude = {
@@ -504,9 +506,31 @@ export class CatalogService {
 
   // ---------------------------------------------------------------- customers
 
+  /** Decided 2026-12-06: the delivery days, cut-off and minimum a seller set for one buyer. */
+  private presentTerms(
+    l: {
+      deliveryWeekdays: number[];
+      cutoffDaysBefore: number;
+      cutoffTime: string | null;
+      minOrderValue: number | null;
+    },
+    sellerCutoff: string,
+  ) {
+    return {
+      deliveryWeekdays: l.deliveryWeekdays,
+      cutoffDaysBefore: l.cutoffDaysBefore,
+      cutoffTime: l.cutoffTime ?? sellerCutoff,
+      minOrderValue: l.minOrderValue,
+    };
+  }
+
   listCustomers(user: AuthUser, org: OrgContext) {
     this.assertSeller(org);
     return this.db.run(dbContext(user, org), async (tx) => {
+      const seller = await tx.organization.findUniqueOrThrow({
+        where: { id: org.organizationId },
+        select: { orderCutoffTime: true },
+      });
       const links = await tx.contractorLink.findMany({
         where: { organizationId: org.organizationId, status: { in: ['pending', 'approved'] } },
         orderBy: { createdAt: 'asc' },
@@ -523,6 +547,7 @@ export class CatalogService {
           tier: l.priceTier
             ? { ...l.priceTier, discountPercent: Number(l.priceTier.discountPercent) }
             : null,
+          terms: this.presentTerms(l, seller.orderCutoffTime),
           version: l.version,
         })),
         nextCursor: null,
@@ -556,6 +581,54 @@ export class CatalogService {
           entityId: linkId,
           before: { priceTierId: link.priceTierId },
           after: { priceTierId: tierId },
+        });
+      })
+      .then(() => this.listCustomers(user, org));
+  }
+
+  /**
+   * Decided 2026-12-06: when accepting a store (or later) the seller sets its tier, delivery
+   * days, order cut-off and minimum order in one go. Audited.
+   */
+  setCustomerTerms(user: AuthUser, org: OrgContext, linkId: string, input: CustomerTermsInput) {
+    this.assertSeller(org);
+    return this.db
+      .run(dbContext(user, org), async (tx) => {
+        const link = await tx.contractorLink.findFirst({
+          where: { id: linkId, organizationId: org.organizationId },
+        });
+        if (!link) throw Errors.notFound('Customer');
+        if (input.tierId) {
+          const tier = await tx.priceTier.findFirst({
+            where: { id: input.tierId, organizationId: org.organizationId, deletedAt: null },
+          });
+          if (!tier) throw Errors.validation({ tierId: ['Unknown or archived tier.'] });
+        }
+        const data = {
+          priceTierId: input.tierId,
+          deliveryWeekdays: [...new Set(input.deliveryWeekdays)].sort(),
+          cutoffDaysBefore: input.cutoffDaysBefore,
+          cutoffTime: input.cutoffTime,
+          minOrderValue: input.minOrderValue,
+        };
+        await tx.contractorLink.update({
+          where: { id: linkId },
+          data: { ...data, version: { increment: 1 } },
+        });
+        await this.audit.record(tx, {
+          organizationId: org.organizationId,
+          actor: actorFor(user),
+          action: 'contractor_link.terms',
+          entity: 'contractor_link',
+          entityId: linkId,
+          before: {
+            priceTierId: link.priceTierId,
+            deliveryWeekdays: link.deliveryWeekdays,
+            cutoffDaysBefore: link.cutoffDaysBefore,
+            cutoffTime: link.cutoffTime,
+            minOrderValue: link.minOrderValue,
+          },
+          after: data,
         });
       })
       .then(() => this.listCustomers(user, org));
@@ -645,15 +718,48 @@ export class CatalogService {
         where: { contractorOrgId: org.organizationId, status: { in: ['pending', 'approved'] } },
         orderBy: { createdAt: 'asc' },
         include: {
-          bakery: { select: { id: true, name: true, type: true, phone: true, address: true } },
+          bakery: {
+            select: {
+              id: true,
+              name: true,
+              type: true,
+              phone: true,
+              address: true,
+              timezone: true,
+              orderCutoffTime: true,
+            },
+          },
         },
       });
+      // A tier belongs to the seller, so it is read inside the seller's organization (RLS).
+      const tiers = new Map<string, { name: string; discountPercent: number }>();
+      for (const l of links) {
+        if (l.status !== 'approved' || !l.priceTierId) continue;
+        await switchOrganization(tx, l.organizationId);
+        const t = await tx.priceTier.findFirst({
+          where: { id: l.priceTierId, organizationId: l.organizationId },
+          select: { name: true, discountPercent: true },
+        });
+        if (t) tiers.set(l.id, { name: t.name, discountPercent: Number(t.discountPercent) });
+      }
       return {
-        items: links.map((l) => ({
-          linkId: l.id,
-          status: l.status,
-          organization: { ...l.bakery, typeLabel: TYPE_LABEL[l.bakery.type] },
-        })),
+        items: links.map((l) => {
+          const { timezone, orderCutoffTime, ...organization } = l.bakery;
+          const terms = this.presentTerms(l, orderCutoffTime);
+          const { today, now } = localNow(timezone);
+          return {
+            linkId: l.id,
+            status: l.status,
+            organization: { ...organization, typeLabel: TYPE_LABEL[l.bakery.type] },
+            // Decided 2026-12-06: the store sees its tier, delivery days and cut-offs.
+            tier: tiers.get(l.id) ?? null,
+            terms,
+            nextDeliveryDays:
+              l.status === 'approved' && l.bakery.type === 'distributor'
+                ? deliveryDays(terms as OrderTerms, today, now, 21)
+                : [],
+          };
+        }),
         nextCursor: null,
       };
     });

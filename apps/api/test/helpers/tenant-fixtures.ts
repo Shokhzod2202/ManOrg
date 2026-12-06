@@ -401,6 +401,15 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         actorId: admin!.id,
       },
     });
+    // Decided 2026-12-06: stock counts waiting for an admin.
+    await tx.stockCount.create({
+      data: {
+        ...org,
+        locationId: location.id,
+        lines: [{ productId: product.id, counted: 1, system: 1 }],
+        submittedById: admin!.id,
+      },
+    });
     await tx.supplierProductMap.create({
       data: {
         ...org,

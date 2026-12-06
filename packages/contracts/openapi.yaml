@@ -4574,6 +4574,36 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
 
+  /orders/{id}/confirm:
+    post:
+      operationId: confirmOrder
+      summary: 'The seller confirms an order, with an optional note (store plan, 2026-12-06)'
+      description: "Seller admins only. Audited (order.confirm); the store's admins are told."
+      tags: [orders]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                note: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
   /orders/{id}/change-requests:
     post:
       operationId: requestOrderChange
@@ -6197,6 +6227,56 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/customers/{linkId}/terms:
+    put:
+      operationId: setMarketCustomerTerms
+      summary: A store's tier, delivery days, order cut-off and minimum order (store plan, 2026-12-06)
+      description: >-
+        Orders from the store must be for one of the delivery weekdays (empty means any day), placed
+        before `cutoffDaysBefore` days earlier at `cutoffTime` (null uses the seller's order cut-off
+        time), and worth at least `minOrderValue` won at the store's prices. Audited.
+      tags:
+        - market
+      parameters:
+        - name: linkId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [tierId, deliveryWeekdays, cutoffDaysBefore, cutoffTime, minOrderValue]
+              properties:
+                tierId: { type: [string, 'null'], format: uuid }
+                deliveryWeekdays:
+                  type: array
+                  maxItems: 7
+                  items: { type: integer, minimum: 0, maximum: 6, description: '0 = Sunday' }
+                cutoffDaysBefore: { type: integer, minimum: 0, maximum: 14 }
+                cutoffTime: { type: [string, 'null'], pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }
+                minOrderValue: { type: [integer, 'null'], minimum: 0 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketCustomers'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /market/customers/{linkId}/tier:
     put:
       operationId: setMarketCustomerTier
@@ -6420,6 +6500,25 @@ paths:
                           type: string
                         organization:
                           type: object
+                        tier:
+                          description: Decided 2026-12-06. The store's price tier at this supplier.
+                          type: [object, 'null']
+                        terms:
+                          $ref: '#/components/schemas/MarketOrderTerms'
+                        nextDeliveryDays:
+                          description: Distributors only; the next three weeks' delivery days.
+                          type: array
+                          items:
+                            type: object
+                            required: [date, orderBy, open]
+                            properties:
+                              date: { type: string, format: date }
+                              orderBy:
+                                type: object
+                                properties:
+                                  date: { type: string, format: date }
+                                  time: { type: string }
+                              open: { type: boolean }
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -6927,7 +7026,7 @@ paths:
   /market/stock/count:
     post:
       operationId: countStock
-      summary: Set counted quantities at a location; differences become count movements (M3)
+      summary: Submit a stock count. An admin's count applies at once; an employee's waits for an admin (decided 2026-12-06)
       tags:
         - market
       parameters:
@@ -6943,6 +7042,9 @@ paths:
                 - lines
               properties:
                 locationId: *id001
+                note:
+                  type: string
+                  maxLength: 200
                 lines:
                   type: array
                   minItems: 1
@@ -6965,9 +7067,18 @@ paths:
               schema:
                 type: object
                 required:
+                  - id
+                  - status
                   - counted
+                  - differences
                   - changed
                 properties:
+                  id: *id001
+                  status:
+                    type: string
+                    enum: [pending, approved]
+                  differences:
+                    type: integer
                   counted:
                     type: integer
                   changed:
@@ -6982,6 +7093,143 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/stock/counts:
+    get:
+      operationId: listStockCounts
+      summary: Stock counts, newest first; employees see only their own (decided 2026-12-06)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected]
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, status, location, lines, submittedBy, submittedAt, version]
+                      properties:
+                        id: *id001
+                        status:
+                          type: string
+                          enum: [pending, approved, rejected]
+                        location:
+                          type: object
+                          properties:
+                            id: *id001
+                            name:
+                              type: string
+                        note:
+                          type: [string, 'null']
+                        submittedBy:
+                          type: object
+                          properties:
+                            id: *id001
+                            name:
+                              type: [string, 'null']
+                        submittedAt:
+                          type: string
+                          format: date-time
+                        reviewedBy:
+                          type: [object, 'null']
+                        reviewedAt:
+                          type: [string, 'null']
+                          format: date-time
+                        reviewNote:
+                          type: [string, 'null']
+                        version:
+                          type: integer
+                        lines:
+                          type: array
+                          items:
+                            type: object
+                            required: [productId, counted, system, difference]
+                            properties:
+                              productId: *id001
+                              productName:
+                                type: [string, 'null']
+                              counted:
+                                type: integer
+                              system:
+                                type: integer
+                                description: What the app showed when counting.
+                              difference:
+                                type: integer
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/counts/{id}/review:
+    post:
+      operationId: reviewStockCount
+      summary: An admin approves (applies counted minus shown to today's stock) or rejects a count, with a reason
+      tags:
+        - market
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [approve]
+              properties:
+                approve:
+                  type: boolean
+                note:
+                  type: string
+                  maxLength: 300
+                  description: Required when rejecting.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status, changed]
+                properties:
+                  id: *id001
+                  status:
+                    type: string
+                    enum: [approved, rejected]
+                  changed:
+                    type: array
+                    items:
+                      type: object
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /market/stock/movements:
     get:
       operationId: listStockMovements
@@ -8892,6 +9140,8 @@ components:
                 type:
                   - object
                   - 'null'
+              terms:
+                $ref: '#/components/schemas/MarketOrderTerms'
               version:
                 type: integer
     MarketProfile:
@@ -11163,6 +11413,13 @@ components:
               productName: { type: string, description: 'Copied when ordered.' }
               quantity: { type: integer }
         openChangeRequestIds: { type: array, items: { type: string, format: uuid } }
+        confirmedAt:
+          type: [string, 'null']
+          format: date-time
+          description: 'Decided 2026-12-06: when the seller (a distributor) confirmed the order.'
+        sellerNote:
+          type: [string, 'null']
+          description: 'Decided 2026-12-06: why the seller changed quantities, shown to the store.'
         approxTime:
           description: 'The standing approximate delivery time for this contractor (DTM-4).'
           oneOf:
@@ -11176,6 +11433,14 @@ components:
           oneOf:
             - $ref: '#/components/schemas/OrderValue'
             - type: 'null'
+    MarketOrderTerms:
+      type: object
+      required: [deliveryWeekdays, cutoffDaysBefore, cutoffTime, minOrderValue]
+      properties:
+        deliveryWeekdays: { type: array, items: { type: integer } }
+        cutoffDaysBefore: { type: integer }
+        cutoffTime: { type: string }
+        minOrderValue: { type: [integer, 'null'] }
     OrderValue:
       type: object
       description: >-

@@ -178,6 +178,30 @@ export const CONTRACTOR_EMPLOYEE_NEVER: ReadonlySet<Capability> = new Set<Capabi
 ]);
 
 /**
+ * Decided 2026-12-06 (docs/store/DESIGN.md, "Bakery app and store organizations"): bakery
+ * production belongs to producers only. A store or a distributor never logs output, keeps recipes
+ * or ingredients, orders ingredients or keeps Bakery products; stores keep their items in the store
+ * app's stock (market.*). Existing rows stay in the database; they are just not reachable.
+ */
+export const BAKERY_PRODUCTION: ReadonlySet<Capability> = new Set<Capability>([
+  'output.log',
+  'output.logTeam',
+  'output.readAll',
+  'products.manage',
+  'products.setAvailability',
+  'ingredients.manage',
+  'ingredients.order',
+  'ingredients.fulfil',
+  'ingredients.check',
+  'ingredients.assignResponsibility',
+  'ingredients.readPrices',
+  'recipes.manage',
+  'recipes.read',
+  'recipes.cook',
+  'orders.markMade',
+]);
+
+/**
  * The bot acts for the provider admin and can see and do everything the admin can (decided
  * 2026-11-13), with two exceptions. Every bot write is still previewed and confirmed by the admin
  * and audited as the bot (spec section 10); no bot tool deletes anything (CLAUDE.md rule 7).

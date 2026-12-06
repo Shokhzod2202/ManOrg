@@ -6,6 +6,7 @@ import {
   type Actor,
   actorFor,
   BOT_BY_SETTING,
+  BAKERY_PRODUCTION,
   BOT_NEVER,
   CAPABILITIES,
   can,
@@ -103,6 +104,29 @@ describe('permission matrix (spec section 2)', () => {
     expect(memberCan('employee', 'deliveries.read', provider, false)).toBe(true);
     expect(memberCan('employee', 'punch.self', contractor, false)).toBe(true);
     expect(memberCan('employee', 'tasks.complete', contractor, false)).toBe(true);
+  });
+
+  it('only a producer has bakery production (decided 2026-12-06)', () => {
+    const provider = { ...allOpen, organizationType: 'provider' as const };
+    for (const type of ['contractor', 'distributor'] as const) {
+      const org = { ...allOpen, organizationType: type };
+      for (const capability of BAKERY_PRODUCTION) {
+        for (const actor of ['employee', 'org_admin', 'contractor_admin'] as const) {
+          expect({ type, actor, capability, ok: memberCan(actor, capability, org, true) }).toEqual({
+            type,
+            actor,
+            capability,
+            ok: false,
+          });
+        }
+      }
+      // Staff work stays open to stores and distributors.
+      expect(memberCan('contractor_admin', 'tasks.manage', org, false)).toBe(true);
+      expect(memberCan('employee', 'tasks.complete', org, false)).toBe(true);
+      expect(memberCan('contractor_admin', 'market.products.manage', org, false)).toBe(true);
+    }
+    expect(memberCan('org_admin', 'recipes.manage', provider, false)).toBe(true);
+    expect(memberCan('employee', 'output.log', provider, false)).toBe(true);
   });
 
   it('only employees punch and complete tasks, and only for themselves', () => {

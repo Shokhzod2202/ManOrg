@@ -8,6 +8,7 @@ import { Empty, ErrorBox, Loading, PageHead } from '../ui';
 import { MyHours } from './my-hours';
 import { PunchCard } from './punch-card';
 import { t } from '../../lib/i18n';
+import { useSession } from '../../lib/session';
 
 type Home = Schemas['EmployeeHome'];
 interface TaskRow {
@@ -19,6 +20,8 @@ interface TaskRow {
 /** DSH-2: punch card first, then my orders, output and tasks. */
 export function EmployeeHome() {
   const { data, error, loading, reload } = useApi<Home>('/dashboard/home', 30_000);
+  // Decided 2026-12-06: a store's employees log no output; that is bakery production.
+  const { provider } = useSession();
   if (loading && !data) return <Loading />;
   if (!data) return <ErrorBox error={error} onRetry={reload} />;
   const tasks = data.tasks as unknown as TaskRow[];
@@ -41,38 +44,40 @@ export function EmployeeHome() {
         </section>
       ) : null}
       <div className="grid2">
-        <section className="card">
-          <div className="row between">
-            <h2>{t('My output today')}</h2>
-            <Link href="/app/output">{t('Log output')}</Link>
-          </div>
-          {data.output.personal.length || data.output.team.length ? (
-            <table className="t">
-              <tbody>
-                {data.output.personal.map((l) => (
-                  <tr key={l.productId}>
-                    <td>{l.name}</td>
-                    <td style={{ textAlign: 'right' }}>
-                      <b>{l.quantity}</b>
-                    </td>
-                  </tr>
-                ))}
-                {data.output.team.map((l) => (
-                  <tr key={`${l.team.id}${l.productId}`}>
-                    <td>
-                      {l.name} <span className="muted small">· {l.team.name}</span>
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <b>{l.quantity}</b>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <Empty>{t('Nothing logged yet today.')}</Empty>
-          )}
-        </section>
+        {provider ? (
+          <section className="card">
+            <div className="row between">
+              <h2>{t('My output today')}</h2>
+              <Link href="/app/output">{t('Log output')}</Link>
+            </div>
+            {data.output.personal.length || data.output.team.length ? (
+              <table className="t">
+                <tbody>
+                  {data.output.personal.map((l) => (
+                    <tr key={l.productId}>
+                      <td>{l.name}</td>
+                      <td style={{ textAlign: 'right' }}>
+                        <b>{l.quantity}</b>
+                      </td>
+                    </tr>
+                  ))}
+                  {data.output.team.map((l) => (
+                    <tr key={`${l.team.id}${l.productId}`}>
+                      <td>
+                        {l.name} <span className="muted small">· {l.team.name}</span>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <b>{l.quantity}</b>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <Empty>{t('Nothing logged yet today.')}</Empty>
+            )}
+          </section>
+        ) : null}
         <section className="card">
           <div className="row between">
             <h2>{t('My tasks')}</h2>

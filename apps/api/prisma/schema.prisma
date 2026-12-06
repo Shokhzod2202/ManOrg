@@ -170,6 +170,15 @@ enum StockMovementKind {
   @@map("stock_movement_kind")
 }
 
+/// Decided 2026-12-06 (store plan): an employee's stock count waits for an admin.
+enum StockCountStatus {
+  pending
+  approved
+  rejected
+
+  @@map("stock_count_status")
+}
+
 enum ActorType {
   user
   bot
@@ -352,6 +361,7 @@ model Organization {
   priceTiers                 PriceTier[]
   productTierPrices          ProductTierPrice[]
   stockLocations             StockLocation[]
+  stockCounts                StockCount[]
   stockLots                  StockLot[]
   stockMovements             StockMovement[]
   supplierProductMaps        SupplierProductMap[]
@@ -406,21 +416,29 @@ model Membership {
 /// A contractor organization approved to buy from a bakery (ACC-6).
 /// organization_id is the bakery; the contractor reads the row through contractor_org_id.
 model ContractorLink {
-  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId  String     @map("organization_id") @db.Uuid
-  contractorOrgId String     @map("contractor_org_id") @db.Uuid
-  status          LinkStatus
-  requestedById   String     @map("requested_by") @db.Uuid
+  id               String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String     @map("organization_id") @db.Uuid
+  contractorOrgId  String     @map("contractor_org_id") @db.Uuid
+  status           LinkStatus
+  requestedById    String     @map("requested_by") @db.Uuid
   /// DTM-1: standing approximate delivery time, every day the contractor has a delivery.
-  approxStart     DateTime?  @map("approx_start") @db.Time(0)
-  approxEnd       DateTime?  @map("approx_end") @db.Time(0)
+  approxStart      DateTime?  @map("approx_start") @db.Time(0)
+  approxEnd        DateTime?  @map("approx_end") @db.Time(0)
   /// Store platform M1: the seller's price tier for this buyer; empty means the anchor price.
-  priceTierId     String?    @map("price_tier_id") @db.Uuid
-  decidedById     String?    @map("decided_by") @db.Uuid
-  decidedAt       DateTime?  @map("decided_at") @db.Timestamptz(3)
-  version         Int        @default(1)
-  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  priceTierId      String?    @map("price_tier_id") @db.Uuid
+  /// Store plan (decided 2026-12-06): weekdays the seller delivers to this buyer (0 = Sunday);
+  /// empty means any day. Orders close `cutoff_days_before` days before delivery at `cutoff_time`
+  /// (empty: the seller's order_cutoff_time). Used for distributors; bakeries keep their rules.
+  deliveryWeekdays Int[]      @default([]) @map("delivery_weekdays") @db.SmallInt
+  cutoffDaysBefore Int        @default(1) @map("cutoff_days_before") @db.SmallInt
+  cutoffTime       String?    @map("cutoff_time")
+  /// Smallest order value in whole won at this buyer's prices; empty means no minimum.
+  minOrderValue    Int?       @map("min_order_value")
+  decidedById      String?    @map("decided_by") @db.Uuid
+  decidedAt        DateTime?  @map("decided_at") @db.Timestamptz(3)
+  version          Int        @default(1)
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   bakery     Organization @relation("bakery", fields: [organizationId], references: [id], onDelete: Restrict)
   contractor Organization @relation("contractor", fields: [contractorOrgId], references: [id], onDelete: Restrict)
@@ -914,6 +932,11 @@ model Order {
   placedById      String      @map("placed_by") @db.Uuid
   placedAt        DateTime    @default(now()) @map("placed_at") @db.Timestamptz(3)
   status          OrderStatus @default(placed)
+  /// Store plan (decided 2026-12-06): the seller checked the order against stock; a note says why
+  /// quantities changed. Bakery orders leave these empty.
+  confirmedAt     DateTime?   @map("confirmed_at") @db.Timestamptz(3)
+  confirmedById   String?     @map("confirmed_by") @db.Uuid
+  sellerNote      String?     @map("seller_note")
   version         Int         @default(1)
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1862,6 +1885,7 @@ model StockLocation {
   organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   lots         StockLot[]
   movements    StockMovement[]
+  counts       StockCount[]
 
   @@unique([id, organizationId])
   @@index([organizationId])
@@ -1919,6 +1943,30 @@ model StockMovement {
   @@index([organizationId, productId, createdAt])
   @@index([organizationId, refType, refId])
   @@map("stock_movements")
+}
+
+/// A stock count someone submitted. lines holds { productId, counted, system } where system is
+/// what the app showed at counting time; approving applies counted - system to today's stock, so
+/// sales made since are kept. An admin's own count is applied at once and stored as approved.
+model StockCount {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  locationId     String           @map("location_id") @db.Uuid
+  status         StockCountStatus @default(pending)
+  lines          Json
+  note           String?
+  submittedById  String           @map("submitted_by") @db.Uuid
+  submittedAt    DateTime         @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  reviewedById   String?          @map("reviewed_by") @db.Uuid
+  reviewedAt     DateTime?        @map("reviewed_at") @db.Timestamptz(3)
+  reviewNote     String?          @map("review_note")
+  version        Int              @default(1)
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  location     StockLocation @relation(fields: [locationId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([organizationId, status, submittedAt])
+  @@map("stock_counts")
 }
 
 /// Which of a store's own products a supplier's product is, remembered at the first receiving.

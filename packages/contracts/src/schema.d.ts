@@ -2621,6 +2621,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The seller confirms an order, with an optional note (store plan, 2026-12-06)
+         * @description Seller admins only. Audited (order.confirm); the store's admins are told.
+         */
+        post: operations["confirmOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/{id}/change-requests": {
         parameters: {
             query?: never;
@@ -3485,6 +3505,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/customers/{linkId}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * A store's tier, delivery days, order cut-off and minimum order (store plan, 2026-12-06)
+         * @description Orders from the store must be for one of the delivery weekdays (empty means any day), placed before `cutoffDaysBefore` days earlier at `cutoffTime` (null uses the seller's order cut-off time), and worth at least `minOrderValue` won at the store's prices. Audited.
+         */
+        put: operations["setMarketCustomerTerms"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/customers/{linkId}/tier": {
         parameters: {
             query?: never;
@@ -3700,8 +3740,42 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Set counted quantities at a location; differences become count movements (M3) */
+        /** Submit a stock count. An admin's count applies at once; an employee's waits for an admin (decided 2026-12-06) */
         post: operations["countStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/stock/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stock counts, newest first; employees see only their own (decided 2026-12-06) */
+        get: operations["listStockCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/stock/counts/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** An admin approves (applies counted minus shown to today's stock) or rejects a count, with a reason */
+        post: operations["reviewStockCount"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4304,6 +4378,7 @@ export interface components {
                 status: "pending" | "approved";
                 organization: Record<string, never>;
                 tier: Record<string, never> | null;
+                terms?: components["schemas"]["MarketOrderTerms"];
                 version: number;
             }[];
         };
@@ -5953,11 +6028,24 @@ export interface components {
                 quantity: number;
             }[];
             openChangeRequestIds: string[];
+            /**
+             * Format: date-time
+             * @description Decided 2026-12-06: when the seller (a distributor) confirmed the order.
+             */
+            confirmedAt?: string | null;
+            /** @description Decided 2026-12-06: why the seller changed quantities, shown to the store. */
+            sellerNote?: string | null;
             /** @description The standing approximate delivery time for this contractor (DTM-4). */
             approxTime?: components["schemas"]["ApproxTime"] | null;
             version: number;
             /** @description Decided 2026-11-30: what the order is worth. Only in the provider's order list, for people who may see finance; null for a cancelled order. */
             value?: components["schemas"]["OrderValue"] | null;
+        };
+        MarketOrderTerms: {
+            deliveryWeekdays: number[];
+            cutoffDaysBefore: number;
+            cutoffTime: string;
+            minOrderValue: number | null;
         };
         /** @description An estimate (ordered quantity at today's price) until the delivery is completed, then the real amount the delivery recorded (delivered quantity at the price copied then, F-001). */
         OrderValue: {
@@ -11867,6 +11955,42 @@ export interface operations {
             428: components["responses"]["PreconditionRequired"];
         };
     };
+    confirmOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     requestOrderChange: {
         parameters: {
             query?: never;
@@ -13607,6 +13731,46 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    setMarketCustomerTerms: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    tierId: string | null;
+                    deliveryWeekdays: number[];
+                    cutoffDaysBefore: number;
+                    cutoffTime: string | null;
+                    minOrderValue: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketCustomers"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     setMarketCustomerTier: {
         parameters: {
             query?: never;
@@ -13773,6 +13937,20 @@ export interface operations {
                             linkId: string;
                             status: string;
                             organization: Record<string, never>;
+                            /** @description Decided 2026-12-06. The store's price tier at this supplier. */
+                            tier?: Record<string, never> | null;
+                            terms?: components["schemas"]["MarketOrderTerms"];
+                            /** @description Distributors only; the next three weeks' delivery days. */
+                            nextDeliveryDays?: {
+                                /** Format: date */
+                                date: string;
+                                orderBy: {
+                                    /** Format: date */
+                                    date?: string;
+                                    time?: string;
+                                };
+                                open: boolean;
+                            }[];
                         }[];
                     };
                 };
@@ -14167,6 +14345,7 @@ export interface operations {
                 "application/json": {
                     /** Format: uuid */
                     locationId?: string;
+                    note?: string;
                     lines: {
                         /** Format: uuid */
                         productId: string;
@@ -14183,6 +14362,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "pending" | "approved";
+                        differences: number;
                         counted: number;
                         changed: Record<string, never>[];
                     };
@@ -14192,6 +14376,113 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listStockCounts: {
+        parameters: {
+            query?: {
+                status?: "pending" | "approved" | "rejected";
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected";
+                            location: {
+                                /** Format: uuid */
+                                id?: string;
+                                name?: string;
+                            };
+                            note?: string | null;
+                            submittedBy: {
+                                /** Format: uuid */
+                                id?: string;
+                                name?: string | null;
+                            };
+                            /** Format: date-time */
+                            submittedAt: string;
+                            reviewedBy?: Record<string, never> | null;
+                            /** Format: date-time */
+                            reviewedAt?: string | null;
+                            reviewNote?: string | null;
+                            version: number;
+                            lines: {
+                                /** Format: uuid */
+                                productId: string;
+                                productName?: string | null;
+                                counted: number;
+                                /** @description What the app showed when counting. */
+                                system: number;
+                                difference: number;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    reviewStockCount: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    approve: boolean;
+                    /** @description Required when rejecting. */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "approved" | "rejected";
+                        changed: Record<string, never>[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listStockMovements: {

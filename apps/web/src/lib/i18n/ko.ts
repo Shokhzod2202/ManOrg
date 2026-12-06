@@ -1528,6 +1528,10 @@ export const ko: Record<string, string> = {
   'A contractor did not confirm a payment you logged.':
     '거래처가 기록하신 입금을 확인하지 않았습니다.',
   Distributor: '도매 유통업체',
+  'Stock, distributors and expenses': '재고, 도매업체, 비용',
+  'These live in Haydar Store, with the same sign-in.':
+    '같은 계정으로 Haydar Store에서 관리합니다.',
+  'Open Haydar Store': 'Haydar Store 열기',
   'Open in the store app': '스토어 앱에서 열기',
   'Wholesale distributor (sells to stores, opens in the store app)':
     '도매 유통업체(매장에 판매, 스토어 앱에서 열림)',
