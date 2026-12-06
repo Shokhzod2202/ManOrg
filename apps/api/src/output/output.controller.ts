@@ -49,8 +49,12 @@ export class OutputController {
 
   @Get('teams')
   @RequireOrg()
-  listTeams(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
-    return this.output.listTeams(user, org);
+  listTeams(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(outputQuerySchema) query: z.infer<typeof outputQuerySchema>,
+  ) {
+    return this.output.listTeams(user, org, query.employee_id);
   }
 
   @Post('teams')

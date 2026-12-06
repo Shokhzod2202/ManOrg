@@ -1,10 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { Announcements } from '../../components/announcements';
-import { PageHead } from '../../components/ui';
+import { Icon } from '../../components/icons';
+import { Loaded } from '../../components/ui';
 import { get } from '../../lib/api';
 import { seoulDate, shortDate, won } from '../../lib/format';
-import { TYPE_LABEL, useSession } from '../../lib/session';
+import { useSession } from '../../lib/session';
 import { useLoad } from '../../lib/use-load';
 
 interface Expiring {
@@ -16,109 +17,245 @@ interface Expiring {
     expired: boolean;
   }[];
 }
-interface Orders {
-  items: {
-    id: string;
-    contractor: { name: string };
-    provider: { name: string };
-    lines: unknown[];
-    status: string;
-  }[];
-}
-interface Subscription {
-  plan: { name: string; priceMonthly: number };
+interface Delivery {
+  id: string | null;
+  provider: { id: string; name: string };
+  contractor: { id: string; name: string };
+  deliveryDate: string;
   status: string;
+  lines: unknown[];
+}
+interface Order {
+  id: string;
+  provider: { name: string };
+  contractor: { name: string };
+  deliveryDate: string;
+  status: string;
+  lines: unknown[];
+}
+interface Summary {
+  totals: { outstanding: number; pendingPayments: number };
+}
+interface Home {
+  punchCard: { status: string; current: { startedAt?: string } | null };
+  tasks: { id: string; title: string; dueDate: string | null }[];
 }
 
-export default function Home() {
-  const { org } = useSession();
-  const seller = org?.organization.type === 'distributor';
-  const from = seoulDate();
-  const to = seoulDate(7);
-  const expiring = useLoad(() => get<Expiring>('/market/stock/expiring?days=7'));
-  const orders = useLoad(() => get<Orders>(`/orders?from=${from}&to=${to}`));
-  const sub = useLoad(() => get<Subscription>('/market/subscription'));
+const STATUS: Record<string, [string, string]> = {
+  not_started: ['Not delivered yet', 'grey'],
+  draft: ['Being delivered', 'warn'],
+  completed: ['Delivered, to check', 'warn'],
+  confirmed: ['Confirmed', 'ok'],
+  change_requested: ['Change asked', 'bad'],
+};
 
+function Stat({
+  label,
+  value,
+  href,
+  link,
+  bad,
+}: {
+  label: string;
+  value: string;
+  href: string;
+  link: string;
+  bad?: boolean;
+}) {
+  return (
+    <div className="card">
+      <div className="muted small">{label}</div>
+      <p className="big" style={bad ? { color: 'var(--red)' } : undefined}>
+        {value}
+      </p>
+      <Link href={href}>{link}</Link>
+    </div>
+  );
+}
+
+/** Admins: what needs action today (decided 2026-12-06, store plan). No bakery cards. */
+function AdminToday({ seller }: { seller: boolean }) {
+  const today = seoulDate();
+  const deliveries = useLoad(() =>
+    get<{ items: Delivery[] }>(`/deliveries?from=${today}&to=${today}`),
+  );
+  const orders = useLoad(() => get<{ items: Order[] }>(`/orders?from=${today}&to=${seoulDate(7)}`));
+  const expiring = useLoad(() => get<Expiring>('/market/stock/expiring?days=3'));
+  // A store's balance is kept per supplier; a seller's summary covers every store at once.
+  const money = useLoad(async (): Promise<Summary> => {
+    if (seller) return get<Summary>('/finance/summary');
+    const sup = await get<{ items: { status: string; organization: { id: string } }[] }>(
+      '/market/suppliers',
+    );
+    const each = await Promise.all(
+      sup.items
+        .filter((x) => x.status === 'approved')
+        .map((x) => get<Summary>(`/finance/summary?provider_id=${x.organization.id}`)),
+    );
+    return {
+      totals: {
+        outstanding: each.reduce((n, x) => n + x.totals.outstanding, 0),
+        pendingPayments: each.reduce((n, x) => n + x.totals.pendingPayments, 0),
+      },
+    };
+  });
+  const other = (x: { provider: { name: string }; contractor: { name: string } }) =>
+    seller ? x.contractor.name : x.provider.name;
+  return (
+    <>
+      <section className="card stack">
+        <div className="row between">
+          <h2 style={{ margin: 0 }}>{seller ? 'Going out today' : 'Arriving today'}</h2>
+          <Icon name="truck" />
+        </div>
+        <Loaded state={deliveries} isEmpty={(d) => !d.items.length} empty="No deliveries today.">
+          {(d) => (
+            <div className="list" style={{ padding: 0 }}>
+              {d.items.map((x) => {
+                const [label, tone] = STATUS[x.status] ?? [x.status, 'grey'];
+                return (
+                  <Link
+                    key={`${x.provider.id}${x.contractor.id}`}
+                    href="/app/orders"
+                    className="list-row"
+                  >
+                    <span className="grow">
+                      <b>{other(x)}</b>
+                      <span className="muted small">{x.lines.length} items</span>
+                    </span>
+                    <span className={`pill ${tone}`}>{label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </Loaded>
+      </section>
+      <section className="card stack">
+        <div className="row between">
+          <h2 style={{ margin: 0 }}>{seller ? 'Orders this week' : 'Your orders this week'}</h2>
+          {seller ? null : (
+            <Link className="btn" href="/app/order">
+              New order
+            </Link>
+          )}
+        </div>
+        <Loaded
+          state={orders}
+          isEmpty={(d) => !d.items.some((o) => o.status === 'placed')}
+          empty={seller ? 'No orders for the next 7 days.' : 'No orders for the next 7 days yet.'}
+        >
+          {(d) => (
+            <div className="list" style={{ padding: 0 }}>
+              {d.items
+                .filter((o) => o.status === 'placed')
+                .slice(0, 6)
+                .map((o) => (
+                  <Link key={o.id} href="/app/orders" className="list-row">
+                    <span className="grow">
+                      <b>{other(o)}</b>
+                      <span className="muted small">
+                        {shortDate(o.deliveryDate)} · {o.lines.length} items
+                      </span>
+                    </span>
+                    <Icon name="right" size={20} />
+                  </Link>
+                ))}
+            </div>
+          )}
+        </Loaded>
+      </section>
+      <div className="grid2" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+        <Stat
+          label="Expiring in 3 days"
+          value={expiring.data ? `${expiring.data.items.length} lots` : expiring.error ? '—' : '…'}
+          href="/app/inventory"
+          link={seller ? 'Warehouse' : 'Stock'}
+          bad={Boolean(expiring.data?.items.length)}
+        />
+        <Stat
+          label={seller ? 'Stores owe you' : 'You owe suppliers'}
+          value={money.data ? won(money.data.totals.outstanding) : money.error ? '—' : '…'}
+          href="/app/orders"
+          link="Orders and money"
+        />
+      </div>
+    </>
+  );
+}
+
+/** Employees: their shift and tasks. No prices, orders or money (decided 2026-11-29). */
+function EmployeeToday() {
+  const home = useLoad(() => get<Home>('/dashboard/home'));
+  const expiring = useLoad(() => get<Expiring>('/market/stock/expiring?days=3'));
+  return (
+    <>
+      <Loaded state={home}>
+        {(h) => (
+          <>
+            <section className="card" style={{ background: 'var(--green)', color: '#fff' }}>
+              <div className="small" style={{ opacity: 0.85 }}>
+                Your shift
+              </div>
+              <p className="big" style={{ color: '#fff' }}>
+                {h.punchCard.current ? 'On shift' : 'Not on shift'}
+              </p>
+            </section>
+            <section className="card stack">
+              <h2 style={{ margin: 0 }}>Tasks today</h2>
+              {h.tasks.length ? (
+                <div className="list" style={{ padding: 0 }}>
+                  {h.tasks.map((t) => (
+                    <div key={t.id} className="list-row">
+                      <span className="grow">
+                        <b>{t.title}</b>
+                        <span className="muted small">
+                          {t.dueDate ? shortDate(t.dueDate.slice(0, 10)) : ''}
+                        </span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="empty">No tasks for you today.</div>
+              )}
+            </section>
+          </>
+        )}
+      </Loaded>
+      <Stat
+        label="Expiring in 3 days"
+        value={expiring.data ? `${expiring.data.items.length} lots` : expiring.error ? '—' : '…'}
+        href="/app/inventory"
+        link="See stock"
+        bad={Boolean(expiring.data?.items.length)}
+      />
+    </>
+  );
+}
+
+export default function Today() {
+  const { org, me } = useSession();
+  if (!org) return null;
+  const admin = org.role === 'admin';
+  const date = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'Asia/Seoul',
+  }).format(new Date());
   return (
     <div className="stack">
-      <PageHead
-        title={org?.organization.name ?? ''}
-        sub={`${TYPE_LABEL[org?.organization.type ?? 'contractor']} · ${sub.data ? `${sub.data.plan.name} plan` : ''}`}
-        actions={
-          seller ? (
-            <Link className="btn" href="/app/products">
-              Add a product
-            </Link>
-          ) : (
-            <Link className="btn" href="/app/order">
-              Place an order
-            </Link>
-          )
-        }
-      />
-      <Announcements />
-      <div className="grid3">
-        <div className="card">
-          <div className="muted small">Orders in the next 7 days</div>
-          <div className="stat">
-            {orders.data ? orders.data.items.filter((o) => o.status === 'placed').length : '…'}
-          </div>
-          <Link href="/app/orders">See orders</Link>
-        </div>
-        <div className="card">
-          <div className="muted small">Lots expiring within 7 days</div>
-          <div
-            className="stat"
-            style={{ color: expiring.data?.items.length ? 'var(--saffron)' : undefined }}
-          >
-            {expiring.data ? expiring.data.items.length : expiring.error ? '—' : '…'}
-          </div>
-          <Link href="/app/inventory">Open inventory</Link>
-        </div>
-        <div className="card">
-          <div className="muted small">Plan</div>
-          <div className="stat">{sub.data ? won(sub.data.plan.priceMonthly) : '…'}</div>
-          <span className="muted small">
-            {sub.data ? `${sub.data.plan.name} · ${sub.data.status}` : ''}
-          </span>
+      <div className="page-head">
+        <div>
+          <h1>{admin ? 'Today' : `Hi, ${me?.name.split(' ')[0] ?? ''}`}</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            {date}
+          </p>
         </div>
       </div>
-      {expiring.data?.items.length ? (
-        <div className="card">
-          <h3>Expiring soon</h3>
-          <table>
-            <tbody>
-              {expiring.data.items.slice(0, 8).map((l) => (
-                <tr key={l.lotId}>
-                  <td>{l.product.name}</td>
-                  <td className="num">{l.quantity}</td>
-                  <td>
-                    <span className={`pill ${l.expired ? 'bad' : 'warn'}`}>
-                      {l.expired ? 'Expired' : 'Expires'} {shortDate(l.expiresOn)}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
-      {orders.data?.items.length ? (
-        <div className="card">
-          <h3>Coming orders</h3>
-          <table>
-            <tbody>
-              {orders.data.items.slice(0, 8).map((o) => (
-                <tr key={o.id}>
-                  <td>{seller ? o.contractor.name : o.provider.name}</td>
-                  <td className="num">{o.lines.length} items</td>
-                  <td>{o.status}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
+      <Announcements />
+      {admin ? <AdminToday seller={org.organization.type === 'distributor'} /> : <EmployeeToday />}
     </div>
   );
 }

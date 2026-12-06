@@ -1,9 +1,9 @@
 /** Uzbek (Latin script). Keys are the English text shown on screen; `{name}` parts are filled in. */
 export const uz: Record<string, string> = {
   '1 new notification': '1 ta yangi bildirishnoma',
-  'A contractor asked to change a delivery.': 'Mijoz yetkazib berishni oʻzgartirishni soʻradi.',
-  'A contractor confirmed a payment.': 'Mijoz toʻlovni tasdiqladi.',
-  'A contractor placed an order.': 'Mijoz buyurtma berdi.',
+  'A store asked to change a delivery.': 'Doʻkon yetkazib berishni oʻzgartirishni soʻradi.',
+  'A store confirmed a payment.': 'Doʻkon toʻlovni tasdiqladi.',
+  'A store placed an order.': 'Doʻkon buyurtma berdi.',
   'A delivery is waiting for your confirmation.': 'Yetkazib berish tasdiqlashingizni kutmoqda.',
   'A new task is made on each of these days, starting {date}. Finished tasks still need a camera photo.':
     '{date} dan boshlab shu kunlarning har birida yangi vazifa yaratiladi. Bajarilgan vazifa uchun baribir kamera surati kerak.',
@@ -33,7 +33,7 @@ export const uz: Record<string, string> = {
   Admins: 'Adminlar',
   After: 'Keyin',
   All: 'Hammasi',
-  'All contractors': 'Barcha mijozlar',
+  'All stores': 'Barcha doʻkonlar',
   'All products': 'Barcha mahsulotlar',
   'All tasks': 'Barcha vazifalar',
   'Allocate to deliveries': 'Yetkazib berishlarga taqsimlash',
@@ -84,10 +84,10 @@ export const uz: Record<string, string> = {
   'Change waiting': 'Oʻzgartirish kutilmoqda',
   'Change what employees can see': 'Xodimlar koʻradigan narsalarni oʻzgartirish',
   Choose: 'Tanlang',
-  'Choose a contractor to record what was delivered.':
-    'Nima yetkazilganini yozish uchun mijozni tanlang.',
-  'Choose a contractor to see and edit its settlement schedule.':
-    'Hisob-kitob jadvalini koʻrish va oʻzgartirish uchun mijozni tanlang.',
+  'Choose a store to record what was delivered.':
+    'Nima yetkazilganini yozish uchun doʻkonni tanlang.',
+  'Choose a store to see and edit its settlement schedule.':
+    'Hisob-kitob jadvalini koʻrish va oʻzgartirish uchun doʻkonni tanlang.',
   'Choose an employee': 'Xodimni tanlang',
   Cleaning: 'Tozalash',
   'Cleaning hours': 'Tozalash soatlari',
@@ -102,8 +102,8 @@ export const uz: Record<string, string> = {
   'Confirm delivery': 'Yetkazishni tasdiqlash',
   Confirmed: 'Tasdiqlangan',
   'Connect Telegram': 'Telegramni ulash',
-  Contractor: 'Mijoz',
-  'Contractor (orders from bakeries)': 'Mijoz (novvoyxonalardan buyurtma beradi)',
+  Store: 'Doʻkon',
+  'Store (orders from bakeries)': 'Doʻkon (novvoyxonalardan buyurtma beradi)',
   Conversation: 'Suhbat',
   Correct: 'Tuzatish',
   'Correct {name}': '{name} buyurtmasini tuzatish',
@@ -156,8 +156,8 @@ export const uz: Record<string, string> = {
   'Ends next day': 'Ertasi kuni tugaydi',
   'Every change shows a preview first. Nothing changes until you press Confirm.':
     'Har bir oʻzgarish avval koʻrsatiladi. Tasdiqlashni bosmaguningizcha hech narsa oʻzgarmaydi.',
-  'Every contractor’s order in one list, matrix or tile view, with Made ticks the whole team can see.':
-    'Barcha mijozlar buyurtmalari roʻyxat, jadval yoki plitka koʻrinishida, butun jamoa koʻradigan “Tayyor” belgilari bilan.',
+  'Every store’s order in one list, matrix or tile view, with Made ticks the whole team can see.':
+    'Barcha doʻkonlar buyurtmalari roʻyxat, jadval yoki plitka koʻrinishida, butun jamoa koʻradigan “Tayyor” belgilari bilan.',
   'Every day': 'Har kuni',
   'Every month on day {day}': 'Har oyning {day}-kuni',
   'Every month on the last day': 'Har oyning oxirgi kuni',
@@ -247,9 +247,9 @@ export const uz: Record<string, string> = {
   'New task': 'Yangi vazifa',
   'New team': 'Yangi jamoa',
   Next: 'Keyingi',
-  'No approved contractors yet.': 'Hali tasdiqlangan mijoz yoʻq.',
-  'No approved contractors yet. Approve applications under People.':
-    'Hali tasdiqlangan mijoz yoʻq. Arizalarni “Odamlar” boʻlimida tasdiqlang.',
+  'No approved stores yet.': 'Hali tasdiqlangan doʻkon yoʻq.',
+  'No approved stores yet. Approve applications under People.':
+    'Hali tasdiqlangan doʻkon yoʻq. Arizalarni “Odamlar” boʻlimida tasdiqlang.',
   'No approved payments yet.': 'Hali tasdiqlangan toʻlov yoʻq.',
   'No bakery has approved you yet.': 'Hali hech bir novvoyxona sizni tasdiqlamagan.',
   'No bakery has approved you yet. Apply from Settings and wait for approval.':
@@ -271,8 +271,8 @@ export const uz: Record<string, string> = {
   'No open tasks.': 'Ochiq vazifa yoʻq.',
   'No open tasks. Well done.': 'Ochiq vazifa yoʻq. Barakalla.',
   'No order for this day.': 'Bu kunga buyurtma yoʻq.',
-  'No orders are due next. New orders appear here as contractors place them.':
-    'Navbatdagi buyurtma yoʻq. Mijozlar buyurtma berganda bu yerda chiqadi.',
+  'No orders are due next. New orders appear here as stores place them.':
+    'Navbatdagi buyurtma yoʻq. Doʻkonlar buyurtma berganda bu yerda chiqadi.',
   'No orders for {date}.': '{date} uchun buyurtma yoʻq.',
   'No output logged yet today.': 'Bugun hali natija yozilmagan.',
   'No payments waiting.': 'Kutilayotgan toʻlov yoʻq.',
@@ -381,8 +381,8 @@ export const uz: Record<string, string> = {
   'Radius (metres)': 'Radius (metr)',
   Reason: 'Sabab',
   'Reason for rejecting': 'Rad etish sababi',
-  'Record what was delivered, keep the ordered numbers, and let contractors confirm.':
-    'Nima yetkazilganini yozing, buyurtma miqdorini saqlang va mijozlar tasdiqlasin.',
+  'Record what was delivered, keep the ordered numbers, and let stores confirm.':
+    'Nima yetkazilganini yozing, buyurtma miqdorini saqlang va doʻkonlar tasdiqlasin.',
   Reject: 'Rad etish',
   'Remind from (minutes before the shift)': 'Eslatish boshlanishi (smenadan oldin, daqiqa)',
   'Remind me when I arrive': 'Kelganimda eslatish',
@@ -434,8 +434,8 @@ export const uz: Record<string, string> = {
   'Server time': 'Server vaqti',
   'Set 0 to remove a product. Smaller quantities and removals need the provider admin; additions can be accepted by staff.':
     'Mahsulotni olib tashlash uchun 0 kiriting. Kamaytirish va olib tashlashni novvoyxona admini, qoʻshishni xodimlar ham qabul qila oladi.',
-  'Set 0 to remove a product. The contractor is notified and the change is recorded.':
-    'Mahsulotni olib tashlash uchun 0 kiriting. Mijozga xabar beriladi va oʻzgarish yoziladi.',
+  'Set 0 to remove a product. The store is notified and the change is recorded.':
+    'Mahsulotni olib tashlash uchun 0 kiriting. Doʻkonga xabar beriladi va oʻzgarish yoziladi.',
   'Set price': 'Narx belgilash',
   Settings: 'Sozlamalar',
   Settlement: 'Hisob-kitob',
@@ -445,8 +445,8 @@ export const uz: Record<string, string> = {
     'Rejadagi tugash vaqtidan keyin ham smena tugatilmagan.',
   Shifts: 'Smenalar',
   'Shifts and punch card': 'Smenalar va ish vaqti kartasi',
-  'Shifts, output, tasks, ingredient ordering, next-day orders and deliveries for your team and your contractors.':
-    'Jamoangiz va mijozlaringiz uchun smenalar, natija, vazifalar, masalliq buyurtmasi, ertangi buyurtmalar va yetkazish.',
+  'Shifts, output, tasks, ingredient ordering, next-day orders and deliveries for your team and your stores.':
+    'Jamoangiz va doʻkonlaringiz uchun smenalar, natija, vazifalar, masalliq buyurtmasi, ertangi buyurtmalar va yetkazish.',
   'Shifts, output, tasks, orders and deliveries for your organization.':
     'Tashkilotingiz uchun smenalar, natija, vazifalar, buyurtmalar va yetkazish.',
   'Sign in': 'Kirish',
@@ -491,14 +491,14 @@ export const uz: Record<string, string> = {
     'Bu serverda AI bot hali sozlanmagan. Administrator LLM_PROVIDER va model kalitini kiritadi.',
   'The Haydar phone app can remind you “You came to work. Start shift” when you arrive before a planned shift. It never starts your shift by itself, and your location is never sent or stored.':
     'Rejadagi smenadan oldin kelsangiz, Haydar telefon ilovasi “Ishga keldingiz. Smenani boshlang” deb eslatadi. U smenani oʻzi boshlamaydi, joylashuvingiz esa yuborilmaydi va saqlanmaydi.',
-  'The contractor asks for a change': 'Mijoz oʻzgartirish soʻramoqda',
+  'The store asks for a change': 'Doʻkon oʻzgartirish soʻramoqda',
   'The delivery time changed.': 'Yetkazish vaqti oʻzgardi.',
   'The phone app reminds employees “You came to work. Start shift” when they arrive within the radius before a planned shift. It never punches by itself, and employees’ locations are never stored.':
     'Xodimlar rejadagi smenadan oldin radius ichiga kelganda telefon ilovasi “Ishga keldingiz. Smenani boshlang” deb eslatadi. U oʻzi belgi qoʻymaydi, xodimlar joylashuvi saqlanmaydi.',
   'The request is not valid.': 'Soʻrov notoʻgʻri.',
   'This bakery has no products to order yet.':
     'Bu novvoyxonada hali buyurtma qilinadigan mahsulot yoʻq.',
-  'This contractor has no delivery left to pay.': 'Bu mijozda toʻlanmagan yetkazish qolmagan.',
+  'This store has no delivery left to pay.': 'Bu doʻkonda toʻlanmagan yetkazish qolmagan.',
   'This device cannot share its location.': 'Bu qurilma joylashuvni ulasha olmaydi.',
   Thu: 'Pa',
   Thursday: 'Payshanba',
@@ -506,8 +506,8 @@ export const uz: Record<string, string> = {
   Title: 'Nomi',
   To: 'Gacha',
   'To make': 'Tayyorlash kerak',
-  'To order as a contractor, create a contractor organization first, then apply from its Settings.':
-    'Mijoz sifatida buyurtma berish uchun avval mijoz tashkilotini yarating, keyin uning sozlamalaridan ariza bering.',
+  'To order as a store, create a store organization first, then apply from its Settings.':
+    'Doʻkon sifatida buyurtma berish uchun avval doʻkon tashkilotini yarating, keyin uning sozlamalaridan ariza bering.',
   Today: 'Bugun',
   Total: 'Jami',
   'Try again': 'Qayta urinish',
@@ -529,7 +529,7 @@ export const uz: Record<string, string> = {
   'Waiting for an admin': 'Admin kutilmoqda',
   'Waiting for approval: {names}. You will be notified when an admin decides.':
     'Tasdiq kutilmoqda: {names}. Admin qaror qilganda sizga xabar beriladi.',
-  'Waiting for contractor': 'Mijoz kutilmoqda',
+  'Waiting for store': 'Doʻkon kutilmoqda',
   'Waiting for review': 'Koʻrib chiqish kutilmoqda',
   'Waiting for review (not counted yet)': 'Koʻrib chiqish kutilmoqda (hali hisoblanmagan)',
   'Waiting for you': 'Sizni kutmoqda',
@@ -602,8 +602,8 @@ export const uz: Record<string, string> = {
   '{n} h': '{n} soat',
   '{n} new notifications': '{n} ta yangi bildirishnoma',
   '{n} packs': '{n} qadoq',
-  '{orders} contractors · {units} items · {done}/{total} made':
-    '{orders} mijoz · {units} dona · {done}/{total} tayyor',
+  '{orders} stores · {units} items · {done}/{total} made':
+    '{orders} doʻkon · {units} dona · {done}/{total} tayyor',
   '{orders} orders · {units} items': '{orders} buyurtma · {units} dona',
   '{product} for {contractor}': '{contractor} uchun {product}',
   '{qty} {unit} per pack': 'bir qadoqda {qty} {unit}',
@@ -613,7 +613,7 @@ export const uz: Record<string, string> = {
   'Already yours': 'Allaqachon sizniki',
   'Applied to {name}. You can switch to it once an admin approves.':
     '{name} ga ariza berildi. Admin tasdiqlagach unga oʻtishingiz mumkin.',
-  'Contractor (orders from organizations)': 'Mijoz (tashkilotlardan buyurtma beradi)',
+  'Store (orders from organizations)': 'Doʻkon (tashkilotlardan buyurtma beradi)',
   'Create a new organization': 'Yangi tashkilot yaratish',
   'Edit {name}': '{name} ni tahrirlash',
   'Everyone (also people who join later)': 'Hamma (keyin qoʻshiladiganlar ham)',
@@ -772,7 +772,7 @@ export const uz: Record<string, string> = {
   'Another type has this name.': 'Bu nomli boshqa tur bor.',
   'estimate until delivered': 'yetkazilguncha taxminiy',
   '{n} without a price': '{n} ta narxsiz',
-  'By contractor': 'Mijoz boʻyicha',
+  'By store': 'Doʻkon boʻyicha',
   'A shared product counts in full for each person.':
     'Umumiy mahsulot har bir kishiga toʻliq hisoblanadi.',
   'By product': 'Mahsulot boʻyicha',
@@ -1167,10 +1167,10 @@ export const uz: Record<string, string> = {
   Accepted: 'Qabul qilindi',
   Rejected: 'Rad etildi',
   'by {name}, {when}': '{name}, {when}',
-  "Accept contractors' order changes automatically":
-    'Mijozlarning buyurtma oʻzgarishlarini avtomatik qabul qilish',
-  'On: a change a contractor saves is applied to the order at once, without anyone accepting it. Every change stays in the order change history.':
-    'Yoqilganda mijoz saqlagan oʻzgarish hech kim qabul qilmasdan darhol buyurtmaga qoʻllanadi. Har bir oʻzgarish buyurtma oʻzgarishlari tarixida qoladi.',
+  "Accept stores' order changes automatically":
+    'Doʻkonlarning buyurtma oʻzgarishlarini avtomatik qabul qilish',
+  'On: a change a store saves is applied to the order at once, without anyone accepting it. Every change stays in the order change history.':
+    'Yoqilganda doʻkon saqlagan oʻzgarish hech kim qabul qilmasdan darhol buyurtmaga qoʻllanadi. Har bir oʻzgarish buyurtma oʻzgarishlari tarixida qoladi.',
   'Start or resume': 'Boshlash yoki davom ettirish',
   'Move {name}’s output of {from} to {to}, the day the shift started?':
     '{name}ning {from} dagi mahsulotini smena boshlangan kun — {to} ga koʻchirasizmi?',
@@ -1183,7 +1183,7 @@ export const uz: Record<string, string> = {
   'Your shift started on {date}, so its output counts on that day.':
     'Smenangiz {date} da boshlangan, shuning uchun mahsulot oʻsha kunga hisoblanadi.',
   'Log for {date}': '{date} uchun yozish',
-  'A contractor asked to change an order.': 'Mijoz buyurtmani oʻzgartirishni soʻradi.',
+  'A store asked to change an order.': 'Doʻkon buyurtmani oʻzgartirishni soʻradi.',
   'A teammate logged a different number for your team.':
     'Jamoadoshingiz jamoa mahsulotini boshqa son bilan yozdi.',
   'Your team’s output was decided.': 'Jamoangiz mahsuloti hal qilindi.',
@@ -1199,6 +1199,18 @@ export const uz: Record<string, string> = {
   'Enter how many you made first.': 'Avval nechta qilganingizni kiriting.',
   'Saved numbers corrected': 'Saqlangan sonlar tuzatildi',
   'Output saved': 'Mahsulot saqlandi',
+  // Decided 2026-12-06: admins log and correct anyone's output.
+  'Output of {name}': '{name} mahsuloti',
+  'Correcting the saved numbers for {date}. Saving replaces them, and the numbers you change show your name.':
+    '{date} uchun saqlangan sonlar tuzatilmoqda. Saqlash ularni almashtiradi, siz oʻzgartirgan sonlarda ismingiz koʻrinadi.',
+  'Nothing is logged for {date} yet. What you save shows your name.':
+    '{date} uchun hali hech narsa yozilmagan. Siz saqlagan sonlarda ismingiz koʻrinadi.',
+  Alone: 'Yakka oʻzi',
+  'No products are assigned to {name} yet.': '{name} ga hali mahsulot biriktirilmagan.',
+  'Logged with {name} by teammates': 'Jamoadoshlar {name} bilan yozgan',
+  'Correct on {name}’s day': '{name} kunida tuzatish',
+  'Saved now: {items} items, expected {expected}, cleaning {n} min.':
+    'Hozir saqlangan: {items} ta, kutilgan {expected}, tozalash {n} daq.',
   '{product} +{n} (total {total})': '{product} +{n} (jami {total})',
   'Cleaning +{n} h': 'Tozalash +{n} soat',
   'Correcting the saved numbers for {date}. Saving replaces them.':
@@ -1429,10 +1441,10 @@ export const uz: Record<string, string> = {
   'The bot stops taking orders and posting deliveries there at once.':
     'Bot u yerda buyurtma olishni va yetkazib berishlarni yozishni darhol toʻxtatadi.',
   'Telegram groups': 'Telegram guruhlari',
-  'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one contractor, its admins write their orders there as usual and confirm them with one tap, and its deliveries are posted there. Connected for all contractors, every delivery is posted (no orders).':
-    'Telegram guruhini yoki guruhning bitta mavzusini @{bot} ga ulang. Bitta mijoz uchun ulansa, uning adminlari buyurtmani u yerga odatdagidek yozadi va bir bosishda tasdiqlaydi, yetkazib berishlari ham shu yerga yoziladi. Barcha mijozlar uchun ulansa, har bir yetkazib berish yoziladi (buyurtmasiz).',
-  'For which contractor': 'Qaysi mijoz uchun',
-  'All contractors (delivery posts only)': 'Barcha mijozlar (faqat yetkazib berish xabarlari)',
+  'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one store, its admins write their orders there as usual and confirm them with one tap, and its deliveries are posted there. Connected for all stores, every delivery is posted (no orders).':
+    'Telegram guruhini yoki guruhning bitta mavzusini @{bot} ga ulang. Bitta doʻkon uchun ulansa, uning adminlari buyurtmani u yerga odatdagidek yozadi va bir bosishda tasdiqlaydi, yetkazib berishlari ham shu yerga yoziladi. Barcha doʻkonlar uchun ulansa, har bir yetkazib berish yoziladi (buyurtmasiz).',
+  'For which store': 'Qaysi doʻkon uchun',
+  'All stores (delivery posts only)': 'Barcha doʻkonlar (faqat yetkazib berish xabarlari)',
   'Make a connect code': 'Ulash kodini yaratish',
   'How to connect': 'Qanday ulash kerak',
   'Add @{bot} to the group (for topics, the group must have topics on).':
@@ -1442,8 +1454,8 @@ export const uz: Record<string, string> = {
   'Connect command': 'Ulash buyrugʻi',
   Copy: 'Nusxalash',
   'Add the bot to a group': 'Botni guruhga qoʻshish',
-  'The code works once, for one hour. Contractor admins connect their own Telegram in Settings before ordering.':
-    'Kod bir marta, bir soat ishlaydi. Mijoz adminlari buyurtma berishdan oldin Sozlamalarda oʻz Telegramini ulaydi.',
+  'The code works once, for one hour. Store admins connect their own Telegram in Settings before ordering.':
+    'Kod bir marta, bir soat ishlaydi. Doʻkon adminlari buyurtma berishdan oldin Sozlamalarda oʻz Telegramini ulaydi.',
   'No groups connected yet.': 'Hali hech qanday guruh ulanmagan.',
   'one topic': 'bitta mavzu',
   'connected {date}': '{date} ulangan',
@@ -1508,4 +1520,53 @@ export const uz: Record<string, string> = {
   '{who} commented on {item}': '{who} {item} boʻyicha izoh qoldirdi',
   'No changes for {date}.': '{date} uchun oʻzgarishlar yoʻq.',
   'Close notifications': 'Bildirishnomalarni yopish',
+  // Bakery-logged payments (decided 2026-12-05).
+  'Log a payment': 'Toʻlovni qayd etish',
+  'Log a payment from {contractor}': '{contractor} toʻlovini qayd etish',
+  'Choose a store above to log a payment you received from them.':
+    'Olingan toʻlovni qayd etish uchun yuqorida doʻkonni tanlang.',
+  'Received a payment? Log it here. Their admin confirms it, and then it counts.':
+    'Toʻlov oldingizmi? Shu yerda qayd eting. Doʻkon admini tasdiqlagach, hisobga olinadi.',
+  'Logged by you, waiting for confirmation': 'Siz qayd etgansiz, tasdiq kutilmoqda',
+  'logged by you, confirmed by them': 'siz qayd etgansiz, doʻkon tasdiqlagan',
+  'Allocated {allocated} of {amount}': '{amount} dan {allocated} taqsimlandi',
+  'Saved. {contractor} is asked to confirm it; it counts once they do.':
+    'Saqlandi. {contractor} tasdiqlashi soʻraldi; tasdiqlagach hisobga olinadi.',
+  'Amount received (won)': 'Olingan summa (von)',
+  'For example: bank transfer, cash': 'Masalan: bank oʻtkazmasi, naqd',
+  'Save and ask again': 'Saqlash va qayta soʻrash',
+  'Log and ask to confirm': 'Qayd etish va tasdiq soʻrash',
+  'Withdraw this payment? The store will no longer see it to confirm.':
+    'Bu toʻlov qaytarib olinsinmi? Doʻkon uni tasdiqlash uchun koʻrmaydi.',
+  'Not confirmed': 'Tasdiqlanmagan',
+  'Waiting for the store': 'Doʻkon kutilmoqda',
+  'Their reason: {reason}': 'Ularning sababi: {reason}',
+  'Logged by the bakery: please confirm': 'Novvoyxona qayd etgan: iltimos, tasdiqlang',
+  'The bakery recorded these payments from you. They count once you confirm them.':
+    'Novvoyxona sizdan olingan ushbu toʻlovlarni qayd etdi. Tasdiqlaganingizdan keyin hisobga olinadi.',
+  'Waiting for your confirmation': 'Tasdiqingiz kutilmoqda',
+  'You did not confirm': 'Siz tasdiqlamadingiz',
+  'logged by the bakery': 'novvoyxona qayd etgan',
+  'Confirmed. Your balance is updated.': 'Tasdiqlandi. Qoldiq yangilandi.',
+  'Sent back to the bakery with your reason.': 'Sababingiz bilan novvoyxonaga qaytarildi.',
+  'What is wrong with it?': 'Unda nima notoʻgʻri?',
+  'Not right': 'Notoʻgʻri',
+  '{contractor} confirmed a payment you logged.':
+    '{contractor} siz qayd etgan toʻlovni tasdiqladi.',
+  '{contractor} did not confirm a payment you logged.':
+    '{contractor} siz qayd etgan toʻlovni tasdiqlamadi.',
+  'The bakery logged a payment. Confirm it in Finance.':
+    'Novvoyxona toʻlovni qayd etdi. Uni Moliya boʻlimida tasdiqlang.',
+  'A store confirmed a payment you logged.': 'Doʻkon siz qayd etgan toʻlovni tasdiqladi.',
+  'A store did not confirm a payment you logged.': 'Doʻkon siz qayd etgan toʻlovni tasdiqlamadi.',
+  Distributor: 'Ulgurji distribyutor',
+  'Stock, distributors and expenses': 'Ombor, distribyutorlar va xarajatlar',
+  'These live in Haydar Store, with the same sign-in.':
+    "Ular Haydar Store'da, xuddi shu hisob bilan.",
+  'Open Haydar Store': "Haydar Store'ni ochish",
+  'Open in the store app': "Do'kon ilovasida ochish",
+  'Wholesale distributor (sells to stores, opens in the store app)':
+    "Ulgurji distribyutor (do'konlarga sotadi, do'kon ilovasida ochiladi)",
+  '{name} is ready. Distributors work in the store app: products, price tiers, stores and orders. Sign in there with this same account.':
+    "{name} tayyor. Distribyutorlar do'kon ilovasida ishlaydi: mahsulotlar, narx darajalari, do'konlar va buyurtmalar. U yerga shu hisob bilan kiring.",
 };

@@ -23,7 +23,7 @@ type Contractor = Schemas['ContractorWithTime'];
 const STATUS: Record<Delivery['status'], string> = {
   not_started: 'Not started',
   draft: 'Draft',
-  completed: 'Waiting for contractor',
+  completed: 'Waiting for store',
   confirmed: 'Confirmed',
   change_requested: 'Change requested',
 };
@@ -129,7 +129,7 @@ function ProviderDeliveries() {
       ) : null}
       {contractors.loading ? <Loading /> : null}
       {contractors.data && !contractors.data.items.length ? (
-        <Empty>{t('No approved contractors yet. Approve applications under People.')}</Empty>
+        <Empty>{t('No approved stores yet. Approve applications under People.')}</Empty>
       ) : null}
       <div className="grid2" style={{ alignItems: 'start' }}>
         <section className="card" style={{ padding: 8 }}>
@@ -190,7 +190,7 @@ function ProviderDeliveries() {
             jump={jump}
           />
         ) : (
-          <Empty>{t('Choose a contractor to record what was delivered.')}</Empty>
+          <Empty>{t('Choose a store to record what was delivered.')}</Empty>
         )}
       </div>
     </div>

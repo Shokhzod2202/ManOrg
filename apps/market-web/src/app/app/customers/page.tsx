@@ -1,4 +1,7 @@
 'use client';
+import { useState } from 'react';
+import { Icon } from '../../../components/icons';
+import { type Terms, TermsForm, termsText, type TierOption } from '../../../components/terms';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, post, put } from '../../../lib/api';
 import { useAction, useLoad } from '../../../lib/use-load';
@@ -8,28 +11,44 @@ interface Customer {
   status: 'pending' | 'approved';
   organization: { id: string; name: string; typeLabel: string };
   tier: { id: string; name: string; discountPercent: number } | null;
-}
-interface Tier {
-  id: string;
-  name: string;
-  discountPercent: number;
-  archived: boolean;
+  terms: Terms;
 }
 
-/** The stores that buy from this distributor, their requests, and the tier each one is on. */
+/**
+ * The stores that buy from this distributor. A request is accepted with the store's price tier,
+ * delivery days, cut-off and minimum order (decided 2026-12-06, store plan).
+ */
 export default function Customers() {
   const state = useLoad(() =>
     Promise.all([
       get<{ items: Customer[] }>('/market/customers'),
-      get<{ items: Tier[] }>('/market/price-tiers'),
+      get<{ items: TierOption[] }>('/market/price-tiers'),
     ]),
   );
   const act = useAction();
+  const [open, setOpen] = useState<string | null>(null);
+
+  const saveTerms = async (
+    c: Customer,
+    v: { tierId: string | null } & Terms,
+    approveFirst: boolean,
+  ) => {
+    const ok = await act.run(async () => {
+      if (approveFirst) await post(`/applications/${c.linkId}/approve`);
+      await put(`/market/customers/${c.linkId}/terms`, v);
+      return true;
+    });
+    if (ok) {
+      setOpen(null);
+      await state.reload();
+    }
+  };
+
   return (
     <div className="stack">
       <PageHead
         title="Stores"
-        sub="Stores ask to buy from you; approve them and choose their price tier."
+        sub="Stores that buy from you, their price tier and delivery days."
       />
       <ErrorNote error={act.error} />
       <Loaded
@@ -38,77 +57,71 @@ export default function Customers() {
         empty="No stores yet. Stores find you in the directory once your profile is listed (Settings)."
       >
         {([c, t]) => (
-          <div className="card">
-            <table>
-              <thead>
-                <tr>
-                  <th>Store</th>
-                  <th>Status</th>
-                  <th>Price tier</th>
-                </tr>
-              </thead>
-              <tbody>
-                {c.items.map((x) => (
-                  <tr key={x.linkId}>
-                    <td>{x.organization.name}</td>
-                    <td>
-                      {x.status === 'pending' ? (
-                        <div className="row">
-                          <span className="pill warn">Asked to join</span>
-                          <button
-                            className="ghost"
-                            onClick={() =>
-                              void act
-                                .run(() => post(`/applications/${x.linkId}/approve`))
-                                .then(() => state.reload())
-                            }
-                          >
-                            Approve
-                          </button>
-                          <button
-                            className="link"
-                            onClick={() =>
-                              void act
-                                .run(() => post(`/applications/${x.linkId}/reject`))
-                                .then(() => state.reload())
-                            }
-                          >
-                            Decline
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="pill">Buying</span>
-                      )}
-                    </td>
-                    <td>
-                      <select
-                        value={x.tier?.id ?? ''}
-                        disabled={x.status !== 'approved'}
-                        onChange={(e) =>
-                          void act
-                            .run(() =>
-                              put(`/market/customers/${x.linkId}/tier`, {
-                                tierId: e.target.value || null,
-                              }),
-                            )
-                            .then(() => state.reload())
-                        }
-                      >
-                        <option value="">Base price</option>
-                        {t.items
-                          .filter((tier) => !tier.archived || tier.id === x.tier?.id)
-                          .map((tier) => (
-                            <option key={tier.id} value={tier.id}>
-                              {tier.name} (−{tier.discountPercent}%)
-                            </option>
-                          ))}
-                      </select>
-                    </td>
-                  </tr>
+          <>
+            {c.items
+              .filter((x) => x.status === 'pending')
+              .map((x) => (
+                <section key={x.linkId} className="card stack notice-card" data-testid="request">
+                  <div>
+                    <h2 style={{ margin: 0 }}>{x.organization.name} wants to order</h2>
+                    <span className="muted small">Choose its price tier and delivery days.</span>
+                  </div>
+                  <TermsForm
+                    tiers={t.items}
+                    tierId={null}
+                    terms={x.terms}
+                    submitLabel="Accept"
+                    busy={act.busy}
+                    onSubmit={(v) => void saveTerms(x, v, true)}
+                  />
+                  <button
+                    className="ghost"
+                    onClick={() =>
+                      void act
+                        .run(() => post(`/applications/${x.linkId}/reject`))
+                        .then(() => state.reload())
+                    }
+                  >
+                    Decline
+                  </button>
+                </section>
+              ))}
+            <div className="list">
+              {c.items
+                .filter((x) => x.status === 'approved')
+                .map((x) => (
+                  <div key={x.linkId}>
+                    <button
+                      type="button"
+                      className="list-row as-button"
+                      aria-expanded={open === x.linkId}
+                      onClick={() => setOpen(open === x.linkId ? null : x.linkId)}
+                    >
+                      <span className="ico">
+                        <Icon name="store" />
+                      </span>
+                      <span className="grow">
+                        <b>{x.organization.name}</b>
+                        <span className="muted small">{termsText(x.terms)}</span>
+                      </span>
+                      <span className="pill">{x.tier ? x.tier.name : 'Base price'}</span>
+                    </button>
+                    {open === x.linkId ? (
+                      <div style={{ padding: '0 0 16px' }}>
+                        <TermsForm
+                          tiers={t.items}
+                          tierId={x.tier?.id ?? null}
+                          terms={x.terms}
+                          submitLabel="Save"
+                          busy={act.busy}
+                          onSubmit={(v) => void saveTerms(x, v, false)}
+                        />
+                      </div>
+                    ) : null}
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          </div>
+            </div>
+          </>
         )}
       </Loaded>
     </div>

@@ -86,8 +86,10 @@ export async function api<T>(
   const org = opts.org === undefined ? session.org() : opts.org;
   if (org) headers['X-Organization-Id'] = org;
   if (opts.ifMatch !== undefined) headers['If-Match'] = `"${opts.ifMatch}"`;
-  let body: string | undefined;
-  if (opts.body !== undefined) {
+  let body: string | FormData | undefined;
+  // A file upload (payment proof) goes as multipart; the browser sets its boundary.
+  if (opts.body instanceof FormData) body = opts.body;
+  else if (opts.body !== undefined) {
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(opts.body);
   }

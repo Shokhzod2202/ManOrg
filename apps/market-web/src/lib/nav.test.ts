@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { allowedPaths, isUnder, navFor } from './nav';
+
+const labels = (type: 'contractor' | 'distributor', role: 'admin' | 'employee') => {
+  const n = navFor(type, role);
+  return [...n.tabs, ...n.groups.flatMap((g) => g.items)].map((i) => i.label);
+};
+
+describe('navFor (decided 2026-12-06, store plan)', () => {
+  it('gives store admins Today, Orders, Scan, Stock, More', () => {
+    expect(navFor('contractor', 'admin').tabs.map((t) => t.label)).toEqual([
+      'Today',
+      'Orders',
+      'Scan',
+      'Stock',
+      'More',
+    ]);
+  });
+
+  it('gives distributor admins Warehouse and their selling pages', () => {
+    const n = navFor('distributor', 'admin');
+    expect(n.tabs.map((t) => t.label)).toEqual(['Today', 'Orders', 'Scan', 'Warehouse', 'More']);
+    expect(labels('distributor', 'admin')).toEqual(
+      expect.arrayContaining(['Catalog', 'Price tiers', 'Stores', 'Payments']),
+    );
+  });
+
+  it('never shows bakery production', () => {
+    for (const type of ['contractor', 'distributor'] as const)
+      for (const role of ['admin', 'employee'] as const)
+        for (const bakery of ['Ingredient orders', 'Output', 'Recipes', 'Ingredients'])
+          expect(labels(type, role)).not.toContain(bakery);
+  });
+
+  it('keeps employees away from orders, money and settings of the organization', () => {
+    for (const type of ['contractor', 'distributor'] as const) {
+      const paths = allowedPaths(navFor(type, 'employee'));
+      for (const p of [
+        '/app/orders',
+        '/app/order',
+        '/app/expenses',
+        '/app/payments',
+        '/app/ai-keys',
+        '/app/tiers',
+      ])
+        expect(paths).not.toContain(p);
+      expect(paths).toEqual(expect.arrayContaining(['/app', '/app/scan', '/app/inventory']));
+    }
+  });
+
+  it('gives employees Tasks as a tab and their own shift; admins plan shifts', () => {
+    for (const type of ['contractor', 'distributor'] as const) {
+      expect(navFor(type, 'employee').tabs.map((t) => t.label)[3]).toBe('Tasks');
+      expect(labels(type, 'employee')).toContain('My shift and hours');
+      expect(labels(type, 'admin')).toEqual(
+        expect.arrayContaining(['Tasks', 'Shifts and hours', 'People']),
+      );
+    }
+  });
+
+  it('does not open pages marked Later', () => {
+    expect(allowedPaths(navFor('contractor', 'admin'))).not.toContain('/app/checkout');
+  });
+
+  it('matches a page and the pages under it', () => {
+    expect(isUnder('/app', '/app')).toBe(true);
+    expect(isUnder('/app/orders', '/app')).toBe(false);
+    expect(isUnder('/app/orders/x', '/app/orders')).toBe(true);
+    expect(isUnder('/app/order', '/app/orders')).toBe(false);
+  });
+});

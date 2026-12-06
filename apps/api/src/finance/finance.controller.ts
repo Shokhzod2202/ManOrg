@@ -21,6 +21,8 @@ import {
 import { ZodBody, ZodQuery } from '../common/zod';
 import {
   approvePaymentSchema,
+  editLoggedPaymentSchema,
+  logPaymentSchema,
   pairQuery,
   paymentsQuery,
   rangeQuery,
@@ -146,6 +148,65 @@ export class FinanceController {
     @ZodBody(reverseSchema) body: z.infer<typeof reverseSchema>,
   ) {
     return this.finance.reverse(user, org, id, body.reason);
+  }
+
+  /** PAY-9: the bakery admin logs a payment it received; the contractor admin confirms it. */
+  @Post('payments/logged')
+  @RequireOrg('payments.log')
+  log(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(logPaymentSchema) body: z.infer<typeof logPaymentSchema>,
+  ) {
+    return this.finance.logPayment(user, org, body);
+  }
+
+  /** PAY-10: edit while pending or disputed; it goes (back) to the contractor for confirmation. */
+  @Put('payments/:id/logged')
+  @RequireOrg('payments.log')
+  editLogged(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(editLoggedPaymentSchema) body: z.infer<typeof editLoggedPaymentSchema>,
+  ) {
+    return this.finance.editLogged(user, org, id, body);
+  }
+
+  @Post('payments/:id/withdraw')
+  @HttpCode(200)
+  @RequireOrg('payments.log')
+  withdrawLogged(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.finance.withdrawLogged(user, org, id);
+  }
+
+  /** PAY-11: the contractor admin confirms; only then does it change the balance. */
+  @Post('payments/:id/confirm')
+  @HttpCode(200)
+  @RequireOrg('payments.confirm')
+  confirm(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.finance.confirm(user, org, id);
+  }
+
+  /** PAY-12: the contractor admin says what is wrong with it. */
+  @Post('payments/:id/dispute')
+  @HttpCode(200)
+  @RequireOrg('payments.confirm')
+  dispute(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(rejectPaymentSchema) body: z.infer<typeof rejectPaymentSchema>,
+  ) {
+    return this.finance.dispute(user, org, id, body.reason);
   }
 
   @Get('settlement-schedules')

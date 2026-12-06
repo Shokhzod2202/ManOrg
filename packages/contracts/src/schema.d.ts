@@ -679,6 +679,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/payments/logged": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log a payment the bakery received (PAY-9)
+         * @description Bakery admins. Stays pending, outside the official balance, until the contractor admin confirms it. Allocations add up to the amount. The date may not be in the future or in a closed period (409 PERIOD_CLOSED). Audited; the contractor admins are notified.
+         */
+        post: operations["logPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/{id}/logged": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Edit a payment the bakery logged, while pending or disputed (PAY-10)
+         * @description It goes (back) to pending and the contractor admins are asked to confirm it again. 409 NOT_EDITABLE once confirmed. Audited with old and new values.
+         */
+        put: operations["editLoggedPayment"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw a payment the bakery logged, before it is confirmed (PAY-10) */
+        post: operations["withdrawLoggedPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a payment the bakery logged (contractor admin, PAY-11)
+         * @description Only now does it change the official balance, at the logged amount, date and split. 409 PERIOD_CLOSED or ALLOCATION_STALE when the bakery must update it first. Audited; the bakery admins are notified.
+         */
+        post: operations["confirmLoggedPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/{id}/dispute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say what is wrong with a payment the bakery logged (contractor admin, PAY-12) */
+        post: operations["disputeLoggedPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settlement-schedules": {
         parameters: {
             query?: never;
@@ -763,7 +857,7 @@ export interface paths {
         /** Searchable account pool (ACC-3) */
         get: operations["searchOrganizations"];
         put?: never;
-        /** Create a bakery or contractor organization; the creator becomes its first admin (ACC-4) */
+        /** Create a bakery, contractor (store) or wholesale distributor organization; the creator becomes its first admin (ACC-4) */
         post: operations["createOrganization"];
         delete?: never;
         options?: never;
@@ -1865,7 +1959,7 @@ export interface paths {
         };
         /**
          * The caller's saved teams (TEAM-1, OUT-5)
-         * @description Private to their creator.
+         * @description Private to their creator. With employee_id (admins only, decided 2026-12-06): every team that person is in, private ones included, for logging output on their behalf.
          */
         get: operations["listTeams"];
         put?: never;
@@ -2521,6 +2615,26 @@ export interface paths {
          */
         put: operations["setOrderLines"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The seller confirms an order, with an optional note (store plan, 2026-12-06)
+         * @description Seller admins only. Audited (order.confirm); the store's admins are told.
+         */
+        post: operations["confirmOrder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3391,6 +3505,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/customers/{linkId}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * A store's tier, delivery days, order cut-off and minimum order (store plan, 2026-12-06)
+         * @description Orders from the store must be for one of the delivery weekdays (empty means any day), placed before `cutoffDaysBefore` days earlier at `cutoffTime` (null uses the seller's order cut-off time), and worth at least `minOrderValue` won at the store's prices. Audited.
+         */
+        put: operations["setMarketCustomerTerms"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/customers/{linkId}/tier": {
         parameters: {
             query?: never;
@@ -3606,8 +3740,42 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Set counted quantities at a location; differences become count movements (M3) */
+        /** Submit a stock count. An admin's count applies at once; an employee's waits for an admin (decided 2026-12-06) */
         post: operations["countStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/stock/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stock counts, newest first; employees see only their own (decided 2026-12-06) */
+        get: operations["listStockCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/stock/counts/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** An admin approves (applies counted minus shown to today's stock) or rejects a count, with a reason */
+        post: operations["reviewStockCount"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4210,6 +4378,7 @@ export interface components {
                 status: "pending" | "approved";
                 organization: Record<string, never>;
                 tier: Record<string, never> | null;
+                terms?: components["schemas"]["MarketOrderTerms"];
                 version: number;
             }[];
         };
@@ -4374,7 +4543,7 @@ export interface components {
             };
         };
         /**
-         * @description A provider sells (a bakery, a cake shop or any producer); a contractor buys.
+         * @description A provider sells (a bakery, a cake shop or any producer); a contractor buys; a distributor sells to stores and opens in the store app.
          * @enum {string}
          */
         OrganizationType: "provider" | "contractor" | "distributor";
@@ -4607,10 +4776,18 @@ export interface components {
             contractor: components["schemas"]["PersonRef"];
             submittedAmount: number;
             note: string | null;
-            /** @description Short-lived link. */
-            proofUrl: string;
-            proofType: string;
-            /** @enum {string} */
+            /** @description Short-lived link. Null for a payment the bakery logged (it has no proof). */
+            proofUrl: string | null;
+            proofType: string | null;
+            /**
+             * @description contractor: sent by the contractor, reviewed by the bakery (PAY-1 to PAY-3). provider: logged by the bakery, confirmed by the contractor (PAY-9 to PAY-12).
+             * @enum {string}
+             */
+            origin: "contractor" | "provider";
+            /**
+             * @description For a bakery-logged payment, approved means the contractor confirmed it and rejected means the contractor disputed it.
+             * @enum {string}
+             */
             status: "pending" | "approved" | "rejected" | "cancelled" | "reversed";
             approvedAmount: number | null;
             /** Format: date */
@@ -5485,6 +5662,8 @@ export interface components {
                 name: string;
                 quantity: number;
                 expectedMinutes: number;
+                /** @description Who saved this number when it was not the person who logged the line (an admin logging or correcting it, decided 2026-12-06); null otherwise. */
+                enteredBy: components["schemas"]["PersonRef"] | null;
             }[];
             team: {
                 team: components["schemas"]["PersonRef"];
@@ -5498,6 +5677,8 @@ export interface components {
                 quantity: number;
                 /** @description Equal share for each member. */
                 creditedQuantity: number;
+                /** @description Who saved this number when it was not the person who logged the line (an admin logging or correcting it, decided 2026-12-06); null otherwise. */
+                enteredBy: components["schemas"]["PersonRef"] | null;
             }[];
             cleaningHours: number;
             /** @description The cleaning time in minutes (decided 2026-12-02). */
@@ -5851,11 +6032,24 @@ export interface components {
                 quantity: number;
             }[];
             openChangeRequestIds: string[];
+            /**
+             * Format: date-time
+             * @description Decided 2026-12-06: when the seller (a distributor) confirmed the order.
+             */
+            confirmedAt?: string | null;
+            /** @description Decided 2026-12-06: why the seller changed quantities, shown to the store. */
+            sellerNote?: string | null;
             /** @description The standing approximate delivery time for this contractor (DTM-4). */
             approxTime?: components["schemas"]["ApproxTime"] | null;
             version: number;
             /** @description Decided 2026-11-30: what the order is worth. Only in the provider's order list, for people who may see finance; null for a cancelled order. */
             value?: components["schemas"]["OrderValue"] | null;
+        };
+        MarketOrderTerms: {
+            deliveryWeekdays: number[];
+            cutoffDaysBefore: number;
+            cutoffTime: string;
+            minOrderValue: number | null;
         };
         /** @description An estimate (ordered quantity at today's price) until the delivery is completed, then the real amount the delivery recorded (delivered quantity at the price copied then, F-001). */
         OrderValue: {
@@ -7587,6 +7781,182 @@ export interface operations {
         };
     };
     reversePayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    logPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    contractorId: string;
+                    amount: number;
+                    /** Format: date */
+                    paymentDate: string;
+                    note?: string;
+                    allocations: components["schemas"]["Allocation"][];
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    editLoggedPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    amount: number;
+                    /** Format: date */
+                    paymentDate: string;
+                    note?: string;
+                    allocations: components["schemas"]["Allocation"][];
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    withdrawLoggedPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    confirmLoggedPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    disputeLoggedPayment: {
         parameters: {
             query?: never;
             header: {
@@ -10247,7 +10617,9 @@ export interface operations {
     };
     listTeams: {
         parameters: {
-            query?: never;
+            query?: {
+                employee_id?: string;
+            };
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
                 "X-Organization-Id": components["parameters"]["OrganizationId"];
@@ -11587,6 +11959,42 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    confirmOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     requestOrderChange: {
@@ -13329,6 +13737,46 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    setMarketCustomerTerms: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    tierId: string | null;
+                    deliveryWeekdays: number[];
+                    cutoffDaysBefore: number;
+                    cutoffTime: string | null;
+                    minOrderValue: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketCustomers"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     setMarketCustomerTier: {
         parameters: {
             query?: never;
@@ -13495,6 +13943,20 @@ export interface operations {
                             linkId: string;
                             status: string;
                             organization: Record<string, never>;
+                            /** @description Decided 2026-12-06. The store's price tier at this supplier. */
+                            tier?: Record<string, never> | null;
+                            terms?: components["schemas"]["MarketOrderTerms"];
+                            /** @description Distributors only; the next three weeks' delivery days. */
+                            nextDeliveryDays?: {
+                                /** Format: date */
+                                date: string;
+                                orderBy: {
+                                    /** Format: date */
+                                    date?: string;
+                                    time?: string;
+                                };
+                                open: boolean;
+                            }[];
                         }[];
                     };
                 };
@@ -13889,6 +14351,7 @@ export interface operations {
                 "application/json": {
                     /** Format: uuid */
                     locationId?: string;
+                    note?: string;
                     lines: {
                         /** Format: uuid */
                         productId: string;
@@ -13905,6 +14368,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "pending" | "approved";
+                        differences: number;
                         counted: number;
                         changed: Record<string, never>[];
                     };
@@ -13914,6 +14382,113 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listStockCounts: {
+        parameters: {
+            query?: {
+                status?: "pending" | "approved" | "rejected";
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected";
+                            location: {
+                                /** Format: uuid */
+                                id?: string;
+                                name?: string;
+                            };
+                            note?: string | null;
+                            submittedBy: {
+                                /** Format: uuid */
+                                id?: string;
+                                name?: string | null;
+                            };
+                            /** Format: date-time */
+                            submittedAt: string;
+                            reviewedBy?: Record<string, never> | null;
+                            /** Format: date-time */
+                            reviewedAt?: string | null;
+                            reviewNote?: string | null;
+                            version: number;
+                            lines: {
+                                /** Format: uuid */
+                                productId: string;
+                                productName?: string | null;
+                                counted: number;
+                                /** @description What the app showed when counting. */
+                                system: number;
+                                difference: number;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    reviewStockCount: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    approve: boolean;
+                    /** @description Required when rejecting. */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "approved" | "rejected";
+                        changed: Record<string, never>[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listStockMovements: {

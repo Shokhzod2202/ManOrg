@@ -4,7 +4,13 @@ import { BackButton, useBackTracker, useGoBack } from './back-button';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { type Actor, useSession } from '../lib/session';
+import {
+  type Actor,
+  opensInStoreApp,
+  orgTypeLabel,
+  storeAppLink,
+  useSession,
+} from '../lib/session';
 import { Avatar, Icon, Loading } from './ui';
 import { t } from '../lib/i18n';
 import { useApi } from '../lib/use-api';
@@ -89,16 +95,22 @@ export function navFor(actor: Actor | null, provider = true): Item[] {
       { href: '/app', label: 'Home', icon: 'home' },
       // A contractor's employees see no orders (decided 2026-11-29).
       ...(provider ? [{ href: '/app/orders', label: 'Orders', icon: 'orders' }] : []),
-      { href: '/app/output', label: 'Output', icon: 'output' },
+      // Decided 2026-12-06: a store's employees get no bakery production (output, recipes,
+      // ingredients); the server refuses those too.
+      ...(provider ? [{ href: '/app/output', label: 'Output', icon: 'output' }] : []),
       { href: '/app/shifts', label: 'Shifts', icon: 'shifts' },
       { href: '/app/hours', label: 'Work hours', icon: 'clock' },
       // Decided 2026-11-28: their own output, day by day.
-      { href: '/app/output-history', label: 'Output history', icon: 'list' },
+      ...(provider ? [{ href: '/app/output-history', label: 'Output history', icon: 'list' }] : []),
       { href: '/app/tasks', label: 'Tasks', icon: 'tasks' },
       // Decided 2026-12-03: the ingredients they asked for, apart from tasks.
-      { href: '/app/ingredient-orders', label: 'Ingredient orders', icon: 'ingredients' },
-      { href: '/app/recipes', label: 'Recipes', icon: 'recipe' },
-      { href: '/app/ingredients', label: 'Ingredients', icon: 'ingredients' },
+      ...(provider
+        ? [
+            { href: '/app/ingredient-orders', label: 'Ingredient orders', icon: 'ingredients' },
+            { href: '/app/recipes', label: 'Recipes', icon: 'recipe' },
+            { href: '/app/ingredients', label: 'Ingredients', icon: 'ingredients' },
+          ]
+        : []),
       { href: '/app/settings', label: 'Settings', icon: 'settings' },
     ];
   if (actor === 'contractor_admin')
@@ -108,15 +120,12 @@ export function navFor(actor: Actor | null, provider = true): Item[] {
       { href: '/app/orders', label: 'Orders', icon: 'orders' },
       { href: '/app/orders/new', label: 'New order', icon: 'products' },
       { href: '/app/deliveries', label: 'Deliveries', icon: 'deliveries' },
-      // Decided 2026-11-29: contractors run their own staff, products and ingredients too.
+      // Decided 2026-11-29: contractors run their own staff. Decided 2026-12-06: a store gets no
+      // bakery production (ingredient orders, output, products, recipes, ingredients); its stock,
+      // distributors and expenses are in the store app (store.haydar.store).
       { href: '/app/shifts', label: 'Shifts', icon: 'shifts' },
-      { href: '/app/ingredient-orders', label: 'Ingredient orders', icon: 'ingredients' },
       { href: '/app/hours', label: 'Work hours', icon: 'clock' },
-      { href: '/app/output', label: 'Output', icon: 'output' },
       { href: '/app/tasks', label: 'Tasks', icon: 'tasks' },
-      { href: '/app/products', label: 'Products', icon: 'products' },
-      { href: '/app/recipes', label: 'Recipes', icon: 'recipe' },
-      { href: '/app/ingredients', label: 'Ingredients', icon: 'ingredients' },
       { href: '/app/people', label: 'People and teams', icon: 'people' },
       { href: '/app/finance', label: 'Finance', icon: 'money' },
       { href: '/app/settings', label: 'Settings', icon: 'settings' },
@@ -158,7 +167,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     const wanted = url.searchParams.get('org');
     if (!wanted) return;
     const member = me.memberships.some(
-      (m) => m.status === 'active' && m.organization.id === wanted,
+      (m) =>
+        m.status === 'active' &&
+        m.organization.id === wanted &&
+        !opensInStoreApp(m.organization.type),
     );
     if (member && wanted !== currentOrg) chooseOrg(wanted);
     url.searchParams.delete('org');
@@ -305,6 +317,10 @@ function OrgSwitch() {
                 onClick={() => {
                   setOpen(false);
                   if (here) return;
+                  if (opensInStoreApp(m.organization.type)) {
+                    window.location.href = storeAppLink(m.organization.id);
+                    return;
+                  }
                   s.chooseOrg(m.organization.id);
                   router.push('/app');
                 }}
@@ -313,7 +329,7 @@ function OrgSwitch() {
                   <b>{m.organization.name}</b>
                   <span className="muted small">
                     {t(m.role === 'admin' ? 'Admin' : 'Employee')} ·{' '}
-                    {m.organization.type === 'contractor' ? t('Contractor') : t('Organization')}
+                    {t(orgTypeLabel(m.organization.type))}
                   </span>
                 </span>
                 {here ? <Icon name="check" size={18} /> : null}

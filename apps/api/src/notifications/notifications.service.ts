@@ -274,7 +274,8 @@ export async function describeNotices(tx: Tx, rows: Row[]): Promise<Map<string, 
           by =
             deliveryRequests.filter((x) => x.deliveryId === q.deliveryId && x.decidedById).at(-1)
               ?.decidedById ?? null;
-        else if (r.type === 'payment.submitted') by = payment?.submittedById ?? null;
+        else if (r.type === 'payment.submitted' || r.type === 'payment.logged')
+          by = payment?.submittedById ?? null;
         else if (r.type.startsWith('payment.')) by = payment?.reviewedById ?? null;
         else if (r.type === 'ingredient.ordered')
           by = ingredientOrders.find((x) => x.id === q.ingredientOrderId)?.requestedById ?? null;
