@@ -137,7 +137,7 @@ export function navFor(actor: Actor | null, provider = true): Item[] {
 /** The logo, "HAYDAR SYSTEMS" and the organization's name; a click goes home from anywhere. */
 export function Brand({ sub, className = 'brand' }: { sub?: string; className?: string }) {
   return (
-    <Link href="/app" prefetch={false} className={className} aria-label={t('Home')}>
+    <Link href="/app" className={className} aria-label={t('Home')}>
       <img src="/logo.png" alt="" />
       <span className="brand-text">
         <span className="brand-system">HAYDAR SYSTEMS</span>
