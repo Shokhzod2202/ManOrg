@@ -5,7 +5,8 @@ import { Errors } from '../common/errors';
 import { type AuthUser } from '../common/request-context';
 import { DatabaseService } from '../database/database.service';
 import { type Tx } from '../database/prisma-client';
-import { CONTENT_TYPES, newKey, sniffImage } from '../storage/storage-keys';
+import { smallAvatar } from '../storage/avatar-image';
+import { CONTENT_TYPES, newKey, sniffImage, thumbKey } from '../storage/storage-keys';
 import { StorageService } from '../storage/storage.service';
 import { type UpdateMeInput } from './me.schemas';
 
@@ -111,6 +112,10 @@ export class MeService {
     if (!ext) throw Errors.validation({ file: ['Use a JPEG, PNG or WebP picture.'] });
     const key = newKey(user.userId, 'avatar', ext);
     await this.storage.put(key, file.buffer, CONTENT_TYPES[ext]);
+    // Issue #13: the original is kept; a 256 px copy is what the app shows.
+    const small = await smallAvatar(file.buffer);
+    const smallKey = thumbKey(key);
+    if (small && smallKey) await this.storage.put(smallKey, small, CONTENT_TYPES.webp);
     return this.changeAvatar(user, key);
   }
 
@@ -174,7 +179,7 @@ export class MeService {
       name: user.name,
       email: user.email,
       hasPassword: user.passwordHash !== null,
-      avatarUrl: user.avatarKey ? await this.storage.signedUrl(user.avatarKey) : null,
+      avatarUrl: user.avatarKey ? await this.storage.avatarUrl(user.avatarKey) : null,
       locale: user.locale,
       preferences: readPreferences(user.preferences),
       memberships: user.memberships.map((m) => ({

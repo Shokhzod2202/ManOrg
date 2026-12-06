@@ -110,6 +110,35 @@ describe('account settings (decided 2026-11-25)', () => {
     expect(audit.filter((a) => a.action === 'user.avatar')).toHaveLength(2);
   });
 
+  it('serves a small copy of a photo under one stable, cacheable link (issue #13)', async () => {
+    const sharp = (await import('sharp')).default;
+    const photo = await sharp({
+      create: { width: 1600, height: 1200, channels: 3, background: '#a0522d' },
+    })
+      .jpeg({ quality: 95 })
+      .toBuffer();
+    const person = await api.register('Photo Person');
+    const set = await api.as(person).post('/me/avatar').attach('file', photo, 'me.jpg').expect(200);
+    expect(set.body.avatarUrl).toMatch(/\/api\/v1\/files\/[^/?]+\.thumb\.[^/?]+\.webp\?/);
+    // Asked again, the link is the same, so the browser keeps its copy.
+    const again = await api.as(person).get('/me').expect(200);
+    expect(again.body.avatarUrl).toBe(set.body.avatarUrl);
+    const path = new URL(set.body.avatarUrl).pathname + new URL(set.body.avatarUrl).search;
+    const file = await api.http.get(path).expect(200);
+    expect(file.headers['content-type']).toContain('image/webp');
+    expect(Number(file.headers['content-length'] ?? file.body.length)).toBeLessThan(80_000);
+    expect(file.headers['cache-control']).toMatch(/^private, max-age=\d+$/);
+    const etag = file.headers.etag as string;
+    expect(etag).toMatch(/^"[\w-]+"$/);
+    const cached = await api.http.get(path).set('If-None-Match', etag);
+    expect(cached.status).toBe(304);
+    // The original photo is kept, untouched.
+    const row = await asOwner({ organizationId: null, userId: person.userId }, (tx) =>
+      tx.user.findUniqueOrThrow({ where: { id: person.userId }, select: { avatarKey: true } }),
+    );
+    expect(row.avatarKey).toMatch(/\.avatar\..+\.jpg$/);
+  });
+
   it('an account made through Telegram adds its first email and password without a current one', async () => {
     const tg = await api.register('Telegram Person');
     await asOwner({ organizationId: null, userId: tg.userId }, (tx) =>

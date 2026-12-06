@@ -2510,7 +2510,7 @@ paths:
     get:
       operationId: getFile
       summary: Download a stored file through a signed, expiring link
-      description: Links come from API responses (for example Product.imageUrl). Used with local storage; production links point at the bucket instead.
+      description: Links come from API responses (for example Product.imageUrl). Used with local storage. A link stays the same for a whole time window (valid between one and two link lifetimes), so repeat loads hit the browser cache. Profile pictures point at a 256 px WebP copy when one exists.
       tags: [system]
       security: []
       x-tenant-scoped: false
@@ -2527,13 +2527,23 @@ paths:
           in: query
           required: true
           schema: { type: string }
+        - name: If-None-Match
+          in: header
+          required: false
+          description: The ETag of a copy the browser already has (issue #13).
+          schema: { type: string }
       responses:
         '200':
-          description: The file.
+          description: The file, with an ETag and `Cache-Control private, max-age` up to when the link expires (at most a day).
+          headers:
+            ETag: { schema: { type: string } }
+            Cache-Control: { schema: { type: string } }
           content:
             image/jpeg: { schema: { type: string, format: binary } }
             image/png: { schema: { type: string, format: binary } }
             image/webp: { schema: { type: string, format: binary } }
+        '304':
+          description: The browser's copy is current; no body.
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '404': { $ref: '#/components/responses/NotFound' }
 
@@ -9464,7 +9474,7 @@ components:
           description: Empty for an account made through Telegram that has not added one yet.
         avatarUrl:
           type: [string, 'null']
-          description: Short-lived link to the profile picture.
+          description: Short-lived link to the profile picture (a 256 px WebP copy when one exists; the link stays the same within its time window).
     AuthResult:
       type: object
       required: [user, tokens]
@@ -9487,7 +9497,7 @@ components:
           description: False until an account made through Telegram sets a password.
         avatarUrl:
           type: [string, 'null']
-          description: Short-lived link to the profile picture.
+          description: Short-lived link to the profile picture (a 256 px WebP copy when one exists; the link stays the same within its time window).
         locale: { type: string, enum: [en, ko, uz] }
         preferences: { $ref: '#/components/schemas/Preferences' }
         memberships:
