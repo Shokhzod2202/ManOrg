@@ -1,6 +1,15 @@
 'use client';
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
-import { ApiError, ensureFresh, get, refresh, SIGNED_OUT, session, sessionCall } from './api';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { ApiError, ensureFresh, get, put, refresh, SIGNED_OUT, session, sessionCall } from './api';
+import { BAKERY_APP_URL } from './links';
 
 export type OrgType = 'provider' | 'contractor' | 'distributor';
 
@@ -17,12 +26,63 @@ export interface Me {
   name: string;
   email: string | null;
   memberships: Membership[];
+  /** Decided 2026-12-06: the organization opened last in this app or the Bakery app. */
+  preferences?: { lastOrganizationId?: string | null };
+}
+
+/** A bakery (producer) opens in the Bakery app, at that bakery. */
+export const bakeryAppLink = (orgId: string) =>
+  `${BAKERY_APP_URL}/app?org=${encodeURIComponent(orgId)}`;
+
+const ASKED = 'haydar.store.askedOrg';
+/**
+ * The organization a link asked for with ?org= (the Bakery app's switcher, a notice). Kept for
+ * this tab until the person is signed in, so it still opens after the sign-in page.
+ */
+function takeAskedFromUrl(): void {
+  const url = new URL(window.location.href);
+  const asked = url.searchParams.get('org');
+  if (!asked) return;
+  try {
+    window.sessionStorage.setItem(ASKED, asked);
+  } catch {
+    // Storage blocked: the browser's last organization is used instead.
+    session.setOrg(asked);
+  }
+  url.searchParams.delete('org');
+  window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+}
+function askedOrg(): string | null {
+  try {
+    return window.sessionStorage.getItem(ASKED);
+  } catch {
+    return null;
+  }
+}
+function clearAskedOrg(): void {
+  try {
+    window.sessionStorage.removeItem(ASKED);
+  } catch {
+    // Nothing kept.
+  }
+}
+/**
+ * Decided 2026-12-06 (owner): the organization opened last, here or in the Bakery app, opens
+ * after sign-in in both. The server keeps it because the two apps live on different addresses.
+ */
+export function rememberLastOrg(id: string): Promise<void> {
+  return put<void>('/me/last-organization', { organizationId: id }, { org: null }).catch(
+    () => undefined,
+  );
 }
 
 interface SessionValue {
   me: Me | null;
   ready: boolean;
-  /** The organization this browser works in; null until the person picks or creates one. */
+  /**
+   * The organization this browser works in; null until the person picks or creates one. A bakery
+   * only while the page sends the person to the Bakery app.
+   */
   org: Membership | null;
   /** Active memberships of every type. Producer (bakery) ones open the Bakery app. */
   orgs: Membership[];
@@ -38,10 +98,40 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [orgId, setOrgId] = useState<string | null>(null);
 
+  /** The organization picked on this page; it wins over the server's copy while that saves. */
+  const picked = useRef<string | null>(null);
+
+  /**
+   * Decided 2026-12-06 (owner): a link's ?org= first, then the organization opened last in either
+   * app, then the one last used in this browser, then the first store or distributor. A bakery
+   * picked here opens in the Bakery app (app/app/layout.tsx).
+   */
+  const pick = useCallback((m: Me): void => {
+    const active = m.memberships.filter((x) => x.status === 'active' || x.status === 'approved');
+    const find = (id: string | null | undefined) =>
+      id ? active.find((x) => x.organization.id === id) : undefined;
+    const lastOrg = m.preferences?.lastOrganizationId ?? null;
+    const chosen =
+      find(askedOrg()) ??
+      find(lastOrg) ??
+      find(session.org()) ??
+      active.find((x) => x.organization.type !== 'provider') ??
+      active[0];
+    clearAskedOrg();
+    if (!chosen) return;
+    const id = chosen.organization.id;
+    if (id !== lastOrg) void rememberLastOrg(id);
+    picked.current = id;
+    session.setOrg(id);
+    setOrgId(id);
+  }, []);
+
   const reloadMe = useCallback(async () => {
     try {
       const m = await get<Me>('/me', { org: null });
       setMe(m);
+      // Only when nothing is picked on this page yet: first load and sign-in.
+      if (!picked.current) pick(m);
       return m;
     } catch (e) {
       // Only a refused session signs the person out; a dropped connection keeps them in.
@@ -51,21 +141,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       return null;
     }
-  }, []);
+  }, [pick]);
 
   useEffect(() => {
     void (async () => {
-      // Decided 2026-12-06: the Bakery app opens a distributor or store it just created with
-      // ?org=<id>. Remember it before sign-in so the person lands in that organization.
-      const url = new URL(window.location.href);
-      const asked = url.searchParams.get('org');
-      if (asked) {
-        session.setOrg(asked);
-        url.searchParams.delete('org');
-        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
-      }
+      takeAskedFromUrl();
       if (session.access() || (await refresh())) await reloadMe();
-      setOrgId(session.org());
+      setOrgId((id) => id ?? session.org());
       setReady(true);
     })();
   }, [reloadMe]);
@@ -104,9 +186,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     (m) => m.status === 'active' || m.status === 'approved',
   );
   const marketOrgs = orgs.filter((m) => m.organization.type !== 'provider');
-  const org = marketOrgs.find((m) => m.organization.id === orgId) ?? marketOrgs[0] ?? null;
+  // A bakery is the organization only on its way to the Bakery app (app/app/layout.tsx).
+  const org = orgs.find((m) => m.organization.id === orgId) ?? marketOrgs[0] ?? null;
 
   const chooseOrg = useCallback((id: string) => {
+    if (id !== picked.current) void rememberLastOrg(id);
+    picked.current = id;
     session.setOrg(id);
     setOrgId(id);
   }, []);
@@ -117,6 +202,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await sessionCall('logout');
+    picked.current = null;
     setMe(null);
     setOrgId(null);
   }, []);
@@ -141,4 +227,4 @@ export const TYPE_LABEL: Record<OrgType, string> = {
 };
 
 /** Where producer (bakery) organizations open, until the two apps merge (decided 2026-12-04). */
-export { BAKERY_APP_URL } from './links';
+export { BAKERY_APP_URL };

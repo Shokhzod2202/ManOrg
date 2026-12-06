@@ -179,6 +179,7 @@ describe('preferences (decided 2026-11-13)', () => {
       arrivalPrompt: true,
       productSort: 'custom',
       showShiftPlan: true,
+      lastOrganizationId: null,
     });
     await api
       .as(fresh)
@@ -190,6 +191,7 @@ describe('preferences (decided 2026-11-13)', () => {
       arrivalPrompt: true,
       productSort: 'custom',
       showShiftPlan: true,
+      lastOrganizationId: null,
     });
     await api
       .as(fresh)
@@ -209,5 +211,43 @@ describe('preferences (decided 2026-11-13)', () => {
       showShiftPlan: false,
       ordersView: 'products',
     });
+  });
+});
+
+describe('/me/last-organization (decided 2026-12-06)', () => {
+  it('remembers the organization opened last, for both apps', async () => {
+    const owner = await api.register('Two Orgs Owner');
+    const bakery = await api.createOrganization(owner, 'Last Bakery');
+    const store = await api.createOrganization(owner, 'Last Store', 'contractor');
+    expect((await api.as(owner).get('/me').expect(200)).body.preferences.lastOrganizationId).toBe(
+      null,
+    );
+    await api.as(owner).put('/me/last-organization').send({ organizationId: store }).expect(204);
+    expect((await api.as(owner).get('/me').expect(200)).body.preferences.lastOrganizationId).toBe(
+      store,
+    );
+    await api.as(owner).put('/me/last-organization').send({ organizationId: bakery }).expect(204);
+    // Other preferences keep it.
+    await api
+      .as(owner)
+      .patch('/me')
+      .send({ preferences: { productSort: 'name' } })
+      .expect(200);
+    expect((await api.as(owner).get('/me').expect(200)).body.preferences).toMatchObject({
+      lastOrganizationId: bakery,
+      productSort: 'name',
+    });
+  });
+
+  it('refuses an organization the person is not an active member of', async () => {
+    const stranger = await api.register('Stranger');
+    const other = await api.register('Other Owner');
+    const orgId = await api.createOrganization(other, 'Not Yours');
+    await api.as(stranger).put('/me/last-organization').send({ organizationId: orgId }).expect(404);
+    await api
+      .as(stranger)
+      .put('/me/last-organization')
+      .send({ organizationId: 'not-a-uuid' })
+      .expect(400);
   });
 });

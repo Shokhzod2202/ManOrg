@@ -8,9 +8,19 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
-import { ACCESS_CHANGED, get, patch, refresh, type Schemas, session, sessionCall } from './api';
+import {
+  ACCESS_CHANGED,
+  get,
+  patch,
+  put,
+  refresh,
+  type Schemas,
+  session,
+  sessionCall,
+} from './api';
 import { linkPhoneApp, phoneAppOrg, phoneAppSignedOut } from './native';
 
 type Me = Schemas['Me'];
@@ -21,7 +31,21 @@ type Me = Schemas['Me'];
  * stores. The Bakery app lists it and opens it there.
  */
 export const STORE_APP_URL = process.env.NEXT_PUBLIC_STORE_APP_URL ?? 'https://store.haydar.store';
-export const opensInStoreApp = (type: string) => type === 'distributor';
+/**
+ * Decided 2026-12-06 (owner): an account that runs a bakery and a store gets the store in the store
+ * app, never in this app's old store view. Store-only accounts keep the old view until the store
+ * app can confirm bakery deliveries, report a wrong one and add to an order.
+ */
+export function opensInStoreApp(
+  type: string,
+  memberships: readonly { status: string; organization: { type: string } }[] | undefined,
+): boolean {
+  if (type === 'distributor') return true;
+  if (type !== 'contractor') return false;
+  return (memberships ?? []).some(
+    (m) => m.status === 'active' && m.organization.type === 'provider',
+  );
+}
 /** The English label of an organization type; pass it through t(). */
 export const orgTypeLabel = (type: string) =>
   type === 'contractor' ? 'Store' : type === 'distributor' ? 'Distributor' : 'Organization';
@@ -29,6 +53,37 @@ export const orgTypeLabel = (type: string) =>
 export const storeAppLink = (orgId: string) =>
   `${STORE_APP_URL}/app?org=${encodeURIComponent(orgId)}`;
 type Membership = Me['memberships'][number];
+
+const ASKED = 'manorg.askedOrg';
+/**
+ * The organization a link asked for with ?org= (the store app's switcher, a notice). Kept for this
+ * tab until the person is signed in, so it still opens after the sign-in page.
+ */
+function askedOrg(): string | null {
+  const fromUrl = new URLSearchParams(window.location.search).get('org');
+  try {
+    if (fromUrl) window.sessionStorage.setItem(ASKED, fromUrl);
+    return fromUrl ?? window.sessionStorage.getItem(ASKED);
+  } catch {
+    return fromUrl;
+  }
+}
+function clearAskedOrg(): void {
+  try {
+    window.sessionStorage.removeItem(ASKED);
+  } catch {
+    // Storage blocked: nothing kept.
+  }
+}
+/**
+ * Decided 2026-12-06 (owner): the organization opened last, in this app or the store app, opens
+ * after sign-in in both. The server keeps it because the two apps live on different addresses.
+ */
+function rememberLastOrg(id: string): void {
+  void put('/me/last-organization', { organizationId: id }, { org: null, quiet: true }).catch(
+    () => undefined,
+  );
+}
 export type Actor = 'employee' | 'org_admin' | 'contractor_admin';
 
 interface SessionValue {
@@ -62,6 +117,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
   const [orgId, setOrgId] = useState<string | null>(null);
+  /** The organization picked on this page; it wins over the server's copy while that saves. */
+  const pickedOrg = useRef<string | null>(null);
 
   const reload = useCallback(async () => {
     // Tokens written by older versions of this app are removed from browser storage.
@@ -86,21 +143,38 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         );
       } else if (isLocale(data.locale)) setLocale(data.locale);
       setMe(data);
-      // Distributors open in the store app, never here (decided 2026-12-06).
-      const active = data.memberships.filter(
-        (m) => m.status === 'active' && !opensInStoreApp(m.organization.type),
-      );
-      const stored = session.org();
-      const chosen = active.find((m) => m.organization.id === stored) ?? active[0];
+      // Decided 2026-12-06 (owner): a link's ?org= first, then the organization opened last in
+      // either app, then the one last used in this browser, then the first bakery.
+      const active = data.memberships.filter((m) => m.status === 'active');
+      const find = (id: string | null | undefined) =>
+        id ? active.find((m) => m.organization.id === id) : undefined;
+      const lastOrg = data.preferences?.lastOrganizationId ?? null;
+      const chosen =
+        find(askedOrg()) ??
+        find(pickedOrg.current) ??
+        find(lastOrg) ??
+        find(session.org()) ??
+        active.find((m) => !opensInStoreApp(m.organization.type, active)) ??
+        active[0];
+      clearAskedOrg();
+      // Later reloads on this page (after a change, another tab's sign-in) keep this choice.
+      pickedOrg.current = chosen?.organization.id ?? null;
+      if (chosen && chosen.organization.id !== lastOrg) rememberLastOrg(chosen.organization.id);
+      // Distributors (and stores of a bakery's owner) open in the store app.
+      if (chosen && opensInStoreApp(chosen.organization.type, active)) {
+        window.location.replace(storeAppLink(chosen.organization.id));
+        return;
+      }
       setOrgId(chosen?.organization.id ?? null);
       session.setOrg(chosen?.organization.id ?? null);
       void linkPhoneApp(data.id, chosen?.organization.id ?? null);
+      setReady(true);
+      return;
     } catch {
       session.setAccess(null);
       setMe(null);
-    } finally {
-      setReady(true);
     }
+    setReady(true);
   }, []);
 
   useEffect(() => {
@@ -141,7 +215,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         (m) =>
           m.status === 'active' &&
           m.organization.id === orgId &&
-          !opensInStoreApp(m.organization.type),
+          !opensInStoreApp(m.organization.type, me.memberships),
       ) ?? null;
     // Decided 2026-11-29: contractors have employees too.
     const actor: Actor | null = membership
@@ -174,10 +248,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         phoneAppSignedOut();
         void sessionCall('logout');
         session.setOrg(null);
+        pickedOrg.current = null;
         setMe(null);
         setOrgId(null);
       },
       chooseOrg: (id) => {
+        pickedOrg.current = id;
+        if (id !== orgId) rememberLastOrg(id);
         phoneAppOrg(id);
         session.setOrg(id);
         setOrgId(id);

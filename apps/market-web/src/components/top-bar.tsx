@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { get } from '../lib/api';
-import { BAKERY_APP_URL, TYPE_LABEL, useSession } from '../lib/session';
+import { TYPE_LABEL, useSession } from '../lib/session';
 import { Icon } from './icons';
 
 /*
@@ -229,12 +229,9 @@ export function OrgSwitch() {
                 onClick={() => {
                   setOpen(false);
                   if (here) return;
-                  if (bakery) {
-                    window.location.href = `${BAKERY_APP_URL}/app?org=${m.organization.id}`;
-                    return;
-                  }
+                  // A bakery: the layout opens the Bakery app at that bakery.
                   chooseOrg(m.organization.id);
-                  router.push('/app');
+                  if (!bakery) router.push('/app');
                 }}
               >
                 <span className="org-pick-name">
