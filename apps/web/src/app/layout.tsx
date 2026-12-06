@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { ConfirmHost } from '../components/confirm';
 import { InputHelpers } from '../components/input-helpers';
 import { TelegramSetup } from '../components/telegram';
+import { withBase } from '../lib/base-path';
 import { LocaleRoot } from '../lib/i18n';
 import { SessionProvider } from '../lib/session';
 import { THEME_BOOT } from '../lib/theme';
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
   title: 'Haydar · Organization Management',
   description: 'Shifts, output, tasks, orders and deliveries for your organization.',
   applicationName: 'HAYDAR SYSTEMS',
-  manifest: '/manifest.webmanifest',
+  manifest: withBase('/manifest.webmanifest'),
   appleWebApp: {
     capable: true,
     title: 'HAYDAR SYSTEMS',
@@ -21,11 +22,11 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/favicon.ico', sizes: '48x48' },
-      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { url: withBase('/favicon.ico'), sizes: '48x48' },
+      { url: withBase('/icon-192.png'), sizes: '192x192', type: 'image/png' },
+      { url: withBase('/icon-512.png'), sizes: '512x512', type: 'image/png' },
     ],
-    apple: { url: '/apple-touch-icon.png', sizes: '180x180' },
+    apple: { url: withBase('/apple-touch-icon.png'), sizes: '180x180' },
   },
 };
 

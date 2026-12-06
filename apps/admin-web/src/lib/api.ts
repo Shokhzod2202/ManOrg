@@ -2,6 +2,7 @@
  * The admin console's API client. Same pattern as the Bakery web app: the access token
  * lives in memory, the refresh token in an httpOnly cookie that only /session/* reads.
  */
+import { withBase } from './base-path';
 const BASE = `${process.env.NEXT_PUBLIC_API_URL ?? ''}/api/v1`;
 const ORG_KEY = 'haydar.admin.org';
 export const SESSION_HEADER = { 'X-Manorg-Session': '1' };
@@ -48,7 +49,7 @@ let refreshing: Promise<boolean> | null = null;
 export function refresh(): Promise<boolean> {
   if (typeof window === 'undefined') return Promise.resolve(false);
   const once = async () => {
-    const res = await fetch('/session/refresh', {
+    const res = await fetch(withBase('/session/refresh'), {
       method: 'POST',
       headers: SESSION_HEADER,
       credentials: 'same-origin',
@@ -133,7 +134,7 @@ export async function sessionCall(
   action: 'login' | 'register' | 'logout',
   body?: unknown,
 ): Promise<void> {
-  const res = await fetch(`/session/${action}`, {
+  const res = await fetch(withBase(`/session/${action}`), {
     method: 'POST',
     headers: { ...SESSION_HEADER, 'Content-Type': 'application/json' },
     credentials: 'same-origin',

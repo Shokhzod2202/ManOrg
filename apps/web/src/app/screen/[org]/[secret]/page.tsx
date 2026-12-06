@@ -6,6 +6,7 @@ import { WallFaces, type WallFace, WALL_FACES } from '../../../../components/wal
 import { Icon, Loading } from '../../../../components/ui';
 import { formatTime, type Schemas } from '../../../../lib/api';
 import { LanguagePicker, t } from '../../../../lib/i18n';
+import { withBase } from '../../../../lib/base-path';
 
 type Screen = Schemas['WallScreen'];
 const FACE_KEY = 'manorg.screen.face';
@@ -73,7 +74,7 @@ export default function SharedScreenPage() {
   if (gone) {
     return (
       <main className="wall wall-gone">
-        <img src="/logo.png" alt="" style={{ width: 72, height: 72, objectFit: 'contain' }} />
+        <img src={withBase('/logo.png')} alt="" style={{ width: 72, height: 72, objectFit: 'contain' }} />
         <h1>{t('This screen link no longer works.')}</h1>
         <p className="muted">{t('Ask the bakery for a new link.')}</p>
       </main>
@@ -86,7 +87,7 @@ export default function SharedScreenPage() {
     <main className="wall">
       <header className="wall-head">
         <div className="row">
-          <img src="/logo.png" alt="" style={{ width: 56, height: 56, objectFit: 'contain' }} />
+          <img src={withBase('/logo.png')} alt="" style={{ width: 56, height: 56, objectFit: 'contain' }} />
           <div>
             <h1 style={{ fontSize: 30, margin: 0 }}>{data.organization.name}</h1>
             <span className="muted small">

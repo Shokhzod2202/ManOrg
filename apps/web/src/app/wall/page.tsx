@@ -7,6 +7,7 @@ import { Loading } from '../../components/ui';
 import { formatTime } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import { t } from '../../lib/i18n';
+import { withBase } from '../../lib/base-path';
 
 /** Kitchen TV: big product tiles for the orders due next, refreshed every 30 seconds. */
 export default function WallPage() {
@@ -26,7 +27,7 @@ export default function WallPage() {
       <header className="row between">
         <div className="row">
           <img
-            src="/logo.png"
+            src={withBase('/logo.png')}
             alt="Haydar Inc"
             style={{ width: 64, height: 64, objectFit: 'contain' }}
           />

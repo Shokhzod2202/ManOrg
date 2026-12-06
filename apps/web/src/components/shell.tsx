@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
+import { withBase } from '../lib/base-path';
   type Actor,
   opensInStoreApp,
   orgTypeLabel,
@@ -137,7 +138,7 @@ export function navFor(actor: Actor | null, provider = true): Item[] {
 export function Brand({ sub, className = 'brand' }: { sub?: string; className?: string }) {
   return (
     <Link href="/app" className={className} aria-label={t('Home')}>
-      <img src="/logo.png" alt="" />
+      <img src={withBase('/logo.png')} alt="" />
       <span className="brand-text">
         <span className="brand-system">HAYDAR SYSTEMS</span>
         {sub ? <span className="brand-org">{sub}</span> : null}
