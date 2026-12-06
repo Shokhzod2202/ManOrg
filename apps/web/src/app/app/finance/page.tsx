@@ -288,7 +288,10 @@ function PaymentReview({
     recent.reload();
     onChange();
   };
-  const chosen = contractors.find((c) => c.id === contractor);
+  // The store to log for: the one chosen above, or one picked right here (so the button is
+  // never hidden behind the store filter).
+  const [pick, setPick] = useState('');
+  const chosen = contractors.find((c) => c.id === (contractor || pick));
   const toReview = (pending.data?.items ?? []).filter((p) => p.origin === 'contractor');
   const logged = [
     ...(pending.data?.items ?? []).filter((p) => p.origin === 'provider'),
@@ -299,16 +302,39 @@ function PaymentReview({
       <section className="card">
         <div className="row between wrap">
           <h2>{t('Log a payment')}</h2>
-          {chosen && !logging ? (
-            <button className="btn" onClick={() => setLogging(true)}>
-              {t('Log a payment from {contractor}', { contractor: chosen.name })}
-            </button>
+          {!logging ? (
+            <div className="row wrap">
+              {!contractor ? (
+                <Select
+                  className="input"
+                  value={pick}
+                  onChange={(e) => setPick(e.target.value)}
+                  aria-label={t('Store')}
+                >
+                  <option value="">{t('Choose a store')}</option>
+                  {contractors.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </Select>
+              ) : null}
+              <button className="btn" disabled={!chosen} onClick={() => setLogging(true)}>
+                {chosen
+                  ? t('Log a payment from {contractor}', { contractor: chosen.name })
+                  : t('Log a payment')}
+              </button>
+            </div>
           ) : null}
         </div>
         <Flash msg={msg} />
-        {!chosen ? (
+        {!contractors.length ? (
           <p className="muted small" style={{ margin: 0 }}>
-            {t('Choose a store above to log a payment you received from them.')}
+            {t('No approved stores yet.')}
+          </p>
+        ) : !chosen ? (
+          <p className="muted small" style={{ margin: 0 }}>
+            {t('Choose the store that paid you, then log the payment.')}
           </p>
         ) : !logging ? (
           <p className="muted small" style={{ margin: 0 }}>

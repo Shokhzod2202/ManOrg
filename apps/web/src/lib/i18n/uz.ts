@@ -1523,6 +1523,9 @@ export const uz: Record<string, string> = {
   // Bakery-logged payments (decided 2026-12-05).
   'Log a payment': 'Toʻlovni qayd etish',
   'Log a payment from {contractor}': '{contractor} toʻlovini qayd etish',
+  'Choose a store': 'Doʻkonni tanlang',
+  'Choose the store that paid you, then log the payment.':
+    'Toʻlagan doʻkonni tanlang, soʻng toʻlovni qayd eting.',
   'Choose a store above to log a payment you received from them.':
     'Olingan toʻlovni qayd etish uchun yuqorida doʻkonni tanlang.',
   'Received a payment? Log it here. Their admin confirms it, and then it counts.':

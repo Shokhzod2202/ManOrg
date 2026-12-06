@@ -1502,6 +1502,9 @@ export const ko: Record<string, string> = {
   // Bakery-logged payments (decided 2026-12-05).
   'Log a payment': '입금 기록',
   'Log a payment from {contractor}': '{contractor} 입금 기록',
+  'Choose a store': '매장 선택',
+  'Choose the store that paid you, then log the payment.':
+    '입금한 매장을 선택한 뒤 입금을 기록하세요.',
   'Choose a store above to log a payment you received from them.':
     '받은 입금을 기록하려면 위에서 매장를 선택하세요.',
   'Received a payment? Log it here. Their admin confirms it, and then it counts.':
