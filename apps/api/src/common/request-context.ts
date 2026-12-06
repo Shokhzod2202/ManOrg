@@ -8,6 +8,7 @@ import {
   type Actor,
   can,
   type Capability,
+  BAKERY_PRODUCTION,
   CONTRACTOR_EMPLOYEE_NEVER,
 } from '../permissions/permissions';
 
@@ -69,6 +70,8 @@ export function memberCan(
     CONTRACTOR_EMPLOYEE_NEVER.has(capability)
   )
     return false;
+  // Decided 2026-12-06: only a producer (bakery) has production: output, recipes, ingredients.
+  if (settings.organizationType !== 'provider' && BAKERY_PRODUCTION.has(capability)) return false;
   if (can(actor, capability, settings)) return true;
   return (
     (actor === 'org_admin' || actor === 'contractor_admin') &&

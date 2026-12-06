@@ -59,7 +59,7 @@ async function rowAction(page, rowText, action) {
   const v = Number(await first.inputValue());
   await first.fill(String(v + 2));
   await admin.click('button:has-text("Delivery completed")');
-  await admin.waitForSelector('.card >> text=Waiting for contractor', { timeout: 8000 });
+  await admin.waitForSelector('.card >> text=Waiting for store', { timeout: 8000 });
   log('1 delivery completed; difference shown:', await admin.locator('.flag').first().innerText());
   await admin.screenshot({
     path: require('node:path').join(OUT, 'flow-delivery.png'),

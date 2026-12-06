@@ -6,6 +6,7 @@ import {
   type Actor,
   actorFor,
   BOT_BY_SETTING,
+  BAKERY_PRODUCTION,
   BOT_NEVER,
   CAPABILITIES,
   can,
@@ -105,6 +106,29 @@ describe('permission matrix (spec section 2)', () => {
     expect(memberCan('employee', 'tasks.complete', contractor, false)).toBe(true);
   });
 
+  it('only a producer has bakery production (decided 2026-12-06)', () => {
+    const provider = { ...allOpen, organizationType: 'provider' as const };
+    for (const type of ['contractor', 'distributor'] as const) {
+      const org = { ...allOpen, organizationType: type };
+      for (const capability of BAKERY_PRODUCTION) {
+        for (const actor of ['employee', 'org_admin', 'contractor_admin'] as const) {
+          expect({ type, actor, capability, ok: memberCan(actor, capability, org, true) }).toEqual({
+            type,
+            actor,
+            capability,
+            ok: false,
+          });
+        }
+      }
+      // Staff work stays open to stores and distributors.
+      expect(memberCan('contractor_admin', 'tasks.manage', org, false)).toBe(true);
+      expect(memberCan('employee', 'tasks.complete', org, false)).toBe(true);
+      expect(memberCan('contractor_admin', 'market.products.manage', org, false)).toBe(true);
+    }
+    expect(memberCan('org_admin', 'recipes.manage', provider, false)).toBe(true);
+    expect(memberCan('employee', 'output.log', provider, false)).toBe(true);
+  });
+
   it('only employees punch and complete tasks, and only for themselves', () => {
     for (const capability of ['punch.self', 'tasks.complete', 'punch.requestChange'] as const) {
       expect(ACTORS.filter((a) => can(a, capability, allOpen))).toEqual(['employee']);
@@ -125,6 +149,13 @@ describe('permission matrix (spec section 2)', () => {
       });
     }
     expect(can('contractor_admin', 'payments.review', allOpen)).toBe(false);
+  });
+
+  it('the bakery admin logs payments and the contractor admin confirms them (PAY-9 to PAY-12)', () => {
+    expect(can('org_admin', 'payments.log', allOpen)).toBe(true);
+    expect(can('contractor_admin', 'payments.log', allOpen)).toBe(false);
+    expect(grantFor('contractor_admin', 'payments.confirm')).toBe('own');
+    expect(can('org_admin', 'payments.confirm', allOpen)).toBe(false);
   });
 
   it('lists every actor for every capability', () => {
@@ -198,6 +229,7 @@ describe('AI bot (decided 2026-11-13)', () => {
       'orders.place',
       'deliveries.confirm',
       'payments.submit',
+      'payments.confirm',
     ] as const) {
       expect(can('bot', capability, allOpen)).toBe(false);
     }
@@ -246,6 +278,8 @@ describe('employee access setting (decided 2026-11-12)', () => {
       'orders.place',
       'payments.review',
       'payments.submit',
+      'payments.log',
+      'payments.confirm',
       'prices.manage',
       'settlement.edit',
       'settlement.close',

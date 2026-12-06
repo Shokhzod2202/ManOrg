@@ -172,7 +172,7 @@ export function OrdersBoard({
           <span className="muted small">
             {/* The chosen day is in the date box already; due next names its days. */}
             {date ? null : dates.length ? `${dates.map(formatDate).join(', ')} · ` : null}
-            {t('{orders} contractors · {units} items · {done}/{total} made', {
+            {t('{orders} stores · {units} items · {done}/{total} made', {
               orders: orders.length,
               units,
               done: doneCount,
@@ -238,9 +238,9 @@ export function OrdersBoard({
               className="input"
               value={picked}
               onChange={(e) => setContractor(e.target.value)}
-              aria-label={t('Contractor')}
+              aria-label={t('Store')}
             >
-              <option value="">{t('All contractors')}</option>
+              <option value="">{t('All stores')}</option>
               {contractors.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -269,7 +269,7 @@ export function OrdersBoard({
         <Empty>
           {date
             ? t('No orders for {date}.', { date: formatDate(date) })
-            : t('No orders are due next. New orders appear here as contractors place them.')}
+            : t('No orders are due next. New orders appear here as stores place them.')}
         </Empty>
       ) : view === 'products' ? (
         <div className="tiles">
@@ -313,7 +313,7 @@ export function OrdersBoard({
           <table className="list">
             <thead>
               <tr>
-                <th className="who">{t('Contractor')}</th>
+                <th className="who">{t('Store')}</th>
                 {totals.map((tm) => (
                   <th key={tm.productId} className="ph" scope="col">
                     <span>{tm.productName}</span>

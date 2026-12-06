@@ -657,7 +657,7 @@ export class DeliveriesService {
         status: 'approved',
       },
     });
-    if (!link) throw Errors.notFound('Contractor');
+    if (!link) throw Errors.notFound('Store');
     return link;
   }
 

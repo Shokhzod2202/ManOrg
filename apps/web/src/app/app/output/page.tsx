@@ -22,6 +22,7 @@ import { useApi } from '../../../lib/use-api';
 import { flagText, t } from '../../../lib/i18n';
 import { won } from '../../../components/orders/value';
 import { EmployeeDays, monthLabel, shiftMonth } from '../../../components/output/employee-days';
+import { AdminOutputEditor } from '../../../components/output/admin-output-editor';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { punchError, sendPunch } from '../../../lib/punch';
@@ -696,9 +697,12 @@ function AdminOutput() {
   const [view, setView] = useState<'latest' | 'day'>('latest');
   // Decided 2026-11-28: an employee opens on their output day by day; Efficiency is one tab over.
   const [personView, setPersonView] = useState<'days' | 'efficiency'>('days');
-  const pick = (id: string, next: 'days' | 'efficiency') => {
+  // Decided 2026-12-06: the admin logs or corrects one person's day.
+  const [editDay, setEditDay] = useState<string | null>(null);
+  const pick = (id: string, next: 'days' | 'efficiency', day: string | null = null) => {
     setWho(id);
     setPersonView(next);
+    setEditDay(day);
     window.scrollTo({ top: 0 });
   };
   const members = useApi<{ items: Schemas['Member'][] }>('/members');
@@ -715,7 +719,10 @@ function AdminOutput() {
           people
           className="input"
           value={who}
-          onChange={(e) => setWho(e.target.value)}
+          onChange={(e) => {
+            setWho(e.target.value);
+            setEditDay(null);
+          }}
           aria-label={t('Employee')}
         >
           <option value="">{t('All employees')}</option>
@@ -731,7 +738,10 @@ function AdminOutput() {
               role="tab"
               aria-selected={personView === 'days'}
               className={personView === 'days' ? 'on' : ''}
-              onClick={() => setPersonView('days')}
+              onClick={() => {
+                setPersonView('days');
+                setEditDay(null);
+              }}
             >
               {t('Day by day')}
             </button>
@@ -739,7 +749,10 @@ function AdminOutput() {
               role="tab"
               aria-selected={personView === 'efficiency'}
               className={personView === 'efficiency' ? 'on' : ''}
-              onClick={() => setPersonView('efficiency')}
+              onClick={() => {
+                setPersonView('efficiency');
+                setEditDay(null);
+              }}
             >
               {t('Efficiency')}
             </button>
@@ -766,17 +779,38 @@ function AdminOutput() {
           </div>
         ) : null}
       </PageHead>
-      {who && personView === 'days' ? (
-        <EmployeeDays key={who} employeeId={who} onBack={() => setWho('')} />
+      {who && editDay ? (
+        <AdminOutputEditor
+          key={`${who}${editDay}`}
+          employeeId={who}
+          name={(() => {
+            const m = members.data?.items.find((x) => x.user.id === who);
+            return m ? m.displayName || m.user.name : '';
+          })()}
+          date={editDay}
+          onClose={() => setEditDay(null)}
+          onOpenPerson={(id, day) => pick(id, 'days', day)}
+        />
+      ) : who && personView === 'days' ? (
+        <EmployeeDays
+          key={who}
+          employeeId={who}
+          onBack={() => setWho('')}
+          onEdit={(day) => {
+            setEditDay(day);
+            window.scrollTo({ top: 0 });
+          }}
+        />
       ) : who ? (
         <Efficiency key={who} employeeId={who} onBack={() => setWho('')} />
       ) : view === 'latest' ? (
         <LatestOutput
           onDays={(id) => pick(id, 'days')}
           onEfficiency={(id) => pick(id, 'efficiency')}
+          onEdit={(id, day) => pick(id, 'days', day)}
         />
       ) : (
-        <DayOutput />
+        <DayOutput onEdit={(id, day) => pick(id, 'days', day)} />
       )}
     </div>
   );
@@ -786,9 +820,11 @@ function AdminOutput() {
 function LatestOutput({
   onDays,
   onEfficiency,
+  onEdit,
 }: {
   onDays: (id: string) => void;
   onEfficiency: (id: string) => void;
+  onEdit: (id: string, date: string) => void;
 }) {
   const { data, error, loading, reload } = useApi<Schemas['LatestOutput']>(
     '/dashboard/output-latest',
@@ -855,13 +891,24 @@ function LatestOutput({
                   {e.output ? t('{n} min', { n: e.output.cleaningMinutes }) : '—'}
                 </td>
                 <td data-label="">
-                  <button
-                    type="button"
-                    className="btn ghost small-btn"
-                    onClick={() => onEfficiency(e.employee.id)}
-                  >
-                    {t('Efficiency')}
-                  </button>
+                  <span className="row" style={{ gap: 6, justifyContent: 'flex-end' }}>
+                    {/* Decided 2026-12-06: correct this day, or log another, for the person. */}
+                    <button
+                      type="button"
+                      className="btn ghost small-btn"
+                      onClick={() => onEdit(e.employee.id, e.date ?? today())}
+                      data-testid="latest-edit-output"
+                    >
+                      {t('Edit')}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn ghost small-btn"
+                      onClick={() => onEfficiency(e.employee.id)}
+                    >
+                      {t('Efficiency')}
+                    </button>
+                  </span>
                 </td>
               </tr>
             ))}
@@ -1203,7 +1250,7 @@ function Efficiency({ employeeId, onBack }: { employeeId: string; onBack: () => 
 }
 
 /** DSH-3: who made what on one day, with hours and flags. */
-function DayOutput() {
+function DayOutput({ onEdit }: { onEdit: (id: string, date: string) => void }) {
   const [date, setDate] = useState(today());
   const { data, error, loading, reload } = useApi<ShiftOutput>(
     `/dashboard/shift-output?date=${date}`,
@@ -1236,6 +1283,7 @@ function DayOutput() {
                   <th>{t('Items')}</th>
                   <th>{t('Expected')}</th>
                   <th>{t('Cleaning')}</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
@@ -1294,6 +1342,21 @@ function DayOutput() {
                     </td>
                     <td data-label={t('Cleaning')}>
                       {t('{n} min', { n: e.output.cleaningMinutes })}
+                    </td>
+                    <td data-label="">
+                      {/* Decided 2026-12-06: log or correct this person's output for the day. */}
+                      {!e.removedOn ? (
+                        <button
+                          type="button"
+                          className="btn ghost small-btn"
+                          onClick={() => onEdit(e.employee.id, date)}
+                          data-testid="day-edit-output"
+                        >
+                          {e.output.personal.length || e.output.team.length
+                            ? t('Edit')
+                            : t('Log output')}
+                        </button>
+                      ) : null}
                     </td>
                   </tr>
                 ))}

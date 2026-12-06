@@ -22,6 +22,8 @@ import {
   priceSchema,
   searchSchema,
   setCustomerTierSchema,
+  customerTermsSchema,
+  type CustomerTermsInput,
   tierPriceSchema,
   type UpdateMarketProductInput,
   updateMarketProductSchema,
@@ -187,6 +189,18 @@ export class CatalogController {
     @ZodBody(setCustomerTierSchema) body: { tierId: string | null },
   ) {
     return this.catalog.setCustomerTier(user, org, linkId, body.tierId);
+  }
+
+  /** Decided 2026-12-06: tier, delivery days, cut-off and minimum order for one store. */
+  @Put('customers/:linkId/terms')
+  @RequireOrg('market.tiers.manage')
+  setCustomerTerms(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('linkId', new ParseUUIDPipe()) linkId: string,
+    @ZodBody(customerTermsSchema) body: CustomerTermsInput,
+  ) {
+    return this.catalog.setCustomerTerms(user, org, linkId, body);
   }
 
   @Get('profile')

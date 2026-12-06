@@ -1,4 +1,5 @@
 'use client';
+import { type Terms, termsText } from '../../../components/terms';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
@@ -15,6 +16,8 @@ interface Supplier {
     phone: string | null;
     address: string | null;
   };
+  tier: { name: string; discountPercent: number } | null;
+  terms: Terms;
 }
 interface Listed {
   id: string;
@@ -59,6 +62,16 @@ export default function Suppliers() {
                 <span className="muted small">
                   {[s.organization.address, s.organization.phone].filter(Boolean).join(' · ')}
                 </span>
+                {s.status === 'approved' && s.organization.typeLabel === 'Distributor' ? (
+                  <span className="small">
+                    {s.tier ? (
+                      <span className="pill" style={{ marginRight: 6 }}>
+                        {s.tier.name} {s.tier.discountPercent}%
+                      </span>
+                    ) : null}
+                    {termsText(s.terms)}
+                  </span>
+                ) : null}
                 {s.status === 'approved' ? (
                   <Link className="btn ghost" href={`/app/order?supplier=${s.organization.id}`}>
                     See catalog and order

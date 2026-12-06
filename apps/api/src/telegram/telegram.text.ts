@@ -63,10 +63,10 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
   'application.created': (p) =>
     p.name
       ? p.kind === 'contractor'
-        ? ['<b>{name}</b> applied to order from you as a contractor.', { name: p.name }]
+        ? ['<b>{name}</b> applied to order from you as a store.', { name: p.name }]
         : ['<b>{name}</b> applied to join as an employee.', { name: p.name }]
       : p.kind === 'contractor'
-        ? ['A contractor applied to order from you.']
+        ? ['A store applied to order from you.']
         : ['Someone applied to join as an employee.'],
   'application.approved': () => ['Your application was approved. You can sign in and start.'],
   'application.rejected': () => ['Your application was not approved.'],
@@ -84,8 +84,12 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     { name: p.ingredient, quantity: p.quantity },
   ],
   'ingredient.due': (p) => ['Order today: <b>{name}</b>', { name: p.name }],
-  'order.placed': () => ['A contractor placed an order.'],
+  'order.placed': () => ['A store placed an order.'],
   'order.edited': () => ['Your order was changed by the bakery.'],
+  'order.confirmed': () => ['Your supplier confirmed your order.'],
+  'stock.count_submitted': () => ['A stock count is waiting for your approval.'],
+  'stock.count_approved': () => ['Your stock count was approved.'],
+  'stock.count_rejected': () => ['Your stock count was rejected. Please count again.'],
   'punch.flagged': (p) => [
     '<b>{name}</b>, {date}: {message}',
     { name: p.name, date: p.date, message: p.message },
@@ -100,7 +104,7 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
   ],
   'order.change_rejected': (p) => ['Change not accepted: <b>{product}</b>', { product: p.product }],
   'payment.submitted': (p) => [
-    'A contractor confirmed a payment of <b>{amount} won</b>. Review it in Finance.',
+    'A store confirmed a payment of <b>{amount} won</b>. Review it in Finance.',
     { amount: won(p.amount) },
   ],
   'payment.approved': (p) => [
@@ -109,6 +113,20 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
   ],
   'payment.rejected': (p) => [
     'Your payment of <b>{amount} won</b> was not approved: {reason}',
+    { amount: won(p.amount), reason: p.reason },
+  ],
+  'payment.logged': (p) => [
+    p.edited
+      ? 'The bakery changed a payment of <b>{amount} won</b>. Confirm it in Finance.'
+      : 'The bakery logged a payment of <b>{amount} won</b>. Confirm it in Finance.',
+    { amount: won(p.amount) },
+  ],
+  'payment.confirmed': (p) => [
+    'A store confirmed the payment of <b>{amount} won</b> you logged.',
+    { amount: won(p.amount) },
+  ],
+  'payment.disputed': (p) => [
+    'A store did not confirm the payment of <b>{amount} won</b> you logged: {reason}',
     { amount: won(p.amount), reason: p.reason },
   ],
   'payment.reversed': (p) => [
@@ -123,7 +141,7 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     'Delivery for <b>{date}</b> is done. Please confirm it.',
     { date: p.deliveryDate },
   ],
-  'delivery.change_requested': () => ['A contractor asked to change a delivery.'],
+  'delivery.change_requested': () => ['A store asked to change a delivery.'],
   'punch.outside': (p) => [
     p.action === 'end'
       ? '{name} ended their shift outside the bakery (about {distance} m away).'

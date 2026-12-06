@@ -7,12 +7,15 @@ import {
   type OrgContext,
   RequireOrg,
 } from '../common/request-context';
+import { type z } from 'zod';
 import { ZodBody, ZodQuery } from '../common/zod';
 import {
   type AdjustInput,
   adjustSchema,
   type CountInput,
   countSchema,
+  type CountsQuery,
+  countsQuerySchema,
   type ExpiringQuery,
   expiringQuerySchema,
   locationSchema,
@@ -22,6 +25,7 @@ import {
   receiveDeliverySchema,
   type ReceiveInput,
   receiveSchema,
+  reviewCountSchema,
   type StockOutInput,
   stockOutSchema,
   type StockQuery,
@@ -128,6 +132,28 @@ export class InventoryController {
     @ZodBody(countSchema) body: CountInput,
   ) {
     return this.inventory.count(user, org, body);
+  }
+
+  @Get('counts')
+  @RequireOrg('market.stock.read')
+  counts(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(countsQuerySchema) q: CountsQuery,
+  ) {
+    return this.inventory.counts(user, org, q);
+  }
+
+  @Post('counts/:id/review')
+  @HttpCode(200)
+  @RequireOrg('market.stock.adjust')
+  reviewCount(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(reviewCountSchema) body: z.infer<typeof reviewCountSchema>,
+  ) {
+    return this.inventory.reviewCount(user, org, id, body);
   }
 
   @Get('movements')

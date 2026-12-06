@@ -155,6 +155,9 @@ const MATRIX = {
   'payments.submit': { employee: false, org_admin: false, contractor_admin: 'own' },
   'payments.view': { employee: setting('finance'), org_admin: 'any', contractor_admin: 'own' },
   'payments.review': { employee: false, org_admin: 'any', contractor_admin: false },
+  // PAY-9 to PAY-12 (decided 2026-12-05): the bakery logs, the contractor confirms or disputes.
+  'payments.log': { employee: false, org_admin: 'any', contractor_admin: false },
+  'payments.confirm': { employee: false, org_admin: false, contractor_admin: 'own' },
   'settlement.edit': { employee: false, org_admin: 'any', contractor_admin: false },
   'settlement.view': { employee: setting('finance'), org_admin: 'any', contractor_admin: 'own' },
   'settlement.close': { employee: false, org_admin: 'any', contractor_admin: false },
@@ -172,6 +175,30 @@ export const CONTRACTOR_EMPLOYEE_NEVER: ReadonlySet<Capability> = new Set<Capabi
   'finance.view',
   'payments.view',
   'settlement.view',
+]);
+
+/**
+ * Decided 2026-12-06 (docs/store/DESIGN.md, "Bakery app and store organizations"): bakery
+ * production belongs to producers only. A store or a distributor never logs output, keeps recipes
+ * or ingredients, orders ingredients or keeps Bakery products; stores keep their items in the store
+ * app's stock (market.*). Existing rows stay in the database; they are just not reachable.
+ */
+export const BAKERY_PRODUCTION: ReadonlySet<Capability> = new Set<Capability>([
+  'output.log',
+  'output.logTeam',
+  'output.readAll',
+  'products.manage',
+  'products.setAvailability',
+  'ingredients.manage',
+  'ingredients.order',
+  'ingredients.fulfil',
+  'ingredients.check',
+  'ingredients.assignResponsibility',
+  'ingredients.readPrices',
+  'recipes.manage',
+  'recipes.read',
+  'recipes.cook',
+  'orders.markMade',
 ]);
 
 /**

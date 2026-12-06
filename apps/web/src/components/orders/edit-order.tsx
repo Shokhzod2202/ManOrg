@@ -52,7 +52,7 @@ export function EditOrder({
     <section className="card">
       <h2>{t('Correct {name}', { name: order.contractor.name })}</h2>
       <p className="muted small" style={{ margin: 0 }}>
-        {t('Set 0 to remove a product. The contractor is notified and the change is recorded.')}
+        {t('Set 0 to remove a product. The store is notified and the change is recorded.')}
       </p>
       <ErrorBox error={err} />
       {Object.keys(qty).map((id) => (

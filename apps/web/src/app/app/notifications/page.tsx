@@ -25,21 +25,24 @@ const TEXT: Record<string, string> = {
   'ingredient.reminder': 'Reminder: an ingredient order is still not bought.',
   'ingredient.due': 'An ingredient is due to be ordered today.',
   'order.edited': 'An order was changed.',
-  'order.placed': 'A contractor placed an order.',
-  'order.change_requested': 'A contractor asked to change an order.',
+  'order.placed': 'A store placed an order.',
+  'order.change_requested': 'A store asked to change an order.',
   'output.dispute': 'A teammate logged a different number for your team.',
   'output.nothing': 'An employee logged that they made nothing.',
   'output.dispute_decided': 'Your team’s output was decided.',
   'punch.change_decided': 'Your shift correction was decided.',
   'punch.flagged': 'A shift needs a look (red flag).',
   'punch.outside': 'A punch was pressed outside the bakery.',
-  'payment.submitted': 'A contractor confirmed a payment.',
+  'payment.submitted': 'A store confirmed a payment.',
   'payment.approved': 'Your payment was approved.',
   'payment.rejected': 'Your payment was not approved.',
   'payment.reversed': 'A payment was reversed.',
+  'payment.logged': 'The bakery logged a payment. Confirm it in Finance.',
+  'payment.confirmed': 'A store confirmed a payment you logged.',
+  'payment.disputed': 'A store did not confirm a payment you logged.',
   'settlement.closed': 'A settlement period was closed.',
   'delivery.completed': 'A delivery is waiting for your confirmation.',
-  'delivery.change_requested': 'A contractor asked to change a delivery.',
+  'delivery.change_requested': 'A store asked to change a delivery.',
   'delivery.approx_time_changed': 'The delivery time changed.',
   'delivery.change_approved': 'Your delivery change was approved.',
   'delivery.change_rejected': 'Your delivery change was not approved.',
@@ -127,6 +130,12 @@ function noticeTitle(n: N): string {
       break;
     case 'payment.submitted':
       if (c) return t('{contractor} confirmed a payment.', v);
+      break;
+    case 'payment.confirmed':
+      if (c) return t('{contractor} confirmed a payment you logged.', v);
+      break;
+    case 'payment.disputed':
+      if (c) return t('{contractor} did not confirm a payment you logged.', v);
       break;
     case 'task.assigned':
       if (d?.item) return t('New task: {item}', v);

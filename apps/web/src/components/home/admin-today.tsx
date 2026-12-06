@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { useSession } from '../../lib/session';
+import { storeAppLink, useSession } from '../../lib/session';
 import { MyPunchCard } from './punch-card';
 import { formatDate, formatMinutes, formatTime, type Schemas } from '../../lib/api';
 import { useApi } from '../../lib/use-api';
@@ -33,7 +33,7 @@ interface TotalRow {
 const STATUS: Record<string, string> = {
   not_started: 'Not started',
   draft: 'Draft',
-  completed: 'Waiting for contractor',
+  completed: 'Waiting for store',
   confirmed: 'Confirmed',
   change_requested: 'Change requested',
 };
@@ -62,13 +62,18 @@ export function AdminToday() {
           },
         ]
       : []),
-    {
-      n: w.ingredientOrders ?? 0,
-      label: 'Ingredient orders',
-      href: '/app/ingredient-orders',
-      // Decided 2026-12-03: a red mark with how many wait to be bought.
-      alert: w.ingredientOrdersToBuy ?? 0,
-    },
+    // Decided 2026-12-06: a store has no ingredient orders; they are bakery production.
+    ...(provider
+      ? [
+          {
+            n: w.ingredientOrders ?? 0,
+            label: 'Ingredient orders',
+            href: '/app/ingredient-orders',
+            // Decided 2026-12-03: a red mark with how many wait to be bought.
+            alert: w.ingredientOrdersToBuy ?? 0,
+          },
+        ]
+      : []),
   ];
   const deliveries = data.deliveriesToday as unknown as DeliveryRow[];
   const tasks = (data.tasks.due ?? []) as unknown as TaskRow[];
@@ -79,6 +84,7 @@ export function AdminToday() {
       <PageHead title={t('Today')} sub={formatDate(data.today)} />
       <ErrorBox error={error} onRetry={reload} />
       {membership?.worksShifts ? <MyPunchCard /> : null}
+      {!provider && membership ? <StoreAppCard orgId={membership.organization.id} /> : null}
       <div className="kpis">
         <button
           type="button"
@@ -160,7 +166,7 @@ export function AdminToday() {
               <table className="t cards">
                 <thead>
                   <tr>
-                    <th>{t('Contractor')}</th>
+                    <th>{t('Store')}</th>
                     <th>{t('Time')}</th>
                     <th>{t('Status')}</th>
                   </tr>
@@ -168,7 +174,7 @@ export function AdminToday() {
                 <tbody>
                   {deliveries.map((d) => (
                     <tr key={d.id}>
-                      <td data-label={t('Contractor')}>
+                      <td data-label={t('Store')}>
                         <Link href={`/app/deliveries?contractor=${d.contractor.id}`}>
                           <b>{d.contractor.name}</b>
                         </Link>
@@ -216,27 +222,45 @@ export function AdminToday() {
             <Empty>{t('No open tasks due.')}</Empty>
           )}
         </section>
-        <section className="card">
-          <h2>{t('Output today')}</h2>
-          {output.length ? (
-            <table className="t">
-              <tbody>
-                {output.map((o) => (
-                  <tr key={o.productId}>
-                    <td>{o.name}</td>
-                    <td style={{ textAlign: 'right' }}>
-                      <b>{o.quantity}</b>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <Empty>{t('No output logged yet today.')}</Empty>
-          )}
-        </section>
+        {provider ? (
+          <section className="card">
+            <h2>{t('Output today')}</h2>
+            {output.length ? (
+              <table className="t">
+                <tbody>
+                  {output.map((o) => (
+                    <tr key={o.productId}>
+                      <td>{o.name}</td>
+                      <td style={{ textAlign: 'right' }}>
+                        <b>{o.quantity}</b>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <Empty>{t('No output logged yet today.')}</Empty>
+            )}
+          </section>
+        ) : null}
       </div>
     </div>
+  );
+}
+
+/**
+ * Decided 2026-12-06: a store's stock, distributors and expenses live in the store app, with the
+ * same sign-in. This card on a store's Today opens it in the same organization.
+ */
+export function StoreAppCard({ orgId }: { orgId: string }) {
+  return (
+    <section className="card stack" data-testid="store-app-card">
+      <h2>{t('Stock, distributors and expenses')}</h2>
+      <p className="muted">{t('These live in Haydar Store, with the same sign-in.')}</p>
+      <a className="btn" href={storeAppLink(orgId)}>
+        {t('Open Haydar Store')}
+      </a>
+    </section>
   );
 }
 

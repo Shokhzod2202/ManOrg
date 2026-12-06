@@ -67,7 +67,7 @@ export function OrderValuePanel({
         </span>
       </summary>
       <div className="value-grid">
-        {contractors.length ? <ValueTable head={t('By contractor')} rows={contractors} /> : null}
+        {contractors.length ? <ValueTable head={t('By store')} rows={contractors} /> : null}
         {employees.length ? (
           <ValueTable
             head={t('By employee')}

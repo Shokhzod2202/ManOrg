@@ -153,10 +153,7 @@ export function groupHelp(botUsername: string, locale: string | null | undefined
       example: '<code>/order 2026-12-24</code>',
     }),
     '',
-    t(
-      'Only contractor admins who connected their Telegram in the app (Settings) can order.',
-      locale,
-    ),
+    t('Only store admins who connected their Telegram in the app (Settings) can order.', locale),
     t('A bakery admin connects this group in Haydar: Settings → Telegram groups.', locale),
   ].join('\n');
 }
@@ -220,7 +217,7 @@ export type DeliveryEvent =
 
 const HEADINGS: Record<DeliveryEvent, string> = {
   'delivery.completed': '🚚 <b>Delivery completed</b>',
-  'delivery.confirmed': '☑️ <b>Delivery confirmed by the contractor</b>',
+  'delivery.confirmed': '☑️ <b>Delivery confirmed by the store</b>',
   'delivery.change_requested': '✏️ <b>Delivery correction asked</b>',
   'delivery.change_approved': '✅ <b>Delivery correction approved</b>',
   'delivery.change_rejected': '↩️ <b>Delivery correction rejected</b>',
@@ -236,9 +233,7 @@ export function deliveryPost(
   if (event === 'delivery.change_requested' && d.pendingChange) {
     out.push(
       t(
-        d.pendingChange.requestedBy === 'provider'
-          ? 'Asked by the bakery'
-          : 'Asked by the contractor',
+        d.pendingChange.requestedBy === 'provider' ? 'Asked by the bakery' : 'Asked by the store',
         locale,
       ),
       '',

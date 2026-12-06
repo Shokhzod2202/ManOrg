@@ -76,6 +76,19 @@ export const updateTierSchema = z
 
 export const setCustomerTierSchema = z.strictObject({ tierId: z.uuid().nullable() });
 
+/** Decided 2026-12-06: a seller's terms for one store. */
+export const customerTermsSchema = z.strictObject({
+  tierId: z.uuid().nullable(),
+  deliveryWeekdays: z.array(z.number().int().min(0).max(6)).max(7),
+  cutoffDaysBefore: z.number().int().min(0).max(14),
+  cutoffTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM, e.g. 15:00.')
+    .nullable(),
+  minOrderValue: z.number().int().min(0).max(1_000_000_000).nullable(),
+});
+export type CustomerTermsInput = z.infer<typeof customerTermsSchema>;
+
 export const updateProfileSchema = z
   .strictObject({
     address: z.string().trim().max(300).nullable(),

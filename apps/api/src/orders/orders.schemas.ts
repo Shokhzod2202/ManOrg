@@ -45,6 +45,10 @@ export const changeListSchema = z.object({
     .optional(),
 });
 
+/** Decided 2026-12-06: why the seller changed quantities, shown to the store. */
+export const confirmOrderSchema = z.strictObject({ note: z.string().trim().max(500).optional() });
+export type ConfirmOrderInput = z.infer<typeof confirmOrderSchema>;
+
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 export type ChangeRequestInput = z.infer<typeof changeRequestSchema>;
 export type SetLinesInput = z.infer<typeof setLinesSchema>;

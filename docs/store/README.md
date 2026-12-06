@@ -70,6 +70,7 @@ Anyone else who opens the admin console, or calls `/api/v1/platform-admin/*`, ge
 | `API_ORIGIN`                 | market-web, admin-web    | `http://localhost:3001`      | Where the web server forwards `/api/v1` and the sign-in calls |
 | `NEXT_PUBLIC_API_URL`        | market-web, admin-web    | same origin                  | Only if the browser should call the API directly              |
 | `NEXT_PUBLIC_BAKERY_APP_URL` | market-web               | `https://haydar.store`       | Where bakery organizations open                               |
+| `NEXT_PUBLIC_STORE_APP_URL`  | web (Bakery app)         | `https://store.haydar.store` | Where distributors created in the Bakery app's Settings open  |
 | `REFRESH_TOKEN_TTL_DAYS`     | market-web, admin-web    | `30`                         | Life of the sign-in cookie; match the API                     |
 | `expo.extra.webUrl`          | market-mobile (app.json) | `https://store.haydar.store` | The site the phone app opens                                  |
 

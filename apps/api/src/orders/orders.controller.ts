@@ -11,6 +11,8 @@ import {
 import { ZodBody, ZodQuery } from '../common/zod';
 import {
   type ChangeRequestInput,
+  type ConfirmOrderInput,
+  confirmOrderSchema,
   changeListSchema,
   changeRequestSchema,
   type ListOrdersInput,
@@ -104,6 +106,19 @@ export class OrdersController {
     @ZodBody(setLinesSchema) body: SetLinesInput,
   ) {
     return this.orders.setLines(user, org, id, version, body);
+  }
+
+  /** Decided 2026-12-06 (store plan): the seller confirms an order, with an optional note. */
+  @Post('orders/:id/confirm')
+  @HttpCode(200)
+  @RequireOrg('orders.edit')
+  confirm(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(confirmOrderSchema) body: ConfirmOrderInput,
+  ) {
+    return this.orders.confirm(user, org, id, body.note);
   }
 
   @Post('orders/:id/change-requests')

@@ -1,0 +1,184 @@
+'use client';
+import Link from 'next/link';
+import { type FormEvent, useCallback, useState } from 'react';
+import { Scanner } from '../../../components/scanner';
+import { ErrorNote, HalalPill } from '../../../components/ui';
+import { ApiError, get, post } from '../../../lib/api';
+import { shortDate } from '../../../lib/format';
+import { useSession } from '../../../lib/session';
+import { useAction } from '../../../lib/use-load';
+
+interface Hit {
+  unitsPerScan: number;
+  product: { id: string; name: string; productCode: string | null; halalStatus: string };
+}
+interface StockRow {
+  productId: string;
+  onHand: number;
+  lots: { id: string; quantity: number; expiresOn: string | null; location: { name: string } }[];
+}
+type Mode = 'receive' | 'sale' | 'waste';
+const MODES: [Mode, string][] = [
+  ['receive', 'Stock in'],
+  ['sale', 'Sold'],
+  ['waste', 'Write off'],
+];
+
+/**
+ * The middle tab (decided 2026-12-06, store plan): read a barcode, then offer what fits the item.
+ * Everyone may move stock in or out; corrections stay with admins on the Stock page.
+ */
+export default function Scan() {
+  const { org } = useSession();
+  const [hit, setHit] = useState<Hit | null>(null);
+  const [stock, setStock] = useState<StockRow | null>(null);
+  const [unknown, setUnknown] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode | null>(null);
+  const [quantity, setQuantity] = useState('1');
+  const [expiresOn, setExpiresOn] = useState('');
+  const [done, setDone] = useState<string | null>(null);
+  const act = useAction();
+
+  const loadStock = useCallback(async (h: Hit) => {
+    const list = await get<{ items: StockRow[] }>(
+      `/market/stock?q=${encodeURIComponent(h.product.name)}`,
+    );
+    setStock(list.items.find((r) => r.productId === h.product.id) ?? null);
+  }, []);
+
+  const onCode = useCallback(
+    async (code: string) => {
+      setHit(null);
+      setStock(null);
+      setUnknown(null);
+      setMode(null);
+      setDone(null);
+      try {
+        const h = await get<Hit>(`/market/barcodes/${encodeURIComponent(code)}`);
+        setHit(h);
+        setQuantity(String(h.unitsPerScan));
+        await loadStock(h);
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) setUnknown(code);
+        else setUnknown(null);
+      }
+    },
+    [loadStock],
+  );
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    if (!hit || !mode) return;
+    const q = Number(quantity);
+    const ok = await act.run(() =>
+      mode === 'receive'
+        ? post('/market/stock/receive', {
+            lines: [{ productId: hit.product.id, quantity: q, expiresOn: expiresOn || undefined }],
+          })
+        : post('/market/stock/out', {
+            kind: mode,
+            lines: [{ productId: hit.product.id, quantity: q }],
+          }),
+    );
+    if (ok) {
+      setDone(`${MODES.find((m) => m[0] === mode)?.[1]}: ${q} × ${hit.product.name}. Saved.`);
+      setMode(null);
+      setExpiresOn('');
+      await loadStock(hit);
+    }
+  }
+
+  return (
+    <div className="stack">
+      <div className="page-head">
+        <h1>Scan</h1>
+      </div>
+      <div className="card">
+        <Scanner onCode={(c) => void onCode(c)} />
+      </div>
+      {done ? <div className="notice">{done}</div> : null}
+      {unknown ? (
+        <div className="card stack">
+          <b>No item has barcode {unknown}.</b>
+          {org?.role === 'admin' ? (
+            <Link className="btn ghost" href="/app/products">
+              Add it as a new item
+            </Link>
+          ) : (
+            <span className="muted">Ask an admin to add it.</span>
+          )}
+        </div>
+      ) : null}
+      {hit ? (
+        <div className="card stack" data-testid="scan-result">
+          <div className="row between">
+            <div>
+              <h2 style={{ margin: 0 }}>{hit.product.name}</h2>
+              <span className="muted small">
+                {hit.product.productCode ? `${hit.product.productCode} · ` : ''}
+                {stock ? `${stock.onHand} on hand` : 'Not in stock yet'}
+              </span>
+            </div>
+            <HalalPill status={hit.product.halalStatus} />
+          </div>
+          {stock?.lots.length ? (
+            <div className="list" style={{ padding: 0 }}>
+              {stock.lots.map((l) => (
+                <div key={l.id} className="list-row">
+                  <span className="grow">
+                    <b>{l.location.name}</b>
+                    <span className="muted small">
+                      {l.expiresOn ? `Expires ${shortDate(l.expiresOn)}` : 'No expiry date'}
+                    </span>
+                  </span>
+                  <b>{l.quantity}</b>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          <div className="grid3" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+            {MODES.map(([m, label]) => (
+              <button
+                key={m}
+                type="button"
+                className={mode === m ? '' : 'ghost'}
+                aria-pressed={mode === m}
+                onClick={() => setMode(m)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {mode ? (
+            <form className="form" onSubmit={save}>
+              <label>
+                Quantity
+                <input
+                  type="number"
+                  min={1}
+                  step="any"
+                  inputMode="decimal"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  required
+                />
+              </label>
+              {mode === 'receive' ? (
+                <label>
+                  Expiry date (optional)
+                  <input
+                    type="date"
+                    value={expiresOn}
+                    onChange={(e) => setExpiresOn(e.target.value)}
+                  />
+                </label>
+              ) : null}
+              <button disabled={act.busy}>Save</button>
+              <ErrorNote error={act.error} />
+            </form>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

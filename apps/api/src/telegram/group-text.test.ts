@@ -107,7 +107,7 @@ describe('group commands (decided 2026-12-03)', () => {
       },
       'en',
     );
-    expect(asked).toContain('Asked by the contractor');
+    expect(asked).toContain('Asked by the store');
     expect(asked).toContain('• Baguette: 18 → <b>15</b>');
     expect(asked).toContain('Reason: Five were burnt');
   });

@@ -21,6 +21,16 @@ export const approvePaymentSchema = z.strictObject({
   allocations,
 });
 
+/** PAY-9, PAY-10: a payment the bakery admin logs (or edits), split across deliveries up front. */
+export const logPaymentSchema = z.strictObject({
+  contractorId: z.uuid(),
+  amount: won,
+  paymentDate: isoDate,
+  note: z.string().trim().max(500).optional(),
+  allocations,
+});
+export const editLoggedPaymentSchema = logPaymentSchema.omit({ contractorId: true });
+
 export const rejectPaymentSchema = z.strictObject({
   reason: z.string().trim().min(1, 'Give a reason.').max(500),
 });
@@ -61,6 +71,8 @@ export const paymentsQuery = pairQuery.extend({
   status: z.enum(['pending', 'approved', 'rejected', 'cancelled', 'reversed']).optional(),
 });
 
+export type LogPaymentInput = z.infer<typeof logPaymentSchema>;
+export type EditLoggedPaymentInput = z.infer<typeof editLoggedPaymentSchema>;
 export type ApproveInput = z.infer<typeof approvePaymentSchema>;
 export type ReallocateInput = z.infer<typeof reallocateSchema>;
 export type ScheduleInput = z.infer<typeof scheduleSchema>;

@@ -191,6 +191,8 @@ export class ShiftsService {
     // Decided 2026-12-02: every employee, with products or not ("I made nothing" counts);
     // admins who work shifts do not log their own output.
     if (org.actor !== 'employee') return false;
+    // Decided 2026-12-06: stores and distributors have no bakery output, so it is never missing.
+    if (org.organizationType !== 'provider') return false;
     const workDate = new Date(`${shiftDate}T00:00:00Z`);
     const [log, lines] = await Promise.all([
       tx.dailyLog.count({ where: { organizationId: org.organizationId, employeeId, workDate } }),

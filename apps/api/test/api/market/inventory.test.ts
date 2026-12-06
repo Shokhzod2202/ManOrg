@@ -145,13 +145,85 @@ describe('receiving and taking stock', () => {
     expect((await onHand(store(), storeRiceId)).onHand).toBe(-2);
   });
 
-  it('a count sets the real number, and is audited', async () => {
+  it('an employee’s count waits for an admin, who approves it; audited (decided 2026-12-06)', async () => {
     const res = await api
       .as(clerk, storeId)
       .post('/market/stock/count')
+      .send({ lines: [{ productId: storeRiceId, counted: 4 }], note: 'Aisle 3' })
+      .expect(200);
+    expect(res.body).toMatchObject({ status: 'pending', differences: 1, changed: [] });
+    expect((await onHand(store(), storeRiceId)).onHand).toBe(-2);
+    // The clerk cannot approve; the clerk sees only their own counts.
+    await api
+      .as(clerk, storeId)
+      .post(`/market/stock/counts/${res.body.id}/review`)
+      .send({ approve: true })
+      .expect(403);
+    const mine = await api.as(clerk, storeId).get('/market/stock/counts').expect(200);
+    expect(mine.body.items.map((c: { id: string }) => c.id)).toEqual([res.body.id]);
+    const queue = await store().get('/market/stock/counts?status=pending').expect(200);
+    expect(queue.body.items[0]).toMatchObject({
+      id: res.body.id,
+      note: 'Aisle 3',
+      lines: [{ productId: storeRiceId, counted: 4, system: -2, difference: 6 }],
+    });
+    const ok = await store()
+      .post(`/market/stock/counts/${res.body.id}/review`)
+      .send({ approve: true })
+      .expect(200);
+    expect(ok.body.changed).toEqual([{ productId: storeRiceId, before: -2, counted: 4 }]);
+    expect((await onHand(store(), storeRiceId)).onHand).toBe(4);
+    await store()
+      .post(`/market/stock/counts/${res.body.id}/review`)
+      .send({ approve: true })
+      .expect(409);
+    const audit = await auditFor(res.body.id, {
+      organizationId: storeId,
+      userId: storeAdmin.userId,
+    });
+    expect(audit.map((a) => a.action)).toEqual(
+      expect.arrayContaining(['stock.count_submit', 'stock.count_approve']),
+    );
+  });
+
+  it('approving keeps sales made since the count; rejecting needs a reason and changes nothing', async () => {
+    const first = await api
+      .as(clerk, storeId)
+      .post('/market/stock/count')
+      .send({ lines: [{ productId: storeRiceId, counted: 5 }] })
+      .expect(200);
+    // One sold after counting: 4 -> 3. The count found one more than the app showed.
+    await store()
+      .post('/market/stock/out')
+      .send({ kind: 'sale', lines: [{ productId: storeRiceId, quantity: 1 }] })
+      .expect(200);
+    await store()
+      .post(`/market/stock/counts/${first.body.id}/review`)
+      .send({ approve: true })
+      .expect(200);
+    expect((await onHand(store(), storeRiceId)).onHand).toBe(4);
+    const second = await api
+      .as(clerk, storeId)
+      .post('/market/stock/count')
+      .send({ lines: [{ productId: storeRiceId, counted: 40 }] })
+      .expect(200);
+    await store()
+      .post(`/market/stock/counts/${second.body.id}/review`)
+      .send({ approve: false })
+      .expect(400);
+    await store()
+      .post(`/market/stock/counts/${second.body.id}/review`)
+      .send({ approve: false, note: 'Looks like a typo' })
+      .expect(200);
+    expect((await onHand(store(), storeRiceId)).onHand).toBe(4);
+  });
+
+  it('an admin’s count applies at once', async () => {
+    const res = await store()
+      .post('/market/stock/count')
       .send({ lines: [{ productId: storeRiceId, counted: 4 }] })
       .expect(200);
-    expect(res.body.changed).toEqual([{ productId: storeRiceId, before: -2, counted: 4 }]);
+    expect(res.body).toMatchObject({ status: 'approved', changed: [] });
     expect((await onHand(store(), storeRiceId)).onHand).toBe(4);
   });
 

@@ -46,7 +46,11 @@ describe('staff at a distributor', () => {
       .expect(200);
     const me = api.as(worker, distId);
     await me.post('/punch').send({ action: 'start' }).expect(200);
-    await me.post('/punch').send({ action: 'end' }).expect(200);
+    const card = await me.get('/punch/card').expect(200);
+    // Decided 2026-12-06: no bakery output here, so End shift does not wait for it.
+    expect(card.body.endNeedsOutput).toBe(false);
+    const ended = await me.post('/punch').send({ action: 'end' }).expect(200);
+    expect(ended.body.status).toBe('off');
   });
 });
 

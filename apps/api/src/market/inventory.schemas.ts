@@ -78,7 +78,24 @@ export const countSchema = z.strictObject({
     .array(z.strictObject({ productId: z.uuid(), counted: z.number().int().min(0).max(1_000_000) }))
     .min(1)
     .max(500),
+  /** Where in the store, e.g. "aisle 3"; shown to the admin who approves. */
+  note: z.string().trim().max(200).optional(),
 });
+
+export const countsQuerySchema = z.object({
+  status: z.enum(['pending', 'approved', 'rejected']).optional(),
+});
+
+/** Decided 2026-12-06 (store plan): an admin approves or rejects an employee's count. */
+export const reviewCountSchema = z
+  .strictObject({
+    approve: z.boolean(),
+    note: z.string().trim().max(300).optional(),
+  })
+  .refine((v) => v.approve || !!v.note, {
+    message: 'Say why, so the person can count again.',
+    path: ['note'],
+  });
 
 export const movementsQuerySchema = z.object({
   product_id: z.uuid().optional(),
@@ -104,3 +121,4 @@ export type AdjustInput = z.infer<typeof adjustSchema>;
 export type CountInput = z.infer<typeof countSchema>;
 export type MovementsQuery = z.infer<typeof movementsQuerySchema>;
 export type ExpiringQuery = z.infer<typeof expiringQuerySchema>;
+export type CountsQuery = z.infer<typeof countsQuerySchema>;

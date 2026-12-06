@@ -17,7 +17,7 @@ import {
   put,
   type Schemas,
 } from '../../../lib/api';
-import { useSession } from '../../../lib/session';
+import { opensInStoreApp, orgTypeLabel, storeAppLink, useSession } from '../../../lib/session';
 import { refreshApi, useApi } from '../../../lib/use-api';
 import { LanguagePicker, t } from '../../../lib/i18n';
 import { Flash } from '../../../components/toaster';
@@ -27,6 +27,7 @@ import { Select } from '../../../components/select';
 type Access = Schemas['EmployeeAccess'];
 type Bot = Schemas['BotAccess'];
 type Org = Schemas['OrganizationSummary'];
+type OrgType = Schemas['OrganizationType'];
 
 export default function SettingsPage() {
   const s = useSession();
@@ -85,12 +86,13 @@ function Organizations() {
   const router = useRouter();
   const [mode, setMode] = useState<'none' | 'create' | 'join'>('none');
   const [name, setName] = useState('');
-  const [type, setType] = useState<'provider' | 'contractor'>('provider');
+  const [type, setType] = useState<OrgType>('provider');
   const [q, setQ] = useState('');
   const [found, setFound] = useState<Org[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
+  const [created, setCreated] = useState<{ id: string; name: string } | null>(null);
   const memberships = s.me?.memberships ?? [];
   const active = memberships.filter((m) => m.status === 'active');
   const pending = memberships.filter((m) => m.status === 'pending');
@@ -109,6 +111,13 @@ function Organizations() {
         { org: null },
       );
       await s.reload();
+      // Decided 2026-12-06: a distributor works in the store app; it stays listed here.
+      if (opensInStoreApp(res.organization.type)) {
+        setMode('none');
+        setName('');
+        setCreated({ id: res.organization.id, name: res.organization.name });
+        return;
+      }
       s.chooseOrg(res.organization.id);
       router.push('/app');
     } catch (e2) {
@@ -153,6 +162,21 @@ function Organizations() {
       <h2>{t('Your organizations')}</h2>
       <ErrorBox error={err} />
       <Flash msg={msg} />
+      {created ? (
+        <div className="alert stack">
+          <span>
+            {t(
+              '{name} is ready. Distributors work in the store app: products, price tiers, stores and orders. Sign in there with this same account.',
+              { name: created.name },
+            )}
+          </span>
+          <span className="row wrap">
+            <a className="btn" href={storeAppLink(created.id)}>
+              {t('Open in the store app')}
+            </a>
+          </span>
+        </div>
+      ) : null}
       {active.map((m) => {
         const here = m.organization.id === s.orgId;
         return (
@@ -160,11 +184,14 @@ function Organizations() {
             <span>
               <b>{m.organization.name}</b>{' '}
               <span className="muted small">
-                · {t(ROLE[m.role] ?? m.role)} ·{' '}
-                {m.organization.type === 'contractor' ? t('Contractor') : t('Organization')}
+                · {t(ROLE[m.role] ?? m.role)} · {t(orgTypeLabel(m.organization.type))}
               </span>
             </span>
-            {here ? (
+            {opensInStoreApp(m.organization.type) ? (
+              <a className="btn ghost" href={storeAppLink(m.organization.id)}>
+                {t('Open in the store app')}
+              </a>
+            ) : here ? (
               <span className="pill ok">{t('Open now')}</span>
             ) : (
               <button
@@ -212,12 +239,12 @@ function Organizations() {
           </label>
           <label className="field">
             {t('Type')}
-            <Select
-              value={type}
-              onChange={(e) => setType(e.target.value as 'provider' | 'contractor')}
-            >
+            <Select value={type} onChange={(e) => setType(e.target.value as OrgType)}>
               <option value="provider">{t('Organization (makes and delivers products)')}</option>
-              <option value="contractor">{t('Contractor (orders from organizations)')}</option>
+              <option value="contractor">{t('Store (orders from organizations)')}</option>
+              <option value="distributor">
+                {t('Wholesale distributor (sells to stores, opens in the store app)')}
+              </option>
             </Select>
           </label>
           <span className="muted small">
@@ -1239,7 +1266,7 @@ function TelegramGroups() {
       <h2>{t('Telegram groups')}</h2>
       <p className="muted small" style={{ margin: 0 }}>
         {t(
-          'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one contractor, its admins write their orders there as usual and confirm them with one tap, and its deliveries are posted there. Connected for all contractors, every delivery is posted (no orders).',
+          'Connect a Telegram group, or one topic of a group, to @{bot}. Connected for one store, its admins write their orders there as usual and confirm them with one tap, and its deliveries are posted there. Connected for all stores, every delivery is posted (no orders).',
           { bot: data?.botUsername ?? 'bot' },
         )}
       </p>
@@ -1252,10 +1279,10 @@ function TelegramGroups() {
             style={{ flex: 1, minWidth: 160 }}
             value={contractorId}
             onChange={(e) => setContractorId(e.target.value)}
-            aria-label={t('For which contractor')}
+            aria-label={t('For which store')}
             data-testid="telegram-group-contractor"
           >
-            <option value="">{t('All contractors (delivery posts only)')}</option>
+            <option value="">{t('All stores (delivery posts only)')}</option>
             {contractors.data?.items.map((c) => (
               <option key={c.contractor.id} value={c.contractor.id}>
                 {c.contractor.name}
@@ -1297,7 +1324,7 @@ function TelegramGroups() {
           </div>
           <span className="muted small">
             {t(
-              'The code works once, for one hour. Contractor admins connect their own Telegram in Settings before ordering.',
+              'The code works once, for one hour. Store admins connect their own Telegram in Settings before ordering.',
             )}
           </span>
         </div>
@@ -1313,7 +1340,7 @@ function TelegramGroups() {
                 {g.topic ? <span className="muted small"> · {t('one topic')}</span> : null}
                 <span className="muted small">
                   {' '}
-                  · {g.contractor ? g.contractor.name : t('All contractors')} ·{' '}
+                  · {g.contractor ? g.contractor.name : t('All stores')} ·{' '}
                   {t('connected {date}', { date: formatDay(g.linkedAt) })}
                 </span>
               </span>
@@ -1375,7 +1402,7 @@ function AgentKeys({ contractor = false }: { contractor?: boolean }) {
       'Start with GET /agent/whoami to see the organization and the rules.',
       ...(contractor
         ? [
-            'This is a contractor (a buyer of the bakery): you can place and change orders, confirm deliveries, and run its own staff, products and ingredients.',
+            'This is a store (a buyer of the bakery): you can place and change orders, confirm deliveries, and run its own staff, products and ingredients.',
           ]
         : []),
       keyAccess === 'write'
@@ -1549,11 +1576,11 @@ function OrderChangeSettings() {
       {data ? (
         <label className="row between" style={{ minHeight: 44 }}>
           <span>
-            {t("Accept contractors' order changes automatically")}
+            {t("Accept stores' order changes automatically")}
             <br />
             <span className="muted small">
               {t(
-                'On: a change a contractor saves is applied to the order at once, without anyone accepting it. Every change stays in the order change history.',
+                'On: a change a store saves is applied to the order at once, without anyone accepting it. Every change stays in the order change history.',
               )}
             </span>
           </span>
@@ -1561,7 +1588,7 @@ function OrderChangeSettings() {
             type="checkbox"
             role="switch"
             checked={data.autoAccept}
-            aria-label={t("Accept contractors' order changes automatically")}
+            aria-label={t("Accept stores' order changes automatically")}
             onChange={(e) => void toggle(e.target.checked)}
             style={{ width: 22, height: 22 }}
           />

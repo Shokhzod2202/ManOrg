@@ -51,6 +51,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void (async () => {
+      // Decided 2026-12-06: the Bakery app opens a distributor or store it just created with
+      // ?org=<id>. Remember it before sign-in so the person lands in that organization.
+      const url = new URL(window.location.href);
+      const asked = url.searchParams.get('org');
+      if (asked) {
+        session.setOrg(asked);
+        url.searchParams.delete('org');
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+      }
       if (session.access() || (await refresh())) await reloadMe();
       setOrgId(session.org());
       setReady(true);
