@@ -1523,12 +1523,12 @@ export const uz: Record<string, string> = {
   // Bakery-logged payments (decided 2026-12-05).
   'Log a payment': 'Toʻlovni qayd etish',
   'Log a payment from {contractor}': '{contractor} toʻlovini qayd etish',
-  'Choose a contractor above to log a payment you received from them.':
-    'Olingan toʻlovni qayd etish uchun yuqorida mijozni tanlang.',
+  'Choose a store above to log a payment you received from them.':
+    'Olingan toʻlovni qayd etish uchun yuqorida doʻkonni tanlang.',
   'Received a payment? Log it here. Their admin confirms it, and then it counts.':
-    'Toʻlov oldingizmi? Shu yerda qayd eting. Mijoz admini tasdiqlagach, hisobga olinadi.',
+    'Toʻlov oldingizmi? Shu yerda qayd eting. Doʻkon admini tasdiqlagach, hisobga olinadi.',
   'Logged by you, waiting for confirmation': 'Siz qayd etgansiz, tasdiq kutilmoqda',
-  'logged by you, confirmed by them': 'siz qayd etgansiz, mijoz tasdiqlagan',
+  'logged by you, confirmed by them': 'siz qayd etgansiz, doʻkon tasdiqlagan',
   'Allocated {allocated} of {amount}': '{amount} dan {allocated} taqsimlandi',
   'Saved. {contractor} is asked to confirm it; it counts once they do.':
     'Saqlandi. {contractor} tasdiqlashi soʻraldi; tasdiqlagach hisobga olinadi.',
@@ -1536,10 +1536,10 @@ export const uz: Record<string, string> = {
   'For example: bank transfer, cash': 'Masalan: bank oʻtkazmasi, naqd',
   'Save and ask again': 'Saqlash va qayta soʻrash',
   'Log and ask to confirm': 'Qayd etish va tasdiq soʻrash',
-  'Withdraw this payment? The contractor will no longer see it to confirm.':
-    'Bu toʻlov qaytarib olinsinmi? Mijoz uni tasdiqlash uchun koʻrmaydi.',
+  'Withdraw this payment? The store will no longer see it to confirm.':
+    'Bu toʻlov qaytarib olinsinmi? Doʻkon uni tasdiqlash uchun koʻrmaydi.',
   'Not confirmed': 'Tasdiqlanmagan',
-  'Waiting for the contractor': 'Mijoz kutilmoqda',
+  'Waiting for the store': 'Doʻkon kutilmoqda',
   'Their reason: {reason}': 'Ularning sababi: {reason}',
   'Logged by the bakery: please confirm': 'Novvoyxona qayd etgan: iltimos, tasdiqlang',
   'The bakery recorded these payments from you. They count once you confirm them.':
@@ -1557,9 +1557,9 @@ export const uz: Record<string, string> = {
     '{contractor} siz qayd etgan toʻlovni tasdiqlamadi.',
   'The bakery logged a payment. Confirm it in Finance.':
     'Novvoyxona toʻlovni qayd etdi. Uni Moliya boʻlimida tasdiqlang.',
-  'A contractor confirmed a payment you logged.': 'Mijoz siz qayd etgan toʻlovni tasdiqladi.',
-  'A contractor did not confirm a payment you logged.':
-    'Mijoz siz qayd etgan toʻlovni tasdiqlamadi.',
+  'A store confirmed a payment you logged.': 'Doʻkon siz qayd etgan toʻlovni tasdiqladi.',
+  'A store did not confirm a payment you logged.':
+    'Doʻkon siz qayd etgan toʻlovni tasdiqlamadi.',
   Distributor: 'Ulgurji distribyutor',
   'Stock, distributors and expenses': 'Ombor, distribyutorlar va xarajatlar',
   'These live in Haydar Store, with the same sign-in.':

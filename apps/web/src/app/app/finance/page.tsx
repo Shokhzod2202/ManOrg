@@ -174,9 +174,9 @@ function AdminFinance() {
           className="input"
           value={contractor}
           onChange={(e) => setContractor(e.target.value)}
-          aria-label={t('Contractor')}
+          aria-label={t('Store')}
         >
-          <option value="">{t('All contractors')}</option>
+          <option value="">{t('All stores')}</option>
           {contractors.map((c) => (
             <option key={c.contractor.id} value={c.contractor.id}>
               {c.contractor.name}
@@ -208,12 +208,12 @@ function AdminFinance() {
                     : summary.data.totals
                 }
               />
-              {!contractors.length ? <Empty>{t('No approved contractors yet.')}</Empty> : null}
+              {!contractors.length ? <Empty>{t('No approved stores yet.')}</Empty> : null}
               {contractors.length ? (
                 <table className="t cards">
                   <thead>
                     <tr>
-                      <th>{t('Contractor')}</th>
+                      <th>{t('Store')}</th>
                       <th>{t('Delivered')}</th>
                       <th>{t('Approved')}</th>
                       <th>{t('Waiting')}</th>
@@ -227,7 +227,7 @@ function AdminFinance() {
                         onClick={() => setContractor(c.contractor.id)}
                         style={{ cursor: 'pointer' }}
                       >
-                        <td data-label={t('Contractor')}>
+                        <td data-label={t('Store')}>
                           <b>{c.contractor.name}</b>
                         </td>
                         <td data-label={t('Delivered')}>{won(c.deliveredValue)}</td>
@@ -257,7 +257,7 @@ function AdminFinance() {
         contractor ? (
           <SettlementAdmin contractorId={contractor} />
         ) : (
-          <Empty>{t('Choose a contractor to see and edit its settlement schedule.')}</Empty>
+          <Empty>{t('Choose a store to see and edit its settlement schedule.')}</Empty>
         )
       ) : null}
     </div>
@@ -308,7 +308,7 @@ function PaymentReview({
         <Flash msg={msg} />
         {!chosen ? (
           <p className="muted small" style={{ margin: 0 }}>
-            {t('Choose a contractor above to log a payment you received from them.')}
+            {t('Choose a store above to log a payment you received from them.')}
           </p>
         ) : !logging ? (
           <p className="muted small" style={{ margin: 0 }}>
@@ -748,7 +748,7 @@ function LoggedRow({
   async function withdraw() {
     if (
       !(await confirmAction(
-        t('Withdraw this payment? The contractor will no longer see it to confirm.'),
+        t('Withdraw this payment? The store will no longer see it to confirm.'),
       ))
     )
       return;
@@ -769,7 +769,7 @@ function LoggedRow({
           {p.status === 'rejected' ? (
             <span className="pill">{t('Not confirmed')}</span>
           ) : (
-            <span className="pill warn">{t('Waiting for the contractor')}</span>
+            <span className="pill warn">{t('Waiting for the store')}</span>
           )}
           {p.note ? <span className="muted"> · “{p.note}”</span> : null}
           {p.rejectionReason ? (
