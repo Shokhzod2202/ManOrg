@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, get } from './api';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ApiError, get, onOrgChange, session } from './api';
 
 const listeners = new Set<(prefixes: string[]) => void>();
 
@@ -23,6 +23,18 @@ export function useApi<T>(path: string | null, refreshMs?: number) {
   // answer that lands later (another tab or day, or the list as it was before a change) is
   // dropped, so it never overwrites the newer list.
   const latest = useRef(0);
+  // Decided 2026-12-07: the same path answers differently in each organization, so switching
+  // organization loads again and never keeps showing the old organization's data.
+  const org = useSyncExternalStore(onOrgChange, session.org, () => null);
+  const [shownOrg, setShownOrg] = useState(org);
+  if (shownOrg !== org) {
+    // The old organization's answer leaves the screen at once; the load below brings the new
+    // one, and an answer still on its way for the old organization is dropped (`latest`).
+    setShownOrg(org);
+    setData(null);
+    setError(null);
+    setLoading(Boolean(path));
+  }
 
   const load = useCallback(async () => {
     const mine = ++latest.current;
@@ -38,7 +50,8 @@ export function useApi<T>(path: string | null, refreshMs?: number) {
     } finally {
       if (mine === latest.current) setLoading(false);
     }
-  }, [path]);
+    // `org` is not read here, but a new organization must make a new load.
+  }, [path, org]);
 
   useEffect(() => {
     setLoading(Boolean(path));

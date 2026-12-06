@@ -253,7 +253,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <BellButton open={path === '/app/notifications'} />
       </header>
-      <main className="main">
+      {/* Decided 2026-12-07: each organization gets a fresh page, so nothing typed, opened or
+          loaded in the old one stays on screen after a switch. */}
+      <main className="main" key={s.orgId ?? ''}>
         {!s.me.email || !s.me.hasPassword ? (
           <p className="alert" style={{ marginBottom: 16 }}>
             {t('Add an email and password in Settings → Account so you can sign in again later.')}{' '}

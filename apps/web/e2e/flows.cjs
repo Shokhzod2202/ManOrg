@@ -1533,8 +1533,17 @@ async function rowAction(page, rowText, action) {
   await two.click('form button:has-text("Create")');
   await two.waitForURL('**/app');
   await two.locator(`.topbar .brand-org:has-text("Pick Mart ${stamp38}")`).waitFor();
+  // Decided 2026-12-07: Today loads again for the new organization at once, not at its
+  // 30-second refresh (it kept showing the old organization's people on shift).
+  const todayOrgs = [];
+  two.on('request', (r) => {
+    if (r.url().includes('/api/v1/dashboard/today')) {
+      todayOrgs.push(r.headers()['x-organization-id']);
+    }
+  });
   await two.locator('.topbar .org-pick-btn').click();
   const choices = await two.locator('.org-pick-list [role="menuitemradio"]').count();
+  todayOrgs.length = 0;
   await two
     .locator(`.org-pick-list [role="menuitemradio"]:has-text("Pick Bakery ${stamp38}")`)
     .click();
@@ -1545,8 +1554,19 @@ async function rowAction(page, rowText, action) {
       () => true,
       () => false,
     );
-  log('38 organization ▾: choices', choices, '| switched from the top bar:', switched);
-  if (choices < 2 || !switched) throw new Error('Organization switch in the top bar failed');
+  await two.waitForTimeout(3000);
+  const reloaded = todayOrgs.some(Boolean);
+  log(
+    '38 organization ▾: choices',
+    choices,
+    '| switched from the top bar:',
+    switched,
+    '| Today loaded for the new organization at once:',
+    reloaded,
+  );
+  if (choices < 2 || !switched || !reloaded) {
+    throw new Error('Organization switch in the top bar failed');
+  }
 
   // 39. Decided 2026-11-29. Team output counts once. Two new workers at Sunrise: Aziz logs 20 of
   // a product as a team with Bek; Bek sees it under "Logged with you by teammates", logs 19 for
