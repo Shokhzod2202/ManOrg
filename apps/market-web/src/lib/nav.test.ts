@@ -21,7 +21,7 @@ describe('navFor (decided 2026-12-06, store plan)', () => {
     const n = navFor('distributor', 'admin');
     expect(n.tabs.map((t) => t.label)).toEqual(['Today', 'Orders', 'Scan', 'Warehouse', 'More']);
     expect(labels('distributor', 'admin')).toEqual(
-      expect.arrayContaining(['Catalog', 'Price tiers', 'Stores']),
+      expect.arrayContaining(['Catalog', 'Price tiers', 'Stores', 'Payments']),
     );
   });
 
@@ -35,7 +35,14 @@ describe('navFor (decided 2026-12-06, store plan)', () => {
   it('keeps employees away from orders, money and settings of the organization', () => {
     for (const type of ['contractor', 'distributor'] as const) {
       const paths = allowedPaths(navFor(type, 'employee'));
-      for (const p of ['/app/orders', '/app/order', '/app/expenses', '/app/ai-keys', '/app/tiers'])
+      for (const p of [
+        '/app/orders',
+        '/app/order',
+        '/app/expenses',
+        '/app/payments',
+        '/app/ai-keys',
+        '/app/tiers',
+      ])
         expect(paths).not.toContain(p);
       expect(paths).toEqual(expect.arrayContaining(['/app', '/app/scan', '/app/inventory']));
     }

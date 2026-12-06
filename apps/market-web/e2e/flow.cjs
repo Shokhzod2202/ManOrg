@@ -132,6 +132,30 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.click('aside nav >> text=Today');
   await s.waitForSelector('text=Expiring in 3 days');
   await shot(s, '10-store-home');
+  // Store pays with a receipt; the distributor confirms it
+  const receipt = require('path').join(OUT, 'receipt.png');
+  require('fs').writeFileSync(
+    receipt,
+    Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+      'base64',
+    ),
+  );
+  await s.click('aside nav >> text=Payments');
+  await s.waitForSelector('[data-testid=total] >> text=₩126,000');
+  await s.click('button:has-text("Send a payment")');
+  await s.fill('label:has-text("Amount") input', '100000');
+  await s.fill('label:has-text("Note") input', 'Bank transfer');
+  await s.setInputFiles('input[type=file]', receipt);
+  await s.click('[data-testid=send-payment] >> button:has-text("Send payment")');
+  await s.waitForSelector('[data-testid=payment] >> text=Waiting for supplier');
+  await shot(s, '16-store-payments');
+  await d.click('aside nav >> text=Payments');
+  await d.click('button:has-text("Check payment")');
+  await d.click('button:has-text("Confirm received")');
+  await d.waitForSelector('[data-testid=payment] >> text=Confirmed');
+  await d.waitForSelector('[data-testid=total] >> text=₩26,000');
+  await shot(d, '17-dist-payments');
   // Dist warehouse went down to 43 (7 delivered)
   await d.click('aside nav >> text=Warehouse');
   await d.waitForSelector('td.num:has-text("43")');

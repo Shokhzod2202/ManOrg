@@ -324,3 +324,42 @@ describe('delivery days, cut-off, minimum and confirming (decided 2026-12-06)', 
     expect(audit.map((a) => a.action)).toContain('order.confirm');
   });
 });
+
+describe('store pays the distributor (F-001 for stores, decided 2026-12-06)', () => {
+  const PNG = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+    'base64',
+  );
+
+  it('the store sends a payment with proof; the distributor approves it against a delivery', async () => {
+    const before = await store().get(`/finance/summary?provider_id=${distId}`).expect(200);
+    const owed = before.body.totals.outstanding;
+    expect(owed).toBeGreaterThan(0);
+    const sent = await store()
+      .post('/payments')
+      .field('providerId', distId)
+      .field('amount', '100000')
+      .field('note', 'Bank transfer')
+      .attach('proof', PNG, 'receipt.png')
+      .expect(201);
+    expect(sent.body).toMatchObject({ status: 'pending', submittedAmount: 100000 });
+    const pending = await dist().get('/payments?status=pending').expect(200);
+    expect(pending.body.items.map((p: { id: string }) => p.id)).toContain(sent.body.id);
+    const from = addDays(localDate('Asia/Seoul'), -30);
+    const to = addDays(localDate('Asia/Seoul'), 30);
+    const dels = await dist()
+      .get(`/finance/deliveries?contractor_id=${storeId}&from=${from}&to=${to}`)
+      .expect(200);
+    const unpaid = dels.body.items.find((d: { remainingValue: number }) => d.remainingValue > 0);
+    await dist()
+      .post(`/payments/${sent.body.id}/approve`)
+      .send({
+        approvedAmount: 100000,
+        paymentDate: localDate('Asia/Seoul'),
+        allocations: [{ deliveryId: unpaid.id, amount: 100000 }],
+      })
+      .expect(200);
+    const after = await store().get(`/finance/summary?provider_id=${distId}`).expect(200);
+    expect(after.body.totals.outstanding).toBe(owed - 100000);
+  });
+});

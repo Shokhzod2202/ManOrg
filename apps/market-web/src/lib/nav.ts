@@ -49,6 +49,7 @@ const AI_KEYS: NavItem = { href: '/app/ai-keys', label: 'AI assistant keys', ico
 const MANUALS: NavItem = { href: '/app/manuals', label: 'Operation manuals', icon: 'book' };
 const STAFF: NavItem = { href: '/app/staff', label: 'People', icon: 'users' };
 const EXPENSES: NavItem = { href: '/app/expenses', label: 'Expenses', icon: 'receipt' };
+const PAYMENTS: NavItem = { href: '/app/payments', label: 'Payments', icon: 'wallet' };
 const REPORTS: NavItem = {
   href: '/app/reports',
   label: 'Sales reports',
@@ -84,6 +85,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
             { href: '/app/products', label: 'Catalog', icon: 'tag' },
             { href: '/app/tiers', label: 'Price tiers', icon: 'wallet' },
             { href: '/app/customers', label: 'Stores', icon: 'store' },
+            PAYMENTS,
           ],
         },
         { name: 'Business', items: [EXPENSES, REPORTS] },
@@ -111,6 +113,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
           { href: '/app/order', label: 'New order', icon: 'plus' },
           { href: '/app/suppliers', label: 'Suppliers', icon: 'truck' },
           { href: '/app/products', label: 'My items', icon: 'tag' },
+          PAYMENTS,
         ],
       },
       {
