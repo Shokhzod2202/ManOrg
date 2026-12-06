@@ -214,6 +214,66 @@ services:
       retries: 30
       start_period: 15s
 
+  # Store platform (market-web), added 2026-12-06. Not a proxy dependency: the Bakery app runs without it.
+  market:
+    <<: *logging
+    image: shohona-prod-store:local
+    build:
+      context: ../..
+      dockerfile: infra/production/Dockerfile.store
+      target: store
+      args:
+        NEXT_PUBLIC_API_URL: ''
+        NEXT_PUBLIC_BAKERY_APP_URL: https://bakery.haydar.store
+    working_dir: /app/apps/market-web
+    command: ['node', 'node_modules/next/dist/bin/next', 'start', '-p', '3100', '-H', '0.0.0.0']
+    environment:
+      NODE_ENV: production
+      # Sign-in routes (app/session) and /api/v1 rewrites call the API from this server.
+      API_ORIGIN: http://api:3001
+    mem_limit: 384m
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3100/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+  # Store platform (admin-web), added 2026-12-06. Not a proxy dependency: the Bakery app runs without it.
+  admin:
+    <<: *logging
+    image: shohona-prod-store:local
+    build:
+      context: ../..
+      dockerfile: infra/production/Dockerfile.store
+      target: store
+      args:
+        NEXT_PUBLIC_API_URL: ''
+        NEXT_PUBLIC_BAKERY_APP_URL: https://bakery.haydar.store
+    working_dir: /app/apps/admin-web
+    command: ['node', 'node_modules/next/dist/bin/next', 'start', '-p', '3200', '-H', '0.0.0.0']
+    environment:
+      NODE_ENV: production
+      # Sign-in routes (app/session) and /api/v1 rewrites call the API from this server.
+      API_ORIGIN: http://api:3001
+    mem_limit: 256m
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3200/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
   proxy:
     <<: *logging
     image: nginx:1.27-alpine

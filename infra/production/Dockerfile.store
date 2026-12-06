@@ -1,0 +1,35 @@
+# Store platform web apps (store.haydar.store and the admin console) for the Windows Docker Desktop host.
+# One image holds both Next.js apps; compose runs it twice (market on 3100, admin on 3200).
+# Separate from the Bakery Dockerfile so the live api and web images are never rebuilt for these.
+
+FROM node:22-bookworm-slim AS build
+RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV CI=1
+ARG NEXT_PUBLIC_API_URL=
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_BAKERY_APP_URL=https://bakery.haydar.store
+ENV NEXT_PUBLIC_BAKERY_APP_URL=$NEXT_PUBLIC_BAKERY_APP_URL
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY apps/market-web/package.json apps/market-web/package.json
+COPY apps/admin-web/package.json apps/admin-web/package.json
+COPY packages/config/package.json packages/config/package.json
+COPY packages/contracts/package.json packages/contracts/package.json
+RUN pnpm install --frozen-lockfile --filter @manorg/market-web... --filter @manorg/admin-web...
+
+COPY packages packages
+COPY apps/market-web apps/market-web
+COPY apps/admin-web apps/admin-web
+RUN NODE_ENV=production pnpm --filter @manorg/market-web build \
+  && NODE_ENV=production pnpm --filter @manorg/admin-web build
+
+FROM node:22-bookworm-slim AS store
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app
+COPY --from=build --chown=node:node /app /app
+USER node
+EXPOSE 3100 3200
+CMD ["sh", "-c", "echo choose market or admin in compose; exit 1"]
