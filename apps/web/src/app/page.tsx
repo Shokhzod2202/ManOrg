@@ -7,6 +7,7 @@ import { AuthFrame } from '../components/auth-frame';
 import { Icon, Loading } from '../components/ui';
 import { useSession } from '../lib/session';
 import { LanguagePicker, t } from '../lib/i18n';
+import { withBase } from '../lib/base-path';
 
 const POINTS = [
   {
@@ -78,7 +79,7 @@ export default function Landing() {
       <header className="row between" style={{ maxWidth: 1100, margin: '0 auto', width: '100%' }}>
         <div className="row">
           <img
-            src="/logo.png"
+            src={withBase('/logo.png')}
             alt="Haydar Inc"
             style={{ width: 52, height: 52, objectFit: 'contain' }}
           />

@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
+import { withBase } from '../../../lib/base-path';
 
 /**
  * Sign-in for the store and distributor app. The API's refresh token is kept in an httpOnly cookie that page scripts
@@ -19,7 +20,7 @@ function cookieOptions(maxAge: number) {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict' as const,
-    path: '/session',
+    path: withBase('/session'),
     maxAge,
   };
 }

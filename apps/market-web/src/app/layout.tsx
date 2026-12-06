@@ -1,10 +1,21 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { withBase } from '../lib/base-path';
 import { SessionProvider } from '../lib/session';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Haydar Store · Halal stores and distributors',
+  applicationName: 'Haydar Store',
+  manifest: withBase('/manifest.webmanifest'),
+  appleWebApp: { capable: true, title: 'Haydar Store', statusBarStyle: 'default' },
+  icons: {
+    icon: [
+      { url: withBase('/favicon.ico'), sizes: '48x48' },
+      { url: withBase('/icon-192.png'), sizes: '192x192', type: 'image/png' },
+    ],
+    apple: { url: withBase('/apple-touch-icon.png'), sizes: '180x180' },
+  },
   description:
     'Order from halal distributors at your own price, keep stock and expiry dates in check, and run your store or warehouse in one place.',
 };

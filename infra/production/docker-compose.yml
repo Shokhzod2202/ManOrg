@@ -274,6 +274,83 @@ services:
       timeout: 5s
       retries: 30
       start_period: 20s
+  # haydar.store/bakery, /store and /admin (single domain, path prefixes), added 2026-12-07.
+  # Extra copies of the web apps built with a base path; the old services above stay as they are.
+  web-path:
+    <<: *logging
+    image: shohona-prod-web-path:local
+    build:
+      context: ../..
+      dockerfile: infra/production/Dockerfile.paths
+      target: web-path
+    environment:
+      NODE_ENV: production
+      PORT: '3000'
+      HOSTNAME: 0.0.0.0
+      API_ORIGIN: http://api:3001
+    mem_limit: 512m
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/bakery').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  market-path:
+    <<: *logging
+    image: shohona-prod-store-path:local
+    build:
+      context: ../..
+      dockerfile: infra/production/Dockerfile.paths
+      target: store-path
+    working_dir: /app/apps/market-web
+    command: ['node', 'node_modules/next/dist/bin/next', 'start', '-p', '3100', '-H', '0.0.0.0']
+    environment:
+      NODE_ENV: production
+      API_ORIGIN: http://api:3001
+      NEXT_PUBLIC_BASE_PATH: /store
+    mem_limit: 384m
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3100/store').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  admin-path:
+    <<: *logging
+    image: shohona-prod-store-path:local
+    working_dir: /app/apps/admin-web
+    command: ['node', 'node_modules/next/dist/bin/next', 'start', '-p', '3200', '-H', '0.0.0.0']
+    environment:
+      NODE_ENV: production
+      API_ORIGIN: http://api:3001
+      NEXT_PUBLIC_BASE_PATH: /admin
+    mem_limit: 256m
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3200/admin').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
   proxy:
     <<: *logging
     image: nginx:1.27-alpine

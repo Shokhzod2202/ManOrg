@@ -5,6 +5,7 @@ export type { Schemas };
 
 // Same origin by default: the web server forwards /api/v1 to the API (next.config.ts), so no
 // CORS is needed and a preview link works. NEXT_PUBLIC_API_URL points the browser elsewhere.
+import { withBase } from './base-path';
 const BASE = `${process.env.NEXT_PUBLIC_API_URL ?? ''}/api/v1`;
 const ORG = 'manorg.org';
 /** Header the web server's /session routes require: a cross-site form cannot send it. */
@@ -85,7 +86,7 @@ export function telegramInitData(): string | null {
 }
 
 async function cookieRefresh(): Promise<string | null> {
-  const res = await fetch('/session/refresh', {
+  const res = await fetch(withBase('/session/refresh'), {
     method: 'POST',
     headers: SESSION_HEADER,
     credentials: 'same-origin',
@@ -117,7 +118,7 @@ export function clearTelegramGuest(): void {
 async function telegramSignIn(): Promise<string | null> {
   const initData = telegramInitData();
   if (!initData) return null;
-  const res = await fetch('/session/telegram', {
+  const res = await fetch(withBase('/session/telegram'), {
     method: 'POST',
     headers: { ...SESSION_HEADER, 'Content-Type': 'application/json' },
     credentials: 'same-origin',
@@ -275,7 +276,7 @@ export async function sessionCall(
 ): Promise<string | undefined> {
   let res: Response;
   try {
-    res = await fetch(`/session/${action}`, {
+    res = await fetch(withBase(`/session/${action}`), {
       method: 'POST',
       headers: { ...SESSION_HEADER, 'Content-Type': 'application/json' },
       credentials: 'same-origin',
