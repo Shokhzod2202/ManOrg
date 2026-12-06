@@ -6,6 +6,7 @@ import { FieldError, ErrorNote } from '../../components/ui';
 import { post, sessionCall } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import { useAction } from '../../lib/use-load';
+import { SiteBrand } from '../../components/top-bar';
 
 type Kind = 'contractor' | 'distributor';
 
@@ -40,13 +41,7 @@ function SignUp() {
   return (
     <div className="auth">
       <form className="card form" onSubmit={submit}>
-        <Link
-          href="/"
-          className="brand"
-          style={{ color: 'var(--green-deep)', textDecoration: 'none' }}
-        >
-          Haydar <span>Store</span>
-        </Link>
+        <SiteBrand />
         <h2>Create your account</h2>
         <div className="choice">
           <button

@@ -16,6 +16,26 @@ const NAV: [string, string][] = [
   ['/access-log', 'Access log'],
 ];
 
+/** The Haydar logo with "HAYDAR SYSTEMS" over "System admin", as in the Bakery app. */
+function Brand({ href }: { href?: string }) {
+  const inner = (
+    <>
+      <img src="/logo.png" alt="" />
+      <span className="brand-text">
+        <span className="brand-system">HAYDAR SYSTEMS</span>
+        <span className="brand-org">System admin</span>
+      </span>
+    </>
+  );
+  return href ? (
+    <Link href={href} className="brand" aria-label="Overview">
+      {inner}
+    </Link>
+  ) : (
+    <div className="brand">{inner}</div>
+  );
+}
+
 function SignIn() {
   const { check } = useSession();
   const [email, setEmail] = useState('');
@@ -31,9 +51,7 @@ function SignIn() {
   return (
     <div className="auth">
       <form className="card form" onSubmit={submit}>
-        <div className="brand" style={{ color: '#1d2433' }}>
-          Haydar <span>Admin</span>
-        </div>
+        <Brand />
         <label>
           Email
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -75,9 +93,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <aside className="side">
-        <Link href="/" className="brand">
-          Haydar <span>Admin</span>
-        </Link>
+        <Brand href="/" />
         <nav className="nav">
           {NAV.map(([href, label]) => (
             <Link key={href} href={href} className={path === href ? 'on' : ''}>
