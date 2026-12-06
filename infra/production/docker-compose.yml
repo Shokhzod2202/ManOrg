@@ -224,7 +224,7 @@ services:
       target: store
       args:
         NEXT_PUBLIC_API_URL: ''
-        NEXT_PUBLIC_BAKERY_APP_URL: https://bakery.haydar.store
+        NEXT_PUBLIC_BAKERY_APP_URL: https://haydar.store/bakery
     working_dir: /app/apps/market-web
     command: ['node', 'node_modules/next/dist/bin/next', 'start', '-p', '3100', '-H', '0.0.0.0']
     environment:
@@ -254,7 +254,7 @@ services:
       target: store
       args:
         NEXT_PUBLIC_API_URL: ''
-        NEXT_PUBLIC_BAKERY_APP_URL: https://bakery.haydar.store
+        NEXT_PUBLIC_BAKERY_APP_URL: https://haydar.store/bakery
     working_dir: /app/apps/admin-web
     command: ['node', 'node_modules/next/dist/bin/next', 'start', '-p', '3200', '-H', '0.0.0.0']
     environment:

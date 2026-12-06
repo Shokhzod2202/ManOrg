@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { get } from '../lib/api';
 import { BAKERY_APP_URL, TYPE_LABEL, useSession } from '../lib/session';
 import { Icon } from './icons';
+import { withBase } from '../lib/base-path';
 
 /*
  * Decided 2026-12-06 (owner): the store app's top navigation and logo area look and work like the
@@ -115,7 +116,7 @@ export function BackButton() {
 export function Brand({ sub, className = 'brand' }: { sub?: string; className?: string }) {
   return (
     <Link href="/app" className={className} aria-label="Today">
-      <img src="/logo.png" alt="" />
+      <img src={withBase('/logo.png')} alt="" />
       <span className="brand-text">
         <span className="brand-system">HAYDAR SYSTEMS</span>
         {sub ? <span className="brand-org">{sub}</span> : null}
@@ -266,7 +267,7 @@ export function OrgSwitch() {
 export function SiteBrand({ href = '/' }: { href?: string }) {
   return (
     <Link href={href} className="brand site-brand" aria-label="Haydar Store">
-      <img src="/logo.png" alt="" />
+      <img src={withBase('/logo.png')} alt="" />
       <span className="brand-text">
         <span className="brand-system">HAYDAR SYSTEMS</span>
         <span className="brand-org">Haydar Store</span>

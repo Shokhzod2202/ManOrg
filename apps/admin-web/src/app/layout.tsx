@@ -3,11 +3,12 @@ import type { ReactNode } from 'react';
 import { Shell } from '../components/shell';
 import { SessionProvider } from '../lib/session';
 import './globals.css';
+import { withBase } from '../lib/base-path';
 
 export const metadata: Metadata = {
   title: 'Haydar · System admin',
   robots: { index: false, follow: false },
-  icons: { icon: '/logo.png' },
+  icons: { icon: withBase('/logo.png') },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

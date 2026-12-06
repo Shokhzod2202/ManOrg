@@ -6,6 +6,7 @@ import { sessionCall } from '../lib/api';
 import { useSession } from '../lib/session';
 import { useAction } from '../lib/use-load';
 import { ErrorNote } from './ui';
+import { withBase } from '../lib/base-path';
 
 const NAV: [string, string][] = [
   ['/', 'Overview'],
@@ -20,7 +21,7 @@ const NAV: [string, string][] = [
 function Brand({ href }: { href?: string }) {
   const inner = (
     <>
-      <img src="/logo.png" alt="" />
+      <img src={withBase('/logo.png')} alt="" />
       <span className="brand-text">
         <span className="brand-system">HAYDAR SYSTEMS</span>
         <span className="brand-org">System admin</span>

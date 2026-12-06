@@ -18,7 +18,6 @@ export const metadata: Metadata = {
   },
   description:
     'Order from halal distributors at your own price, keep stock and expiry dates in check, and run your store or warehouse in one place.',
-  icons: { icon: '/logo.png' },
 };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#f2f4f8' };
