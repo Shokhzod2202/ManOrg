@@ -808,10 +808,20 @@ main.content {
   margin: 0 auto;
   padding: 3rem 2rem;
 }
+.solutions-title {
+  margin: 0 0 1.2rem;
+}
 .for {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 1.5rem;
+}
+.for .card {
+  display: flex;
+  flex-direction: column;
+}
+.for .card ul {
+  flex: 1;
 }
 .for .card ul {
   padding-left: 1.1rem;
@@ -845,17 +855,42 @@ main.content {
 }
 .choice {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.6rem;
 }
 .choice button {
   background: #fff;
   color: var(--ink);
   border: 2px solid var(--line);
+  border-radius: 14px;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: flex-start;
   text-align: left;
-  padding: 0.9rem;
+  padding: 0.8rem;
+}
+.choice button:hover {
+  background: var(--green-soft);
+}
+.chosen-kind {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: 14px;
+  background: var(--green-soft);
+  border: 2px solid var(--green);
+  font-size: 0.9rem;
+}
+.chosen-kind button.link {
+  min-height: 0;
+}
+@media (max-width: 520px) {
+  .choice {
+    grid-template-columns: 1fr;
+  }
 }
 .choice button.on {
   border-color: var(--green);
