@@ -5,13 +5,13 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
-import { withBase } from '../lib/base-path';
   type Actor,
   opensInStoreApp,
   orgTypeLabel,
   storeAppLink,
   useSession,
 } from '../lib/session';
+import { withBase } from '../lib/base-path';
 import { Avatar, Icon, Loading } from './ui';
 import { t } from '../lib/i18n';
 import { useApi } from '../lib/use-api';
