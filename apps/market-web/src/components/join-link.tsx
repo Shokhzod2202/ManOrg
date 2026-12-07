@@ -1,0 +1,113 @@
+'use client';
+import { useState } from 'react';
+import { ErrorNote } from './ui';
+import { del, get, post } from '../lib/api';
+import { useAction, useLoad } from '../lib/use-load';
+
+interface JoinLink {
+  id: string;
+  path: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+/**
+ * Decided 2026-12-07 (owner): the distributor's join link. A store that opens it sees this
+ * distributor and connects in one tap, signing up or in first if it has to. One link works at a
+ * time; a new link or turning it off stops the old one (stores already connected stay).
+ */
+export function JoinLinkCard() {
+  const state = useLoad(() => get<{ link: JoinLink | null }>('/market/join-link'));
+  const act = useAction();
+  const [copied, setCopied] = useState(false);
+  const link = state.data?.link ?? null;
+  const url = link && typeof window !== 'undefined' ? `${window.location.origin}${link.path}` : '';
+
+  const make = async (replace: boolean) => {
+    if (replace && !window.confirm('Make a new link? The current link stops working.')) return;
+    const ok = await act.run(() => post('/market/join-link'));
+    if (ok) await state.reload();
+  };
+  const turnOff = async () => {
+    if (!window.confirm('Turn the link off? Stores already connected stay connected.')) return;
+    const ok = await act.run(async () => {
+      await del('/market/join-link');
+      return true;
+    });
+    if (ok) await state.reload();
+  };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      act.setError('Copy did not work here. Select the link and copy it.');
+    }
+  };
+  const share = async () => {
+    try {
+      await navigator.share({ title: 'Order from us', url });
+    } catch {
+      /* closed, or sharing is not available: Copy still works */
+    }
+  };
+
+  if (state.loading && !state.data) return null;
+  return (
+    <section className="card stack" data-testid="join-link">
+      <div>
+        <h2 style={{ margin: 0 }}>Join link for stores</h2>
+        <span className="muted small">
+          Send it anywhere: chat, Telegram, a printed note. A store that opens it sees you and
+          connects in one tap, at your base price.
+        </span>
+      </div>
+      {link ? (
+        <>
+          <div className="row">
+            <input
+              readOnly
+              value={url}
+              aria-label="Join link"
+              onFocus={(e) => e.currentTarget.select()}
+              style={{ flex: 1, minWidth: 0 }}
+              data-testid="join-url"
+            />
+            <button type="button" onClick={() => void copy()}>
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+            {typeof navigator !== 'undefined' && 'share' in navigator ? (
+              <button type="button" className="ghost" onClick={() => void share()}>
+                Share
+              </button>
+            ) : null}
+          </div>
+          <div className="row wrap">
+            <button
+              type="button"
+              className="ghost"
+              disabled={act.busy}
+              onClick={() => void make(true)}
+            >
+              New link
+            </button>
+            <button
+              type="button"
+              className="ghost"
+              disabled={act.busy}
+              onClick={() => void turnOff()}
+            >
+              Turn off
+            </button>
+          </div>
+        </>
+      ) : (
+        <button type="button" disabled={act.busy} onClick={() => void make(false)}>
+          Create join link
+        </button>
+      )}
+      <ErrorNote error={act.error ?? state.error} />
+    </section>
+  );
+}

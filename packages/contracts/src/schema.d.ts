@@ -3600,6 +3600,74 @@ export interface paths {
         patch: operations["updateMarketProfile"];
         trace?: never;
     };
+    "/market/join-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The seller's join link for stores, if one works now (seller admins)
+         * @description Decided 2026-12-07 (owner). A store that opens the link sees the seller and connects in one tap, approved at once at the base price. One link works at a time.
+         */
+        get: operations["getStoreJoinLink"];
+        put?: never;
+        /**
+         * Make a new join link; the old one stops working (seller admins)
+         * @description Decided 2026-12-07. Audited.
+         */
+        post: operations["createStoreJoinLink"];
+        /**
+         * Turn the join link off; stores already connected stay connected (seller admins)
+         * @description Decided 2026-12-07. Audited.
+         */
+        delete: operations["revokeStoreJoinLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/store-join/{sellerId}/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The seller behind a join link (no account)
+         * @description Decided 2026-12-07. 404 for a wrong, old or turned-off link.
+         */
+        get: operations["previewStoreJoinLink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/join/{sellerId}/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect this store to the seller behind a join link (store admins)
+         * @description Decided 2026-12-07 (owner). Approved at once, at the base price; a request already waiting is approved. Connecting again answers the same with alreadyConnected true. The seller's admins are notified (store.joined). Audited on both sides.
+         */
+        post: operations["connectThroughJoinLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/directory": {
         parameters: {
             query?: never;
@@ -5354,6 +5422,17 @@ export interface components {
             addToGroupUrl: string;
             /** Format: date-time */
             expiresAt: string;
+        };
+        /** @description Decided 2026-12-07. A seller's join link for stores. */
+        StoreJoinLink: {
+            /** Format: uuid */
+            id: string;
+            /** @description Relative to the store app, e.g. /connect?to=<seller>&key=<token>. */
+            path: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastUsedAt: string | null;
         };
         WallLink: {
             /** Format: uuid */
@@ -13997,6 +14076,166 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    getStoreJoinLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link, or null. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link: components["schemas"]["StoreJoinLink"] | null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createStoreJoinLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new link. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link: components["schemas"]["StoreJoinLink"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    revokeStoreJoinLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Turned off. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    previewStoreJoinLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sellerId: string;
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The seller. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        supplier: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            type: "provider" | "distributor";
+                            typeLabel: string;
+                            address: string | null;
+                            phone: string | null;
+                            contactEmail: string | null;
+                            description: string | null;
+                            /** @description Products the seller shows. */
+                            products: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    connectThroughJoinLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                sellerId: string;
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connected. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "approved";
+                        alreadyConnected: boolean;
+                        supplier: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            typeLabel: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     marketDirectory: {

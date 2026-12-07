@@ -566,6 +566,7 @@ export const uz: Record<string, string> = {
   'You order this': 'Buni siz buyurtma qilasiz',
   'Your application was approved.': 'Arizangiz tasdiqlandi.',
   'Your application was not approved.': 'Arizangiz tasdiqlanmadi.',
+  'A store connected through your join link.': 'Doʻkon taklif havolangiz orqali ulandi.',
   'Your delivery change was approved.': 'Yetkazishdagi oʻzgartirishingiz tasdiqlandi.',
   'Your delivery change was not approved.': 'Yetkazishdagi oʻzgartirishingiz tasdiqlanmadi.',
   'Your name': 'Ismingiz',

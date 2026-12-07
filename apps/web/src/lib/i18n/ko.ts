@@ -558,6 +558,7 @@ export const ko: Record<string, string> = {
   'You order this': '내가 주문 담당',
   'Your application was approved.': '신청이 승인되었습니다.',
   'Your application was not approved.': '신청이 승인되지 않았습니다.',
+  'A store connected through your join link.': '매장이 가입 링크로 연결되었습니다.',
   'Your delivery change was approved.': '배송 변경이 승인되었습니다.',
   'Your delivery change was not approved.': '배송 변경이 승인되지 않았습니다.',
   'Your name': '이름',

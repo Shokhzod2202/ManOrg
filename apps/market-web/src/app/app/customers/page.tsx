@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Icon } from '../../../components/icons';
+import { JoinLinkCard } from '../../../components/join-link';
 import { type Terms, TermsForm, termsText, type TierOption } from '../../../components/terms';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, post, put } from '../../../lib/api';
@@ -50,11 +51,12 @@ export default function Customers() {
         title="Stores"
         sub="Stores that buy from you, their price tier and delivery days."
       />
+      <JoinLinkCard />
       <ErrorNote error={act.error} />
       <Loaded
         state={state}
         isEmpty={([c]) => !c.items.length}
-        empty="No stores yet. Stores find you in the directory once your profile is listed (Settings)."
+        empty="No stores yet. Send your join link above, or stores find you in the directory once your profile is listed (Settings)."
       >
         {([c, t]) => (
           <>
