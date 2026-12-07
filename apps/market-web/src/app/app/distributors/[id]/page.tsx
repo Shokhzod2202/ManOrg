@@ -166,7 +166,14 @@ function SupplierOrders({ s }: { s: Supplier }) {
       isEmpty={(d) => !d.length}
       empty="No orders to them from two weeks ago to three weeks ahead."
     >
-      {(d) => <OrderRows orders={d} invoices={invoices.data ?? []} showSupplier={false} />}
+      {(d) => (
+        <OrderRows
+          orders={d}
+          invoices={invoices.data ?? []}
+          showSupplier={false}
+          onChanged={() => void orders.reload()}
+        />
+      )}
     </Loaded>
   );
 }

@@ -2,6 +2,8 @@
 import Link from 'next/link';
 import { Announcements } from '../../components/announcements';
 import { ToApprove } from '../../components/approve';
+import { CorrectionsWaiting } from '../../components/delivery-changes';
+import { ChangesWaiting } from '../../components/order-changes';
 import { Icon } from '../../components/icons';
 import { Loaded } from '../../components/ui';
 import { get } from '../../lib/api';
@@ -105,6 +107,9 @@ function AdminToday({ seller }: { seller: boolean }) {
   return (
     <>
       {seller ? null : <ToApprove />}
+      {/* Decided 2026-12-07 (owner): what waits for an answer is on Today, as in the Bakery app. */}
+      <CorrectionsWaiting />
+      <ChangesWaiting seller={seller} />
       <section className="card stack">
         <div className="row between">
           <h2 style={{ margin: 0 }}>{seller ? 'Going out today' : 'Arriving today'}</h2>

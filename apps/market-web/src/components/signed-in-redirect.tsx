@@ -10,7 +10,7 @@ import { useSession } from '../lib/session';
  * instead of being asked for the password again. On a device that was signed in before, a short
  * "Opening…" covers the page while that is checked, so the landing page does not flash.
  */
-export function SignedInRedirect() {
+export function SignedInRedirect({ to = '/app' }: { to?: string }) {
   const { ready, me } = useSession();
   const router = useRouter();
   const [known, setKnown] = useState(false);
@@ -19,8 +19,8 @@ export function SignedInRedirect() {
     setKnown(Boolean(session.org()));
   }, []);
   useEffect(() => {
-    if (ready && me) router.replace('/app');
-  }, [ready, me, router]);
+    if (ready && me) router.replace(to);
+  }, [ready, me, router, to]);
 
   if ((ready && me) || (!ready && known))
     return (

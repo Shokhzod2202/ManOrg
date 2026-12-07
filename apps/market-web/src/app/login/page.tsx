@@ -1,16 +1,19 @@
 'use client';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { type FormEvent, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { type FormEvent, Suspense, useState } from 'react';
 import { SignedInRedirect } from '../../components/signed-in-redirect';
 import { ErrorNote } from '../../components/ui';
 import { sessionCall } from '../../lib/api';
 import { useSession } from '../../lib/session';
+import { nextQuery, safeNext } from '../../lib/next-page';
 import { useAction } from '../../lib/use-load';
 import { SiteBrand } from '../../components/top-bar';
 
-export default function Login() {
+function Login() {
   const router = useRouter();
+  // Decided 2026-12-07: from a join link, back to it after signing in.
+  const next = safeNext(useSearchParams().get('next'));
   const { reloadMe } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -21,13 +24,13 @@ export default function Login() {
     await act.run(async () => {
       await sessionCall('login', { email, password });
       await reloadMe();
-      router.push('/app');
+      router.push(next ?? '/app');
     });
   }
 
   return (
     <div className="auth">
-      <SignedInRedirect />
+      <SignedInRedirect to={next ?? '/app'} />
       <form className="card form" onSubmit={submit}>
         <SiteBrand />
         <h2>Sign in</h2>
@@ -55,9 +58,17 @@ export default function Login() {
         <ErrorNote error={act.error} />
         <button disabled={act.busy}>{act.busy ? 'Signing in…' : 'Sign in'}</button>
         <p className="muted small">
-          New here? <Link href="/signup">Create an account</Link>
+          New here? <Link href={`/signup${nextQuery(next)}`}>Create an account</Link>
         </p>
       </form>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense>
+      <Login />
+    </Suspense>
   );
 }

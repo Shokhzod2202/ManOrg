@@ -20,6 +20,11 @@ Haydar Inc logo: `brand/haydar-logo.png` (also served by the web app as `/logo.p
 mockup files load it from the canvas's own upload (`/_blob/...`), so they show it only on the
 canvas.
 
+## UX rules
+
+How screens should guide people (smart defaults, progress, value first, ownership, stakes,
+fair comparisons), with the limits that keep them honest: [UX-PRINCIPLES.md](UX-PRINCIPLES.md).
+
 ## Visual rules
 
 - Colours from `packages/ui` tokens: logo blue `#0B3A8C` (darker `#082C6B`, soft `#EAF0FA`),

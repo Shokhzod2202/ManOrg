@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { Icon } from './icons';
 import { type Invoice, InvoiceList, type Party, useInvoices } from './invoices';
+import { CorrectionsWaiting } from './delivery-changes';
+import { ChangeHistory, ChangesWaiting, RequestChange } from './order-changes';
 import { Loaded } from './ui';
 import { get } from '../lib/api';
 import { count, seoulDate, shortDate, won } from '../lib/format';
@@ -18,6 +20,7 @@ export interface Order {
   value?: { kind: 'estimate' | 'actual'; amount: number } | null;
   confirmedAt?: string | null;
   sellerNote?: string | null;
+  openChangeRequestIds?: string[];
 }
 
 /** Sent, Confirmed, Delivered: where a store's order is (decided 2026-12-06, store plan). */
@@ -36,18 +39,24 @@ export function OrderRows({
   orders,
   invoices,
   showSupplier,
+  onChanged,
 }: {
   orders: Order[];
   invoices: Invoice[];
   showSupplier: boolean;
+  onChanged?: () => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [changing, setChanging] = useState<string | null>(null);
   const delivered = new Set(invoices.map((i) => `${i.supplier.id}${i.deliveryDate}`));
   return (
     <div className="list" data-testid="orders">
       {orders.map((o) => {
-        const [label, tone] = stage(o, delivered.has(`${o.provider.id}${o.deliveryDate}`));
+        const isDelivered = delivered.has(`${o.provider.id}${o.deliveryDate}`);
+        const [label, tone] = stage(o, isDelivered);
         const on = open === o.id;
+        const waiting = (o.openChangeRequestIds?.length ?? 0) > 0;
+        const canChange = o.status === 'placed' && !isDelivered && o.value?.kind !== 'actual';
         const pieces = o.lines.reduce((n, l) => n + l.quantity, 0);
         return (
           <div key={o.id} className="inv-item" data-testid="order">
@@ -70,6 +79,7 @@ export function OrderRows({
               <span className="inv-amount">
                 {o.value ? <b>{won(o.value.amount)}</b> : null}
                 <span className={`pill ${tone}`}>{label}</span>
+                {waiting ? <span className="pill warn">Change waiting</span> : null}
               </span>
               <Icon name={on ? 'down' : 'right'} size={18} />
             </button>
@@ -102,6 +112,21 @@ export function OrderRows({
                       {o.value.kind === 'estimate' ? 'Estimate at today’s prices' : 'Delivered'}
                     </span>
                     <b>{won(o.value.amount)}</b>
+                  </div>
+                ) : null}
+                {canChange && changing === o.id ? (
+                  <RequestChange
+                    order={o}
+                    onDone={() => {
+                      setChanging(null);
+                      onChanged?.();
+                    }}
+                  />
+                ) : canChange ? (
+                  <div className="row">
+                    <button type="button" className="ghost" onClick={() => setChanging(o.id)}>
+                      {waiting ? 'Ask for another change' : 'Request a change'}
+                    </button>
                   </div>
                 ) : null}
               </div>
@@ -170,6 +195,12 @@ export function StoreOrders() {
   const [days, setDays] = useState(90);
   const invoices = useInvoices(parties, days);
   const orders = useStoreOrders();
+  const [bump, setBump] = useState(0);
+  const changed = () => {
+    setBump((n) => n + 1);
+    void orders.reload();
+  };
+  const supplierOf = (id: string) => orders.data?.find((o) => o.id === id)?.provider.name;
   return (
     <div className="stack">
       <div className="page-head">
@@ -178,19 +209,34 @@ export function StoreOrders() {
           <p className="muted">Your orders to every supplier, and the invoices for deliveries.</p>
         </div>
       </div>
+      <CorrectionsWaiting
+        key={`c${bump}`}
+        onChanged={() => {
+          void invoices.reload();
+        }}
+      />
+      <ChangesWaiting key={`w${bump}`} seller={false} supplierOf={supplierOf} />
       <h2 className="group-name">Orders</h2>
       <Loaded
         state={orders}
         isEmpty={(d) => !d.length}
         empty="No orders from two weeks ago to three weeks ahead."
       >
-        {(d) => <OrderRows orders={d} invoices={invoices.data ?? []} showSupplier />}
+        {(d) => (
+          <OrderRows orders={d} invoices={invoices.data ?? []} showSupplier onChanged={changed} />
+        )}
       </Loaded>
+      <ChangeHistory key={`h${bump}`} seller={false} supplierOf={supplierOf} />
       <div className="row between wrap">
         <h2 className="group-name">Invoices</h2>
         <RangePicker days={days} onDays={setDays} />
       </div>
-      <InvoiceList state={invoices} storeName={org?.organization.name ?? ''} showSupplier />
+      <InvoiceList
+        state={invoices}
+        storeName={org?.organization.name ?? ''}
+        showSupplier
+        onChanged={() => setBump((n) => n + 1)}
+      />
     </div>
   );
 }

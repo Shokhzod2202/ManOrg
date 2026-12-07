@@ -1,5 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
+import { Correction, DeliveryOf, PendingCorrection } from './delivery-changes';
 import { Icon } from './icons';
 import { type Delivery, Receive } from './receive';
 import { ErrorNote, Loaded } from './ui';
@@ -162,9 +163,25 @@ export function InvoiceView({
         </div>
       </div>
       {i.status === 'change_requested' ? (
-        <p className="notice small">
-          A correction was asked for this delivery. The amounts may change once it is settled.
-        </p>
+        <div className="stack no-print">
+          <p className="notice small" style={{ margin: 0 }}>
+            A correction was asked for this delivery. The amounts may change once it is settled.
+          </p>
+          <DeliveryOf date={i.deliveryDate} match={(d) => d.id === i.id}>
+            {(d, reload) => (
+              <PendingCorrection
+                d={d}
+                onDone={() => {
+                  reload();
+                  onReceived?.();
+                }}
+              />
+            )}
+          </DeliveryOf>
+        </div>
+      ) : null}
+      {i.status === 'completed' || i.status === 'confirmed' ? (
+        <Correction date={i.deliveryDate} match={(d) => d.id === i.id} onChanged={onReceived} />
       ) : null}
       {canApprove ? (
         <div className="notice stack no-print" data-testid="invoice-approve">
@@ -242,11 +259,14 @@ export function InvoiceList({
   storeName,
   showSupplier,
   empty = 'No deliveries billed in these dates.',
+  onChanged,
 }: {
   state: ReturnType<typeof useInvoices>;
   storeName: string;
   showSupplier: boolean;
   empty?: string;
+  /** After a delivery changed here (approved, corrected, taken into stock). */
+  onChanged?: () => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
@@ -282,7 +302,14 @@ export function InvoiceList({
                   <Icon name={on ? 'down' : 'right'} size={18} />
                 </button>
                 {on ? (
-                  <InvoiceView i={i} storeName={storeName} onReceived={() => state.reload()} />
+                  <InvoiceView
+                    i={i}
+                    storeName={storeName}
+                    onReceived={() => {
+                      void state.reload();
+                      onChanged?.();
+                    }}
+                  />
                 ) : null}
               </div>
             );

@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, post, put } from '../../../lib/api';
 import { seoulDate, shortDate, won } from '../../../lib/format';
+import { Correction, CorrectionsWaiting } from '../../../components/delivery-changes';
+import { ChangeHistory, ChangesWaiting } from '../../../components/order-changes';
 import { StoreOrders } from '../../../components/store-orders';
 import { useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
@@ -17,6 +19,7 @@ interface Order {
   value?: { kind: 'estimate' | 'actual'; amount: number } | null;
   confirmedAt?: string | null;
   sellerNote?: string | null;
+  openChangeRequestIds?: string[];
   version: number;
 }
 interface Delivery {
@@ -168,6 +171,11 @@ function SellerOrders() {
   );
   const [delivering, setDelivering] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [bump, setBump] = useState(0);
+  const changed = () => {
+    setBump((n) => n + 1);
+    void orders.reload();
+  };
 
   return (
     <div className="stack">
@@ -192,6 +200,8 @@ function SellerOrders() {
           takes the stock out of your warehouse.
         </p>
       ) : null}
+      <CorrectionsWaiting key={`c${bump}`} onChanged={changed} />
+      <ChangesWaiting key={`w${bump}`} seller onChanged={changed} />
       <Loaded state={orders} isEmpty={(d) => !d.items.length} empty="No orders in these dates.">
         {(d) => (
           <div className="stack">
@@ -206,7 +216,12 @@ function SellerOrders() {
                       <b>{seller ? o.contractor.name : o.provider.name}</b>
                       <div className="muted small">Delivery {shortDate(o.deliveryDate)}</div>
                     </div>
-                    <span className={`pill ${tone}`}>{label}</span>
+                    <span className="row" style={{ gap: 6 }}>
+                      {o.openChangeRequestIds?.length ? (
+                        <span className="pill warn">Change waiting</span>
+                      ) : null}
+                      <span className={`pill ${tone}`}>{label}</span>
+                    </span>
                   </div>
                   <div className="small">
                     {o.lines.map((l) => `${l.productName} × ${l.quantity}`).join(', ')}
@@ -242,6 +257,13 @@ function SellerOrders() {
                       </button>
                     </div>
                   ) : null}
+                  {seller && delivered && o.status === 'placed' ? (
+                    <Correction
+                      date={o.deliveryDate}
+                      match={(d) => d.contractor.id === o.contractor.id}
+                      onChanged={changed}
+                    />
+                  ) : null}
                   {confirming === o.id ? (
                     <Confirm
                       o={o}
@@ -266,6 +288,7 @@ function SellerOrders() {
           </div>
         )}
       </Loaded>
+      <ChangeHistory key={`h${bump}`} seller onChanged={changed} />
     </div>
   );
 }

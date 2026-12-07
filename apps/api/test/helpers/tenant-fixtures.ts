@@ -81,6 +81,10 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         createdById: employee!.id,
       },
     });
+    // Decided 2026-12-07: a seller's join link for stores.
+    await tx.storeJoinLink.create({
+      data: { ...org, token: `fixture-${org.organizationId}`, createdById: employee!.id },
+    });
     // Decided 2026-12-03: Telegram groups and topics.
     const chatLink = await tx.telegramChatLink.create({
       data: { ...org, chatId: BigInt(-1000), title: 'Orders', linkedById: employee!.id },

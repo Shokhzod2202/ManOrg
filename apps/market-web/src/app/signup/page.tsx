@@ -6,6 +6,7 @@ import { FieldError, ErrorNote } from '../../components/ui';
 import { post, sessionCall } from '../../lib/api';
 import { BAKERY_APP_URL } from '../../lib/links';
 import { useSession } from '../../lib/session';
+import { nextQuery, safeNext } from '../../lib/next-page';
 import { useAction } from '../../lib/use-load';
 import { SiteBrand } from '../../components/top-bar';
 
@@ -43,6 +44,8 @@ function SignUp() {
   const { me, reloadMe, chooseOrg } = useSession();
   // The landing page already asked which kind of business this is; ask again only if it did not.
   const fromLink = kindFrom(params.get('type'));
+  // Decided 2026-12-07: from a join link, back to it (it then connects the new store).
+  const next = safeNext(params.get('next'));
   const [kind, setKind] = useState<Kind>(fromLink ?? 'contractor');
   const [picking, setPicking] = useState(fromLink === null);
   const [name, setName] = useState('');
@@ -68,7 +71,7 @@ function SignUp() {
       }
       chooseOrg(created.organization.id);
       await reloadMe();
-      router.push('/app');
+      router.push(next ?? '/app');
     });
   }
 
@@ -162,7 +165,7 @@ function SignUp() {
         </button>
         {me ? null : (
           <p className="muted small">
-            Already have an account? <Link href="/login">Sign in</Link>
+            Already have an account? <Link href={`/login${nextQuery(next)}`}>Sign in</Link>
           </p>
         )}
       </form>

@@ -47,7 +47,8 @@ export default function AiKeys() {
         name,
         access,
         scopes,
-        expiresInDays: days ? Number(days) : null,
+        // Never: send no end date at all (the API takes a number of days, or nothing).
+        ...(days ? { expiresInDays: Number(days) } : {}),
       }),
     );
     if (r) {
