@@ -4,6 +4,7 @@ import { Icon } from './icons';
 import {
   cameraPermission,
   canUseCamera,
+  confirmed,
   fitScale,
   frameInPicture,
   isAndroid,
@@ -48,6 +49,30 @@ const WIDE_EVERY = 4;
 const READ_EVERY_MS = 66;
 
 /** How to allow the camera, for the phone and the way the app was opened. */
+/**
+ * Whether the camera has a light the page can turn on. Android phones often report it only a
+ * moment after the camera starts, or only once asked for photo settings, so look a few times.
+ */
+async function hasLight(track: MediaStreamTrack): Promise<boolean> {
+  type PhotoCaps = { fillLightMode?: string[] };
+  const Capture = (
+    window as unknown as {
+      ImageCapture?: new (t: MediaStreamTrack) => { getPhotoCapabilities(): Promise<PhotoCaps> };
+    }
+  ).ImageCapture;
+  for (const wait of [300, 1000, 2000]) {
+    await new Promise((r) => setTimeout(r, wait));
+    if (track.readyState !== 'live') return false;
+    if ((track.getCapabilities?.() as { torch?: boolean } | undefined)?.torch) return true;
+    if (Capture) {
+      const photo = await new Capture(track).getPhotoCapabilities().catch(() => null);
+      if ((track.getCapabilities?.() as { torch?: boolean } | undefined)?.torch) return true;
+      if (photo?.fillLightMode?.includes('flash')) return true;
+    }
+  }
+  return false;
+}
+
 /** This site's address as Chrome lists it under Site settings. */
 function site(): string {
   return typeof window === 'undefined' ? 'this site' : window.location.hostname;
@@ -131,12 +156,17 @@ function Camera({
   const stream = useRef<MediaStream | null>(null);
   const run = useRef(0);
   const last = useRef<{ code: string; at: number } | null>(null);
+  /** The code read just before, waiting for a second matching read. */
+  const seen = useRef<{ code: string; at: number } | null>(null);
+  /** On the Scan tab a read pauses reading until the person taps to scan the next item. */
+  const paused = useRef(false);
   const wanted = useRef(false);
   const [state, setState] = useState<CamState>('idle');
   const [detail, setDetail] = useState<string | null>(null);
   const [torch, setTorch] = useState<boolean | null>(null);
   const [sound, setSound] = useState(true);
   const [hit, setHit] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState(false);
   const [tip, setTip] = useState(false);
   const report = useRef(onCode);
   report.current = onCode;
@@ -230,6 +260,10 @@ function Camera({
             })
             .catch(() => undefined);
         setTorch(caps.torch ? false : null);
+        if (!caps.torch && track)
+          void hasLight(track).then((yes) => {
+            if (yes && id === run.current) setTorch(false);
+          });
         setState('on');
         remember(OK_KEY);
         // Safari asks again on each visit unless the site is set to Allow; say how, once.
@@ -265,6 +299,10 @@ function Camera({
         const gap = READ_EVERY_MS - (performance.now() - started);
         if (gap > 0) await new Promise((r) => setTimeout(r, gap));
         if (id !== run.current) break;
+        if (paused.current) {
+          await nextFrame(v);
+          continue;
+        }
         if (v.readyState >= 2) {
           started = performance.now();
           const wide = n % WIDE_EVERY === WIDE_EVERY - 1;
@@ -272,7 +310,9 @@ function Camera({
           const c = grab(v, wide);
           const code = c ? await read(c, wide) : null;
           const now = Date.now();
-          if (code && id === run.current && !isRepeat(last.current, code, now)) {
+          const sure = code !== null && confirmed(seen.current, code, now);
+          seen.current = code ? { code, at: now } : seen.current;
+          if (code && sure && id === run.current && !isRepeat(last.current, code, now)) {
             last.current = { code, at: now };
             scanned();
             setHit(code);
@@ -281,7 +321,9 @@ function Camera({
               stop();
               return;
             }
-          } else if (code) last.current = { code, at: now };
+            paused.current = true;
+            setWaiting(true);
+          } else if (code && sure) last.current = { code, at: now };
         }
         await nextFrame(v);
       }
@@ -319,11 +361,14 @@ function Camera({
     };
   }, [start, stop]);
 
-  useEffect(() => {
-    if (!hit) return;
-    const t = setTimeout(() => setHit(null), 1400);
-    return () => clearTimeout(t);
-  }, [hit]);
+  // Ready for the next item: the same item may be scanned again (a second unit).
+  const next = useCallback(() => {
+    paused.current = false;
+    last.current = null;
+    seen.current = null;
+    setWaiting(false);
+    setHit(null);
+  }, []);
 
   const idle = state === 'idle' || state === 'denied' || state === 'none' || state === 'error';
   return (
@@ -349,13 +394,27 @@ function Camera({
             <div className="cam-frame" ref={frame} aria-hidden>
               <span className="cam-line" />
             </div>
-            <span className="cam-caption" role="status">
-              {state === 'starting'
-                ? 'Starting the camera…'
-                : hit
-                  ? `✓ ${hit}`
-                  : 'Point at a barcode'}
-            </span>
+            {waiting ? (
+              <button
+                type="button"
+                className="cam-next"
+                onClick={next}
+                data-testid="scan-next"
+                aria-label="Scan the next item"
+              >
+                <span className="cam-caption">
+                  ✓ {hit} · <b>Tap to scan next</b>
+                </span>
+              </button>
+            ) : (
+              <span className="cam-caption" role="status">
+                {state === 'starting'
+                  ? 'Starting the camera…'
+                  : hit
+                    ? `✓ ${hit}`
+                    : 'Point at a barcode'}
+              </span>
+            )}
             <span className="cam-tools">
               {torch !== null ? (
                 <button

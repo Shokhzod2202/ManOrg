@@ -15,7 +15,27 @@ export const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'qr_cod
 const ZXING_FORMATS = ['EAN13', 'EAN8', 'UPCA', 'UPCE', 'Code128', 'QRCode'] as const;
 
 interface NativeDetector {
-  detect(source: HTMLCanvasElement): Promise<{ rawValue: string }[]>;
+  detect(source: HTMLCanvasElement): Promise<{ rawValue: string; format?: string }[]>;
+}
+
+/**
+ * True when a shop barcode's last digit matches the rest (EAN-13, EAN-8, UPC-A). A misread
+ * almost never passes, so a wrong number is not looked up (owner, 2026-12-07: a pack read as
+ * 647149845132).
+ */
+export function validGtin(code: string): boolean {
+  if (!/^\d+$/.test(code) || ![8, 12, 13, 14].includes(code.length)) return false;
+  const digits = code.split('').map(Number);
+  const check = digits.pop() as number;
+  const sum = digits.reverse().reduce((acc, d, i) => acc + d * (i % 2 === 0 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10 === check;
+}
+
+/** Whether a code the phone's own reader found is worth taking. */
+export function plausible(format: string | undefined, value: string): boolean {
+  if (!value) return false;
+  if (format === 'ean_13' || format === 'ean_8' || format === 'upc_a') return validGtin(value);
+  return true;
 }
 interface NativeDetectorClass {
   new (opts?: { formats?: string[] }): NativeDetector;
@@ -38,7 +58,8 @@ export function loadReader(): Promise<Reader> {
         const d = new native({ formats });
         return async (canvas) => {
           const found = await d.detect(canvas).catch(() => []);
-          return found[0]?.rawValue?.trim() || null;
+          const hit = found.find((f) => plausible(f.format, f.rawValue?.trim() ?? ''));
+          return hit ? hit.rawValue.trim() : null;
         };
       }
     }
@@ -214,6 +235,20 @@ export function isInstalled(): boolean {
  * second one.
  */
 export const REPEAT_MS = 2500;
+
+/**
+ * A code counts once it was read the same way twice in a row (within this time): one stray
+ * misread is never taken. Costs one read (about 0.07 s).
+ */
+export const CONFIRM_MS = 1000;
+
+export function confirmed(
+  seen: { code: string; at: number } | null,
+  code: string,
+  now: number,
+): boolean {
+  return Boolean(seen && seen.code === code && now - seen.at < CONFIRM_MS);
+}
 
 export function isRepeat(
   last: { code: string; at: number } | null,

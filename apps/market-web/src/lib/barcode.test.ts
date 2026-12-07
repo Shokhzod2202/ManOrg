@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { fitScale, FORMATS, frameInPicture, isRepeat, REPEAT_MS } from './barcode';
+import {
+  fitScale,
+  FORMATS,
+  frameInPicture,
+  isRepeat,
+  REPEAT_MS,
+  confirmed,
+  CONFIRM_MS,
+  plausible,
+  validGtin,
+} from './barcode';
 
 describe('camera scanning (decided 2026-12-07)', () => {
   it('counts a code held in front of the camera once', () => {
@@ -41,5 +51,33 @@ describe('camera scanning (decided 2026-12-07)', () => {
   it('shrinks a large crop but never enlarges a small one', () => {
     expect(fitScale({ w: 1440, h: 400 }, 720)).toBe(0.5);
     expect(fitScale({ w: 300, h: 200 }, 720)).toBe(1);
+  });
+});
+
+describe('only sure reads count', () => {
+  it('checks the last digit of shop barcodes', () => {
+    expect(validGtin('4607109845172')).toBe(true); // the pack in the owner's photo
+    expect(validGtin('4006381333931')).toBe(true);
+    expect(validGtin('036000291452')).toBe(true); // UPC-A
+    expect(validGtin('96385074')).toBe(true); // EAN-8
+    expect(validGtin('4607109845132')).toBe(false); // one digit wrong
+    expect(validGtin('46071O9845172')).toBe(false);
+    expect(validGtin('12345')).toBe(false);
+  });
+
+  it('checks shop barcodes from the phone reader, other kinds as they are', () => {
+    expect(plausible('ean_13', '4607109845132')).toBe(false);
+    expect(plausible('ean_13', '4607109845172')).toBe(true);
+    expect(plausible('code_128', 'BOX-17')).toBe(true);
+    expect(plausible('qr_code', '')).toBe(false);
+  });
+
+  it('takes a code once it was read the same way twice in a row', () => {
+    expect(confirmed(null, '4607109845172', 1000)).toBe(false);
+    expect(confirmed({ code: '647149845132', at: 1000 }, '4607109845172', 1066)).toBe(false);
+    expect(confirmed({ code: '4607109845172', at: 1000 }, '4607109845172', 1066)).toBe(true);
+    expect(confirmed({ code: '4607109845172', at: 1000 }, '4607109845172', 1000 + CONFIRM_MS)).toBe(
+      false,
+    );
   });
 });

@@ -1,5 +1,5 @@
 'use client';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { ErrorNote, FieldError, HalalPill, Loaded, PageHead } from '../../../components/ui';
 import { get, patch, post, put } from '../../../lib/api';
 import { shortDate, won } from '../../../lib/format';
@@ -36,7 +36,7 @@ interface TierPrices {
 
 const num = (v: string) => (v.trim() === '' ? undefined : Number(v));
 
-function NewProduct({ onDone }: { onDone: () => void }) {
+function NewProduct({ onDone, barcode = '' }: { onDone: () => void; barcode?: string }) {
   const [f, setF] = useState({
     name: '',
     productCode: '',
@@ -47,7 +47,7 @@ function NewProduct({ onDone }: { onDone: () => void }) {
     halalCertUntil: '',
     shelfLifeDays: '',
     anchorPrice: '',
-    barcode: '',
+    barcode,
   });
   const act = useAction();
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
@@ -319,6 +319,15 @@ export default function Products() {
   const [q, setQ] = useState('');
   const query = useDebounced(q);
   const [adding, setAdding] = useState(false);
+  // From the Scan tab (an unknown barcode): open New product with that barcode filled in.
+  const [scanned, setScanned] = useState('');
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('barcode')?.trim();
+    if (code) {
+      setScanned(code);
+      setAdding(true);
+    }
+  }, []);
   const state = useLoad(
     () => get<{ items: Product[] }>(`/market/products?limit=100&q=${encodeURIComponent(query)}`),
     [query],
@@ -339,6 +348,7 @@ export default function Products() {
       />
       {adding ? (
         <NewProduct
+          barcode={scanned}
           onDone={() => {
             setAdding(false);
             void state.reload();
