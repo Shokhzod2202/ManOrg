@@ -200,11 +200,14 @@ function EmployeeToday() {
       <Loaded state={home}>
         {(h) => (
           <>
-            <section className="card" style={{ background: 'var(--green)', color: '#fff' }}>
+            <section
+              className="card"
+              style={{ background: 'var(--green)', color: 'var(--on-primary)' }}
+            >
               <div className="small" style={{ opacity: 0.85 }}>
                 Your shift
               </div>
-              <p className="big" style={{ color: '#fff' }}>
+              <p className="big" style={{ color: 'var(--on-primary)' }}>
                 {h.punchCard.current ? 'On shift' : 'Not on shift'}
               </p>
             </section>

@@ -8,7 +8,18 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ApiError, ensureFresh, get, put, refresh, SIGNED_OUT, session, sessionCall } from './api';
+import {
+  ApiError,
+  ensureFresh,
+  get,
+  patch,
+  put,
+  refresh,
+  SIGNED_OUT,
+  session,
+  sessionCall,
+} from './api';
+import { isLocale, type Locale, setLocale, storedLocale, takePicked } from './i18n';
 import { BAKERY_APP_URL } from './links';
 
 export type OrgType = 'provider' | 'contractor' | 'distributor';
@@ -28,6 +39,8 @@ export interface Me {
   avatarUrl?: string | null;
   /** False for accounts made through Telegram that never set a password. */
   hasPassword?: boolean;
+  /** Decided 2026-12-08: the account's language, shared with the Bakery app. */
+  locale?: string;
   memberships: Membership[];
   /** Decided 2026-12-06: the organization opened last in this app or the Bakery app. */
   preferences?: {
@@ -96,6 +109,8 @@ interface SessionValue {
   chooseOrg: (id: string) => void;
   reloadMe: () => Promise<Me | null>;
   signOut: () => Promise<void>;
+  /** Changes the language now and saves it on the account. */
+  setLanguage: (locale: Locale) => void;
 }
 
 const Ctx = createContext<SessionValue | null>(null);
@@ -135,7 +150,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const reloadMe = useCallback(async () => {
     try {
-      const m = await get<Me>('/me', { org: null });
+      let m = await get<Me>('/me', { org: null });
+      // A language picked before signing in is saved to the account; otherwise the account's
+      // language applies here too.
+      const chosen = takePicked() ? storedLocale() : null;
+      if (chosen && chosen !== m.locale) {
+        m = await patch<Me>('/me', { locale: chosen }, { org: null }).catch(() => m);
+      } else if (isLocale(m.locale)) setLocale(m.locale);
       setMe(m);
       // Only when nothing is picked on this page yet: first load and sign-in.
       if (!picked.current) pick(m);
@@ -214,8 +235,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setOrgId(null);
   }, []);
 
+  const setLanguage = useCallback((locale: Locale) => {
+    setLocale(locale);
+    void patch<Me>('/me', { locale }, { org: null })
+      .then((m) => setMe(m))
+      .catch(() => undefined);
+  }, []);
+
   return (
-    <Ctx.Provider value={{ me, ready, org, orgs, chooseOrg, reloadMe, signOut }}>
+    <Ctx.Provider value={{ me, ready, org, orgs, chooseOrg, reloadMe, signOut, setLanguage }}>
       {children}
     </Ctx.Provider>
   );

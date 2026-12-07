@@ -7,6 +7,7 @@ import {
   TelegramSection,
   WhoWorksShiftsSection,
 } from '../../../components/settings-sections';
+import { LookSection } from '../../../components/look';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, patch } from '../../../lib/api';
 import { useSession } from '../../../lib/session';
@@ -112,6 +113,7 @@ export default function Settings() {
     <div className="stack">
       <PageHead title="Settings" />
       <AccountSection />
+      <LookSection />
       <TelegramSection />
       {admin ? (
         <>
