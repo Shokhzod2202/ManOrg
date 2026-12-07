@@ -8,6 +8,9 @@ Multi-organization app for a bakery's operations: shifts and punch cards, daily 
 - If code and spec disagree, stop and ask. Do not silently change the spec.
 - Open questions are listed in spec section 4 with defaults. Use the defaults and record each one you rely on in `docs/DECISIONS.md`.
 
+## Design rules
+- `docs/design/UX-PRINCIPLES.md` holds the UX rules for every screen (owner, 2026-12-07): smart defaults, goal gradient, value first, IKEA effect, loss aversion, contrast effect, each with honest-use limits. Read it before building or changing any screen, and run its checklist before calling a screen done.
+
 ## Stack (from spec section 6)
 - Monorepo, TypeScript, pnpm: `apps/api` (NestJS, REST, OpenAPI), `apps/web` (Next.js), `apps/mobile` (Expo React Native), `packages/contracts` (openapi.yaml + generated types), `packages/ui`, `packages/config`, `infra/`.
 - PostgreSQL 16 with row-level security, Prisma migrations. Redis + BullMQ for jobs. S3-compatible storage for task photos.
