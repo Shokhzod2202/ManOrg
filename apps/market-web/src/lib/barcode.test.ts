@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FORMATS, isRepeat, REPEAT_MS } from './barcode';
+import { fitScale, FORMATS, frameInPicture, isRepeat, REPEAT_MS } from './barcode';
 
 describe('camera scanning (decided 2026-12-07)', () => {
   it('counts a code held in front of the camera once', () => {
@@ -13,5 +13,33 @@ describe('camera scanning (decided 2026-12-07)', () => {
   it('reads shop barcodes, box labels and QR codes', () => {
     for (const f of ['ean_13', 'ean_8', 'upc_a', 'code_128', 'qr_code'])
       expect(FORMATS).toContain(f);
+  });
+
+  it('maps the on-screen frame to the camera picture under a cropped (cover) view', () => {
+    // 1280x720 picture in a 400x300 box: scaled by 300/720 (533 px wide), 66.7 px cut off each side.
+    const box = frameInPicture(
+      { width: 1280, height: 720 },
+      { width: 400, height: 300 },
+      { x: 48, y: 84, w: 304, h: 132 },
+      0,
+    );
+    expect(box.x).toBeCloseTo((48 + 66.667) * 2.4, 0);
+    expect(box.y).toBeCloseTo(84 * 2.4, 0);
+    expect(box.w).toBeCloseTo(304 * 2.4, 0);
+    expect(box.h).toBeCloseTo(132 * 2.4, 0);
+  });
+
+  it('keeps the margin inside the picture', () => {
+    const box = frameInPicture(
+      { width: 640, height: 480 },
+      { width: 640, height: 480 },
+      { x: 0, y: 0, w: 640, h: 480 },
+    );
+    expect(box).toEqual({ x: 0, y: 0, w: 640, h: 480 });
+  });
+
+  it('shrinks a large crop but never enlarges a small one', () => {
+    expect(fitScale({ w: 1440, h: 400 }, 720)).toBe(0.5);
+    expect(fitScale({ w: 300, h: 200 }, 720)).toBe(1);
   });
 });

@@ -4,11 +4,16 @@ import { Icon } from './icons';
 import {
   cameraPermission,
   canUseCamera,
-  type Detector,
+  fitScale,
+  frameInPicture,
+  isAndroid,
+  isInstalled,
   isIos,
   isRepeat,
-  loadDetector,
+  loadReader,
+  type Reader,
 } from '../lib/barcode';
+import { scanned, setSoundOn, soundOn, wakeSound, wakeSoundOnNextTap } from '../lib/feedback';
 
 declare global {
   interface Window {
@@ -37,10 +42,62 @@ function remembered(key: string): boolean {
 
 type CamState = 'idle' | 'starting' | 'on' | 'denied' | 'none' | 'error';
 
+/** Every this many reads, the whole picture is read too (turned as well). */
+const WIDE_EVERY = 4;
+
+/** How to allow the camera, for the phone and the way the app was opened. */
+function AllowCamera({ detail }: { detail: string | null }) {
+  const system = /system/i.test(detail ?? '');
+  return (
+    <div className="notice small stack" style={{ gap: 6 }} data-testid="allow-camera">
+      {isAndroid() ? (
+        system ? (
+          <span>
+            Your phone has turned the camera off for <b>Chrome</b>. Open the phone’s <b>Settings</b>{' '}
+            → <b>Apps</b> → <b>Chrome</b> → <b>Permissions</b> → <b>Camera</b> →{' '}
+            <b>Allow only while using the app</b>. Then come back and tap Try again.
+          </span>
+        ) : (
+          <>
+            <span>The camera is off for this app. Check both, then tap Try again:</span>
+            <span>
+              1. Phone <b>Settings</b> → <b>Apps</b> → <b>Chrome</b> → <b>Permissions</b> →{' '}
+              <b>Camera</b> → <b>Allow only while using the app</b>. (The installed Haydar Store
+              uses Chrome’s camera, so its own App info shows no camera.)
+            </span>
+            <span>
+              2. In <b>Chrome</b>: <b>⋮</b> → <b>Settings</b> → <b>Site settings</b> → <b>Camera</b>{' '}
+              → make sure <b>haydar.store</b> is not blocked.
+            </span>
+          </>
+        )
+      ) : isIos() ? (
+        isInstalled() ? (
+          <span>
+            Open the iPhone’s <b>Settings</b> → <b>Apps</b> → <b>Safari</b> → <b>Camera</b> →{' '}
+            <b>Allow</b>. Then come back and tap Try again.
+          </span>
+        ) : (
+          <span>
+            Tap <b>aA</b> in Safari’s address bar → <b>Website Settings</b> → <b>Camera</b> →{' '}
+            <b>Allow</b>. Then tap Try again.
+          </span>
+        )
+      ) : (
+        <span>
+          Tap the icon left of the address → <b>Site settings</b> → <b>Camera</b> → <b>Allow</b>.
+          Then tap Try again.
+        </span>
+      )}
+      {detail ? <span className="muted">Phone says: {detail}</span> : null}
+    </div>
+  );
+}
+
 /**
  * The camera with a scan frame. It asks for the camera once, keeps it on while it is shown (so a
  * second item never asks again), turns it off when the page is hidden, and reads codes until
- * closed. The same code held in front of it counts once.
+ * closed. The same code held in front of it counts once. A read code beeps and vibrates.
  */
 function Camera({
   onCode,
@@ -55,16 +112,22 @@ function Camera({
   onClose?: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const run = useRef(0);
   const last = useRef<{ code: string; at: number } | null>(null);
   const wanted = useRef(false);
   const [state, setState] = useState<CamState>('idle');
+  const [detail, setDetail] = useState<string | null>(null);
   const [torch, setTorch] = useState<boolean | null>(null);
+  const [sound, setSound] = useState(true);
   const [hit, setHit] = useState<string | null>(null);
   const [tip, setTip] = useState(false);
   const report = useRef(onCode);
   report.current = onCode;
+
+  useEffect(() => setSound(soundOn()), []);
 
   const stop = useCallback(() => {
     run.current += 1;
@@ -73,85 +136,140 @@ function Camera({
     setTorch(null);
   }, []);
 
-  const start = useCallback(async () => {
-    const id = ++run.current;
-    wanted.current = true;
-    setState('starting');
-    const before = await cameraPermission();
-    let detector: Detector;
-    try {
-      const [s, d] = await Promise.all([
-        navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: {
-            facingMode: { ideal: 'environment' },
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-          },
-        }),
-        loadDetector(),
-      ]);
-      if (id !== run.current) {
-        s.getTracks().forEach((t) => t.stop());
+  /** The part of the current picture to read, drawn small enough to read fast. */
+  const grab = useCallback((v: HTMLVideoElement, wide: boolean): HTMLCanvasElement | null => {
+    const pic = { width: v.videoWidth, height: v.videoHeight };
+    if (!pic.width || !pic.height) return null;
+    let box = { x: 0, y: 0, w: pic.width, h: pic.height };
+    const f = frame.current?.getBoundingClientRect();
+    const r = v.getBoundingClientRect();
+    if (!wide && f && r.width && r.height)
+      box = frameInPicture(pic, r, {
+        x: f.left - r.left,
+        y: f.top - r.top,
+        w: f.width,
+        h: f.height,
+      });
+    const k = fitScale(box, wide ? 960 : 720);
+    const c = (canvas.current ??= document.createElement('canvas'));
+    c.width = Math.round(box.w * k);
+    c.height = Math.round(box.h * k);
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.drawImage(v, box.x, box.y, box.w, box.h, 0, 0, c.width, c.height);
+    return c;
+  }, []);
+
+  const start = useCallback(
+    async (fromTap = false) => {
+      const id = ++run.current;
+      wanted.current = true;
+      if (fromTap) wakeSound();
+      setState('starting');
+      setDetail(null);
+      const before = await cameraPermission();
+      let read: Reader;
+      try {
+        const [s, r] = await Promise.all([
+          navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+              facingMode: { ideal: 'environment' },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+              frameRate: { ideal: 30 },
+            },
+          }),
+          loadReader(),
+        ]);
+        if (id !== run.current) {
+          s.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        stream.current = s;
+        read = r;
+        const v = video.current;
+        if (!v) return;
+        v.srcObject = s;
+        await v.play().catch(() => undefined);
+        const track = s.getVideoTracks()[0];
+        const caps = (track?.getCapabilities?.() ?? {}) as {
+          torch?: boolean;
+          focusMode?: string[];
+        };
+        // Keep focusing on what is in front of the camera (Android); iPhone does this itself.
+        if (caps.focusMode?.includes('continuous'))
+          await track
+            ?.applyConstraints({
+              advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet],
+            })
+            .catch(() => undefined);
+        setTorch(caps.torch ? false : null);
+        setState('on');
+        remember(OK_KEY);
+        // Safari asks again on each visit unless the site is set to Allow; say how, once.
+        if (before !== 'granted' && isIos() && !remembered(TIP_KEY)) setTip(true);
+      } catch (e) {
+        if (id !== run.current) return;
+        stop();
+        const err = e as { name?: string; message?: string };
+        setDetail([err.name, err.message].filter(Boolean).join(': ') || null);
+        setState(
+          err.name === 'NotAllowedError' || err.name === 'SecurityError'
+            ? 'denied'
+            : err.name === 'NotFoundError' || err.name === 'OverconstrainedError'
+              ? 'none'
+              : 'error',
+        );
         return;
       }
-      stream.current = s;
-      detector = d;
-      const v = video.current;
-      if (!v) return;
-      v.srcObject = s;
-      await v.play().catch(() => undefined);
-      const track = s.getVideoTracks()[0];
-      const caps = (track?.getCapabilities?.() ?? {}) as { torch?: boolean };
-      setTorch(caps.torch ? false : null);
-      setState('on');
-      remember(OK_KEY);
-      // Safari asks again on each visit unless the site is set to Allow; say how, once.
-      if (before !== 'granted' && isIos() && !remembered(TIP_KEY)) setTip(true);
-    } catch (e) {
-      if (id !== run.current) return;
-      stop();
-      const name = (e as { name?: string }).name;
-      setState(
-        name === 'NotAllowedError' || name === 'SecurityError'
-          ? 'denied'
-          : name === 'NotFoundError' || name === 'OverconstrainedError'
-            ? 'none'
-            : 'error',
-      );
-      return;
-    }
-    while (id === run.current) {
-      const v = video.current;
-      if (v && v.readyState >= 2) {
-        const found = await detector.detect(v).catch(() => []);
-        const code = found[0]?.rawValue?.trim();
-        const now = Date.now();
-        if (code && id === run.current && !isRepeat(last.current, code, now)) {
-          last.current = { code, at: now };
-          navigator.vibrate?.(40);
-          setHit(code);
-          report.current(code);
-          if (!continuous) {
-            stop();
-            return;
-          }
-        } else if (code) last.current = { code, at: now };
+      // Read on every new camera frame, one read at a time.
+      let n = 0;
+      const nextFrame = (v: HTMLVideoElement) =>
+        new Promise<void>((done) => {
+          const rvfc = (v as unknown as { requestVideoFrameCallback?: (cb: () => void) => number })
+            .requestVideoFrameCallback;
+          if (rvfc) rvfc.call(v, () => done());
+          else setTimeout(done, 33);
+        });
+      while (id === run.current) {
+        const v = video.current;
+        if (!v) break;
+        if (v.readyState >= 2) {
+          const wide = n % WIDE_EVERY === WIDE_EVERY - 1;
+          n += 1;
+          const c = grab(v, wide);
+          const code = c ? await read(c, wide) : null;
+          const now = Date.now();
+          if (code && id === run.current && !isRepeat(last.current, code, now)) {
+            last.current = { code, at: now };
+            scanned();
+            setHit(code);
+            report.current(code);
+            if (!continuous) {
+              stop();
+              return;
+            }
+          } else if (code) last.current = { code, at: now };
+        }
+        await nextFrame(v);
       }
-      await new Promise((r) => setTimeout(r, 120));
-    }
-  }, [continuous, stop]);
+    },
+    [continuous, grab, stop],
+  );
 
   // Start by itself only when the camera is already allowed: no question pops up unasked.
   useEffect(() => {
     let live = true;
+    const unwake = wakeSoundOnNextTap();
     void (async () => {
-      if (autoStart === 'now') return void start();
+      if (autoStart === 'now') return void start(true);
       const p = await cameraPermission();
       if (live && (p === 'granted' || (p === 'unknown' && remembered(OK_KEY)))) void start();
     })();
     return () => {
       live = false;
+      unwake();
     };
   }, [autoStart, start]);
 
@@ -182,7 +300,7 @@ function Camera({
       <div className={`cam${hit ? ' cam-hit' : ''}`} data-testid="camera" data-state={state}>
         <video ref={video} muted playsInline autoPlay hidden={idle} />
         {idle ? (
-          <button type="button" className="cam-start" onClick={() => void start()}>
+          <button type="button" className="cam-start" onClick={() => void start(true)}>
             <Icon name="camera" size={34} />
             <b>{state === 'idle' ? 'Tap to scan' : 'Try the camera again'}</b>
             <span className="small">
@@ -192,12 +310,12 @@ function Camera({
                   ? 'No camera was found on this device.'
                   : state === 'error'
                     ? 'The camera could not start. Close other apps using it and try again.'
-                    : 'The camera is blocked for this site.'}
+                    : 'The camera is blocked for this app.'}
             </span>
           </button>
         ) : (
           <>
-            <div className="cam-frame" aria-hidden>
+            <div className="cam-frame" ref={frame} aria-hidden>
               <span className="cam-line" />
             </div>
             <span className="cam-caption" role="status">
@@ -207,23 +325,40 @@ function Camera({
                   ? `✓ ${hit}`
                   : 'Point at a barcode'}
             </span>
-            {torch !== null ? (
+            <span className="cam-tools">
+              {torch !== null ? (
+                <button
+                  type="button"
+                  className="cam-btn"
+                  aria-pressed={torch}
+                  onClick={async () => {
+                    const t = stream.current?.getVideoTracks()[0];
+                    if (!t) return;
+                    await t
+                      .applyConstraints({
+                        advanced: [{ torch: !torch } as MediaTrackConstraintSet],
+                      })
+                      .catch(() => undefined);
+                    setTorch(!torch);
+                  }}
+                >
+                  {torch ? 'Light off' : 'Light'}
+                </button>
+              ) : null}
               <button
                 type="button"
-                className="cam-btn cam-torch"
-                aria-pressed={torch}
-                onClick={async () => {
-                  const t = stream.current?.getVideoTracks()[0];
-                  if (!t) return;
-                  await t
-                    .applyConstraints({ advanced: [{ torch: !torch } as MediaTrackConstraintSet] })
-                    .catch(() => undefined);
-                  setTorch(!torch);
+                className="cam-btn"
+                aria-pressed={sound}
+                aria-label={sound ? 'Turn the beep off' : 'Turn the beep on'}
+                data-testid="scan-sound"
+                onClick={() => {
+                  setSoundOn(!sound);
+                  setSound(!sound);
                 }}
               >
-                {torch ? 'Light off' : 'Light'}
+                {sound ? '🔊' : '🔇'}
               </button>
-            ) : null}
+            </span>
           </>
         )}
         {onClose ? (
@@ -237,20 +372,9 @@ function Camera({
           </button>
         ) : null}
       </div>
-      {state === 'denied' ? (
-        <div className="notice small">
-          {isIos() ? (
-            <>
-              To allow it: tap <b>aA</b> in Safari’s address bar → <b>Website Settings</b> →{' '}
-              <b>Camera</b> → <b>Allow</b>. Then tap Try again.
-            </>
-          ) : (
-            <>
-              To allow it: tap the icon left of the address → <b>Permissions</b> (or Site settings)
-              → <b>Camera</b> → <b>Allow</b>. Then tap Try again.
-            </>
-          )}
-        </div>
+      {state === 'denied' ? <AllowCamera detail={detail} /> : null}
+      {state === 'error' && detail ? (
+        <span className="muted small">Phone says: {detail}</span>
       ) : null}
       {tip ? (
         <div className="notice small row between" style={{ alignItems: 'flex-start' }}>

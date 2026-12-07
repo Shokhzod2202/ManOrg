@@ -1,60 +1,113 @@
 /**
- * Decided 2026-12-07 (owner: "there is no scan with the built-in camera"): every phone scans with
- * its camera. Chrome on Android has a built-in barcode reader; Safari on iPhone does not, so there
- * the open-source zxing reader runs instead (WebAssembly, served from this app, loaded only when
- * needed and then cached by the browser).
+ * Decided 2026-12-07 (owner: "there is no scan with the built-in camera"; then "make it faster"):
+ * every phone scans with its camera. Chrome on Android has a built-in barcode reader; Safari on
+ * iPhone does not, so there the open-source zxing reader runs instead (WebAssembly served by this
+ * app, loaded on first use and then cached by the browser).
+ *
+ * Speed: only the part of the picture inside the scan frame is read, scaled to a size that still
+ * keeps every bar sharp, on each new camera frame. Every few frames the whole picture is read too,
+ * turned as well, for a code held outside the frame or upright.
  */
 
-export interface Detected {
-  rawValue: string;
+/** Shop barcodes (EAN/UPC), box labels (Code 128) and QR codes. Fewer kinds read faster. */
+export const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'qr_code'];
+const ZXING_FORMATS = ['EAN13', 'EAN8', 'UPCA', 'UPCE', 'Code128', 'QRCode'] as const;
+
+interface NativeDetector {
+  detect(source: HTMLCanvasElement): Promise<{ rawValue: string }[]>;
 }
-export interface Detector {
-  detect(source: HTMLVideoElement | HTMLCanvasElement): Promise<Detected[]>;
-}
-interface DetectorClass {
-  new (opts?: { formats?: string[] }): Detector;
+interface NativeDetectorClass {
+  new (opts?: { formats?: string[] }): NativeDetector;
   getSupportedFormats?: () => Promise<string[]>;
 }
 
-/** Shop barcodes (EAN/UPC), box and shelf labels (Code 128/39, ITF) and QR codes. */
-export const FORMATS = [
-  'ean_13',
-  'ean_8',
-  'upc_a',
-  'upc_e',
-  'code_128',
-  'code_39',
-  'itf',
-  'qr_code',
-];
+/** Reads one code from a picture, or null. `wide`: also try harder (turned, whole picture). */
+export type Reader = (canvas: HTMLCanvasElement, wide: boolean) => Promise<string | null>;
 
-let loading: Promise<Detector> | null = null;
+let loading: Promise<Reader> | null = null;
 
 /** The reader this browser can use. The first call starts loading it; later calls share it. */
-export function loadDetector(): Promise<Detector> {
-  loading ??= (async () => {
-    const native = (window as unknown as { BarcodeDetector?: DetectorClass }).BarcodeDetector;
+export function loadReader(): Promise<Reader> {
+  loading ??= (async (): Promise<Reader> => {
+    const native = (window as unknown as { BarcodeDetector?: NativeDetectorClass }).BarcodeDetector;
     if (native) {
       const have = (await native.getSupportedFormats?.().catch(() => [])) ?? [];
       const formats = FORMATS.filter((f) => have.includes(f));
-      if (formats.includes('ean_13')) return new native({ formats });
+      if (formats.includes('ean_13')) {
+        const d = new native({ formats });
+        return async (canvas) => {
+          const found = await d.detect(canvas).catch(() => []);
+          return found[0]?.rawValue?.trim() || null;
+        };
+      }
     }
-    const zxing = await import('barcode-detector/ponyfill');
+    const zxing = await import('zxing-wasm/reader');
     // The bundler copies the reader next to the app's other files, so it works under any base path.
     const wasm = new URL('zxing-wasm/reader/zxing_reader.wasm', import.meta.url).href;
-    zxing.prepareZXingModule({
+    await zxing.prepareZXingModule({
       overrides: {
         locateFile: (path: string, prefix: string) =>
           path.endsWith('.wasm') ? wasm : prefix + path,
       },
       fireImmediately: true,
     });
-    return new zxing.BarcodeDetector({ formats: FORMATS as never });
+    return async (canvas, wide) => {
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return null;
+      const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const found = await zxing
+        .readBarcodes(image, {
+          formats: [...ZXING_FORMATS],
+          tryHarder: true,
+          tryRotate: wide,
+          tryInvert: false,
+          tryDownscale: true,
+          maxNumberOfSymbols: 1,
+        })
+        .catch(() => []);
+      const hit = found.find((r) => r.isValid && r.text);
+      return hit ? hit.text.trim() : null;
+    };
   })();
   loading.catch(() => {
     loading = null;
   });
   return loading;
+}
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Where the on-screen scan frame falls in the camera picture. The picture fills its box like
+ * `object-fit: cover` (cropped, centred), so the frame's place on screen maps back to the picture.
+ * A margin around it forgives a code held slightly off.
+ */
+export function frameInPicture(
+  picture: { width: number; height: number },
+  view: { width: number; height: number },
+  frame: Box,
+  margin = 0.12,
+): Box {
+  const scale = Math.max(view.width / picture.width, view.height / picture.height);
+  const offX = (picture.width * scale - view.width) / 2;
+  const offY = (picture.height * scale - view.height) / 2;
+  const mx = frame.w * margin;
+  const my = frame.h * margin;
+  const x = Math.max(0, (frame.x - mx + offX) / scale);
+  const y = Math.max(0, (frame.y - my + offY) / scale);
+  const right = Math.min(picture.width, (frame.x + frame.w + mx + offX) / scale);
+  const bottom = Math.min(picture.height, (frame.y + frame.h + my + offY) / scale);
+  return { x, y, w: Math.max(1, right - x), h: Math.max(1, bottom - y) };
+}
+
+/** Scale that keeps a crop at most `max` pixels on its longer side (never enlarges). */
+export function fitScale(box: { w: number; h: number }, max: number): number {
+  return Math.min(1, max / Math.max(box.w, box.h));
 }
 
 export type CameraPermission = 'granted' | 'denied' | 'prompt' | 'unknown';
@@ -78,6 +131,19 @@ export function isIos(): boolean {
   return (
     /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+export function isAndroid(): boolean {
+  return typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+}
+
+/** Opened from the Home Screen icon (no address bar). */
+export function isInstalled(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    (navigator as unknown as { standalone?: boolean }).standalone === true
   );
 }
 
