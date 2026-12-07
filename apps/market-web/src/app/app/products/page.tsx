@@ -4,7 +4,7 @@ import { ErrorNote, FieldError, HalalPill, Loaded, PageHead } from '../../../com
 import { get, patch, post, put } from '../../../lib/api';
 import { shortDate, won } from '../../../lib/format';
 import { useSession } from '../../../lib/session';
-import { useAction, useLoad } from '../../../lib/use-load';
+import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
 
 export interface Product {
   id: string;
@@ -317,10 +317,11 @@ export default function Products() {
   const { org } = useSession();
   const seller = org?.organization.type === 'distributor';
   const [q, setQ] = useState('');
+  const query = useDebounced(q);
   const [adding, setAdding] = useState(false);
   const state = useLoad(
-    () => get<{ items: Product[] }>(`/market/products?limit=100&q=${encodeURIComponent(q)}`),
-    [q],
+    () => get<{ items: Product[] }>(`/market/products?limit=100&q=${encodeURIComponent(query)}`),
+    [query],
   );
 
   return (

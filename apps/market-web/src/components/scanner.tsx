@@ -44,6 +44,8 @@ type CamState = 'idle' | 'starting' | 'on' | 'denied' | 'none' | 'error';
 
 /** Every this many reads, the whole picture is read too (turned as well). */
 const WIDE_EVERY = 4;
+/** Shortest time between two reads (about 15 a second). */
+const READ_EVERY_MS = 66;
 
 /** How to allow the camera, for the phone and the way the app was opened. */
 /** This site's address as Chrome lists it under Site settings. */
@@ -125,6 +127,7 @@ function Camera({
   const video = useRef<HTMLVideoElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
+  const rects = useRef<{ f: DOMRect | null; r: DOMRect; at: number } | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const run = useRef(0);
   const last = useRef<{ code: string; at: number } | null>(null);
@@ -152,8 +155,16 @@ function Camera({
     const pic = { width: v.videoWidth, height: v.videoHeight };
     if (!pic.width || !pic.height) return null;
     let box = { x: 0, y: 0, w: pic.width, h: pic.height };
-    const f = frame.current?.getBoundingClientRect();
-    const r = v.getBoundingClientRect();
+    // Where the frame sits on screen changes only on resize or scroll; measuring it every read
+    // would make the phone lay out the page again each time.
+    const now = performance.now();
+    if (!rects.current || now - rects.current.at > 500)
+      rects.current = {
+        f: frame.current?.getBoundingClientRect() ?? null,
+        r: v.getBoundingClientRect(),
+        at: now,
+      };
+    const { f, r } = rects.current;
     if (!wide && f && r.width && r.height)
       box = frameInPicture(pic, r, {
         x: f.left - r.left,
@@ -163,8 +174,11 @@ function Camera({
       });
     const k = fitScale(box, wide ? 960 : 720);
     const c = (canvas.current ??= document.createElement('canvas'));
-    c.width = Math.round(box.w * k);
-    c.height = Math.round(box.h * k);
+    const w = Math.round(box.w * k);
+    const h = Math.round(box.h * k);
+    // Setting the size clears and reallocates the canvas; only do it when it changes.
+    if (c.width !== w) c.width = w;
+    if (c.height !== h) c.height = h;
     const ctx = c.getContext('2d', { willReadFrequently: true });
     if (!ctx) return null;
     ctx.drawImage(v, box.x, box.y, box.w, box.h, 0, 0, c.width, c.height);
@@ -234,8 +248,10 @@ function Camera({
         );
         return;
       }
-      // Read on every new camera frame, one read at a time.
+      // Read the newest camera frame, one read at a time, at most READ_EVERY_MS apart, so the
+      // phone has time left for the rest of the screen.
       let n = 0;
+      let started = 0;
       const nextFrame = (v: HTMLVideoElement) =>
         new Promise<void>((done) => {
           const rvfc = (v as unknown as { requestVideoFrameCallback?: (cb: () => void) => number })
@@ -246,7 +262,11 @@ function Camera({
       while (id === run.current) {
         const v = video.current;
         if (!v) break;
+        const gap = READ_EVERY_MS - (performance.now() - started);
+        if (gap > 0) await new Promise((r) => setTimeout(r, gap));
+        if (id !== run.current) break;
         if (v.readyState >= 2) {
+          started = performance.now();
           const wide = n % WIDE_EVERY === WIDE_EVERY - 1;
           n += 1;
           const c = grab(v, wide);

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { accessStale, api, ApiError, session, SIGNED_OUT } from './api';
+import { accessStale, api, ApiError, session, sessionCall, shownData, SIGNED_OUT } from './api';
 
 /** A JWT-shaped token that runs out `inSec` seconds from now (only the payload matters here). */
 const token = (inSec: number) =>
@@ -112,5 +112,26 @@ describe('session renewal (store app sign-out fix)', () => {
     });
     await expect(api('GET', '/orders')).rejects.toMatchObject({ status: 0, code: 'NETWORK' });
     expect(events).toEqual([]);
+  });
+});
+
+describe('screens shown from memory', () => {
+  it('forgets every screen when someone signs in, signs up or signs out', async () => {
+    stubFetch(() => json(200, { accessToken: token(900) }));
+    for (const action of ['login', 'register', 'logout'] as const) {
+      shownData.set('org|load|[]', { items: ['private'] });
+      await sessionCall(action, {});
+      expect(shownData.size).toBe(0);
+    }
+  });
+
+  it('forgets every screen when the session has ended', async () => {
+    session.setAccess(token(900));
+    shownData.set('org|load|[]', { items: ['private'] });
+    stubFetch((url) =>
+      url.includes('/session/refresh') ? json(401, {}) : json(401, { error: { code: 'X' } }),
+    );
+    await expect(api('GET', '/orders')).rejects.toBeInstanceOf(ApiError);
+    expect(shownData.size).toBe(0);
   });
 });

@@ -5,8 +5,9 @@
  * app, loaded on first use and then cached by the browser).
  *
  * Speed: only the part of the picture inside the scan frame is read, scaled to a size that still
- * keeps every bar sharp, on each new camera frame. Every few frames the whole picture is read too,
- * turned as well, for a code held outside the frame or upright.
+ * keeps every bar sharp, up to about 15 times a second. Every few reads the whole picture is read
+ * too, turned as well, for a code held outside the frame or upright. The zxing reader runs in a
+ * background thread so the screen stays smooth on slower phones.
  */
 
 /** Shop barcodes (EAN/UPC), box labels (Code 128) and QR codes. Fewer kinds read faster. */
@@ -41,6 +42,8 @@ export function loadReader(): Promise<Reader> {
         };
       }
     }
+    const inWorker = await workerReader();
+    if (inWorker) return inWorker;
     const zxing = await import('zxing-wasm/reader');
     // The bundler copies the reader next to the app's other files, so it works under any base path.
     const wasm = new URL('zxing-wasm/reader/zxing_reader.wasm', import.meta.url).href;
@@ -52,9 +55,8 @@ export function loadReader(): Promise<Reader> {
       fireImmediately: true,
     });
     return async (canvas, wide) => {
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx) return null;
-      const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const image = pixels(canvas);
+      if (!image) return null;
       const found = await zxing
         .readBarcodes(image, {
           formats: [...ZXING_FORMATS],
@@ -73,6 +75,66 @@ export function loadReader(): Promise<Reader> {
     loading = null;
   });
   return loading;
+}
+
+/** Pixels of the picture a reader reads, from the canvas the camera frame was drawn on. */
+function pixels(canvas: HTMLCanvasElement): ImageData | null {
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  return ctx ? ctx.getImageData(0, 0, canvas.width, canvas.height) : null;
+}
+
+/**
+ * The zxing reader in a background thread (lib/scan-worker.ts), so reading never holds up the
+ * screen. Null where workers cannot run it; the caller then reads on the page.
+ */
+async function workerReader(): Promise<Reader | null> {
+  if (typeof Worker === 'undefined') return null;
+  let worker: Worker;
+  try {
+    worker = new Worker(new URL('./scan-worker.ts', import.meta.url), { type: 'module' });
+  } catch {
+    return null;
+  }
+  let seq = 0;
+  const waiting = new Map<number, (text: string | null) => void>();
+  const ask = (image?: ImageData, wide?: boolean) =>
+    new Promise<string | null>((done) => {
+      const id = ++seq;
+      // A read that never comes back (thread busy or gone) must not stop the scanning.
+      const timer = image ? setTimeout(() => waiting.get(id)?.(null), 4000) : undefined;
+      waiting.set(id, (text) => {
+        clearTimeout(timer);
+        waiting.delete(id);
+        done(text);
+      });
+      if (image) worker.postMessage({ id, image, wide }, [image.data.buffer]);
+      else worker.postMessage({ id });
+    });
+  const ok = await new Promise<boolean>((done) => {
+    const timer = setTimeout(() => done(false), 15_000);
+    worker.onerror = () => {
+      clearTimeout(timer);
+      done(false);
+    };
+    worker.onmessage = (e: MessageEvent<{ id: number; text: string | null; failed?: string }>) => {
+      const answer = waiting.get(e.data.id);
+      waiting.delete(e.data.id);
+      if (e.data.id === 1) {
+        clearTimeout(timer);
+        done(!e.data.failed);
+      }
+      answer?.(e.data.text);
+    };
+    void ask();
+  });
+  if (!ok) {
+    worker.terminate();
+    return null;
+  }
+  return async (canvas, wide) => {
+    const image = pixels(canvas);
+    return image ? ask(image, wide) : null;
+  };
 }
 
 export interface Box {
