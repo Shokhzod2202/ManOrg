@@ -1,6 +1,7 @@
 'use client';
 import { type FormEvent, useState } from 'react';
-import { won } from '../lib/format';
+import { weekday, won } from '../lib/format';
+import { t } from '../lib/i18n';
 
 export interface Terms {
   deliveryWeekdays: number[];
@@ -14,21 +15,28 @@ export interface TierOption {
   discountPercent: number;
   archived: boolean;
 }
-export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** Sunday first, as the API counts weekdays. */
+export const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 
 /** "Tue, Fri · order by 15:00, 2 days before · minimum ₩150,000" */
-export function termsText(t: Terms): string {
-  const days = t.deliveryWeekdays.length
-    ? t.deliveryWeekdays.map((d) => WEEKDAYS[d]).join(', ')
-    : 'Any day';
+export function termsText(terms: Terms): string {
+  const days = terms.deliveryWeekdays.length
+    ? terms.deliveryWeekdays.map((d) => weekday(d)).join(', ')
+    : t('Any day');
   const before =
-    t.cutoffDaysBefore === 0
-      ? 'the same day'
-      : t.cutoffDaysBefore === 1
-        ? 'the day before'
-        : `${t.cutoffDaysBefore} days before`;
-  const min = t.minOrderValue ? ` · minimum ${won(t.minOrderValue)}` : '';
-  return `${days} · order by ${t.cutoffTime}, ${before}${min}`;
+    terms.cutoffDaysBefore === 0
+      ? t('the same day')
+      : terms.cutoffDaysBefore === 1
+        ? t('the day before')
+        : t('{n} days before', { n: terms.cutoffDaysBefore });
+  const text = t('{days} · order by {time}, {before}', {
+    days,
+    time: terms.cutoffTime,
+    before,
+  });
+  return terms.minOrderValue
+    ? `${text} · ${t('minimum {amount}', { amount: won(terms.minOrderValue) })}`
+    : text;
 }
 
 /**
@@ -68,9 +76,9 @@ export function TermsForm({
   return (
     <form className="form" onSubmit={submit}>
       <fieldset className="seg-field">
-        <legend>Price tier</legend>
+        <legend>{t('Price tier')}</legend>
         <div className="seg">
-          {[{ id: '', name: 'Base price', discountPercent: 0, archived: false }, ...tiers]
+          {[{ id: '', name: t('Base price'), discountPercent: 0, archived: false }, ...tiers]
             .filter((t) => !t.archived || t.id === tierId)
             .map((t) => (
               <button
@@ -87,7 +95,7 @@ export function TermsForm({
         </div>
       </fieldset>
       <fieldset className="seg-field">
-        <legend>Delivery days (none chosen: any day)</legend>
+        <legend>{t('Delivery days (none chosen: any day)')}</legend>
         <div className="row" style={{ gap: 6 }}>
           {WEEKDAYS.map((d, i) => {
             const on = days.includes(i);
@@ -99,7 +107,7 @@ export function TermsForm({
                 aria-pressed={on}
                 onClick={() => setDays(on ? days.filter((x) => x !== i) : [...days, i].sort())}
               >
-                {d}
+                {weekday(d)}
               </button>
             );
           })}
@@ -107,11 +115,11 @@ export function TermsForm({
       </fieldset>
       <div className="row">
         <label style={{ flex: 1 }}>
-          Order by (time)
+          {t('Order by (time)')}
           <input type="time" value={time} onChange={(e) => setTime(e.target.value)} required />
         </label>
         <label style={{ flex: 1 }}>
-          Days before delivery
+          {t('Days before delivery')}
           <input
             type="number"
             min={0}
@@ -124,7 +132,7 @@ export function TermsForm({
         </label>
       </div>
       <label>
-        Minimum order (₩, optional)
+        {t('Minimum order (₩, optional)')}
         <input
           type="number"
           min={0}

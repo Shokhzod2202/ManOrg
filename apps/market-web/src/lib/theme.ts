@@ -1,3 +1,4 @@
+import { mark } from './mark';
 /**
  * Decided 2026-12-08 (owner): the store app gets the Bakery app's looks. Modern is the default
  * (globals.css as it is); Classic, Warm and Night change colour and shape tokens and some
@@ -18,8 +19,8 @@ export interface ThemeInfo {
 export const THEMES: ThemeInfo[] = [
   {
     id: 'modern',
-    label: 'Modern',
-    sub: 'Soft grey, raised cards, rounder',
+    label: mark('Modern'),
+    sub: mark('Soft grey, raised cards, rounder'),
     preview: {
       bg: '#f2f4f8',
       card: '#ffffff',
@@ -31,8 +32,8 @@ export const THEMES: ThemeInfo[] = [
   },
   {
     id: 'classic',
-    label: 'Classic',
-    sub: 'Haydar blue on white',
+    label: mark('Classic'),
+    sub: mark('Haydar blue on white'),
     preview: {
       bg: '#ffffff',
       card: '#ffffff',
@@ -44,8 +45,8 @@ export const THEMES: ThemeInfo[] = [
   },
   {
     id: 'warm',
-    label: 'Warm',
-    sub: 'Cream and terracotta',
+    label: mark('Warm'),
+    sub: mark('Cream and terracotta'),
     preview: {
       bg: '#f8f2e8',
       card: '#fffdf9',
@@ -57,8 +58,8 @@ export const THEMES: ThemeInfo[] = [
   },
   {
     id: 'night',
-    label: 'Night',
-    sub: 'Dark, easy on the eyes at night',
+    label: mark('Night'),
+    sub: mark('Dark, easy on the eyes at night'),
     preview: {
       bg: '#0b1018',
       card: '#161d29',

@@ -9,6 +9,7 @@ import { ApiError, get, post } from '../../../lib/api';
 import { nextQuery } from '../../../lib/next-page';
 import { TYPE_LABEL, useSession } from '../../../lib/session';
 import { useAction } from '../../../lib/use-load';
+import { t } from '../../../lib/i18n';
 
 interface App {
   id: string;
@@ -50,9 +51,9 @@ function Authorize() {
   const back = `/oauth/authorize?${params.toString()}`;
 
   useEffect(() => {
-    if (!clientId || !redirectUri) return setBroken('This sign-in link is missing its details.');
+    if (!clientId || !redirectUri) return setBroken(t('This sign-in link is missing its details.'));
     if (params.get('response_type') !== 'code' || method !== 'S256' || !challenge) {
-      return setBroken('This app asked in a way HAYDAR does not support (it needs PKCE).');
+      return setBroken(t('This app asked in a way HAYDAR does not support (it needs PKCE).'));
     }
     get<App>(
       `/oauth/clients/${encodeURIComponent(clientId)}?redirect_uri=${encodeURIComponent(redirectUri)}`,
@@ -61,13 +62,15 @@ function Authorize() {
       .then((a) =>
         a.redirectUriOk
           ? setApp(a)
-          : setBroken('This app’s return address does not match. Connect it again from the app.'),
+          : setBroken(
+              t('This app’s return address does not match. Connect it again from the app.'),
+            ),
       )
       .catch((e) =>
         setBroken(
           e instanceof ApiError && e.status === 404
-            ? 'This app is not registered. Connect it again from the app.'
-            : 'Something went wrong. Try again.',
+            ? t('This app is not registered. Connect it again from the app.')
+            : t('Something went wrong. Try again.'),
         ),
       );
   }, [clientId, redirectUri]);
@@ -104,49 +107,52 @@ function Authorize() {
   if (broken)
     return (
       <Shell>
-        <h2>Cannot connect</h2>
+        <h2>{t('Cannot connect')}</h2>
         <p className="muted">{broken}</p>
         <Link className="btn ghost" href="/">
-          Go to HAYDAR
+          {t('Go to HAYDAR')}
         </Link>
       </Shell>
     );
   if (!app || !ready)
     return (
       <Shell>
-        <div className="empty">Loading…</div>
+        <div className="empty">{t('Loading…')}</div>
       </Shell>
     );
 
   return (
     <Shell>
       <div className="stack" data-testid="consent">
-        <span className="muted small">Sign in with HAYDAR</span>
-        <h2 style={{ margin: 0 }}>Connect {app.name} to HAYDAR</h2>
+        <span className="muted small">{t('Sign in with HAYDAR')}</span>
+        <h2 style={{ margin: 0 }}>{t('Connect {name} to HAYDAR', { name: app.name })}</h2>
         <p className="muted small" style={{ margin: 0 }}>
-          {app.name} will work in one of your businesses through HAYDAR, with the access you choose
-          here. It can never delete anything, and you can remove it any time on AI assistant keys.
+          {t(
+            '{name} will work in one of your businesses through HAYDAR, with the access you choose here. It can never delete anything, and you can remove it any time on AI assistant keys.',
+            { name: app.name },
+          )}
         </p>
       </div>
 
       {!me ? (
         <div className="stack">
           <Link className="btn" href={`/login${nextQuery(back)}`} data-testid="consent-login">
-            Sign in to continue
+            {t('Sign in to continue')}
           </Link>
           <Link className="btn ghost" href={`/signup${nextQuery(back)}`}>
-            Create an account
+            {t('Create an account')}
           </Link>
         </div>
       ) : !chosen ? (
         <p className="notice small">
-          Only a business’s owner can connect an AI app, and you own none here. Ask the owner, or
-          sign in as the owner.
+          {t(
+            'Only a business’s owner can connect an AI app, and you own none here. Ask the owner, or sign in as the owner.',
+          )}
         </p>
       ) : (
         <div className="stack">
           <label>
-            Business
+            {t('Business')}
             <select
               value={chosen.organization.id}
               onChange={(e) => setOrgId(e.target.value)}
@@ -154,14 +160,14 @@ function Authorize() {
             >
               {owned.map((m) => (
                 <option key={m.organization.id} value={m.organization.id}>
-                  {m.organization.name} · {TYPE_LABEL[m.organization.type]}
+                  {m.organization.name} · {t(TYPE_LABEL[m.organization.type])}
                 </option>
               ))}
             </select>
           </label>
 
           <fieldset className="seg-field">
-            <legend>What may {app.name} do?</legend>
+            <legend>{t('What may {name} do?', { name: app.name })}</legend>
             <div className="stack" style={{ gap: 8 }}>
               <label className="check">
                 <input
@@ -171,8 +177,11 @@ function Authorize() {
                   onChange={() => setAccess('read')}
                 />
                 <span>
-                  <b>Read</b>
-                  <span className="muted small"> · see, search and report. Changes nothing.</span>
+                  <b>{t('Read')}</b>
+                  <span className="muted small">
+                    {' '}
+                    {t('· see, search and report. Changes nothing.')}
+                  </span>
                 </span>
               </label>
               <label className="check">
@@ -184,24 +193,26 @@ function Authorize() {
                   data-testid="consent-write"
                 />
                 <span>
-                  <b>Read and write</b>
+                  <b>{t('Read and write')}</b>
                   <span className="muted small">
                     {' '}
-                    · also add and change, such as products, stock and orders. Never delete.
+                    {t('· also add and change, such as products, stock and orders. Never delete.')}
                   </span>
                 </span>
               </label>
               {asksWrite && access === 'read' ? (
                 <span className="muted small">
-                  {app.name} asks to write too. Choose Read and write only if you want it to make
-                  changes.
+                  {t(
+                    '{name} asks to write too. Choose Read and write only if you want it to make changes.',
+                    { name: app.name },
+                  )}
                 </span>
               ) : null}
             </div>
           </fieldset>
 
           <fieldset className="seg-field">
-            <legend>Areas</legend>
+            <legend>{t('Areas')}</legend>
             <div className="row wrap">
               {AREAS.map(([a, label]) => (
                 <label key={a} className="check">
@@ -212,7 +223,7 @@ function Authorize() {
                       setAreas(e.target.checked ? [...areas, a] : areas.filter((x) => x !== a))
                     }
                   />
-                  {label}
+                  {t(label)}
                 </label>
               ))}
             </div>
@@ -226,17 +237,23 @@ function Authorize() {
               onClick={() => void allow()}
               data-testid="consent-allow"
             >
-              {act.busy ? 'Connecting…' : `Allow ${access === 'write' ? 'read and write' : 'read'}`}
+              {act.busy
+                ? t('Connecting…')
+                : access === 'write'
+                  ? t('Allow read and write')
+                  : t('Allow read')}
             </button>
             <button
               type="button"
               className="ghost"
               onClick={() => back2app({ error: 'access_denied' })}
             >
-              Cancel
+              {t('Cancel')}
             </button>
           </div>
-          {!areas.length ? <span className="muted small">Tick at least one area.</span> : null}
+          {!areas.length ? (
+            <span className="muted small">{t('Tick at least one area.')}</span>
+          ) : null}
         </div>
       )}
     </Shell>

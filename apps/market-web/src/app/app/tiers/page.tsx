@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react';
 import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui';
 import { get, patch, post } from '../../../lib/api';
 import { useAction, useLoad } from '../../../lib/use-load';
+import { t } from '../../../lib/i18n';
 
 interface Tier {
   id: string;
@@ -35,23 +36,25 @@ export default function Tiers() {
   return (
     <div className="stack">
       <PageHead
-        title="Price tiers"
-        sub="Name tiers yourself and give each a discount off your base price. Put each store on a tier under Stores; a fixed price per product overrides the discount."
+        title={t('Price tiers')}
+        sub={t(
+          'Name tiers yourself and give each a discount off your base price. Put each store on a tier under Stores; a fixed price per product overrides the discount.',
+        )}
       />
       <form className="card form" onSubmit={add}>
         <div className="row">
           <label>
-            Tier name
+            {t('Tier name')}
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="VIP"
+              placeholder={t('VIP')}
               required
             />
             <FieldError fields={act.fields} name="name" />
           </label>
           <label>
-            Discount %
+            {t('Discount %')}
             <input
               value={pct}
               onChange={(e) => setPct(e.target.value)}
@@ -62,7 +65,7 @@ export default function Tiers() {
             <FieldError fields={act.fields} name="discountPercent" />
           </label>
           <button disabled={act.busy} style={{ alignSelf: 'end' }}>
-            Add tier
+            {t('Add tier')}
           </button>
         </div>
         <ErrorNote error={act.error} />
@@ -70,25 +73,26 @@ export default function Tiers() {
       <Loaded
         state={state}
         isEmpty={(d) => !d.items.length}
-        empty="No tiers yet. Every store pays your base price."
+        empty={t('No tiers yet. Every store pays your base price.')}
       >
         {(d) => (
           <div className="card">
             <table>
               <thead>
                 <tr>
-                  <th>Tier</th>
-                  <th className="num">Discount</th>
+                  <th>{t('Tier')}</th>
+                  <th className="num">{t('Discount')}</th>
                   <th />
                 </tr>
               </thead>
               <tbody>
-                {d.items.map((t) => (
-                  <tr key={t.id}>
+                {d.items.map((tier) => (
+                  <tr key={tier.id}>
                     <td>
-                      {t.name} {t.archived ? <span className="pill grey">Archived</span> : null}
+                      {tier.name}{' '}
+                      {tier.archived ? <span className="pill grey">{t('Archived')}</span> : null}
                     </td>
-                    <td className="num">{t.discountPercent}%</td>
+                    <td className="num">{tier.discountPercent}%</td>
                     <td>
                       <button
                         className="link"
@@ -96,15 +100,15 @@ export default function Tiers() {
                           void act
                             .run(() =>
                               patch(
-                                `/market/price-tiers/${t.id}`,
-                                { archived: !t.archived },
-                                { ifMatch: t.version },
+                                `/market/price-tiers/${tier.id}`,
+                                { archived: !tier.archived },
+                                { ifMatch: tier.version },
                               ),
                             )
                             .then(() => state.reload())
                         }
                       >
-                        {t.archived ? 'Restore' : 'Archive'}
+                        {tier.archived ? t('Restore') : t('Archive')}
                       </button>
                     </td>
                   </tr>

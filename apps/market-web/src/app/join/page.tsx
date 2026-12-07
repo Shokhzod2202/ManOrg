@@ -6,6 +6,7 @@ import { ErrorNote } from '../../components/ui';
 import { post } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import { useAction } from '../../lib/use-load';
+import { t } from '../../lib/i18n';
 
 /** Staff join a store or distributor from the link its admin shared; an admin approves them. */
 function Join() {
@@ -14,22 +15,25 @@ function Join() {
   const [code, setCode] = useState(params.get('org') ?? '');
   const [sent, setSent] = useState(false);
   const act = useAction();
-  if (!ready) return <div className="empty">Loading…</div>;
+  if (!ready) return <div className="empty">{t('Loading…')}</div>;
   return (
     <div className="auth">
       <div className="card form">
-        <h2>Join your workplace</h2>
+        <h2>{t('Join your workplace')}</h2>
         {!me ? (
           <p>
-            First <Link href={`/signup?next=join`}>create an account</Link> or{' '}
-            <Link href="/login">sign in</Link>, then open this link again.
+            {t('First')} <Link href={`/signup?next=join`}>{t('create an account')}</Link> {t('or')}{' '}
+            <Link href="/login">{t('sign in')}</Link>
+            {t(', then open this link again.')}
           </p>
         ) : sent ? (
-          <p>Sent. An admin there approves you, and the workplace then shows in your account.</p>
+          <p>
+            {t('Sent. An admin there approves you, and the workplace then shows in your account.')}
+          </p>
         ) : (
           <>
             <label>
-              Workplace code
+              {t('Workplace code')}
               <input value={code} onChange={(e) => setCode(e.target.value.trim())} />
             </label>
             <ErrorNote error={act.error} />
@@ -42,7 +46,7 @@ function Join() {
                 if (ok) setSent(true);
               }}
             >
-              Ask to join
+              {t('Ask to join')}
             </button>
           </>
         )}

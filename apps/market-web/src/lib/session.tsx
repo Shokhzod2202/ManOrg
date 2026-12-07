@@ -21,6 +21,7 @@ import {
 } from './api';
 import { isLocale, type Locale, setLocale, storedLocale, takePicked } from './i18n';
 import { BAKERY_APP_URL } from './links';
+import { mark } from './mark';
 
 export type OrgType = 'provider' | 'contractor' | 'distributor';
 
@@ -256,9 +257,9 @@ export function useSession(): SessionValue {
 }
 
 export const TYPE_LABEL: Record<OrgType, string> = {
-  provider: 'Producer',
-  contractor: 'Store',
-  distributor: 'Distributor',
+  provider: mark('Producer'),
+  contractor: mark('Store'),
+  distributor: mark('Distributor'),
 };
 
 /** Where producer (bakery) organizations open, until the two apps merge (decided 2026-12-04). */

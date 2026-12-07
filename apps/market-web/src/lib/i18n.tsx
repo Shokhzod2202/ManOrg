@@ -84,12 +84,18 @@ function subscribe(listener: () => void): () => void {
 }
 
 /** Translates English text into the chosen language; `{key}` parts are filled from `vars`. */
-export function t(text: string | null | undefined, vars?: Record<string, string | number>): string {
+export function t(
+  text: string | null | undefined,
+  vars?: Record<string, string | number | null | undefined>,
+): string {
   if (text == null) return '';
   const out = DICTS[current]?.[text] ?? text;
   if (!vars) return out;
-  return out.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+  // A missing value shows as nothing, as it did in the JSX before.
+  return out.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k] ?? '') : m));
 }
+
+export { mark } from './mark';
 
 export function useLocale(): Locale {
   return useSyncExternalStore(subscribe, getLocale, () => 'en' as Locale);

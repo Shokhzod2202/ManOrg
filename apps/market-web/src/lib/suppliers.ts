@@ -1,4 +1,5 @@
 import type { Terms } from '../components/terms';
+import { intl, t } from './i18n';
 
 export interface DeliveryDay {
   date: string;
@@ -49,7 +50,7 @@ export function move(ids: string[], id: string, by: -1 | 1): string[] {
 }
 
 export const dayLabel = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString(intl(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -60,5 +61,9 @@ export const dayLabel = (iso: string) =>
 export function nextCutoff(s: Supplier): string | null {
   const d = s.nextDeliveryDays.find((x) => x.open);
   if (!d) return null;
-  return `Order by ${dayLabel(d.orderBy.date)} ${d.orderBy.time} for ${dayLabel(d.date)}`;
+  return t('Order by {date} {time} for {date2}', {
+    date: dayLabel(d.orderBy.date),
+    time: d.orderBy.time,
+    date2: dayLabel(d.date),
+  });
 }

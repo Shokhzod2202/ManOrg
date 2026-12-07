@@ -8,6 +8,7 @@ import { ApiError, get, post } from '../../lib/api';
 import { nextQuery } from '../../lib/next-page';
 import { useSession } from '../../lib/session';
 import { useAction } from '../../lib/use-load';
+import { t } from '../../lib/i18n';
 
 interface Supplier {
   id: string;
@@ -61,7 +62,8 @@ function Connect() {
       .then((r) => setSupplier(r.supplier))
       .catch((e) => {
         if (e instanceof ApiError && e.status === 404) setMissing(true);
-        else act.setError(e instanceof ApiError ? e.message : 'Something went wrong. Try again.');
+        else
+          act.setError(e instanceof ApiError ? e.message : t('Something went wrong. Try again.'));
       });
   }, [to, key]);
 
@@ -86,20 +88,21 @@ function Connect() {
   if (missing)
     return (
       <Shell>
-        <h2>This link does not work</h2>
+        <h2>{t('This link does not work')}</h2>
         <p className="muted">
-          It may be old or turned off. Ask the distributor for a new link, or find them in the
-          directory after you sign in.
+          {t(
+            'It may be old or turned off. Ask the distributor for a new link, or find them in the directory after you sign in.',
+          )}
         </p>
         <Link className="btn" href="/">
-          Go to Haydar Store
+          {t('Go to Haydar Store')}
         </Link>
       </Shell>
     );
   if (!supplier || !ready)
     return (
       <Shell>
-        <div className="empty">Loading…</div>
+        <div className="empty">{t('Loading…')}</div>
         <ErrorNote error={act.error} />
       </Shell>
     );
@@ -107,7 +110,9 @@ function Connect() {
   return (
     <Shell>
       <div className="stack" data-testid="connect-supplier">
-        <span className="muted small">{supplier.typeLabel} · invites your store</span>
+        <span className="muted small">
+          {t('{typeLabel} · invites your store', { typeLabel: supplier.typeLabel })}
+        </span>
         <h2 style={{ margin: 0 }}>{supplier.name}</h2>
         {supplier.description ? <p style={{ margin: 0 }}>{supplier.description}</p> : null}
         <div className="small stack" style={{ gap: 2 }}>
@@ -116,7 +121,7 @@ function Connect() {
           {supplier.contactEmail ? <span>{supplier.contactEmail}</span> : null}
           {supplier.products ? (
             <span className="muted">
-              {supplier.products} {supplier.products === 1 ? 'product' : 'products'} to order
+              {supplier.products} {supplier.products === 1 ? 'product' : 'products'} {t('to order')}
             </span>
           ) : null}
         </div>
@@ -126,44 +131,46 @@ function Connect() {
         <div className="stack" data-testid="connected">
           <div className="notice">
             {done.status === 'approved'
-              ? `Your store already orders from ${done.supplier.name}.`
+              ? t('Your store already orders from {name}.', { name: done.supplier.name })
               : done.alreadySent
-                ? `Your request is waiting for ${done.supplier.name} to accept.`
-                : `Sent. ${done.supplier.name} accepts your store, then you can order. You will get a notice.`}
+                ? t('Your request is waiting for {name} to accept.', { name: done.supplier.name })
+                : t('Sent. {name} accepts your store, then you can order. You will get a notice.', {
+                    name: done.supplier.name,
+                  })}
           </div>
           {done.status === 'approved' ? (
             <button
               type="button"
               onClick={() => router.push(`/app/distributors/${done.supplier.id}`)}
             >
-              Open {done.supplier.name}
+              {t('Open {name}', { name: done.supplier.name })}
             </button>
           ) : null}
           <Link className="btn ghost" href="/app">
-            Go to Today
+            {t('Go to Today')}
           </Link>
         </div>
       ) : !me ? (
         <div className="stack">
           <p className="muted small" style={{ margin: 0 }}>
-            Create your store’s account, or sign in. Your request is sent right after.
+            {t('Create your store’s account, or sign in. Your request is sent right after.')}
           </p>
           <Link
             className="btn"
             href={`/signup?type=contractor${nextQuery(back, '&')}`}
             data-testid="connect-signup"
           >
-            Create a store account
+            {t('Create a store account')}
           </Link>
           <Link className="btn ghost" href={`/login${nextQuery(back)}`} data-testid="connect-login">
-            I have an account · Sign in
+            {t('I have an account · Sign in')}
           </Link>
         </div>
       ) : chosen ? (
         <div className="stack">
           {stores.length > 1 ? (
             <label>
-              Which store?
+              {t('Which store?')}
               <select
                 value={chosen.organization.id}
                 onChange={(e) => setStoreId(e.target.value)}
@@ -183,7 +190,9 @@ function Connect() {
             onClick={() => void connect(chosen.organization.id)}
             data-testid="connect"
           >
-            {act.busy ? 'Connecting…' : `Connect ${chosen.organization.name}`}
+            {act.busy
+              ? t(t('Connecting…'))
+              : t('Connect {name}', { name: chosen.organization.name })}
           </button>
           <ErrorNote error={act.error} />
         </div>
@@ -191,11 +200,13 @@ function Connect() {
         <div className="stack">
           <p className="muted small" style={{ margin: 0 }}>
             {staffOnly
-              ? 'Only a store’s admin can connect it. Send this link to your store’s admin, or create your own store.'
-              : 'This link is for stores. Create your store to connect it.'}
+              ? t(
+                  'Only a store’s admin can connect it. Send this link to your store’s admin, or create your own store.',
+                )
+              : t('This link is for stores. Create your store to connect it.')}
           </p>
           <Link className="btn" href={`/signup?type=contractor${nextQuery(back, '&')}`}>
-            Create a store
+            {t('Create a store')}
           </Link>
         </div>
       )}
