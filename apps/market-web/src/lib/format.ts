@@ -31,3 +31,8 @@ export function daysUntil(iso: string): number {
     (Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${seoulDate()}T00:00:00Z`)) / 86_400_000,
   );
 }
+
+/** "1 item", "3 items". */
+export function count(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}

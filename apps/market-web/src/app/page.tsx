@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SignedInRedirect } from '../components/signed-in-redirect';
 import { SiteBrand } from '../components/top-bar';
 import { BAKERY_APP_URL } from '../lib/links';
 
@@ -9,6 +10,7 @@ import { BAKERY_APP_URL } from '../lib/links';
 export default function Landing() {
   return (
     <div className="landing">
+      <SignedInRedirect />
       <header>
         <SiteBrand />
         <nav className="row">
@@ -70,14 +72,14 @@ export default function Landing() {
           <h2 className="solutions-title">Our solutions</h2>
           <div className="for">
             <div className="card">
-              <h3>For bakeries</h3>
+              <h3>For producers and bakeries</h3>
               <ul>
-                <li>Shifts, punch cards and daily output for each baker and team.</li>
+                <li>Shifts, punch cards and daily output for each worker and team.</li>
                 <li>Tasks with photo proof, ingredients and ordering.</li>
                 <li>Next-day orders from your stores, deliveries and payments.</li>
               </ul>
               <Link className="btn" href="/signup?type=provider">
-                Start a bakery
+                Start a producer or bakery
               </Link>
             </div>
             <div className="card">

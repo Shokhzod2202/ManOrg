@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
+import { SignedInRedirect } from '../../components/signed-in-redirect';
 import { ErrorNote } from '../../components/ui';
 import { sessionCall } from '../../lib/api';
 import { useSession } from '../../lib/session';
@@ -26,6 +27,7 @@ export default function Login() {
 
   return (
     <div className="auth">
+      <SignedInRedirect />
       <form className="card form" onSubmit={submit}>
         <SiteBrand />
         <h2>Sign in</h2>

@@ -1,0 +1,269 @@
+'use client';
+import { useRef, useState } from 'react';
+import { Icon } from './icons';
+import { type Delivery, Receive } from './receive';
+import { Loaded } from './ui';
+import { get } from '../lib/api';
+import { count, seoulDate, shortDate, won } from '../lib/format';
+import { useLoad } from '../lib/use-load';
+
+export interface Party {
+  id: string;
+  name: string;
+  address?: string | null;
+  phone?: string | null;
+}
+
+/** One delivery as the store is billed for it (F-001: delivered quantities, prices fixed then). */
+export interface Invoice {
+  id: string;
+  deliveryDate: string;
+  status: string;
+  totalValue: number;
+  paidValue: number;
+  remainingValue: number;
+  lines: {
+    productName: string;
+    deliveredQuantity: number;
+    unitPrice: number | null;
+    lineValue: number | null;
+  }[];
+  supplier: Party;
+}
+
+/** A short, stable reference to quote on the phone or in a transfer note. */
+export function invoiceNumber(i: Pick<Invoice, 'id' | 'deliveryDate'>): string {
+  return `INV-${i.deliveryDate.replaceAll('-', '')}-${i.id.slice(0, 4).toUpperCase()}`;
+}
+
+function payState(i: Invoice): [string, string] {
+  if (i.status === 'change_requested') return ['Correction asked', 'warn'];
+  if (i.totalValue > 0 && i.remainingValue <= 0) return ['Paid', 'ok'];
+  if (i.paidValue > 0) return ['Part paid', 'warn'];
+  if (i.totalValue === 0) return ['No charge', 'grey'];
+  return ['Unpaid', 'bad'];
+}
+
+/**
+ * Decided 2026-12-07 (owner): the store's order history is its invoices, one per delivery, from
+ * each supplier it buys from (a store asks finance per supplier). Newest first.
+ */
+export function useInvoices(suppliers: Party[] | null, days: number) {
+  const key = (suppliers ?? []).map((s) => s.id).join(',');
+  return useLoad(async (): Promise<Invoice[]> => {
+    if (!suppliers) return [];
+    const from = seoulDate(-days);
+    const to = seoulDate(1);
+    const lists = await Promise.all(
+      suppliers.map(async (s) => {
+        const r = await get<{ items: Omit<Invoice, 'supplier'>[] }>(
+          `/finance/deliveries?provider_id=${s.id}&from=${from}&to=${to}`,
+        );
+        return r.items.map((i) => ({ ...i, supplier: s }));
+      }),
+    );
+    return lists
+      .flat()
+      .sort((a, b) => b.deliveryDate.localeCompare(a.deliveryDate) || a.id.localeCompare(b.id));
+  }, [key, days]);
+}
+
+/** The printed-looking invoice for one delivery. */
+export function InvoiceView({
+  i,
+  storeName,
+  onReceived,
+}: {
+  i: Invoice;
+  storeName: string;
+  onReceived?: () => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [receiving, setReceiving] = useState(false);
+  const [state, tone] = payState(i);
+  const pieces = i.lines.reduce((n, l) => n + l.deliveredQuantity, 0);
+
+  function print() {
+    // Only this invoice is printed (globals.css, @media print).
+    box.current?.classList.add('printing');
+    document.body.classList.add('print-mode');
+    window.print();
+    document.body.classList.remove('print-mode');
+    box.current?.classList.remove('printing');
+  }
+
+  return (
+    <div className="invoice" ref={box} data-testid="invoice">
+      <div className="inv-head">
+        <div>
+          <div className="inv-title">Invoice</div>
+          <div className="muted small">{invoiceNumber(i)}</div>
+        </div>
+        <span className={`pill ${tone}`}>{state}</span>
+      </div>
+      <div className="inv-parties">
+        <div>
+          <div className="inv-label">From</div>
+          <b>{i.supplier.name}</b>
+          {i.supplier.address ? <div className="small">{i.supplier.address}</div> : null}
+          {i.supplier.phone ? <div className="small">{i.supplier.phone}</div> : null}
+        </div>
+        <div>
+          <div className="inv-label">Bill to</div>
+          <b>{storeName}</b>
+        </div>
+        <div>
+          <div className="inv-label">Delivered</div>
+          <b>{shortDate(i.deliveryDate)}</b>
+          <div className="small muted">
+            {count(i.lines.length, 'item')} · {count(pieces, 'piece')}
+          </div>
+        </div>
+      </div>
+      <table className="inv-table">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th className="num">Qty</th>
+            <th className="num">Unit price</th>
+            <th className="num">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {i.lines.map((l, n) => (
+            <tr key={`${l.productName}-${n}`}>
+              <td>{l.productName}</td>
+              <td className="num">{l.deliveredQuantity}</td>
+              <td className="num">{won(l.unitPrice)}</td>
+              <td className="num">{won(l.lineValue)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="inv-totals">
+        <div className="row between">
+          <span>Total</span>
+          <b>{won(i.totalValue)}</b>
+        </div>
+        <div className="row between muted">
+          <span>Paid (confirmed)</span>
+          <span>{won(i.paidValue)}</span>
+        </div>
+        <div className="row between inv-due">
+          <span>Balance due</span>
+          <b>{won(Math.max(0, i.remainingValue))}</b>
+        </div>
+      </div>
+      {i.status === 'change_requested' ? (
+        <p className="notice small">
+          A correction was asked for this delivery. The amounts may change once it is settled.
+        </p>
+      ) : null}
+      <p className="muted small inv-foot">
+        Charged for the quantities actually delivered, at the prices on the delivery day. Payments
+        count once {i.supplier.name} confirms them.
+      </p>
+      <div className="row wrap no-print">
+        <button type="button" className="ghost" onClick={print}>
+          Print
+        </button>
+        {onReceived ? (
+          <button
+            type="button"
+            className="ghost"
+            aria-expanded={receiving}
+            onClick={() => setReceiving(!receiving)}
+          >
+            Take into stock
+          </button>
+        ) : null}
+      </div>
+      {receiving && onReceived ? (
+        <TakeIntoStock
+          i={i}
+          onDone={() => {
+            setReceiving(false);
+            onReceived();
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** Loads the delivery's own lines (with product ids) to take it into stock. */
+function TakeIntoStock({ i, onDone }: { i: Invoice; onDone: () => void }) {
+  const d = useLoad(
+    () => get<{ items: Delivery[] }>(`/deliveries?from=${i.deliveryDate}&to=${i.deliveryDate}`),
+    [i.id],
+  );
+  return (
+    <Loaded state={d}>
+      {(r) => {
+        const found = r.items.find((x) => x.id === i.id);
+        return found ? (
+          <Receive d={found} onDone={onDone} />
+        ) : (
+          <div className="empty">This delivery cannot be taken into stock here.</div>
+        );
+      }}
+    </Loaded>
+  );
+}
+
+/** Invoices as a short list; a tap opens the full invoice in place. */
+export function InvoiceList({
+  state,
+  storeName,
+  showSupplier,
+  empty = 'No deliveries billed in these dates.',
+}: {
+  state: ReturnType<typeof useInvoices>;
+  storeName: string;
+  showSupplier: boolean;
+  empty?: string;
+}) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <Loaded state={state} isEmpty={(d) => !d.length} empty={empty}>
+      {(items) => (
+        <div className="list" data-testid="invoices">
+          {items.map((i) => {
+            const [label, tone] = payState(i);
+            const on = open === i.id;
+            return (
+              <div key={i.id} className="inv-item">
+                <button
+                  type="button"
+                  className="list-row as-button"
+                  aria-expanded={on}
+                  data-testid="invoice-row"
+                  onClick={() => setOpen(on ? null : i.id)}
+                >
+                  <span className="ico">
+                    <Icon name="receipt" />
+                  </span>
+                  <span className="grow">
+                    <b>{showSupplier ? i.supplier.name : shortDate(i.deliveryDate)}</b>
+                    <span className="muted small">
+                      {showSupplier ? `${shortDate(i.deliveryDate)} · ` : ''}
+                      {invoiceNumber(i)} · {count(i.lines.length, 'item')}
+                    </span>
+                  </span>
+                  <span className="inv-amount">
+                    <b>{won(i.totalValue)}</b>
+                    <span className={`pill ${tone}`}>{label}</span>
+                  </span>
+                  <Icon name={on ? 'down' : 'right'} size={18} />
+                </button>
+                {on ? (
+                  <InvoiceView i={i} storeName={storeName} onReceived={() => state.reload()} />
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Loaded>
+  );
+}

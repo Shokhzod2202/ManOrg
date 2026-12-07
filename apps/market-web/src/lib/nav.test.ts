@@ -7,14 +7,19 @@ const labels = (type: 'contractor' | 'distributor', role: 'admin' | 'employee') 
 };
 
 describe('navFor (decided 2026-12-06, store plan)', () => {
-  it('gives store admins Today, Orders, Scan, Stock, More', () => {
+  it('gives store admins Today, Suppliers, Scan, Stock, More (decided 2026-12-07)', () => {
     expect(navFor('contractor', 'admin').tabs.map((t) => t.label)).toEqual([
       'Today',
-      'Orders',
+      'Suppliers',
       'Scan',
       'Stock',
       'More',
     ]);
+    // Every buying page stays reachable, a distributor's own page too.
+    const paths = allowedPaths(navFor('contractor', 'admin'));
+    for (const p of ['/app/distributors', '/app/orders', '/app/order', '/app/suppliers'])
+      expect(paths).toContain(p);
+    expect(isUnder('/app/distributors/abc', '/app/distributors')).toBe(true);
   });
 
   it('gives distributor admins Warehouse and their selling pages', () => {
@@ -38,6 +43,7 @@ describe('navFor (decided 2026-12-06, store plan)', () => {
       for (const p of [
         '/app/orders',
         '/app/order',
+        '/app/distributors',
         '/app/expenses',
         '/app/payments',
         '/app/ai-keys',

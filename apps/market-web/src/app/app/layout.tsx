@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useMemo } from 'react';
 import { Icon } from '../../components/icons';
 import { BackButton, BellButton, Brand, OrgSwitch, useBackTracker } from '../../components/top-bar';
 import { allowedPaths, isUnder, navFor } from '../../lib/nav';
-import { BAKERY_APP_URL, useSession } from '../../lib/session';
+import { BAKERY_APP_URL, bakeryAppLink, rememberLastOrg, useSession } from '../../lib/session';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const { me, ready, org, orgs, signOut } = useSession();
@@ -28,7 +28,15 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     if (!allowed.some((h) => isUnder(path, h))) router.replace('/app');
   }, [nav, path, router]);
 
-  if (!ready || !me) return <div className="empty">Loading…</div>;
+  // Decided 2026-12-06 (owner): a bakery opens in the Bakery app at that bakery. It is saved as
+  // the last organization first, so the Bakery app opens it even if the address loses ?org=.
+  const toBakery = org?.organization.type === 'provider' ? org.organization.id : null;
+  useEffect(() => {
+    if (!toBakery) return;
+    void rememberLastOrg(toBakery).finally(() => window.location.replace(bakeryAppLink(toBakery)));
+  }, [toBakery]);
+
+  if (!ready || !me || toBakery) return <div className="empty">Loading…</div>;
 
   if (!org)
     return (

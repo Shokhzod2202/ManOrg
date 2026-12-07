@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { type FormEvent, useCallback, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { Scanner } from '../../../components/scanner';
 import { ErrorNote, HalalPill } from '../../../components/ui';
 import { ApiError, get, post } from '../../../lib/api';
@@ -38,6 +38,12 @@ export default function Scan() {
   const [expiresOn, setExpiresOn] = useState('');
   const [done, setDone] = useState<string | null>(null);
   const act = useAction();
+  const result = useRef<HTMLDivElement>(null);
+
+  // A read item comes into view above the tab bar; the camera keeps running for the next one.
+  useEffect(() => {
+    if (hit || unknown) result.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [hit, unknown]);
 
   const loadStock = useCallback(async (h: Hit) => {
     const list = await get<{ items: StockRow[] }>(
@@ -93,12 +99,12 @@ export default function Scan() {
       <div className="page-head">
         <h1>Scan</h1>
       </div>
-      <div className="card">
-        <Scanner onCode={(c) => void onCode(c)} />
+      <div className="card scan-card">
+        <Scanner live onCode={(c) => void onCode(c)} />
       </div>
       {done ? <div className="notice">{done}</div> : null}
       {unknown ? (
-        <div className="card stack">
+        <div className="card stack scan-result" ref={result}>
           <b>No item has barcode {unknown}.</b>
           {org?.role === 'admin' ? (
             <Link className="btn ghost" href="/app/products">
@@ -110,7 +116,7 @@ export default function Scan() {
         </div>
       ) : null}
       {hit ? (
-        <div className="card stack" data-testid="scan-result">
+        <div className="card stack scan-result" data-testid="scan-result" ref={result}>
           <div className="row between">
             <div>
               <h2 style={{ margin: 0 }}>{hit.product.name}</h2>

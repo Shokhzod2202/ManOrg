@@ -1,0 +1,196 @@
+'use client';
+import { useState } from 'react';
+import { Icon } from './icons';
+import { type Invoice, InvoiceList, type Party, useInvoices } from './invoices';
+import { Loaded } from './ui';
+import { get } from '../lib/api';
+import { count, seoulDate, shortDate, won } from '../lib/format';
+import { useSession } from '../lib/session';
+import type { Supplier } from '../lib/suppliers';
+import { useLoad } from '../lib/use-load';
+
+export interface Order {
+  id: string;
+  provider: { id: string; name: string };
+  deliveryDate: string;
+  status: 'placed' | 'cancelled';
+  lines: { productId: string; productName: string; quantity: number }[];
+  value?: { kind: 'estimate' | 'actual'; amount: number } | null;
+  confirmedAt?: string | null;
+  sellerNote?: string | null;
+}
+
+/** Sent, Confirmed, Delivered: where a store's order is (decided 2026-12-06, store plan). */
+function stage(o: Order, delivered: boolean): [string, string] {
+  if (o.status === 'cancelled') return ['Cancelled', 'grey'];
+  if (delivered) return ['Delivered', 'ok'];
+  if (o.confirmedAt) return ['Confirmed', ''];
+  return ['Sent', 'warn'];
+}
+
+/**
+ * The store's orders as a short list: supplier, delivery day, items and status. A tap shows the
+ * lines. Delivered ones are on the invoices below (decided 2026-12-07, owner).
+ */
+export function OrderRows({
+  orders,
+  invoices,
+  showSupplier,
+}: {
+  orders: Order[];
+  invoices: Invoice[];
+  showSupplier: boolean;
+}) {
+  const [open, setOpen] = useState<string | null>(null);
+  const delivered = new Set(invoices.map((i) => `${i.supplier.id}${i.deliveryDate}`));
+  return (
+    <div className="list" data-testid="orders">
+      {orders.map((o) => {
+        const [label, tone] = stage(o, delivered.has(`${o.provider.id}${o.deliveryDate}`));
+        const on = open === o.id;
+        const pieces = o.lines.reduce((n, l) => n + l.quantity, 0);
+        return (
+          <div key={o.id} className="inv-item" data-testid="order">
+            <button
+              type="button"
+              className="list-row as-button"
+              aria-expanded={on}
+              onClick={() => setOpen(on ? null : o.id)}
+            >
+              <span className="ico">
+                <Icon name="orders" />
+              </span>
+              <span className="grow">
+                <b>{showSupplier ? o.provider.name : `Delivery ${shortDate(o.deliveryDate)}`}</b>
+                <span className="muted small">
+                  {showSupplier ? `Delivery ${shortDate(o.deliveryDate)} · ` : ''}
+                  {count(o.lines.length, 'item')} · {count(pieces, 'piece')}
+                </span>
+              </span>
+              <span className="inv-amount">
+                {o.value ? <b>{won(o.value.amount)}</b> : null}
+                <span className={`pill ${tone}`}>{label}</span>
+              </span>
+              <Icon name={on ? 'down' : 'right'} size={18} />
+            </button>
+            {on ? (
+              <div className="stack" style={{ padding: '0 0 14px' }}>
+                <table className="inv-table">
+                  <thead>
+                    <tr>
+                      <th>Item</th>
+                      <th className="num">Ordered</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {o.lines.map((l) => (
+                      <tr key={l.productId}>
+                        <td>{l.productName}</td>
+                        <td className="num">{l.quantity}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {o.sellerNote ? (
+                  <div className="notice small">
+                    <b>From the supplier:</b> {o.sellerNote}
+                  </div>
+                ) : null}
+                {o.value ? (
+                  <div className="row between small">
+                    <span className="muted">
+                      {o.value.kind === 'estimate' ? 'Estimate at today’s prices' : 'Delivered'}
+                    </span>
+                    <b>{won(o.value.amount)}</b>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Orders from 2 weeks back to 3 weeks ahead, newest delivery first. */
+export function useStoreOrders(supplierId?: string) {
+  return useLoad(async () => {
+    const r = await get<{ items: Order[] }>(`/orders?from=${seoulDate(-14)}&to=${seoulDate(21)}`);
+    return r.items
+      .filter((o) => !supplierId || o.provider.id === supplierId)
+      .sort((a, b) => b.deliveryDate.localeCompare(a.deliveryDate));
+  }, [supplierId]);
+}
+
+export function supplierParty(s: Supplier): Party {
+  return {
+    id: s.organization.id,
+    name: s.organization.name,
+    address: s.organization.address,
+    phone: s.organization.phone,
+  };
+}
+
+const RANGES = [
+  [30, '30 days'],
+  [90, '3 months'],
+  [365, 'A year'],
+] as const;
+
+/** Pick how far back invoices go (the server answers at most 400 days at a time). */
+export function RangePicker({ days, onDays }: { days: number; onDays: (d: number) => void }) {
+  return (
+    <div className="seg" role="tablist" aria-label="How far back">
+      {RANGES.map(([d, label]) => (
+        <button
+          key={d}
+          type="button"
+          role="tab"
+          aria-selected={days === d}
+          className={days === d ? 'on' : ''}
+          onClick={() => onDays(d)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Decided 2026-12-07 (owner): the store's Orders page. Orders in a short list, and the history
+ * as invoices, one per delivery, from every supplier.
+ */
+export function StoreOrders() {
+  const { org } = useSession();
+  const suppliers = useLoad(() => get<{ items: Supplier[] }>('/market/suppliers'));
+  const parties =
+    suppliers.data?.items.filter((s) => s.status === 'approved').map(supplierParty) ?? null;
+  const [days, setDays] = useState(90);
+  const invoices = useInvoices(parties, days);
+  const orders = useStoreOrders();
+  return (
+    <div className="stack">
+      <div className="page-head">
+        <div>
+          <h1>Orders</h1>
+          <p className="muted">Your orders to every supplier, and the invoices for deliveries.</p>
+        </div>
+      </div>
+      <h2 className="group-name">Orders</h2>
+      <Loaded
+        state={orders}
+        isEmpty={(d) => !d.length}
+        empty="No orders from two weeks ago to three weeks ahead."
+      >
+        {(d) => <OrderRows orders={d} invoices={invoices.data ?? []} showSupplier />}
+      </Loaded>
+      <div className="row between wrap">
+        <h2 className="group-name">Invoices</h2>
+        <RangePicker days={days} onDays={setDays} />
+      </div>
+      <InvoiceList state={invoices} storeName={org?.organization.name ?? ''} showSupplier />
+    </div>
+  );
+}
