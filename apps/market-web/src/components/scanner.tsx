@@ -46,6 +46,11 @@ type CamState = 'idle' | 'starting' | 'on' | 'denied' | 'none' | 'error';
 const WIDE_EVERY = 4;
 
 /** How to allow the camera, for the phone and the way the app was opened. */
+/** This site's address as Chrome lists it under Site settings. */
+function site(): string {
+  return typeof window === 'undefined' ? 'this site' : window.location.hostname;
+}
+
 function AllowCamera({ detail }: { detail: string | null }) {
   const system = /system/i.test(detail ?? '');
   return (
@@ -59,7 +64,7 @@ function AllowCamera({ detail }: { detail: string | null }) {
           </span>
         ) : (
           <>
-            <span>The camera is off for this app. Check both, then tap Try again:</span>
+            <span>The camera is off for this app. Check these, then tap Try again:</span>
             <span>
               1. Phone <b>Settings</b> → <b>Apps</b> → <b>Chrome</b> → <b>Permissions</b> →{' '}
               <b>Camera</b> → <b>Allow only while using the app</b>. (The installed Haydar Store
@@ -67,7 +72,13 @@ function AllowCamera({ detail }: { detail: string | null }) {
             </span>
             <span>
               2. In <b>Chrome</b>: <b>⋮</b> → <b>Settings</b> → <b>Site settings</b> → <b>Camera</b>{' '}
-              → make sure <b>haydar.store</b> is not blocked.
+              → make sure <b>{site()}</b> is not blocked.
+            </span>
+            <span>
+              3. Still no question? Chrome stops asking after it was closed a few times. In{' '}
+              <b>Chrome</b>: <b>⋮</b> → <b>Settings</b> → <b>Site settings</b> → <b>All sites</b> →{' '}
+              <b>{site()}</b> → <b>Clear &amp; reset</b>. Then close this app fully and open it
+              again. (You will need to sign in again.)
             </span>
           </>
         )
