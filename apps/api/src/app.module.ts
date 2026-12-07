@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AgentsModule } from './agents/agents.module';
+import { McpModule } from './mcp/mcp.module';
 import { ApplicationsController } from './applications/applications.controller';
 import { ApplicationsService } from './applications/applications.service';
 import { AuditModule } from './audit/audit.module';
@@ -60,6 +61,7 @@ import { AnnouncementsModule } from './announcements/announcements.module';
     AuditModule,
     AuthModule,
     AgentsModule,
+    McpModule,
     StorageModule,
     RecipesModule,
     PlatformAdminModule,

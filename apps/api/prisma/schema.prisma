@@ -369,6 +369,7 @@ model Organization {
   operationManuals           OperationManual[]
   expenses                   Expense[]
   subscription               Subscription?
+  oauthCodes                 OAuthCode[]
 
   @@index([name])
   @@map("organizations")
@@ -1567,30 +1568,87 @@ model StoreJoinLink {
 /// organization as the bot, for the owner who made it; "read" keys may only read, "write" keys
 /// may also add and change, and no key deletes. Only a hash of the key is stored.
 model AgentKey {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String    @map("organization_id") @db.Uuid
+  name             String
+  /// "read" or "write".
+  access           String
+  tokenHash        String    @unique @map("token_hash")
+  /// The last four characters, so the owner can tell keys apart.
+  hint             String
+  createdById      String    @map("created_by") @db.Uuid
+  lastUsedAt       DateTime? @map("last_used_at") @db.Timestamptz(3)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedById      String?   @map("revoked_by") @db.Uuid
+  /// Store platform M5: areas this key may use (src/agents/scopes.ts); empty means every area.
+  scopes           String[]  @default([])
+  /// Store platform M5: the key stops working after this time; empty means no end.
+  expiresAt        DateTime? @map("expires_at") @db.Timestamptz(3)
+  /// Decided 2026-12-08 (MCP connector): "key" for an owner-made API key, "oauth" for a ChatGPT or
+  /// Claude connection made with Sign in with HAYDAR.
+  kind             String    @default("key")
+  /// The OAuth client of a connection.
+  clientId         String?   @map("client_id") @db.Uuid
+  /// SHA-256 of the connection's current refresh token; rotated on every use.
+  refreshHash      String?   @unique @map("refresh_hash")
+  refreshExpiresAt DateTime? @map("refresh_expires_at") @db.Timestamptz(3)
+  version          Int       @default(1)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  client       OAuthClient? @relation(fields: [clientId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@map("agent_keys")
+}
+
+/// Decided 2026-12-08 (MCP connector): an app that registered itself to offer "Sign in with
+/// HAYDAR" (OAuth dynamic client registration), such as ChatGPT or Claude. Global, like users:
+/// it belongs to no organization until a person connects it to one.
+model OAuthClient {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                    String
+  redirectUris            String[] @default([]) @map("redirect_uris")
+  /// "none" (public client with PKCE), "client_secret_post" or "client_secret_basic".
+  tokenEndpointAuthMethod String   @default("none") @map("token_endpoint_auth_method")
+  clientSecretHash        String?  @map("client_secret_hash")
+  clientUri               String?  @map("client_uri")
+  version                 Int      @default(1)
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  connections AgentKey[]
+  codes       OAuthCode[]
+
+  @@map("oauth_clients")
+}
+
+/// Decided 2026-12-08 (MCP connector): a one-time authorization code from the consent screen,
+/// good for 5 minutes, exchanged with the PKCE verifier for a connection.
+model OAuthCode {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String    @map("organization_id") @db.Uuid
-  name           String
-  /// "read" or "write".
+  clientId       String    @map("client_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  codeHash       String    @unique @map("code_hash")
+  redirectUri    String    @map("redirect_uri")
+  codeChallenge  String    @map("code_challenge")
+  /// "read" or "write", as chosen on the consent screen.
   access         String
-  tokenHash      String    @unique @map("token_hash")
-  /// The last four characters, so the owner can tell keys apart.
-  hint           String
-  createdById    String    @map("created_by") @db.Uuid
-  lastUsedAt     DateTime? @map("last_used_at") @db.Timestamptz(3)
-  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
-  revokedById    String?   @map("revoked_by") @db.Uuid
-  /// Store platform M5: areas this key may use (src/agents/scopes.ts); empty means every area.
   scopes         String[]  @default([])
-  /// Store platform M5: the key stops working after this time; empty means no end.
-  expiresAt      DateTime? @map("expires_at") @db.Timestamptz(3)
+  resource       String?
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt         DateTime? @map("used_at") @db.Timestamptz(3)
   version        Int       @default(1)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  client       OAuthClient  @relation(fields: [clientId], references: [id], onDelete: Restrict)
 
   @@index([organizationId])
-  @@map("agent_keys")
+  @@map("oauth_codes")
 }
 
 /// Decided 2026-11-29: a teammate says a team line's number is wrong ("I made 19 Pilaf with you,

@@ -1,5 +1,6 @@
 'use client';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
+import { AREAS, areaLabel } from '../../../components/ai-areas';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { del, get, post } from '../../../lib/api';
 import { shortDate } from '../../../lib/format';
@@ -8,6 +9,9 @@ import { useAction, useLoad } from '../../../lib/use-load';
 interface Key {
   id: string;
   name: string;
+  /** Decided 2026-12-08: an API key, or a ChatGPT/Claude connection (Sign in with HAYDAR). */
+  kind: 'key' | 'oauth';
+  app: string | null;
   access: 'read' | 'write';
   hint: string;
   scopes: string[];
@@ -16,20 +20,14 @@ interface Key {
   lastUsedAt: string | null;
 }
 
-const SCOPES: [string, string][] = [
-  ['catalog', 'Products and prices'],
-  ['inventory', 'Stock'],
-  ['orders', 'Orders and deliveries'],
-  ['finance', 'Payments'],
-  ['staff', 'Staff and shifts'],
-  ['tasks', 'Tasks'],
-  ['manuals', 'Operation manuals'],
-  ['expenses', 'Expenses'],
-];
+const LEVEL = { read: 'Read', write: 'Read and write' } as const;
+const areasText = (s: string[]) => (s.length ? s.map(areaLabel).join(', ') : 'All areas');
 
 /**
- * Keys for the owner's own AI assistant (ChatGPT, Claude, Grok…). A key works through the same API
- * and permission checks as a person, can never delete, and can be limited to areas (M5).
+ * Keys and connections for the owner's own AI assistant (ChatGPT, Claude, Grok…). Both work
+ * through the same API and permission checks as a person, can never delete, and can be limited
+ * to areas (M5). Decided 2026-12-08 (owner): ChatGPT and Claude connect with one URL (the MCP
+ * connector) and show here as connected apps, each with its level and a Revoke.
  */
 export default function AiKeys() {
   const state = useLoad(() => get<{ items: Key[] }>('/agent-keys'));
@@ -38,7 +36,10 @@ export default function AiKeys() {
   const [scopes, setScopes] = useState<string[]>([]);
   const [days, setDays] = useState('90');
   const [shown, setShown] = useState<string | null>(null);
+  const [origin, setOrigin] = useState('https://haydar.store');
   const act = useAction();
+  useEffect(() => setOrigin(window.location.origin), []);
+  const mcpUrl = `${origin}/mcp`;
 
   async function create(e: FormEvent) {
     e.preventDefault();
@@ -58,12 +59,99 @@ export default function AiKeys() {
     }
   }
 
+  async function revoke(k: Key) {
+    const what = k.kind === 'oauth' ? `the ${k.app ?? k.name} connection` : `the key “${k.name}”`;
+    if (!window.confirm(`Revoke ${what}? It stops working at once.`)) return;
+    await act.run(() => del(`/agent-keys/${k.id}`));
+    void state.reload();
+  }
+
+  const apps = state.data?.items.filter((k) => k.kind === 'oauth') ?? [];
+
   return (
     <div className="stack">
       <PageHead
         title="AI assistant keys"
         sub="Connect your own AI assistant. It works only through the app's API, with the access you give it, and cannot delete anything."
       />
+
+      <section className="card stack" data-testid="connect-ai">
+        <div>
+          <h2 style={{ margin: 0 }}>Connect ChatGPT or Claude</h2>
+          <span className="muted small">
+            In the app’s settings, add a custom connector with this URL, then sign in with HAYDAR.
+            You choose the business, Read or Read and write, and the areas there.
+          </span>
+        </div>
+        <div className="row">
+          <input
+            readOnly
+            value={mcpUrl}
+            aria-label="Connector URL"
+            onFocus={(e) => e.currentTarget.select()}
+            style={{ flex: 1 }}
+          />
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => void navigator.clipboard?.writeText(mcpUrl)}
+          >
+            Copy
+          </button>
+        </div>
+        <ol className="small muted" style={{ margin: 0, paddingLeft: '1.2rem' }}>
+          <li>Claude: Settings → Connectors → Add custom connector, and paste the URL.</li>
+          <li>
+            ChatGPT: Settings → Apps and connectors (with developer mode on) → create a connector
+            with this URL.
+          </li>
+          <li>Sign in with HAYDAR when asked, and choose what it may do.</li>
+        </ol>
+        <a className="small" href="/connect-ai" target="_blank" rel="noreferrer">
+          Step-by-step guide
+        </a>
+      </section>
+
+      {apps.length ? (
+        <section className="card" data-testid="connected-apps">
+          <h2 style={{ marginTop: 0 }}>Connected apps</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>App</th>
+                <th>Access</th>
+                <th>Areas</th>
+                <th>Connected</th>
+                <th>Last used</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {apps.map((k) => (
+                <tr key={k.id} data-testid="connected-app">
+                  <td>
+                    <b>{k.app ?? k.name}</b>
+                  </td>
+                  <td>
+                    <span className={`pill ${k.access === 'write' ? 'warn' : ''}`}>
+                      {LEVEL[k.access]}
+                    </span>
+                  </td>
+                  <td className="small">{areasText(k.scopes)}</td>
+                  <td className="small">{shortDate(k.createdAt)}</td>
+                  <td className="small">{k.lastUsedAt ? shortDate(k.lastUsedAt) : 'Not yet'}</td>
+                  <td>
+                    <button className="link" onClick={() => void revoke(k)}>
+                      Revoke
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
+
       {shown ? (
         <div className="notice">
           <strong>Copy this key now; it is shown once.</strong>
@@ -83,6 +171,12 @@ export default function AiKeys() {
           </div>
         </div>
       ) : null}
+
+      <h2 className="group-name">API keys</h2>
+      <p className="muted small" style={{ margin: 0 }}>
+        For assistants that take a key instead of signing in. A key also works as a Bearer token on
+        the connector URL above.
+      </p>
       <form className="card form" onSubmit={create}>
         <div className="row">
           <label style={{ flex: 2 }}>
@@ -97,8 +191,8 @@ export default function AiKeys() {
           <label>
             Access
             <select value={access} onChange={(e) => setAccess(e.target.value as 'read' | 'write')}>
-              <option value="read">Read only</option>
-              <option value="write">Read and change</option>
+              <option value="read">Read</option>
+              <option value="write">Read and write (create and edit, never delete)</option>
             </select>
           </label>
           <label>
@@ -116,7 +210,7 @@ export default function AiKeys() {
             Areas it may use (none ticked means every area)
           </div>
           <div className="row">
-            {SCOPES.map(([s, label]) => (
+            {AREAS.map(([s, label]) => (
               <label key={s} className="check">
                 <input
                   type="checkbox"
@@ -136,7 +230,11 @@ export default function AiKeys() {
           <span className="muted small">Only owners create and revoke keys.</span>
         </div>
       </form>
-      <Loaded state={state} isEmpty={(d) => !d.items.length} empty="No keys yet.">
+      <Loaded
+        state={state}
+        isEmpty={(d) => !d.items.some((k) => k.kind !== 'oauth')}
+        empty="No keys yet."
+      >
         {(d) => (
           <div className="card">
             <table>
@@ -151,28 +249,27 @@ export default function AiKeys() {
                 </tr>
               </thead>
               <tbody>
-                {d.items.map((k) => (
-                  <tr key={k.id}>
-                    <td>
-                      {k.name}
-                      <div className="muted small">…{k.hint}</div>
-                    </td>
-                    <td>{k.access === 'write' ? 'Read and change' : 'Read only'}</td>
-                    <td className="small">{k.scopes.length ? k.scopes.join(', ') : 'All'}</td>
-                    <td className="small">{k.expiresAt ? shortDate(k.expiresAt) : 'Never'}</td>
-                    <td className="small">{k.lastUsedAt ? shortDate(k.lastUsedAt) : 'Not yet'}</td>
-                    <td>
-                      <button
-                        className="link"
-                        onClick={() =>
-                          void act.run(() => del(`/agent-keys/${k.id}`)).then(() => state.reload())
-                        }
-                      >
-                        Revoke
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {d.items
+                  .filter((k) => k.kind !== 'oauth')
+                  .map((k) => (
+                    <tr key={k.id}>
+                      <td>
+                        {k.name}
+                        <div className="muted small">…{k.hint}</div>
+                      </td>
+                      <td>{LEVEL[k.access]}</td>
+                      <td className="small">{areasText(k.scopes)}</td>
+                      <td className="small">{k.expiresAt ? shortDate(k.expiresAt) : 'Never'}</td>
+                      <td className="small">
+                        {k.lastUsedAt ? shortDate(k.lastUsedAt) : 'Not yet'}
+                      </td>
+                      <td>
+                        <button className="link" onClick={() => void revoke(k)}>
+                          Revoke
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>

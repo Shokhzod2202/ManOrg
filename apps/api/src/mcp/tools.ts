@@ -1,0 +1,600 @@
+import { z } from 'zod';
+import { type AgentScope } from '../agents/scopes';
+
+/**
+ * Decided 2026-12-08 (owner): the MCP connector's tools. Each one is a thin map onto an existing
+ * /api/v1 endpoint, called with the connection's own token, so the API's permission checks,
+ * areas, read-only rule, no-delete rule, If-Match versions and audit all apply unchanged. There is
+ * no delete tool at all; write tools are listed only for Read and write connections.
+ */
+export type OrgType = 'provider' | 'contractor' | 'distributor';
+
+export interface ApiCall {
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH';
+  path: string;
+  query?: Record<string, string | number | boolean | undefined>;
+  body?: unknown;
+  /** Sent as If-Match: the version the AI read, so it never overwrites a newer change. */
+  ifMatch?: number;
+}
+
+export interface Tool<S extends z.ZodObject = z.ZodObject> {
+  name: string;
+  title: string;
+  description: string;
+  input: S;
+  /** Adds or changes something: only for Read and write connections. */
+  write: boolean;
+  /** The area a connection must allow (empty areas allow all); none for whoami. */
+  scope?: AgentScope;
+  /** Organization types it makes sense for; every type when left out. */
+  types?: OrgType[];
+  call: (args: z.infer<S>) => ApiCall;
+}
+
+const date = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'A date as YYYY-MM-DD.')
+  .describe('A date as YYYY-MM-DD (Asia/Seoul).');
+const id = (what: string) => z.string().uuid().describe(`The ${what} id (a UUID).`);
+const version = z
+  .number()
+  .int()
+  .min(1)
+  .describe(
+    'The version of the record you read (the "version" field from the get tool). The change is refused if someone changed it since; read it again and retry.',
+  );
+
+const SELLERS: OrgType[] = ['provider', 'distributor'];
+const STORES: OrgType[] = ['contractor'];
+const MARKET: OrgType[] = ['contractor', 'distributor'];
+
+/** Seoul's date, `days` from today. */
+export function seoulDay(days = 0, now = Date.now()): string {
+  return new Date(now + 9 * 3_600_000 + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+const tool = <S extends z.ZodObject>(t: Tool<S>) => t as unknown as Tool;
+
+export const TOOLS: Tool[] = [
+  tool({
+    name: 'whoami',
+    title: 'Who am I connected as',
+    description:
+      'Start here. Returns the organization this connection works in (name and type: provider = bakery, contractor = store, distributor), the access level and the rules. Read-only.',
+    input: z.object({}),
+    write: false,
+    call: () => ({ method: 'GET', path: '/agent/whoami' }),
+  }),
+
+  // Products
+  tool({
+    name: 'list_products',
+    title: 'List or search products',
+    description:
+      "The organization's own products with code, pack size, halal status, barcodes, price and availability. Search by name, product code or barcode with `query`.",
+    input: z.object({
+      query: z
+        .string()
+        .max(100)
+        .optional()
+        .describe('Part of a name, a product code or a barcode.'),
+      include_hidden: z.boolean().optional().describe('Also list hidden products.'),
+      limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(100)
+        .optional()
+        .describe('At most this many (default 50).'),
+    }),
+    write: false,
+    scope: 'catalog',
+    call: (a) => ({
+      method: 'GET',
+      path: '/market/products',
+      query: { q: a.query, include_hidden: a.include_hidden, limit: a.limit ?? 50 },
+    }),
+  }),
+  tool({
+    name: 'get_product',
+    title: 'Get one product',
+    description: 'One product by id, with its current version (needed to update it).',
+    input: z.object({ product_id: id('product') }),
+    write: false,
+    scope: 'catalog',
+    call: (a) => ({ method: 'GET', path: `/market/products/${a.product_id}` }),
+  }),
+  tool({
+    name: 'find_product_by_barcode',
+    title: 'Find a product by barcode',
+    description:
+      'Which of the organization’s products carries this barcode (EAN, UPC or own code).',
+    input: z.object({
+      barcode: z.string().min(1).max(64).describe('The scanned or typed barcode.'),
+    }),
+    write: false,
+    scope: 'catalog',
+    call: (a) => ({ method: 'GET', path: `/market/barcodes/${encodeURIComponent(a.barcode)}` }),
+  }),
+
+  // Stock
+  tool({
+    name: 'stock_levels',
+    title: 'Stock on hand',
+    description:
+      'Stock on hand by product and lot, soonest expiry first. Filter by product name with `query`.',
+    input: z.object({ query: z.string().max(100).optional().describe('Part of a product name.') }),
+    write: false,
+    scope: 'inventory',
+    types: MARKET,
+    call: (a) => ({ method: 'GET', path: '/market/stock', query: { q: a.query } }),
+  }),
+  tool({
+    name: 'expiring_stock',
+    title: 'Stock expiring soon',
+    description: 'Lots that expire within `days` days (default 7), and lots already expired.',
+    input: z.object({ days: z.number().int().min(0).max(365).optional() }),
+    write: false,
+    scope: 'inventory',
+    types: MARKET,
+    call: (a) => ({ method: 'GET', path: '/market/stock/expiring', query: { days: a.days ?? 7 } }),
+  }),
+  tool({
+    name: 'stock_movements',
+    title: 'Stock history',
+    description: 'The stock ledger, newest first: receipts, sales, write-offs and corrections.',
+    input: z.object({
+      product_id: id('product').optional(),
+      limit: z.number().int().min(1).max(200).optional(),
+    }),
+    write: false,
+    scope: 'inventory',
+    types: MARKET,
+    call: (a) => ({
+      method: 'GET',
+      path: '/market/stock/movements',
+      query: { product_id: a.product_id, limit: a.limit ?? 50 },
+    }),
+  }),
+
+  // Orders and deliveries
+  tool({
+    name: 'list_orders',
+    title: 'List orders',
+    description:
+      'Orders by delivery date, with lines and value. Defaults to 7 days back to 14 days ahead. At most 62 days at a time.',
+    input: z.object({ from: date.optional(), to: date.optional() }),
+    write: false,
+    scope: 'orders',
+    call: (a) => ({
+      method: 'GET',
+      path: '/orders',
+      query: { from: a.from ?? seoulDay(-7), to: a.to ?? seoulDay(14) },
+    }),
+  }),
+  tool({
+    name: 'get_order',
+    title: 'Get one order',
+    description: 'One order with its lines, status and version.',
+    input: z.object({ order_id: id('order') }),
+    write: false,
+    scope: 'orders',
+    call: (a) => ({ method: 'GET', path: `/orders/${a.order_id}` }),
+  }),
+  tool({
+    name: 'orders_due_next',
+    title: 'Orders due next',
+    description:
+      "For a seller: every store's order due for delivery next (not simply tomorrow's), with totals.",
+    input: z.object({}),
+    write: false,
+    scope: 'orders',
+    types: SELLERS,
+    call: () => ({ method: 'GET', path: '/orders/due-next' }),
+  }),
+  tool({
+    name: 'list_deliveries',
+    title: 'List deliveries',
+    description:
+      'Deliveries by date with delivered quantities and status (draft, completed, confirmed, change_requested). Defaults to the last 14 days to 7 days ahead; at most 62 days at a time.',
+    input: z.object({
+      from: date.optional(),
+      to: date.optional(),
+      status: z.enum(['draft', 'completed', 'confirmed', 'change_requested']).optional(),
+    }),
+    write: false,
+    scope: 'orders',
+    call: (a) => ({
+      method: 'GET',
+      path: '/deliveries',
+      query: { from: a.from ?? seoulDay(-14), to: a.to ?? seoulDay(7), status: a.status },
+    }),
+  }),
+  tool({
+    name: 'get_delivery',
+    title: 'Get one delivery',
+    description: 'One delivery with its lines and status.',
+    input: z.object({ delivery_id: id('delivery') }),
+    write: false,
+    scope: 'orders',
+    call: (a) => ({ method: 'GET', path: `/deliveries/${a.delivery_id}` }),
+  }),
+
+  // Suppliers and customers
+  tool({
+    name: 'list_suppliers',
+    title: 'List suppliers',
+    description: "A store's bakeries and distributors, and whether each approved the store.",
+    input: z.object({}),
+    write: false,
+    scope: 'catalog',
+    types: STORES,
+    call: () => ({ method: 'GET', path: '/market/suppliers' }),
+  }),
+  tool({
+    name: 'supplier_catalog',
+    title: "A supplier's products and prices",
+    description:
+      "An approved supplier's visible products at this store's price. Use the product ids to place an order.",
+    input: z.object({
+      supplier_id: id('supplier organization'),
+      query: z.string().max(100).optional().describe('Part of a name, a code or a barcode.'),
+    }),
+    write: false,
+    scope: 'catalog',
+    types: STORES,
+    call: (a) => ({
+      method: 'GET',
+      path: `/market/suppliers/${a.supplier_id}/catalog`,
+      query: { q: a.query },
+    }),
+  }),
+  tool({
+    name: 'list_customers',
+    title: 'List stores (customers)',
+    description: "A seller's stores and their price tiers.",
+    input: z.object({}),
+    write: false,
+    scope: 'catalog',
+    types: ['distributor'],
+    call: () => ({ method: 'GET', path: '/market/customers' }),
+  }),
+
+  // Reports
+  tool({
+    name: 'finance_summary',
+    title: 'Money summary',
+    description:
+      'Delivered value, approved and pending payments and what is still owed, over a date range (default the last 30 days).',
+    input: z.object({ from: date.optional(), to: date.optional() }),
+    write: false,
+    scope: 'finance',
+    call: (a) => ({
+      method: 'GET',
+      path: '/finance/summary',
+      query: { from: a.from ?? seoulDay(-30), to: a.to ?? seoulDay(0) },
+    }),
+  }),
+  tool({
+    name: 'expenses_report',
+    title: 'Expenses',
+    description:
+      'Expenses in a date range with totals by category (default this month so far). Together with finance_summary this gives a simple profit picture.',
+    input: z.object({ from: date.optional(), to: date.optional() }),
+    write: false,
+    scope: 'expenses',
+    types: MARKET,
+    call: (a) => ({
+      method: 'GET',
+      path: '/market/expenses',
+      query: { from: a.from ?? `${seoulDay(0).slice(0, 8)}01`, to: a.to ?? seoulDay(0) },
+    }),
+  }),
+
+  // Write tools: create and change only, never delete.
+  tool({
+    name: 'create_product',
+    title: 'Create a product',
+    description:
+      'Adds a product to the organization’s own catalog. Only `name` is required. Prices are in Korean won.',
+    input: z.object({
+      name: z.string().min(1).max(200),
+      product_code: z.string().max(64).optional(),
+      barcodes: z.array(z.string().min(4).max(64)).max(20).optional(),
+      price: z.number().int().min(0).optional().describe('Selling price in won.'),
+      pack_quantity: z.number().positive().optional(),
+      pack_unit: z.string().max(20).optional().describe('For example kg, g, L, pcs.'),
+      halal_status: z.enum(['halal', 'not_halal', 'unknown']).optional(),
+      shelf_life_days: z.number().int().min(1).max(3650).optional(),
+    }),
+    write: true,
+    scope: 'catalog',
+    call: (a) => ({
+      method: 'POST',
+      path: '/market/products',
+      body: {
+        name: a.name,
+        productCode: a.product_code,
+        barcodes: a.barcodes?.map((barcode) => ({ barcode })),
+        anchorPrice: a.price,
+        packQuantity: a.pack_quantity,
+        packUnit: a.pack_unit,
+        halalStatus: a.halal_status,
+        shelfLifeDays: a.shelf_life_days,
+      },
+    }),
+  }),
+  tool({
+    name: 'update_product',
+    title: 'Update a product',
+    description:
+      'Changes fields of a product. Read it first with get_product and pass its `version`. Hiding a product is allowed; deleting is not.',
+    input: z.object({
+      product_id: id('product'),
+      version,
+      name: z.string().min(1).max(200).optional(),
+      product_code: z.string().max(64).optional(),
+      pack_quantity: z.number().positive().optional(),
+      pack_unit: z.string().max(20).optional(),
+      halal_status: z.enum(['halal', 'not_halal', 'unknown']).optional(),
+      available: z.boolean().optional().describe('False when out of stock for ordering.'),
+      hidden: z.boolean().optional().describe('True hides it from customers.'),
+      shelf_life_days: z.number().int().min(1).max(3650).optional(),
+    }),
+    write: true,
+    scope: 'catalog',
+    call: (a) => ({
+      method: 'PATCH',
+      path: `/market/products/${a.product_id}`,
+      ifMatch: a.version,
+      body: {
+        name: a.name,
+        productCode: a.product_code,
+        packQuantity: a.pack_quantity,
+        packUnit: a.pack_unit,
+        halalStatus: a.halal_status,
+        available: a.available,
+        hidden: a.hidden,
+        shelfLifeDays: a.shelf_life_days,
+      },
+    }),
+  }),
+  tool({
+    name: 'receive_stock',
+    title: 'Receive stock',
+    description: 'Adds goods into stock, each line with a quantity and an optional expiry date.',
+    input: z.object({
+      lines: z
+        .array(
+          z.object({
+            product_id: id('product'),
+            quantity: z.number().int().min(1),
+            expires_on: date.optional(),
+          }),
+        )
+        .min(1)
+        .max(100),
+      note: z.string().max(500).optional(),
+    }),
+    write: true,
+    scope: 'inventory',
+    types: MARKET,
+    call: (a) => ({
+      method: 'POST',
+      path: '/market/stock/receive',
+      body: {
+        note: a.note,
+        lines: a.lines.map((l) => ({
+          productId: l.product_id,
+          quantity: l.quantity,
+          expiresOn: l.expires_on,
+        })),
+      },
+    }),
+  }),
+  tool({
+    name: 'record_stock_out',
+    title: 'Record a sale or write-off',
+    description: 'Takes goods out of stock (soonest expiry first) as a sale or a write-off.',
+    input: z.object({
+      kind: z.enum(['sale', 'waste']).describe('sale, or waste for a write-off.'),
+      reason: z.string().max(500).optional().describe('Needed for a write-off.'),
+      lines: z
+        .array(z.object({ product_id: id('product'), quantity: z.number().int().min(1) }))
+        .min(1)
+        .max(100),
+    }),
+    write: true,
+    scope: 'inventory',
+    types: MARKET,
+    call: (a) => ({
+      method: 'POST',
+      path: '/market/stock/out',
+      body: {
+        kind: a.kind,
+        reason: a.reason,
+        lines: a.lines.map((l) => ({ productId: l.product_id, quantity: l.quantity })),
+      },
+    }),
+  }),
+  tool({
+    name: 'adjust_stock',
+    title: 'Correct stock',
+    description:
+      'Corrects stock by a number up or down (for example -2 after finding 2 fewer than recorded), with a reason. An admin correction; audited.',
+    input: z.object({
+      product_id: id('product'),
+      change: z
+        .number()
+        .int()
+        .refine((n) => n !== 0, 'Not 0.')
+        .describe('How many to add (positive) or take away (negative); not 0.'),
+      reason: z.string().min(1).max(500),
+    }),
+    write: true,
+    scope: 'inventory',
+    types: MARKET,
+    call: (a) => ({
+      method: 'POST',
+      path: '/market/stock/adjust',
+      body: { productId: a.product_id, quantity: a.change, reason: a.reason },
+    }),
+  }),
+  tool({
+    name: 'place_order',
+    title: 'Place an order',
+    description:
+      'A store orders from an approved supplier for a delivery date. Get product ids from supplier_catalog.',
+    input: z.object({
+      supplier_id: id('supplier organization'),
+      delivery_date: date,
+      lines: z
+        .array(z.object({ product_id: id('product'), quantity: z.number().int().min(1) }))
+        .min(1)
+        .max(200),
+    }),
+    write: true,
+    scope: 'orders',
+    types: STORES,
+    call: (a) => ({
+      method: 'POST',
+      path: '/orders',
+      body: {
+        providerId: a.supplier_id,
+        deliveryDate: a.delivery_date,
+        lines: a.lines.map((l) => ({ productId: l.product_id, quantity: l.quantity })),
+      },
+    }),
+  }),
+  tool({
+    name: 'request_order_change',
+    title: 'Ask to change an order',
+    description:
+      'A store asks its supplier to change an order: give every line as it should be (leave a product out to remove it). The supplier accepts or rejects each line.',
+    input: z.object({
+      order_id: id('order'),
+      lines: z
+        .array(z.object({ product_id: id('product'), quantity: z.number().int().min(1) }))
+        .max(200),
+      note: z.string().max(500).optional(),
+    }),
+    write: true,
+    scope: 'orders',
+    types: STORES,
+    call: (a) => ({
+      method: 'POST',
+      path: `/orders/${a.order_id}/change-requests`,
+      body: {
+        lines: a.lines.map((l) => ({ productId: l.product_id, quantity: l.quantity })),
+        note: a.note,
+      },
+    }),
+  }),
+  tool({
+    name: 'set_order_lines',
+    title: 'Correct an order (seller)',
+    description:
+      "A seller corrects a store's order, for example when short of stock. Read the order first and pass its `version`.",
+    input: z.object({
+      order_id: id('order'),
+      version,
+      lines: z
+        .array(z.object({ product_id: id('product'), quantity: z.number().int().min(1) }))
+        .min(1)
+        .max(200),
+    }),
+    write: true,
+    scope: 'orders',
+    types: SELLERS,
+    call: (a) => ({
+      method: 'PUT',
+      path: `/orders/${a.order_id}/lines`,
+      ifMatch: a.version,
+      body: { lines: a.lines.map((l) => ({ productId: l.product_id, quantity: l.quantity })) },
+    }),
+  }),
+  tool({
+    name: 'confirm_order',
+    title: 'Confirm an order (seller)',
+    description: 'A seller confirms a store’s order, with an optional note the store sees.',
+    input: z.object({ order_id: id('order'), note: z.string().max(500).optional() }),
+    write: true,
+    scope: 'orders',
+    types: SELLERS,
+    call: (a) => ({
+      method: 'POST',
+      path: `/orders/${a.order_id}/confirm`,
+      body: a.note ? { note: a.note } : {},
+    }),
+  }),
+  tool({
+    name: 'confirm_delivery',
+    title: 'Approve a delivery (store)',
+    description: 'A store approves a completed delivery it received.',
+    input: z.object({ delivery_id: id('delivery') }),
+    write: true,
+    scope: 'orders',
+    types: STORES,
+    call: (a) => ({ method: 'POST', path: `/deliveries/${a.delivery_id}/confirm` }),
+  }),
+  tool({
+    name: 'record_expense',
+    title: 'Record an expense',
+    description: 'Records a one-off expense in won.',
+    input: z.object({
+      spent_on: date,
+      category: z.string().min(1).max(60),
+      amount: z.number().int().min(1).describe('Amount in won.'),
+      description: z.string().max(500).optional(),
+      paid_to: z.string().max(200).optional(),
+    }),
+    write: true,
+    scope: 'expenses',
+    types: MARKET,
+    call: (a) => ({
+      method: 'POST',
+      path: '/market/expenses',
+      body: {
+        spentOn: a.spent_on,
+        category: a.category,
+        amount: a.amount,
+        description: a.description,
+        paidTo: a.paid_to,
+      },
+    }),
+  }),
+];
+
+/** The tools a connection sees: its access level, its areas and its organization type. */
+export function visibleTools(
+  access: 'read' | 'write',
+  scopes: readonly string[],
+  type: OrgType,
+): Tool[] {
+  return TOOLS.filter(
+    (t) =>
+      (!t.write || access === 'write') &&
+      (!t.scope || !scopes.length || scopes.includes(t.scope)) &&
+      (!t.types || t.types.includes(type)),
+  );
+}
+
+/** MCP's description of a tool (JSON Schema for its input, and hints for the AI). */
+export function describeTool(t: Tool) {
+  const schema = z.toJSONSchema(t.input, { target: 'draft-7' }) as Record<string, unknown>;
+  delete schema.$schema;
+  return {
+    name: t.name,
+    title: t.title,
+    description: t.description,
+    inputSchema: { type: 'object', properties: {}, ...schema },
+    annotations: {
+      title: t.title,
+      readOnlyHint: !t.write,
+      destructiveHint: false,
+      idempotentHint: !t.write,
+      openWorldHint: false,
+    },
+  };
+}

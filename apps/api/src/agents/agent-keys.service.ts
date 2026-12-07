@@ -10,6 +10,7 @@ import {
 } from '../common/request-context';
 import { env } from '../config/env';
 import { DatabaseService } from '../database/database.service';
+import { ACCESS_PREFIX, verifyAccessToken } from './connection-tokens';
 
 export type AgentAccess = 'read' | 'write';
 
@@ -21,7 +22,15 @@ const hash = (key: string) => createHash('sha256').update(key).digest('hex');
 const USED_EVERY_MS = 60_000;
 const READ_METHODS = new Set(['GET', 'HEAD']);
 
-export const isAgentKey = (token: string) => token.startsWith(PREFIX);
+/** An owner-made key, or the access token of a ChatGPT or Claude connection (MCP connector). */
+export const isAgentKey = (token: string) =>
+  token.startsWith(PREFIX) || token.startsWith(ACCESS_PREFIX);
+
+/** A key or connection the token stands for, and who it acts for. */
+export interface ResolvedAgent {
+  user: AuthUser & { agentKey: AgentKeyRef };
+  kind: 'key' | 'oauth';
+}
 
 /**
  * Decided 2026-11-29: API keys the owner gives outside bots (Grok and other agents) so they can
@@ -53,6 +62,7 @@ export class AgentKeysService {
       const rows = await tx.agentKey.findMany({
         where: { organizationId: org.organizationId, revokedAt: null },
         orderBy: { createdAt: 'asc' },
+        include: { client: { select: { name: true } } },
       });
       return { items: rows.map(present) };
     });
@@ -115,25 +125,47 @@ export class AgentKeysService {
         action: 'agent_key.delete',
         entity: 'agent_key',
         entityId: id,
-        before: { name: before.name, access: before.access },
+        before: { name: before.name, access: before.access, kind: before.kind },
       });
     });
   }
 
   /**
-   * Turns a key into the user it acts for. Unknown, deleted or malformed keys, and keys whose
-   * maker is no longer the organization's owner, are refused as unauthenticated.
+   * Turns a key, or a connection's access token, into the user it acts for. Unknown, deleted,
+   * expired or malformed tokens, and those whose maker is no longer the organization's owner, are
+   * refused as unauthenticated. No route rules here; see authenticate.
    */
-  async authenticate(token: string, method: string, orgRoute: boolean): Promise<AuthUser> {
-    const m = KEY.exec(token);
-    if (!m) throw Errors.unauthenticated('This API key is not valid.');
-    const hex = m[1]!;
-    const organizationId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  async resolve(token: string): Promise<ResolvedAgent> {
+    let organizationId: string;
+    let where: { tokenHash: string } | { id: string; kind: 'oauth' };
+    if (token.startsWith(ACCESS_PREFIX)) {
+      // Decided 2026-12-08 (MCP connector): a ChatGPT or Claude connection's access token.
+      const check = verifyAccessToken(token);
+      if (!check.ok) {
+        throw Errors.unauthenticated(
+          check.reason === 'expired'
+            ? 'This access token has expired. Refresh it.'
+            : 'This access token is not valid.',
+        );
+      }
+      organizationId = check.organizationId;
+      where = { id: check.connectionId, kind: 'oauth' };
+    } else {
+      const m = KEY.exec(token);
+      if (!m) throw Errors.unauthenticated('This API key is not valid.');
+      const hex = m[1]!;
+      organizationId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+      where = { tokenHash: hash(token) };
+    }
     const key = await this.db.run({ organizationId, userId: null }, (tx) =>
-      tx.agentKey.findFirst({ where: { tokenHash: hash(token), revokedAt: null } }),
+      tx.agentKey.findFirst({ where: { ...where, revokedAt: null } }),
     );
     if (!key || key.organizationId !== organizationId) {
-      throw Errors.unauthenticated('This API key is not valid or was deleted.');
+      throw Errors.unauthenticated(
+        'tokenHash' in where
+          ? 'This API key is not valid or was deleted.'
+          : 'This connection was removed. Connect again.',
+      );
     }
     // Store platform M5: a key with an end date stops then.
     if (key.expiresAt && key.expiresAt.getTime() <= Date.now()) {
@@ -154,27 +186,6 @@ export class AgentKeysService {
     if (!owner) {
       throw Errors.unauthenticated('The owner who made this key no longer owns the organization.');
     }
-
-    // Rules before the route runs, so nothing is half done.
-    if (!orgRoute) {
-      throw new AppError(
-        HttpStatus.FORBIDDEN,
-        'AGENT_ROUTE_NOT_ALLOWED',
-        'API keys work only on the organization endpoints, not on sign-in or account settings.',
-      );
-    }
-    if (method === 'DELETE') {
-      throw new AppError(HttpStatus.FORBIDDEN, 'AGENT_NO_DELETE', 'Bots cannot delete anything.');
-    }
-    if (key.access !== 'write' && !READ_METHODS.has(method)) {
-      throw new AppError(
-        HttpStatus.FORBIDDEN,
-        'AGENT_READ_ONLY',
-        'This API key may only read. The owner can make a key that may also add and change.',
-      );
-    }
-    this.limit(key.id);
-
     if (!key.lastUsedAt || Date.now() - key.lastUsedAt.getTime() > USED_EVERY_MS) {
       await this.db.run({ organizationId, userId: null }, (tx) =>
         tx.agentKey.updateMany({ where: { id: key.id }, data: { lastUsedAt: new Date() } }),
@@ -187,7 +198,40 @@ export class AgentKeysService {
       organizationId,
       scopes: key.scopes,
     };
-    return { userId: key.createdById, viaBot: true, agentKey };
+    return {
+      user: { userId: key.createdById, viaBot: true, agentKey },
+      kind: key.kind === 'oauth' ? 'oauth' : 'key',
+    };
+  }
+
+  /** Resolves the token, then applies the rules for the route before it runs. */
+  async authenticate(token: string, method: string, orgRoute: boolean): Promise<AuthUser> {
+    const { user } = await this.resolve(token);
+    // Rules before the route runs, so nothing is half done.
+    if (!orgRoute) {
+      throw new AppError(
+        HttpStatus.FORBIDDEN,
+        'AGENT_ROUTE_NOT_ALLOWED',
+        'API keys work only on the organization endpoints, not on sign-in or account settings.',
+      );
+    }
+    if (method === 'DELETE') {
+      throw new AppError(HttpStatus.FORBIDDEN, 'AGENT_NO_DELETE', 'Bots cannot delete anything.');
+    }
+    if (user.agentKey.access !== 'write' && !READ_METHODS.has(method)) {
+      throw new AppError(
+        HttpStatus.FORBIDDEN,
+        'AGENT_READ_ONLY',
+        'This API key may only read. The owner can make a key that may also add and change.',
+      );
+    }
+    this.limit(user.agentKey.id);
+    return user;
+  }
+
+  /** Counts a request against the key's limit (the MCP endpoint's own requests). */
+  count(id: string) {
+    this.limit(id);
   }
 
   /** A simple per-key limit, so a runaway bot cannot flood the server. */
@@ -218,10 +262,15 @@ function present(row: {
   expiresAt: Date | null;
   createdAt: Date;
   lastUsedAt: Date | null;
+  kind?: string;
+  client?: { name: string } | null;
 }) {
   return {
     id: row.id,
     name: row.name,
+    // Decided 2026-12-08 (MCP connector): a key the owner made, or a ChatGPT/Claude connection.
+    kind: row.kind === 'oauth' ? ('oauth' as const) : ('key' as const),
+    app: row.client?.name ?? null,
     access: row.access as AgentAccess,
     hint: row.hint,
     scopes: row.scopes,

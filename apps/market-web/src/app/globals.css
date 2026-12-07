@@ -131,8 +131,10 @@ textarea:focus {
   outline: 2px solid var(--green);
   outline-offset: 1px;
 }
-input[type='checkbox'] {
+input[type='checkbox'],
+input[type='radio'] {
   width: auto;
+  flex: none;
 }
 label {
   display: grid;

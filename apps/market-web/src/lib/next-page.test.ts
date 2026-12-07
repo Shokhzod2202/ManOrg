@@ -7,6 +7,15 @@ describe('safeNext (decided 2026-12-07)', () => {
       '/connect?to=abc-1&key=Zx_9-k&auto=1',
     );
   });
+  it('keeps the AI app consent screen (decided 2026-12-08)', () => {
+    const q = new URLSearchParams({
+      client_id: 'c1',
+      redirect_uri: 'https://claude.ai/api/mcp/auth_callback',
+      scope: 'read write',
+    });
+    expect(safeNext(`/oauth/authorize?${q}`)).toBe(`/oauth/authorize?${q}`);
+    expect(safeNext('/oauth/authorize/../x?a=1')).toBeNull();
+  });
   it('drops anything else', () => {
     for (const bad of [
       null,
