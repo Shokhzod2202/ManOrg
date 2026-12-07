@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { ErrorNote } from './ui';
 import { del, get, post } from '../lib/api';
+import { withBase } from '../lib/base-path';
 import { useAction, useLoad } from '../lib/use-load';
 
 interface JoinLink {
@@ -22,7 +23,7 @@ export function JoinLinkCard() {
   const act = useAction();
   const [copied, setCopied] = useState(false);
   const link = state.data?.link ?? null;
-  const url = link && typeof window !== 'undefined' ? `${window.location.origin}${link.path}` : '';
+  const url = link && typeof window !== 'undefined' ? `${window.location.origin}${withBase(link.path)}` : '';
 
   const make = async (replace: boolean) => {
     if (replace && !window.confirm('Make a new link? The current link stops working.')) return;
