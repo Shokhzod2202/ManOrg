@@ -13,6 +13,8 @@ import { ZodBody, ZodQuery } from '../common/zod';
 import {
   type ApproxTimeInput,
   approxTimeSchema,
+  type StoreApprovalInput,
+  storeApprovalSchema,
   decisionSchema,
   type DeliveryChangeInput,
   deliveryChangeSchema,
@@ -65,6 +67,18 @@ export class DeliveriesController {
     @ZodBody(approxTimeSchema) body: ApproxTimeInput,
   ) {
     return this.deliveries.setApproxTime(user, org, id, body);
+  }
+
+  /** Decided 2026-12-07: whether this store approves each delivery. */
+  @Put('contractors/:id/store-approval')
+  @RequireOrg('deliveries.record')
+  setStoreApproval(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(storeApprovalSchema) body: StoreApprovalInput,
+  ) {
+    return this.deliveries.setStoreApproval(user, org, id, body.on);
   }
 
   @Get('deliveries')

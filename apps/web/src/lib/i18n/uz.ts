@@ -412,6 +412,11 @@ export const uz: Record<string, string> = {
   'Save price': 'Narxni saqlash',
   'Save schedule': 'Jadvalni saqlash',
   'Save team': 'Jamoani saqlash',
+  '{name} approves each delivery': '{name} har bir yetkazib berishni tasdiqlaydi',
+  'A completed delivery waits until the store approves it.':
+    'Yakunlangan yetkazib berish doʻkon tasdiqlaguncha kutadi.',
+  'Off: a delivery is confirmed as soon as you complete it.':
+    'Oʻchiq: yetkazib berishni yakunlashingiz bilan u tasdiqlanadi.',
   'Save time': 'Vaqtni saqlash',
   Saved: 'Saqlandi',
   'Saved.': 'Saqlandi.',

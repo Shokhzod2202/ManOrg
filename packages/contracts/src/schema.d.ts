@@ -2821,6 +2821,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contractors/{id}/store-approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Whether this store approves each delivery (decided 2026-12-07)
+         * @description On: a completed delivery waits for the store's Approve (DEL-5). Off (the default): it is confirmed when completed, audited as delivery.auto_confirm. Deliveries already waiting keep waiting. Seller admins only; audited.
+         */
+        put: operations["setStoreApproval"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/deliveries": {
         parameters: {
             query?: never;
@@ -4412,6 +4432,8 @@ export interface components {
         MarketCustomers: {
             nextCursor: components["schemas"]["NextCursor"];
             items: {
+                /** @description Decided 2026-12-07: the store approves each delivery; off, it is confirmed when completed. */
+                storeApproval: boolean;
                 /** Format: uuid */
                 linkId: string;
                 /** @enum {string} */
@@ -6180,6 +6202,8 @@ export interface components {
         };
         ContractorWithTime: {
             contractor: components["schemas"]["PersonRef"];
+            /** @description Decided 2026-12-07: the store approves each delivery; off, it is confirmed when completed. */
+            storeApproval: boolean;
             approxTime: components["schemas"]["ApproxTime"] | null;
         };
         Delivery: {
@@ -12326,6 +12350,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApproxTimeResult"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setStoreApproval: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    on: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        contractor: {
+                            /** Format: uuid */
+                            id?: string;
+                        };
+                        storeApproval: boolean;
+                    };
                 };
             };
             400: components["responses"]["ValidationFailed"];

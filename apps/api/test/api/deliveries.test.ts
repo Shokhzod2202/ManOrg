@@ -23,6 +23,11 @@ beforeAll(async () => {
   app = await createTestApp();
   api = new Api(app);
   w = await buildWorld(api);
+  // DEL-5 below: this store approves each delivery (decided 2026-12-07: the seller's switch).
+  await admin()
+    .put(`/contractors/${w.contractor.id}/store-approval`)
+    .send({ on: true })
+    .expect(200);
   pilaf = await createProduct(api, w.a.admin, w.a.id, w.a.ingredientId, 'Pilaf');
   joon = await api.hireEmployee(w.a.id, w.a.admin, 'Joon');
   await admin()
@@ -70,7 +75,11 @@ describe('approximate delivery time (DTM-1 to DTM-6)', () => {
   it('lists approved contractors and sets a standing time, audited and announced', async () => {
     const before = await admin().get('/contractors').expect(200);
     expect(before.body.items).toEqual([
-      { contractor: { id: w.contractor.id, name: 'Corner Cafe' }, approxTime: null },
+      {
+        contractor: { id: w.contractor.id, name: 'Corner Cafe' },
+        approxTime: null,
+        storeApproval: true,
+      },
     ]);
     const res = await admin()
       .put(`/contractors/${w.contractor.id}/approx-time`)
