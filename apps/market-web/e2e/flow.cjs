@@ -105,8 +105,22 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   // Orders are a short list; a tap shows the lines (decided 2026-12-07).
   await s.click('[data-testid=order] >> button');
   await s.waitForSelector('[data-testid=order] td:has-text("Basmati rice 5 kg")');
-  // Distributor records delivery
+  // The store asks for a change; the distributor accepts it (decided 2026-12-07, owner).
+  await s.click('[data-testid=order] >> button:has-text("Request a change")');
+  await s.click('button[aria-label="More Basmati rice 5 kg"]');
+  await s.click('button[aria-label="More Basmati rice 5 kg"]');
+  await s.fill('[data-testid=request-change] textarea', 'Busy weekend');
+  await s.click('button:has-text("Send change request")');
+  await s.waitForSelector('[data-testid=order] .pill:has-text("Change waiting")');
+  await s.waitForSelector('[data-testid=changes-waiting] >> text=8 → 10');
+  await shot(s, '07b-store-change-asked');
   await d.click('aside nav >> text=Orders');
+  await d.waitForSelector('[data-testid=changes-waiting] >> text=Busy weekend');
+  await shot(d, '07c-dist-change-to-decide');
+  await d.click('[data-testid=changes-waiting] >> button:has-text("Accept")');
+  await d.waitForSelector('[data-testid=order] >> text=Basmati rice 5 kg × 10');
+  await d.waitForSelector('[data-testid=change-history]');
+  // Distributor records delivery
   await d.click('button:has-text("Check and confirm")');
   await d.fill('input[aria-label="Confirmed Basmati rice 5 kg"]', '7');
   await d.fill('label:has-text("Reason for the store") input', 'Only 7 left this week');
@@ -210,6 +224,34 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.waitForSelector(
     '[data-testid="stock-Basmati rice 5 kg"] [data-testid=on-hand]:has-text("43")',
   );
+  // Either side asks to correct a delivery; the other approves (decided 2026-12-07, owner).
+  await s.click('aside nav >> text=Orders and invoices');
+  await s.click('[data-testid=invoice-row]');
+  await s.click('[data-testid=invoice] >> button:has-text("Ask for a correction")');
+  await s.click('button[aria-label="Less Basmati rice 5 kg"]');
+  await s.fill('[data-testid=ask-correction] textarea', 'One bag came torn');
+  await s.click('[data-testid=ask-correction] >> button:has-text("Send to")');
+  await s.waitForSelector('[data-testid=corrections-waiting] >> text=You asked');
+  await shot(s, '23b-store-correction-asked');
+  await d.click('aside nav >> text=Orders');
+  await d.waitForSelector('[data-testid=corrections-waiting] >> text=One bag came torn');
+  await shot(d, '23c-dist-correction-to-decide');
+  await d.click('[data-testid=corrections-waiting] >> button:has-text("Approve")');
+  await d.waitForSelector('[data-testid=corrections-waiting]', { state: 'detached' });
+  await s.reload();
+  await s.click('[data-testid=invoice-row]');
+  await s.waitForSelector('[data-testid=invoice] >> text=₩108,000');
+  // The distributor asks back; the store approves on Today.
+  await d.click('[data-testid=order] >> button:has-text("Ask for a correction")');
+  await d.click('button[aria-label="More Basmati rice 5 kg"]');
+  await d.fill('[data-testid=ask-correction] textarea', 'The bag was fine, it was counted twice');
+  await d.click('[data-testid=ask-correction] >> button:has-text("Send to")');
+  await d.waitForSelector('[data-testid=corrections-waiting] >> text=You asked');
+  await s.click('aside nav >> text=Today');
+  await s.waitForSelector('[data-testid=corrections-waiting] >> text=counted twice');
+  await shot(s, '23d-store-correction-to-decide');
+  await s.click('[data-testid=corrections-waiting] >> button:has-text("Approve")');
+  await s.waitForSelector('[data-testid=corrections-waiting]', { state: 'detached' });
   // Admin gives a task to everyone
   await s.click('aside nav >> text=Tasks');
   await s.click('button:has-text("New task")');
