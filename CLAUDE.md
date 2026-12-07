@@ -29,7 +29,8 @@ Multi-organization app for a bakery's operations: shifts and punch cards, daily 
 10. The app is tested with real data: migrations only add. Never drop a column, table or type, empty a table, delete rows or change a column's type; leave unused columns in place (marked unused in `schema.prisma`) so a rollback stays possible. A destructive change needs the product owner's written approval in the migration (`test/migrations.test.ts` enforces this).
 
 ## Workflow
-- Work one requirement ID at a time (e.g. SHF-3). Branch `feature/<id>-short-name`; Conventional Commits.
+- Work one requirement ID at a time (e.g. SHF-3); Conventional Commits.
+- Branches (owner, 2026-12-08): all work is commits on `develop`, with one open PR from `develop` into `main`. No feature branches or extra PRs. After each deploy, update `develop` from `main` and continue.
 - Definition of done: acceptance criteria covered by tests, permission checks and audit entries present, empty/loading/error states built, OpenAPI updated, lint and type check clean.
 - Commands: `pnpm install`, `pnpm dev`, `pnpm test`, `pnpm db:migrate`, `pnpm db:seed`.
 
