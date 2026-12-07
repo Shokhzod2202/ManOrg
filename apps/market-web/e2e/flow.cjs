@@ -105,8 +105,22 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   // Orders are a short list; a tap shows the lines (decided 2026-12-07).
   await s.click('[data-testid=order] >> button');
   await s.waitForSelector('[data-testid=order] td:has-text("Basmati rice 5 kg")');
-  // Distributor records delivery
+  // The store asks for a change; the distributor accepts it (decided 2026-12-07, owner).
+  await s.click('[data-testid=order] >> button:has-text("Request a change")');
+  await s.click('button[aria-label="More Basmati rice 5 kg"]');
+  await s.click('button[aria-label="More Basmati rice 5 kg"]');
+  await s.fill('[data-testid=request-change] textarea', 'Busy weekend');
+  await s.click('button:has-text("Send change request")');
+  await s.waitForSelector('[data-testid=order] .pill:has-text("Change waiting")');
+  await s.waitForSelector('[data-testid=changes-waiting] >> text=8 → 10');
+  await shot(s, '07b-store-change-asked');
   await d.click('aside nav >> text=Orders');
+  await d.waitForSelector('[data-testid=changes-waiting] >> text=Busy weekend');
+  await shot(d, '07c-dist-change-to-decide');
+  await d.click('[data-testid=changes-waiting] >> button:has-text("Accept")');
+  await d.waitForSelector('[data-testid=order] >> text=Basmati rice 5 kg × 10');
+  await d.waitForSelector('[data-testid=change-history]');
+  // Distributor records delivery
   await d.click('button:has-text("Check and confirm")');
   await d.fill('input[aria-label="Confirmed Basmati rice 5 kg"]', '7');
   await d.fill('label:has-text("Reason for the store") input', 'Only 7 left this week');
@@ -210,6 +224,34 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.waitForSelector(
     '[data-testid="stock-Basmati rice 5 kg"] [data-testid=on-hand]:has-text("43")',
   );
+  // Either side asks to correct a delivery; the other approves (decided 2026-12-07, owner).
+  await s.click('aside nav >> text=Orders and invoices');
+  await s.click('[data-testid=invoice-row]');
+  await s.click('[data-testid=invoice] >> button:has-text("Ask for a correction")');
+  await s.click('button[aria-label="Less Basmati rice 5 kg"]');
+  await s.fill('[data-testid=ask-correction] textarea', 'One bag came torn');
+  await s.click('[data-testid=ask-correction] >> button:has-text("Send to")');
+  await s.waitForSelector('[data-testid=corrections-waiting] >> text=You asked');
+  await shot(s, '23b-store-correction-asked');
+  await d.click('aside nav >> text=Orders');
+  await d.waitForSelector('[data-testid=corrections-waiting] >> text=One bag came torn');
+  await shot(d, '23c-dist-correction-to-decide');
+  await d.click('[data-testid=corrections-waiting] >> button:has-text("Approve")');
+  await d.waitForSelector('[data-testid=corrections-waiting]', { state: 'detached' });
+  await s.reload();
+  await s.click('[data-testid=invoice-row]');
+  await s.waitForSelector('[data-testid=invoice] >> text=₩108,000');
+  // The distributor asks back; the store approves on Today.
+  await d.click('[data-testid=order] >> button:has-text("Ask for a correction")');
+  await d.click('button[aria-label="More Basmati rice 5 kg"]');
+  await d.fill('[data-testid=ask-correction] textarea', 'The bag was fine, it was counted twice');
+  await d.click('[data-testid=ask-correction] >> button:has-text("Send to")');
+  await d.waitForSelector('[data-testid=corrections-waiting] >> text=You asked');
+  await s.click('aside nav >> text=Today');
+  await s.waitForSelector('[data-testid=corrections-waiting] >> text=counted twice');
+  await shot(s, '23d-store-correction-to-decide');
+  await s.click('[data-testid=corrections-waiting] >> button:has-text("Approve")');
+  await s.waitForSelector('[data-testid=corrections-waiting]', { state: 'detached' });
   // Admin gives a task to everyone
   await s.click('aside nav >> text=Tasks');
   await s.click('button:has-text("New task")');
@@ -238,6 +280,63 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.click('button:has-text("Create key")');
   await s.waitForSelector('text=Copy this key now');
   await shot(s, '15-ai-key');
+  // Decided 2026-12-07: the distributor's join link. A new store opens it, signs up, and its
+  // request is sent without opening the link again; the distributor accepts it on Stores.
+  await d.click('aside nav >> text=Stores');
+  await d.click('[data-testid=join-link] >> button:has-text("Create join link")');
+  const joinUrl = await d.inputValue('[data-testid=join-url]');
+  await shot(d, '16-dist-join-link');
+  const ctxN = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const n = await ctxN.newPage();
+  n.on('pageerror', (e) => errors.push('new store: ' + e.message));
+  await n.goto(joinUrl);
+  await n.waitForSelector(`[data-testid=connect-supplier] >> text=${DIST}`);
+  await shot(n, '17-connect-signed-out');
+  await n.click('[data-testid=connect-signup]');
+  await n.fill('label:has-text("Your name") input', 'Nora New');
+  await n.fill('input[type=email]', `nora${stamp}@test.local`);
+  await n.fill('input[type=password]', 'Password123!');
+  await n.fill('label:has-text("Store name") input', 'Yongsan Halal Corner');
+  await n.click('button:has-text("Create account")');
+  await n.waitForSelector('[data-testid=connected] >> text=Sent.');
+  await shot(n, '18-connect-done');
+  await d.reload();
+  const req = d.locator('[data-testid=request]', { hasText: 'Yongsan Halal Corner' });
+  await req.locator('button:has-text("Accept")').click();
+  await d.waitForSelector('.list-row:has-text("Yongsan Halal Corner")');
+  // The store that asked earlier is already connected.
+  await s.goto(joinUrl);
+  await s.click('[data-testid=connect]');
+  await s.waitForSelector('[data-testid=connected] >> text=already orders');
+  // An existing store account opens the link signed out: Sign in, then its request is sent.
+  const reg = await fetch(`${BASE}/api/v1/auth/register`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Omar Old',
+      email: `omar${stamp}@test.local`,
+      password: 'Password123!',
+    }),
+  }).then((r) => r.json());
+  await fetch(`${BASE}/api/v1/organizations`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${reg.tokens.accessToken}`,
+    },
+    body: JSON.stringify({ name: 'Hannam Halal Shop', type: 'contractor' }),
+  });
+  const ctxO = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const o = await ctxO.newPage();
+  o.on('pageerror', (e) => errors.push('old store: ' + e.message));
+  await o.goto(joinUrl);
+  await o.click('[data-testid=connect-login]');
+  await o.fill('input[type=email]', `omar${stamp}@test.local`);
+  await o.fill('input[type=password]', 'Password123!');
+  await o.click('form button:has-text("Sign in")');
+  await o.waitForSelector('[data-testid=connected] >> text=Sent.');
+  await d.reload();
+  await d.waitForSelector('[data-testid=request]:has-text("Hannam Halal Shop")');
   console.log('OK', errors);
   await browser.close();
 })().catch((e) => {

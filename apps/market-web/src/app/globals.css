@@ -1488,3 +1488,15 @@ button.cam-next:hover {
   content-visibility: auto;
   contain-intrinsic-size: auto 64px;
 }
+/* Decided 2026-12-07: a change or correction waiting, set apart inside a card. */
+.card .change-entry.notice-card {
+  padding: 12px 14px;
+  border-radius: 14px;
+}
+.change-history summary {
+  cursor: pointer;
+}
+.change-history .change-entry + .change-entry {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}

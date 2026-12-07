@@ -319,6 +319,7 @@ model Organization {
   salaryAdvances             SalaryAdvance[]
   hourlyRates                HourlyRate[]
   wallLinks                  WallLink[]
+  storeJoinLinks             StoreJoinLink[]
   telegramChatLinks          TelegramChatLink[]
   telegramChatCodes          TelegramChatCode[]
   telegramOrderDrafts        TelegramOrderDraft[]
@@ -1538,6 +1539,28 @@ model WallLink {
 
   @@index([organizationId])
   @@map("wall_links")
+}
+
+/// Decided 2026-12-07 (owner): a seller's join link for stores. A store that opens it sees the
+/// seller and asks to buy in one tap; the seller still accepts each store. One link works at a
+/// time; making a new one or turning it off stops the old one. The token is kept so the seller
+/// can copy the link again; it only lets a store send a request.
+model StoreJoinLink {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  token          String    @unique
+  createdById    String    @map("created_by") @db.Uuid
+  lastUsedAt     DateTime? @map("last_used_at") @db.Timestamptz(3)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedById    String?   @map("revoked_by") @db.Uuid
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@map("store_join_links")
 }
 
 /// Decided 2026-11-29: API keys the owner gives outside bots (Grok and others). A key acts in one
