@@ -6503,6 +6503,159 @@ paths:
           $ref: '#/components/responses/Conflict'
         '428':
           $ref: '#/components/responses/PreconditionRequired'
+  /market/join-link:
+    get:
+      operationId: getStoreJoinLink
+      x-tenant-scoped: false
+      summary: The seller's join link for stores, if one works now (seller admins)
+      description: >-
+        Decided 2026-12-07 (owner). A store that opens the link sees the seller and asks to buy in
+        one tap; the seller accepts it. One link works at a time.
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The link, or null.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [link]
+                properties:
+                  link:
+                    oneOf:
+                      - $ref: '#/components/schemas/StoreJoinLink'
+                      - type: 'null'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createStoreJoinLink
+      summary: Make a new join link; the old one stops working (seller admins)
+      description: Decided 2026-12-07. Audited.
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '201':
+          description: The new link.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [link]
+                properties:
+                  link: { $ref: '#/components/schemas/StoreJoinLink' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      operationId: revokeStoreJoinLink
+      summary: Turn the join link off; stores already connected or waiting stay (seller admins)
+      description: Decided 2026-12-07. Audited.
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '204': { description: Turned off. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /public/store-join/{sellerId}/{token}:
+    get:
+      operationId: previewStoreJoinLink
+      summary: The seller behind a join link (no account)
+      description: Decided 2026-12-07. 404 for a wrong, old or turned-off link.
+      tags: [market]
+      security: []
+      x-tenant-scoped: false
+      parameters:
+        - name: sellerId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The seller.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [supplier]
+                properties:
+                  supplier:
+                    type: object
+                    required:
+                      [
+                        id,
+                        name,
+                        type,
+                        typeLabel,
+                        address,
+                        phone,
+                        contactEmail,
+                        description,
+                        products,
+                      ]
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string }
+                      type: { type: string, enum: [provider, distributor] }
+                      typeLabel: { type: string }
+                      address: { type: [string, 'null'] }
+                      phone: { type: [string, 'null'] }
+                      contactEmail: { type: [string, 'null'] }
+                      description: { type: [string, 'null'] }
+                      products: { type: integer, description: Products the seller shows. }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/join/{sellerId}/{token}:
+    post:
+      operationId: connectThroughJoinLink
+      summary: Ask to buy from the seller behind a join link (store admins)
+      description: >-
+        Decided 2026-12-07 (owner). Sends this store's request; the seller accepts it with a price
+        tier and delivery days, as any request. Asking again while it waits, or once accepted,
+        answers the same with alreadySent true. The seller's admins are notified
+        (application.created). Audited.
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: sellerId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201':
+          description: The request (pending), or the one already sent or accepted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status, alreadySent, supplier]
+                properties:
+                  id: { type: string, format: uuid }
+                  status: { type: string, enum: [pending, approved] }
+                  alreadySent: { type: boolean }
+                  supplier:
+                    type: object
+                    required: [id, name, typeLabel]
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string }
+                      typeLabel: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /market/directory:
     get:
       operationId: marketDirectory
@@ -10570,6 +10723,17 @@ components:
         command: { type: string, example: '/connect@haydar_inc_bot AbC…' }
         addToGroupUrl: { type: string, format: uri }
         expiresAt: { type: string, format: date-time }
+    StoreJoinLink:
+      type: object
+      description: Decided 2026-12-07. A seller's join link for stores.
+      required: [id, path, createdAt, lastUsedAt]
+      properties:
+        id: { type: string, format: uuid }
+        path:
+          type: string
+          description: Relative to the store app, e.g. /connect?to=<seller>&key=<token>.
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: [string, 'null'], format: date-time }
     WallLink:
       type: object
       required: [id, name, createdAt, lastSeenAt]

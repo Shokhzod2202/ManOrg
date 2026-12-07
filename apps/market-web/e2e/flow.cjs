@@ -280,6 +280,63 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.click('button:has-text("Create key")');
   await s.waitForSelector('text=Copy this key now');
   await shot(s, '15-ai-key');
+  // Decided 2026-12-07: the distributor's join link. A new store opens it, signs up, and its
+  // request is sent without opening the link again; the distributor accepts it on Stores.
+  await d.click('aside nav >> text=Stores');
+  await d.click('[data-testid=join-link] >> button:has-text("Create join link")');
+  const joinUrl = await d.inputValue('[data-testid=join-url]');
+  await shot(d, '16-dist-join-link');
+  const ctxN = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const n = await ctxN.newPage();
+  n.on('pageerror', (e) => errors.push('new store: ' + e.message));
+  await n.goto(joinUrl);
+  await n.waitForSelector(`[data-testid=connect-supplier] >> text=${DIST}`);
+  await shot(n, '17-connect-signed-out');
+  await n.click('[data-testid=connect-signup]');
+  await n.fill('label:has-text("Your name") input', 'Nora New');
+  await n.fill('input[type=email]', `nora${stamp}@test.local`);
+  await n.fill('input[type=password]', 'Password123!');
+  await n.fill('label:has-text("Store name") input', 'Yongsan Halal Corner');
+  await n.click('button:has-text("Create account")');
+  await n.waitForSelector('[data-testid=connected] >> text=Sent.');
+  await shot(n, '18-connect-done');
+  await d.reload();
+  const req = d.locator('[data-testid=request]', { hasText: 'Yongsan Halal Corner' });
+  await req.locator('button:has-text("Accept")').click();
+  await d.waitForSelector('.list-row:has-text("Yongsan Halal Corner")');
+  // The store that asked earlier is already connected.
+  await s.goto(joinUrl);
+  await s.click('[data-testid=connect]');
+  await s.waitForSelector('[data-testid=connected] >> text=already orders');
+  // An existing store account opens the link signed out: Sign in, then its request is sent.
+  const reg = await fetch(`${BASE}/api/v1/auth/register`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Omar Old',
+      email: `omar${stamp}@test.local`,
+      password: 'Password123!',
+    }),
+  }).then((r) => r.json());
+  await fetch(`${BASE}/api/v1/organizations`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${reg.tokens.accessToken}`,
+    },
+    body: JSON.stringify({ name: 'Hannam Halal Shop', type: 'contractor' }),
+  });
+  const ctxO = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const o = await ctxO.newPage();
+  o.on('pageerror', (e) => errors.push('old store: ' + e.message));
+  await o.goto(joinUrl);
+  await o.click('[data-testid=connect-login]');
+  await o.fill('input[type=email]', `omar${stamp}@test.local`);
+  await o.fill('input[type=password]', 'Password123!');
+  await o.click('form button:has-text("Sign in")');
+  await o.waitForSelector('[data-testid=connected] >> text=Sent.');
+  await d.reload();
+  await d.waitForSelector('[data-testid=request]:has-text("Hannam Halal Shop")');
   console.log('OK', errors);
   await browser.close();
 })().catch((e) => {
