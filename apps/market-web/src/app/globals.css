@@ -1359,8 +1359,15 @@ a.sheet-row:hover {
   background: #fff;
   color: #0b1220;
 }
-.cam-torch {
+.cam-tools {
+  position: absolute;
+  top: 10px;
   right: 10px;
+  display: flex;
+  gap: 8px;
+}
+.cam-tools .cam-btn {
+  position: static;
 }
 .cam-close {
   left: 10px;
