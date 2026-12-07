@@ -8,6 +8,12 @@ export const SESSION_HEADER = { 'X-Manorg-Session': '1' };
 
 let accessToken: string | null = null;
 
+/**
+ * The last data each screen showed (see useLoad), in memory only. Emptied whenever who is signed
+ * in may change, so a shared phone never shows one person's data to the next.
+ */
+export const shownData = new Map<string, unknown>();
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -79,6 +85,7 @@ let refreshing: Promise<RefreshResult> | null = null;
 
 function signedOut(): RefreshResult {
   accessToken = null;
+  shownData.clear();
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(SIGNED_OUT));
   return 'signed-out';
 }
@@ -213,6 +220,7 @@ export async function sessionCall(
   action: 'login' | 'register' | 'logout',
   body?: unknown,
 ): Promise<void> {
+  shownData.clear();
   const res = await fetch(`/session/${action}`, {
     method: 'POST',
     headers: { ...SESSION_HEADER, 'Content-Type': 'application/json' },
