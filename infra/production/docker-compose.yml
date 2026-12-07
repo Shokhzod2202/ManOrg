@@ -194,6 +194,7 @@ services:
       target: web
       args:
         NEXT_PUBLIC_API_URL: ''
+        NEXT_PUBLIC_STORE_APP_URL: https://haydar.store/store
     environment:
       NODE_ENV: production
       PORT: '3000'

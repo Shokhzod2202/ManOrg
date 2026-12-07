@@ -12,6 +12,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV CI=1
 ARG NEXT_PUBLIC_API_URL=
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_STORE_APP_URL=https://haydar.store/store
+ENV NEXT_PUBLIC_STORE_APP_URL=$NEXT_PUBLIC_STORE_APP_URL
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY apps/api/package.json apps/api/package.json
