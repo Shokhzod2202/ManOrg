@@ -45,7 +45,11 @@ export class DeliveriesService {
         include: { contractor: { select: { id: true, name: true } } },
       });
       const items = links
-        .map((l) => ({ contractor: l.contractor, approxTime: approx(l) }))
+        .map((l) => ({
+          contractor: l.contractor,
+          approxTime: approx(l),
+          storeApproval: l.storeApproval,
+        }))
         .sort((a, b) =>
           (a.approxTime?.start ?? '99:99').localeCompare(b.approxTime?.start ?? '99:99'),
         );
@@ -111,6 +115,33 @@ export class DeliveriesService {
         payload: { contractorId, start: input.start, end: input.end, byId: user.userId },
       });
       return { contractor: { id: contractorId }, approxTime: input };
+    });
+  }
+
+  /**
+   * Decided 2026-12-07 (owner): the seller chooses, per store, whether the store approves each
+   * delivery (DEL-5). Off: a completed delivery is confirmed at once. Deliveries already waiting
+   * keep waiting for the store's Approve. Audited.
+   */
+  setStoreApproval(user: AuthUser, org: OrgContext, contractorId: string, on: boolean) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const link = await this.link(tx, org, contractorId);
+      if (link.storeApproval !== on) {
+        await tx.contractorLink.update({
+          where: { id: link.id },
+          data: { storeApproval: on, version: { increment: 1 } },
+        });
+        await this.audit.record(tx, {
+          organizationId: org.organizationId,
+          actor: actorFor(user),
+          action: 'contractor_link.store_approval_set',
+          entity: 'contractor_link',
+          entityId: link.id,
+          before: { storeApproval: link.storeApproval },
+          after: { storeApproval: on },
+        });
+      }
+      return { contractor: { id: contractorId }, storeApproval: on };
     });
   }
 
@@ -254,8 +285,46 @@ export class DeliveriesService {
         });
         // Decided 2026-12-03: connected Telegram groups get the numbers.
         await queueDeliveryPosts(tx, 'delivery.completed', await this.present(tx, d.id, false));
+        // Decided 2026-12-07: a store that does not approve deliveries gets it confirmed at once.
+        await this.autoConfirm(tx, user, org, d);
       },
     );
+  }
+
+  /**
+   * Confirms a just-completed delivery when its store does not approve deliveries (the seller's
+   * switch, off by default). Audited as its own step, so the log shows it was not the store.
+   */
+  private async autoConfirm(
+    tx: Tx,
+    user: AuthUser,
+    org: OrgContext,
+    d: { id: string; contractorOrgId: string },
+  ) {
+    const link = await tx.contractorLink.findFirst({
+      where: {
+        organizationId: org.organizationId,
+        contractorOrgId: d.contractorOrgId,
+        status: 'approved',
+      },
+      select: { storeApproval: true },
+    });
+    if (!link || link.storeApproval) return;
+    const now = new Date();
+    const done = await tx.delivery.updateMany({
+      where: { id: d.id, status: 'completed' },
+      data: { status: 'confirmed', confirmedAt: now, version: { increment: 1 } },
+    });
+    if (done.count !== 1) return;
+    await this.audit.record(tx, {
+      organizationId: org.organizationId,
+      actor: actorFor(user),
+      action: 'delivery.auto_confirm',
+      entity: 'delivery',
+      entityId: d.id,
+      before: { status: 'completed' },
+      after: { status: 'confirmed', at: now, reason: 'store_approval_off' },
+    });
   }
 
   /** DEL-5: the contractor admin approves a completed delivery. */

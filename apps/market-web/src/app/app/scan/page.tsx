@@ -107,7 +107,11 @@ export default function Scan() {
         <div className="card stack scan-result" ref={result}>
           <b>No item has barcode {unknown}.</b>
           {org?.role === 'admin' ? (
-            <Link className="btn ghost" href="/app/products">
+            <Link
+              className="btn ghost"
+              href={`/app/products?barcode=${encodeURIComponent(unknown)}`}
+              data-testid="add-scanned"
+            >
               Add it as a new item
             </Link>
           ) : (

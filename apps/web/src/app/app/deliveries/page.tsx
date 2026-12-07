@@ -457,6 +457,34 @@ function DeliveryEditor({
           </div>
         </details>
       ) : null}
+      {isAdmin && contractor ? (
+        <label className="row between" style={{ minHeight: 44 }} data-testid="store-approval">
+          <span>
+            {t('{name} approves each delivery', { name: d.contractor.name ?? '' })}
+            <br />
+            <span className="muted small">
+              {contractor.storeApproval
+                ? t('A completed delivery waits until the store approves it.')
+                : t('Off: a delivery is confirmed as soon as you complete it.')}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={contractor.storeApproval}
+            disabled={busy}
+            aria-label={t('{name} approves each delivery', { name: d.contractor.name ?? '' })}
+            onChange={(e) => {
+              const on = e.target.checked;
+              void act(async () => {
+                await put(`/contractors/${contractorId}/store-approval`, { on });
+                onTimeChange();
+              });
+            }}
+            style={{ width: 22, height: 22, flex: 'none' }}
+          />
+        </label>
+      ) : null}
     </section>
   );
 }

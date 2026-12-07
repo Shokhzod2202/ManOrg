@@ -548,6 +548,8 @@ export class CatalogService {
             ? { ...l.priceTier, discountPercent: Number(l.priceTier.discountPercent) }
             : null,
           terms: this.presentTerms(l, seller.orderCutoffTime),
+          /** Decided 2026-12-07: the store approves each delivery; off, it is confirmed at once. */
+          storeApproval: l.storeApproval,
           version: l.version,
         })),
         nextCursor: null,

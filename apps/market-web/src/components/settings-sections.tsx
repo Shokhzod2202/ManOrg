@@ -38,7 +38,7 @@ export function Avatar({
   );
 }
 
-function Switch({
+export function Switch({
   label,
   sub,
   checked,

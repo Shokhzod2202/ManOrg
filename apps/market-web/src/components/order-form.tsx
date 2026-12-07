@@ -7,7 +7,7 @@ import { type Terms, termsText } from './terms';
 import { ErrorNote, HalalPill, Loaded, PageHead } from './ui';
 import { get, post } from '../lib/api';
 import { seoulDate, won } from '../lib/format';
-import { useAction, useLoad } from '../lib/use-load';
+import { useAction, useDebounced, useLoad } from '../lib/use-load';
 
 interface DeliveryDay {
   date: string;
@@ -67,14 +67,15 @@ export function OrderForm({
   const [pickedDate, setPickedDate] = useState('');
   const date = pickedDate || (distributor ? firstOpen : seoulDate(1));
   const [q, setQ] = useState('');
+  const query = useDebounced(q);
   const catalog = useLoad(
     () =>
       supplierId
         ? get<{ items: Item[] }>(
-            `/market/suppliers/${supplierId}/catalog?q=${encodeURIComponent(q)}`,
+            `/market/suppliers/${supplierId}/catalog?q=${encodeURIComponent(query)}`,
           )
         : Promise.resolve({ items: [] as Item[] }),
-    [supplierId, q],
+    [supplierId, query],
   );
   const [qty, setQty] = useState<Record<string, number>>({});
   const [names, setNames] = useState<Record<string, Item>>({});

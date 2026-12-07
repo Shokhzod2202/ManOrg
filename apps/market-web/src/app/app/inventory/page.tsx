@@ -1,12 +1,12 @@
 'use client';
-import { type FormEvent, useCallback, useState } from 'react';
+import { type FormEvent, memo, useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { Icon } from '../../../components/icons';
 import { Scanner } from '../../../components/scanner';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { ApiError, get, post, put } from '../../../lib/api';
 import { daysUntil, shortDate } from '../../../lib/format';
 import { useSession } from '../../../lib/session';
-import { useAction, useLoad } from '../../../lib/use-load';
+import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
 
 interface StockRow {
   productId: string;
@@ -577,6 +577,96 @@ function usePending(enabled: boolean) {
   );
 }
 
+/**
+ * One stock line. Drawn again only when its own data or open state changes, so opening one item
+ * in a long list does not redraw the rest (decided 2026-12-07, lag on a mid-range phone). Closed
+ * lines off screen are skipped by the phone until scrolled to.
+ */
+const StockItem = memo(function StockItem({
+  p,
+  open,
+  admin,
+  onToggle,
+  onDone,
+}: {
+  p: StockRow;
+  open: boolean;
+  admin: boolean;
+  onToggle: (id: string) => void;
+  onDone: () => void;
+}) {
+  return (
+    <div className={open ? undefined : 'lazy-row'}>
+      <button
+        type="button"
+        className="list-row as-button"
+        data-testid={`stock-${p.name}`}
+        aria-expanded={open}
+        onClick={() => onToggle(p.productId)}
+      >
+        <span className="ico">
+          <Icon name="stock" />
+        </span>
+        <span className="grow">
+          <b>{p.name}</b>
+          <span className="muted small">
+            {p.productCode ? `${p.productCode} · ` : ''}
+            {p.nearestExpiry ? `next expiry ${shortDate(p.nearestExpiry)}` : 'no expiry'}
+          </span>
+        </span>
+        {p.expired ? <span className="pill bad">Expired</span> : null}
+        <b
+          className="num"
+          data-testid="on-hand"
+          style={{
+            color: p.onHand < 0 ? 'var(--red)' : undefined,
+            minWidth: 40,
+            textAlign: 'right',
+          }}
+        >
+          {p.onHand}
+        </b>
+      </button>
+      {open ? <ItemDetail p={p} admin={admin} onDone={onDone} /> : null}
+    </div>
+  );
+});
+
+/**
+ * The stock lines. The first ones show at once; a long list's rest is drawn in small pieces in
+ * between taps, so the screen answers while it fills in.
+ */
+function StockList({
+  items,
+  open,
+  admin,
+  toggle,
+  reload,
+}: {
+  items: StockRow[];
+  open: string | null;
+  admin: boolean;
+  toggle: (id: string) => void;
+  reload: () => void;
+}) {
+  const first = useMemo(() => items.slice(0, 30), [items]);
+  const rows = useDeferredValue(items, first);
+  return (
+    <div className="card list">
+      {rows.map((p) => (
+        <StockItem
+          key={p.productId}
+          p={p}
+          open={open === p.productId}
+          admin={admin}
+          onToggle={toggle}
+          onDone={reload}
+        />
+      ))}
+    </div>
+  );
+}
+
 type View = 'stock' | 'expiring' | 'count' | 'approve';
 
 export default function Inventory() {
@@ -587,17 +677,22 @@ export default function Inventory() {
   const [moving, setMoving] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState('');
+  const query = useDebounced(q);
   const stock = useLoad(
-    () => get<{ items: StockRow[] }>(`/market/stock?q=${encodeURIComponent(q)}`),
-    [q],
+    () => get<{ items: StockRow[] }>(`/market/stock?q=${encodeURIComponent(query)}`),
+    [query],
   );
   const expiring = useExpiring();
   const pending = usePending(admin);
-  const reload = () => {
-    void stock.reload();
-    void expiring.reload();
-    void pending.reload();
-  };
+  const { reload: reloadStock } = stock;
+  const { reload: reloadExpiring } = expiring;
+  const { reload: reloadPending } = pending;
+  const reload = useCallback(() => {
+    void reloadStock();
+    void reloadExpiring();
+    void reloadPending();
+  }, [reloadStock, reloadExpiring, reloadPending]);
+  const toggle = useCallback((id: string) => setOpen((o) => (o === id ? null : id)), []);
   const views: [View, string][] = [
     ['stock', 'Stock'],
     [
@@ -653,47 +748,13 @@ export default function Inventory() {
             empty="No products yet. Add products first, then stock them in."
           >
             {(d) => (
-              <div className="card list">
-                {d.items.map((p) => (
-                  <div key={p.productId}>
-                    <button
-                      type="button"
-                      className="list-row as-button"
-                      data-testid={`stock-${p.name}`}
-                      aria-expanded={open === p.productId}
-                      onClick={() => setOpen(open === p.productId ? null : p.productId)}
-                    >
-                      <span className="ico">
-                        <Icon name="stock" />
-                      </span>
-                      <span className="grow">
-                        <b>{p.name}</b>
-                        <span className="muted small">
-                          {p.productCode ? `${p.productCode} · ` : ''}
-                          {p.nearestExpiry
-                            ? `next expiry ${shortDate(p.nearestExpiry)}`
-                            : 'no expiry'}
-                        </span>
-                      </span>
-                      {p.expired ? <span className="pill bad">Expired</span> : null}
-                      <b
-                        className="num"
-                        data-testid="on-hand"
-                        style={{
-                          color: p.onHand < 0 ? 'var(--red)' : undefined,
-                          minWidth: 40,
-                          textAlign: 'right',
-                        }}
-                      >
-                        {p.onHand}
-                      </b>
-                    </button>
-                    {open === p.productId ? (
-                      <ItemDetail p={p} admin={admin} onDone={reload} />
-                    ) : null}
-                  </div>
-                ))}
-              </div>
+              <StockList
+                items={d.items}
+                open={open}
+                admin={admin}
+                toggle={toggle}
+                reload={reload}
+              />
             )}
           </Loaded>
           {admin ? <AlertDays /> : null}

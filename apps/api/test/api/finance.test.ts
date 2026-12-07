@@ -72,6 +72,10 @@ beforeAll(async () => {
     .expect(201);
   await admin().post(`/applications/${link.body.id}/approve`).expect(200);
   deli = { id: deliId, admin: deliAdmin };
+  // These scenarios follow DEL-5: each store approves its deliveries (decided 2026-12-07: a
+  // seller's switch, off by default).
+  for (const store of [w.contractor.id, deliId])
+    await admin().put(`/contractors/${store}/store-approval`).send({ on: true }).expect(200);
 });
 
 afterAll(async () => {

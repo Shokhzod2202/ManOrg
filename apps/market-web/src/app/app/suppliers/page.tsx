@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, post } from '../../../lib/api';
-import { useAction, useLoad } from '../../../lib/use-load';
+import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
 
 interface Supplier {
   linkId: string;
@@ -31,9 +31,10 @@ interface Listed {
 export default function Suppliers() {
   const mine = useLoad(() => get<{ items: Supplier[] }>('/market/suppliers'));
   const [q, setQ] = useState('');
+  const query = useDebounced(q);
   const dir = useLoad(
-    () => get<{ items: Listed[] }>(`/market/directory?limit=50&q=${encodeURIComponent(q)}`),
-    [q],
+    () => get<{ items: Listed[] }>(`/market/directory?limit=50&q=${encodeURIComponent(query)}`),
+    [query],
   );
   const act = useAction();
   const linked = new Set((mine.data?.items ?? []).map((s) => s.organization.id));

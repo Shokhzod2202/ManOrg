@@ -274,9 +274,9 @@ th.num {
   position: sticky;
   top: 0;
   z-index: 25;
-  background: color-mix(in srgb, var(--paper) 94%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  /* Solid, not blurred: a blur behind a bar that stays on top is redrawn on every scroll frame and
+     made scrolling lag on mid-range Android phones (owner, 2026-12-07). At 94% it looked solid. */
+  background: var(--paper);
 }
 .brand-row {
   display: flex;
@@ -1306,28 +1306,65 @@ a.sheet-row:hover {
 .cam-hit .cam-frame {
   background-color: rgb(31 95 39 / 0.25);
 }
+/* Read: no sweeping line while the result shows (reading is paused). */
+.cam-hit .cam-line {
+  display: none;
+}
+/* The red line sweeps from 15% to 85% of the frame. It moves by transform (the box is 70% of the
+   frame tall, so 100% of its own height is that sweep), which phones animate without redrawing
+   the page. */
 .cam-line {
   position: absolute;
   left: 8px;
   right: 8px;
-  top: 50%;
+  top: 15%;
+  height: 70%;
+  pointer-events: none;
+  will-change: transform;
+  animation: cam-line 1.8s ease-in-out infinite alternate;
+}
+.cam-line::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
   height: 2px;
   background: #ff4d4f;
   box-shadow: 0 0 8px #ff4d4f;
-  animation: cam-line 1.8s ease-in-out infinite alternate;
 }
 @keyframes cam-line {
   from {
-    top: 15%;
+    transform: translateY(0);
   }
   to {
-    top: 85%;
+    transform: translateY(100%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .cam-line {
     animation: none;
+    transform: translateY(50%);
   }
+}
+/* After a read on the Scan tab: the whole picture is one button to scan the next item. It stays
+   see-through when touched (phones keep the hover look after a tap). */
+button.cam-next,
+button.cam-next:hover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  box-shadow: none;
+}
+.cam-next .cam-caption {
+  background: rgb(31 95 39 / 0.92);
 }
 .cam-caption {
   position: absolute;
@@ -1346,6 +1383,7 @@ a.sheet-row:hover {
 }
 .cam-btn {
   position: absolute;
+  z-index: 3;
   top: 10px;
   min-height: 40px;
   padding: 0 14px;
@@ -1359,8 +1397,16 @@ a.sheet-row:hover {
   background: #fff;
   color: #0b1220;
 }
-.cam-torch {
+.cam-tools {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
   right: 10px;
+  display: flex;
+  gap: 8px;
+}
+.cam-tools .cam-btn {
+  position: static;
 }
 .cam-close {
   left: 10px;
@@ -1434,4 +1480,11 @@ a.sheet-row:hover {
   background: var(--paper);
   color: var(--muted);
   font-weight: 600;
+}
+
+/* A line in a long list that the phone may skip drawing until it is scrolled near (decided
+   2026-12-07, lag on a mid-range phone). Not used on an open line: it would clip its panels. */
+.lazy-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
 }
