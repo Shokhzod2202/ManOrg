@@ -14,7 +14,8 @@ import { useAction, useLoad } from '../lib/use-load';
 export function ToApprove() {
   const list = useLoad(async () => {
     const r = await get<{ items: Delivery[] }>(
-      `/deliveries?from=${seoulDate(-31)}&to=${seoulDate(1)}`,
+      // Up to 31 days ahead too: a supplier may complete a delivery before its day.
+      `/deliveries?from=${seoulDate(-31)}&to=${seoulDate(31)}&status=completed`,
     );
     return r.items
       .filter((d) => d.status === 'completed' && d.id)

@@ -56,7 +56,8 @@ export function useInvoices(suppliers: Party[] | null, days: number) {
   return useLoad(async (): Promise<Invoice[]> => {
     if (!suppliers) return [];
     const from = seoulDate(-days);
-    const to = seoulDate(1);
+    // A delivery completed before its day is billed already, so look a month ahead too.
+    const to = seoulDate(31);
     const lists = await Promise.all(
       suppliers.map(async (s) => {
         const r = await get<{ items: Omit<Invoice, 'supplier'>[] }>(
