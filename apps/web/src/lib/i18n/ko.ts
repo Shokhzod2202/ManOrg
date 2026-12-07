@@ -407,6 +407,11 @@ export const ko: Record<string, string> = {
   'Save price': '가격 저장',
   'Save schedule': '일정 저장',
   'Save team': '팀 저장',
+  '{name} approves each delivery': '{name}이(가) 배송마다 승인',
+  'A completed delivery waits until the store approves it.':
+    '완료된 배송은 매장이 승인할 때까지 기다립니다.',
+  'Off: a delivery is confirmed as soon as you complete it.':
+    '꺼짐: 배송을 완료하면 바로 확정됩니다.',
   'Save time': '시간 저장',
   Saved: '저장됨',
   'Saved.': '저장했습니다.',

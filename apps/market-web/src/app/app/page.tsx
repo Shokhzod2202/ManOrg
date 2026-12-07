@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Announcements } from '../../components/announcements';
+import { ToApprove } from '../../components/approve';
 import { Icon } from '../../components/icons';
 import { Loaded } from '../../components/ui';
 import { get } from '../../lib/api';
@@ -44,7 +45,7 @@ interface Home {
 const STATUS: Record<string, [string, string]> = {
   not_started: ['Not delivered yet', 'grey'],
   draft: ['Being delivered', 'warn'],
-  completed: ['Delivered, to check', 'warn'],
+  completed: ['To approve', 'warn'],
   confirmed: ['Confirmed', 'ok'],
   change_requested: ['Change asked', 'bad'],
 };
@@ -103,6 +104,7 @@ function AdminToday({ seller }: { seller: boolean }) {
     seller ? x.contractor.name : x.provider.name;
   return (
     <>
+      {seller ? null : <ToApprove />}
       <section className="card stack">
         <div className="row between">
           <h2 style={{ margin: 0 }}>{seller ? 'Going out today' : 'Arriving today'}</h2>

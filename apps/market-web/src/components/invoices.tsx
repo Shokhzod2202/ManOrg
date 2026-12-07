@@ -2,10 +2,11 @@
 import { useRef, useState } from 'react';
 import { Icon } from './icons';
 import { type Delivery, Receive } from './receive';
-import { Loaded } from './ui';
-import { get } from '../lib/api';
+import { ErrorNote, Loaded } from './ui';
+import { get, post } from '../lib/api';
 import { count, seoulDate, shortDate, won } from '../lib/format';
-import { useLoad } from '../lib/use-load';
+import { useSession } from '../lib/session';
+import { useAction, useLoad } from '../lib/use-load';
 
 export interface Party {
   id: string;
@@ -38,6 +39,8 @@ export function invoiceNumber(i: Pick<Invoice, 'id' | 'deliveryDate'>): string {
 
 function payState(i: Invoice): [string, string] {
   if (i.status === 'change_requested') return ['Correction asked', 'warn'];
+  // Decided 2026-12-07: the supplier asks this store to approve each delivery.
+  if (i.status === 'completed') return ['To approve', 'warn'];
   if (i.totalValue > 0 && i.remainingValue <= 0) return ['Paid', 'ok'];
   if (i.paidValue > 0) return ['Part paid', 'warn'];
   if (i.totalValue === 0) return ['No charge', 'grey'];
@@ -80,6 +83,9 @@ export function InvoiceView({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [receiving, setReceiving] = useState(false);
+  const { org } = useSession();
+  const approving = useAction();
+  const canApprove = i.status === 'completed' && org?.role === 'admin';
   const [state, tone] = payState(i);
   const pieces = i.lines.reduce((n, l) => n + l.deliveredQuantity, 0);
 
@@ -158,6 +164,24 @@ export function InvoiceView({
         <p className="notice small">
           A correction was asked for this delivery. The amounts may change once it is settled.
         </p>
+      ) : null}
+      {canApprove ? (
+        <div className="notice stack no-print" data-testid="invoice-approve">
+          <span>
+            {i.supplier.name} asks you to approve this delivery. Check what came, then approve it.
+          </span>
+          <button
+            type="button"
+            disabled={approving.busy}
+            onClick={async () => {
+              const ok = await approving.run(() => post(`/deliveries/${i.id}/confirm`));
+              if (ok !== undefined) onReceived?.();
+            }}
+          >
+            Approve delivery
+          </button>
+          <ErrorNote error={approving.error} />
+        </div>
       ) : null}
       <p className="muted small inv-foot">
         Charged for the quantities actually delivered, at the prices on the delivery day. Payments
