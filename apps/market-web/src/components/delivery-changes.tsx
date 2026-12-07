@@ -106,11 +106,20 @@ export function PendingCorrection({ d, onDone }: { d: DeliveryRow; onDone: () =>
 /** Every correction waiting for an answer, from either side, whatever day it is for. */
 export function CorrectionsWaiting({ onChanged }: { onChanged?: () => void }) {
   const side = useSide();
-  const state = useLoad(() =>
-    get<{ items: DeliveryRow[] }>(
-      `/deliveries?from=${seoulDate(-55)}&to=${seoulDate(6)}&status=change_requested`,
-    ),
-  );
+  // The last 8 weeks and the month ahead; the server answers at most 62 days at a time.
+  const state = useLoad(async () => {
+    const [past, ahead] = await Promise.all(
+      [
+        [-55, 0],
+        [1, 31],
+      ].map(([from, to]) =>
+        get<{ items: DeliveryRow[] }>(
+          `/deliveries?from=${seoulDate(from!)}&to=${seoulDate(to!)}&status=change_requested`,
+        ),
+      ),
+    );
+    return { items: [...past!.items, ...ahead!.items] };
+  });
   const items = state.data?.items ?? [];
   if (!items.length) return null;
   return (
