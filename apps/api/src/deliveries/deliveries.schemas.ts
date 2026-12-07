@@ -41,6 +41,10 @@ export const listDeliveriesSchema = z
   });
 
 export type ApproxTimeInput = z.infer<typeof approxTimeSchema>;
+
+/** Decided 2026-12-07: the seller's switch for one store. */
+export const storeApprovalSchema = z.strictObject({ on: z.boolean() });
+export type StoreApprovalInput = z.infer<typeof storeApprovalSchema>;
 export type SaveDeliveryInput = z.infer<typeof saveDeliverySchema>;
 export type DeliveryChangeInput = z.infer<typeof deliveryChangeSchema>;
 export type ListDeliveriesInput = z.infer<typeof listDeliveriesSchema>;

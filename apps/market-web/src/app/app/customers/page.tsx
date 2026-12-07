@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Icon } from '../../../components/icons';
 import { JoinLinkCard } from '../../../components/join-link';
+import { Switch } from '../../../components/settings-sections';
 import { type Terms, TermsForm, termsText, type TierOption } from '../../../components/terms';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, post, put } from '../../../lib/api';
@@ -13,6 +14,8 @@ interface Customer {
   organization: { id: string; name: string; typeLabel: string };
   tier: { id: string; name: string; discountPercent: number } | null;
   terms: Terms;
+  /** Decided 2026-12-07: the store approves each delivery; off, it is confirmed when completed. */
+  storeApproval: boolean;
 }
 
 /**
@@ -43,6 +46,11 @@ export default function Customers() {
       setOpen(null);
       await state.reload();
     }
+  };
+
+  const setApproval = async (c: Customer, on: boolean) => {
+    const ok = await act.run(() => put(`/contractors/${c.organization.id}/store-approval`, { on }));
+    if (ok) await state.reload();
   };
 
   return (
@@ -104,12 +112,26 @@ export default function Customers() {
                       </span>
                       <span className="grow">
                         <b>{x.organization.name}</b>
-                        <span className="muted small">{termsText(x.terms)}</span>
+                        <span className="muted small">
+                          {termsText(x.terms)}
+                          {x.storeApproval ? ' · approves each delivery' : ''}
+                        </span>
                       </span>
                       <span className="pill">{x.tier ? x.tier.name : 'Base price'}</span>
                     </button>
                     {open === x.linkId ? (
-                      <div style={{ padding: '0 0 16px' }}>
+                      <div className="stack" style={{ padding: '0 0 16px' }}>
+                        <Switch
+                          label="Store approves each delivery"
+                          sub={
+                            x.storeApproval
+                              ? 'A delivery counts as confirmed once the store taps Approve.'
+                              : 'Off: a delivery is confirmed as soon as you complete it.'
+                          }
+                          checked={x.storeApproval}
+                          disabled={act.busy}
+                          onChange={(on) => void setApproval(x, on)}
+                        />
                         <TermsForm
                           tiers={t.items}
                           tierId={x.tier?.id ?? null}

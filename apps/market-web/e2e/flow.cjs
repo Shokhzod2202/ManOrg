@@ -233,6 +233,8 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.click('aside nav >> text=AI assistant keys');
   await s.fill('label:has-text("Name") input', 'My assistant');
   await s.check('label:has-text("Stock") input');
+  // A key that never stops working sends no end date (it was rejected before).
+  await s.selectOption('label:has-text("Stops working after") select', '');
   await s.click('button:has-text("Create key")');
   await s.waitForSelector('text=Copy this key now');
   await shot(s, '15-ai-key');

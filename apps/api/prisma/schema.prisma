@@ -435,6 +435,9 @@ model ContractorLink {
   cutoffTime       String?    @map("cutoff_time")
   /// Smallest order value in whole won at this buyer's prices; empty means no minimum.
   minOrderValue    Int?       @map("min_order_value")
+  /// Decided 2026-12-07: the store approves each delivery (DEL-5). Off: a completed delivery is
+  /// confirmed at once.
+  storeApproval    Boolean    @default(false) @map("store_approval")
   decidedById      String?    @map("decided_by") @db.Uuid
   decidedAt        DateTime?  @map("decided_at") @db.Timestamptz(3)
   version          Int        @default(1)

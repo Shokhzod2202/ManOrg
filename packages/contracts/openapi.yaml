@@ -4852,6 +4852,41 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /contractors/{id}/store-approval:
+    put:
+      operationId: setStoreApproval
+      summary: 'Whether this store approves each delivery (decided 2026-12-07)'
+      description: "On: a completed delivery waits for the store's Approve (DEL-5). Off (the default): it is confirmed when completed, audited as delivery.auto_confirm. Deliveries already waiting keep waiting. Seller admins only; audited."
+      tags: [deliveries]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [on]
+              properties:
+                on: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [contractor, storeApproval]
+                properties:
+                  contractor: { type: object, properties: { id: { type: string, format: uuid } } }
+                  storeApproval: { type: boolean }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /deliveries:
     get:
       operationId: listDeliveries
@@ -9347,8 +9382,12 @@ components:
               - status
               - organization
               - tier
+              - storeApproval
               - version
             properties:
+              storeApproval:
+                type: boolean
+                description: 'Decided 2026-12-07: the store approves each delivery; off, it is confirmed when completed.'
               linkId:
                 type: string
                 format: uuid
@@ -11802,9 +11841,12 @@ components:
         approxTime: { $ref: '#/components/schemas/ApproxTime' }
     ContractorWithTime:
       type: object
-      required: [contractor, approxTime]
+      required: [contractor, approxTime, storeApproval]
       properties:
         contractor: { $ref: '#/components/schemas/PersonRef' }
+        storeApproval:
+          type: boolean
+          description: 'Decided 2026-12-07: the store approves each delivery; off, it is confirmed when completed.'
         approxTime:
           oneOf:
             - $ref: '#/components/schemas/ApproxTime'
