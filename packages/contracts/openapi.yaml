@@ -298,6 +298,60 @@ paths:
               schema: { $ref: '#/components/schemas/Me' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
+  /me/last-organization:
+    put:
+      operationId: setLastOrganization
+      summary: Remember the organization opened last
+      description: >-
+        Decided 2026-12-06: the Bakery app and the store app both open this organization after
+        sign-in, so switching in one app carries over to the other. Only an active membership
+        counts. A screen choice, so not audited.
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [organizationId]
+              properties:
+                organizationId: { type: string, format: uuid }
+      responses:
+        '204': { description: Remembered. }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/supplier-order:
+    put:
+      operationId: setSupplierOrder
+      summary: Save this person's order of suppliers for one organization
+      description: >-
+        Decided 2026-12-07 (owner): the store app's Distributors page lists suppliers in the
+        order each person sets. Kept per organization on the account; suppliers not listed follow
+        by name. Only an active membership counts. A screen choice, so not audited.
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [organizationId, supplierIds]
+              properties:
+                organizationId: { type: string, format: uuid }
+                supplierIds:
+                  type: array
+                  maxItems: 200
+                  items: { type: string, format: uuid }
+      responses:
+        '204': { description: Saved. }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /me/sign-out-everywhere:
     post:
       operationId: signOutEverywhere
@@ -11920,6 +11974,16 @@ components:
         arrivalPrompt:
           type: boolean
           description: 'Spec section 9: show "You came to work. Start shift" on arrival. Default on.'
+        lastOrganizationId:
+          type: [string, 'null']
+          format: uuid
+          description: 'The organization opened last in the Bakery app or the store app; both open it after sign-in (decided 2026-12-06). Set with PUT /me/last-organization.'
+        supplierOrder:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string, format: uuid }
+          description: "This person's order of suppliers on the store app's Distributors page, by organization id (decided 2026-12-07). Set with PUT /me/supplier-order."
     Member:
       type: object
       required:

@@ -5,13 +5,21 @@ import {
   HttpCode,
   Patch,
   Post,
+  Put,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { type AuthUser, CurrentUser } from '../common/request-context';
 import { ZodBody } from '../common/zod';
-import { type UpdateMeInput, updateMeSchema } from './me.schemas';
+import {
+  type LastOrganizationInput,
+  lastOrganizationSchema,
+  type SupplierOrderInput,
+  supplierOrderSchema,
+  type UpdateMeInput,
+  updateMeSchema,
+} from './me.schemas';
 import { MAX_AVATAR_BYTES, MeService } from './me.service';
 
 @Controller('me')
@@ -26,6 +34,26 @@ export class MeController {
   @Patch()
   update(@CurrentUser() user: AuthUser, @ZodBody(updateMeSchema) body: UpdateMeInput) {
     return this.me.update(user, body);
+  }
+
+  /** Remembers the organization opened last, for both apps (decided 2026-12-06). */
+  @Put('last-organization')
+  @HttpCode(204)
+  async setLastOrganization(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(lastOrganizationSchema) body: LastOrganizationInput,
+  ): Promise<void> {
+    await this.me.setLastOrganization(user, body.organizationId);
+  }
+
+  /** Saves this person's order of suppliers for one organization (decided 2026-12-07). */
+  @Put('supplier-order')
+  @HttpCode(204)
+  async setSupplierOrder(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(supplierOrderSchema) body: SupplierOrderInput,
+  ): Promise<void> {
+    await this.me.setSupplierOrder(user, body);
   }
 
   /** Decided 2026-11-25: each person can set a profile picture. */

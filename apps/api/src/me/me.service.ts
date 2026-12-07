@@ -8,7 +8,7 @@ import { type Tx } from '../database/prisma-client';
 import { smallAvatar } from '../storage/avatar-image';
 import { CONTENT_TYPES, newKey, sniffImage, thumbKey } from '../storage/storage-keys';
 import { StorageService } from '../storage/storage.service';
-import { type UpdateMeInput } from './me.schemas';
+import { type SupplierOrderInput, type UpdateMeInput } from './me.schemas';
 
 /** Profile pictures: up to 5 MB, like product pictures. */
 export const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
@@ -100,6 +100,61 @@ export class MeService {
         },
       });
       return this.load(tx, user.userId);
+    });
+  }
+
+  /**
+   * Remembers the organization this person opened last (decided 2026-12-06). Only an active
+   * membership counts. This is a screen choice, like the orders view, so it is not audited.
+   */
+  async setLastOrganization(user: AuthUser, organizationId: string): Promise<void> {
+    await this.db.run({ organizationId: null, userId: user.userId }, async (tx) => {
+      const current = await tx.user.findUnique({
+        where: { id: user.userId },
+        select: { preferences: true, deletedAt: true },
+      });
+      if (!current || current.deletedAt) throw Errors.unauthenticated();
+      const member = await tx.membership.findFirst({
+        where: { userId: user.userId, organizationId, status: 'active' },
+        select: { id: true },
+      });
+      if (!member) throw Errors.notFound('Organization');
+      const stored = (current.preferences ?? {}) as Record<string, unknown>;
+      if (stored.lastOrganizationId === organizationId) return;
+      await tx.user.update({
+        where: { id: user.userId },
+        data: { preferences: { ...stored, lastOrganizationId: organizationId } },
+      });
+    });
+  }
+
+  /**
+   * Saves this person's order of suppliers for one of their organizations (decided 2026-12-07).
+   * A screen choice like the orders view, so it is not audited. Only an active membership counts.
+   */
+  async setSupplierOrder(user: AuthUser, input: SupplierOrderInput): Promise<void> {
+    await this.db.run({ organizationId: null, userId: user.userId }, async (tx) => {
+      const current = await tx.user.findUnique({
+        where: { id: user.userId },
+        select: { preferences: true, deletedAt: true },
+      });
+      if (!current || current.deletedAt) throw Errors.unauthenticated();
+      const member = await tx.membership.findFirst({
+        where: { userId: user.userId, organizationId: input.organizationId, status: 'active' },
+        select: { id: true },
+      });
+      if (!member) throw Errors.notFound('Organization');
+      const stored = (current.preferences ?? {}) as Record<string, unknown>;
+      const orders = readPreferences(stored).supplierOrder;
+      await tx.user.update({
+        where: { id: user.userId },
+        data: {
+          preferences: {
+            ...stored,
+            supplierOrder: { ...orders, [input.organizationId]: [...new Set(input.supplierIds)] },
+          },
+        },
+      });
     });
   }
 
@@ -202,12 +257,16 @@ function readPreferences(stored: unknown): {
   arrivalPrompt: boolean;
   productSort: 'custom' | 'name' | 'type';
   showShiftPlan: boolean;
+  lastOrganizationId: string | null;
+  supplierOrder: Record<string, string[]>;
 } {
   const p = (stored ?? {}) as {
     ordersView?: unknown;
     arrivalPrompt?: unknown;
     productSort?: unknown;
     showShiftPlan?: unknown;
+    lastOrganizationId?: unknown;
+    supplierOrder?: unknown;
   };
   return {
     ordersView:
@@ -220,5 +279,20 @@ function readPreferences(stored: unknown): {
     productSort: p.productSort === 'name' || p.productSort === 'type' ? p.productSort : 'custom',
     // Decided 2026-11-28: whether the Shifts page shows the planned shifts (on by default).
     showShiftPlan: p.showShiftPlan !== false,
+    // Decided 2026-12-06: the organization opened last, in either app; set by
+    // PUT /me/last-organization only.
+    lastOrganizationId: typeof p.lastOrganizationId === 'string' ? p.lastOrganizationId : null,
+    // Decided 2026-12-07: each person's order of suppliers, per organization; set by
+    // PUT /me/supplier-order only.
+    supplierOrder: readSupplierOrder(p.supplierOrder),
   };
+}
+
+function readSupplierOrder(stored: unknown): Record<string, string[]> {
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
+  const out: Record<string, string[]> = {};
+  for (const [org, ids] of Object.entries(stored as Record<string, unknown>)) {
+    if (Array.isArray(ids)) out[org] = ids.filter((x): x is string => typeof x === 'string');
+  }
+  return out;
 }

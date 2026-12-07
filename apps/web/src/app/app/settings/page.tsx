@@ -112,7 +112,7 @@ function Organizations() {
       );
       await s.reload();
       // Decided 2026-12-06: a distributor works in the store app; it stays listed here.
-      if (opensInStoreApp(res.organization.type)) {
+      if (opensInStoreApp(res.organization.type, s.me?.memberships)) {
         setMode('none');
         setName('');
         setCreated({ id: res.organization.id, name: res.organization.name });
@@ -187,7 +187,7 @@ function Organizations() {
                 · {t(ROLE[m.role] ?? m.role)} · {t(orgTypeLabel(m.organization.type))}
               </span>
             </span>
-            {opensInStoreApp(m.organization.type) ? (
+            {opensInStoreApp(m.organization.type, s.me?.memberships) ? (
               <a className="btn ghost" href={storeAppLink(m.organization.id)}>
                 {t('Open in the store app')}
               </a>

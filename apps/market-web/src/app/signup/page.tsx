@@ -14,9 +14,10 @@ type Kind = 'provider' | 'contractor' | 'distributor';
 const KINDS: { kind: Kind; title: string; blurb: string; orgLabel: string }[] = [
   {
     kind: 'provider',
-    title: 'Bakery',
-    blurb: 'I bake and deliver to stores.',
-    orgLabel: 'Bakery name',
+    // Decided 2026-12-07 (owner): food producers sign up here too, not only bakeries.
+    title: 'Producer or bakery',
+    blurb: 'I make food or bake, and deliver to stores.',
+    orgLabel: 'Business name',
   },
   {
     kind: 'contractor',
@@ -75,7 +76,8 @@ function SignUp() {
     <div className="auth">
       <form className="card form" onSubmit={submit}>
         <SiteBrand />
-        <h2>Create your account</h2>
+        {/* Signed in, this only adds an organization to the account (decided 2026-12-07). */}
+        <h2>{me ? 'Create an organization' : 'Create your account'}</h2>
         {picking ? (
           <div className="choice" role="radiogroup" aria-label="Kind of business">
             {KINDS.map((k) => (
@@ -104,7 +106,8 @@ function SignUp() {
         )}
         {me ? (
           <p className="muted small">
-            Signed in as {me.name}. The new {chosen.title.toLowerCase()} joins your account.
+            Signed in as {me.name}. The new organization is added to your account, and you can
+            switch between them at the top.
           </p>
         ) : (
           <>
@@ -154,10 +157,14 @@ function SignUp() {
           />
         </label>
         <ErrorNote error={act.error} />
-        <button disabled={act.busy}>{act.busy ? 'Creating…' : 'Create account'}</button>
-        <p className="muted small">
-          Already have an account? <Link href="/login">Sign in</Link>
-        </p>
+        <button disabled={act.busy}>
+          {act.busy ? 'Creating…' : me ? 'Create organization' : 'Create account'}
+        </button>
+        {me ? null : (
+          <p className="muted small">
+            Already have an account? <Link href="/login">Sign in</Link>
+          </p>
+        )}
       </form>
     </div>
   );

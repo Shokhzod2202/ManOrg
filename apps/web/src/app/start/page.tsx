@@ -86,7 +86,7 @@ export default function StartPage() {
             <b>{t('Your organizations')}</b>
             {active.map((m) =>
               // Decided 2026-12-06: distributors open in the store app.
-              opensInStoreApp(m.organization.type) ? (
+              opensInStoreApp(m.organization.type, s.me?.memberships) ? (
                 <a key={m.id} className="btn ghost" href={storeAppLink(m.organization.id)}>
                   {m.organization.name} · {t('Open in the store app')}
                 </a>

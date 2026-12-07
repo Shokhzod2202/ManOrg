@@ -1,0 +1,32 @@
+'use client';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { session } from '../lib/api';
+import { useSession } from '../lib/session';
+
+/**
+ * Decided 2026-12-07 (owner: "haydar.store keeps signing out"): the front page and Sign in look
+ * for a session first, like the Bakery app. Someone still signed in goes straight to the app
+ * instead of being asked for the password again. On a device that was signed in before, a short
+ * "Opening…" covers the page while that is checked, so the landing page does not flash.
+ */
+export function SignedInRedirect() {
+  const { ready, me } = useSession();
+  const router = useRouter();
+  const [known, setKnown] = useState(false);
+
+  useEffect(() => {
+    setKnown(Boolean(session.org()));
+  }, []);
+  useEffect(() => {
+    if (ready && me) router.replace('/app');
+  }, [ready, me, router]);
+
+  if ((ready && me) || (!ready && known))
+    return (
+      <div className="boot-cover" role="status">
+        Opening…
+      </div>
+    );
+  return null;
+}

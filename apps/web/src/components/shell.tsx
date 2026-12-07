@@ -171,7 +171,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       (m) =>
         m.status === 'active' &&
         m.organization.id === wanted &&
-        !opensInStoreApp(m.organization.type),
+        !opensInStoreApp(m.organization.type, me.memberships),
     );
     if (member && wanted !== currentOrg) chooseOrg(wanted);
     url.searchParams.delete('org');
@@ -328,7 +328,7 @@ function OrgSwitch() {
                 onClick={() => {
                   setOpen(false);
                   if (here) return;
-                  if (opensInStoreApp(m.organization.type)) {
+                  if (opensInStoreApp(m.organization.type, s.me?.memberships)) {
                     window.location.href = storeAppLink(m.organization.id);
                     return;
                   }

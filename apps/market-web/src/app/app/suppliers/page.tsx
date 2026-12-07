@@ -41,8 +41,8 @@ export default function Suppliers() {
   return (
     <div className="stack">
       <PageHead
-        title="Suppliers"
-        sub="Distributors and producers you buy from. Each one sets the price you pay."
+        title="Find suppliers"
+        sub="Ask distributors and bakeries to supply you. Each one sets the price you pay."
       />
       <Loaded
         state={mine}

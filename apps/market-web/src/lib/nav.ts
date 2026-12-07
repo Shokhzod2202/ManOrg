@@ -105,14 +105,18 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
         { name: 'Account', items: [SETTINGS] },
       ],
     };
+  // Decided 2026-12-07 (owner): a store buys through Suppliers (first named Distributors), in its own order, each with its
+  // catalog, orders, invoices and money; Orders lists every supplier's orders and invoices.
+  const distributors: NavItem = { href: '/app/distributors', label: 'Suppliers', icon: 'truck' };
   return {
-    tabs: [TODAY, ORDERS, SCAN, stock, MORE],
+    tabs: [TODAY, distributors, SCAN, stock, MORE],
     groups: [
       {
         name: 'Buying',
         items: [
           { href: '/app/order', label: 'New order', icon: 'plus' },
-          { href: '/app/suppliers', label: 'Suppliers', icon: 'truck' },
+          { href: '/app/orders', label: 'Orders and invoices', icon: 'receipt' },
+          { href: '/app/suppliers', label: 'Find suppliers', icon: 'search' },
           { href: '/app/products', label: 'My items', icon: 'tag' },
           PAYMENTS,
         ],
