@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { actorFor, AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors';
+import { assertReapplyAllowed } from '../common/memberships';
 import { isSeller, TYPE_LABEL } from '../common/org-types';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
 import { DatabaseService } from '../database/database.service';
@@ -13,9 +14,9 @@ const TOKEN = /^[A-Za-z0-9_-]{16,64}$/;
 
 /**
  * Decided 2026-12-07 (owner): a distributor (or producer) shares a join link. A store that opens
- * it sees the seller and connects in one tap, after signing up or in if it has to. The seller made
- * the link, so the connection is approved at once, at the base price (no tier). One link works at
- * a time: a new link or turning it off stops the old one. Every change is audited.
+ * it sees the seller and asks to buy in one tap, after signing up or in if it has to; the seller
+ * then accepts it on Stores, as any request. One link works at a time: a new link or turning it
+ * off stops the old one. Every change is audited.
  */
 @Injectable()
 export class JoinLinksService {
@@ -126,8 +127,10 @@ export class JoinLinksService {
   }
 
   /**
-   * The store (the caller's organization) connects to the seller behind the link. Approved at
-   * once; already connected answers the same, so opening the link twice is harmless.
+   * The store (the caller's organization) asks to buy from the seller behind the link. Decided
+   * 2026-12-07 (owner): the seller still accepts each store, with its price tier and delivery days
+   * (the Stores page). Asking again while it waits, or once accepted, answers the same, so opening
+   * the link twice is harmless. A store declined less than 7 days ago waits, as with any request.
    */
   async connect(user: AuthUser, org: OrgContext, sellerId: string, token: string) {
     if (org.organizationType !== 'contractor') {
@@ -141,6 +144,7 @@ export class JoinLinksService {
         select: { id: true, name: true, type: true },
       });
       if (!seller || !isSeller(seller.type)) throw Errors.notFound('Link');
+      const supplier = { id: seller.id, name: seller.name, typeLabel: TYPE_LABEL[seller.type] };
       const existing = await tx.contractorLink.findFirst({
         where: {
           organizationId: sellerId,
@@ -148,76 +152,49 @@ export class JoinLinksService {
           status: { in: ['pending', 'approved'] },
         },
       });
-      const supplier = { id: seller.id, name: seller.name, typeLabel: TYPE_LABEL[seller.type] };
-      if (existing?.status === 'approved') {
-        return { id: existing.id, status: 'approved' as const, alreadyConnected: true, supplier };
-      }
-      const now = new Date();
-      let id: string;
       if (existing) {
-        // A request was waiting: the link answers it.
-        await tx.contractorLink.updateMany({
-          where: { id: existing.id, status: 'pending' },
-          data: {
-            status: 'approved',
-            decidedById: link.createdById,
-            decidedAt: now,
-            version: { increment: 1 },
-          },
-        });
-        id = existing.id;
-        await this.audit.record(tx, {
-          organizationId: org.organizationId,
-          actor: actorFor(user),
-          action: 'contractor_link.join_link',
-          entity: 'contractor_link',
-          entityId: id,
-          before: { status: 'pending' },
-          after: { status: 'approved', joinLinkId: link.id },
-        });
-      } else {
-        const row = await tx.contractorLink.create({
-          data: {
-            organizationId: sellerId,
-            contractorOrgId: org.organizationId,
-            status: 'approved',
-            requestedById: user.userId,
-            decidedById: link.createdById,
-            decidedAt: now,
-          },
-        });
-        id = row.id;
-        await this.audit.record(tx, {
-          organizationId: org.organizationId,
-          actor: actorFor(user),
-          action: 'contractor_link.join_link',
-          entity: 'contractor_link',
-          entityId: id,
-          after: { ...row, joinLinkId: link.id },
-        });
+        return { id: existing.id, status: existing.status, alreadySent: true, supplier };
       }
+      const lastRejected = await tx.contractorLink.findFirst({
+        where: {
+          organizationId: sellerId,
+          contractorOrgId: org.organizationId,
+          status: 'rejected',
+        },
+        orderBy: { decidedAt: 'desc' },
+        select: { decidedAt: true },
+      });
+      assertReapplyAllowed(lastRejected?.decidedAt);
+      const row = await tx.contractorLink.create({
+        data: {
+          organizationId: sellerId,
+          contractorOrgId: org.organizationId,
+          status: 'pending',
+          requestedById: user.userId,
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'contractor_link.apply',
+        entity: 'contractor_link',
+        entityId: row.id,
+        after: { ...row, joinLinkId: link.id },
+      });
       const store = await tx.organization.findUnique({
         where: { id: org.organizationId },
         select: { name: true },
       });
-      // The seller hears it, in its own organization.
+      // The seller hears it in its own organization, as with any store's request.
       await switchOrganization(tx, sellerId);
-      await tx.storeJoinLink.update({ where: { id: link.id }, data: { lastUsedAt: now } });
-      await this.audit.record(tx, {
-        organizationId: sellerId,
-        actor: actorFor(user),
-        action: 'contractor_link.join_link',
-        entity: 'contractor_link',
-        entityId: id,
-        after: { status: 'approved', store: org.organizationId, joinLinkId: link.id },
-      });
+      await tx.storeJoinLink.update({ where: { id: link.id }, data: { lastUsedAt: new Date() } });
       await this.notifications.notify(tx, {
         organizationId: sellerId,
         userIds: await this.notifications.admins(tx, sellerId),
-        type: 'store.joined',
-        payload: { linkId: id, name: store?.name ?? '' },
+        type: 'application.created',
+        payload: { applicationId: row.id, kind: 'contractor', name: store?.name ?? '' },
       });
-      return { id, status: 'approved' as const, alreadyConnected: false, supplier };
+      return { id: row.id, status: row.status, alreadySent: false, supplier };
     });
   }
 

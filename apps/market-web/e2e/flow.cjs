@@ -236,8 +236,8 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.click('button:has-text("Create key")');
   await s.waitForSelector('text=Copy this key now');
   await shot(s, '15-ai-key');
-  // Decided 2026-12-07: the distributor's join link. A new store opens it, signs up, and is
-  // connected without opening the link again; a store already connected is told so.
+  // Decided 2026-12-07: the distributor's join link. A new store opens it, signs up, and its
+  // request is sent without opening the link again; the distributor accepts it on Stores.
   await d.click('aside nav >> text=Stores');
   await d.click('[data-testid=join-link] >> button:has-text("Create join link")');
   const joinUrl = await d.inputValue('[data-testid=join-url]');
@@ -254,15 +254,17 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await n.fill('input[type=password]', 'Password123!');
   await n.fill('label:has-text("Store name") input', 'Yongsan Halal Corner');
   await n.click('button:has-text("Create account")');
-  await n.waitForSelector('[data-testid=connected] >> text=Connected.');
+  await n.waitForSelector('[data-testid=connected] >> text=Sent.');
   await shot(n, '18-connect-done');
   await d.reload();
+  const req = d.locator('[data-testid=request]', { hasText: 'Yongsan Halal Corner' });
+  await req.locator('button:has-text("Accept")').click();
   await d.waitForSelector('.list-row:has-text("Yongsan Halal Corner")');
   // The store that asked earlier is already connected.
   await s.goto(joinUrl);
   await s.click('[data-testid=connect]');
   await s.waitForSelector('[data-testid=connected] >> text=already orders');
-  // An existing store account opens the link signed out: Sign in, then it is connected.
+  // An existing store account opens the link signed out: Sign in, then its request is sent.
   const reg = await fetch(`${BASE}/api/v1/auth/register`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -288,9 +290,9 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await o.fill('input[type=email]', `omar${stamp}@test.local`);
   await o.fill('input[type=password]', 'Password123!');
   await o.click('form button:has-text("Sign in")');
-  await o.waitForSelector('[data-testid=connected] >> text=Connected.');
+  await o.waitForSelector('[data-testid=connected] >> text=Sent.');
   await d.reload();
-  await d.waitForSelector('.list-row:has-text("Hannam Halal Shop")');
+  await d.waitForSelector('[data-testid=request]:has-text("Hannam Halal Shop")');
   console.log('OK', errors);
   await browser.close();
 })().catch((e) => {

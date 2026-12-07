@@ -50,7 +50,6 @@ const TEXT: Record<string, string> = {
   'order.change_rejected': 'Your order change was not accepted.',
   'application.approved': 'Your application was approved.',
   'application.rejected': 'Your application was not approved.',
-  'store.joined': 'A store connected through your join link.',
 };
 
 /**

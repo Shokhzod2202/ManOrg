@@ -9,7 +9,7 @@ import {
 } from '../common/request-context';
 import { JoinLinksService } from './join-links.service';
 
-/** Decided 2026-12-07 (owner): a seller's join link; stores connect through it in one tap. */
+/** Decided 2026-12-07 (owner): a seller's join link; stores ask to buy through it in one tap. */
 @Controller()
 export class JoinLinksController {
   constructor(private readonly links: JoinLinksService) {}
@@ -40,7 +40,7 @@ export class JoinLinksController {
     return this.links.preview(sellerId, token);
   }
 
-  /** The store's admin connects the store (the organization in X-Organization-Id). */
+  /** The store's admin asks to buy for the store (X-Organization-Id); the seller accepts. */
   @Post('market/join/:sellerId/:token')
   @RequireOrg('market.catalog.browse')
   connect(

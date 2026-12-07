@@ -3609,7 +3609,7 @@ export interface paths {
         };
         /**
          * The seller's join link for stores, if one works now (seller admins)
-         * @description Decided 2026-12-07 (owner). A store that opens the link sees the seller and connects in one tap, approved at once at the base price. One link works at a time.
+         * @description Decided 2026-12-07 (owner). A store that opens the link sees the seller and asks to buy in one tap; the seller accepts it. One link works at a time.
          */
         get: operations["getStoreJoinLink"];
         put?: never;
@@ -3619,7 +3619,7 @@ export interface paths {
          */
         post: operations["createStoreJoinLink"];
         /**
-         * Turn the join link off; stores already connected stay connected (seller admins)
+         * Turn the join link off; stores already connected or waiting stay (seller admins)
          * @description Decided 2026-12-07. Audited.
          */
         delete: operations["revokeStoreJoinLink"];
@@ -3658,8 +3658,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Connect this store to the seller behind a join link (store admins)
-         * @description Decided 2026-12-07 (owner). Approved at once, at the base price; a request already waiting is approved. Connecting again answers the same with alreadyConnected true. The seller's admins are notified (store.joined). Audited on both sides.
+         * Ask to buy from the seller behind a join link (store admins)
+         * @description Decided 2026-12-07 (owner). Sends this store's request; the seller accepts it with a price tier and delivery days, as any request. Asking again while it waits, or once accepted, answers the same with alreadySent true. The seller's admins are notified (application.created). Audited.
          */
         post: operations["connectThroughJoinLink"];
         delete?: never;
@@ -14212,7 +14212,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Connected. */
+            /** @description The request (pending), or the one already sent or accepted. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -14222,8 +14222,8 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        status: "approved";
-                        alreadyConnected: boolean;
+                        status: "pending" | "approved";
+                        alreadySent: boolean;
                         supplier: {
                             /** Format: uuid */
                             id: string;
@@ -14236,6 +14236,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     marketDirectory: {

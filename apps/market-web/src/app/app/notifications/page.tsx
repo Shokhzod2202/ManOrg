@@ -26,7 +26,6 @@ const TEXT: Record<string, string> = {
   'application.created': 'Someone applied to join.',
   'application.approved': 'Your application was approved.',
   'application.rejected': 'Your application was not approved.',
-  'store.joined': 'A store connected through your join link.',
   'order.placed': 'A store placed an order.',
   'order.edited': 'An order was changed.',
   'order.change_requested': 'A store asked to change an order.',
@@ -61,7 +60,6 @@ function pageOf(n: Notice, bakeryOrg: boolean): string {
     payment: '/app/payments',
     settlement: '/app/payments',
     application: '/app/staff',
-    store: '/app/customers',
   };
   return pages[area] ?? '/app';
 }

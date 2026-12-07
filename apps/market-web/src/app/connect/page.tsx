@@ -21,14 +21,16 @@ interface Supplier {
 }
 
 interface Connected {
-  alreadyConnected: boolean;
+  status: 'pending' | 'approved';
+  alreadySent: boolean;
   supplier: { id: string; name: string };
 }
 
 /**
  * Decided 2026-12-07 (owner): the page behind a distributor's join link. It shows the distributor
- * and a Connect button. Someone without an account signs up (or in) first and comes back here,
- * where the store is connected by itself; nobody has to open the link a second time.
+ * and a Connect button, which sends the store's request; the distributor accepts it. Someone
+ * without an account signs up (or in) first and comes back here, where the request is sent by
+ * itself; nobody has to open the link a second time.
  */
 function Connect() {
   const params = useSearchParams();
@@ -123,16 +125,20 @@ function Connect() {
       {done ? (
         <div className="stack" data-testid="connected">
           <div className="notice">
-            {done.alreadyConnected
+            {done.status === 'approved'
               ? `Your store already orders from ${done.supplier.name}.`
-              : `Connected. Your store can now order from ${done.supplier.name}.`}
+              : done.alreadySent
+                ? `Your request is waiting for ${done.supplier.name} to accept.`
+                : `Sent. ${done.supplier.name} accepts your store, then you can order. You will get a notice.`}
           </div>
-          <button
-            type="button"
-            onClick={() => router.push(`/app/distributors/${done.supplier.id}`)}
-          >
-            Open {done.supplier.name}
-          </button>
+          {done.status === 'approved' ? (
+            <button
+              type="button"
+              onClick={() => router.push(`/app/distributors/${done.supplier.id}`)}
+            >
+              Open {done.supplier.name}
+            </button>
+          ) : null}
           <Link className="btn ghost" href="/app">
             Go to Today
           </Link>
@@ -140,7 +146,7 @@ function Connect() {
       ) : !me ? (
         <div className="stack">
           <p className="muted small" style={{ margin: 0 }}>
-            Create your store’s account, or sign in. Your store is connected right after.
+            Create your store’s account, or sign in. Your request is sent right after.
           </p>
           <Link
             className="btn"

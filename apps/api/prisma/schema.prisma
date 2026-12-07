@@ -1539,9 +1539,9 @@ model WallLink {
 }
 
 /// Decided 2026-12-07 (owner): a seller's join link for stores. A store that opens it sees the
-/// seller and connects at once (the seller made the link, so no separate accept). One link works
-/// at a time; making a new one or turning it off stops the old one. The token is kept so the
-/// seller can copy the link again; it only lets a store connect at the base price.
+/// seller and asks to buy in one tap; the seller still accepts each store. One link works at a
+/// time; making a new one or turning it off stops the old one. The token is kept so the seller
+/// can copy the link again; it only lets a store send a request.
 model StoreJoinLink {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String    @map("organization_id") @db.Uuid

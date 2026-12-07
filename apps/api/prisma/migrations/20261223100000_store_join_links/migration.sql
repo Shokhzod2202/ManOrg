@@ -1,5 +1,6 @@
 -- Decided 2026-12-07 (owner): a distributor (or producer) shares a join link; a store that opens it
--- sees the seller and connects in one tap, signing up or in first if needed. Adds only.
+-- sees the seller and asks to buy in one tap (signing up or in first if needed); the seller
+-- accepts. Adds only.
 
 -- CreateTable
 CREATE TABLE "store_join_links" (

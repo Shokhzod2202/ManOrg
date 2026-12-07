@@ -5,8 +5,8 @@ import { disconnectDatabases, resetDatabase } from '../helpers/db';
 
 /**
  * Decided 2026-12-07 (owner): a distributor shares a join link; a store that opens it sees the
- * distributor and connects in one tap (approved at once). A new link or turning it off stops the
- * old one; stores already connected stay connected.
+ * distributor and asks to buy in one tap. The distributor still accepts the store. A new link or
+ * turning it off stops the old one; stores already connected stay connected.
  */
 let app: INestApplication;
 let api: Api;
@@ -78,46 +78,47 @@ describe('store join links (decided 2026-12-07)', () => {
     await api.http.get(`/api/v1/public/store-join/not-a-uuid/${key}`).expect(404);
   });
 
-  it('a store connects at once; opening it again is harmless', async () => {
+  it('a store asks in one tap, the distributor accepts; asking again is harmless', async () => {
     const { to, key } = parts(path);
     await api.http.post(`/api/v1/market/join/${to}/${key}`).expect(401);
-    // Only a store connects.
+    // Only a store asks.
     await api.as(other.admin, other.id).post(`/market/join/${to}/${key}`).expect(403);
     const res = await api.as(store.admin, store.id).post(`/market/join/${to}/${key}`).expect(201);
     expect(res.body).toMatchObject({
-      status: 'approved',
-      alreadyConnected: false,
+      status: 'pending',
+      alreadySent: false,
       supplier: { id: dist.id, name: 'Halal Wholesale' },
     });
-    const suppliers = await api.as(store.admin, store.id).get('/market/suppliers').expect(200);
-    expect(JSON.stringify(suppliers.body)).toContain(dist.id);
-    const customers = await api.as(dist.admin, dist.id).get('/market/customers').expect(200);
-    expect(JSON.stringify(customers.body)).toContain('Mezana Market');
+    // Not connected until the distributor accepts.
+    const before = await api.as(dist.admin, dist.id).get('/market/customers').expect(200);
+    expect(before.body.items).toEqual([
+      expect.objectContaining({ linkId: res.body.id, status: 'pending' }),
+    ]);
     const again = await api.as(store.admin, store.id).post(`/market/join/${to}/${key}`);
-    expect(again.body).toMatchObject({ id: res.body.id, alreadyConnected: true });
-    // The distributor hears it, and both sides have it in their audit trail.
+    expect(again.body).toMatchObject({ id: res.body.id, status: 'pending', alreadySent: true });
+    // The distributor hears it as a store's request, and it is audited.
     const notes = await api.as(dist.admin).get('/notifications').expect(200);
-    expect(JSON.stringify(notes.body)).toContain('store.joined');
-    const sellerAudit = await auditFor(res.body.id, {
-      organizationId: dist.id,
-      userId: dist.admin.userId,
-    });
-    expect(sellerAudit.map((a) => a.action)).toContain('contractor_link.join_link');
-    const storeAudit = await auditFor(res.body.id, {
+    expect(JSON.stringify(notes.body)).toContain('application.created');
+    const audit = await auditFor(res.body.id, {
       organizationId: store.id,
       userId: store.admin.userId,
     });
-    expect(storeAudit.map((a) => a.action)).toContain('contractor_link.join_link');
+    expect(audit.map((a) => a.action)).toContain('contractor_link.apply');
+    // The distributor accepts; opening the link again says it is accepted.
+    await api.as(dist.admin, dist.id).post(`/applications/${res.body.id}/approve`).expect(200);
+    const suppliers = await api.as(store.admin, store.id).get('/market/suppliers').expect(200);
+    expect(JSON.stringify(suppliers.body)).toContain(dist.id);
+    const after = await api.as(store.admin, store.id).post(`/market/join/${to}/${key}`);
+    expect(after.body).toMatchObject({ status: 'approved', alreadySent: true });
   });
 
-  it('a request already waiting is approved by the link', async () => {
+  it('a store the distributor declined waits 7 days, as with any request', async () => {
     const { to, key } = parts(path);
-    const asked = await api
-      .as(store2.admin, store2.id)
-      .post(`/organizations/${dist.id}/applications`)
-      .expect(201);
     const res = await api.as(store2.admin, store2.id).post(`/market/join/${to}/${key}`).expect(201);
-    expect(res.body).toMatchObject({ id: asked.body.id, status: 'approved' });
+    await api.as(dist.admin, dist.id).post(`/applications/${res.body.id}/reject`).expect(200);
+    const again = await api.as(store2.admin, store2.id).post(`/market/join/${to}/${key}`);
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('REAPPLY_TOO_SOON');
   });
 
   it('a new link stops the old one; turning it off stops it; stores stay connected', async () => {

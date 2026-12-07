@@ -13,8 +13,9 @@ interface JoinLink {
 
 /**
  * Decided 2026-12-07 (owner): the distributor's join link. A store that opens it sees this
- * distributor and connects in one tap, signing up or in first if it has to. One link works at a
- * time; a new link or turning it off stops the old one (stores already connected stay).
+ * distributor and asks to buy in one tap, signing up or in first if it has to; the request then
+ * waits here to be accepted. One link works at a time; a new link or turning it off stops the old
+ * one (stores already connected stay).
  */
 export function JoinLinkCard() {
   const state = useLoad(() => get<{ link: JoinLink | null }>('/market/join-link'));
@@ -59,8 +60,8 @@ export function JoinLinkCard() {
       <div>
         <h2 style={{ margin: 0 }}>Join link for stores</h2>
         <span className="muted small">
-          Send it anywhere: chat, Telegram, a printed note. A store that opens it sees you and
-          connects in one tap, at your base price.
+          Send it anywhere: chat, Telegram, a printed note. A store that opens it sees you and asks
+          to buy in one tap. You accept it here, with its price tier and delivery days.
         </span>
       </div>
       {link ? (

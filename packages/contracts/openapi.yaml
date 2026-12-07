@@ -6474,8 +6474,8 @@ paths:
       x-tenant-scoped: false
       summary: The seller's join link for stores, if one works now (seller admins)
       description: >-
-        Decided 2026-12-07 (owner). A store that opens the link sees the seller and connects in one
-        tap, approved at once at the base price. One link works at a time.
+        Decided 2026-12-07 (owner). A store that opens the link sees the seller and asks to buy in
+        one tap; the seller accepts it. One link works at a time.
       tags: [market]
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
@@ -6517,7 +6517,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     delete:
       operationId: revokeStoreJoinLink
-      summary: Turn the join link off; stores already connected stay connected (seller admins)
+      summary: Turn the join link off; stores already connected or waiting stay (seller admins)
       description: Decided 2026-12-07. Audited.
       tags: [market]
       parameters:
@@ -6581,11 +6581,12 @@ paths:
   /market/join/{sellerId}/{token}:
     post:
       operationId: connectThroughJoinLink
-      summary: Connect this store to the seller behind a join link (store admins)
+      summary: Ask to buy from the seller behind a join link (store admins)
       description: >-
-        Decided 2026-12-07 (owner). Approved at once, at the base price; a request already waiting
-        is approved. Connecting again answers the same with alreadyConnected true. The seller's
-        admins are notified (store.joined). Audited on both sides.
+        Decided 2026-12-07 (owner). Sends this store's request; the seller accepts it with a price
+        tier and delivery days, as any request. Asking again while it waits, or once accepted,
+        answers the same with alreadySent true. The seller's admins are notified
+        (application.created). Audited.
       tags: [market]
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
@@ -6599,16 +6600,16 @@ paths:
           schema: { type: string }
       responses:
         '201':
-          description: Connected.
+          description: The request (pending), or the one already sent or accepted.
           content:
             application/json:
               schema:
                 type: object
-                required: [id, status, alreadyConnected, supplier]
+                required: [id, status, alreadySent, supplier]
                 properties:
                   id: { type: string, format: uuid }
-                  status: { type: string, enum: [approved] }
-                  alreadyConnected: { type: boolean }
+                  status: { type: string, enum: [pending, approved] }
+                  alreadySent: { type: boolean }
                   supplier:
                     type: object
                     required: [id, name, typeLabel]
@@ -6619,6 +6620,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /market/directory:
     get:
       operationId: marketDirectory
