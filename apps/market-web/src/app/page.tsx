@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SignedInRedirect } from '../components/signed-in-redirect';
 import { SiteBrand } from '../components/top-bar';
 import { BAKERY_APP_URL } from '../lib/links';
 
@@ -9,6 +10,7 @@ import { BAKERY_APP_URL } from '../lib/links';
 export default function Landing() {
   return (
     <div className="landing">
+      <SignedInRedirect />
       <header>
         <SiteBrand />
         <nav className="row">
