@@ -11,6 +11,8 @@ export interface CardProduct {
   productCode?: string | null;
   packQuantity?: number | null;
   packUnit?: string | null;
+  /** Decided 2026-12-08 (owner): packs in one case or box. */
+  caseQuantity?: number | null;
   halalStatus?: string;
   halalCertUntil?: string | null;
   expiryDate?: string | null;
@@ -47,6 +49,12 @@ export function ProductCard({
   testId?: string;
 }) {
   const weight = p.packQuantity ? `${p.packQuantity} ${p.packUnit ?? ''}`.trim() : null;
+  // "12 × 630 g", or just how many when the pack size is not given.
+  const box = p.caseQuantity
+    ? weight
+      ? `${p.caseQuantity} × ${weight}`
+      : String(p.caseQuantity)
+    : null;
   const onSale = !!p.sale;
   const struck = was != null && price != null && was > price ? was : null;
   return (
@@ -77,6 +85,7 @@ export function ProductCard({
         </b>
         {p.type ? <span className="product-card-cat">{p.type.name}</span> : null}
         {weight ? <span>{t('Weight: {weight}', { weight })}</span> : null}
+        {box ? <span data-testid="case">{t('Box: {box}', { box })}</span> : null}
         {price != null ? (
           <span className="product-card-price">
             {t('Price:')}{' '}

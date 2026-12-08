@@ -18,6 +18,8 @@ const productFields = {
   productCode: z.string().trim().min(1).max(64).nullable(),
   packQuantity: z.number().positive().max(1_000_000).nullable(),
   packUnit: z.enum(['g', 'kg', 'pc', 'L', 'mL']).nullable(),
+  /** Decided 2026-12-08 (owner): packs in one case or box (12 for 12 × 630 g). */
+  caseQuantity: z.number().int().min(1).max(10_000).nullable(),
   halalStatus: z.enum(['halal', 'not_halal', 'unknown']),
   halalCertNo: z.string().trim().max(120).nullable(),
   halalCertUntil: isoDate.nullable(),
@@ -36,6 +38,7 @@ export const createMarketProductSchema = z.strictObject({
   productCode: productFields.productCode.optional(),
   packQuantity: productFields.packQuantity.optional(),
   packUnit: productFields.packUnit.optional(),
+  caseQuantity: productFields.caseQuantity.optional(),
   halalStatus: productFields.halalStatus.default('unknown'),
   halalCertNo: productFields.halalCertNo.optional(),
   halalCertUntil: productFields.halalCertUntil.optional(),

@@ -565,6 +565,9 @@ model Product {
   productCode    String?     @map("product_code")
   packQuantity   Decimal?    @map("pack_quantity") @db.Decimal(12, 3)
   packUnit       PackUnit?   @map("pack_unit")
+  /// Decided 2026-12-08 (owner): how many packs one case or box holds (e.g. 12 for 12 × 630 g);
+  /// information only, prices stay per pack.
+  caseQuantity   Int?        @map("case_quantity")
   halalStatus    HalalStatus @default(unknown) @map("halal_status")
   halalCertNo    String?     @map("halal_cert_no")
   halalCertUntil DateTime?   @map("halal_cert_until") @db.Date

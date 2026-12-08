@@ -44,6 +44,10 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.fill('label:has-text("Product code") input', 'RICE-5');
   await d.fill('label:has-text("Barcode") input', '8801234567890');
   await d.fill('label:has-text("Price (₩)") input', '20000');
+  // Decided 2026-12-08 (owner): a case size, shown on the card as "4 × 5 kg".
+  await d.fill('label:has-text("Pack size") input', '5');
+  await d.selectOption('label:has-text("Unit") select', 'kg');
+  await d.fill('[data-testid=case-quantity]', '4');
   await d.fill('label:has-text("Certificate number") input', 'KMF-2026-118');
   // Decided 2026-12-08 (owner): an expiry date, typed or picked on the calendar.
   const in30 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(
@@ -64,6 +68,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   const riceCard = d.locator('[data-testid="product-Basmati rice 5 kg"]');
   await riceCard.locator('img').waitFor();
   await riceCard.locator('text=Product code: RICE-5').waitFor();
+  await riceCard.locator('[data-testid=case]:has-text("4 × 5 kg")').waitFor();
   await riceCard.locator('text=Expiry date:').waitFor();
   // A second product, put on sale (decided 2026-12-08, owner): stores pay the lower price.
   await d.click('button:has-text("New product")');

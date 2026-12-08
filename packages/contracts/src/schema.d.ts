@@ -4977,6 +4977,8 @@ export interface components {
             name: string;
             productCode?: string | null;
             packQuantity?: number | null;
+            /** @description Packs in one case or box (12 for 12 × 630 g); prices stay per pack. */
+            caseQuantity?: number | null;
             /** @enum {string|null} */
             packUnit?: "g" | "kg" | "pc" | "L" | "mL" | null;
             /** @enum {string} */
@@ -5027,6 +5029,7 @@ export interface components {
             name: string;
             productCode?: string | null;
             packQuantity?: number | null;
+            caseQuantity?: number | null;
             /** @enum {string|null} */
             packUnit?: "g" | "kg" | "pc" | "L" | "mL" | null;
             /** @enum {string} */
@@ -5050,6 +5053,7 @@ export interface components {
             name?: string;
             productCode?: string | null;
             packQuantity?: number | null;
+            caseQuantity?: number | null;
             /** @enum {string|null} */
             packUnit?: "g" | "kg" | "pc" | "L" | "mL" | null;
             /** @enum {string} */
@@ -16399,6 +16403,7 @@ export interface operations {
                             productCode?: string | null;
                             packQuantity?: number | null;
                             packUnit?: string | null;
+                            caseQuantity?: number | null;
                             halalStatus: string;
                             available: boolean;
                             barcodes?: string[];

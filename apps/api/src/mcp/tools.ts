@@ -304,7 +304,17 @@ export const TOOLS: Tool[] = [
       barcodes: z.array(z.string().min(4).max(64)).max(20).optional(),
       price: z.number().int().min(0).optional().describe('Selling price in won.'),
       pack_quantity: z.number().positive().optional(),
-      pack_unit: z.string().max(20).optional().describe('For example kg, g, L, pcs.'),
+      pack_unit: z
+        .enum(['g', 'kg', 'pc', 'L', 'mL'])
+        .optional()
+        .describe('The unit of pack_quantity: g, kg, pc (pieces), L or mL.'),
+      case_quantity: z
+        .number()
+        .int()
+        .min(1)
+        .max(10000)
+        .optional()
+        .describe('Packs in one case or box: 12 for "12 x 630 g". Prices stay per pack.'),
       halal_status: z.enum(['halal', 'not_halal', 'unknown']).optional(),
       shelf_life_days: z.number().int().min(1).max(3650).optional(),
     }),
@@ -320,6 +330,7 @@ export const TOOLS: Tool[] = [
         anchorPrice: a.price,
         packQuantity: a.pack_quantity,
         packUnit: a.pack_unit,
+        caseQuantity: a.case_quantity,
         halalStatus: a.halal_status,
         shelfLifeDays: a.shelf_life_days,
       },
@@ -336,7 +347,17 @@ export const TOOLS: Tool[] = [
       name: z.string().min(1).max(200).optional(),
       product_code: z.string().max(64).optional(),
       pack_quantity: z.number().positive().optional(),
-      pack_unit: z.string().max(20).optional(),
+      pack_unit: z
+        .enum(['g', 'kg', 'pc', 'L', 'mL'])
+        .optional()
+        .describe('The unit of pack_quantity: g, kg, pc (pieces), L or mL.'),
+      case_quantity: z
+        .number()
+        .int()
+        .min(1)
+        .max(10000)
+        .optional()
+        .describe('Packs in one case or box: 12 for "12 x 630 g". Prices stay per pack.'),
       halal_status: z.enum(['halal', 'not_halal', 'unknown']).optional(),
       available: z.boolean().optional().describe('False when out of stock for ordering.'),
       hidden: z.boolean().optional().describe('True hides it from customers.'),
@@ -353,6 +374,7 @@ export const TOOLS: Tool[] = [
         productCode: a.product_code,
         packQuantity: a.pack_quantity,
         packUnit: a.pack_unit,
+        caseQuantity: a.case_quantity,
         halalStatus: a.halal_status,
         available: a.available,
         hidden: a.hidden,

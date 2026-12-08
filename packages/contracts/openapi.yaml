@@ -7885,6 +7885,10 @@ paths:
                           type:
                             - string
                             - 'null'
+                        caseQuantity:
+                          type:
+                            - integer
+                            - 'null'
                         halalStatus:
                           type: string
                         available:
@@ -10205,6 +10209,11 @@ components:
           type:
             - number
             - 'null'
+        caseQuantity:
+          type:
+            - integer
+            - 'null'
+          description: Packs in one case or box (12 for 12 × 630 g); prices stay per pack.
         packUnit:
           type:
             - string
@@ -10341,6 +10350,12 @@ components:
           type:
             - number
             - 'null'
+        caseQuantity: &idcase
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          maximum: 10000
         packUnit: &id004
           type:
             - string
@@ -10408,6 +10423,7 @@ components:
         name: *id001
         productCode: *id002
         packQuantity: *id003
+        caseQuantity: *idcase
         packUnit: *id004
         halalStatus: *id005
         halalCertNo: *id006

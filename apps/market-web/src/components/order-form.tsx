@@ -19,6 +19,7 @@ interface Item {
   productCode: string | null;
   packQuantity: number | null;
   packUnit: string | null;
+  caseQuantity?: number | null;
   halalStatus: string;
   available: boolean;
   anchorPrice: number | null;

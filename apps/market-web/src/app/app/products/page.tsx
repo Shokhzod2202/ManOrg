@@ -15,6 +15,7 @@ export interface Product {
   productCode: string | null;
   packQuantity: number | null;
   packUnit: string | null;
+  caseQuantity: number | null;
   halalStatus: 'halal' | 'not_halal' | 'unknown';
   halalCertNo: string | null;
   halalCertUntil: string | null;
@@ -300,6 +301,7 @@ function ProductForm({
     productCode: product?.productCode ?? '',
     packQuantity: product?.packQuantity != null ? String(product.packQuantity) : '',
     packUnit: product?.packUnit ?? '',
+    caseQuantity: product?.caseQuantity != null ? String(product.caseQuantity) : '',
     halalStatus: product?.halalStatus ?? 'halal',
     halalCertNo: product?.halalCertNo ?? '',
     halalCertUntil: product?.halalCertUntil ?? '',
@@ -325,6 +327,7 @@ function ProductForm({
       productCode: orNull(f.productCode),
       packQuantity: f.packQuantity.trim() === '' ? null : Number(f.packQuantity),
       packUnit: orNull(f.packUnit),
+      caseQuantity: f.caseQuantity.trim() === '' ? null : Number(f.caseQuantity),
       halalStatus: f.halalStatus,
       halalCertNo: orNull(f.halalCertNo),
       halalCertUntil: orNull(f.halalCertUntil),
@@ -390,6 +393,17 @@ function ProductForm({
               <option key={u}>{u}</option>
             ))}
           </select>
+        </label>
+        <label>
+          {t('Packs per box')}
+          <input
+            value={f.caseQuantity}
+            onChange={set('caseQuantity')}
+            inputMode="numeric"
+            placeholder="12"
+            data-testid="case-quantity"
+          />
+          <FieldError fields={act.fields} name="caseQuantity" />
         </label>
         {product ? null : (
           <label>
