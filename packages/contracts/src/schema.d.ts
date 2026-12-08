@@ -2585,6 +2585,26 @@ export interface paths {
         patch: operations["updateIngredientOrder"];
         trace?: never;
     };
+    "/ingredient-orders/{id}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Log the pack price paid for an ingredient order
+         * @description Decided 2026-12-08: admins (ingredients.manage) log the price while shopping, before or after marking it bought; 409 WRONG_STATUS once it has arrived. Audited (ingredient_order.price). With fromNow (default) the ingredient also gets a new price row effective now (ingredient.price_set) when the price differs.
+         */
+        put: operations["setIngredientOrderPrice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ingredient-orders/{id}/remind": {
         parameters: {
             query?: never;
@@ -6652,6 +6672,16 @@ export interface components {
             /** @description Number of packs. */
             quantity?: number;
             note?: string | null;
+        };
+        /** @description Decided 2026-12-08: the pack price paid while shopping. */
+        SetIngredientOrderPriceRequest: {
+            /** @description Won per pack. */
+            packPrice: number;
+            /**
+             * @description Also make it the ingredient price from now on (adds a price row; past rows stay).
+             * @default true
+             */
+            fromNow: boolean;
         };
         IngredientOrder: {
             /** Format: uuid */
@@ -12698,6 +12728,40 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateIngredientOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngredientOrder"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    setIngredientOrderPrice: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetIngredientOrderPriceRequest"];
             };
         };
         responses: {

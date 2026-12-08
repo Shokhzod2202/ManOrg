@@ -3613,3 +3613,15 @@ label.chip:focus-within {
   border-color: var(--primary);
   color: var(--primary-dark);
 }
+/* Decided 2026-12-08: admins log the pack price paid while shopping. */
+.io-price {
+  gap: 8px;
+  width: 100%;
+}
+.io-price-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}

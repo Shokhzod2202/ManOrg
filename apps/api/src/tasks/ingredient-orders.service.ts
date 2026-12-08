@@ -8,7 +8,11 @@ import { DatabaseService } from '../database/database.service';
 import { type Tx } from '../database/prisma-client';
 import { packPriceAt } from '../ingredients/ingredients.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { type CreateIngredientOrderInput, type UpdateIngredientOrderInput } from './tasks.schemas';
+import {
+  type CreateIngredientOrderInput,
+  type SetIngredientOrderPriceInput,
+  type UpdateIngredientOrderInput,
+} from './tasks.schemas';
 
 type Step = 'fulfil' | 'check';
 
@@ -173,6 +177,67 @@ export class IngredientOrdersService {
             byId: user.userId,
           },
         });
+      return this.present(tx, org, id);
+    });
+  }
+
+  /**
+   * Decided 2026-12-08: an admin logs the pack price paid while shopping, before or after marking
+   * it bought (not once it has arrived). Audited. With fromNow the ingredient gets a new price row
+   * effective now, so later orders use it; older rows stay as they are.
+   */
+  setPrice(user: AuthUser, org: OrgContext, id: string, input: SetIngredientOrderPriceInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await tx.ingredientOrder.findFirst({
+        where: { id, organizationId: org.organizationId },
+      });
+      if (!before) throw Errors.notFound('Ingredient order');
+      const result = await tx.ingredientOrder.updateMany({
+        where: { id, status: { in: ['requested', 'fulfilled'] }, version: before.version },
+        data: { packPrice: input.packPrice, version: { increment: 1 } },
+      });
+      if (result.count !== 1) {
+        if (before.status === 'checked')
+          throw Errors.conflict('WRONG_STATUS', 'It has already arrived; its price is closed.');
+        throw Errors.versionConflict();
+      }
+      const after = await tx.ingredientOrder.findUniqueOrThrow({ where: { id } });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'ingredient_order.price',
+        entity: 'ingredient_order',
+        entityId: id,
+        before,
+        after,
+      });
+      if (input.fromNow) {
+        const current = await packPriceAt(tx, before.ingredientId, new Date());
+        if (current !== input.packPrice) {
+          const price = await tx.ingredientPrice.create({
+            data: {
+              organizationId: org.organizationId,
+              ingredientId: before.ingredientId,
+              packPrice: input.packPrice,
+              createdById: user.userId,
+            },
+          });
+          await this.audit.record(tx, {
+            organizationId: org.organizationId,
+            actor: actorFor(user),
+            action: 'ingredient.price_set',
+            entity: 'ingredient',
+            entityId: before.ingredientId,
+            before: current === null ? null : { packPrice: current },
+            after: {
+              packPrice: input.packPrice,
+              effectiveFrom: price.effectiveFrom,
+              priceId: price.id,
+              ingredientOrderId: id,
+            },
+          });
+        }
+      }
       return this.present(tx, org, id);
     });
   }

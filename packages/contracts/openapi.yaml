@@ -4596,6 +4596,32 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  /ingredient-orders/{id}/price:
+    put:
+      operationId: setIngredientOrderPrice
+      summary: 'Log the pack price paid for an ingredient order'
+      description: 'Decided 2026-12-08: admins (ingredients.manage) log the price while shopping, before or after marking it bought; 409 WRONG_STATUS once it has arrived. Audited (ingredient_order.price). With fromNow (default) the ingredient also gets a new price row effective now (ingredient.price_set) when the price differs.'
+      tags: [tasks]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetIngredientOrderPriceRequest' }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IngredientOrder' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
   /ingredient-orders/{id}/remind:
     post:
       operationId: remindIngredientOrder
@@ -12551,6 +12577,17 @@ components:
       properties:
         quantity: { type: integer, minimum: 1, maximum: 10000, description: Number of packs. }
         note: { type: [string, 'null'], maxLength: 500 }
+    SetIngredientOrderPriceRequest:
+      type: object
+      additionalProperties: false
+      required: [packPrice]
+      description: 'Decided 2026-12-08: the pack price paid while shopping.'
+      properties:
+        packPrice: { type: integer, minimum: 0, maximum: 1000000000, description: Won per pack. }
+        fromNow:
+          type: boolean
+          default: true
+          description: 'Also make it the ingredient price from now on (adds a price row; past rows stay).'
     IngredientOrder:
       type: object
       required:

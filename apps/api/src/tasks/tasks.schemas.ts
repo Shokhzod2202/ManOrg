@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { won } from '../ingredients/ingredients.schemas';
 import { isoDate } from '../common/time';
 
 /**
@@ -77,6 +78,15 @@ export const updateIngredientOrderSchema = z
     message: 'Change the amount or the note.',
   });
 
+/**
+ * Decided 2026-12-08: an admin logs the pack price paid while shopping. By default it also becomes
+ * the ingredient's price from now on (a new price row; past rows are never edited).
+ */
+export const setIngredientOrderPriceSchema = z.strictObject({
+  packPrice: won,
+  fromNow: z.boolean().default(true),
+});
+
 export const listIngredientOrdersSchema = z.object({
   status: z.enum(['requested', 'fulfilled', 'checked']).optional(),
 });
@@ -87,6 +97,7 @@ export type ListTasksInput = z.infer<typeof listTasksSchema>;
 export type VoluntaryTaskInput = z.infer<typeof voluntaryTaskSchema>;
 export type CreateIngredientOrderInput = z.infer<typeof createIngredientOrderSchema>;
 export type UpdateIngredientOrderInput = z.infer<typeof updateIngredientOrderSchema>;
+export type SetIngredientOrderPriceInput = z.infer<typeof setIngredientOrderPriceSchema>;
 
 /** Decided 2026-12-04: reactions on a done task; null takes one's reaction back. */
 export const TASK_REACTIONS = ['thumbs_up', 'clap', 'heart', 'fire', 'thumbs_down'] as const;

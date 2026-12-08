@@ -1574,4 +1574,7 @@ export const uz: Record<string, string> = {
     "Ulgurji distribyutor (do'konlarga sotadi, do'kon ilovasida ochiladi)",
   '{name} is ready. Distributors work in the store app: products, price tiers, stores and orders. Sign in there with this same account.':
     "{name} tayyor. Distribyutorlar do'kon ilovasida ishlaydi: mahsulotlar, narx darajalari, do'konlar va buyurtmalar. U yerga shu hisob bilan kiring.",
+  'Edit price': 'Narxni tahrirlash',
+  'Use this price from now on': 'Bundan keyin shu narxni ishlatish',
+  'Price logged.': 'Narx yozib olindi.',
 };
