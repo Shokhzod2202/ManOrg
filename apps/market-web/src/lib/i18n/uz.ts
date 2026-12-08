@@ -1259,4 +1259,22 @@ export const uz: Record<string, string> = {
   'The item only': 'Faqat dona bilan',
   '{n} boxes': '{n} quti',
   '{price} a box': 'quti {price}',
+  '7 days': '7 kun',
+  'Against {when}': '{when} bilan solishtirganda',
+  'Best sellers': 'Eng koʻp sotilganlar',
+  'No sales recorded yet. Record what sells with Sold on the Scan tab.':
+    'Hali sotuv yozilmagan. Sotilganini «Skanerlash» boʻlimida «Sotilgan» bilan yozing.',
+  'No sales {when} to compare with.': 'Solishtirish uchun {when} sotuv yoʻq.',
+  Sales: 'Sotuvlar',
+  'Sales period': 'Sotuv davri',
+  'Set prices': 'Narx qoʻyish',
+  'the 7 days before': 'oldingi 7 kun',
+  'the same days last month': 'oʻtgan oyning shu kunlari',
+  yesterday: 'kecha',
+  '{amount} more than {when}.': '{when}dan {amount} koʻp.',
+  '{amount} to go to match {when}.': '{when} darajasiga yetish uchun yana {amount}.',
+  '{n} sold': '{n} ta sotildi',
+  '{n} sold items have no price, so they are not in the money.':
+    'Sotilgan {n} ta mahsulotning narxi yoʻq, shuning uchun summaga kirmadi.',
+  '{pct}% of sales': 'sotuvlarning {pct}%',
 };

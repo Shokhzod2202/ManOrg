@@ -122,6 +122,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
 
   // Distributor approves and puts the store on VIP
   await d.click('aside nav >> text=Stores');
+  await d.waitForLoadState('networkidle');
   await d.waitForSelector('[data-testid=request]');
   await d.click('[data-testid=request] >> button:has-text("VIP")');
   await d.click('[data-testid=request] >> button:has-text("Accept")');
@@ -355,6 +356,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.click('[data-testid=chat] button[aria-label="Send"]');
   await s.waitForSelector('[data-testid=message] >> text=Can you bring chickpeas on Friday?');
   await d.click('aside nav >> text=Stores');
+  await d.waitForLoadState('networkidle');
   await d.click('.list-row:has-text("Itaewon Halal Mart")');
   await d.click('a:has-text("Chat")');
   await d.waitForSelector('[data-testid=message] >> text=Can you bring chickpeas on Friday?');
@@ -535,6 +537,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   // Decided 2026-12-07: the distributor's join link. A new store opens it, signs up, and its
   // request is sent without opening the link again; the distributor accepts it on Stores.
   await d.click('aside nav >> text=Stores');
+  await d.waitForLoadState('networkidle');
   await d.click('[data-testid=join-link] >> button:has-text("Create join link")');
   const joinUrl = await d.inputValue('[data-testid=join-url]');
   await shot(d, '16-dist-join-link');

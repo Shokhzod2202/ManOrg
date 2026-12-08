@@ -4322,6 +4322,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/sales/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A store's sales in money from its Sold stock movements, valued at each item's price when sold (decided 2026-12-09) */
+        get: operations["marketSalesReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/stock": {
         parameters: {
             query?: never;
@@ -16492,6 +16509,67 @@ export interface operations {
                             halalCertNo?: string | null;
                             /** Format: date */
                             halalCertUntil?: string | null;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    marketSalesReport: {
+        parameters: {
+            query?: {
+                period?: "today" | "week" | "month";
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The period's total and units, the same span before it, the days for the chart (the last 7, or each day of the month) and the top 5 items. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        period: "today" | "week" | "month";
+                        /** Format: date */
+                        from: string;
+                        /** Format: date */
+                        to: string;
+                        /** @description Won; sales of items with no price are left out. */
+                        total: number;
+                        units: number;
+                        unpricedUnits: number;
+                        previous: {
+                            /** Format: date */
+                            from: string;
+                            /** Format: date */
+                            to: string;
+                            total: number;
+                            units: number;
+                        };
+                        days: {
+                            /** Format: date */
+                            date: string;
+                            total: number;
+                            units: number;
+                        }[];
+                        products: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            total: number;
+                            units: number;
                         }[];
                     };
                 };

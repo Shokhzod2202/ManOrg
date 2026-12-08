@@ -7982,6 +7982,68 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/sales/report:
+    get:
+      operationId: marketSalesReport
+      summary: "A store's sales in money from its Sold stock movements, valued at each item's price when sold (decided 2026-12-09)"
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: period
+          in: query
+          required: false
+          schema: { type: string, enum: [today, week, month], default: today }
+      responses:
+        '200':
+          description: The period's total and units, the same span before it, the days for the chart (the last 7, or each day of the month) and the top 5 items.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [period, from, to, total, units, unpricedUnits, previous, days, products]
+                properties:
+                  period: { type: string, enum: [today, week, month] }
+                  from: { type: string, format: date }
+                  to: { type: string, format: date }
+                  total:
+                    {
+                      type: integer,
+                      description: 'Won; sales of items with no price are left out.',
+                    }
+                  units: { type: integer }
+                  unpricedUnits: { type: integer }
+                  previous:
+                    type: object
+                    required: [from, to, total, units]
+                    properties:
+                      from: { type: string, format: date }
+                      to: { type: string, format: date }
+                      total: { type: integer }
+                      units: { type: integer }
+                  days:
+                    type: array
+                    items:
+                      type: object
+                      required: [date, total, units]
+                      properties:
+                        date: { type: string, format: date }
+                        total: { type: integer }
+                        units: { type: integer }
+                  products:
+                    type: array
+                    items:
+                      type: object
+                      required: [productId, name, total, units]
+                      properties:
+                        productId: { type: string, format: uuid }
+                        name: { type: string }
+                        total: { type: integer }
+                        units: { type: integer }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /market/stock:
     get:
       operationId: listStock

@@ -5,6 +5,7 @@ import { ToApprove } from '../../components/approve';
 import { CorrectionsWaiting } from '../../components/delivery-changes';
 import { ChangesWaiting } from '../../components/order-changes';
 import { Icon } from '../../components/icons';
+import { SalesCard } from '../../components/sales-report';
 import { Loaded } from '../../components/ui';
 import { get } from '../../lib/api';
 import { count, seoulDate, shortDate, won } from '../../lib/format';
@@ -92,8 +93,13 @@ function AdminToday({ seller }: { seller: boolean }) {
   const today = seoulDate();
   // Decided 2026-12-08 (owner): a store's orders are on Invoices.
   const ordersPage = seller ? '/app/orders' : '/app/invoices';
-  const deliveries = useLoad(() =>
-    get<{ items: Delivery[] }>(`/deliveries?from=${today}&to=${today}`),
+  // Decided 2026-12-09 (owner): a store sees its sales here instead of "Arriving today".
+  const deliveries = useLoad(
+    async () =>
+      seller
+        ? get<{ items: Delivery[] }>(`/deliveries?from=${today}&to=${today}`)
+        : { items: [] as Delivery[] },
+    [seller],
   );
   const orders = useLoad(() => get<{ items: Order[] }>(`/orders?from=${today}&to=${seoulDate(7)}`));
   const expiring = useLoad(() => get<Expiring>('/market/stock/expiring?days=3'));
@@ -123,38 +129,41 @@ function AdminToday({ seller }: { seller: boolean }) {
       {/* Decided 2026-12-07 (owner): what waits for an answer is on Today, as in the Bakery app. */}
       <CorrectionsWaiting />
       <ChangesWaiting seller={seller} />
-      <section className="card stack">
-        <div className="row between">
-          <h2 style={{ margin: 0 }}>{seller ? t('Going out today') : t('Arriving today')}</h2>
-          <Icon name="truck" />
-        </div>
-        <Loaded
-          state={deliveries}
-          isEmpty={(d) => !d.items.length}
-          empty={t('No deliveries today.')}
-        >
-          {(d) => (
-            <div className="list" style={{ padding: 0 }}>
-              {d.items.map((x) => {
-                const [label, tone] = STATUS[x.status] ?? [x.status, 'grey'];
-                return (
-                  <Link
-                    key={`${x.provider.id}${x.contractor.id}`}
-                    href={ordersPage}
-                    className="list-row"
-                  >
-                    <span className="grow">
-                      <b>{other(x)}</b>
-                      <span className="muted small">{count(x.lines.length, 'item')}</span>
-                    </span>
-                    <span className={`pill ${tone}`}>{t(label)}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </Loaded>
-      </section>
+      {seller ? null : <SalesCard />}
+      {seller ? (
+        <section className="card stack">
+          <div className="row between">
+            <h2 style={{ margin: 0 }}>{t('Going out today')}</h2>
+            <Icon name="truck" />
+          </div>
+          <Loaded
+            state={deliveries}
+            isEmpty={(d) => !d.items.length}
+            empty={t('No deliveries today.')}
+          >
+            {(d) => (
+              <div className="list" style={{ padding: 0 }}>
+                {d.items.map((x) => {
+                  const [label, tone] = STATUS[x.status] ?? [x.status, 'grey'];
+                  return (
+                    <Link
+                      key={`${x.provider.id}${x.contractor.id}`}
+                      href={ordersPage}
+                      className="list-row"
+                    >
+                      <span className="grow">
+                        <b>{other(x)}</b>
+                        <span className="muted small">{count(x.lines.length, 'item')}</span>
+                      </span>
+                      <span className={`pill ${tone}`}>{t(label)}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </Loaded>
+        </section>
+      ) : null}
       <section className="card stack">
         <div className="row between">
           <h2 style={{ margin: 0 }}>

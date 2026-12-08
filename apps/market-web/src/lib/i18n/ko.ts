@@ -1234,4 +1234,22 @@ export const ko: Record<string, string> = {
   'The item only': '낱개만',
   '{n} boxes': '{n}박스',
   '{price} a box': '박스당 {price}',
+  '7 days': '7일',
+  'Against {when}': '{when} 대비',
+  'Best sellers': '많이 팔린 품목',
+  'No sales recorded yet. Record what sells with Sold on the Scan tab.':
+    '아직 기록된 판매가 없어요. 스캔 탭에서 ‘판매’로 기록하세요.',
+  'No sales {when} to compare with.': '비교할 {when} 매출이 없어요.',
+  Sales: '매출',
+  'Sales period': '매출 기간',
+  'Set prices': '가격 설정',
+  'the 7 days before': '직전 7일',
+  'the same days last month': '지난달 같은 기간',
+  yesterday: '어제',
+  '{amount} more than {when}.': '{when}보다 {amount} 더 많아요.',
+  '{amount} to go to match {when}.': '{when}만큼 되려면 {amount} 남았어요.',
+  '{n} sold': '{n}개 판매',
+  '{n} sold items have no price, so they are not in the money.':
+    '판매된 {n}개는 가격이 없어 금액에 포함되지 않았어요.',
+  '{pct}% of sales': '매출의 {pct}%',
 };
