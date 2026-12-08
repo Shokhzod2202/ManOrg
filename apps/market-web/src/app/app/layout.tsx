@@ -33,7 +33,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     if (!nav) return;
     // Notifications are open to everyone (the bell).
     const allowed = [...allowedPaths(nav), '/app/notifications'];
-    if (!allowed.some((h) => isUnder(path, h))) router.replace('/app');
+    if (allowed.some((h) => isUnder(path, h))) return;
+    // Decided 2026-12-08 (owner): a store's Orders became Invoices; old links and bookmarks
+    // open Invoices instead of Today.
+    if (isUnder(path, '/app/orders') && allowed.includes('/app/invoices'))
+      router.replace('/app/invoices');
+    else router.replace('/app');
   }, [nav, path, router]);
 
   // Decided 2026-12-06 (owner): a bakery opens in the Bakery app at that bakery. It is saved as

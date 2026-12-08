@@ -4,7 +4,7 @@ import { Icon } from './icons';
 import { type Invoice, InvoiceList, type Party, useInvoices } from './invoices';
 import { CorrectionsWaiting } from './delivery-changes';
 import { ChangeHistory, ChangesWaiting, RequestChange } from './order-changes';
-import { Loaded } from './ui';
+import { ErrorNote } from './ui';
 import { get } from '../lib/api';
 import { count, seoulDate, shortDate, won } from '../lib/format';
 import { useSession } from '../lib/session';
@@ -193,10 +193,11 @@ export function RangePicker({ days, onDays }: { days: number; onDays: (d: number
 }
 
 /**
- * Decided 2026-12-07 (owner): the store's Orders page. Orders in a short list, and the history
- * as invoices, one per delivery, from every supplier.
+ * Decided 2026-12-08 (owner): the store's Invoices page replaces its Orders page. Orders not yet
+ * delivered stay on top (as on a supplier's Invoices tab); everything delivered is an invoice,
+ * one per delivery, from every supplier.
  */
-export function StoreOrders() {
+export function StoreInvoices() {
   const { org } = useSession();
   const suppliers = useLoad(() => get<{ items: Supplier[] }>('/market/suppliers'));
   const parties =
@@ -210,11 +211,15 @@ export function StoreOrders() {
     void orders.reload();
   };
   const supplierOf = (id: string) => orders.data?.find((o) => o.id === id)?.provider.name;
+  const delivered = new Set((invoices.data ?? []).map((i) => `${i.supplier.id}${i.deliveryDate}`));
+  const open = (orders.data ?? []).filter(
+    (o) => o.status === 'placed' && !delivered.has(`${o.provider.id}${o.deliveryDate}`),
+  );
   return (
     <div className="stack">
       <div className="page-head">
         <div>
-          <h1>{t('Orders')}</h1>
+          <h1>{t('Invoices')}</h1>
         </div>
       </div>
       <CorrectionsWaiting
@@ -224,17 +229,18 @@ export function StoreOrders() {
         }}
       />
       <ChangesWaiting key={`w${bump}`} seller={false} supplierOf={supplierOf} />
-      <h2 className="group-name">{t('Orders')}</h2>
-      <Loaded
-        state={orders}
-        isEmpty={(d) => !d.length}
-        empty={t('No orders from two weeks ago to three weeks ahead.')}
-      >
-        {(d) => (
-          <OrderRows orders={d} invoices={invoices.data ?? []} showSupplier onChanged={changed} />
-        )}
-      </Loaded>
-      <ChangeHistory key={`h${bump}`} seller={false} supplierOf={supplierOf} />
+      {open.length ? (
+        <section className="stack" style={{ gap: 8 }} data-testid="open-orders">
+          <h2 className="group-name">{t('Open orders')}</h2>
+          <OrderRows
+            orders={open}
+            invoices={invoices.data ?? []}
+            showSupplier
+            onChanged={changed}
+          />
+        </section>
+      ) : null}
+      {orders.error ? <ErrorNote error={orders.error} /> : null}
       <div className="row between wrap">
         <h2 className="group-name">{t('Invoices')}</h2>
         <RangePicker days={days} onDays={setDays} />
@@ -245,6 +251,7 @@ export function StoreOrders() {
         showSupplier
         onChanged={() => setBump((n) => n + 1)}
       />
+      <ChangeHistory key={`h${bump}`} seller={false} supplierOf={supplierOf} />
     </div>
   );
 }

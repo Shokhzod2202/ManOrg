@@ -147,7 +147,7 @@ export default function DistributorPage() {
                     <div className="notice ok row between">
                       <span>{t('Order placed.')}</span>
                       <button className="ghost" onClick={() => choose('invoices')}>
-                        {t('See orders')}
+                        {t('See invoices')}
                       </button>
                     </div>
                   ) : null}

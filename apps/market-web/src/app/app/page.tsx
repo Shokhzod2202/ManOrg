@@ -90,6 +90,8 @@ function Stat({
 /** Admins: what needs action today (decided 2026-12-06, store plan). No bakery cards. */
 function AdminToday({ seller }: { seller: boolean }) {
   const today = seoulDate();
+  // Decided 2026-12-08 (owner): a store's orders are on Invoices.
+  const ordersPage = seller ? '/app/orders' : '/app/invoices';
   const deliveries = useLoad(() =>
     get<{ items: Delivery[] }>(`/deliveries?from=${today}&to=${today}`),
   );
@@ -138,7 +140,7 @@ function AdminToday({ seller }: { seller: boolean }) {
                 return (
                   <Link
                     key={`${x.provider.id}${x.contractor.id}`}
-                    href="/app/orders"
+                    href={ordersPage}
                     className="list-row"
                   >
                     <span className="grow">
@@ -177,7 +179,7 @@ function AdminToday({ seller }: { seller: boolean }) {
                 .filter((o) => o.status === 'placed')
                 .slice(0, 6)
                 .map((o) => (
-                  <Link key={o.id} href="/app/orders" className="list-row">
+                  <Link key={o.id} href={ordersPage} className="list-row">
                     <span className="grow">
                       <b>{other(o)}</b>
                       <span className="muted small">
@@ -204,8 +206,8 @@ function AdminToday({ seller }: { seller: boolean }) {
         <Stat
           label={seller ? t('Stores owe you') : t('You owe suppliers')}
           value={money.data ? won(money.data.totals.outstanding) : money.error ? '—' : '…'}
-          href="/app/orders"
-          link={t('Orders and money')}
+          href={seller ? '/app/orders' : '/app/invoices'}
+          link={seller ? t('Orders and money') : t('Invoices')}
         />
       </div>
     </>

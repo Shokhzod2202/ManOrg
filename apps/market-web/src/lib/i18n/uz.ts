@@ -1242,4 +1242,5 @@ export const uz: Record<string, string> = {
   '1 product will lose its current picture.': '1 ta mahsulotning hozirgi rasmi almashadi.',
   '1 picture saved': '1 ta rasm saqlandi',
   'Save 1 picture': '1 ta rasmni saqlash',
+  'See invoices': 'Hisob-fakturalarni koʻrish',
 };

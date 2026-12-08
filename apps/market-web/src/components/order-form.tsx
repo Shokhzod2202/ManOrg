@@ -270,7 +270,7 @@ export function OrderForm({
       onPlaced();
     } else {
       latest.current.done = true;
-      router.push('/app/orders');
+      router.push('/app/invoices');
     }
   }
 

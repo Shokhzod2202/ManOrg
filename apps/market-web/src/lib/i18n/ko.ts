@@ -1218,4 +1218,5 @@ export const ko: Record<string, string> = {
   '1 product will lose its current picture.': '상품 1개의 현재 사진이 바뀝니다.',
   '1 picture saved': '사진 1장 저장됨',
   'Save 1 picture': '사진 1장 저장',
+  'See invoices': '인보이스 보기',
 };

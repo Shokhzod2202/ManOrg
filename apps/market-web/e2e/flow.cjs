@@ -151,12 +151,14 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.waitForSelector('[data-testid=review]');
   await shot(s, '07-store-order');
   await s.click('[data-testid=review] >> button:has-text("Place order")');
-  await s.waitForURL('**/app/orders');
+  await s.waitForURL('**/app/invoices');
   await s.click('aside nav >> text=Truck');
   await s.waitForSelector('text=The truck is empty.');
-  await s.click('aside nav >> text=Orders and invoices');
-  await s.waitForURL('**/app/orders');
-  // Orders are a short list; a tap shows the lines (decided 2026-12-07).
+  await s.click('aside nav >> text="Invoices"');
+  await s.waitForURL('**/app/invoices');
+  // Decided 2026-12-08 (owner): a store has Invoices, not Orders; an order not yet delivered is
+  // on top, and a tap shows the lines.
+  await s.waitForSelector('[data-testid=open-orders]');
   await s.click('[data-testid=order] >> button');
   await s.waitForSelector('[data-testid=order] td:has-text("Basmati rice 5 kg")');
   // The store asks for a change; the distributor accepts it (decided 2026-12-07, owner).
@@ -194,7 +196,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.fill('label:has-text("Price (₩)") input', '24000');
   await s.click('button:has-text("Save product")');
   await s.waitForSelector('[data-testid="product-Basmati rice 5 kg"]');
-  await s.click('aside nav >> text=Orders and invoices');
+  await s.click('aside nav >> text="Invoices"');
   // Each delivery is an invoice row that opens into the full invoice.
   await s.click('[data-testid=invoice-row]');
   await s.waitForSelector('[data-testid=invoice] >> text=Balance due');
@@ -400,7 +402,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
     '[data-testid="stock-Basmati rice 5 kg"] [data-testid=on-hand]:has-text("43")',
   );
   // Either side asks to correct a delivery; the other approves (decided 2026-12-07, owner).
-  await s.click('aside nav >> text=Orders and invoices');
+  await s.click('aside nav >> text="Invoices"');
   await s.click('[data-testid=invoice-row]');
   await s.click('[data-testid=invoice] >> button:has-text("Ask for a correction")');
   await s.click('button[aria-label="Less Basmati rice 5 kg"]');
