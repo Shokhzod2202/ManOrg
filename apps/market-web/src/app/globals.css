@@ -2106,24 +2106,47 @@ a.grow:hover {
   justify-content: center;
   gap: 4px;
 }
-/* Decided 2026-12-08 (owner): no bar over the products; the total and Review sit in a light row
-   under the search. */
-.order-sum {
-  display: flex;
+/* Decided 2026-12-08 (owner): no bar over the products; a small pill with the line count, total
+   and Review floats above the tabs, centred, as wide as its text. */
+.order-pill {
+  position: sticky;
+  bottom: 100px;
+  z-index: 10;
+  justify-self: center;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px 10px 16px;
-  border-radius: var(--radius);
-  background: var(--green-soft);
-  color: var(--green-deep);
-}
-.order-sum .grow {
-  flex: 1;
-  min-width: 0;
-}
-.order-sum > button {
-  flex: none;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 8px 6px 6px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+  box-shadow: 0 6px 18px rgb(16 24 40 / 22%);
   white-space: nowrap;
+}
+.order-pill-count {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 15px;
+  background: #fff;
+  color: var(--green-deep);
+  font-weight: 700;
+  line-height: 30px;
+  text-align: center;
+}
+.order-pill-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 10px;
+  border-left: 1px solid rgb(255 255 255 / 35%);
+  font-weight: 600;
+}
+@media (min-width: 900px) {
+  .order-pill {
+    bottom: 16px;
+  }
 }
 .sheet button {
   display: inline-flex;

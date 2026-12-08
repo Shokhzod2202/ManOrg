@@ -45,7 +45,8 @@ const keyOf = (qty: Record<string, number>) =>
 /**
  * Decided 2026-12-08 (owner): ordering is the supplier's catalog and nothing else. Search (or scan)
  * at the top, starred products first, a quantity on each card. The total and Review sit in a small
- * row under the search, not in a bar over the products. The delivery day starts on the next open
+ * pill that floats above the tabs, centred and only as wide as its text, so the products stay in
+ * view (owner, 2026-12-08: the full-width bar covered too much). The delivery day starts on the next open
  * one and is changed in the review sheet, where the order is placed. The server checks the day,
  * the cut-off and the minimum again.
  *
@@ -272,8 +273,6 @@ export function OrderForm({
     }
   }
 
-  const noDays = distributor && !openDays.length;
-
   return (
     <div className="stack order-form">
       <div className="order-search">
@@ -289,21 +288,6 @@ export function OrderForm({
         </span>
         <Scanner compact onCode={(c) => setQ(c)} />
       </div>
-      {lines.length ? (
-        <div className="order-sum" data-testid="order-sum">
-          <div className="grow">
-            <b>{t('{n} lines · {total}', { n: lines.length, total: won(total) })}</b>
-            <div className="small muted">
-              {noDays
-                ? t('No delivery day open')
-                : t('Delivery {day}', { day: date ? dayLabel(date) : '—' })}
-            </div>
-          </div>
-          <button type="button" onClick={() => setReviewing(true)} data-testid="review-open">
-            {t('Review')}
-          </button>
-        </div>
-      ) : null}
       <Loaded
         state={catalog}
         isEmpty={(d) => !d.items.length}
@@ -392,6 +376,22 @@ export function OrderForm({
           );
         }}
       </Loaded>
+
+      {lines.length ? (
+        <button
+          type="button"
+          className="order-pill"
+          onClick={() => setReviewing(true)}
+          data-testid="review-open"
+          aria-label={t('Review order')}
+        >
+          <span className="order-pill-count">{lines.length}</span>
+          <b>{won(total)}</b>
+          <span className="order-pill-go">
+            {t('Review')} <Icon name="right" size={16} />
+          </span>
+        </button>
+      ) : null}
 
       {reviewing ? (
         <div className="sheet-wrap" onClick={() => setReviewing(false)}>
