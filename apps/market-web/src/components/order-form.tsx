@@ -109,7 +109,7 @@ export function OrderForm({
   const [savedKey, setSavedKey] = useState(keyOf({}));
   const [ready, setReady] = useState(false);
   /** Where the person was going when asked to save or discard; null is the back arrow. */
-  const [leaving, setLeaving] = useState<{ href: string | null } | null>(null);
+  const [leaving, setLeaving] = useState<{ link: HTMLAnchorElement | null } | null>(null);
   const saving = useAction();
   const dirty = ready && keyOf(qty) !== savedKey;
 
@@ -204,37 +204,40 @@ export function OrderForm({
   latest.current.dirty = dirty;
   latest.current.saveOnTruck = saveOnTruck;
 
-  // Goes once: a second tap on Save on truck must not step back two pages.
-  const go = (href: string | null) => {
+  // Goes once: a second tap on Save on truck must not step back two pages. A link is followed by
+  // tapping it again, so Next adds the base path (/store on haydar.store) exactly once; rebuilding
+  // the address from the link's href doubled it into /store/store/... (owner report, 2026-12-09).
+  const go = (to: HTMLAnchorElement | 'truck' | null) => {
     if (latest.current.done) return;
     latest.current.done = true;
     setLeaving(null);
-    if (href === null) goBack();
-    else router.push(href);
+    if (to === null) goBack();
+    else if (to === 'truck') router.push('/app/truck');
+    else to.click();
   };
 
   // Leaving by a link or the back arrow with unsaved lines asks first; the truck saves at once.
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
-      if (!latest.current.dirty || e.defaultPrevented || e.button !== 0) return;
+      if (latest.current.done || !latest.current.dirty) return;
+      if (e.defaultPrevented || e.button !== 0) return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const el = (e.target as Element | null)?.closest('a[href], [data-testid="back"]');
       if (!el) return;
-      let href: string | null = null;
-      if (el instanceof HTMLAnchorElement) {
-        if (el.target === '_blank') return;
-        const url = new URL(el.href, window.location.href);
+      const link = el instanceof HTMLAnchorElement ? el : null;
+      if (link) {
+        if (link.target === '_blank') return;
+        const url = new URL(link.href, window.location.href);
         if (url.origin !== window.location.origin) return;
-        href = url.pathname + url.search;
-        if (href === window.location.pathname + window.location.search) return;
+        if (url.pathname + url.search === window.location.pathname + window.location.search) return;
       }
       e.preventDefault();
       e.stopPropagation();
       if (el.getAttribute('data-testid') === 'truck') {
-        void latest.current.saveOnTruck().then((ok) => ok && go('/app/truck'));
+        void latest.current.saveOnTruck().then((ok) => ok && go('truck'));
         return;
       }
-      setLeaving({ href });
+      setLeaving({ link });
     };
     const onUnload = (e: BeforeUnloadEvent) => {
       if (latest.current.dirty) e.preventDefault();
@@ -578,7 +581,7 @@ export function OrderForm({
               type="button"
               disabled={saving.busy}
               data-testid="save-truck"
-              onClick={() => void saveOnTruck().then((ok) => ok && go(leaving.href))}
+              onClick={() => void saveOnTruck().then((ok) => ok && go(leaving.link))}
             >
               <Icon name="truckOpen" size={20} /> {t('Save on truck')}
             </button>
@@ -587,7 +590,7 @@ export function OrderForm({
               className="danger"
               disabled={saving.busy}
               data-testid="discard-order"
-              onClick={() => void discard().then((ok) => ok && go(leaving.href))}
+              onClick={() => void discard().then((ok) => ok && go(leaving.link))}
             >
               {t('Discard')}
             </button>
