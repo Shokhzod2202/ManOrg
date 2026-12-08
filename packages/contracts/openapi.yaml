@@ -6680,6 +6680,94 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /market/order-drafts:
+    get:
+      operationId: listOrderDrafts
+      summary: 'The truck: your saved orders, one per supplier (decided 2026-12-08)'
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/OrderDraft' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/order-drafts/{supplierId}:
+    put:
+      operationId: saveOrderDraft
+      summary: 'Save the order for this supplier on the truck; no lines closes it'
+      description: 'One open draft per person and supplier; saving again replaces the lines. Audited (order_draft.save). draft is null when no lines are left.'
+      tags: [market]
+      parameters:
+        - name: supplierId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveOrderDraftRequest' }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [draft]
+                properties:
+                  draft:
+                    oneOf:
+                      - { $ref: '#/components/schemas/OrderDraft' }
+                      - { type: 'null' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/order-drafts/{id}/discard:
+    post:
+      operationId: discardOrderDraft
+      summary: 'Take a saved order off the truck (discarded, or placed)'
+      description: 'Sets closed_at; nothing is deleted. Audited (order_draft.discard or order_draft.placed).'
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason: { type: string, enum: [discarded, placed], default: discarded }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /market/product-categories:
     get:
       operationId: listMarketProductCategories
@@ -12672,6 +12760,43 @@ components:
       properties:
         quantity: { type: integer, minimum: 1, maximum: 10000, description: Number of packs. }
         note: { type: [string, 'null'], maxLength: 500 }
+    OrderDraftLine:
+      type: object
+      additionalProperties: false
+      required: [productId, quantity, name, unitPrice]
+      properties:
+        productId: { type: string, format: uuid }
+        quantity: { type: integer, minimum: 1, maximum: 100000 }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        unitPrice: { type: [integer, 'null'], minimum: 0, description: 'The price seen when saved; placing the order prices it again.' }
+    SaveOrderDraftRequest:
+      type: object
+      additionalProperties: false
+      required: [lines]
+      properties:
+        lines:
+          type: array
+          maxItems: 500
+          items: { $ref: '#/components/schemas/OrderDraftLine' }
+        deliveryDate: { type: [string, 'null'], format: date }
+    OrderDraft:
+      type: object
+      required: [id, supplier, lines, lineCount, estimatedTotal, deliveryDate, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        supplier:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/OrderDraftLine' }
+        lineCount: { type: integer }
+        estimatedTotal: { type: integer }
+        deliveryDate: { type: [string, 'null'], format: date }
+        updatedAt: { type: string, format: date-time }
     ProductCategoryRequest:
       type: object
       additionalProperties: false

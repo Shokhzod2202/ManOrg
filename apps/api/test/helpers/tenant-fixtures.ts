@@ -341,6 +341,9 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
       data: { ...org, productId: product.id, salePrice: 900, createdById: admin!.id },
     });
     await tx.productStar.create({ data: { ...org, productId: product.id } });
+    await tx.orderDraft.create({
+      data: { ...org, userId: admin!.id, supplierOrgId: contractor.id, lines: [] },
+    });
     await tx.partnerChatRead.create({
       data: { ...org, partnerOrgId: contractor.id, lastReadAt: new Date() },
     });

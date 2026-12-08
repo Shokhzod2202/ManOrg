@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { get } from '../lib/api';
 import { TYPE_LABEL, useSession } from '../lib/session';
 import { Icon } from './icons';
+import { useTruckCount } from '../lib/truck';
 import { t } from '../lib/i18n';
 
 /*
@@ -175,6 +176,33 @@ export function BellButton({ side = false }: { side?: boolean }) {
         ) : null}
       </span>
       {side ? t('Notifications') : null}
+    </Link>
+  );
+}
+
+/** The truck on top: orders saved to finish later (store admins only). */
+export function TruckButton() {
+  const n = useTruckCount(true);
+  const path = usePathname();
+  const open = path === '/app/truck';
+  const label = n ? t('Truck ({n})', { n }) : t('Truck');
+  return (
+    <Link
+      href="/app/truck"
+      aria-label={label}
+      title={label}
+      aria-current={open ? 'page' : undefined}
+      className={open ? 'bell-btn truck-btn on' : 'bell-btn truck-btn'}
+      data-testid="truck"
+    >
+      <span className="bell-wrap">
+        <Icon name="truckOpen" />
+        {n ? (
+          <span className="bell-count truck-count" data-testid="truck-count">
+            {n > 99 ? '99+' : n}
+          </span>
+        ) : null}
+      </span>
     </Link>
   );
 }

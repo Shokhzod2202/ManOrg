@@ -3824,6 +3824,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/order-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The truck: your saved orders, one per supplier (decided 2026-12-08) */
+        get: operations["listOrderDrafts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/order-drafts/{supplierId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the order for this supplier on the truck; no lines closes it
+         * @description One open draft per person and supplier; saving again replaces the lines. Audited (order_draft.save). draft is null when no lines are left.
+         */
+        put: operations["saveOrderDraft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/order-drafts/{id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a saved order off the truck (discarded, or placed)
+         * @description Sets closed_at; nothing is deleted. Audited (order_draft.discard or order_draft.placed).
+         */
+        post: operations["discardOrderDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/product-categories": {
         parameters: {
             query?: never;
@@ -6716,6 +6773,35 @@ export interface components {
             /** @description Number of packs. */
             quantity?: number;
             note?: string | null;
+        };
+        OrderDraftLine: {
+            /** Format: uuid */
+            productId: string;
+            quantity: number;
+            name: string;
+            /** @description The price seen when saved; placing the order prices it again. */
+            unitPrice: number | null;
+        };
+        SaveOrderDraftRequest: {
+            lines: components["schemas"]["OrderDraftLine"][];
+            /** Format: date */
+            deliveryDate?: string | null;
+        };
+        OrderDraft: {
+            /** Format: uuid */
+            id: string;
+            supplier: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            lines: components["schemas"]["OrderDraftLine"][];
+            lineCount: number;
+            estimatedTotal: number;
+            /** Format: date */
+            deliveryDate: string | null;
+            /** Format: date-time */
+            updatedAt: string;
         };
         ProductCategoryRequest: {
             name: string;
@@ -15223,6 +15309,110 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listOrderDrafts: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["OrderDraft"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveOrderDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                supplierId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveOrderDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        draft: components["schemas"]["OrderDraft"] | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    discardOrderDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /**
+                     * @default discarded
+                     * @enum {string}
+                     */
+                    reason?: "discarded" | "placed";
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listMarketProductCategories: {

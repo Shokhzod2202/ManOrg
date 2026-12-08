@@ -816,11 +816,6 @@ export default function Products() {
     <div className="stack">
       <PageHead
         title={seller ? t('Products') : t('My products')}
-        sub={
-          seller
-            ? t('Your catalog. Stores see products that are not hidden, at their tier price.')
-            : t('What you keep on your shelves; inventory and barcodes use these.')
-        }
         actions={
           admin ? (
             <span className="row" style={{ gap: 8 }}>

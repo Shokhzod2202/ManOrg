@@ -56,7 +56,6 @@ export default function Suppliers() {
     <div className="stack">
       <PageHead
         title={t('Suppliers')}
-        sub={t('Distributors and bakeries you buy from, in your order.')}
         actions={
           <>
             <button
@@ -164,11 +163,6 @@ export default function Suppliers() {
           );
         }}
       </Loaded>
-      {sorting ? (
-        <p className="muted small">
-          {t('Your order is saved for you in this store. A new supplier joins at the end.')}
-        </p>
-      ) : null}
     </div>
   );
 }

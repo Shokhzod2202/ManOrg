@@ -63,10 +63,7 @@ export default function Customers() {
 
   return (
     <div className="stack">
-      <PageHead
-        title={t('Stores')}
-        sub={t('Stores that buy from you, their price tier and delivery days.')}
-      />
+      <PageHead title={t('Stores')} />
       <JoinLinkCard />
       <ErrorNote error={act.error} />
       <Loaded

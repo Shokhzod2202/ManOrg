@@ -11,7 +11,8 @@ const PATHS: Record<
   | 'star'
   | 'chat'
   | 'doc'
-  | 'send',
+  | 'send'
+  | 'truckOpen',
   string
 > = {
   today: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
@@ -48,6 +49,9 @@ const PATHS: Record<
   chat: 'M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
   doc: 'M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5M9 13h6M9 17h6',
   send: 'M4 12 20 4l-6 16-3-7zM11 13l9-9',
+  // An open-bed truck: the bed has no top, like a cart.
+  truckOpen:
+    'M2 8v8h12V8M14 11h4l3 3v2h-7M6.5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM17 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
 };
 
 export type AnyIcon = keyof typeof PATHS;

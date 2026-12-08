@@ -369,6 +369,7 @@ model Organization {
   productStars               ProductStar[]
   orgDocuments               OrgDocument[]
   chatReads                  PartnerChatRead[]
+  orderDrafts                OrderDraft[]
   messagesAsSeller           PartnerMessage[]           @relation("messageSeller")
   messagesAsBuyer            PartnerMessage[]           @relation("messageBuyer")
   detailChangesAsSeller      PartnerDetailChange[]      @relation("detailSeller")
@@ -2366,4 +2367,28 @@ model MarketingConsent {
 
   @@id([userId, channel])
   @@map("marketing_consents")
+}
+
+/// Decided 2026-12-08 (owner): the truck. An order a person started and saved to finish later, one
+/// per supplier while open. Lines hold the product, quantity and the name and price seen then (for
+/// the truck list only; placing the order prices it again). Closing one (discarded, or placed)
+/// sets closed_at; rows are never deleted.
+model OrderDraft {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  supplierOrgId  String    @map("supplier_org_id") @db.Uuid
+  lines          Json      @default("[]")
+  deliveryDate   DateTime? @map("delivery_date") @db.Date
+  closedAt       DateTime? @map("closed_at") @db.Timestamptz(3)
+  /// 'discarded' or 'placed'.
+  closedReason   String?   @map("closed_reason")
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, userId, closedAt])
+  @@map("order_drafts")
 }

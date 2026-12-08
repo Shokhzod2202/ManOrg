@@ -42,10 +42,7 @@ export default function Suppliers() {
 
   return (
     <div className="stack">
-      <PageHead
-        title={t('Find suppliers')}
-        sub={t('Ask distributors and bakeries to supply you. Each one sets the price you pay.')}
-      />
+      <PageHead title={t('Find suppliers')} />
       <Loaded
         state={mine}
         isEmpty={(d) => !d.items.length}

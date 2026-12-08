@@ -246,9 +246,6 @@ export default function Tasks() {
     <div className="stack">
       <PageHead
         title={t('Tasks')}
-        sub={
-          admin ? t('Give work to your team; they finish it with a photo.') : t('Your work today.')
-        }
         actions={
           admin ? (
             <button onClick={() => setAdding(!adding)}>

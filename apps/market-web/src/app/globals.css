@@ -1001,18 +1001,6 @@ main.content {
   width: 56px;
   text-align: center;
 }
-.order-bar {
-  position: sticky;
-  bottom: 96px;
-  background: var(--bar);
-  color: #fff;
-  border-radius: var(--radius);
-  padding: 12px 16px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  z-index: 10;
-}
 .notice.ok {
   background: var(--ok-soft);
   color: var(--ok);
@@ -1022,11 +1010,6 @@ main.content {
 }
 .list-row.as-button:disabled {
   opacity: 0.5;
-}
-@media (min-width: 900px) {
-  .order-bar {
-    bottom: 16px;
-  }
 }
 
 /* Notifications (the bell): one row per notice, unread ones marked with a dot. */
@@ -1953,8 +1936,7 @@ button.cam-next:hover {
   border-radius: 10px;
 }
 @media (min-width: 900px) {
-  .chat-compose,
-  .order-bar {
+  .chat-compose {
     bottom: 16px;
   }
 }
@@ -2032,18 +2014,6 @@ a.grow:hover {
   font-weight: 600;
   margin-left: 0.3em;
 }
-/* Decided 2026-12-08: the order bar's button keeps its label on one line in every language; the
-   text beside it gives way instead. */
-.order-bar {
-  gap: 12px;
-}
-.order-bar > button {
-  flex: none;
-  white-space: nowrap;
-}
-.order-bar > div {
-  flex: 1;
-}
 /* Decided 2026-12-08 (owner): product list — category chips (one scrolling line with counts),
    two filter menus side by side, numbered names, and the category under the name. */
 .chip-scroll {
@@ -2109,4 +2079,55 @@ a.grow:hover {
 .cat-row .grow {
   flex: 1;
   min-width: 0;
+}
+/* Decided 2026-12-08 (owner): the truck sits left of the bell, top right. */
+.top .truck-btn + .bell-btn {
+  margin-left: 6px;
+}
+.truck-btn .truck-count {
+  background: var(--green-deep);
+}
+@media (min-width: 900px) {
+  .top .truck-btn {
+    display: none;
+  }
+}
+.truck-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.truck-actions > :first-child {
+  grid-column: 1 / -1;
+}
+.truck-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+/* Decided 2026-12-08 (owner): no bar over the products; the total and Review sit in a light row
+   under the search. */
+.order-sum {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 16px;
+  border-radius: var(--radius);
+  background: var(--green-soft);
+  color: var(--green-deep);
+}
+.order-sum .grow {
+  flex: 1;
+  min-width: 0;
+}
+.order-sum > button {
+  flex: none;
+  white-space: nowrap;
+}
+.sheet button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }

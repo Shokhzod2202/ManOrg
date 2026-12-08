@@ -132,10 +132,24 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await salePeas.locator('s:has-text("₩4,500")').waitFor();
   await salePeas.locator('text=₩4,000').waitFor();
   await rice.locator('input[type=number]').fill('8');
-  await s.click('button:has-text("Review")');
+  // The truck (decided 2026-12-08, owner): leaving asks to save the order on the truck or
+  // discard it; the truck keeps it until the order is placed.
+  await s.click('aside nav >> text=My items');
+  await s.waitForSelector('[data-testid=leave]');
+  await shot(s, '07-store-leave');
+  await s.click('[data-testid=save-truck]');
+  await s.waitForURL('**/app/products');
+  await s.click('aside nav >> text=Truck');
+  await s.waitForSelector('[data-testid=draft] >> text=Basmati rice 5 kg');
+  await shot(s, '07-store-truck');
+  await s.click('[data-testid=draft] >> [data-testid=checkout]');
   await s.waitForSelector('[data-testid=review]');
   await shot(s, '07-store-order');
   await s.click('[data-testid=review] >> button:has-text("Place order")');
+  await s.waitForURL('**/app/orders');
+  await s.click('aside nav >> text=Truck');
+  await s.waitForSelector('text=The truck is empty.');
+  await s.click('aside nav >> text=Orders and invoices');
   await s.waitForURL('**/app/orders');
   // Orders are a short list; a tap shows the lines (decided 2026-12-07).
   await s.click('[data-testid=order] >> button');

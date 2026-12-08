@@ -1,8 +1,9 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './icons';
 import { ProductCard } from './product-card';
+import { useGoBack } from './top-bar';
 import { Scanner } from './scanner';
 import { ErrorNote, Loaded } from './ui';
 import { get, post, put } from '../lib/api';
@@ -10,6 +11,7 @@ import { seoulDate, won } from '../lib/format';
 import { dayLabel, type Supplier } from '../lib/suppliers';
 import { useAction, useDebounced, useLoad } from '../lib/use-load';
 import { t } from '../lib/i18n';
+import { type Draft, loadDrafts, truckChanged } from '../lib/truck';
 
 interface Item {
   id: string;
@@ -29,21 +31,41 @@ interface Item {
   starred: boolean;
 }
 
+/** What a line needs for the total and the review: from the catalog or from the truck. */
+type Named = { name: string; yourPrice: number | null };
+
+/** The lines as one string, to tell whether they changed since the truck last saved them. */
+const keyOf = (qty: Record<string, number>) =>
+  JSON.stringify(
+    Object.entries(qty)
+      .filter(([, n]) => n > 0)
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
+
 /**
  * Decided 2026-12-08 (owner): ordering is the supplier's catalog and nothing else. Search (or scan)
- * at the top, starred products first, a quantity on each card, and a bar with the total. The
- * delivery day starts on the next open one and is changed in the review sheet, where the order is
- * placed. The server checks the day, the cut-off and the minimum again.
+ * at the top, starred products first, a quantity on each card. The total and Review sit in a small
+ * row under the search, not in a bar over the products. The delivery day starts on the next open
+ * one and is changed in the review sheet, where the order is placed. The server checks the day,
+ * the cut-off and the minimum again.
+ *
+ * The truck (decided 2026-12-08, owner): the order on the truck for this supplier opens here.
+ * Leaving with unsaved lines asks: Save on truck, Discard (red) or Keep ordering. Tapping the truck
+ * saves without asking; the browser's own back saves too, so nothing is lost.
  */
 export function OrderForm({
   supplier,
   onPlaced,
+  openReview = false,
 }: {
   supplier: Supplier;
   /** Called after the order is placed; without it the page goes to the orders list. */
   onPlaced?: () => void;
+  /** Opens the review sheet once the saved order is loaded (from the truck's Order button). */
+  openReview?: boolean;
 }) {
   const router = useRouter();
+  const goBack = useGoBack();
   const supplierId = supplier.organization.id;
   const distributor = supplier.organization.type === 'distributor';
   const openDays = supplier.nextDeliveryDays.filter((d) => d.open);
@@ -61,9 +83,46 @@ export function OrderForm({
   const [stars, setStars] = useState<Record<string, boolean>>({});
   const starred = (i: Item) => stars[i.id] ?? i.starred;
   const [qty, setQty] = useState<Record<string, number>>({});
-  const [names, setNames] = useState<Record<string, Item>>({});
+  const [names, setNames] = useState<Record<string, Named>>({});
   const [reviewing, setReviewing] = useState(false);
   const act = useAction();
+
+  // The truck: the saved order for this supplier, and the lines as they were saved.
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [savedKey, setSavedKey] = useState(keyOf({}));
+  const [ready, setReady] = useState(false);
+  /** Where the person was going when asked to save or discard; null is the back arrow. */
+  const [leaving, setLeaving] = useState<{ href: string | null } | null>(null);
+  const saving = useAction();
+  const dirty = ready && keyOf(qty) !== savedKey;
+
+  useEffect(() => {
+    let live = true;
+    loadDrafts()
+      .then((r) => {
+        const d: Draft | undefined = r.items.find((x) => x.supplier.id === supplierId);
+        if (!live || !d) return;
+        const q = Object.fromEntries(d.lines.map((l) => [l.productId, l.quantity]));
+        setQty(q);
+        setNames(
+          Object.fromEntries(
+            d.lines.map((l) => [l.productId, { name: l.name, yourPrice: l.unitPrice }]),
+          ),
+        );
+        const day = d.deliveryDate;
+        if (day && (distributor ? openDays.some((o) => o.date === day) : day >= seoulDate()))
+          setDate(day);
+        setDraftId(d.id);
+        setSavedKey(keyOf(q));
+        if (openReview && d.lines.length) setReviewing(true);
+      })
+      .catch(() => undefined)
+      .finally(() => live && setReady(true));
+    return () => {
+      live = false;
+    };
+    // Loaded once per supplier.
+  }, [supplierId]);
 
   useEffect(() => {
     if (!reviewing) return;
@@ -79,6 +138,97 @@ export function OrderForm({
   );
   const min = supplier.terms.minOrderValue ?? null;
   const short = min !== null && total < min;
+
+  /** Saves the lines on the truck (no lines takes the order off it). */
+  async function saveOnTruck(): Promise<boolean> {
+    const now = Object.entries(qty).filter(([, n]) => n > 0);
+    const r = await saving.run(() =>
+      put<{ draft: Draft | null }>(`/market/order-drafts/${supplierId}`, {
+        lines: now.map(([productId, quantity]) => ({
+          productId,
+          quantity,
+          name: names[productId]?.name ?? '?',
+          unitPrice: names[productId]?.yourPrice ?? null,
+        })),
+        deliveryDate: date || null,
+      }),
+    );
+    if (!r) return false;
+    setDraftId(r.draft?.id ?? null);
+    setSavedKey(keyOf(qty));
+    truckChanged();
+    return true;
+  }
+
+  /** Throws the order away: off the truck, and the lines emptied. */
+  async function discard(): Promise<boolean> {
+    if (draftId) {
+      const r = await saving.run(() =>
+        post(`/market/order-drafts/${draftId}/discard`, { reason: 'discarded' }),
+      );
+      if (r === undefined) return false;
+      truckChanged();
+    }
+    setDraftId(null);
+    setQty({});
+    setSavedKey(keyOf({}));
+    return true;
+  }
+
+  // Event handlers read the latest values through this ref.
+  const latest = useRef({ dirty, saveOnTruck, done: false });
+  latest.current.dirty = dirty;
+  latest.current.saveOnTruck = saveOnTruck;
+
+  const go = (href: string | null) => {
+    latest.current.done = true;
+    setLeaving(null);
+    if (href === null) goBack();
+    else router.push(href);
+  };
+
+  // Leaving by a link or the back arrow with unsaved lines asks first; the truck saves at once.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (!latest.current.dirty || e.defaultPrevented || e.button !== 0) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const el = (e.target as Element | null)?.closest('a[href], [data-testid="back"]');
+      if (!el) return;
+      let href: string | null = null;
+      if (el instanceof HTMLAnchorElement) {
+        if (el.target === '_blank') return;
+        const url = new URL(el.href, window.location.href);
+        if (url.origin !== window.location.origin) return;
+        href = url.pathname + url.search;
+        if (href === window.location.pathname + window.location.search) return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      if (el.getAttribute('data-testid') === 'truck') {
+        void latest.current.saveOnTruck().then((ok) => ok && go('/app/truck'));
+        return;
+      }
+      setLeaving({ href });
+    };
+    const onUnload = (e: BeforeUnloadEvent) => {
+      if (latest.current.dirty) e.preventDefault();
+    };
+    document.addEventListener('click', onClick, true);
+    window.addEventListener('beforeunload', onUnload);
+    return () => {
+      document.removeEventListener('click', onClick, true);
+      window.removeEventListener('beforeunload', onUnload);
+    };
+    // go and router are stable for this form's life.
+  }, []);
+
+  // Gone another way (the browser's back, another tab of the supplier page): saved on the truck.
+  useEffect(
+    () => () => {
+      if (latest.current.dirty && !latest.current.done) void latest.current.saveOnTruck();
+    },
+    [],
+  );
 
   const setLine = (i: Item, n: number) => {
     setNames({ ...names, [i.id]: i });
@@ -105,10 +255,21 @@ export function OrderForm({
     );
     if (!ok) return;
     setReviewing(false);
+    // Placed: off the truck (kept as placed, not discarded).
+    if (draftId)
+      await post(`/market/order-drafts/${draftId}/discard`, { reason: 'placed' }).catch(
+        () => undefined,
+      );
+    truckChanged();
+    setDraftId(null);
+    setSavedKey(keyOf({}));
     if (onPlaced) {
       setQty({});
       onPlaced();
-    } else router.push('/app/orders');
+    } else {
+      latest.current.done = true;
+      router.push('/app/orders');
+    }
   }
 
   const noDays = distributor && !openDays.length;
@@ -128,6 +289,21 @@ export function OrderForm({
         </span>
         <Scanner compact onCode={(c) => setQ(c)} />
       </div>
+      {lines.length ? (
+        <div className="order-sum" data-testid="order-sum">
+          <div className="grow">
+            <b>{t('{n} lines · {total}', { n: lines.length, total: won(total) })}</b>
+            <div className="small muted">
+              {noDays
+                ? t('No delivery day open')
+                : t('Delivery {day}', { day: date ? dayLabel(date) : '—' })}
+            </div>
+          </div>
+          <button type="button" onClick={() => setReviewing(true)} data-testid="review-open">
+            {t('Review')}
+          </button>
+        </div>
+      ) : null}
       <Loaded
         state={catalog}
         isEmpty={(d) => !d.items.length}
@@ -217,24 +393,6 @@ export function OrderForm({
         }}
       </Loaded>
 
-      <div className="order-bar">
-        <div style={{ minWidth: 0 }}>
-          <b>
-            {lines.length
-              ? t('{n} lines · {total}', { n: lines.length, total: won(total) })
-              : t('Nothing added yet')}
-          </b>
-          <div className="small">
-            {noDays
-              ? t('No delivery day open')
-              : t('Delivery {day}', { day: date ? dayLabel(date) : '—' })}
-          </div>
-        </div>
-        <button disabled={!lines.length} onClick={() => setReviewing(true)}>
-          {t('Review')}
-        </button>
-      </div>
-
       {reviewing ? (
         <div className="sheet-wrap" onClick={() => setReviewing(false)}>
           <div
@@ -316,6 +474,46 @@ export function OrderForm({
             <ErrorNote error={act.error} />
             <button disabled={act.busy || short || !date} onClick={() => void place()}>
               {act.busy ? t('Placing…') : t('Place order')}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {leaving ? (
+        <div className="sheet-wrap" onClick={() => setLeaving(null)}>
+          <div
+            className="sheet stack"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('Leave this order?')}
+            onClick={(e) => e.stopPropagation()}
+            data-testid="leave"
+          >
+            <span className="grab" aria-hidden />
+            <b style={{ fontSize: '1.2rem' }}>{t('Leave this order?')}</b>
+            <span className="muted">
+              {t('{n} lines · {total}', { n: lines.length, total: won(total) })}
+            </span>
+            <ErrorNote error={saving.error} />
+            <button
+              type="button"
+              disabled={saving.busy}
+              data-testid="save-truck"
+              onClick={() => void saveOnTruck().then((ok) => ok && go(leaving.href))}
+            >
+              <Icon name="truckOpen" size={20} /> {t('Save on truck')}
+            </button>
+            <button
+              type="button"
+              className="danger"
+              disabled={saving.busy}
+              data-testid="discard-order"
+              onClick={() => void discard().then((ok) => ok && go(leaving.href))}
+            >
+              {t('Discard')}
+            </button>
+            <button type="button" className="ghost" onClick={() => setLeaving(null)}>
+              {t('Keep ordering')}
             </button>
           </div>
         </div>

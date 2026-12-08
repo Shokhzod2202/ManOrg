@@ -44,11 +44,15 @@ function NewOrder() {
                 </Link>
               ) : null}
             </div>
-            <OrderForm key={supplier.organization.id} supplier={supplier} />
+            <OrderForm
+              key={supplier.organization.id}
+              supplier={supplier}
+              openReview={params.get('review') === '1'}
+            />
           </div>
         ) : (
           <div className="stack">
-            <PageHead title={t('New order')} sub={t('Who are you ordering from?')} />
+            <PageHead title={t('New order')} />
             <div className="list">
               {approved.map((s) => (
                 <Link

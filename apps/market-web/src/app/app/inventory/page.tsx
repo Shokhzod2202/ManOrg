@@ -722,7 +722,6 @@ export default function Inventory() {
     <div className="stack">
       <PageHead
         title={seller ? t('Warehouse') : t('Stock')}
-        sub={t('What is on the shelves, by expiry date.')}
         actions={
           view === 'stock' ? (
             <button onClick={() => setMoving(!moving)}>

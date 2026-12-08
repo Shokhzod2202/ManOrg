@@ -61,12 +61,7 @@ export default function HoursPage() {
 
   return (
     <div className="page">
-      <PageHead
-        title={t('Work hours')}
-        sub={t(
-          'From punch cards only. A shift counts once ended, on the day it started; pauses are not counted.',
-        )}
-      />
+      <PageHead title={t('Work hours')} />
       <div className="viewbar">
         <div className="month-switch">
           <button

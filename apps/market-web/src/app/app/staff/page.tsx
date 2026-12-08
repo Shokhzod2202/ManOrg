@@ -37,12 +37,7 @@ export default function Staff() {
 
   return (
     <div className="stack">
-      <PageHead
-        title={t('Staff')}
-        sub={t(
-          'People who work here. Admins manage the catalog, stock and settings; staff record stock and read manuals.',
-        )}
-      />
+      <PageHead title={t('Staff')} />
       <div className="card">
         <strong>{t('Invite staff')}</strong>
         <p className="muted small">

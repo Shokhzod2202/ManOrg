@@ -178,11 +178,6 @@ export default function Payments() {
     <div className="stack">
       <PageHead
         title={t('Payments')}
-        sub={
-          seller
-            ? t('What each store owes you for delivered goods, and payments to check.')
-            : t('What you owe each supplier for delivered goods, and the payments you sent.')
-        }
         actions={
           !seller ? (
             <button onClick={() => setSending(!sending)} disabled={!balances.data?.length}>

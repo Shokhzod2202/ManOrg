@@ -215,9 +215,6 @@ export function StoreOrders() {
       <div className="page-head">
         <div>
           <h1>{t('Orders')}</h1>
-          <p className="muted">
-            {t('Your orders to every supplier, and the invoices for deliveries.')}
-          </p>
         </div>
       </div>
       <CorrectionsWaiting
