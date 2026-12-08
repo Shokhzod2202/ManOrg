@@ -20,6 +20,11 @@ const productFields = {
   packUnit: z.enum(['g', 'kg', 'pc', 'L', 'mL']).nullable(),
   /** Decided 2026-12-08 (owner): packs in one case or box (12 for 12 × 630 g). */
   caseQuantity: z.number().int().min(1).max(10_000).nullable(),
+  /**
+   * Decided 2026-12-08 (owner): how stores order it: by the box only, the item only, or both
+   * (the store switches). Only applies with a box size (`caseQuantity`).
+   */
+  sellUnit: z.enum(['box', 'item', 'both']),
   halalStatus: z.enum(['halal', 'not_halal', 'unknown']),
   halalCertNo: z.string().trim().max(120).nullable(),
   halalCertUntil: isoDate.nullable(),
@@ -39,6 +44,7 @@ export const createMarketProductSchema = z.strictObject({
   packQuantity: productFields.packQuantity.optional(),
   packUnit: productFields.packUnit.optional(),
   caseQuantity: productFields.caseQuantity.optional(),
+  sellUnit: productFields.sellUnit.default('box'),
   halalStatus: productFields.halalStatus.default('unknown'),
   halalCertNo: productFields.halalCertNo.optional(),
   halalCertUntil: productFields.halalCertUntil.optional(),
@@ -77,6 +83,30 @@ export const listMarketProductsSchema = paginationSchema.extend({
   available: flag,
   hidden: flag,
   on_sale: flag,
+  /** Decided 2026-12-09 (owner): products with (true) or without (false) a barcode. */
+  has_barcode: flag,
+  /**
+   * Decided 2026-12-08 (owner): exact product codes, comma separated, for matching pictures to
+   * products by file name. At most 200.
+   */
+  codes: z
+    .string()
+    .trim()
+    .max(5000)
+    .optional()
+    .transform((v) =>
+      v === undefined
+        ? undefined
+        : [
+            ...new Set(
+              v
+                .split(',')
+                .map((c) => c.trim())
+                .filter(Boolean),
+            ),
+          ],
+    )
+    .pipe(z.array(z.string().max(64)).max(200).optional()),
 });
 
 export const priceSchema = z.strictObject({ unitPrice: money });

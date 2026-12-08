@@ -593,6 +593,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/finance/deliveries/{id}/invoice.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One valued delivery as an A4 PDF invoice; a store names the supplier (decided 2026-12-08) */
+        get: operations["financeInvoicePdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/finance/history": {
         parameters: {
             query?: never;
@@ -4305,6 +4322,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/sales/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A store's sales in money from its Sold stock movements, valued at each item's price when sold (decided 2026-12-09) */
+        get: operations["marketSalesReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/stock": {
         parameters: {
             query?: never;
@@ -4381,7 +4415,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** How each delivered product matches this store's items: same barcode, or matched before (decided 2026-12-09) */
+        get: operations["previewDeliveryStock"];
         put?: never;
         /** A store takes a supplier’s completed delivery into stock, once (M3) */
         post: operations["receiveDeliveryStock"];
@@ -4979,6 +5014,11 @@ export interface components {
             packQuantity?: number | null;
             /** @description Packs in one case or box (12 for 12 × 630 g); prices stay per pack. */
             caseQuantity?: number | null;
+            /**
+             * @description Decided 2026-12-08: how stores order it when it has a caseQuantity: box (whole boxes only, the default), item (single items only) or both.
+             * @enum {string}
+             */
+            sellUnit?: "box" | "item" | "both";
             /** @enum {string|null} */
             packUnit?: "g" | "kg" | "pc" | "L" | "mL" | null;
             /** @enum {string} */
@@ -5030,6 +5070,11 @@ export interface components {
             productCode?: string | null;
             packQuantity?: number | null;
             caseQuantity?: number | null;
+            /**
+             * @description Decided 2026-12-08: how stores order it when it has a caseQuantity: box (whole boxes only, the default), item (single items only) or both.
+             * @enum {string}
+             */
+            sellUnit?: "box" | "item" | "both";
             /** @enum {string|null} */
             packUnit?: "g" | "kg" | "pc" | "L" | "mL" | null;
             /** @enum {string} */
@@ -5054,6 +5099,11 @@ export interface components {
             productCode?: string | null;
             packQuantity?: number | null;
             caseQuantity?: number | null;
+            /**
+             * @description Decided 2026-12-08: how stores order it when it has a caseQuantity: box (whole boxes only, the default), item (single items only) or both.
+             * @enum {string}
+             */
+            sellUnit?: "box" | "item" | "both";
             /** @enum {string|null} */
             packUnit?: "g" | "kg" | "pc" | "L" | "mL" | null;
             /** @enum {string} */
@@ -8508,6 +8558,38 @@ export interface operations {
                     };
                 };
             };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    financeInvoicePdf: {
+        parameters: {
+            query?: {
+                provider_id?: string;
+                lang?: "en" | "ko" | "uz";
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invoice, as a download named INV-YYYYMMDD-XXXX.pdf. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -15252,6 +15334,10 @@ export interface operations {
                 available?: "true" | "false";
                 hidden?: "true" | "false";
                 on_sale?: "true" | "false";
+                /** @description Decided 2026-12-09: products with (true) or without (false) a barcode. */
+                has_barcode?: "true" | "false";
+                /** @description Decided 2026-12-08: exact product codes, comma separated (at most 200), to match pictures to products by file name. */
+                codes?: string;
                 limit?: number;
                 cursor?: string;
             };
@@ -15444,6 +15530,8 @@ export interface operations {
                         uncategorized: number;
                         /** @description All products. */
                         total: number;
+                        /** @description Products with no barcode (decided 2026-12-09). */
+                        noBarcode: number;
                     };
                 };
             };
@@ -16404,6 +16492,11 @@ export interface operations {
                             packQuantity?: number | null;
                             packUnit?: string | null;
                             caseQuantity?: number | null;
+                            /**
+                             * @description Decided 2026-12-08: how stores order it when it has a caseQuantity: box (whole boxes only, the default), item (single items only) or both.
+                             * @enum {string}
+                             */
+                            sellUnit?: "box" | "item" | "both";
                             halalStatus: string;
                             available: boolean;
                             barcodes?: string[];
@@ -16421,6 +16514,78 @@ export interface operations {
                             halalCertNo?: string | null;
                             /** Format: date */
                             halalCertUntil?: string | null;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    marketSalesReport: {
+        parameters: {
+            query?: {
+                period?: "today" | "week" | "month";
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The period's total and units, the same span before it, the days for the chart (the last 7, or each day of the month) and the top 5 items. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        period: "today" | "week" | "month";
+                        /** Format: date */
+                        from: string;
+                        /** Format: date */
+                        to: string;
+                        /** @description Won; sales of items with no price are left out. */
+                        total: number;
+                        units: number;
+                        unpricedUnits: number;
+                        /** @description Price without the 10% VAT inside it, minus what the store last paid before the sale; only sales with both. */
+                        profit: number;
+                        vat: number;
+                        cost: number;
+                        /** @description Sales that profit is worked out from. */
+                        costedTotal: number;
+                        /** @description Priced sales with no known bought price. */
+                        uncostedUnits: number;
+                        previous: {
+                            /** Format: date */
+                            from: string;
+                            /** Format: date */
+                            to: string;
+                            total: number;
+                            units: number;
+                            profit?: number;
+                        };
+                        days: {
+                            /** Format: date */
+                            date: string;
+                            total: number;
+                            units: number;
+                            profit?: number;
+                        }[];
+                        products: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            total: number;
+                            units: number;
+                            profit?: number;
                         }[];
                     };
                 };
@@ -16590,6 +16755,8 @@ export interface operations {
                         /** Format: date */
                         expiresOn?: string;
                         lotCode?: string;
+                        /** @description Decided 2026-12-09: what one item cost (won), for profit. */
+                        unitCost?: number;
                     }[];
                 };
             };
@@ -16610,6 +16777,54 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    previewDeliveryStock: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Already taken into stock. */
+                        received: boolean;
+                        /** @description This person may add new items. */
+                        canCreate: boolean;
+                        lines: {
+                            /** Format: uuid */
+                            supplierProductId: string;
+                            productName: string;
+                            deliveredQuantity: number;
+                            barcodes: string[];
+                            match: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                by: "barcode" | "remembered";
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
         };
     };
     receiveDeliveryStock: {
@@ -16634,6 +16849,8 @@ export interface operations {
                         supplierProductId: string;
                         /** Format: uuid */
                         productId?: string;
+                        /** @description Decided 2026-12-09: add the supplier's product as a new item (name, pack, barcodes). Admins only. */
+                        create?: boolean;
                         quantity?: number;
                         /** Format: date */
                         expiresOn?: string;
@@ -16651,6 +16868,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         received: number;
+                        /** @description New items added from the supplier's products. */
+                        created?: number;
                     };
                 };
             };

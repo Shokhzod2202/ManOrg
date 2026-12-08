@@ -1557,4 +1557,5 @@ export const ko: Record<string, string> = {
   'Use this price from now on': '앞으로 이 가격 사용',
   'Price logged.': '가격을 기록했습니다.',
   '{n} done in the last 24 hours': '지난 24시간 동안 {n}개 완료',
+  '{price}/pack': '포장당 {price}',
 };

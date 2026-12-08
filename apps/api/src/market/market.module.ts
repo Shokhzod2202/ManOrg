@@ -9,6 +9,8 @@ import { OrderDraftsController } from './order-drafts.controller';
 import { OrderDraftsService } from './order-drafts.service';
 import { PartnersController } from './partners.controller';
 import { PartnersService } from './partners.service';
+import { SalesController } from './sales.controller';
+import { SalesService } from './sales.service';
 import { WorkplaceController } from './workplace.controller';
 import { WorkplaceService } from './workplace.service';
 
@@ -21,6 +23,7 @@ import { WorkplaceService } from './workplace.service';
     JoinLinksController,
     PartnersController,
     OrderDraftsController,
+    SalesController,
   ],
   providers: [
     CatalogService,
@@ -29,6 +32,7 @@ import { WorkplaceService } from './workplace.service';
     JoinLinksService,
     PartnersService,
     OrderDraftsService,
+    SalesService,
   ],
   exports: [InventoryService],
 })

@@ -48,6 +48,8 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.fill('label:has-text("Pack size") input', '5');
   await d.selectOption('label:has-text("Unit") select', 'kg');
   await d.fill('[data-testid=case-quantity]', '4');
+  // Decided 2026-12-08 (owner): by the box (the default), by the item, or both.
+  await d.selectOption('[data-testid=sell-unit]', 'both');
   await d.fill('label:has-text("Certificate number") input', 'KMF-2026-118');
   // Decided 2026-12-08 (owner): an expiry date, typed or picked on the calendar.
   const in30 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(
@@ -120,6 +122,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
 
   // Distributor approves and puts the store on VIP
   await d.click('aside nav >> text=Stores');
+  await d.waitForLoadState('networkidle');
   await d.waitForSelector('[data-testid=request]');
   await d.click('[data-testid=request] >> button:has-text("VIP")');
   await d.click('[data-testid=request] >> button:has-text("Accept")');
@@ -136,6 +139,9 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await salePeas.locator('.sale-badge').waitFor();
   await salePeas.locator('s:has-text("₩4,500")').waitFor();
   await salePeas.locator('text=₩4,000').waitFor();
+  // Box or item (decided 2026-12-08, owner): the card starts on Box (4 items a box).
+  await rice.locator('[data-testid=unit] >> text=4 items').waitFor();
+  await rice.locator('.unit-switch button:has-text("Item")').click();
   await rice.locator('input[type=number]').fill('8');
   // The truck (decided 2026-12-08, owner): leaving asks to save the order on the truck or
   // discard it; the truck keeps it until the order is placed.
@@ -151,12 +157,14 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.waitForSelector('[data-testid=review]');
   await shot(s, '07-store-order');
   await s.click('[data-testid=review] >> button:has-text("Place order")');
-  await s.waitForURL('**/app/orders');
+  await s.waitForURL('**/app/invoices');
   await s.click('aside nav >> text=Truck');
   await s.waitForSelector('text=The truck is empty.');
-  await s.click('aside nav >> text=Orders and invoices');
-  await s.waitForURL('**/app/orders');
-  // Orders are a short list; a tap shows the lines (decided 2026-12-07).
+  await s.click('aside nav >> text="Invoices"');
+  await s.waitForURL('**/app/invoices');
+  // Decided 2026-12-08 (owner): a store has Invoices, not Orders; an order not yet delivered is
+  // on top, and a tap shows the lines.
+  await s.waitForSelector('[data-testid=open-orders]');
   await s.click('[data-testid=order] >> button');
   await s.waitForSelector('[data-testid=order] td:has-text("Basmati rice 5 kg")');
   // The store asks for a change; the distributor accepts it (decided 2026-12-07, owner).
@@ -194,15 +202,19 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.fill('label:has-text("Price (₩)") input', '24000');
   await s.click('button:has-text("Save product")');
   await s.waitForSelector('[data-testid="product-Basmati rice 5 kg"]');
-  await s.click('aside nav >> text=Orders and invoices');
+  await s.click('aside nav >> text="Invoices"');
   // Each delivery is an invoice row that opens into the full invoice.
   await s.click('[data-testid=invoice-row]');
   await s.waitForSelector('[data-testid=invoice] >> text=Balance due');
   await s.waitForSelector('[data-testid=invoice] >> text=₩126,000');
   await shot(s, '08b-store-invoice');
   await s.click('[data-testid=invoice] >> button:has-text("Take into stock")');
-  await s.selectOption('td select', { label: 'Basmati rice 5 kg' });
-  await s.fill('td input[type=date]', '2026-12-07');
+  // Decided 2026-12-09 (owner): matched by barcode when the items share one; else chosen here.
+  await s.selectOption('[data-testid="receive-item-Basmati rice 5 kg"]', {
+    label: 'Basmati rice 5 kg',
+  });
+  await s.fill('.receive-line input[type=date]', '2026-12-07');
+  await shot(s, '08c-store-receive');
   await s.click('button:has-text("Add to stock")');
   await s.waitForTimeout(800);
   await s.click('aside nav >> text=Stock');
@@ -348,6 +360,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.click('[data-testid=chat] button[aria-label="Send"]');
   await s.waitForSelector('[data-testid=message] >> text=Can you bring chickpeas on Friday?');
   await d.click('aside nav >> text=Stores');
+  await d.waitForLoadState('networkidle');
   await d.click('.list-row:has-text("Itaewon Halal Mart")');
   await d.click('a:has-text("Chat")');
   await d.waitForSelector('[data-testid=message] >> text=Can you bring chickpeas on Friday?');
@@ -400,7 +413,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
     '[data-testid="stock-Basmati rice 5 kg"] [data-testid=on-hand]:has-text("43")',
   );
   // Either side asks to correct a delivery; the other approves (decided 2026-12-07, owner).
-  await s.click('aside nav >> text=Orders and invoices');
+  await s.click('aside nav >> text="Invoices"');
   await s.click('[data-testid=invoice-row]');
   await s.click('[data-testid=invoice] >> button:has-text("Ask for a correction")');
   await s.click('button[aria-label="Less Basmati rice 5 kg"]');
@@ -528,6 +541,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   // Decided 2026-12-07: the distributor's join link. A new store opens it, signs up, and its
   // request is sent without opening the link again; the distributor accepts it on Stores.
   await d.click('aside nav >> text=Stores');
+  await d.waitForLoadState('networkidle');
   await d.click('[data-testid=join-link] >> button:has-text("Create join link")');
   const joinUrl = await d.inputValue('[data-testid=join-url]');
   await shot(d, '16-dist-join-link');

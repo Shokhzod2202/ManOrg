@@ -108,7 +108,8 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
       ],
     };
   // Decided 2026-12-07 (owner): a store buys through Suppliers (first named Distributors), in its own order, each with its
-  // catalog, orders, invoices and money; Orders lists every supplier's orders and invoices.
+  // catalog, orders, invoices and money. Decided 2026-12-08 (owner): Invoices (once "Orders and
+  // invoices") lists every supplier's open orders and invoices; a store has no Orders page.
   const distributors: NavItem = {
     href: '/app/distributors',
     label: mark('Suppliers'),
@@ -122,7 +123,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
         items: [
           { href: '/app/order', label: mark('New order'), icon: 'plus' },
           { href: '/app/truck', label: mark('Truck'), icon: 'truckOpen' },
-          { href: '/app/orders', label: mark('Orders and invoices'), icon: 'receipt' },
+          { href: '/app/invoices', label: mark('Invoices'), icon: 'receipt' },
           { href: '/app/suppliers', label: mark('Find suppliers'), icon: 'search' },
           { href: '/app/products', label: mark('My items'), icon: 'tag' },
           PAYMENTS,

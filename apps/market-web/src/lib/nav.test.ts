@@ -17,8 +17,12 @@ describe('navFor (decided 2026-12-06, store plan)', () => {
     ]);
     // Every buying page stays reachable, a distributor's own page too.
     const paths = allowedPaths(navFor('contractor', 'admin'));
-    for (const p of ['/app/distributors', '/app/orders', '/app/order', '/app/suppliers'])
+    for (const p of ['/app/distributors', '/app/invoices', '/app/order', '/app/suppliers'])
       expect(paths).toContain(p);
+    // Decided 2026-12-08 (owner): a store has Invoices, not Orders.
+    expect(paths).not.toContain('/app/orders');
+    expect(labels('contractor', 'admin')).toContain('Invoices');
+    expect(labels('contractor', 'admin')).not.toContain('Orders and invoices');
     expect(isUnder('/app/distributors/abc', '/app/distributors')).toBe(true);
   });
 
@@ -42,6 +46,7 @@ describe('navFor (decided 2026-12-06, store plan)', () => {
       const paths = allowedPaths(navFor(type, 'employee'));
       for (const p of [
         '/app/orders',
+        '/app/invoices',
         '/app/order',
         '/app/distributors',
         '/app/expenses',

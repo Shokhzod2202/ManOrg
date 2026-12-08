@@ -6,10 +6,13 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Res,
+  StreamableFile,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { type Response } from 'express';
 import { type z } from 'zod';
 import {
   type AuthUser,
@@ -22,6 +25,7 @@ import { ZodBody, ZodQuery } from '../common/zod';
 import {
   approvePaymentSchema,
   editLoggedPaymentSchema,
+  invoiceQuery,
   logPaymentSchema,
   pairQuery,
   paymentsQuery,
@@ -58,6 +62,25 @@ export class FinanceController {
     @ZodQuery(rangeQuery) q: z.infer<typeof rangeQuery>,
   ) {
     return this.finance.deliveries(user, org, q);
+  }
+
+  /** Decided 2026-12-08: one delivery's invoice as an A4 PDF download. */
+  @Get('finance/deliveries/:id/invoice.pdf')
+  @RequireOrg('finance.view')
+  async invoicePdf(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @ZodQuery(invoiceQuery) q: z.infer<typeof invoiceQuery>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { fileName, pdf } = await this.finance.invoicePdf(user, org, id, q);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${fileName}"`,
+      'Cache-Control': 'no-store',
+    });
+    return new StreamableFile(pdf);
   }
 
   @Get('finance/history')

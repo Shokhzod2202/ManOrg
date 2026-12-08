@@ -25,6 +25,7 @@ import { priceForTier, regularPriceForTier, saleAt, tierForBuyer } from './tier-
 import { CONTENT_TYPES, newKey, parseKey, sniffImage } from '../storage/storage-keys';
 import { MAX_PRODUCT_IMAGE_BYTES } from '../products/products.service';
 import { StorageService } from '../storage/storage.service';
+import type { SellUnit } from './sell-unit';
 
 const productInclude = {
   barcodes: { orderBy: { createdAt: 'asc' as const } },
@@ -75,6 +76,7 @@ export class CatalogService {
       packQuantity: p.packQuantity === null ? null : Number(p.packQuantity),
       packUnit: p.packUnit,
       caseQuantity: p.caseQuantity,
+      sellUnit: p.sellUnit as SellUnit,
       halalStatus: p.halalStatus,
       halalCertNo: p.halalCertNo,
       halalCertUntil: p.halalCertUntil?.toISOString().slice(0, 10) ?? null,
@@ -178,6 +180,10 @@ export class CatalogService {
         ...(input.available !== undefined ? { available: input.available } : {}),
         ...(input.halal ? { halalStatus: input.halal } : {}),
         ...(input.category ? { typeId: input.category === 'none' ? null : input.category } : {}),
+        ...(input.codes ? { productCode: { in: input.codes } } : {}),
+        ...(input.has_barcode !== undefined
+          ? { barcodes: input.has_barcode ? { some: {} } : { none: {} } }
+          : {}),
         ...(input.on_sale !== undefined
           ? {
               sales: {
@@ -223,7 +229,7 @@ export class CatalogService {
    */
   listCategories(user: AuthUser, org: OrgContext) {
     return this.db.run(dbContext(user, org), async (tx) => {
-      const [types, counts, total] = await Promise.all([
+      const [types, counts, total, noBarcode] = await Promise.all([
         tx.productType.findMany({
           where: { organizationId: org.organizationId },
           orderBy: { name: 'asc' },
@@ -235,12 +241,17 @@ export class CatalogService {
           _count: { _all: true },
         }),
         tx.product.count({ where: { organizationId: org.organizationId, deletedAt: null } }),
+        // Decided 2026-12-09 (owner): stores match deliveries by barcode, so missing ones are flagged.
+        tx.product.count({
+          where: { organizationId: org.organizationId, deletedAt: null, barcodes: { none: {} } },
+        }),
       ]);
       const n = new Map(counts.map((c) => [c.typeId, c._count._all]));
       return {
         items: types.map((t) => ({ ...t, productCount: n.get(t.id) ?? 0 })),
         uncategorized: n.get(null) ?? 0,
         total,
+        noBarcode,
       };
     });
   }
@@ -332,6 +343,7 @@ export class CatalogService {
           packQuantity: input.packQuantity ?? null,
           packUnit: input.packUnit ?? null,
           caseQuantity: input.caseQuantity ?? null,
+          sellUnit: input.sellUnit,
           halalStatus: input.halalStatus,
           halalCertNo: input.halalCertNo ?? null,
           halalCertUntil: dateOnly(input.halalCertUntil) ?? null,
@@ -404,6 +416,7 @@ export class CatalogService {
           ...(input.packQuantity !== undefined ? { packQuantity: input.packQuantity } : {}),
           ...(input.packUnit !== undefined ? { packUnit: input.packUnit } : {}),
           ...(input.caseQuantity !== undefined ? { caseQuantity: input.caseQuantity } : {}),
+          ...(input.sellUnit !== undefined ? { sellUnit: input.sellUnit } : {}),
           ...(input.halalStatus !== undefined ? { halalStatus: input.halalStatus } : {}),
           ...(input.halalCertNo !== undefined ? { halalCertNo: input.halalCertNo } : {}),
           ...(input.halalCertUntil !== undefined
@@ -1081,6 +1094,7 @@ export class CatalogService {
           packQuantity: base.packQuantity,
           packUnit: base.packUnit,
           caseQuantity: base.caseQuantity,
+          sellUnit: base.sellUnit,
           halalStatus: base.halalStatus,
           halalCertNo: base.halalCertNo,
           halalCertUntil: base.halalCertUntil,

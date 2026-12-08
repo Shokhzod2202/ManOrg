@@ -125,9 +125,6 @@ export default function CookPage() {
     <div className="page wide" onPointerDown={unlockSound}>
       <PageHead title={t('Cooking now')}>
         <div className="row wrap" style={{ justifyContent: 'center' }}>
-          <Link href="/app/recipes" className="btn ghost small-btn">
-            ← {t('Recipes')}
-          </Link>
           {admin ? (
             <label className="row small" style={{ gap: 6 }}>
               <input

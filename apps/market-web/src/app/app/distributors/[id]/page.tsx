@@ -91,9 +91,6 @@ export default function DistributorPage() {
 
   return (
     <div className="stack">
-      <Link href="/app/distributors" className="muted small row" style={{ gap: 4 }}>
-        <Icon name="back" size={16} /> {t('Suppliers')}
-      </Link>
       <Loaded state={list}>
         {() =>
           !s ? (
@@ -147,7 +144,7 @@ export default function DistributorPage() {
                     <div className="notice ok row between">
                       <span>{t('Order placed.')}</span>
                       <button className="ghost" onClick={() => choose('invoices')}>
-                        {t('See orders')}
+                        {t('See invoices')}
                       </button>
                     </div>
                   ) : null}

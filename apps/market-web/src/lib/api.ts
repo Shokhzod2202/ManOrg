@@ -148,6 +148,8 @@ export interface CallOptions {
   /** Organization to act in; defaults to the chosen one. Null: none. */
   org?: string | null;
   ifMatch?: number;
+  /** Return the body as a file (a PDF), not JSON. */
+  blob?: boolean;
 }
 
 export async function api<T>(
@@ -192,6 +194,7 @@ export async function api<T>(
   }
   if (res.status === 401 && retried && !path.startsWith('/auth/')) signedOut();
   if (res.status === 204) return undefined as T;
+  if (opts.blob && res.ok) return (await res.blob()) as T;
   const data = (await res.json().catch(() => null)) as {
     error?: { code: string; message: string; fields?: Record<string, string[]> };
   } | null;

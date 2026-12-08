@@ -44,16 +44,11 @@ export default function RecipePage() {
         title={data.title}
         sub={data.product?.name !== data.title ? data.product?.name : undefined}
       >
-        <div className="row wrap" style={{ justifyContent: 'center' }}>
-          <Link href="/app/recipes" className="btn ghost small-btn">
-            ← {t('Recipes')}
+        {admin ? (
+          <Link href={`/app/recipes/edit?id=${data.id}`} className="btn ghost small-btn">
+            {t('Edit')}
           </Link>
-          {admin ? (
-            <Link href={`/app/recipes/edit?id=${data.id}`} className="btn ghost small-btn">
-              {t('Edit')}
-            </Link>
-          ) : null}
-        </div>
+        ) : null}
       </PageHead>
       <MediaList items={data.media} />
       {data.description ? <p className="recipe-text">{data.description}</p> : null}

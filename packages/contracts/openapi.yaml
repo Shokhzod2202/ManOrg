@@ -942,6 +942,36 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /finance/deliveries/{id}/invoice.pdf:
+    get:
+      operationId: financeInvoicePdf
+      summary: 'One valued delivery as an A4 PDF invoice; a store names the supplier (decided 2026-12-08)'
+      tags: [finance]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: provider_id
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: lang
+          in: query
+          required: false
+          schema: { type: string, enum: [en, ko, uz], default: en }
+      responses:
+        '200':
+          description: The invoice, as a download named INV-YYYYMMDD-XXXX.pdf.
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /finance/history:
     get:
       operationId: financeHistory
@@ -6621,6 +6651,16 @@ paths:
         - name: on_sale
           in: query
           schema: { type: string, enum: ['true', 'false'] }
+        - name: has_barcode
+          in: query
+          description: 'Decided 2026-12-09: products with (true) or without (false) a barcode.'
+          schema: { type: string, enum: ['true', 'false'] }
+        - name: codes
+          in: query
+          description: 'Decided 2026-12-08: exact product codes, comma separated (at most 200), to match pictures to products by file name.'
+          schema:
+            type: string
+            maxLength: 5000
         - name: limit
           in: query
           schema: &id002
@@ -6794,13 +6834,15 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items, uncategorized, total]
+                required: [items, uncategorized, total, noBarcode]
                 properties:
                   items:
                     type: array
                     items: { $ref: '#/components/schemas/ProductCategory' }
                   uncategorized: { type: integer, description: Products with no category. }
                   total: { type: integer, description: All products. }
+                  noBarcode:
+                    { type: integer, description: 'Products with no barcode (decided 2026-12-09).' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -7889,6 +7931,10 @@ paths:
                           type:
                             - integer
                             - 'null'
+                        sellUnit:
+                          type: string
+                          enum: [box, item, both]
+                          description: 'Decided 2026-12-08: how stores order it when it has a caseQuantity: box (whole boxes only, the default), item (single items only) or both.'
                         halalStatus:
                           type: string
                         available:
@@ -7942,6 +7988,99 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/sales/report:
+    get:
+      operationId: marketSalesReport
+      summary: "A store's sales in money from its Sold stock movements, valued at each item's price when sold (decided 2026-12-09)"
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: period
+          in: query
+          required: false
+          schema: { type: string, enum: [today, week, month], default: today }
+      responses:
+        '200':
+          description: The period's total and units, the same span before it, the days for the chart (the last 7, or each day of the month) and the top 5 items.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  [
+                    period,
+                    from,
+                    to,
+                    total,
+                    units,
+                    profit,
+                    vat,
+                    cost,
+                    costedTotal,
+                    unpricedUnits,
+                    uncostedUnits,
+                    previous,
+                    days,
+                    products,
+                  ]
+                properties:
+                  period: { type: string, enum: [today, week, month] }
+                  from: { type: string, format: date }
+                  to: { type: string, format: date }
+                  total:
+                    {
+                      type: integer,
+                      description: 'Won; sales of items with no price are left out.',
+                    }
+                  units: { type: integer }
+                  unpricedUnits: { type: integer }
+                  profit:
+                    {
+                      type: integer,
+                      description: 'Price without the 10% VAT inside it, minus what the store last paid before the sale; only sales with both.',
+                    }
+                  vat: { type: integer }
+                  cost: { type: integer }
+                  costedTotal: { type: integer, description: Sales that profit is worked out from. }
+                  uncostedUnits:
+                    { type: integer, description: Priced sales with no known bought price. }
+                  previous:
+                    type: object
+                    required: [from, to, total, units]
+                    properties:
+                      from: { type: string, format: date }
+                      to: { type: string, format: date }
+                      total: { type: integer }
+                      units: { type: integer }
+                      profit: { type: integer }
+                  days:
+                    type: array
+                    items:
+                      type: object
+                      required: [date, total, units]
+                      properties:
+                        date: { type: string, format: date }
+                        total: { type: integer }
+                        units: { type: integer }
+                        profit: { type: integer }
+                      profit: { type: integer }
+                  products:
+                    type: array
+                    items:
+                      type: object
+                      required: [productId, name, total, units]
+                      properties:
+                        productId: { type: string, format: uuid }
+                        name: { type: string }
+                        total: { type: integer }
+                        units: { type: integer }
+                        profit: { type: integer }
+                      profit: { type: integer }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /market/stock:
     get:
       operationId: listStock
@@ -8143,6 +8282,10 @@ paths:
                       lotCode:
                         type: string
                         maxLength: 64
+                      unitCost:
+                        type: integer
+                        minimum: 0
+                        description: 'Decided 2026-12-09: what one item cost (won), for profit.'
       responses:
         '200':
           description: OK.
@@ -8164,6 +8307,49 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
   /market/stock/receive-delivery/{deliveryId}:
+    get:
+      operationId: previewDeliveryStock
+      summary: "How each delivered product matches this store's items: same barcode, or matched before (decided 2026-12-09)"
+      tags: [market]
+      x-tenant-scoped: false
+      parameters:
+        - name: deliveryId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [received, canCreate, lines]
+                properties:
+                  received: { type: boolean, description: Already taken into stock. }
+                  canCreate: { type: boolean, description: This person may add new items. }
+                  lines:
+                    type: array
+                    items:
+                      type: object
+                      required: [supplierProductId, productName, deliveredQuantity, barcodes, match]
+                      properties:
+                        supplierProductId: { type: string, format: uuid }
+                        productName: { type: string }
+                        deliveredQuantity: { type: integer }
+                        barcodes: { type: array, items: { type: string } }
+                        match:
+                          type: [object, 'null']
+                          required: [id, name, by]
+                          properties:
+                            id: { type: string, format: uuid }
+                            name: { type: string }
+                            by: { type: string, enum: [barcode, remembered] }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
     post:
       operationId: receiveDeliveryStock
       summary: A store takes a supplier’s completed delivery into stock, once (M3)
@@ -8196,6 +8382,9 @@ paths:
                     properties:
                       supplierProductId: *id001
                       productId: *id001
+                      create:
+                        type: boolean
+                        description: "Decided 2026-12-09: add the supplier's product as a new item (name, pack, barcodes). Admins only."
                       quantity:
                         type: integer
                         minimum: 0
@@ -8216,6 +8405,9 @@ paths:
                 properties:
                   received:
                     type: integer
+                  created:
+                    type: integer
+                    description: New items added from the supplier's products.
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
@@ -10214,6 +10406,10 @@ components:
             - integer
             - 'null'
           description: Packs in one case or box (12 for 12 × 630 g); prices stay per pack.
+        sellUnit:
+          type: string
+          enum: [box, item, both]
+          description: 'Decided 2026-12-08: how stores order it when it has a caseQuantity: box (whole boxes only, the default), item (single items only) or both.'
         packUnit:
           type:
             - string
@@ -10356,6 +10552,10 @@ components:
             - 'null'
           minimum: 1
           maximum: 10000
+        sellUnit: &idsell
+          type: string
+          enum: [box, item, both]
+          description: 'Decided 2026-12-08: how stores order it when it has a caseQuantity: box (whole boxes only, the default), item (single items only) or both.'
         packUnit: &id004
           type:
             - string
@@ -10424,6 +10624,7 @@ components:
         productCode: *id002
         packQuantity: *id003
         caseQuantity: *idcase
+        sellUnit: *idsell
         packUnit: *id004
         halalStatus: *id005
         halalCertNo: *id006

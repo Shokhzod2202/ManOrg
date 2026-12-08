@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Correction, DeliveryOf, PendingCorrection } from './delivery-changes';
 import { Icon } from './icons';
 import { type Delivery, Receive } from './receive';
@@ -8,7 +8,7 @@ import { get, post } from '../lib/api';
 import { count, seoulDate, shortDate, won } from '../lib/format';
 import { useSession } from '../lib/session';
 import { useAction, useLoad } from '../lib/use-load';
-import { t } from '../lib/i18n';
+import { getLocale, t } from '../lib/i18n';
 
 export interface Party {
   id: string;
@@ -74,6 +74,31 @@ export function useInvoices(suppliers: Party[] | null, days: number) {
   }, [key, days]);
 }
 
+/**
+ * Saves a file. On a phone the share sheet offers "Save to Files" (a home-screen app on iPhone
+ * cannot download); elsewhere the browser downloads it.
+ */
+async function saveFile(file: File) {
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  if (touch && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: file.name });
+      return;
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return;
+      // Not allowed here (no tap to share from): fall back to a plain download.
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = file.name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 /** The printed-looking invoice for one delivery. */
 export function InvoiceView({
   i,
@@ -84,7 +109,6 @@ export function InvoiceView({
   storeName: string;
   onReceived?: () => void;
 }) {
-  const box = useRef<HTMLDivElement>(null);
   const [receiving, setReceiving] = useState(false);
   const { org } = useSession();
   const approving = useAction();
@@ -92,17 +116,22 @@ export function InvoiceView({
   const [state, tone] = payState(i);
   const pieces = i.lines.reduce((n, l) => n + l.deliveredQuantity, 0);
 
-  function print() {
-    // Only this invoice is printed (globals.css, @media print).
-    box.current?.classList.add('printing');
-    document.body.classList.add('print-mode');
-    window.print();
-    document.body.classList.remove('print-mode');
-    box.current?.classList.remove('printing');
+  const downloading = useAction();
+
+  // Decided 2026-12-08 (owner): the invoice downloads as an A4 PDF made by the server.
+  function download() {
+    void downloading.run(async () => {
+      const name = `${invoiceNumber(i)}.pdf`;
+      const pdf = await get<Blob>(
+        `/finance/deliveries/${i.id}/invoice.pdf?provider_id=${i.supplier.id}&lang=${getLocale()}`,
+        { blob: true },
+      );
+      await saveFile(new File([pdf], name, { type: 'application/pdf' }));
+    });
   }
 
   return (
-    <div className="invoice" ref={box} data-testid="invoice">
+    <div className="invoice" data-testid="invoice">
       <div className="inv-head">
         <div>
           <div className="inv-title">{t('Invoice')}</div>
@@ -213,8 +242,15 @@ export function InvoiceView({
         )}
       </p>
       <div className="row wrap no-print">
-        <button type="button" className="ghost" onClick={print}>
-          {t('Print')}
+        <button
+          type="button"
+          className="ghost"
+          disabled={downloading.busy}
+          onClick={download}
+          data-testid="invoice-pdf"
+        >
+          <Icon name="download" size={18} />
+          {downloading.busy ? t('Preparing…') : t('Download PDF')}
         </button>
         {onReceived ? (
           <button
@@ -227,6 +263,7 @@ export function InvoiceView({
           </button>
         ) : null}
       </div>
+      <ErrorNote error={downloading.error} />
       {receiving && onReceived ? (
         <TakeIntoStock
           i={i}
