@@ -15,6 +15,36 @@ import { allowedPaths, isUnder, navFor } from '../../lib/nav';
 import { BAKERY_APP_URL, bakeryAppLink, rememberLastOrg, useSession } from '../../lib/session';
 import { tabLabel, t } from '../../lib/i18n';
 
+const TYPED = /^(text|number|search|email|tel|password|url|date|time)$/;
+
+/**
+ * Decided 2026-12-08 (owner): while the phone keyboard is open, the tab bar and the order pill
+ * hide (`html[data-typing]`), so they do not ride up over the products as the page scrolls.
+ */
+function useTypingFlag() {
+  useEffect(() => {
+    if (!window.matchMedia('(pointer: coarse)').matches) return;
+    const root = document.documentElement;
+    const typing = (el: EventTarget | null) =>
+      el instanceof HTMLTextAreaElement ||
+      el instanceof HTMLSelectElement ||
+      (el instanceof HTMLInputElement && TYPED.test(el.type));
+    const on = (e: FocusEvent) => {
+      if (typing(e.target)) root.dataset.typing = '1';
+    };
+    const off = (e: FocusEvent) => {
+      if (!typing(e.relatedTarget)) delete root.dataset.typing;
+    };
+    document.addEventListener('focusin', on);
+    document.addEventListener('focusout', off);
+    return () => {
+      document.removeEventListener('focusin', on);
+      document.removeEventListener('focusout', off);
+      delete root.dataset.typing;
+    };
+  }, []);
+}
+
 export default function AppLayout({ children }: { children: ReactNode }) {
   const { me, ready, org, orgs, signOut } = useSession();
   const path = usePathname();
@@ -23,6 +53,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const role = org?.role;
   const nav = useMemo(() => (type && role ? navFor(type, role) : null), [type, role]);
   useBackTracker();
+  useTypingFlag();
 
   useEffect(() => {
     if (ready && !me) router.replace('/login');
