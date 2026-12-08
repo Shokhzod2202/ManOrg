@@ -112,7 +112,6 @@ export default function Manuals() {
     <div className="stack">
       <PageHead
         title={t('Operation manuals')}
-        sub={t('How things are done here, step by step. Staff read them; admins write them.')}
         actions={
           <>
             <label className="check">

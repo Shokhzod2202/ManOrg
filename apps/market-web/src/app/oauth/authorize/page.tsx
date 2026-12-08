@@ -20,7 +20,8 @@ interface App {
 
 /**
  * Decided 2026-12-08 (owner): the consent screen for "Sign in with HAYDAR". ChatGPT or Claude
- * sends the owner here; they pick the organization, Read or Read and write, and the areas, then
+ * sends the owner here; they tick the businesses (one or several: one sign-in may cover them all,
+ * decided 2026-12-08), Read or Read and write, and the areas, then
  * go back to the app. Read is the default: the app gets more only when the owner says so. Nothing
  * can ever be deleted, and the connection can be removed on AI assistant keys.
  */
@@ -37,15 +38,20 @@ function Authorize() {
   const [app, setApp] = useState<App | null>(null);
   const [broken, setBroken] = useState<string | null>(null);
   const owned = orgs.filter((m) => m.owner && m.role === 'admin');
-  const [orgId, setOrgId] = useState<string | null>(null);
+  /** Ticked businesses; until the owner changes them, the one they are in. */
+  const [picked, setPicked] = useState<string[] | null>(null);
   const [access, setAccess] = useState<'read' | 'write'>('read');
   const [areas, setAreas] = useState<string[]>(AREAS.map(([a]) => a));
   const act = useAction();
-  const chosen =
-    owned.find((m) => m.organization.id === orgId) ??
-    owned.find((m) => m.organization.id === current?.organization.id) ??
-    owned[0] ??
-    null;
+  const start =
+    owned.find((m) => m.organization.id === current?.organization.id) ?? owned[0] ?? null;
+  const ticked = picked ?? (start ? [start.organization.id] : []);
+  // In the order they are listed; the first is the request's business.
+  const chosenIds = owned.map((m) => m.organization.id).filter((id) => ticked.includes(id));
+  const chosen = owned.find((m) => m.organization.id === chosenIds[0]) ?? null;
+  const allTicked = owned.length > 0 && chosenIds.length === owned.length;
+  const tick = (id: string, on: boolean) =>
+    setPicked(on ? [...ticked, id] : ticked.filter((x) => x !== id));
 
   // Back here after sign-in or sign-up, with the same request.
   const back = `/oauth/authorize?${params.toString()}`;
@@ -97,6 +103,7 @@ function Authorize() {
           access,
           // Every area ticked means every area, including ones added later.
           scopes: areas.length === AREAS.length ? [] : areas,
+          ...(chosenIds.length > 1 ? { organizationIds: chosenIds } : {}),
         },
         { org: chosen.organization.id },
       ),
@@ -128,7 +135,7 @@ function Authorize() {
         <h2 style={{ margin: 0 }}>{t('Connect {name} to HAYDAR', { name: app.name })}</h2>
         <p className="muted small" style={{ margin: 0 }}>
           {t(
-            '{name} will work in one of your businesses through HAYDAR, with the access you choose here. It can never delete anything, and you can remove it any time on AI assistant keys.',
+            '{name} will work in the businesses you choose through HAYDAR, with the access you choose here. It can never delete anything, and you can remove it any time on AI assistant keys.',
             { name: app.name },
           )}
         </p>
@@ -143,7 +150,7 @@ function Authorize() {
             {t('Create an account')}
           </Link>
         </div>
-      ) : !chosen ? (
+      ) : !owned.length ? (
         <p className="notice small">
           {t(
             'Only a business’s owner can connect an AI app, and you own none here. Ask the owner, or sign in as the owner.',
@@ -151,20 +158,38 @@ function Authorize() {
         </p>
       ) : (
         <div className="stack">
-          <label>
-            {t('Business')}
-            <select
-              value={chosen.organization.id}
-              onChange={(e) => setOrgId(e.target.value)}
-              data-testid="consent-org"
-            >
+          <fieldset className="seg-field" data-testid="consent-orgs">
+            <legend>{owned.length > 1 ? t('Businesses') : t('Business')}</legend>
+            <div className="stack" style={{ gap: 8 }}>
+              {owned.length > 1 ? (
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={allTicked}
+                    onChange={(e) =>
+                      setPicked(e.target.checked ? owned.map((m) => m.organization.id) : [])
+                    }
+                    data-testid="consent-all"
+                  />
+                  <b>{t('All my businesses ({n})', { n: owned.length })}</b>
+                </label>
+              ) : null}
               {owned.map((m) => (
-                <option key={m.organization.id} value={m.organization.id}>
-                  {m.organization.name} · {t(TYPE_LABEL[m.organization.type])}
-                </option>
+                <label key={m.organization.id} className="check">
+                  <input
+                    type="checkbox"
+                    checked={ticked.includes(m.organization.id)}
+                    onChange={(e) => tick(m.organization.id, e.target.checked)}
+                    data-testid="consent-org"
+                  />
+                  <span>
+                    {m.organization.name}
+                    <span className="muted small"> · {t(TYPE_LABEL[m.organization.type])}</span>
+                  </span>
+                </label>
               ))}
-            </select>
-          </label>
+            </div>
+          </fieldset>
 
           <fieldset className="seg-field">
             <legend>{t('What may {name} do?', { name: app.name })}</legend>
@@ -233,7 +258,7 @@ function Authorize() {
           <div className="row">
             <button
               type="button"
-              disabled={act.busy || !areas.length}
+              disabled={act.busy || !areas.length || !chosen}
               onClick={() => void allow()}
               data-testid="consent-allow"
             >
@@ -251,6 +276,7 @@ function Authorize() {
               {t('Cancel')}
             </button>
           </div>
+          {!chosen ? <span className="muted small">{t('Tick at least one business.')}</span> : null}
           {!areas.length ? (
             <span className="muted small">{t('Tick at least one area.')}</span>
           ) : null}

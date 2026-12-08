@@ -10,7 +10,7 @@ import { count, seoulDate, shortDate, won } from '../lib/format';
 import { useSession } from '../lib/session';
 import type { Supplier } from '../lib/suppliers';
 import { useLoad } from '../lib/use-load';
-import { t } from '../lib/i18n';
+import { mark, t } from '../lib/i18n';
 
 export interface Order {
   id: string;
@@ -167,9 +167,9 @@ export function supplierParty(s: Supplier): Party {
 }
 
 const RANGES = [
-  [30, '30 days'],
-  [90, '3 months'],
-  [365, 'A year'],
+  [30, mark('30 days')],
+  [90, mark('3 months')],
+  [365, mark('A year')],
 ] as const;
 
 /** Pick how far back invoices go (the server answers at most 400 days at a time). */
@@ -185,7 +185,7 @@ export function RangePicker({ days, onDays }: { days: number; onDays: (d: number
           className={days === d ? 'on' : ''}
           onClick={() => onDays(d)}
         >
-          {label}
+          {t(label)}
         </button>
       ))}
     </div>
@@ -215,9 +215,6 @@ export function StoreOrders() {
       <div className="page-head">
         <div>
           <h1>{t('Orders')}</h1>
-          <p className="muted">
-            {t('Your orders to every supplier, and the invoices for deliveries.')}
-          </p>
         </div>
       </div>
       <CorrectionsWaiting

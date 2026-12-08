@@ -33,7 +33,7 @@ export default function RecipesPage() {
 
   return (
     <div className="page">
-      <PageHead title={t('Recipes')} sub={t('Step by step, with timers. Cook several at once.')} />
+      <PageHead title={t('Recipes')} />
       {cooking.length ? (
         <Link href="/app/recipes/cook" className="card cook-now" data-testid="cooking-now">
           <Icon name="recipe" />

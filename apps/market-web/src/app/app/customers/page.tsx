@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { Icon } from '../../../components/icons';
 import { JoinLinkCard } from '../../../components/join-link';
@@ -30,6 +31,12 @@ export default function Customers() {
       get<{ items: TierOption[] }>('/market/price-tiers'),
     ]),
   );
+  // Decided 2026-12-08: unread chat messages per store.
+  const chats = useLoad(() =>
+    get<{ items: { partnerId: string; unread: number }[] }>('/market/chats'),
+  );
+  const unreadOf = (orgId: string) =>
+    chats.data?.items.find((x) => x.partnerId === orgId)?.unread ?? 0;
   const act = useAction();
   const [open, setOpen] = useState<string | null>(null);
 
@@ -56,10 +63,7 @@ export default function Customers() {
 
   return (
     <div className="stack">
-      <PageHead
-        title={t('Stores')}
-        sub={t('Stores that buy from you, their price tier and delivery days.')}
-      />
+      <PageHead title={t('Stores')} />
       <JoinLinkCard />
       <ErrorNote error={act.error} />
       <Loaded
@@ -124,10 +128,32 @@ export default function Customers() {
                           {x.storeApproval ? t(' · approves each delivery') : ''}
                         </span>
                       </span>
+                      {unreadOf(x.organization.id) ? (
+                        <span
+                          className="tab-badge"
+                          aria-label={t('{n} unread', { n: unreadOf(x.organization.id) })}
+                        >
+                          {unreadOf(x.organization.id)}
+                        </span>
+                      ) : null}
                       <span className="pill">{x.tier ? x.tier.name : t('Base price')}</span>
                     </button>
                     {open === x.linkId ? (
                       <div className="stack" style={{ padding: '0 0 16px' }}>
+                        <div className="row">
+                          <Link
+                            className="btn ghost"
+                            href={`/app/customers/${x.organization.id}?tab=chat`}
+                          >
+                            <Icon name="chat" size={18} /> {t('Chat')}
+                          </Link>
+                          <Link
+                            className="btn ghost"
+                            href={`/app/customers/${x.organization.id}?tab=documents`}
+                          >
+                            <Icon name="doc" size={18} /> {t('Documents')}
+                          </Link>
+                        </div>
                         <Switch
                           label={t('Store approves each delivery')}
                           sub={

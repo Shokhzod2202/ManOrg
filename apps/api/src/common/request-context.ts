@@ -93,8 +93,12 @@ export interface AppRequest extends Request {
 export const IS_PUBLIC = 'manorg:isPublic';
 export const ORG_REQUIREMENT = 'manorg:orgRequirement';
 
-export type OrgRequirement =
-  { kind: 'required'; capability?: Capability } | { kind: 'optional'; capability?: Capability };
+export type OrgRequirement = {
+  kind: 'required' | 'optional';
+  capability?: Capability;
+  /** Decided 2026-12-08: open to API keys limited to any areas of the app (whoami). */
+  anyScope?: boolean;
+};
 
 /** No access token needed. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
@@ -105,6 +109,13 @@ export const Public = () => SetMetadata(IS_PUBLIC, true);
  */
 export const RequireOrg = (capability?: Capability) =>
   SetMetadata(ORG_REQUIREMENT, { kind: 'required', capability } satisfies OrgRequirement);
+
+/**
+ * Like RequireOrg with no capability, and open to every API key whatever areas it is limited to.
+ * Only for routes that read nothing but the caller's own key and organization (whoami).
+ */
+export const RequireOrgAnyScope = () =>
+  SetMetadata(ORG_REQUIREMENT, { kind: 'required', anyScope: true } satisfies OrgRequirement);
 
 /** Like RequireOrg, but X-Organization-Id may be left out (the caller acts as themselves). */
 export const OptionalOrg = (capability?: Capability) =>

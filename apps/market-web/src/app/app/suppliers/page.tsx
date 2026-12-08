@@ -42,10 +42,7 @@ export default function Suppliers() {
 
   return (
     <div className="stack">
-      <PageHead
-        title={t('Find suppliers')}
-        sub={t('Ask distributors and bakeries to supply you. Each one sets the price you pay.')}
-      />
+      <PageHead title={t('Find suppliers')} />
       <Loaded
         state={mine}
         isEmpty={(d) => !d.items.length}
@@ -58,7 +55,9 @@ export default function Suppliers() {
                 <div className="row between">
                   <h3>{s.organization.name}</h3>
                   <span className={`pill ${s.status === 'pending' ? 'warn' : ''}`}>
-                    {s.status === 'pending' ? t('Waiting for approval') : s.organization.typeLabel}
+                    {s.status === 'pending'
+                      ? t('Waiting for approval')
+                      : t(s.organization.typeLabel)}
                   </span>
                 </div>
                 <span className="muted small">

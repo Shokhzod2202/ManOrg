@@ -5,13 +5,19 @@ import {
   CODE_PREFIX,
   CODE_TTL_MS,
   issueAccessToken,
+  issueLinkedAccessToken,
+  issueLinkedRefresh,
   issueSecret,
+  isLinkedRefresh,
+  LINKED_ACCESS_PREFIX,
   REFRESH_PREFIX,
   REFRESH_TTL_MS,
   secretOrganization,
   sha256,
   verifyAccessToken,
+  verifyLinkedAccessToken,
 } from '../agents/connection-tokens';
+import { type LinkedMember } from '../agents/agent-keys.service';
 import { AGENT_SCOPES } from '../agents/scopes';
 import { actorFor, AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors';
@@ -70,6 +76,16 @@ export const approveSchema = z.strictObject({
     .max(AGENT_SCOPES.length)
     .refine((s) => new Set(s).size === s.length, 'List each area once.')
     .default([]),
+  /**
+   * Decided 2026-12-08 (owner): every business to connect, when more than one. The business in
+   * the X-Organization-Id header must be one of them; the caller must own each.
+   */
+  organizationIds: z
+    .array(z.string().uuid())
+    .min(1)
+    .max(20)
+    .refine((s) => new Set(s).size === s.length, 'List each business once.')
+    .optional(),
 });
 export type ApproveInput = z.infer<typeof approveSchema>;
 
@@ -175,6 +191,32 @@ export class OAuthService {
     if (!client.redirectUris.includes(input.redirectUri)) {
       throw Errors.badRequest('REDIRECT_URI', 'This app did not register that redirect address.');
     }
+    // Decided 2026-12-08 (owner): one sign-in may cover several businesses the caller owns.
+    const ids = input.organizationIds ?? [org.organizationId];
+    if (!ids.includes(org.organizationId)) {
+      throw Errors.badRequest(
+        'ORGANIZATION_NOT_CHOSEN',
+        'The business in the X-Organization-Id header must be one of organizationIds.',
+      );
+    }
+    const others = ids.filter((id) => id !== org.organizationId);
+    if (others.length) {
+      const owned = await this.db.run({ organizationId: null, userId: user.userId }, (tx) =>
+        tx.membership.count({
+          where: {
+            userId: user.userId,
+            organizationId: { in: others },
+            status: 'active',
+            role: 'admin',
+            owner: true,
+          },
+        }),
+      );
+      if (owned !== others.length) {
+        throw Errors.forbidden('You can connect only businesses you own.');
+      }
+    }
+    const linked = others.length ? [org.organizationId, ...others] : [];
     const code = issueSecret(CODE_PREFIX, org.organizationId);
     await this.db.run(dbContext(user, org), async (tx) => {
       const row = await tx.oAuthCode.create({
@@ -188,6 +230,7 @@ export class OAuthService {
           access: input.access,
           scopes: input.scopes,
           resource: input.resource ?? null,
+          organizationIds: linked,
           expiresAt: new Date(Date.now() + CODE_TTL_MS),
         },
       });
@@ -197,9 +240,32 @@ export class OAuthService {
         action: 'oauth.consent',
         entity: 'oauth_code',
         entityId: row.id,
-        after: { app: client.name, access: input.access, scopes: input.scopes },
+        after: {
+          app: client.name,
+          access: input.access,
+          scopes: input.scopes,
+          ...(linked.length ? { businesses: linked.length } : {}),
+        },
       });
     });
+    // Each other business's own log shows the consent too.
+    for (const id of others) {
+      await this.db.run({ organizationId: id, userId: user.userId }, (tx) =>
+        this.audit.record(tx, {
+          organizationId: id,
+          actor: actorFor(user),
+          action: 'oauth.consent',
+          entity: 'organization',
+          entityId: id,
+          after: {
+            app: client.name,
+            access: input.access,
+            scopes: input.scopes,
+            businesses: linked.length,
+          },
+        }),
+      );
+    }
     const to = new URL(input.redirectUri);
     to.searchParams.set('code', code);
     if (input.state !== undefined) to.searchParams.set('state', input.state);
@@ -267,6 +333,8 @@ export class OAuthService {
         data: { usedAt: new Date(), version: { increment: 1 } },
       });
       if (used.count !== 1) return null;
+      // Several businesses: made below, one business at a time.
+      if (row.organizationIds.length > 1) return { linked: row };
       const key = await tx.agentKey.create({
         data: {
           organizationId,
@@ -300,6 +368,7 @@ export class OAuthService {
     if (!created) {
       throw new OAuthError('invalid_grant', 'The code is not valid, was used or has expired.');
     }
+    if ('linked' in created) return this.createLinked(client, created.linked);
     const access = issueAccessToken(organizationId, created.id);
     return {
       access_token: access.token,
@@ -310,9 +379,158 @@ export class OAuthService {
     };
   }
 
+  /**
+   * Decided 2026-12-08 (owner): a sign-in for several businesses. Each business gets its own
+   * connection (written under that business's row-level security and audited there), and one
+   * linked connection holds them, with the refresh token.
+   */
+  private async createLinked(
+    client: { id: string; name: string },
+    code: { userId: string; access: string; scopes: string[]; organizationIds: string[] },
+  ) {
+    const members: LinkedMember[] = [];
+    for (const organizationId of code.organizationIds) {
+      const key = await this.db.run({ organizationId, userId: null }, async (tx) => {
+        const row = await tx.agentKey.create({
+          data: {
+            organizationId,
+            name: client.name.slice(0, 60),
+            kind: 'oauth',
+            clientId: client.id,
+            access: code.access,
+            scopes: code.scopes,
+            // Not used to sign in: the linked connection's token names this row.
+            tokenHash: sha256(randomBytes(32).toString('hex')),
+            hint: 'link',
+            createdById: code.userId,
+          },
+        });
+        await this.audit.record(tx, {
+          organizationId,
+          actor: { type: 'user', id: code.userId },
+          action: 'agent_key.create',
+          entity: 'agent_key',
+          entityId: row.id,
+          after: {
+            name: row.name,
+            kind: 'oauth',
+            access: row.access,
+            scopes: row.scopes,
+            businesses: code.organizationIds.length,
+          },
+        });
+        return row;
+      });
+      members.push({ organizationId, keyId: key.id });
+    }
+    const refresh = issueLinkedRefresh();
+    const linked = await this.db.run({ organizationId: null, userId: null }, (tx) =>
+      tx.agentConnection.create({
+        data: {
+          userId: code.userId,
+          clientId: client.id,
+          members: members as unknown as object[],
+          access: code.access,
+          refreshHash: sha256(refresh),
+          refreshExpiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+        },
+      }),
+    );
+    const access = issueLinkedAccessToken(linked.id);
+    return {
+      access_token: access.token,
+      token_type: 'Bearer',
+      expires_in: access.expiresIn,
+      refresh_token: refresh,
+      scope: scopeText(code.access),
+    };
+  }
+
+  /** A linked connection's refresh token, replaced on every use. */
+  private async refreshLinked(client: { id: string }, token: string) {
+    const next = issueLinkedRefresh();
+    const row = await this.db.run({ organizationId: null, userId: null }, async (tx) => {
+      const found = await tx.agentConnection.findUnique({ where: { refreshHash: sha256(token) } });
+      if (
+        !found ||
+        found.clientId !== client.id ||
+        found.revokedAt ||
+        !found.refreshExpiresAt ||
+        found.refreshExpiresAt.getTime() <= Date.now()
+      ) {
+        return null;
+      }
+      const moved = await tx.agentConnection.updateMany({
+        where: { id: found.id, refreshHash: sha256(token), revokedAt: null },
+        data: {
+          refreshHash: sha256(next),
+          refreshExpiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+          version: { increment: 1 },
+        },
+      });
+      return moved.count === 1 ? found : null;
+    });
+    if (!row) {
+      throw new OAuthError(
+        'invalid_grant',
+        'The refresh token is not valid, was used or the connection was removed.',
+      );
+    }
+    const access = issueLinkedAccessToken(row.id);
+    return {
+      access_token: access.token,
+      token_type: 'Bearer',
+      expires_in: access.expiresIn,
+      refresh_token: next,
+      scope: scopeText(row.access),
+    };
+  }
+
+  /** The app disconnects a linked connection: it and every business's connection end. */
+  private async revokeLinked(client: { id: string }, token: string) {
+    let where: { id: string } | { refreshHash: string } | null = null;
+    if (token.startsWith(LINKED_ACCESS_PREFIX)) {
+      const check = verifyLinkedAccessToken(token);
+      if (check.ok) where = { id: check.connectionId };
+    } else if (isLinkedRefresh(token)) where = { refreshHash: sha256(token) };
+    if (!where) return;
+    const w = where;
+    const row = await this.db.run({ organizationId: null, userId: null }, async (tx) => {
+      const found = await tx.agentConnection.findFirst({
+        where: { ...w, clientId: client.id, revokedAt: null },
+      });
+      if (!found) return null;
+      await tx.agentConnection.update({
+        where: { id: found.id },
+        data: { revokedAt: new Date(), refreshHash: null, version: { increment: 1 } },
+      });
+      return found;
+    });
+    if (!row) return;
+    for (const m of row.members as unknown as LinkedMember[]) {
+      await this.db.run({ organizationId: m.organizationId, userId: null }, async (tx) => {
+        const key = await tx.agentKey.findFirst({ where: { id: m.keyId, revokedAt: null } });
+        if (!key) return;
+        await tx.agentKey.update({
+          where: { id: key.id },
+          data: { revokedAt: new Date(), version: { increment: 1 } },
+        });
+        await this.audit.record(tx, {
+          organizationId: m.organizationId,
+          actor: { type: 'bot', id: key.id, onBehalfOf: key.createdById },
+          action: 'agent_key.delete',
+          entity: 'agent_key',
+          entityId: key.id,
+          before: { name: key.name, access: key.access, kind: key.kind },
+        });
+      });
+    }
+  }
+
   /** A refresh token is replaced on every use; an old one no longer works. */
   private async refresh(client: { id: string }, form: Record<string, string>) {
     const token = form.refresh_token ?? '';
+    if (isLinkedRefresh(token)) return this.refreshLinked(client, token);
     const organizationId = secretOrganization(REFRESH_PREFIX, token);
     if (!organizationId) throw new OAuthError('invalid_grant', 'The refresh token is not valid.');
     const next = issueSecret(REFRESH_PREFIX, organizationId);
@@ -362,6 +580,9 @@ export class OAuthService {
   async revoke(form: Record<string, string>, basic: string | null) {
     const client = await this.authenticateClient(form, basic);
     const token = form.token ?? '';
+    if (token.startsWith(LINKED_ACCESS_PREFIX) || isLinkedRefresh(token)) {
+      return this.revokeLinked(client, token);
+    }
     let organizationId: string | null;
     let where: { id: string } | { refreshHash: string } | null = null;
     const access = verifyAccessToken(token);

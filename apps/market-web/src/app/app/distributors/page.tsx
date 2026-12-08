@@ -56,7 +56,6 @@ export default function Suppliers() {
     <div className="stack">
       <PageHead
         title={t('Suppliers')}
-        sub={t('Distributors and bakeries you buy from, in your order.')}
         actions={
           <>
             <button
@@ -93,7 +92,7 @@ export default function Suppliers() {
                   ? t('Waiting for them to approve you')
                   : s.organization.type === 'distributor'
                     ? (nextCutoff(s) ?? t('No delivery day open'))
-                    : s.organization.typeLabel;
+                    : t(s.organization.typeLabel);
                 const body = (
                   <>
                     <span className="ico">
@@ -143,10 +142,19 @@ export default function Suppliers() {
                     className="list-row"
                     data-testid="distributor"
                   >
-                    {body}
-                    {due > 0 ? (
-                      <span className="pill warn">{t('Owe {due}', { due: won(due) })}</span>
-                    ) : null}
+                    <span className="ico">
+                      <Icon name={s.organization.type === 'distributor' ? 'truck' : 'store'} />
+                    </span>
+                    <span className="grow">
+                      <b>{s.organization.name}</b>
+                      <span className="muted small">{sub}</span>
+                      {/* Decided 2026-12-08: under the name, so a phone keeps the name on one line. */}
+                      {due > 0 ? (
+                        <span className="pill warn" style={{ justifySelf: 'start', marginTop: 4 }}>
+                          {t('Owe {due}', { due: won(due) })}
+                        </span>
+                      ) : null}
+                    </span>
                     <Icon name="right" size={20} />
                   </Link>
                 );
@@ -155,11 +163,6 @@ export default function Suppliers() {
           );
         }}
       </Loaded>
-      {sorting ? (
-        <p className="muted small">
-          {t('Your order is saved for you in this store. A new supplier joins at the end.')}
-        </p>
-      ) : null}
     </div>
   );
 }

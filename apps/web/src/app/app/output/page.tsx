@@ -336,10 +336,7 @@ function MyOutput() {
 
   return (
     <div className="page">
-      <PageHead
-        title={t('Output')}
-        sub={t('A shift counts on the day it started, so a night shift shows on the day before.')}
-      >
+      <PageHead title={t('Output')}>
         <input
           className="input"
           type="date"
@@ -711,10 +708,7 @@ function AdminOutput() {
   );
   return (
     <div className="page wide">
-      <PageHead
-        title={t('Output')}
-        sub={t('A shift counts on the day it started, so a night shift shows on the day before.')}
-      >
+      <PageHead title={t('Output')}>
         <Select
           people
           className="input"

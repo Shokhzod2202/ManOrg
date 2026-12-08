@@ -6,6 +6,7 @@ import { get, post } from '../../../lib/api';
 import { BAKERY_APP_URL, useSession } from '../../../lib/session';
 import { useLoad } from '../../../lib/use-load';
 import { intl, mark, t } from '../../../lib/i18n';
+import { localDate } from '../../../lib/dates';
 
 interface Notice {
   id: string;
@@ -47,12 +48,49 @@ const TEXT: Record<string, string> = {
   'settlement.closed': mark('A settlement period was closed.'),
   'punch.change_decided': mark('Your shift correction was decided.'),
   'punch.flagged': mark('A shift needs a look.'),
+  'chat.message': mark('New message from {partnerName}.'),
+  'partner.details.request': mark('{partnerName} asked to change their business details.'),
+  'partner.details.decided': mark('{partnerName} answered your change of business details.'),
 };
 
+/** A store's request to buy (or the supplier's answer to it), not a person joining the staff. */
+const storeRequest = (n: Notice, member: boolean) =>
+  n.payload.kind === 'contractor' ||
+  // Answers sent before the kind was added: from a supplier the store is not a member of.
+  (n.type !== 'application.created' && n.payload.kind === undefined && !member);
+
+/** The words for a notice; a store's request reads as one, not as someone joining. */
+function textOf(n: Notice, member: boolean): string {
+  if (n.type.startsWith('application.') && storeRequest(n, member)) {
+    if (n.type === 'application.created') {
+      return typeof n.payload.name === 'string' && n.payload.name
+        ? t('{name} asked to buy from you.', { name: n.payload.name })
+        : t('A store asked to buy from you.');
+    }
+    return n.type === 'application.approved'
+      ? t('A supplier approved your store.')
+      : t('A supplier did not approve your store.');
+  }
+  return t(TEXT[n.type] ?? n.type, { partnerName: String(n.payload.partnerName ?? '') });
+}
+
 /** Where a notice is acted on in this app; bakery-side notices open the Bakery app. */
-function pageOf(n: Notice, bakeryOrg: boolean): string {
+function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: boolean): string {
   const area = n.type.split('.')[0] ?? '';
   if (bakeryOrg) return `${BAKERY_APP_URL}/app/notifications?org=${n.organizationId ?? ''}`;
+  // Decided 2026-12-08 (owner): a store asking to buy opens Stores, where it is approved; the
+  // supplier's answer opens Suppliers. Only people joining the staff open Staff.
+  if (area === 'application' && storeRequest(n, member)) {
+    return n.type === 'application.created' && seller ? '/app/customers' : '/app/distributors';
+  }
+  // Decided 2026-12-08: chat and shared documents open on the partner's page.
+  const partner = typeof n.payload.partnerId === 'string' ? n.payload.partnerId : null;
+  if (partner && (area === 'chat' || area === 'partner')) {
+    const tab = area === 'chat' ? 'chat' : 'documents';
+    return seller
+      ? `/app/customers/${partner}?tab=${tab}`
+      : `/app/distributors/${partner}?tab=${tab}`;
+  }
   const pages: Record<string, string> = {
     task: '/app/tasks',
     punch: '/app/shifts',
@@ -62,11 +100,12 @@ function pageOf(n: Notice, bakeryOrg: boolean): string {
     settlement: '/app/payments',
     application: '/app/staff',
   };
+  if (n.type !== 'application.created' && area === 'application') return '/app';
   return pages[area] ?? '/app';
 }
 
 function when(iso: string): string {
-  return new Date(iso).toLocaleString(intl(), {
+  return localDate(new Date(iso), intl(), {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -92,7 +131,7 @@ export default function Notifications() {
       await post(`/notifications/${n.id}/read`, undefined, { org: null }).catch(() => undefined);
     const m = orgOf(n.organizationId);
     const bakeryOrg = m?.organization.type === 'provider';
-    const href = pageOf(n, bakeryOrg);
+    const href = pageOf(n, bakeryOrg, m?.organization.type === 'distributor', Boolean(m));
     if (bakeryOrg) {
       window.location.href = href;
       return;
@@ -137,7 +176,10 @@ export default function Notifications() {
                     <Icon name="bell" />
                   </span>
                   <span className="grow">
-                    <b>{t(TEXT[n.type] ?? n.type)}</b>
+                    <b>{textOf(n, Boolean(orgOf(n.organizationId)))}</b>
+                    {n.type === 'chat.message' && typeof n.payload.preview === 'string' ? (
+                      <span className="small">{n.payload.preview}</span>
+                    ) : null}
                     {extra ? <span className="small">{extra}</span> : null}
                     <span className="muted small">
                       {when(n.createdAt)}

@@ -1,4 +1,18 @@
-import { Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { MAX_PRODUCT_IMAGE_BYTES } from '../products/products.service';
 import { IfMatchVersion } from '../common/if-match';
 import {
   type AuthUser,
@@ -20,6 +34,8 @@ import {
   type ListMarketProductsInput,
   listMarketProductsSchema,
   priceSchema,
+  type SaleInput,
+  saleSchema,
   searchSchema,
   setCustomerTierSchema,
   customerTermsSchema,
@@ -33,6 +49,7 @@ import {
   updateTierSchema,
 } from './catalog.schemas';
 import { CatalogService } from './catalog.service';
+import { type ProductTypeInput, productTypeSchema } from '../products/products.schemas';
 
 /** Store platform M1: catalog, barcodes, tiers, customers, profile and suppliers. */
 @Controller('market')
@@ -47,6 +64,35 @@ export class CatalogController {
     @ZodQuery(listMarketProductsSchema) query: ListMarketProductsInput,
   ) {
     return this.catalog.listProducts(user, org, query);
+  }
+
+  /** Decided 2026-12-08 (owner): categories with their product counts, for the filters. */
+  @Get('product-categories')
+  @RequireOrg('market.products.read')
+  listCategories(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.catalog.listCategories(user, org);
+  }
+
+  /** Decided 2026-12-08 (owner): a new category; the same name again returns the existing one. */
+  @Post('product-categories')
+  @RequireOrg('market.products.manage')
+  createCategory(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(productTypeSchema) body: ProductTypeInput,
+  ) {
+    return this.catalog.createCategory(user, org, body.name);
+  }
+
+  @Patch('product-categories/:id')
+  @RequireOrg('market.products.manage')
+  renameCategory(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(productTypeSchema) body: ProductTypeInput,
+  ) {
+    return this.catalog.renameCategory(user, org, id, body.name);
   }
 
   @Post('products')
@@ -90,6 +136,47 @@ export class CatalogController {
     @ZodBody(priceSchema) body: { unitPrice: number },
   ) {
     return this.catalog.setAnchorPrice(user, org, id, body.unitPrice);
+  }
+
+  /**
+   * Decided 2026-12-08 (owner): an optional picture for a store app product. Same rules as the
+   * Bakery app's (JPEG, PNG or WebP up to 5 MB); send the returned imageKey with the product.
+   */
+  @Post('product-images')
+  @HttpCode(201)
+  @RequireOrg('market.products.manage')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_PRODUCT_IMAGE_BYTES, files: 1 } }),
+  )
+  uploadImage(
+    @CurrentOrg() org: OrgContext,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
+    return this.catalog.uploadImage(org, file);
+  }
+
+  /** Decided 2026-12-08 (owner): put a product on sale, or change the sale. */
+  @Put('products/:id/sale')
+  @RequireOrg('market.products.manage')
+  setSale(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(saleSchema) body: SaleInput,
+  ) {
+    return this.catalog.setSale(user, org, id, body);
+  }
+
+  /** Ends the sale now. Nothing is deleted: the sale keeps its end time. */
+  @Post('products/:id/sale/end')
+  @HttpCode(200)
+  @RequireOrg('market.products.manage')
+  endSale(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.catalog.endSale(user, org, id);
   }
 
   @Get('products/:id/tier-prices')

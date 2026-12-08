@@ -363,8 +363,8 @@ export class OrdersService {
     // Store platform M1: each buyer's estimate uses its price tier at this seller.
     const tiered = new Map<string, number | null>();
     for (const o of orders) {
+      // Every buyer, tier or not: a sale lowers the price for everyone (decided 2026-12-08).
       const tier = await tierForBuyer(tx, providerId, o.contractor.id);
-      if (!tier) continue;
       for (const l of o.lines) {
         const key = `${o.contractor.id}:${l.productId}`;
         if (!tiered.has(key))

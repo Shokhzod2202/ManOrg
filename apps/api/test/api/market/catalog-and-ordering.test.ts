@@ -50,6 +50,7 @@ describe('distributor products (M1)', () => {
         productCode: 'RICE-5',
         packQuantity: 5,
         packUnit: 'kg',
+        caseQuantity: 4,
         halalStatus: 'halal',
         anchorPrice: 20000,
         barcodes: [{ barcode: '8801234567890' }, { barcode: '8801234567999', unitsPerScan: 4 }],
@@ -60,6 +61,7 @@ describe('distributor products (M1)', () => {
       productCode: 'RICE-5',
       packQuantity: 5,
       packUnit: 'kg',
+      caseQuantity: 4,
       halalStatus: 'halal',
       hidden: false,
       available: true,
@@ -99,9 +101,15 @@ describe('distributor products (M1)', () => {
     const res = await dist()
       .patch(`/market/products/${riceId}`)
       .set('If-Match', '1')
-      .send({ available: true, shelfLifeDays: 365 })
+      .send({ available: true, shelfLifeDays: 365, caseQuantity: 12 })
       .expect(200);
-    expect(res.body).toMatchObject({ shelfLifeDays: 365, version: 2 });
+    expect(res.body).toMatchObject({ shelfLifeDays: 365, caseQuantity: 12, version: 2 });
+    // Decided 2026-12-08 (owner): a case holds whole packs, 1 to 10,000.
+    await dist()
+      .patch(`/market/products/${riceId}`)
+      .set('If-Match', '2')
+      .send({ caseQuantity: 0 })
+      .expect(400);
     const list = await dist().get('/market/products?q=rice-5').expect(200);
     expect(list.body.items.map((p: { id: string }) => p.id)).toEqual([riceId]);
   });
@@ -196,6 +204,7 @@ describe('a store links to the distributor (M1)', () => {
         anchorPrice: 20000,
         yourPrice: 18000,
         halalStatus: 'halal',
+        caseQuantity: 12,
       }),
     ]);
   });

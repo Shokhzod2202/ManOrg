@@ -10,7 +10,12 @@ import {
 } from '../common/request-context';
 import { env } from '../config/env';
 import { DatabaseService } from '../database/database.service';
-import { ACCESS_PREFIX, verifyAccessToken } from './connection-tokens';
+import {
+  ACCESS_PREFIX,
+  LINKED_ACCESS_PREFIX,
+  verifyAccessToken,
+  verifyLinkedAccessToken,
+} from './connection-tokens';
 
 export type AgentAccess = 'read' | 'write';
 
@@ -24,12 +29,22 @@ const READ_METHODS = new Set(['GET', 'HEAD']);
 
 /** An owner-made key, or the access token of a ChatGPT or Claude connection (MCP connector). */
 export const isAgentKey = (token: string) =>
-  token.startsWith(PREFIX) || token.startsWith(ACCESS_PREFIX);
+  token.startsWith(PREFIX) ||
+  token.startsWith(ACCESS_PREFIX) ||
+  token.startsWith(LINKED_ACCESS_PREFIX);
+
+/** One business in a linked connection: its own connection (agent key) there. */
+export interface LinkedMember {
+  organizationId: string;
+  keyId: string;
+}
 
 /** A key or connection the token stands for, and who it acts for. */
 export interface ResolvedAgent {
   user: AuthUser & { agentKey: AgentKeyRef };
   kind: 'key' | 'oauth';
+  /** Set when the token is a linked connection's (several businesses). */
+  linkedId?: string;
 }
 
 /**
@@ -135,7 +150,27 @@ export class AgentKeysService {
    * expired or malformed tokens, and those whose maker is no longer the organization's owner, are
    * refused as unauthenticated. No route rules here; see authenticate.
    */
-  async resolve(token: string): Promise<ResolvedAgent> {
+  async resolve(token: string, requestedOrg?: string | null): Promise<ResolvedAgent> {
+    if (token.startsWith(LINKED_ACCESS_PREFIX)) {
+      // Decided 2026-12-08 (owner): one sign-in for several businesses. The request names the
+      // business; it then runs as that business's own connection, with every rule below.
+      const linked = await this.linked(token);
+      const only = linked.members.length === 1 ? linked.members[0]!.organizationId : null;
+      const org = requestedOrg || only;
+      if (!org) {
+        throw Errors.badRequest(
+          'ORGANIZATION_REQUIRED',
+          'This connection works in several businesses: send the X-Organization-Id header.',
+        );
+      }
+      const member = linked.members.find((m) => m.organizationId === org);
+      if (!member) throw Errors.forbidden('This connection does not include that business.');
+      const agent = await this.resolveKey(member.organizationId, {
+        id: member.keyId,
+        kind: 'oauth',
+      });
+      return { ...agent, linkedId: linked.id };
+    }
     let organizationId: string;
     let where: { tokenHash: string } | { id: string; kind: 'oauth' };
     if (token.startsWith(ACCESS_PREFIX)) {
@@ -157,6 +192,49 @@ export class AgentKeysService {
       organizationId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
       where = { tokenHash: hash(token) };
     }
+    return this.resolveKey(organizationId, where);
+  }
+
+  /** Every business of a linked connection that still works (removed ones are left out). */
+  async resolveLinked(token: string): Promise<ResolvedAgent[]> {
+    const linked = await this.linked(token);
+    const out: ResolvedAgent[] = [];
+    for (const m of linked.members) {
+      try {
+        const agent = await this.resolveKey(m.organizationId, { id: m.keyId, kind: 'oauth' });
+        out.push({ ...agent, linkedId: linked.id });
+      } catch (e) {
+        // Removed in that business, or its owner changed: the other businesses keep working.
+        if (!(e instanceof AppError) || e.getStatus() !== HttpStatus.UNAUTHORIZED) throw e;
+      }
+    }
+    if (!out.length) throw Errors.unauthenticated('This connection was removed. Connect again.');
+    return out;
+  }
+
+  /** The linked connection a `mol_` token names; 401 when it is not valid or was removed. */
+  private async linked(token: string): Promise<{ id: string; members: LinkedMember[] }> {
+    const check = verifyLinkedAccessToken(token);
+    if (!check.ok) {
+      throw Errors.unauthenticated(
+        check.reason === 'expired'
+          ? 'This access token has expired. Refresh it.'
+          : 'This access token is not valid.',
+      );
+    }
+    // Account-level (no business data), like refresh tokens.
+    const row = await this.db.run({ organizationId: null, userId: null }, (tx) =>
+      tx.agentConnection.findFirst({ where: { id: check.connectionId, revokedAt: null } }),
+    );
+    if (!row) throw Errors.unauthenticated('This connection was removed. Connect again.');
+    return { id: row.id, members: row.members as unknown as LinkedMember[] };
+  }
+
+  /** One business's key or connection, with every rule: not removed, not expired, owner still. */
+  private async resolveKey(
+    organizationId: string,
+    where: { tokenHash: string } | { id: string; kind: 'oauth' },
+  ): Promise<ResolvedAgent> {
     const key = await this.db.run({ organizationId, userId: null }, (tx) =>
       tx.agentKey.findFirst({ where: { ...where, revokedAt: null } }),
     );
@@ -205,8 +283,13 @@ export class AgentKeysService {
   }
 
   /** Resolves the token, then applies the rules for the route before it runs. */
-  async authenticate(token: string, method: string, orgRoute: boolean): Promise<AuthUser> {
-    const { user } = await this.resolve(token);
+  async authenticate(
+    token: string,
+    method: string,
+    orgRoute: boolean,
+    requestedOrg?: string | null,
+  ): Promise<AuthUser> {
+    const { user } = await this.resolve(token, requestedOrg);
     // Rules before the route runs, so nothing is half done.
     if (!orgRoute) {
       throw new AppError(

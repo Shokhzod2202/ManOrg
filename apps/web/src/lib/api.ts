@@ -1,5 +1,6 @@
 import { getLocale, INTL, t } from './i18n';
 import { type Schemas } from '@manorg/contracts';
+import { localDate } from './dates';
 
 export type { Schemas };
 
@@ -278,7 +279,7 @@ export function formatMinutes(min: number): string {
 }
 
 export function formatDate(iso: string): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString(INTL[getLocale()], {
+  return localDate(new Date(`${iso}T00:00:00Z`), INTL[getLocale()], {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

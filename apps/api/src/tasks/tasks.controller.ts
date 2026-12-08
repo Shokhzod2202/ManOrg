@@ -33,6 +33,8 @@ import {
   listIngredientOrdersSchema,
   type UpdateIngredientOrderInput,
   updateIngredientOrderSchema,
+  setIngredientOrderPriceSchema,
+  type SetIngredientOrderPriceInput,
   type ListTasksInput,
   listTasksSchema,
   type TaskCommentInput,
@@ -203,6 +205,18 @@ export class TasksController {
     @ZodBody(updateIngredientOrderSchema) body: UpdateIngredientOrderInput,
   ) {
     return this.ingredientOrders.update(user, org, id, body);
+  }
+
+  /** Decided 2026-12-08: an admin logs the pack price paid while shopping. */
+  @Put('ingredient-orders/:id/price')
+  @RequireOrg('ingredients.manage')
+  setIngredientOrderPrice(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(setIngredientOrderPriceSchema) body: SetIngredientOrderPriceInput,
+  ) {
+    return this.ingredientOrders.setPrice(user, org, id, body);
   }
 
   /** Decided 2026-12-03: "Remind again" tells the admins once more about an order not bought. */

@@ -4,7 +4,15 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Flash } from '../../../components/toaster';
 import { Empty, ErrorBox, Icon, Loading, PageHead } from '../../../components/ui';
-import { type ApiError, formatDay, formatTime, patch, post, type Schemas } from '../../../lib/api';
+import {
+  type ApiError,
+  formatDay,
+  formatTime,
+  patch,
+  post,
+  put,
+  type Schemas,
+} from '../../../lib/api';
 import { t } from '../../../lib/i18n';
 import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';
@@ -118,6 +126,13 @@ export default function IngredientOrdersPage() {
                     onBought={() =>
                       void act(o.id, () => post(`/ingredient-orders/${o.id}/fulfil`), 'Bought.')
                     }
+                    onPrice={(packPrice, fromNow) =>
+                      act(
+                        o.id,
+                        () => put(`/ingredient-orders/${o.id}/price`, { packPrice, fromNow }),
+                        'Price logged.',
+                      )
+                    }
                     onAmount={(quantity) =>
                       act(
                         o.id,
@@ -209,12 +224,16 @@ export default function IngredientOrdersPage() {
   );
 }
 
-/** A row to buy: admins buy it; anyone changes the amount or reminds the admins again. */
+/**
+ * A row to buy: admins buy it and log the price paid (decided 2026-12-08); anyone changes the
+ * amount or reminds the admins again.
+ */
 function ToBuy({
   o,
   admin,
   busy,
   onBought,
+  onPrice,
   onAmount,
   onRemind,
 }: {
@@ -222,11 +241,17 @@ function ToBuy({
   admin: boolean;
   busy: boolean;
   onBought: () => void;
+  onPrice: (packPrice: number, fromNow: boolean) => Promise<void>;
   onAmount: (quantity: number) => Promise<void>;
   onRemind: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [packs, setPacks] = useState(o.quantity);
+  const [pricing, setPricing] = useState(false);
+  const [price, setPrice] = useState(o.packPrice != null ? String(o.packPrice) : '');
+  const [fromNow, setFromNow] = useState(true);
+  const priceN = price.trim() === '' ? NaN : Number(price);
+  const priceOk = Number.isInteger(priceN) && priceN >= 0;
   const wait = remindFrom(o);
   return (
     <Row
@@ -241,7 +266,61 @@ function ToBuy({
           : undefined
       }
     >
-      {editing ? (
+      {pricing ? (
+        <form
+          className="stack io-price"
+          data-testid="io-price"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (priceOk) void onPrice(priceN, fromNow).then(() => setPricing(false));
+          }}
+        >
+          <div className="row io-amount">
+            <label className="io-price-field">
+              <span className="muted small">{t('Price per pack (won)')}</span>
+              <input
+                className="input"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                step={1}
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                aria-label={t('Price per pack (won)')}
+                autoFocus
+              />
+            </label>
+          </div>
+          {priceOk ? (
+            <span className="small">
+              {t('{n} packs', { n: o.quantity })} · <b>{won(priceN * o.quantity)}</b>
+            </span>
+          ) : null}
+          <label className="row small" style={{ gap: 6 }}>
+            <input
+              type="checkbox"
+              checked={fromNow}
+              onChange={(e) => setFromNow(e.target.checked)}
+            />
+            {t('Use this price from now on')}
+          </label>
+          <div className="row io-amount">
+            <button className="btn" disabled={busy || !priceOk || priceN === o.packPrice}>
+              {t('Save')}
+            </button>
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => {
+                setPrice(o.packPrice != null ? String(o.packPrice) : '');
+                setPricing(false);
+              }}
+            >
+              {t('Cancel')}
+            </button>
+          </div>
+        </form>
+      ) : editing ? (
         <form
           className="row io-amount"
           onSubmit={(e) => {
@@ -277,6 +356,17 @@ function ToBuy({
           {admin ? (
             <button className="btn" disabled={busy} onClick={onBought}>
               {t('Bought')}
+            </button>
+          ) : null}
+          {admin ? (
+            <button
+              className="btn ghost"
+              disabled={busy}
+              onClick={() => setPricing(true)}
+              data-testid="io-edit-price"
+            >
+              <Icon name="edit" size={16} />
+              {t('Edit price')}
             </button>
           ) : null}
           <button className="btn ghost" disabled={busy} onClick={() => setEditing(true)}>

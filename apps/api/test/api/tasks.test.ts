@@ -447,6 +447,91 @@ describe('ingredient orders: one open order, amount changes, reminders, arrival 
     expect(edit.after).toMatchObject({ quantity: 5 });
   });
 
+  it('lets an admin log the price paid while shopping (decided 2026-12-08)', async () => {
+    const created = await api
+      .as(w.a.admin, w.a.id)
+      .post('/ingredients')
+      .send({
+        name: 'Shop Onion',
+        source: 'Market',
+        packQuantity: 2,
+        packUnit: 'kg',
+        packPrice: 14_000,
+      })
+      .expect(201);
+    const ingredientId = created.body.id as string;
+    const order = await api
+      .as(w.a.employee, w.a.id)
+      .post('/ingredient-orders')
+      .send({ ingredientId, quantity: 6 })
+      .expect(201);
+    // Only admins log prices; other organizations cannot see the order.
+    await api
+      .as(w.a.employee, w.a.id)
+      .put(`/ingredient-orders/${order.body.id}/price`)
+      .send({ packPrice: 13_000 })
+      .expect(403);
+    await api
+      .as(w.b.admin, w.b.id)
+      .put(`/ingredient-orders/${order.body.id}/price`)
+      .send({ packPrice: 13_000 })
+      .expect(404);
+    await api
+      .as(w.a.admin, w.a.id)
+      .put(`/ingredient-orders/${order.body.id}/price`)
+      .send({ packPrice: -1 })
+      .expect(400);
+
+    // A one-off price leaves the ingredient's price alone.
+    const once = await api
+      .as(w.a.admin, w.a.id)
+      .put(`/ingredient-orders/${order.body.id}/price`)
+      .send({ packPrice: 12_000, fromNow: false })
+      .expect(200);
+    expect(once.body.packPrice).toBe(12_000);
+    let prices = await api
+      .as(w.a.admin, w.a.id)
+      .get(`/ingredients/${ingredientId}/prices`)
+      .expect(200);
+    expect(prices.body.items.map((p: { packPrice: number }) => p.packPrice)).toEqual([14_000]);
+
+    // By default it becomes the price from now on; works after marking it bought too.
+    await api.as(w.a.admin, w.a.id).post(`/ingredient-orders/${order.body.id}/fulfil`).expect(200);
+    const kept = await api
+      .as(w.a.admin, w.a.id)
+      .put(`/ingredient-orders/${order.body.id}/price`)
+      .send({ packPrice: 15_000 })
+      .expect(200);
+    expect(kept.body).toMatchObject({ packPrice: 15_000, status: 'fulfilled' });
+    prices = await api.as(w.a.admin, w.a.id).get(`/ingredients/${ingredientId}/prices`).expect(200);
+    expect(prices.body.items.map((p: { packPrice: number }) => p.packPrice)).toEqual([
+      15_000, 14_000,
+    ]);
+
+    // Once it has arrived the price is closed.
+    await api.as(w.a.admin, w.a.id).post(`/ingredient-orders/${order.body.id}/check`).expect(200);
+    const late = await api
+      .as(w.a.admin, w.a.id)
+      .put(`/ingredient-orders/${order.body.id}/price`)
+      .send({ packPrice: 16_000 })
+      .expect(409);
+    expect(late.body.error.code).toBe('WRONG_STATUS');
+
+    const audit = await auditFor(order.body.id, {
+      organizationId: w.a.id,
+      userId: w.a.admin.userId,
+    });
+    const logged = audit.filter((a) => a.action === 'ingredient_order.price');
+    expect(logged).toHaveLength(2);
+    expect(logged[0]!.before).toMatchObject({ packPrice: 14_000 });
+    expect(logged[0]!.after).toMatchObject({ packPrice: 12_000 });
+    const ingredientAudit = await auditFor(ingredientId, {
+      organizationId: w.a.id,
+      userId: w.a.admin.userId,
+    });
+    expect(ingredientAudit.filter((a) => a.action === 'ingredient.price_set')).toHaveLength(2);
+  });
+
   it('reminds the admins again at most once an hour while nobody has bought it', async () => {
     const ingredientId = await newIngredient('Sesame');
     const order = await api

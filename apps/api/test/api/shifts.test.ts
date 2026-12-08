@@ -192,6 +192,13 @@ describe('red flags and history (SHF-6)', () => {
         .send({ employeeId: w.a.employee.userId, eventType, occurredAt: seoul(date, time) })
         .expect(201);
     }
+    // The day's output is logged, so only the late start shows (from 2026-12-02 an ended shift
+    // with no output also gets NO_OUTPUT, and this date moves forward with the calendar).
+    await api
+      .as(w.a.admin, w.a.id)
+      .put(`/output/${date}?employee_id=${w.a.employee.userId}`)
+      .send({ lines: [], madeNothing: true })
+      .expect(200);
     const res = await api
       .as(w.a.employee, w.a.id)
       .get(`/punch?from=${date}&to=${date}`)

@@ -355,9 +355,6 @@ export function TelegramSection() {
   return (
     <section className="card stack" data-testid="telegram">
       <h2>{t('Telegram')}</h2>
-      <p className="muted small" style={{ margin: 0 }}>
-        {t('Get your notifications in Telegram too: new tasks, orders, deliveries and reminders.')}
-      </p>
       <ErrorNote error={err} />
       <Loaded state={st}>
         {(d) =>
@@ -591,9 +588,6 @@ export function EmployeeAccessSection() {
   return (
     <section className="card stack" data-testid="employee-access">
       <h2>{t('Employee access')}</h2>
-      <p className="muted small" style={{ margin: 0 }}>
-        {t('What employees may read. Employees never edit orders.')}
-      </p>
       <ErrorNote error={err} />
       <Loaded state={acc}>
         {(d) => (

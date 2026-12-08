@@ -112,7 +112,7 @@ export class ApplicationsService {
       organizationId: org.organizationId,
       userIds: [before.userId],
       type: decision === 'approve' ? 'application.approved' : 'application.rejected',
-      payload: { applicationId: before.id, organizationId: org.organizationId },
+      payload: { applicationId: before.id, organizationId: org.organizationId, kind: 'employee' },
     });
     return {
       id: after.id,
@@ -159,7 +159,8 @@ export class ApplicationsService {
       organizationId: org.organizationId,
       userIds: [before.requestedById],
       type: decision === 'approve' ? 'application.approved' : 'application.rejected',
-      payload: { applicationId: before.id, organizationId: org.organizationId },
+      // Decided 2026-12-08: the kind tells the store app to open Suppliers, not Staff.
+      payload: { applicationId: before.id, organizationId: org.organizationId, kind: 'contractor' },
     });
     const applicant = await tx.user.findUnique({
       where: { id: after.requestedById },

@@ -182,11 +182,6 @@ function SellerOrders() {
     <div className="stack">
       <PageHead
         title={t('Orders')}
-        sub={
-          seller
-            ? t('Orders from your stores, by delivery date.')
-            : t('Your orders to suppliers, by delivery date.')
-        }
         actions={
           <div className="row">
             <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
@@ -195,13 +190,6 @@ function SellerOrders() {
           </div>
         }
       />
-      {seller ? (
-        <p className="muted small">
-          {t(
-            'Record what you delivered: stores pay for delivered quantities, and completing a delivery takes the stock out of your warehouse.',
-          )}
-        </p>
-      ) : null}
       <CorrectionsWaiting key={`c${bump}`} onChanged={changed} />
       <ChangesWaiting key={`w${bump}`} seller onChanged={changed} />
       <Loaded

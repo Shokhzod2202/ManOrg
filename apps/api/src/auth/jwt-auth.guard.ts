@@ -32,7 +32,13 @@ export class JwtAuthGuard implements CanActivate {
           context.getClass(),
         ]),
       );
-      req.user = await this.agents.authenticate(match[1], req.method, orgRoute);
+      // A linked connection (several businesses) runs as the business the header names.
+      req.user = await this.agents.authenticate(
+        match[1],
+        req.method,
+        orgRoute,
+        req.header('x-organization-id'),
+      );
       return true;
     }
     req.user = await this.tokens.verifyAccess(match[1]);

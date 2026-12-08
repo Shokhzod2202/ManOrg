@@ -45,7 +45,6 @@ export default function SettingsPage() {
       {s.admin ? (
         <Switches<Access>
           title={t('Employee access')}
-          sub={t('What employees may read. Employees never edit orders.')}
           path="/organization/employee-access"
           // A contractor's employees never see its orders, deliveries or money.
           only={s.provider ? undefined : ['allShifts', 'outputAll', 'ingredientPrices']}
@@ -619,7 +618,7 @@ function Switches<T extends Access | Bot>({
   only,
 }: {
   title: string;
-  sub: string;
+  sub?: string;
   path: string;
   /** Show only these switches. */
   only?: string[];
@@ -639,9 +638,11 @@ function Switches<T extends Access | Bot>({
   return (
     <section className="card">
       <h2>{t(title)}</h2>
-      <p className="muted small" style={{ margin: 0 }}>
-        {t(sub)}
-      </p>
+      {sub ? (
+        <p className="muted small" style={{ margin: 0 }}>
+          {t(sub)}
+        </p>
+      ) : null}
       {loading && !data ? <Loading /> : null}
       <ErrorBox error={error ?? err} />
       {data?.areas

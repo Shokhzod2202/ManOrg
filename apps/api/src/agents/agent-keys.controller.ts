@@ -18,6 +18,7 @@ import {
   type OrgContext,
   Public,
   RequireOrg,
+  RequireOrgAnyScope,
 } from '../common/request-context';
 import { ZodBody } from '../common/zod';
 import { DatabaseService } from '../database/database.service';
@@ -77,7 +78,8 @@ export class AgentKeysController {
 
   /** A bot's first call: which organization and key it is, and the rules it works under. */
   @Get('agent/whoami')
-  @RequireOrg()
+  // Decided 2026-12-08: every key may ask which organization it is, whatever its areas.
+  @RequireOrgAnyScope()
   async whoami(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
     const organization = await this.db.run(
       { organizationId: org.organizationId, userId: user.userId },

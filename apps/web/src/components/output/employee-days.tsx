@@ -5,6 +5,7 @@ import { formatDate, formatMinutes, type Schemas, today } from '../../lib/api';
 import { getLocale, INTL, t } from '../../lib/i18n';
 import { useApi } from '../../lib/use-api';
 import { Empty, ErrorBox, Loading } from '../ui';
+import { localDate } from '../../lib/dates';
 
 export const shiftMonth = (month: string, by: number) => {
   const [y, m] = month.split('-').map(Number) as [number, number];
@@ -295,7 +296,7 @@ export function Stat({ label, value }: { label: string; value: string }) {
 }
 
 export const monthLabel = (month: string) =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleDateString(INTL[getLocale()], {
+  localDate(new Date(`${month}-01T00:00:00Z`), INTL[getLocale()], {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',

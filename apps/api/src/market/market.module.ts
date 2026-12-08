@@ -5,13 +5,31 @@ import { InventoryController } from './inventory.controller';
 import { InventoryService } from './inventory.service';
 import { JoinLinksController } from './join-links.controller';
 import { JoinLinksService } from './join-links.service';
+import { OrderDraftsController } from './order-drafts.controller';
+import { OrderDraftsService } from './order-drafts.service';
+import { PartnersController } from './partners.controller';
+import { PartnersService } from './partners.service';
 import { WorkplaceController } from './workplace.controller';
 import { WorkplaceService } from './workplace.service';
 
 /** Store platform (docs/store/DESIGN.md): the store and distributor app's API under /market. */
 @Module({
-  controllers: [CatalogController, InventoryController, WorkplaceController, JoinLinksController],
-  providers: [CatalogService, InventoryService, WorkplaceService, JoinLinksService],
+  controllers: [
+    CatalogController,
+    InventoryController,
+    WorkplaceController,
+    JoinLinksController,
+    PartnersController,
+    OrderDraftsController,
+  ],
+  providers: [
+    CatalogService,
+    InventoryService,
+    WorkplaceService,
+    JoinLinksService,
+    PartnersService,
+    OrderDraftsService,
+  ],
   exports: [InventoryService],
 })
 export class MarketModule {}
