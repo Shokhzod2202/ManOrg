@@ -54,12 +54,26 @@ export const updateMarketProductSchema = z
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
 
+const flag = z
+  .enum(['true', 'false'])
+  .optional()
+  .transform((v) => (v === undefined ? undefined : v === 'true'));
+
 export const listMarketProductsSchema = paginationSchema.extend({
   q: z.string().trim().max(120).default(''),
   include_hidden: z
     .enum(['true', 'false'])
     .default('true')
     .transform((v) => v === 'true'),
+  /**
+   * Decided 2026-12-08 (owner): filters. `category` is a category (product type) id, or `none`
+   * for products without one.
+   */
+  category: z.union([z.uuid(), z.literal('none')]).optional(),
+  halal: z.enum(['halal', 'not_halal', 'unknown']).optional(),
+  available: flag,
+  hidden: flag,
+  on_sale: flag,
 });
 
 export const priceSchema = z.strictObject({ unitPrice: money });

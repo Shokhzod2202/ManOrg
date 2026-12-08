@@ -6592,6 +6592,25 @@ paths:
             enum:
               - 'true'
               - 'false'
+        - name: category
+          in: query
+          description: 'Decided 2026-12-08: a category (product type) id, or none for products without one.'
+          schema:
+            type: string
+        - name: halal
+          in: query
+          schema:
+            type: string
+            enum: [halal, not_halal, unknown]
+        - name: available
+          in: query
+          schema: { type: string, enum: ['true', 'false'] }
+        - name: hidden
+          in: query
+          schema: { type: string, enum: ['true', 'false'] }
+        - name: on_sale
+          in: query
+          schema: { type: string, enum: ['true', 'false'] }
         - name: limit
           in: query
           schema: &id002
@@ -6621,6 +6640,9 @@ paths:
                       $ref: '#/components/schemas/MarketProduct'
                   nextCursor:
                     $ref: '#/components/schemas/NextCursor'
+                  total:
+                    type: integer
+                    description: 'Decided 2026-12-08: how many products match the search and filters in all.'
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
@@ -6658,6 +6680,79 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /market/product-categories:
+    get:
+      operationId: listMarketProductCategories
+      summary: 'Product categories with product counts (decided 2026-12-08)'
+      description: 'Categories are product types: one per product. Create and rename them with /product-types; set a product''s category with typeId.'
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, uncategorized, total]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ProductCategory' }
+                  uncategorized: { type: integer, description: Products with no category. }
+                  total: { type: integer, description: All products. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createMarketProductCategory
+      summary: 'Make a product category (decided 2026-12-08)'
+      description: 'The same name in any case returns the existing category. Audited (product_type.create).'
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductCategoryRequest' }
+      responses:
+        '201':
+          description: Created, or the existing one.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductCategory' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/product-categories/{id}:
+    patch:
+      operationId: renameMarketProductCategory
+      summary: 'Rename a product category (decided 2026-12-08)'
+      description: '409 TYPE_EXISTS when another category has the name. Audited (product_type.rename).'
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductCategoryRequest' }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductCategory' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /market/products/{id}:
     get:
       operationId: getMarketProduct
@@ -12577,6 +12672,19 @@ components:
       properties:
         quantity: { type: integer, minimum: 1, maximum: 10000, description: Number of packs. }
         note: { type: [string, 'null'], maxLength: 500 }
+    ProductCategoryRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+    ProductCategory:
+      type: object
+      required: [id, name, productCount]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        productCount: { type: integer, description: Products in this category. }
     SetIngredientOrderPriceRequest:
       type: object
       additionalProperties: false

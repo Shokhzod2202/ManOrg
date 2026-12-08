@@ -3824,6 +3824,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/product-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Product categories with product counts (decided 2026-12-08)
+         * @description Categories are product types: one per product. Create and rename them with /product-types; set a product's category with typeId.
+         */
+        get: operations["listMarketProductCategories"];
+        put?: never;
+        /**
+         * Make a product category (decided 2026-12-08)
+         * @description The same name in any case returns the existing category. Audited (product_type.create).
+         */
+        post: operations["createMarketProductCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/product-categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename a product category (decided 2026-12-08)
+         * @description 409 TYPE_EXISTS when another category has the name. Audited (product_type.rename).
+         */
+        patch: operations["renameMarketProductCategory"];
+        trace?: never;
+    };
     "/market/products/{id}": {
         parameters: {
             query?: never;
@@ -6672,6 +6716,16 @@ export interface components {
             /** @description Number of packs. */
             quantity?: number;
             note?: string | null;
+        };
+        ProductCategoryRequest: {
+            name: string;
+        };
+        ProductCategory: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Products in this category. */
+            productCount: number;
         };
         /** @description Decided 2026-12-08: the pack price paid while shopping. */
         SetIngredientOrderPriceRequest: {
@@ -15101,6 +15155,12 @@ export interface operations {
             query?: {
                 q?: string;
                 include_hidden?: "true" | "false";
+                /** @description Decided 2026-12-08: a category (product type) id, or none for products without one. */
+                category?: string;
+                halal?: "halal" | "not_halal" | "unknown";
+                available?: "true" | "false";
+                hidden?: "true" | "false";
+                on_sale?: "true" | "false";
                 limit?: number;
                 cursor?: string;
             };
@@ -15122,6 +15182,8 @@ export interface operations {
                     "application/json": {
                         items: components["schemas"]["MarketProduct"][];
                         nextCursor: components["schemas"]["NextCursor"];
+                        /** @description Decided 2026-12-08: how many products match the search and filters in all. */
+                        total?: number;
                     };
                 };
             };
@@ -15154,6 +15216,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarketProduct"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listMarketProductCategories: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ProductCategory"][];
+                        /** @description Products with no category. */
+                        uncategorized: number;
+                        /** @description All products. */
+                        total: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createMarketProductCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created, or the existing one. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCategory"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    renameMarketProductCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCategory"];
                 };
             };
             400: components["responses"]["ValidationFailed"];

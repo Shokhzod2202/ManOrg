@@ -18,6 +18,8 @@ export interface CardProduct {
   available?: boolean;
   hidden?: boolean;
   sale?: { salePrice: number; until: string | null } | null;
+  /** Decided 2026-12-08 (owner): the product's category, if it has one. */
+  type?: { id: string; name: string } | null;
 }
 
 /**
@@ -34,8 +36,11 @@ export function ProductCard({
   was,
   children,
   testId,
+  number,
 }: {
   p: CardProduct;
+  /** Decided 2026-12-08 (owner): the product's place in the list, shown as "1." before its name. */
+  number?: number;
   price: number | null | undefined;
   was?: number | null;
   children?: ReactNode;
@@ -66,7 +71,11 @@ export function ProductCard({
             {t('Product code: {code}', { code: p.productCode })}
           </span>
         ) : null}
-        <b className="product-card-name">{p.name}</b>
+        <b className="product-card-name">
+          {number ? <span className="product-card-no">{number}.</span> : null}
+          {p.name}
+        </b>
+        {p.type ? <span className="product-card-cat">{p.type.name}</span> : null}
         {weight ? <span>{t('Weight: {weight}', { weight })}</span> : null}
         {price != null ? (
           <span className="product-card-price">

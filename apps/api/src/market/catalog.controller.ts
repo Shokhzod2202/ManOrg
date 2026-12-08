@@ -49,6 +49,7 @@ import {
   updateTierSchema,
 } from './catalog.schemas';
 import { CatalogService } from './catalog.service';
+import { type ProductTypeInput, productTypeSchema } from '../products/products.schemas';
 
 /** Store platform M1: catalog, barcodes, tiers, customers, profile and suppliers. */
 @Controller('market')
@@ -63,6 +64,35 @@ export class CatalogController {
     @ZodQuery(listMarketProductsSchema) query: ListMarketProductsInput,
   ) {
     return this.catalog.listProducts(user, org, query);
+  }
+
+  /** Decided 2026-12-08 (owner): categories with their product counts, for the filters. */
+  @Get('product-categories')
+  @RequireOrg('market.products.read')
+  listCategories(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.catalog.listCategories(user, org);
+  }
+
+  /** Decided 2026-12-08 (owner): a new category; the same name again returns the existing one. */
+  @Post('product-categories')
+  @RequireOrg('market.products.manage')
+  createCategory(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(productTypeSchema) body: ProductTypeInput,
+  ) {
+    return this.catalog.createCategory(user, org, body.name);
+  }
+
+  @Patch('product-categories/:id')
+  @RequireOrg('market.products.manage')
+  renameCategory(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(productTypeSchema) body: ProductTypeInput,
+  ) {
+    return this.catalog.renameCategory(user, org, id, body.name);
   }
 
   @Post('products')

@@ -162,33 +162,147 @@ export class CatalogService {
     if (taken) throw Errors.conflict('BARCODE_TAKEN', 'Another product already has this barcode.');
   }
 
+  /**
+   * Decided 2026-12-08 (owner): the list pages through every product (the screen loads the next
+   * page as you scroll), takes filters, and says how many products match in all.
+   */
   listProducts(user: AuthUser, org: OrgContext, input: ListMarketProductsInput) {
     return this.db.run(dbContext(user, org), async (tx) => {
-      const rows = await tx.product.findMany({
-        where: {
-          organizationId: org.organizationId,
-          deletedAt: null,
-          ...(input.include_hidden ? {} : { hidden: false }),
-          ...(input.q
-            ? {
-                OR: [
-                  { name: { contains: input.q, mode: 'insensitive' as const } },
-                  { productCode: { contains: input.q, mode: 'insensitive' as const } },
-                  { barcodes: { some: { barcode: input.q } } },
-                ],
-              }
-            : {}),
-        },
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
-        include: productInclude,
-        ...pageArgs(input),
-      });
+      const now = new Date();
+      const where: Prisma.ProductWhereInput = {
+        organizationId: org.organizationId,
+        deletedAt: null,
+        ...(input.include_hidden ? {} : { hidden: false }),
+        ...(input.hidden !== undefined ? { hidden: input.hidden } : {}),
+        ...(input.available !== undefined ? { available: input.available } : {}),
+        ...(input.halal ? { halalStatus: input.halal } : {}),
+        ...(input.category ? { typeId: input.category === 'none' ? null : input.category } : {}),
+        ...(input.on_sale !== undefined
+          ? {
+              sales: {
+                [input.on_sale ? 'some' : 'none']: {
+                  startsAt: { lte: now },
+                  OR: [{ endsAt: null }, { endsAt: { gt: now } }],
+                },
+              },
+            }
+          : {}),
+        ...(input.q
+          ? {
+              OR: [
+                { name: { contains: input.q, mode: 'insensitive' as const } },
+                { productCode: { contains: input.q, mode: 'insensitive' as const } },
+                { barcodes: { some: { barcode: input.q } } },
+              ],
+            }
+          : {}),
+      };
+      const [rows, total] = await Promise.all([
+        tx.product.findMany({
+          where,
+          orderBy: [{ name: 'asc' }, { id: 'asc' }],
+          include: productInclude,
+          ...pageArgs(input),
+        }),
+        tx.product.count({ where }),
+      ]);
       const page = toPage(rows, input, (r) => r);
       return {
         items: await Promise.all(page.items.map((r) => this.view(tx, r))),
         nextCursor: page.nextCursor,
+        total,
       };
     });
+  }
+
+  /**
+   * Decided 2026-12-08 (owner): product categories (stored as product types; one per product),
+   * with how many products are in each and how many have none. Made and renamed through
+   * /product-types.
+   */
+  listCategories(user: AuthUser, org: OrgContext) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const [types, counts, total] = await Promise.all([
+        tx.productType.findMany({
+          where: { organizationId: org.organizationId },
+          orderBy: { name: 'asc' },
+          select: { id: true, name: true },
+        }),
+        tx.product.groupBy({
+          by: ['typeId'],
+          where: { organizationId: org.organizationId, deletedAt: null },
+          _count: { _all: true },
+        }),
+        tx.product.count({ where: { organizationId: org.organizationId, deletedAt: null } }),
+      ]);
+      const n = new Map(counts.map((c) => [c.typeId, c._count._all]));
+      return {
+        items: types.map((t) => ({ ...t, productCount: n.get(t.id) ?? 0 })),
+        uncategorized: n.get(null) ?? 0,
+        total,
+      };
+    });
+  }
+
+  /** A new category (a product type); the same name, in any case, returns the existing one. */
+  createCategory(user: AuthUser, org: OrgContext, name: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const existing = await tx.productType.findFirst({
+        where: { organizationId: org.organizationId, name: { equals: name, mode: 'insensitive' } },
+        select: { id: true, name: true },
+      });
+      if (existing) return { ...existing, productCount: await this.countIn(tx, existing.id) };
+      const created = await tx.productType.create({
+        data: { organizationId: org.organizationId, name },
+        select: { id: true, name: true },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'product_type.create',
+        entity: 'product_type',
+        entityId: created.id,
+        after: created,
+      });
+      return { ...created, productCount: 0 };
+    });
+  }
+
+  renameCategory(user: AuthUser, org: OrgContext, id: string, name: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await tx.productType.findFirst({
+        where: { id, organizationId: org.organizationId },
+        select: { id: true, name: true },
+      });
+      if (!before) throw Errors.notFound('Category');
+      const clash = await tx.productType.findFirst({
+        where: {
+          organizationId: org.organizationId,
+          name: { equals: name, mode: 'insensitive' },
+          NOT: { id },
+        },
+      });
+      if (clash) throw Errors.conflict('TYPE_EXISTS', 'Another category has this name.');
+      const after = await tx.productType.update({
+        where: { id },
+        data: { name },
+        select: { id: true, name: true },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'product_type.rename',
+        entity: 'product_type',
+        entityId: id,
+        before,
+        after,
+      });
+      return { ...after, productCount: await this.countIn(tx, id) };
+    });
+  }
+
+  private countIn(tx: Tx, typeId: string) {
+    return tx.product.count({ where: { typeId, deletedAt: null } });
   }
 
   getProduct(user: AuthUser, org: OrgContext, id: string) {
