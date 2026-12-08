@@ -1206,4 +1206,8 @@ export const uz: Record<string, string> = {
     '{name} HAYDAR orqali siz tanlagan bizneslarda, shu yerda tanlagan ruxsatingiz bilan ishlaydi. U hech narsani o‘chira olmaydi va uni AI yordamchi kalitlari bo‘limida istalgan vaqtda olib tashlashingiz mumkin.',
   'Box: {box}': 'Quti: {box}',
   'Packs per box': 'Qutidagi soni',
+  'A store asked to buy from you.': 'Do‘kon sizdan xarid qilishni so‘radi.',
+  'A supplier approved your store.': 'Yetkazib beruvchi do‘koningizni tasdiqladi.',
+  'A supplier did not approve your store.': 'Yetkazib beruvchi do‘koningizni tasdiqlamadi.',
+  '{name} asked to buy from you.': '{name} sizdan xarid qilishni so‘radi.',
 };

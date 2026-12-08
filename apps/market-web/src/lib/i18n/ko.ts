@@ -1182,4 +1182,8 @@ export const ko: Record<string, string> = {
     '{name}이(가) 여기서 고른 사업장에서, 고른 권한으로 HAYDAR를 통해 일합니다. 아무것도 삭제할 수 없으며 AI 비서 키에서 언제든 해제할 수 있습니다.',
   'Box: {box}': '박스: {box}',
   'Packs per box': '박스당 개수',
+  'A store asked to buy from you.': '매장이 거래를 요청했습니다.',
+  'A supplier approved your store.': '공급업체가 매장을 승인했습니다.',
+  'A supplier did not approve your store.': '공급업체가 매장을 승인하지 않았습니다.',
+  '{name} asked to buy from you.': '{name}이(가) 거래를 요청했습니다.',
 };
