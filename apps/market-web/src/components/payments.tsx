@@ -5,6 +5,7 @@ import { Icon } from './icons';
 import { post } from '../lib/api';
 import { shortDate, won } from '../lib/format';
 import { useAction } from '../lib/use-load';
+import { mark, t } from '../lib/i18n';
 
 export interface Party {
   id: string;
@@ -31,11 +32,11 @@ export interface Balance {
 }
 
 const STATUS: Record<Payment['status'], [string, string]> = {
-  pending: ['Waiting for supplier', 'warn'],
-  approved: ['Confirmed', 'ok'],
-  rejected: ['Rejected', 'bad'],
-  cancelled: ['Withdrawn', 'grey'],
-  reversed: ['Reversed', 'grey'],
+  pending: [mark('Waiting for supplier'), 'warn'],
+  approved: [mark('Confirmed'), 'ok'],
+  rejected: [mark('Rejected'), 'bad'],
+  cancelled: [mark('Withdrawn'), 'grey'],
+  reversed: [mark('Reversed'), 'grey'],
 };
 
 export function PaymentRow({
@@ -47,7 +48,8 @@ export function PaymentRow({
   seller: boolean;
   children?: ReactNode;
 }) {
-  const [label, tone] = seller && p.status === 'pending' ? ['To check', 'warn'] : STATUS[p.status];
+  const [label, tone] =
+    seller && p.status === 'pending' ? [mark('To check'), 'warn'] : STATUS[p.status];
   const who = seller ? p.contractor?.name : p.provider?.name;
   return (
     <div className="list-row" data-testid="payment" style={{ flexWrap: 'wrap' }}>
@@ -63,17 +65,21 @@ export function PaymentRow({
             <>
               {' · '}
               <a href={p.proofUrl} target="_blank" rel="noreferrer">
-                Proof
+                {t('Proof')}
               </a>
             </>
           ) : null}
         </span>
-        {p.rejectionReason ? <span className="small">Reason: {p.rejectionReason}</span> : null}
+        {p.rejectionReason ? (
+          <span className="small">
+            {t('Reason: {rejectionReason}', { rejectionReason: p.rejectionReason })}
+          </span>
+        ) : null}
       </span>
       <span style={{ textAlign: 'right' }}>
         <b>{won(p.approvedAmount ?? p.submittedAmount)}</b>
         <br />
-        <span className={`pill ${tone}`}>{label}</span>
+        <span className={`pill ${tone}`}>{t(label)}</span>
       </span>
       {children ? <div style={{ flexBasis: '100%' }}>{children}</div> : null}
     </div>
@@ -108,19 +114,22 @@ export function SendPayment({
   }
   return (
     <form className="form card" onSubmit={(e) => void submit(e)} data-testid="send-payment">
-      <h2 style={{ margin: 0 }}>Send a payment</h2>
+      <h2 style={{ margin: 0 }}>{t('Send a payment')}</h2>
       <label>
-        Supplier
+        {t('Supplier')}
         <select value={providerId} onChange={(e) => setProviderId(e.target.value)}>
           {suppliers.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.name} (you owe {won(s.outstanding)})
+              {t('{name} (you owe {outstanding})', {
+                name: s.name,
+                outstanding: won(s.outstanding),
+              })}
             </option>
           ))}
         </select>
       </label>
       <label>
-        Amount (₩)
+        {t('Amount (₩)')}
         <input
           type="number"
           min={1}
@@ -132,16 +141,16 @@ export function SendPayment({
         <FieldError fields={act.fields} name="amount" />
       </label>
       <label>
-        Note (optional)
+        {t('Note (optional)')}
         <input
           value={note}
           maxLength={500}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="e.g. bank transfer"
+          placeholder={t('e.g. bank transfer')}
         />
       </label>
       <label>
-        Proof: transfer receipt (picture or PDF)
+        {t('Proof: transfer receipt (picture or PDF)')}
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp,application/pdf"
@@ -151,10 +160,12 @@ export function SendPayment({
         <FieldError fields={act.fields} name="proof" />
       </label>
       <p className="muted small">
-        Your balance changes once the supplier confirms they received it.
+        {t('Your balance changes once the supplier confirms they received it.')}
       </p>
       <ErrorNote error={act.error} />
-      <button disabled={act.busy || !providerId}>{act.busy ? 'Sending…' : 'Send payment'}</button>
+      <button disabled={act.busy || !providerId}>
+        {act.busy ? t('Sending…') : t('Send payment')}
+      </button>
     </form>
   );
 }

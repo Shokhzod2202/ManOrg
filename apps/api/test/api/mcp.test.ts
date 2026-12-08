@@ -1,0 +1,439 @@
+/**
+ * Decided 2026-12-08 (owner): the MCP connector at https://haydar.store/mcp. ChatGPT and Claude
+ * register themselves, the owner approves on the consent screen (organization, Read or Read and
+ * write, areas), and the connection works like an agent key: read connections see and run only
+ * read tools, write tools add and change but nothing can ever be deleted, and every tool call is
+ * audited with the connection's name.
+ */
+import { type INestApplication } from '@nestjs/common';
+import { createHash, randomBytes } from 'node:crypto';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Api, createTestApp, type Session } from '../helpers/app';
+import { asOwner, disconnectDatabases, resetDatabase } from '../helpers/db';
+
+let app: INestApplication;
+let api: Api;
+let owner: Session;
+let manager: Session;
+let storeId: string;
+const REDIRECT = 'https://claude.ai/api/mcp/auth_callback';
+const SITE = { 'X-Forwarded-Host': 'haydar.store', 'X-Forwarded-Proto': 'https' };
+
+const http = () => request(app.getHttpServer());
+const store = () => api.as(owner, storeId);
+
+const verifier = () => randomBytes(32).toString('base64url');
+const challenge = (v: string) => createHash('sha256').update(v).digest('base64url');
+
+let rpcId = 0;
+function rpc(token: string, method: string, params?: object) {
+  rpcId += 1;
+  return http()
+    .post('/api/v1/mcp')
+    .set(SITE)
+    .set('Authorization', `Bearer ${token}`)
+    .set('Accept', 'application/json, text/event-stream')
+    .send({ jsonrpc: '2.0', id: rpcId, method, ...(params ? { params } : {}) });
+}
+const call = (token: string, name: string, args: object = {}) =>
+  rpc(token, 'tools/call', { name, arguments: args });
+const toolNames = async (token: string) =>
+  ((await rpc(token, 'tools/list').expect(200)).body.result.tools as { name: string }[]).map(
+    (t) => t.name,
+  );
+
+async function register(body: object = {}) {
+  return (
+    await http()
+      .post('/api/v1/oauth/register')
+      .send({ client_name: 'Claude', redirect_uris: [REDIRECT], ...body })
+      .expect(201)
+  ).body as { client_id: string; client_secret?: string };
+}
+
+/** The whole sign-in, as Claude does it: register, consent, exchange the code. */
+async function connect(access: 'read' | 'write', scopes: string[] = []) {
+  const client = await register();
+  const v = verifier();
+  const approved = await store()
+    .post('/oauth/authorize')
+    .send({
+      clientId: client.client_id,
+      redirectUri: REDIRECT,
+      codeChallenge: challenge(v),
+      codeChallengeMethod: 'S256',
+      state: 'st-1',
+      access,
+      scopes,
+    })
+    .expect(201);
+  const code = new URL(approved.body.redirectTo).searchParams.get('code')!;
+  const tokens = await http()
+    .post('/api/v1/oauth/token')
+    .type('form')
+    .send({
+      grant_type: 'authorization_code',
+      code,
+      code_verifier: v,
+      redirect_uri: REDIRECT,
+      client_id: client.client_id,
+    })
+    .expect(200);
+  return { client, ...(tokens.body as { access_token: string; refresh_token: string }) };
+}
+
+beforeAll(async () => {
+  await resetDatabase();
+  app = await createTestApp();
+  api = new Api(app);
+  owner = await api.register('Store Owner');
+  storeId = await api.createOrganization(owner, 'Mart', 'contractor');
+  manager = await api.hireEmployee(storeId, owner, 'Manager');
+});
+
+afterAll(async () => {
+  await app.close();
+  await disconnectDatabases();
+});
+
+describe('discovery', () => {
+  it('names the MCP endpoint and the sign-in server on the public site', async () => {
+    const as = await http()
+      .get('/api/v1/.well-known/oauth-authorization-server')
+      .set(SITE)
+      .expect(200);
+    expect(as.body).toMatchObject({
+      issuer: 'https://haydar.store',
+      authorization_endpoint: 'https://haydar.store/oauth/authorize',
+      token_endpoint: 'https://haydar.store/api/v1/oauth/token',
+      registration_endpoint: 'https://haydar.store/api/v1/oauth/register',
+      code_challenge_methods_supported: ['S256'],
+    });
+    const pr = await http()
+      .get('/api/v1/.well-known/oauth-protected-resource/mcp')
+      .set(SITE)
+      .expect(200);
+    expect(pr.body).toMatchObject({
+      resource: 'https://haydar.store/mcp',
+      authorization_servers: ['https://haydar.store'],
+    });
+  });
+
+  it('asks for sign-in without a token, pointing at the resource metadata', async () => {
+    const res = await http()
+      .post('/api/v1/mcp')
+      .set(SITE)
+      .send({ jsonrpc: '2.0', id: 1, method: 'initialize' })
+      .expect(401);
+    expect(res.headers['www-authenticate']).toContain(
+      'resource_metadata="https://haydar.store/.well-known/oauth-protected-resource/mcp"',
+    );
+    // A person's own sign-in token is not a connection.
+    await http()
+      .post('/api/v1/mcp')
+      .set('Authorization', `Bearer ${owner.accessToken}`)
+      .send({ jsonrpc: '2.0', id: 1, method: 'initialize' })
+      .expect(401);
+    await http().get('/api/v1/mcp').expect(405);
+  });
+});
+
+describe('Sign in with HAYDAR (OAuth 2.1, PKCE, dynamic registration)', () => {
+  it('registers apps with safe redirect addresses only', async () => {
+    const ok = await register();
+    expect(ok.client_id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(ok.client_secret).toBeUndefined();
+    const bad = await http()
+      .post('/api/v1/oauth/register')
+      .send({ client_name: 'Evil', redirect_uris: ['http://evil.example/cb'] })
+      .expect(400);
+    expect(bad.body.error).toBe('invalid_redirect_uri');
+    const info = await http()
+      .get(`/api/v1/oauth/clients/${ok.client_id}`)
+      .query({ redirect_uri: REDIRECT })
+      .expect(200);
+    expect(info.body).toMatchObject({ name: 'Claude', redirectUriOk: true });
+    const other = await http()
+      .get(`/api/v1/oauth/clients/${ok.client_id}`)
+      .query({ redirect_uri: 'https://elsewhere.example/cb' })
+      .expect(200);
+    expect(other.body.redirectUriOk).toBe(false);
+  });
+
+  it('only the owner approves, and only to a registered address', async () => {
+    const client = await register();
+    const body = {
+      clientId: client.client_id,
+      redirectUri: REDIRECT,
+      codeChallenge: challenge(verifier()),
+      codeChallengeMethod: 'S256',
+      access: 'read',
+    };
+    await api.as(manager, storeId).post('/oauth/authorize').send(body).expect(403);
+    await store()
+      .post('/oauth/authorize')
+      .send({ ...body, redirectUri: 'https://elsewhere.example/cb' })
+      .expect(400);
+    const ok = await store()
+      .post('/oauth/authorize')
+      .send({ ...body, state: 'abc' })
+      .expect(201);
+    const to = new URL(ok.body.redirectTo);
+    expect(`${to.origin}${to.pathname}`).toBe(REDIRECT);
+    expect(to.searchParams.get('state')).toBe('abc');
+    expect(to.searchParams.get('code')).toMatch(/^moc_/);
+  });
+
+  it('a code needs the right PKCE verifier and works once', async () => {
+    const client = await register();
+    const v = verifier();
+    const approved = await store()
+      .post('/oauth/authorize')
+      .send({
+        clientId: client.client_id,
+        redirectUri: REDIRECT,
+        codeChallenge: challenge(v),
+        codeChallengeMethod: 'S256',
+        access: 'read',
+      })
+      .expect(201);
+    const code = new URL(approved.body.redirectTo).searchParams.get('code')!;
+    const form = {
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: REDIRECT,
+      client_id: client.client_id,
+    };
+    const wrong = await http()
+      .post('/api/v1/oauth/token')
+      .type('form')
+      .send({ ...form, code_verifier: verifier() })
+      .expect(400);
+    expect(wrong.body.error).toBe('invalid_grant');
+    const ok = await http()
+      .post('/api/v1/oauth/token')
+      .type('form')
+      .send({ ...form, code_verifier: v })
+      .expect(200);
+    expect(ok.body).toMatchObject({ token_type: 'Bearer', expires_in: 3600, scope: 'read' });
+    expect(ok.body.access_token).toMatch(/^moa_/);
+    expect(ok.body.refresh_token).toMatch(/^mor_/);
+    await http()
+      .post('/api/v1/oauth/token')
+      .type('form')
+      .send({ ...form, code_verifier: v })
+      .expect(400);
+  });
+
+  it('confidential apps must send their secret', async () => {
+    const client = await register({ token_endpoint_auth_method: 'client_secret_post' });
+    expect(client.client_secret).toBeTruthy();
+    const res = await http()
+      .post('/api/v1/oauth/token')
+      .type('form')
+      .send({ grant_type: 'refresh_token', refresh_token: 'x', client_id: client.client_id })
+      .expect(401);
+    expect(res.body.error).toBe('invalid_client');
+  });
+
+  it('refresh tokens rotate; an old one stops working', async () => {
+    const c = await connect('read');
+    const next = await http()
+      .post('/api/v1/oauth/token')
+      .type('form')
+      .send({
+        grant_type: 'refresh_token',
+        refresh_token: c.refresh_token,
+        client_id: c.client.client_id,
+      })
+      .expect(200);
+    expect(next.body.refresh_token).not.toBe(c.refresh_token);
+    await rpc(next.body.access_token, 'ping').expect(200);
+    await http()
+      .post('/api/v1/oauth/token')
+      .type('form')
+      .send({
+        grant_type: 'refresh_token',
+        refresh_token: c.refresh_token,
+        client_id: c.client.client_id,
+      })
+      .expect(400);
+  });
+});
+
+describe('Read connections', () => {
+  let token: string;
+  beforeAll(async () => {
+    token = (await connect('read')).access_token;
+  });
+
+  it('speak MCP and list only read tools', async () => {
+    const init = await rpc(token, 'initialize', {
+      protocolVersion: '2025-06-18',
+      capabilities: {},
+      clientInfo: { name: 'test', version: '1' },
+    }).expect(200);
+    expect(init.body.result).toMatchObject({
+      protocolVersion: '2025-06-18',
+      serverInfo: { name: 'haydar' },
+      capabilities: { tools: {} },
+    });
+    // The client's "initialized" notification gets no answer.
+    await http()
+      .post('/api/v1/mcp')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ jsonrpc: '2.0', method: 'notifications/initialized' })
+      .expect(202);
+    const names = await toolNames(token);
+    expect(names).toContain('whoami');
+    expect(names).toContain('list_products');
+    expect(names).toContain('stock_levels');
+    expect(names).toContain('list_suppliers');
+    expect(names).not.toContain('create_product');
+    expect(names).not.toContain('place_order');
+    // A store has no customers or seller tools.
+    expect(names).not.toContain('list_customers');
+    expect(names).not.toContain('confirm_order');
+  });
+
+  it('run read tools through the API', async () => {
+    const who = await call(token, 'whoami').expect(200);
+    expect(who.body.result.isError).toBe(false);
+    expect(JSON.parse(who.body.result.content[0].text)).toMatchObject({
+      organization: { id: storeId, name: 'Mart', type: 'contractor' },
+      key: { access: 'read' },
+    });
+    const list = await call(token, 'list_products', { query: 'nothing-like-this' }).expect(200);
+    expect(list.body.result.isError).toBe(false);
+  });
+
+  it('cannot run a write tool, nor write through the API directly', async () => {
+    const res = await call(token, 'create_product', { name: 'Sneaky' }).expect(200);
+    expect(res.body.error).toMatchObject({ code: -32602 });
+    const direct = await http()
+      .post('/api/v1/market/products')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'Sneaky' })
+      .expect(403);
+    expect(direct.body.error.code).toBe('AGENT_READ_ONLY');
+  });
+
+  it('bad arguments come back as a tool error the AI can read', async () => {
+    const res = await call(token, 'get_product', { product_id: 'not-a-uuid' }).expect(200);
+    expect(res.body.result.isError).toBe(true);
+    expect(res.body.result.content[0].text).toMatch(/not valid/);
+  });
+});
+
+describe('Read and write connections', () => {
+  let token: string;
+  let connectionId: string;
+  beforeAll(async () => {
+    token = (await connect('write', ['catalog'])).access_token;
+    const keys = await store().get('/agent-keys').expect(200);
+    const c = keys.body.items.filter((k: { kind: string }) => k.kind === 'oauth').at(-1);
+    connectionId = c.id;
+  });
+
+  it('list write tools in their areas only, and never a delete tool', async () => {
+    const names = await toolNames(token);
+    expect(names).toContain('create_product');
+    expect(names).toContain('update_product');
+    expect(names).not.toContain('stock_levels');
+    expect(names).not.toContain('receive_stock');
+    expect(names.filter((n) => /delete|remove/i.test(n))).toEqual([]);
+  });
+
+  it('create and update with If-Match; a stale version is refused', async () => {
+    const created = await call(token, 'create_product', {
+      name: 'Basmati rice 5 kg',
+      product_code: 'RICE-5',
+      barcodes: ['8801234567890'],
+      price: 20000,
+    }).expect(200);
+    expect(created.body.result.isError).toBe(false);
+    const product = JSON.parse(created.body.result.content[0].text);
+    expect(product.name).toBe('Basmati rice 5 kg');
+    const updated = await call(token, 'update_product', {
+      product_id: product.id,
+      version: product.version,
+      name: 'Basmati rice 5 kg (new)',
+    }).expect(200);
+    expect(updated.body.result.isError).toBe(false);
+    const stale = await call(token, 'update_product', {
+      product_id: product.id,
+      version: product.version,
+      name: 'Old copy',
+    }).expect(200);
+    expect(stale.body.result.isError).toBe(true);
+    expect(stale.body.result.content[0].text).toMatch(/read it again/);
+    const barcode = await call(token, 'find_product_by_barcode', {
+      barcode: '8801234567890',
+    }).expect(200);
+    expect(barcode.body.result.content[0].text).toContain('Basmati rice 5 kg (new)');
+  });
+
+  it('can never delete, even straight through the API', async () => {
+    const products = await store().get('/market/products').expect(200);
+    const product = products.body.items[0];
+    const barcode = product.barcodes[0];
+    // The owner may remove a barcode; the connection may not.
+    const res = await http()
+      .delete(`/api/v1/market/products/${product.id}/barcodes/${barcode.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .expect(403);
+    expect(res.body.error.code).toBe('AGENT_NO_DELETE');
+  });
+
+  it('stays in its areas', async () => {
+    const res = await http()
+      .get('/api/v1/market/stock')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(403);
+    expect(res.body.error.code).toBe('AGENT_SCOPE');
+  });
+
+  it('audits every tool call with the connection name, and changes as the connection', async () => {
+    const rows = await asOwner({ organizationId: storeId, userId: owner.userId }, (tx) =>
+      tx.auditLog.findMany({ where: { organizationId: storeId, actorId: connectionId } }),
+    );
+    const calls = rows.filter((r) => r.action === 'mcp.tool_call');
+    expect(calls.length).toBeGreaterThanOrEqual(4);
+    expect(calls[0]).toMatchObject({ actorType: 'bot', onBehalfOf: owner.userId });
+    expect(calls.map((r) => (r.after as { tool: string }).tool)).toContain('create_product');
+    expect((calls[0]!.after as { connection: string }).connection).toBe('Claude');
+    expect(rows.some((r) => r.entity === 'product' || r.action.startsWith('product'))).toBe(true);
+  });
+
+  it('show on the AI keys page with their level, and Revoke stops them at once', async () => {
+    const keys = await store().get('/agent-keys').expect(200);
+    const c = keys.body.items.find((k: { id: string }) => k.id === connectionId);
+    expect(c).toMatchObject({ kind: 'oauth', app: 'Claude', access: 'write', scopes: ['catalog'] });
+    await store().delete(`/agent-keys/${connectionId}`).expect(204);
+    const res = await rpc(token, 'tools/list').expect(401);
+    expect(res.headers['www-authenticate']).toContain('invalid_token');
+  });
+});
+
+describe('API keys on the MCP endpoint', () => {
+  it('a mok_ key works as a Bearer token, with its own access level', async () => {
+    const key = (
+      await store().post('/agent-keys').send({ name: 'My bot', access: 'read' }).expect(201)
+    ).body.key as string;
+    const names = await toolNames(key);
+    expect(names).toContain('list_products');
+    expect(names).not.toContain('create_product');
+  });
+
+  it('an app can disconnect itself (RFC 7009)', async () => {
+    const c = await connect('read');
+    await rpc(c.access_token, 'ping').expect(200);
+    await http()
+      .post('/api/v1/oauth/revoke')
+      .type('form')
+      .send({ token: c.refresh_token, client_id: c.client.client_id })
+      .expect(200);
+    await rpc(c.access_token, 'ping').expect(401);
+  });
+});

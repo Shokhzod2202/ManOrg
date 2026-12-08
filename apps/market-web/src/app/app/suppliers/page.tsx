@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, post } from '../../../lib/api';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
+import { t } from '../../../lib/i18n';
 
 interface Supplier {
   linkId: string;
@@ -42,13 +43,13 @@ export default function Suppliers() {
   return (
     <div className="stack">
       <PageHead
-        title="Find suppliers"
-        sub="Ask distributors and bakeries to supply you. Each one sets the price you pay."
+        title={t('Find suppliers')}
+        sub={t('Ask distributors and bakeries to supply you. Each one sets the price you pay.')}
       />
       <Loaded
         state={mine}
         isEmpty={(d) => !d.items.length}
-        empty="No suppliers yet. Find one below and ask to buy from them."
+        empty={t('No suppliers yet. Find one below and ask to buy from them.')}
       >
         {(d) => (
           <div className="grid2">
@@ -57,7 +58,7 @@ export default function Suppliers() {
                 <div className="row between">
                   <h3>{s.organization.name}</h3>
                   <span className={`pill ${s.status === 'pending' ? 'warn' : ''}`}>
-                    {s.status === 'pending' ? 'Waiting for approval' : s.organization.typeLabel}
+                    {s.status === 'pending' ? t('Waiting for approval') : s.organization.typeLabel}
                   </span>
                 </div>
                 <span className="muted small">
@@ -75,7 +76,7 @@ export default function Suppliers() {
                 ) : null}
                 {s.status === 'approved' ? (
                   <Link className="btn ghost" href={`/app/order?supplier=${s.organization.id}`}>
-                    See catalog and order
+                    {t('See catalog and order')}
                   </Link>
                 ) : null}
               </div>
@@ -83,10 +84,14 @@ export default function Suppliers() {
           </div>
         )}
       </Loaded>
-      <h2 style={{ marginTop: '1rem' }}>Find a distributor</h2>
-      <input placeholder="Search by name" value={q} onChange={(e) => setQ(e.target.value)} />
+      <h2 style={{ marginTop: '1rem' }}>{t('Find a distributor')}</h2>
+      <input placeholder={t('Search by name')} value={q} onChange={(e) => setQ(e.target.value)} />
       <ErrorNote error={act.error} />
-      <Loaded state={dir} isEmpty={(d) => !d.items.length} empty="No listed distributors match.">
+      <Loaded
+        state={dir}
+        isEmpty={(d) => !d.items.length}
+        empty={t('No listed distributors match.')}
+      >
         {(d) => (
           <div className="grid2">
             {d.items.map((o) => (
@@ -95,7 +100,7 @@ export default function Suppliers() {
                 <span className="muted small">{o.address}</span>
                 {o.description ? <p className="small">{o.description}</p> : null}
                 {linked.has(o.id) ? (
-                  <span className="pill">Already linked</span>
+                  <span className="pill">{t('Already linked')}</span>
                 ) : (
                   <button
                     disabled={act.busy}
@@ -105,7 +110,7 @@ export default function Suppliers() {
                         .then(() => mine.reload())
                     }
                   >
-                    Ask to buy from them
+                    {t('Ask to buy from them')}
                   </button>
                 )}
               </div>

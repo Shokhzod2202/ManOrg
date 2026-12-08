@@ -8,6 +8,7 @@ import { ChangeHistory, ChangesWaiting } from '../../../components/order-changes
 import { StoreOrders } from '../../../components/store-orders';
 import { useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
+import { t } from '../../../lib/i18n';
 
 interface Order {
   id: string;
@@ -57,7 +58,7 @@ function Deliver({ o, onDone }: { o: Order; onDone: () => void }) {
           {o.lines.map((l) => (
             <tr key={l.productId}>
               <td>{l.productName}</td>
-              <td className="muted small">ordered {l.quantity}</td>
+              <td className="muted small">{t('ordered {quantity}', { quantity: l.quantity })}</td>
               <td className="num">
                 <input
                   value={qty[l.productId] ?? ''}
@@ -73,7 +74,7 @@ function Deliver({ o, onDone }: { o: Order; onDone: () => void }) {
       <ErrorNote error={act.error} />
       <div className="row">
         <button onClick={() => void save()} disabled={act.busy}>
-          Save and complete delivery
+          {t('Save and complete delivery')}
         </button>
       </div>
     </div>
@@ -114,7 +115,7 @@ function Confirm({ o, onDone }: { o: Order; onDone: () => void }) {
           <div key={l.productId} className="list-row">
             <span className="grow">
               <b>{l.productName}</b>
-              <span className="muted small">{l.quantity} asked</span>
+              <span className="muted small">{t('{quantity} asked', { quantity: l.quantity })}</span>
             </span>
             <input
               type="number"
@@ -130,18 +131,18 @@ function Confirm({ o, onDone }: { o: Order; onDone: () => void }) {
       </div>
       {changed ? (
         <label>
-          Reason for the store
+          {t('Reason for the store')}
           <input
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="e.g. lamb short this week"
+            placeholder={t('e.g. lamb short this week')}
             required
           />
         </label>
       ) : null}
       <ErrorNote error={act.error} />
       <button onClick={() => void save()} disabled={act.busy || (changed && !note.trim())}>
-        Confirm order
+        {t('Confirm order')}
       </button>
     </div>
   );
@@ -180,29 +181,34 @@ function SellerOrders() {
   return (
     <div className="stack">
       <PageHead
-        title="Orders"
+        title={t('Orders')}
         sub={
           seller
-            ? 'Orders from your stores, by delivery date.'
-            : 'Your orders to suppliers, by delivery date.'
+            ? t('Orders from your stores, by delivery date.')
+            : t('Your orders to suppliers, by delivery date.')
         }
         actions={
           <div className="row">
             <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-            <span>to</span>
+            <span>{t('to')}</span>
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
         }
       />
       {seller ? (
         <p className="muted small">
-          Record what you delivered: stores pay for delivered quantities, and completing a delivery
-          takes the stock out of your warehouse.
+          {t(
+            'Record what you delivered: stores pay for delivered quantities, and completing a delivery takes the stock out of your warehouse.',
+          )}
         </p>
       ) : null}
       <CorrectionsWaiting key={`c${bump}`} onChanged={changed} />
       <ChangesWaiting key={`w${bump}`} seller onChanged={changed} />
-      <Loaded state={orders} isEmpty={(d) => !d.items.length} empty="No orders in these dates.">
+      <Loaded
+        state={orders}
+        isEmpty={(d) => !d.items.length}
+        empty={t('No orders in these dates.')}
+      >
         {(d) => (
           <div className="stack">
             {d.items.map((o) => {
@@ -214,11 +220,13 @@ function SellerOrders() {
                   <div className="row between">
                     <div>
                       <b>{seller ? o.contractor.name : o.provider.name}</b>
-                      <div className="muted small">Delivery {shortDate(o.deliveryDate)}</div>
+                      <div className="muted small">
+                        {t('Delivery {deliveryDate}', { deliveryDate: shortDate(o.deliveryDate) })}
+                      </div>
                     </div>
                     <span className="row" style={{ gap: 6 }}>
                       {o.openChangeRequestIds?.length ? (
-                        <span className="pill warn">Change waiting</span>
+                        <span className="pill warn">{t('Change waiting')}</span>
                       ) : null}
                       <span className={`pill ${tone}`}>{label}</span>
                     </span>
@@ -228,13 +236,13 @@ function SellerOrders() {
                   </div>
                   {o.sellerNote ? (
                     <div className="notice small">
-                      <b>{seller ? 'Your note' : 'From the supplier'}:</b> {o.sellerNote}
+                      <b>{seller ? t('Your note') : t('From the supplier')}:</b> {o.sellerNote}
                     </div>
                   ) : null}
                   {o.value ? (
                     <div className="row between small">
                       <span className="muted">
-                        {o.value.kind === 'estimate' ? 'Estimate' : 'Delivered value'}
+                        {o.value.kind === 'estimate' ? t('Estimate') : t('Delivered value')}
                       </span>
                       <b>{won(o.value.amount)}</b>
                     </div>
@@ -246,14 +254,14 @@ function SellerOrders() {
                           className={confirming === o.id ? '' : 'ghost'}
                           onClick={() => setConfirming(confirming === o.id ? null : o.id)}
                         >
-                          Check and confirm
+                          {t('Check and confirm')}
                         </button>
                       ) : null}
                       <button
                         className="ghost"
                         onClick={() => setDelivering(delivering === o.id ? null : o.id)}
                       >
-                        Record delivery
+                        {t('Record delivery')}
                       </button>
                     </div>
                   ) : null}

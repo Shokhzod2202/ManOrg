@@ -6,6 +6,8 @@ import { get, post, put } from '../../../lib/api';
 import { seoulDate } from '../../../lib/format';
 import { useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
+import { count, weekday } from '../../../lib/format';
+import { intl, mark, t } from '../../../lib/i18n';
 
 /**
  * Shifts and work hours (store plan, approved 2026-12-06): the Bakery app's shifts in the store
@@ -13,7 +15,7 @@ import { useAction, useLoad } from '../../../lib/use-load';
  * now, plan each person's week and read the month's hours.
  */
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 
 interface Person {
   id: string;
@@ -50,7 +52,7 @@ interface Hours {
 }
 
 const hm = (iso: string) =>
-  new Date(iso).toLocaleTimeString('en-GB', {
+  new Date(iso).toLocaleTimeString(intl(), {
     timeZone: 'Asia/Seoul',
     hour: '2-digit',
     minute: '2-digit',
@@ -58,10 +60,10 @@ const hm = (iso: string) =>
 const hours = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
 
 const LABEL: Record<Card['allowedActions'][number], string> = {
-  start: 'Start shift',
-  pause: 'Take a break',
-  resume: 'Back from break',
-  end: 'End shift',
+  start: mark('Start shift'),
+  pause: mark('Take a break'),
+  resume: mark('Back from break'),
+  end: mark('End shift'),
 };
 
 /** The employee's punch card. The phone's position goes along only when the store asks for it. */
@@ -80,7 +82,7 @@ function PunchCard() {
                 longitude: p.coords.longitude,
                 accuracy: p.coords.accuracy,
               }),
-            () => fail(new Error('Allow location to punch here.')),
+            () => fail(new Error(t('Allow location to punch here.'))),
           ),
         );
       return post<Card>('/punch', { action, ...(location ? { location } : {}) });
@@ -94,19 +96,25 @@ function PunchCard() {
           <div className="row between">
             <b>
               {c.status === 'working'
-                ? 'Working'
+                ? t('Working')
                 : c.status === 'paused'
-                  ? 'On a break'
-                  : 'Not working'}
+                  ? t('On a break')
+                  : t('Not working')}
             </b>
             <span
               className={`pill ${c.status === 'working' ? 'ok' : c.status === 'paused' ? 'warn' : 'grey'}`}
             >
-              {c.current ? `Since ${hm(c.current.startedAt)}` : 'Off'}
+              {c.current
+                ? t('Since {startedAt}', { startedAt: hm(c.current.startedAt) })
+                : t(t('Off'))}
             </span>
           </div>
           {c.current ? (
-            <span className="muted small">{hours(c.current.workedMinutes)} worked so far</span>
+            <span className="muted small">
+              {t('{workedMinutes} worked so far', {
+                workedMinutes: hours(c.current.workedMinutes),
+              })}
+            </span>
           ) : null}
           <div className="row">
             {c.allowedActions.map((a) => (
@@ -116,11 +124,13 @@ function PunchCard() {
                 disabled={act.busy}
                 onClick={() => void punch(a)}
               >
-                {LABEL[a]}
+                {t(LABEL[a])}
               </button>
             ))}
           </div>
-          <span className="muted small">The time comes from the server, not this phone.</span>
+          <span className="muted small">
+            {t('The time comes from the server, not this phone.')}
+          </span>
           <ErrorNote error={act.error} />
         </section>
       )}
@@ -154,26 +164,26 @@ function WeekEditor({ row, onDone }: { row: Plans['items'][number]; onDone: () =
                 setDays(next);
               }}
             >
-              {w}
+              {weekday(w)}
             </button>
             {d ? (
               <>
                 <input
                   type="time"
-                  aria-label={`${w} start`}
+                  aria-label={t('{day} start', { day: weekday(w) })}
                   value={d.startTime}
                   onChange={(e) => setDays({ ...days, [i]: { ...d, startTime: e.target.value } })}
                 />
-                <span>to</span>
+                <span>{t('to')}</span>
                 <input
                   type="time"
-                  aria-label={`${w} end`}
+                  aria-label={t('{day} end', { day: weekday(w) })}
                   value={d.endTime}
                   onChange={(e) => setDays({ ...days, [i]: { ...d, endTime: e.target.value } })}
                 />
               </>
             ) : (
-              <span className="muted small">Day off</span>
+              <span className="muted small">{t('Day off')}</span>
             )}
           </div>
         );
@@ -191,7 +201,7 @@ function WeekEditor({ row, onDone }: { row: Plans['items'][number]; onDone: () =
           if (r !== undefined) onDone();
         }}
       >
-        Save week
+        {t('Save week')}
       </button>
     </div>
   );
@@ -204,7 +214,7 @@ function Plan() {
     <Loaded
       state={plans}
       isEmpty={(d) => !d.items.length}
-      empty="Nobody works shifts here yet. Add people under People."
+      empty={t('Nobody works shifts here yet. Add people under People.')}
     >
       {(d) => (
         <div className="card list">
@@ -224,9 +234,9 @@ function Plan() {
                   <span className="muted small">
                     {r.days.length
                       ? r.days
-                          .map((x) => `${WEEKDAYS[x.weekday]} ${x.startTime}–${x.endTime}`)
+                          .map((x) => `${weekday(x.weekday)} ${x.startTime}–${x.endTime}`)
                           .join(', ')
-                      : 'No shifts planned'}
+                      : t('No shifts planned')}
                   </span>
                 </span>
               </button>
@@ -261,18 +271,22 @@ function NowIn() {
         return (
           <section className="card stack" data-testid="now-in">
             <div className="row between">
-              <b>Now in the store</b>
-              <span className="pill ok">{inNow.length} in</span>
+              <b>{t('Now in the store')}</b>
+              <span className="pill ok">{t('{n} in', { n: inNow.length })}</span>
             </div>
             <span className="small">
               {inNow.length
                 ? inNow
-                    .map(
-                      (r) =>
-                        `${r.who.name} (${hm(r.s!.startedAt)}${r.s!.status === 'paused' ? ', on a break' : ''})`,
+                    .map((r) =>
+                      r.s!.status === 'paused'
+                        ? t('{name} ({time}, on a break)', {
+                            name: r.who.name,
+                            time: hm(r.s!.startedAt),
+                          })
+                        : `${r.who.name} (${hm(r.s!.startedAt)})`,
                     )
                     .join(', ')
-                : 'Nobody has started a shift.'}
+                : t('Nobody has started a shift.')}
             </span>
           </section>
         );
@@ -284,13 +298,13 @@ function NowIn() {
 function MonthHours() {
   const data = useLoad(() => get<Hours>('/work-hours'));
   return (
-    <Loaded state={data} isEmpty={(d) => !d.people.length} empty="No hours this month yet.">
+    <Loaded state={data} isEmpty={(d) => !d.people.length} empty={t('No hours this month yet.')}>
       {(d) => (
         <div className="card list" data-testid="hours">
           <div className="list-row">
             <span className="grow">
               <b>{d.month}</b>
-              <span className="muted small">Finished shifts, by server time</span>
+              <span className="muted small">{t('Finished shifts, by server time')}</span>
             </span>
             <b>{hours(d.totals.minutes)}</b>
           </div>
@@ -299,8 +313,10 @@ function MonthHours() {
               <span className="grow">
                 <b>{p.employee.name}</b>
                 <span className="muted small">
-                  {p.daysWorked} day{p.daysWorked === 1 ? '' : 's'}
-                  {p.unfinished ? ` · ${p.unfinished} shift not ended` : ''}
+                  {count(p.daysWorked, 'day')}
+                  {p.unfinished
+                    ? ' ' + t('· {unfinished} shift not ended', { unfinished: p.unfinished })
+                    : ''}
                 </span>
               </span>
               <b>{hours(p.minutes)}</b>
@@ -319,21 +335,24 @@ export default function Shifts() {
   if (!admin)
     return (
       <div className="stack">
-        <PageHead title="My shift" sub="Start and end your shift here." />
+        <PageHead title={t('My shift')} sub={t('Start and end your shift here.')} />
         <PunchCard />
-        <h2>My hours this month</h2>
+        <h2>{t('My hours this month')}</h2>
         <MonthHours />
       </div>
     );
   return (
     <div className="stack">
-      <PageHead title="Shifts and hours" sub="Who is in now, the week plan and hours for pay." />
+      <PageHead
+        title={t('Shifts and hours')}
+        sub={t('Who is in now, the week plan and hours for pay.')}
+      />
       <NowIn />
       <div className="seg" role="tablist">
         {(
           [
-            ['week', 'Week plan'],
-            ['hours', 'Hours'],
+            ['week', t('Week plan')],
+            ['hours', t('Hours')],
           ] as const
         ).map(([v, label]) => (
           <button

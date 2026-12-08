@@ -9,6 +9,7 @@ import { useSession } from '../../lib/session';
 import { nextQuery, safeNext } from '../../lib/next-page';
 import { useAction } from '../../lib/use-load';
 import { SiteBrand } from '../../components/top-bar';
+import { LanguagePicker, mark, t } from '../../lib/i18n';
 
 type Kind = 'provider' | 'contractor' | 'distributor';
 
@@ -16,21 +17,21 @@ const KINDS: { kind: Kind; title: string; blurb: string; orgLabel: string }[] = 
   {
     kind: 'provider',
     // Decided 2026-12-07 (owner): food producers sign up here too, not only bakeries.
-    title: 'Producer or bakery',
-    blurb: 'I make food or bake, and deliver to stores.',
-    orgLabel: 'Business name',
+    title: mark('Producer or bakery'),
+    blurb: mark('I make food or bake, and deliver to stores.'),
+    orgLabel: mark('Business name'),
   },
   {
     kind: 'contractor',
-    title: 'Store',
-    blurb: 'I sell to shoppers and order from suppliers.',
-    orgLabel: 'Store name',
+    title: mark('Store'),
+    blurb: mark('I sell to shoppers and order from suppliers.'),
+    orgLabel: mark('Store name'),
   },
   {
     kind: 'distributor',
-    title: 'Distributor',
-    blurb: 'I sell wholesale to stores.',
-    orgLabel: 'Company name',
+    title: mark('Distributor'),
+    blurb: mark('I sell wholesale to stores.'),
+    orgLabel: mark('Company name'),
   },
 ];
 
@@ -78,11 +79,15 @@ function SignUp() {
   return (
     <div className="auth">
       <form className="card form" onSubmit={submit}>
-        <SiteBrand />
+        {/* Decided 2026-12-08: the language can be picked before signing in. */}
+        <div className="row between">
+          <SiteBrand />
+          <LanguagePicker />
+        </div>
         {/* Signed in, this only adds an organization to the account (decided 2026-12-07). */}
-        <h2>{me ? 'Create an organization' : 'Create your account'}</h2>
+        <h2>{me ? t('Create an organization') : t('Create your account')}</h2>
         {picking ? (
-          <div className="choice" role="radiogroup" aria-label="Kind of business">
+          <div className="choice" role="radiogroup" aria-label={t('Kind of business')}>
             {KINDS.map((k) => (
               <button
                 key={k.kind}
@@ -92,30 +97,32 @@ function SignUp() {
                 className={kind === k.kind ? 'on' : ''}
                 onClick={() => setKind(k.kind)}
               >
-                {k.title}
-                <span>{k.blurb}</span>
+                {t(k.title)}
+                <span>{t(k.blurb)}</span>
               </button>
             ))}
           </div>
         ) : (
           <p className="chosen-kind">
             <span>
-              <b>{chosen.title}</b> · {chosen.blurb}
+              <b>{t(chosen.title)}</b> · {t(chosen.blurb)}
             </span>
             <button type="button" className="link" onClick={() => setPicking(true)}>
-              Change
+              {t('Change')}
             </button>
           </p>
         )}
         {me ? (
           <p className="muted small">
-            Signed in as {me.name}. The new organization is added to your account, and you can
-            switch between them at the top.
+            {t(
+              'Signed in as {name}. The new organization is added to your account, and you can switch between them at the top.',
+              { name: me.name },
+            )}
           </p>
         ) : (
           <>
             <label>
-              Your name
+              {t('Your name')}
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -126,7 +133,7 @@ function SignUp() {
               <FieldError fields={act.fields} name="name" />
             </label>
             <label>
-              Email
+              {t('Email')}
               <input
                 type="email"
                 value={email}
@@ -137,7 +144,7 @@ function SignUp() {
               <FieldError fields={act.fields} name="email" />
             </label>
             <label>
-              Password
+              {t('Password')}
               <input
                 type="password"
                 value={password}
@@ -151,7 +158,7 @@ function SignUp() {
           </>
         )}
         <label>
-          {chosen.orgLabel}
+          {t(chosen.orgLabel)}
           <input
             value={orgName}
             onChange={(e) => setOrgName(e.target.value)}
@@ -161,11 +168,12 @@ function SignUp() {
         </label>
         <ErrorNote error={act.error} />
         <button disabled={act.busy}>
-          {act.busy ? 'Creating…' : me ? 'Create organization' : 'Create account'}
+          {act.busy ? t('Creating…') : me ? t('Create organization') : t('Create account')}
         </button>
         {me ? null : (
           <p className="muted small">
-            Already have an account? <Link href={`/login${nextQuery(next)}`}>Sign in</Link>
+            {t('Already have an account?')}{' '}
+            <Link href={`/login${nextQuery(next)}`}>{t('Sign in')}</Link>
           </p>
         )}
       </form>

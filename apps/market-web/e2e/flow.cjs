@@ -280,6 +280,76 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.click('button:has-text("Create key")');
   await s.waitForSelector('text=Copy this key now');
   await shot(s, '15-ai-key');
+  // Decided 2026-12-08: ChatGPT or Claude connects with one URL (MCP). The app finds the sign-in
+  // metadata through the store app, registers itself, and sends the owner to the consent screen.
+  const meta = await fetch(`${BASE}/.well-known/oauth-protected-resource/mcp`).then((r) =>
+    r.json(),
+  );
+  if (!String(meta.resource).endsWith('/mcp')) throw new Error('no MCP resource metadata');
+  const as = await fetch(`${BASE}/.well-known/oauth-authorization-server`).then((r) => r.json());
+  const client = await fetch(as.registration_endpoint.replace(/^https?:\/\/[^/]+/, BASE), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ client_name: 'Claude', redirect_uris: [`${BASE}/e2e-callback`] }),
+  }).then((r) => r.json());
+  const crypto = require('crypto');
+  const verifier = crypto.randomBytes(32).toString('base64url');
+  const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+  const q = new URLSearchParams({
+    response_type: 'code',
+    client_id: client.client_id,
+    redirect_uri: `${BASE}/e2e-callback`,
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+    state: 'e2e-state',
+    scope: 'read write',
+  });
+  await s.goto(`${BASE}/oauth/authorize?${q}`);
+  await s.waitForSelector('[data-testid=consent] >> text=Connect Claude to HAYDAR');
+  await s.check('[data-testid=consent-write]');
+  await shot(s, '15b-consent');
+  await s.click('[data-testid=consent-allow]');
+  await s.waitForURL('**/e2e-callback?**');
+  const back = new URL(s.url());
+  if (back.searchParams.get('state') !== 'e2e-state') throw new Error('state lost');
+  const tokens = await fetch(as.token_endpoint.replace(/^https?:\/\/[^/]+/, BASE), {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      code: back.searchParams.get('code'),
+      redirect_uri: `${BASE}/e2e-callback`,
+      client_id: client.client_id,
+      code_verifier: verifier,
+    }),
+  }).then((r) => r.json());
+  const mcp = (body) =>
+    fetch(`${BASE}/mcp`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        authorization: `Bearer ${tokens.access_token}`,
+      },
+      body: JSON.stringify(body),
+    });
+  const listed = await mcp({ jsonrpc: '2.0', id: 1, method: 'tools/list' }).then((r) => r.json());
+  const names = listed.result.tools.map((t) => t.name);
+  if (!names.includes('create_product') || names.some((n) => /delete|remove/.test(n))) {
+    throw new Error('unexpected tools: ' + names.join(','));
+  }
+  await s.goto(`${BASE}/app/ai-keys`);
+  await s.waitForSelector('[data-testid=connected-app] >> text=Claude');
+  await s.waitForSelector('[data-testid=connected-app] >> text=Read and write');
+  await shot(s, '15c-connected-apps');
+  s.once('dialog', (dlg) => void dlg.accept());
+  await s.click('[data-testid=connected-app] >> button:has-text("Revoke")');
+  await s.waitForSelector('[data-testid=connected-apps]', { state: 'detached' });
+  const after = await mcp({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
+  if (after.status !== 401) throw new Error('revoked connection still works: ' + after.status);
+  await s.goto(`${BASE}/connect-ai`);
+  await s.waitForSelector('[data-testid=connect-ai-guide]');
+  await shot(s, '15d-connect-guide');
   // Decided 2026-12-07: the distributor's join link. A new store opens it, signs up, and its
   // request is sent without opening the link again; the distributor accepts it on Stores.
   await d.click('aside nav >> text=Stores');

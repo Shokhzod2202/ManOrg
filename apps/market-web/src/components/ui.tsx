@@ -1,5 +1,6 @@
 'use client';
 import type { ReactNode } from 'react';
+import { t } from '../lib/i18n';
 
 export function PageHead({
   title,
@@ -38,13 +39,13 @@ export function Loaded<T>({
       <div className="notice error row between">
         <span>{state.error}</span>
         <button className="ghost" onClick={() => state.reload()}>
-          Try again
+          {t('Try again')}
         </button>
       </div>
     );
-  if (state.loading && state.data === null) return <div className="empty">Loading…</div>;
+  if (state.loading && state.data === null) return <div className="empty">{t('Loading…')}</div>;
   if (state.data === null) return null;
-  if (isEmpty?.(state.data)) return <div className="empty">{empty ?? 'Nothing here yet.'}</div>;
+  if (isEmpty?.(state.data)) return <div className="empty">{empty ?? t('Nothing here yet.')}</div>;
   return <>{children(state.data)}</>;
 }
 
@@ -58,7 +59,7 @@ export function ErrorNote({ error }: { error: string | null }) {
 }
 
 export function HalalPill({ status }: { status: string }) {
-  if (status === 'halal') return <span className="pill">Halal</span>;
-  if (status === 'not_halal') return <span className="pill bad">Not halal</span>;
-  return <span className="pill grey">Halal unknown</span>;
+  if (status === 'halal') return <span className="pill">{t('Halal')}</span>;
+  if (status === 'not_halal') return <span className="pill bad">{t('Not halal')}</span>;
+  return <span className="pill grey">{t('Halal unknown')}</span>;
 }

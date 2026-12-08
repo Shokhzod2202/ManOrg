@@ -7,9 +7,10 @@ import { ChangesWaiting } from '../../components/order-changes';
 import { Icon } from '../../components/icons';
 import { Loaded } from '../../components/ui';
 import { get } from '../../lib/api';
-import { seoulDate, shortDate, won } from '../../lib/format';
+import { count, seoulDate, shortDate, won } from '../../lib/format';
 import { useSession } from '../../lib/session';
 import { useLoad } from '../../lib/use-load';
+import { intl, mark, t } from '../../lib/i18n';
 
 interface Expiring {
   items: {
@@ -45,11 +46,11 @@ interface Home {
 }
 
 const STATUS: Record<string, [string, string]> = {
-  not_started: ['Not delivered yet', 'grey'],
-  draft: ['Being delivered', 'warn'],
-  completed: ['To approve', 'warn'],
-  confirmed: ['Confirmed', 'ok'],
-  change_requested: ['Change asked', 'bad'],
+  not_started: [mark('Not delivered yet'), 'grey'],
+  draft: [mark('Being delivered'), 'warn'],
+  completed: [mark('To approve'), 'warn'],
+  confirmed: [mark('Confirmed'), 'ok'],
+  change_requested: [mark('Change asked'), 'bad'],
 };
 
 function Stat({
@@ -112,10 +113,14 @@ function AdminToday({ seller }: { seller: boolean }) {
       <ChangesWaiting seller={seller} />
       <section className="card stack">
         <div className="row between">
-          <h2 style={{ margin: 0 }}>{seller ? 'Going out today' : 'Arriving today'}</h2>
+          <h2 style={{ margin: 0 }}>{seller ? t('Going out today') : t('Arriving today')}</h2>
           <Icon name="truck" />
         </div>
-        <Loaded state={deliveries} isEmpty={(d) => !d.items.length} empty="No deliveries today.">
+        <Loaded
+          state={deliveries}
+          isEmpty={(d) => !d.items.length}
+          empty={t('No deliveries today.')}
+        >
           {(d) => (
             <div className="list" style={{ padding: 0 }}>
               {d.items.map((x) => {
@@ -128,9 +133,9 @@ function AdminToday({ seller }: { seller: boolean }) {
                   >
                     <span className="grow">
                       <b>{other(x)}</b>
-                      <span className="muted small">{x.lines.length} items</span>
+                      <span className="muted small">{t('{n} items', { n: x.lines.length })}</span>
                     </span>
-                    <span className={`pill ${tone}`}>{label}</span>
+                    <span className={`pill ${tone}`}>{t(label)}</span>
                   </Link>
                 );
               })}
@@ -140,17 +145,21 @@ function AdminToday({ seller }: { seller: boolean }) {
       </section>
       <section className="card stack">
         <div className="row between">
-          <h2 style={{ margin: 0 }}>{seller ? 'Orders this week' : 'Your orders this week'}</h2>
+          <h2 style={{ margin: 0 }}>
+            {seller ? t('Orders this week') : t('Your orders this week')}
+          </h2>
           {seller ? null : (
             <Link className="btn" href="/app/order">
-              New order
+              {t('New order')}
             </Link>
           )}
         </div>
         <Loaded
           state={orders}
           isEmpty={(d) => !d.items.some((o) => o.status === 'placed')}
-          empty={seller ? 'No orders for the next 7 days.' : 'No orders for the next 7 days yet.'}
+          empty={
+            seller ? t('No orders for the next 7 days.') : t('No orders for the next 7 days yet.')
+          }
         >
           {(d) => (
             <div className="list" style={{ padding: 0 }}>
@@ -162,7 +171,10 @@ function AdminToday({ seller }: { seller: boolean }) {
                     <span className="grow">
                       <b>{other(o)}</b>
                       <span className="muted small">
-                        {shortDate(o.deliveryDate)} · {o.lines.length} items
+                        {t('{deliveryDate} · {n} items', {
+                          deliveryDate: shortDate(o.deliveryDate),
+                          n: o.lines.length,
+                        })}
                       </span>
                     </span>
                     <Icon name="right" size={20} />
@@ -174,17 +186,19 @@ function AdminToday({ seller }: { seller: boolean }) {
       </section>
       <div className="grid2" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
         <Stat
-          label="Expiring in 3 days"
-          value={expiring.data ? `${expiring.data.items.length} lots` : expiring.error ? '—' : '…'}
+          label={t('Expiring in 3 days')}
+          value={
+            expiring.data ? count(expiring.data.items.length, 'lot') : expiring.error ? '—' : '…'
+          }
           href="/app/inventory"
-          link={seller ? 'Warehouse' : 'Stock'}
+          link={seller ? t('Warehouse') : t('Stock')}
           bad={Boolean(expiring.data?.items.length)}
         />
         <Stat
-          label={seller ? 'Stores owe you' : 'You owe suppliers'}
+          label={seller ? t('Stores owe you') : t('You owe suppliers')}
           value={money.data ? won(money.data.totals.outstanding) : money.error ? '—' : '…'}
           href="/app/orders"
-          link="Orders and money"
+          link={t('Orders and money')}
         />
       </div>
     </>
@@ -200,16 +214,19 @@ function EmployeeToday() {
       <Loaded state={home}>
         {(h) => (
           <>
-            <section className="card" style={{ background: 'var(--green)', color: '#fff' }}>
+            <section
+              className="card"
+              style={{ background: 'var(--green)', color: 'var(--on-primary)' }}
+            >
               <div className="small" style={{ opacity: 0.85 }}>
-                Your shift
+                {t('Your shift')}
               </div>
-              <p className="big" style={{ color: '#fff' }}>
-                {h.punchCard.current ? 'On shift' : 'Not on shift'}
+              <p className="big" style={{ color: 'var(--on-primary)' }}>
+                {h.punchCard.current ? t('On shift') : t('Not on shift')}
               </p>
             </section>
             <section className="card stack">
-              <h2 style={{ margin: 0 }}>Tasks today</h2>
+              <h2 style={{ margin: 0 }}>{t('Tasks today')}</h2>
               {h.tasks.length ? (
                 <div className="list" style={{ padding: 0 }}>
                   {h.tasks.map((t) => (
@@ -224,17 +241,19 @@ function EmployeeToday() {
                   ))}
                 </div>
               ) : (
-                <div className="empty">No tasks for you today.</div>
+                <div className="empty">{t('No tasks for you today.')}</div>
               )}
             </section>
           </>
         )}
       </Loaded>
       <Stat
-        label="Expiring in 3 days"
-        value={expiring.data ? `${expiring.data.items.length} lots` : expiring.error ? '—' : '…'}
+        label={t('Expiring in 3 days')}
+        value={
+          expiring.data ? count(expiring.data.items.length, 'lot') : expiring.error ? '—' : '…'
+        }
         href="/app/inventory"
-        link="See stock"
+        link={t('See stock')}
         bad={Boolean(expiring.data?.items.length)}
       />
     </>
@@ -245,7 +264,7 @@ export default function Today() {
   const { org, me } = useSession();
   if (!org) return null;
   const admin = org.role === 'admin';
-  const date = new Intl.DateTimeFormat('en-GB', {
+  const date = new Intl.DateTimeFormat(intl(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -255,7 +274,7 @@ export default function Today() {
     <div className="stack">
       <div className="page-head">
         <div>
-          <h1>{admin ? 'Today' : `Hi, ${me?.name.split(' ')[0] ?? ''}`}</h1>
+          <h1>{admin ? t('Today') : t('Hi, {name}', { name: me?.name.split(' ')[0] ?? '' })}</h1>
           <p className="muted" style={{ margin: 0 }}>
             {date}
           </p>

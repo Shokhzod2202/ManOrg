@@ -10,6 +10,7 @@ import { count, seoulDate, shortDate, won } from '../lib/format';
 import { useSession } from '../lib/session';
 import type { Supplier } from '../lib/suppliers';
 import { useLoad } from '../lib/use-load';
+import { t } from '../lib/i18n';
 
 export interface Order {
   id: string;
@@ -70,16 +71,22 @@ export function OrderRows({
                 <Icon name="orders" />
               </span>
               <span className="grow">
-                <b>{showSupplier ? o.provider.name : `Delivery ${shortDate(o.deliveryDate)}`}</b>
+                <b>
+                  {showSupplier
+                    ? o.provider.name
+                    : t('Delivery {deliveryDate}', { deliveryDate: shortDate(o.deliveryDate) })}
+                </b>
                 <span className="muted small">
-                  {showSupplier ? `Delivery ${shortDate(o.deliveryDate)} · ` : ''}
+                  {showSupplier
+                    ? `${t('Delivery {deliveryDate}', { deliveryDate: shortDate(o.deliveryDate) })} · `
+                    : ''}
                   {count(o.lines.length, 'item')} · {count(pieces, 'piece')}
                 </span>
               </span>
               <span className="inv-amount">
                 {o.value ? <b>{won(o.value.amount)}</b> : null}
                 <span className={`pill ${tone}`}>{label}</span>
-                {waiting ? <span className="pill warn">Change waiting</span> : null}
+                {waiting ? <span className="pill warn">{t('Change waiting')}</span> : null}
               </span>
               <Icon name={on ? 'down' : 'right'} size={18} />
             </button>
@@ -88,8 +95,8 @@ export function OrderRows({
                 <table className="inv-table">
                   <thead>
                     <tr>
-                      <th>Item</th>
-                      <th className="num">Ordered</th>
+                      <th>{t('Item')}</th>
+                      <th className="num">{t('Ordered')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -103,13 +110,15 @@ export function OrderRows({
                 </table>
                 {o.sellerNote ? (
                   <div className="notice small">
-                    <b>From the supplier:</b> {o.sellerNote}
+                    <b>{t('From the supplier:')}</b> {o.sellerNote}
                   </div>
                 ) : null}
                 {o.value ? (
                   <div className="row between small">
                     <span className="muted">
-                      {o.value.kind === 'estimate' ? 'Estimate at today’s prices' : 'Delivered'}
+                      {o.value.kind === 'estimate'
+                        ? t('Estimate at today’s prices')
+                        : t('Delivered')}
                     </span>
                     <b>{won(o.value.amount)}</b>
                   </div>
@@ -125,7 +134,7 @@ export function OrderRows({
                 ) : canChange ? (
                   <div className="row">
                     <button type="button" className="ghost" onClick={() => setChanging(o.id)}>
-                      {waiting ? 'Ask for another change' : 'Request a change'}
+                      {waiting ? t('Ask for another change') : t('Request a change')}
                     </button>
                   </div>
                 ) : null}
@@ -166,7 +175,7 @@ const RANGES = [
 /** Pick how far back invoices go (the server answers at most 400 days at a time). */
 export function RangePicker({ days, onDays }: { days: number; onDays: (d: number) => void }) {
   return (
-    <div className="seg" role="tablist" aria-label="How far back">
+    <div className="seg" role="tablist" aria-label={t('How far back')}>
       {RANGES.map(([d, label]) => (
         <button
           key={d}
@@ -205,8 +214,10 @@ export function StoreOrders() {
     <div className="stack">
       <div className="page-head">
         <div>
-          <h1>Orders</h1>
-          <p className="muted">Your orders to every supplier, and the invoices for deliveries.</p>
+          <h1>{t('Orders')}</h1>
+          <p className="muted">
+            {t('Your orders to every supplier, and the invoices for deliveries.')}
+          </p>
         </div>
       </div>
       <CorrectionsWaiting
@@ -216,11 +227,11 @@ export function StoreOrders() {
         }}
       />
       <ChangesWaiting key={`w${bump}`} seller={false} supplierOf={supplierOf} />
-      <h2 className="group-name">Orders</h2>
+      <h2 className="group-name">{t('Orders')}</h2>
       <Loaded
         state={orders}
         isEmpty={(d) => !d.length}
-        empty="No orders from two weeks ago to three weeks ahead."
+        empty={t('No orders from two weeks ago to three weeks ahead.')}
       >
         {(d) => (
           <OrderRows orders={d} invoices={invoices.data ?? []} showSupplier onChanged={changed} />
@@ -228,7 +239,7 @@ export function StoreOrders() {
       </Loaded>
       <ChangeHistory key={`h${bump}`} seller={false} supplierOf={supplierOf} />
       <div className="row between wrap">
-        <h2 className="group-name">Invoices</h2>
+        <h2 className="group-name">{t('Invoices')}</h2>
         <RangePicker days={days} onDays={setDays} />
       </div>
       <InvoiceList

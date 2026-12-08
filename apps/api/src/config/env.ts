@@ -70,6 +70,11 @@ const schema = z
     TELEGRAM_POLLING: z.enum(['true', 'false']).default('false'),
     /** The web app, for links in bot messages. */
     WEB_APP_URL: z.string().default('http://localhost:3000'),
+    /**
+     * Decided 2026-12-08 (MCP connector): the public site that serves /mcp and the OAuth pages, such
+     * as https://haydar.store. Not set: taken from the request (the web server's forwarded host).
+     */
+    MCP_PUBLIC_URL: z.string().url().optional(),
     TELEGRAM_BOT_TOKEN: z.string().optional(),
     TELEGRAM_WEBHOOK_SECRET: z.string().optional(),
     TELEGRAM_BOOTSTRAP_ADMIN_IDS: z.string().optional(),

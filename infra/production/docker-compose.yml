@@ -152,6 +152,8 @@ services:
       TELEGRAM_POLLING: 'false'
       WEB_APP_URL: ${TELEGRAM_WEBAPP_URL:?set TELEGRAM_WEBAPP_URL}
       PUBLIC_API_URL: ${TELEGRAM_WEBAPP_URL:?set TELEGRAM_WEBAPP_URL}
+      # MCP connector (PR #25): the public site for /mcp and the OAuth metadata.
+      MCP_PUBLIC_URL: ${MCP_PUBLIC_URL:-}
       # Scheduled jobs (Telegram delivery, arrival reminders, repeating tasks) on Redis.
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       JOBS_ENABLED: 'true'

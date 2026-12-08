@@ -7,6 +7,7 @@ import { type Terms, TermsForm, termsText, type TierOption } from '../../../comp
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, post, put } from '../../../lib/api';
 import { useAction, useLoad } from '../../../lib/use-load';
+import { t } from '../../../lib/i18n';
 
 interface Customer {
   linkId: string;
@@ -56,28 +57,34 @@ export default function Customers() {
   return (
     <div className="stack">
       <PageHead
-        title="Stores"
-        sub="Stores that buy from you, their price tier and delivery days."
+        title={t('Stores')}
+        sub={t('Stores that buy from you, their price tier and delivery days.')}
       />
       <JoinLinkCard />
       <ErrorNote error={act.error} />
       <Loaded
         state={state}
         isEmpty={([c]) => !c.items.length}
-        empty="No stores yet. Send your join link above, or stores find you in the directory once your profile is listed (Settings)."
+        empty={t(
+          'No stores yet. Send your join link above, or stores find you in the directory once your profile is listed (Settings).',
+        )}
       >
-        {([c, t]) => (
+        {([c, tier]) => (
           <>
             {c.items
               .filter((x) => x.status === 'pending')
               .map((x) => (
                 <section key={x.linkId} className="card stack notice-card" data-testid="request">
                   <div>
-                    <h2 style={{ margin: 0 }}>{x.organization.name} wants to order</h2>
-                    <span className="muted small">Choose its price tier and delivery days.</span>
+                    <h2 style={{ margin: 0 }}>
+                      {t('{name} wants to order', { name: x.organization.name })}
+                    </h2>
+                    <span className="muted small">
+                      {t('Choose its price tier and delivery days.')}
+                    </span>
                   </div>
                   <TermsForm
-                    tiers={t.items}
+                    tiers={tier.items}
                     tierId={null}
                     terms={x.terms}
                     submitLabel="Accept"
@@ -92,7 +99,7 @@ export default function Customers() {
                         .then(() => state.reload())
                     }
                   >
-                    Decline
+                    {t('Decline')}
                   </button>
                 </section>
               ))}
@@ -114,26 +121,26 @@ export default function Customers() {
                         <b>{x.organization.name}</b>
                         <span className="muted small">
                           {termsText(x.terms)}
-                          {x.storeApproval ? ' · approves each delivery' : ''}
+                          {x.storeApproval ? t(' · approves each delivery') : ''}
                         </span>
                       </span>
-                      <span className="pill">{x.tier ? x.tier.name : 'Base price'}</span>
+                      <span className="pill">{x.tier ? x.tier.name : t('Base price')}</span>
                     </button>
                     {open === x.linkId ? (
                       <div className="stack" style={{ padding: '0 0 16px' }}>
                         <Switch
-                          label="Store approves each delivery"
+                          label={t('Store approves each delivery')}
                           sub={
                             x.storeApproval
-                              ? 'A delivery counts as confirmed once the store taps Approve.'
-                              : 'Off: a delivery is confirmed as soon as you complete it.'
+                              ? t('A delivery counts as confirmed once the store taps Approve.')
+                              : t('Off: a delivery is confirmed as soon as you complete it.')
                           }
                           checked={x.storeApproval}
                           disabled={act.busy}
                           onChange={(on) => void setApproval(x, on)}
                         />
                         <TermsForm
-                          tiers={t.items}
+                          tiers={tier.items}
                           tierId={x.tier?.id ?? null}
                           terms={x.terms}
                           submitLabel="Save"

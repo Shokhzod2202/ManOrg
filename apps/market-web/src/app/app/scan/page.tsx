@@ -7,6 +7,7 @@ import { ApiError, get, post } from '../../../lib/api';
 import { shortDate } from '../../../lib/format';
 import { useSession } from '../../../lib/session';
 import { useAction } from '../../../lib/use-load';
+import { mark, t } from '../../../lib/i18n';
 
 interface Hit {
   unitsPerScan: number;
@@ -19,9 +20,9 @@ interface StockRow {
 }
 type Mode = 'receive' | 'sale' | 'waste';
 const MODES: [Mode, string][] = [
-  ['receive', 'Stock in'],
-  ['sale', 'Sold'],
-  ['waste', 'Write off'],
+  ['receive', mark('Stock in')],
+  ['sale', mark('Sold')],
+  ['waste', mark('Write off')],
 ];
 
 /**
@@ -87,7 +88,13 @@ export default function Scan() {
           }),
     );
     if (ok) {
-      setDone(`${MODES.find((m) => m[0] === mode)?.[1]}: ${q} × ${hit.product.name}. Saved.`);
+      setDone(
+        t('{n}: {q} × {name}. Saved.', {
+          n: t(MODES.find((m) => m[0] === mode)?.[1]),
+          q,
+          name: hit.product.name,
+        }),
+      );
       setMode(null);
       setExpiresOn('');
       await loadStock(hit);
@@ -97,7 +104,7 @@ export default function Scan() {
   return (
     <div className="stack">
       <div className="page-head">
-        <h1>Scan</h1>
+        <h1>{t('Scan')}</h1>
       </div>
       <div className="card scan-card">
         <Scanner live onCode={(c) => void onCode(c)} />
@@ -105,17 +112,17 @@ export default function Scan() {
       {done ? <div className="notice">{done}</div> : null}
       {unknown ? (
         <div className="card stack scan-result" ref={result}>
-          <b>No item has barcode {unknown}.</b>
+          <b>{t('No item has barcode {unknown}.', { unknown })}</b>
           {org?.role === 'admin' ? (
             <Link
               className="btn ghost"
               href={`/app/products?barcode=${encodeURIComponent(unknown)}`}
               data-testid="add-scanned"
             >
-              Add it as a new item
+              {t('Add it as a new item')}
             </Link>
           ) : (
-            <span className="muted">Ask an admin to add it.</span>
+            <span className="muted">{t('Ask an admin to add it.')}</span>
           )}
         </div>
       ) : null}
@@ -125,8 +132,10 @@ export default function Scan() {
             <div>
               <h2 style={{ margin: 0 }}>{hit.product.name}</h2>
               <span className="muted small">
-                {hit.product.productCode ? `${hit.product.productCode} · ` : ''}
-                {stock ? `${stock.onHand} on hand` : 'Not in stock yet'}
+                {hit.product.productCode
+                  ? t('{productCode} ·', { productCode: hit.product.productCode }) + ' '
+                  : ''}
+                {stock ? t('{onHand} on hand', { onHand: stock.onHand }) : t(t('Not in stock yet'))}
               </span>
             </div>
             <HalalPill status={hit.product.halalStatus} />
@@ -138,7 +147,9 @@ export default function Scan() {
                   <span className="grow">
                     <b>{l.location.name}</b>
                     <span className="muted small">
-                      {l.expiresOn ? `Expires ${shortDate(l.expiresOn)}` : 'No expiry date'}
+                      {l.expiresOn
+                        ? t('Expires {expiresOn}', { expiresOn: shortDate(l.expiresOn) })
+                        : t(t('No expiry date'))}
                     </span>
                   </span>
                   <b>{l.quantity}</b>
@@ -155,14 +166,14 @@ export default function Scan() {
                 aria-pressed={mode === m}
                 onClick={() => setMode(m)}
               >
-                {label}
+                {t(label)}
               </button>
             ))}
           </div>
           {mode ? (
             <form className="form" onSubmit={save}>
               <label>
-                Quantity
+                {t('Quantity')}
                 <input
                   type="number"
                   min={1}
@@ -175,7 +186,7 @@ export default function Scan() {
               </label>
               {mode === 'receive' ? (
                 <label>
-                  Expiry date (optional)
+                  {t('Expiry date (optional)')}
                   <input
                     type="date"
                     value={expiresOn}
@@ -183,7 +194,7 @@ export default function Scan() {
                   />
                 </label>
               ) : null}
-              <button disabled={act.busy}>Save</button>
+              <button disabled={act.busy}>{t('Save')}</button>
               <ErrorNote error={act.error} />
             </form>
           ) : null}

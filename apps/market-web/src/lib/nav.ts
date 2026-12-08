@@ -1,4 +1,5 @@
 import type { OrgType } from './session';
+import { mark } from './mark';
 
 export type IconName =
   | 'today'
@@ -40,22 +41,22 @@ export interface Nav {
   groups: NavGroup[];
 }
 
-const TODAY: NavItem = { href: '/app', label: 'Today', icon: 'today' };
-const ORDERS: NavItem = { href: '/app/orders', label: 'Orders', icon: 'orders' };
-const SCAN: NavItem = { href: '/app/scan', label: 'Scan', icon: 'scan' };
-const MORE: NavItem = { href: '/app/more', label: 'More', icon: 'more' };
-const SETTINGS: NavItem = { href: '/app/settings', label: 'Settings', icon: 'gear' };
-const AI_KEYS: NavItem = { href: '/app/ai-keys', label: 'AI assistant keys', icon: 'key' };
-const MANUALS: NavItem = { href: '/app/manuals', label: 'Operation manuals', icon: 'book' };
-const STAFF: NavItem = { href: '/app/staff', label: 'People', icon: 'users' };
-const EXPENSES: NavItem = { href: '/app/expenses', label: 'Expenses', icon: 'receipt' };
-const TASKS: NavItem = { href: '/app/tasks', label: 'Tasks', icon: 'tasks' };
-const SHIFTS: NavItem = { href: '/app/shifts', label: 'Shifts and hours', icon: 'cal' };
-const MY_SHIFT: NavItem = { ...SHIFTS, label: 'My shift and hours' };
-const PAYMENTS: NavItem = { href: '/app/payments', label: 'Payments', icon: 'wallet' };
+const TODAY: NavItem = { href: '/app', label: mark('Today'), icon: 'today' };
+const ORDERS: NavItem = { href: '/app/orders', label: mark('Orders'), icon: 'orders' };
+const SCAN: NavItem = { href: '/app/scan', label: mark('Scan'), icon: 'scan' };
+const MORE: NavItem = { href: '/app/more', label: mark('More'), icon: 'more' };
+const SETTINGS: NavItem = { href: '/app/settings', label: mark('Settings'), icon: 'gear' };
+const AI_KEYS: NavItem = { href: '/app/ai-keys', label: mark('AI assistant keys'), icon: 'key' };
+const MANUALS: NavItem = { href: '/app/manuals', label: mark('Operation manuals'), icon: 'book' };
+const STAFF: NavItem = { href: '/app/staff', label: mark('People'), icon: 'users' };
+const EXPENSES: NavItem = { href: '/app/expenses', label: mark('Expenses'), icon: 'receipt' };
+const TASKS: NavItem = { href: '/app/tasks', label: mark('Tasks'), icon: 'tasks' };
+const SHIFTS: NavItem = { href: '/app/shifts', label: mark('Shifts and hours'), icon: 'cal' };
+const MY_SHIFT: NavItem = { ...SHIFTS, label: mark('My shift and hours') };
+const PAYMENTS: NavItem = { href: '/app/payments', label: mark('Payments'), icon: 'wallet' };
 const REPORTS: NavItem = {
   href: '/app/reports',
-  label: 'Sales reports',
+  label: mark('Sales reports'),
   icon: 'chart',
   later: true,
 };
@@ -68,69 +69,73 @@ const REPORTS: NavItem = {
 export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
   const admin = role === 'admin';
   if (type === 'distributor') {
-    const warehouse: NavItem = { href: '/app/inventory', label: 'Warehouse', icon: 'stock' };
+    const warehouse: NavItem = { href: '/app/inventory', label: mark('Warehouse'), icon: 'stock' };
     if (!admin)
       return {
         tabs: [TODAY, warehouse, SCAN, TASKS, MORE],
         groups: [
-          { name: 'Team', items: [MY_SHIFT, MANUALS] },
-          { name: 'Account', items: [SETTINGS] },
+          { name: mark('Team'), items: [MY_SHIFT, MANUALS] },
+          { name: mark('Account'), items: [SETTINGS] },
         ],
       };
     return {
       tabs: [TODAY, ORDERS, SCAN, warehouse, MORE],
       groups: [
         {
-          name: 'Selling',
+          name: mark('Selling'),
           items: [
-            { href: '/app/products', label: 'Catalog', icon: 'tag' },
-            { href: '/app/tiers', label: 'Price tiers', icon: 'wallet' },
-            { href: '/app/customers', label: 'Stores', icon: 'store' },
+            { href: '/app/products', label: mark('Catalog'), icon: 'tag' },
+            { href: '/app/tiers', label: mark('Price tiers'), icon: 'wallet' },
+            { href: '/app/customers', label: mark('Stores'), icon: 'store' },
             PAYMENTS,
           ],
         },
-        { name: 'Business', items: [EXPENSES, REPORTS] },
-        { name: 'Team', items: [TASKS, SHIFTS, STAFF, MANUALS] },
-        { name: 'Organization', items: [SETTINGS, AI_KEYS] },
+        { name: mark('Business'), items: [EXPENSES, REPORTS] },
+        { name: mark('Team'), items: [TASKS, SHIFTS, STAFF, MANUALS] },
+        { name: mark('Organization'), items: [SETTINGS, AI_KEYS] },
       ],
     };
   }
   // A store (stored as `contractor`).
-  const stock: NavItem = { href: '/app/inventory', label: 'Stock', icon: 'stock' };
+  const stock: NavItem = { href: '/app/inventory', label: mark('Stock'), icon: 'stock' };
   if (!admin)
     return {
       tabs: [TODAY, stock, SCAN, TASKS, MORE],
       groups: [
-        { name: 'Team', items: [MY_SHIFT, MANUALS] },
-        { name: 'Account', items: [SETTINGS] },
+        { name: mark('Team'), items: [MY_SHIFT, MANUALS] },
+        { name: mark('Account'), items: [SETTINGS] },
       ],
     };
   // Decided 2026-12-07 (owner): a store buys through Suppliers (first named Distributors), in its own order, each with its
   // catalog, orders, invoices and money; Orders lists every supplier's orders and invoices.
-  const distributors: NavItem = { href: '/app/distributors', label: 'Suppliers', icon: 'truck' };
+  const distributors: NavItem = {
+    href: '/app/distributors',
+    label: mark('Suppliers'),
+    icon: 'truck',
+  };
   return {
     tabs: [TODAY, distributors, SCAN, stock, MORE],
     groups: [
       {
-        name: 'Buying',
+        name: mark('Buying'),
         items: [
-          { href: '/app/order', label: 'New order', icon: 'plus' },
-          { href: '/app/orders', label: 'Orders and invoices', icon: 'receipt' },
-          { href: '/app/suppliers', label: 'Find suppliers', icon: 'search' },
-          { href: '/app/products', label: 'My items', icon: 'tag' },
+          { href: '/app/order', label: mark('New order'), icon: 'plus' },
+          { href: '/app/orders', label: mark('Orders and invoices'), icon: 'receipt' },
+          { href: '/app/suppliers', label: mark('Find suppliers'), icon: 'search' },
+          { href: '/app/products', label: mark('My items'), icon: 'tag' },
           PAYMENTS,
         ],
       },
       {
-        name: 'Running the store',
+        name: mark('Running the store'),
         items: [
           EXPENSES,
           REPORTS,
-          { href: '/app/checkout', label: 'Handheld checkout', icon: 'pos', later: true },
+          { href: '/app/checkout', label: mark('Handheld checkout'), icon: 'pos', later: true },
         ],
       },
-      { name: 'Team', items: [TASKS, SHIFTS, STAFF, MANUALS] },
-      { name: 'Organization', items: [SETTINGS, AI_KEYS] },
+      { name: mark('Team'), items: [TASKS, SHIFTS, STAFF, MANUALS] },
+      { name: mark('Organization'), items: [SETTINGS, AI_KEYS] },
     ],
   };
 }

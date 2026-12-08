@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { get, post } from '../lib/api';
 import { useLoad } from '../lib/use-load';
+import { t } from '../lib/i18n';
 
 interface Announcement {
   id: string;
@@ -45,12 +46,12 @@ export function Announcements() {
                 rel="noreferrer"
                 onClick={() => void mark(a.id, 'clicked')}
               >
-                Learn more
+                {t('Learn more')}
               </a>
             ) : null}
           </div>
           <button className="ghost" onClick={() => void mark(a.id, 'dismissed')}>
-            Dismiss
+            {t('Dismiss')}
           </button>
         </div>
       ))}

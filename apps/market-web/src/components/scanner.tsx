@@ -15,6 +15,7 @@ import {
   type Reader,
 } from '../lib/barcode';
 import { scanned, setSoundOn, soundOn, wakeSound, wakeSoundOnNextTap } from '../lib/feedback';
+import { t } from '../lib/i18n';
 
 declare global {
   interface Window {
@@ -75,7 +76,7 @@ async function hasLight(track: MediaStreamTrack): Promise<boolean> {
 
 /** This site's address as Chrome lists it under Site settings. */
 function site(): string {
-  return typeof window === 'undefined' ? 'this site' : window.location.hostname;
+  return typeof window === 'undefined' ? t('this site') : window.location.hostname;
 }
 
 function AllowCamera({ detail }: { detail: string | null }) {
@@ -85,49 +86,60 @@ function AllowCamera({ detail }: { detail: string | null }) {
       {isAndroid() ? (
         system ? (
           <span>
-            Your phone has turned the camera off for <b>Chrome</b>. Open the phone’s <b>Settings</b>{' '}
-            → <b>Apps</b> → <b>Chrome</b> → <b>Permissions</b> → <b>Camera</b> →{' '}
-            <b>Allow only while using the app</b>. Then come back and tap Try again.
+            {t('Your phone has turned the camera off for')} <b>{t('Chrome')}</b>
+            {t('. Open the phone’s')} <b>{t('Settings')}</b> → <b>{t('Apps')}</b> →{' '}
+            <b>{t('Chrome')}</b> → <b>{t('Permissions')}</b> → <b>{t('Camera')}</b> →{' '}
+            <b>{t('Allow only while using the app')}</b>
+            {t('. Then come back and tap Try again.')}
           </span>
         ) : (
           <>
-            <span>The camera is off for this app. Check these, then tap Try again:</span>
+            <span>{t('The camera is off for this app. Check these, then tap Try again:')}</span>
             <span>
-              1. Phone <b>Settings</b> → <b>Apps</b> → <b>Chrome</b> → <b>Permissions</b> →{' '}
-              <b>Camera</b> → <b>Allow only while using the app</b>. (The installed Haydar Store
-              uses Chrome’s camera, so its own App info shows no camera.)
+              {t('1. Phone')} <b>{t('Settings')}</b> → <b>{t('Apps')}</b> → <b>{t('Chrome')}</b> →{' '}
+              <b>{t('Permissions')}</b> → <b>{t('Camera')}</b> →{' '}
+              <b>{t('Allow only while using the app')}</b>
+              {t(
+                '. (The installed Haydar Store uses Chrome’s camera, so its own App info shows no camera.)',
+              )}
             </span>
             <span>
-              2. In <b>Chrome</b>: <b>⋮</b> → <b>Settings</b> → <b>Site settings</b> → <b>Camera</b>{' '}
-              → make sure <b>{site()}</b> is not blocked.
+              {t('2. In')} <b>{t('Chrome')}</b>: <b>⋮</b> → <b>{t('Settings')}</b> →{' '}
+              <b>{t('Site settings')}</b> → <b>{t('Camera')}</b> {t('→ make sure')} <b>{site()}</b>{' '}
+              {t('is not blocked.')}
             </span>
             <span>
-              3. Still no question? Chrome stops asking after it was closed a few times. In{' '}
-              <b>Chrome</b>: <b>⋮</b> → <b>Settings</b> → <b>Site settings</b> → <b>All sites</b> →{' '}
-              <b>{site()}</b> → <b>Clear &amp; reset</b>. Then close this app fully and open it
-              again. (You will need to sign in again.)
+              {t('3. Still no question? Chrome stops asking after it was closed a few times. In')}{' '}
+              <b>{t('Chrome')}</b>: <b>⋮</b> → <b>{t('Settings')}</b> → <b>{t('Site settings')}</b>{' '}
+              → <b>{t('All sites')}</b> → <b>{site()}</b> → <b>{t('Clear & reset')}</b>
+              {t(
+                '. Then close this app fully and open it again. (You will need to sign in again.)',
+              )}
             </span>
           </>
         )
       ) : isIos() ? (
         isInstalled() ? (
           <span>
-            Open the iPhone’s <b>Settings</b> → <b>Apps</b> → <b>Safari</b> → <b>Camera</b> →{' '}
-            <b>Allow</b>. Then come back and tap Try again.
+            {t('Open the iPhone’s')} <b>{t('Settings')}</b> → <b>{t('Apps')}</b> →{' '}
+            <b>{t('Safari')}</b> → <b>{t('Camera')}</b> → <b>{t('Allow')}</b>
+            {t('. Then come back and tap Try again.')}
           </span>
         ) : (
           <span>
-            Tap <b>aA</b> in Safari’s address bar → <b>Website Settings</b> → <b>Camera</b> →{' '}
-            <b>Allow</b>. Then tap Try again.
+            {t('Tap')} <b>{t('aA')}</b> {t('in Safari’s address bar →')}{' '}
+            <b>{t('Website Settings')}</b> → <b>{t('Camera')}</b> → <b>{t('Allow')}</b>
+            {t('. Then tap Try again.')}
           </span>
         )
       ) : (
         <span>
-          Tap the icon left of the address → <b>Site settings</b> → <b>Camera</b> → <b>Allow</b>.
-          Then tap Try again.
+          {t('Tap the icon left of the address →')} <b>{t('Site settings')}</b> →{' '}
+          <b>{t('Camera')}</b> → <b>{t('Allow')}</b>
+          {t('. Then tap Try again.')}
         </span>
       )}
-      {detail ? <span className="muted">Phone says: {detail}</span> : null}
+      {detail ? <span className="muted">{t('Phone says: {detail}', { detail })}</span> : null}
     </div>
   );
 }
@@ -378,15 +390,15 @@ function Camera({
         {idle ? (
           <button type="button" className="cam-start" onClick={() => void start(true)}>
             <Icon name="camera" size={34} />
-            <b>{state === 'idle' ? 'Tap to scan' : 'Try the camera again'}</b>
+            <b>{state === 'idle' ? t('Tap to scan') : t('Try the camera again')}</b>
             <span className="small">
               {state === 'idle'
-                ? 'Point the camera at a barcode. It reads it by itself.'
+                ? t('Point the camera at a barcode. It reads it by itself.')
                 : state === 'none'
-                  ? 'No camera was found on this device.'
+                  ? t('No camera was found on this device.')
                   : state === 'error'
-                    ? 'The camera could not start. Close other apps using it and try again.'
-                    : 'The camera is blocked for this app.'}
+                    ? t('The camera could not start. Close other apps using it and try again.')
+                    : t('The camera is blocked for this app.')}
             </span>
           </button>
         ) : (
@@ -400,19 +412,19 @@ function Camera({
                 className="cam-next"
                 onClick={next}
                 data-testid="scan-next"
-                aria-label="Scan the next item"
+                aria-label={t('Scan the next item')}
               >
                 <span className="cam-caption">
-                  ✓ {hit} · <b>Tap to scan next</b>
+                  ✓ {hit} · <b>{t('Tap to scan next')}</b>
                 </span>
               </button>
             ) : (
               <span className="cam-caption" role="status">
                 {state === 'starting'
-                  ? 'Starting the camera…'
+                  ? t('Starting the camera…')
                   : hit
                     ? `✓ ${hit}`
-                    : 'Point at a barcode'}
+                    : t('Point at a barcode')}
               </span>
             )}
             <span className="cam-tools">
@@ -432,14 +444,14 @@ function Camera({
                     setTorch(!torch);
                   }}
                 >
-                  {torch ? 'Light off' : 'Light'}
+                  {torch ? t('Light off') : t('Light')}
                 </button>
               ) : null}
               <button
                 type="button"
                 className="cam-btn"
                 aria-pressed={sound}
-                aria-label={sound ? 'Turn the beep off' : 'Turn the beep on'}
+                aria-label={sound ? t('Turn the beep off') : t('Turn the beep on')}
                 data-testid="scan-sound"
                 onClick={() => {
                   setSoundOn(!sound);
@@ -455,7 +467,7 @@ function Camera({
           <button
             type="button"
             className="cam-btn cam-close"
-            aria-label="Close the camera"
+            aria-label={t('Close the camera')}
             onClick={onClose}
           >
             ✕
@@ -464,13 +476,14 @@ function Camera({
       </div>
       {state === 'denied' ? <AllowCamera detail={detail} /> : null}
       {state === 'error' && detail ? (
-        <span className="muted small">Phone says: {detail}</span>
+        <span className="muted small">{t('Phone says: {detail}', { detail })}</span>
       ) : null}
       {tip ? (
         <div className="notice small row between" style={{ alignItems: 'flex-start' }}>
           <span>
-            So Safari stops asking each visit: tap <b>aA</b> in the address bar →{' '}
-            <b>Website Settings</b> → <b>Camera</b> → <b>Allow</b>.
+            {t('So Safari stops asking each visit: tap')} <b>{t('aA')}</b>{' '}
+            {t('in the address bar →')} <b>{t('Website Settings')}</b> → <b>{t('Camera')}</b> →{' '}
+            <b>{t('Allow')}</b>.
           </span>
           <button
             type="button"
@@ -480,7 +493,7 @@ function Camera({
               setTip(false);
             }}
           >
-            Got it
+            {t('Got it')}
           </button>
         </div>
       ) : null}
@@ -543,7 +556,7 @@ export function Scanner({
       {live && camera && !native ? <Camera onCode={onCode} continuous autoStart="allowed" /> : null}
       {live && native ? (
         <button type="button" className="cam-start-big" onClick={openCamera}>
-          <Icon name="camera" size={30} /> Scan with the camera
+          <Icon name="camera" size={30} /> {t('Scan with the camera')}
         </button>
       ) : null}
       {/* Not a form: the scanner sits inside other forms. Enter (or a USB scanner) finds the code. */}
@@ -556,20 +569,20 @@ export function Scanner({
             e.preventDefault();
             find();
           }}
-          placeholder={live && camera ? 'Or type a barcode' : 'Scan or type a barcode'}
+          placeholder={live && camera ? t('Or type a barcode') : t('Scan or type a barcode')}
           inputMode="numeric"
           enterKeyHint="search"
-          aria-label="Barcode"
+          aria-label={t('Barcode')}
           style={{ flex: 1, minWidth: 0 }}
         />
         <button type="button" className="ghost" onClick={find}>
-          Find
+          {t('Find')}
         </button>
         {showButton ? (
           <button
             type="button"
             className="icon-btn cam-open"
-            aria-label="Scan with the camera"
+            aria-label={t('Scan with the camera')}
             onClick={openCamera}
             data-testid="scan-camera"
           >
@@ -578,7 +591,7 @@ export function Scanner({
         ) : null}
       </div>
       {sheet ? (
-        <div className="cam-sheet" role="dialog" aria-modal="true" aria-label="Scan a barcode">
+        <div className="cam-sheet" role="dialog" aria-modal="true" aria-label={t('Scan a barcode')}>
           <Camera
             onCode={(c) => {
               setSheet(false);

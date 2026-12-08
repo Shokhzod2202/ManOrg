@@ -1,0 +1,274 @@
+/*
+ * Decided 2026-12-08 (owner): the store app gets the Bakery app's looks. Modern is globals.css as
+ * it is. Each block below changes colours and also structure (type, cards, buttons, fields, tab
+ * bar, side menu, spacing) for one look, so the looks differ in shape, not only colour.
+ */
+
+/* =====================================================================================
+   CLASSIC: Haydar blue on white. Flat and businesslike: bordered cards with small corners,
+   square-ish buttons, a full-width bottom bar, a white side menu with a line.
+   ===================================================================================== */
+:root[data-theme='classic'] {
+  --ink: #0f1a33;
+  --muted: #55627a;
+  --paper: #ffffff;
+  --card: #ffffff;
+  --line: #d9dfea;
+  --green: #0b3a8c;
+  --green-deep: #082c6b;
+  --green-soft: #e7eefb;
+  --field: #ffffff;
+  --hover: #eef2f9;
+  --bar: #0b3a8c;
+  --radius: 10px;
+  --btn-radius: 8px;
+  --field-radius: 8px;
+  --font: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --heading: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+}
+[data-theme='classic'] h1,
+[data-theme='classic'] h2,
+[data-theme='classic'] h3 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+[data-theme='classic'] .card,
+[data-theme='classic'] .list {
+  border: 1px solid var(--line);
+}
+[data-theme='classic'] .page-head {
+  border-bottom: 2px solid var(--green);
+  padding-bottom: 0.6rem;
+}
+[data-theme='classic'] .tabbar {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 64px;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  box-shadow: none;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+[data-theme='classic'] .fab {
+  border-radius: 12px;
+  margin-top: 0;
+  width: 48px;
+  height: 44px;
+  box-shadow: none;
+}
+[data-theme='classic'] .top {
+  background: var(--green);
+  color: #fff;
+}
+[data-theme='classic'] .top .brand-system,
+[data-theme='classic'] .top .brand-org {
+  color: #fff;
+}
+[data-theme='classic'] .top .org-pick-btn,
+[data-theme='classic'] .top .bell-btn,
+[data-theme='classic'] .top .back-btn {
+  background: rgb(255 255 255 / 14%);
+  border-color: rgb(255 255 255 / 30%);
+  color: #fff;
+  box-shadow: none;
+}
+[data-theme='classic'] .seg,
+[data-theme='classic'] .seg button {
+  border-radius: 8px;
+}
+[data-theme='classic'] .pill {
+  border-radius: 4px;
+}
+[data-theme='classic'] .sheet {
+  border-radius: 12px 12px 0 0;
+}
+@media (min-width: 900px) {
+  [data-theme='classic'] .side {
+    border-right: 1px solid var(--line);
+  }
+  [data-theme='classic'] .nav a {
+    border-radius: 6px;
+  }
+  [data-theme='classic'] .nav a.on {
+    background: var(--green);
+    color: #fff;
+  }
+  [data-theme='classic'] .top {
+    background: none;
+    color: var(--ink);
+  }
+}
+
+/* =====================================================================================
+   WARM: cream and terracotta. A serif for titles, soft warm shadows instead of borders,
+   rounded-square buttons, a tinted side menu.
+   ===================================================================================== */
+:root[data-theme='warm'] {
+  --ink: #2d1e12;
+  --muted: #7a6450;
+  --paper: #f8f2e8;
+  --card: #fffdf9;
+  --line: #eadfce;
+  --green: #b4532a;
+  --green-deep: #8f3f1d;
+  --green-soft: #f8e6da;
+  --saffron: #c58b2a;
+  --saffron-soft: #fbefd6;
+  --field: #fffaf3;
+  --hover: #f3e9db;
+  --bar: #3b2617;
+  --grey-soft: #efe7dc;
+  --radius: 20px;
+  --btn-radius: 14px;
+  --field-radius: 12px;
+  --shadow: 0 1px 2px rgb(77 46 20 / 6%), 0 8px 24px -12px rgb(77 46 20 / 22%);
+  --heading: 'Fraunces', Georgia, 'Times New Roman', serif;
+}
+[data-theme='warm'] h1,
+[data-theme='warm'] h2,
+[data-theme='warm'] h3 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+[data-theme='warm'] .list {
+  box-shadow: var(--shadow);
+}
+[data-theme='warm'] .group-name {
+  font-family: var(--heading);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 1rem;
+  color: var(--green-deep);
+}
+[data-theme='warm'] .tabbar {
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: 0 10px 30px -14px rgb(77 46 20 / 45%);
+}
+[data-theme='warm'] .fab {
+  border-radius: 18px;
+}
+[data-theme='warm'] .ico {
+  border-radius: 50%;
+}
+@media (min-width: 900px) {
+  [data-theme='warm'] .side {
+    background: #f3e9db;
+  }
+  [data-theme='warm'] .nav a.on {
+    background: var(--card);
+    color: var(--green-deep);
+    box-shadow: var(--shadow);
+  }
+}
+
+/* =====================================================================================
+   NIGHT: dark, easy on the eyes at night. Modern's shapes on deep blue-black, lighter blue
+   for actions, lines instead of shadows.
+   ===================================================================================== */
+:root[data-theme='night'] {
+  --ink: #e8edf5;
+  --muted: #98a3b8;
+  --paper: #0b1018;
+  --card: #161d29;
+  --line: #273142;
+  --green: #79a2ff;
+  --green-deep: #a7c1ff;
+  --green-soft: #1d2a45;
+  --saffron: #e0a43a;
+  --saffron-soft: #3a2e14;
+  --red: #ff8a80;
+  --red-soft: #3d1a1a;
+  --ok: #7fd39b;
+  --ok-soft: #15301f;
+  --field: #10161f;
+  --hover: #1f2836;
+  --on-primary: #0b1018;
+  --warn-ink: #f2c46d;
+  --grey-soft: #222b3a;
+  --bar: #1f2a3d;
+  color-scheme: dark;
+}
+[data-theme='night'] .card,
+[data-theme='night'] .list,
+[data-theme='night'] .tabbar {
+  border: 1px solid var(--line);
+}
+[data-theme='night'] .tabbar {
+  box-shadow: 0 8px 24px -12px rgb(0 0 0 / 70%);
+}
+[data-theme='night'] .switch-row input[type='checkbox']::after {
+  background: #e8edf5;
+}
+[data-theme='night'] img.avatar,
+[data-theme='night'] .brand-top img {
+  filter: brightness(0.95);
+}
+@media (min-width: 900px) {
+  [data-theme='night'] .side {
+    border-right: 1px solid var(--line);
+  }
+}
+
+/* Theme picker in Settings: a small preview of each look. */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+.theme-option {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px;
+  min-height: 0;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-align: left;
+}
+.theme-option:hover {
+  background: var(--card);
+  border-color: var(--muted);
+}
+.theme-option[aria-checked='true'] {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-soft);
+}
+.theme-option .row {
+  justify-content: space-between;
+}
+.theme-swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid rgb(0 0 0 / 8%);
+}
+.theme-swatch i {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+}
+.theme-swatch .sw-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+}
+.theme-swatch .sw-field {
+  height: 18px;
+  border-radius: 6px;
+}
+.theme-swatch .sw-btn {
+  height: 18px;
+  width: 60%;
+  border-radius: 6px;
+}

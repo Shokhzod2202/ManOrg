@@ -3,6 +3,7 @@ import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, patch, post } from '../../../lib/api';
 import { useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
+import { t } from '../../../lib/i18n';
 
 interface Member {
   id: string;
@@ -37,13 +38,15 @@ export default function Staff() {
   return (
     <div className="stack">
       <PageHead
-        title="Staff"
-        sub="People who work here. Admins manage the catalog, stock and settings; staff record stock and read manuals."
+        title={t('Staff')}
+        sub={t(
+          'People who work here. Admins manage the catalog, stock and settings; staff record stock and read manuals.',
+        )}
       />
       <div className="card">
-        <strong>Invite staff</strong>
+        <strong>{t('Invite staff')}</strong>
         <p className="muted small">
-          Send them this link. They sign up, ask to join, and you approve them here.
+          {t('Send them this link. They sign up, ask to join, and you approve them here.')}
         </p>
         <div className="row">
           <input
@@ -53,7 +56,7 @@ export default function Staff() {
             style={{ flex: 1 }}
           />
           <button className="ghost" onClick={() => void navigator.clipboard?.writeText(joinLink)}>
-            Copy
+            {t('Copy')}
           </button>
         </div>
       </div>
@@ -63,7 +66,7 @@ export default function Staff() {
           <>
             {apps.items.filter((a) => a.kind === 'employee').length ? (
               <div className="card">
-                <h3>Asking to join</h3>
+                <h3>{t('Asking to join')}</h3>
                 <table>
                   <tbody>
                     {apps.items
@@ -83,7 +86,7 @@ export default function Staff() {
                                     .then(() => state.reload())
                                 }
                               >
-                                Approve
+                                {t('Approve')}
                               </button>
                               <button
                                 className="link"
@@ -93,7 +96,7 @@ export default function Staff() {
                                     .then(() => state.reload())
                                 }
                               >
-                                Decline
+                                {t('Decline')}
                               </button>
                             </div>
                           </td>
@@ -107,8 +110,8 @@ export default function Staff() {
               <table>
                 <thead>
                   <tr>
-                    <th>Name</th>
-                    <th>Role</th>
+                    <th>{t('Name')}</th>
+                    <th>{t('Role')}</th>
                     <th />
                   </tr>
                 </thead>
@@ -121,9 +124,11 @@ export default function Staff() {
                       </td>
                       <td>
                         {m.owner ? (
-                          <span className="pill warn">Owner</span>
+                          <span className="pill warn">{t('Owner')}</span>
                         ) : (
-                          <span className="pill">{m.role === 'admin' ? 'Admin' : 'Staff'}</span>
+                          <span className="pill">
+                            {m.role === 'admin' ? t('Admin') : t('Staff')}
+                          </span>
                         )}
                       </td>
                       <td>
@@ -142,7 +147,7 @@ export default function Staff() {
                                 .then(() => state.reload())
                             }
                           >
-                            {m.role === 'admin' ? 'Make staff' : 'Make admin'}
+                            {m.role === 'admin' ? t('Make staff') : t('Make admin')}
                           </button>
                         ) : null}
                       </td>

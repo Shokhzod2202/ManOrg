@@ -9,6 +9,7 @@ import { useSession } from '../../lib/session';
 import { nextQuery, safeNext } from '../../lib/next-page';
 import { useAction } from '../../lib/use-load';
 import { SiteBrand } from '../../components/top-bar';
+import { LanguagePicker, t } from '../../lib/i18n';
 
 function Login() {
   const router = useRouter();
@@ -32,11 +33,15 @@ function Login() {
     <div className="auth">
       <SignedInRedirect to={next ?? '/app'} />
       <form className="card form" onSubmit={submit}>
-        <SiteBrand />
-        <h2>Sign in</h2>
-        <p className="muted small">The same account works here and in the Bakery app.</p>
+        {/* Decided 2026-12-08: the language can be picked before signing in. */}
+        <div className="row between">
+          <SiteBrand />
+          <LanguagePicker />
+        </div>
+        <h2>{t('Sign in')}</h2>
+        <p className="muted small">{t('The same account works here and in the Bakery app.')}</p>
         <label>
-          Email
+          {t('Email')}
           <input
             type="email"
             value={email}
@@ -46,7 +51,7 @@ function Login() {
           />
         </label>
         <label>
-          Password
+          {t('Password')}
           <input
             type="password"
             value={password}
@@ -56,9 +61,9 @@ function Login() {
           />
         </label>
         <ErrorNote error={act.error} />
-        <button disabled={act.busy}>{act.busy ? 'Signing in…' : 'Sign in'}</button>
+        <button disabled={act.busy}>{act.busy ? t('Signing in…') : t('Sign in')}</button>
         <p className="muted small">
-          New here? <Link href={`/signup${nextQuery(next)}`}>Create an account</Link>
+          {t('New here?')} <Link href={`/signup${nextQuery(next)}`}>{t('Create an account')}</Link>
         </p>
       </form>
     </div>

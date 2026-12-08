@@ -6,6 +6,7 @@ import { Icon } from '../../components/icons';
 import { BackButton, BellButton, Brand, OrgSwitch, useBackTracker } from '../../components/top-bar';
 import { allowedPaths, isUnder, navFor } from '../../lib/nav';
 import { BAKERY_APP_URL, bakeryAppLink, rememberLastOrg, useSession } from '../../lib/session';
+import { t } from '../../lib/i18n';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const { me, ready, org, orgs, signOut } = useSession();
@@ -36,24 +37,25 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     void rememberLastOrg(toBakery).finally(() => window.location.replace(bakeryAppLink(toBakery)));
   }, [toBakery]);
 
-  if (!ready || !me || toBakery) return <div className="empty">Loading…</div>;
+  if (!ready || !me || toBakery) return <div className="empty">{t('Loading…')}</div>;
 
   if (!org)
     return (
       <div className="auth">
         <div className="card stack">
-          <h2>No store or distributor yet</h2>
+          <h2>{t('No store or distributor yet')}</h2>
           <p className="muted">
-            Your account has no store or distributor. Create one, or open your bakery in the Bakery
-            app.
+            {t(
+              'Your account has no store or distributor. Create one, or open your bakery in the Bakery app.',
+            )}
           </p>
           <div className="row">
             <Link className="btn" href="/signup">
-              Create one
+              {t('Create one')}
             </Link>
             {orgs.some((m) => m.organization.type === 'provider') ? (
               <a className="btn ghost" href={BAKERY_APP_URL}>
-                Open the Bakery app
+                {t('Open the Bakery app')}
               </a>
             ) : null}
           </div>
@@ -71,34 +73,34 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="shell">
-      <aside className="side" aria-label="Main">
+      <aside className="side" aria-label={t('Main')}>
         <div className="brand-row side-brand">
           <Brand sub={org.organization.name} />
           <OrgSwitch />
         </div>
         <nav className="nav">
           {n.tabs
-            .filter((t) => t.href !== '/app/more')
-            .map((t) => (
-              <Link key={t.href} href={t.href} className={best === t.href ? 'on' : ''}>
-                <Icon name={t.icon} />
-                {t.label}
+            .filter((tab) => tab.href !== '/app/more')
+            .map((tab) => (
+              <Link key={tab.href} href={tab.href} className={best === tab.href ? 'on' : ''}>
+                <Icon name={tab.icon} />
+                {t(tab.label)}
               </Link>
             ))}
           {n.groups.map((g) => (
             <div key={g.name} className="nav-group">
-              <div className="group">{g.name}</div>
+              <div className="group">{t(g.name)}</div>
               {g.items.map((i) =>
                 i.later ? (
                   <span key={i.href} className="later">
                     <Icon name={i.icon} />
-                    {i.label}
-                    <span className="pill grey">Later</span>
+                    {t(i.label)}
+                    <span className="pill grey">{t('Later')}</span>
                   </span>
                 ) : (
                   <Link key={i.href} href={i.href} className={best === i.href ? 'on' : ''}>
                     <Icon name={i.icon} />
-                    {i.label}
+                    {t(i.label)}
                   </Link>
                 ),
               )}
@@ -115,7 +117,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               router.replace('/');
             }}
           >
-            Sign out
+            {t('Sign out')}
           </button>
         </div>
       </aside>
@@ -132,24 +134,24 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
-      <nav className="tabbar" aria-label="Main">
-        {n.tabs.map((t) => {
-          const on = t.href === '/app/more' ? inMore && best !== undefined : best === t.href;
+      <nav className="tabbar" aria-label={t('Main')}>
+        {n.tabs.map((tab) => {
+          const on = tab.href === '/app/more' ? inMore && best !== undefined : best === tab.href;
           return (
             <Link
-              key={t.href}
-              href={t.href}
-              className={`tab${on ? ' on' : ''}${t.icon === 'scan' ? ' scan' : ''}`}
+              key={tab.href}
+              href={tab.href}
+              className={`tab${on ? ' on' : ''}${tab.icon === 'scan' ? ' scan' : ''}`}
               aria-current={on ? 'page' : undefined}
             >
-              {t.icon === 'scan' ? (
+              {tab.icon === 'scan' ? (
                 <span className="fab">
                   <Icon name="scan" size={26} />
                 </span>
               ) : (
-                <Icon name={t.icon} size={24} />
+                <Icon name={tab.icon} size={24} />
               )}
-              {t.label}
+              {t(tab.label)}
             </Link>
           );
         })}

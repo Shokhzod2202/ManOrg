@@ -5,6 +5,7 @@ import { Loaded, PageHead } from '../../../components/ui';
 import { get, post } from '../../../lib/api';
 import { BAKERY_APP_URL, useSession } from '../../../lib/session';
 import { useLoad } from '../../../lib/use-load';
+import { intl, mark, t } from '../../../lib/i18n';
 
 interface Notice {
   id: string;
@@ -18,34 +19,34 @@ interface Notice {
 
 /** The same notices as the Bakery app's bell, in plain words. */
 const TEXT: Record<string, string> = {
-  'task.assigned': 'You have a new task.',
-  'task.completed': 'A task was finished with a photo.',
-  'task.overdue': 'A task was not done on time.',
-  'task.reaction': 'Someone reacted to your task.',
-  'task.comment': 'New comment on a task.',
-  'application.created': 'Someone applied to join.',
-  'application.approved': 'Your application was approved.',
-  'application.rejected': 'Your application was not approved.',
-  'order.placed': 'A store placed an order.',
-  'order.edited': 'An order was changed.',
-  'order.change_requested': 'A store asked to change an order.',
-  'order.change_accepted': 'Your order change was accepted.',
-  'order.change_rejected': 'Your order change was not accepted.',
-  'delivery.completed': 'A delivery is waiting for your confirmation.',
-  'delivery.change_requested': 'A store asked to change a delivery.',
-  'delivery.approx_time_changed': 'The delivery time changed.',
-  'delivery.change_approved': 'Your delivery change was approved.',
-  'delivery.change_rejected': 'Your delivery change was not approved.',
-  'payment.submitted': 'A store confirmed a payment.',
-  'payment.approved': 'Your payment was approved.',
-  'payment.rejected': 'Your payment was not approved.',
-  'payment.reversed': 'A payment was reversed.',
-  'payment.logged': 'Your supplier logged a payment. Confirm it in Payments.',
-  'payment.confirmed': 'A store confirmed a payment you logged.',
-  'payment.disputed': 'A store did not confirm a payment you logged.',
-  'settlement.closed': 'A settlement period was closed.',
-  'punch.change_decided': 'Your shift correction was decided.',
-  'punch.flagged': 'A shift needs a look.',
+  'task.assigned': mark('You have a new task.'),
+  'task.completed': mark('A task was finished with a photo.'),
+  'task.overdue': mark('A task was not done on time.'),
+  'task.reaction': mark('Someone reacted to your task.'),
+  'task.comment': mark('New comment on a task.'),
+  'application.created': mark('Someone applied to join.'),
+  'application.approved': mark('Your application was approved.'),
+  'application.rejected': mark('Your application was not approved.'),
+  'order.placed': mark('A store placed an order.'),
+  'order.edited': mark('An order was changed.'),
+  'order.change_requested': mark('A store asked to change an order.'),
+  'order.change_accepted': mark('Your order change was accepted.'),
+  'order.change_rejected': mark('Your order change was not accepted.'),
+  'delivery.completed': mark('A delivery is waiting for your confirmation.'),
+  'delivery.change_requested': mark('A store asked to change a delivery.'),
+  'delivery.approx_time_changed': mark('The delivery time changed.'),
+  'delivery.change_approved': mark('Your delivery change was approved.'),
+  'delivery.change_rejected': mark('Your delivery change was not approved.'),
+  'payment.submitted': mark('A store confirmed a payment.'),
+  'payment.approved': mark('Your payment was approved.'),
+  'payment.rejected': mark('Your payment was not approved.'),
+  'payment.reversed': mark('A payment was reversed.'),
+  'payment.logged': mark('Your supplier logged a payment. Confirm it in Payments.'),
+  'payment.confirmed': mark('A store confirmed a payment you logged.'),
+  'payment.disputed': mark('A store did not confirm a payment you logged.'),
+  'settlement.closed': mark('A settlement period was closed.'),
+  'punch.change_decided': mark('Your shift correction was decided.'),
+  'punch.flagged': mark('A shift needs a look.'),
 };
 
 /** Where a notice is acted on in this app; bakery-side notices open the Bakery app. */
@@ -65,7 +66,7 @@ function pageOf(n: Notice, bakeryOrg: boolean): string {
 }
 
 function when(iso: string): string {
-  return new Date(iso).toLocaleString('en-GB', {
+  return new Date(iso).toLocaleString(intl(), {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -103,17 +104,21 @@ export default function Notifications() {
   return (
     <div className="stack">
       <PageHead
-        title="Notifications"
-        sub={unread ? `${unread} unread` : undefined}
+        title={t('Notifications')}
+        sub={unread ? t('{unread} unread', { unread }) : undefined}
         actions={
           unread ? (
             <button className="ghost" onClick={() => void readAll()}>
-              <Icon name="check" size={18} /> Mark all read
+              <Icon name="check" size={18} /> {t('Mark all read')}
             </button>
           ) : null
         }
       />
-      <Loaded state={state} empty="No notifications yet." isEmpty={(d) => d.items.length === 0}>
+      <Loaded
+        state={state}
+        empty={t('No notifications yet.')}
+        isEmpty={(d) => d.items.length === 0}
+      >
         {(d) => (
           <div className="list">
             {d.items.map((n) => {
@@ -132,14 +137,14 @@ export default function Notifications() {
                     <Icon name="bell" />
                   </span>
                   <span className="grow">
-                    <b>{TEXT[n.type] ?? n.type}</b>
+                    <b>{t(TEXT[n.type] ?? n.type)}</b>
                     {extra ? <span className="small">{extra}</span> : null}
                     <span className="muted small">
                       {when(n.createdAt)}
                       {name ? ` · ${name}` : ''}
                     </span>
                   </span>
-                  {n.readAt ? null : <span className="dot" aria-label="Unread" />}
+                  {n.readAt ? null : <span className="dot" aria-label={t('Unread')} />}
                 </button>
               );
             })}

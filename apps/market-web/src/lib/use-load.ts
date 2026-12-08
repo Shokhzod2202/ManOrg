@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, session, shownData as shown } from './api';
+import { t } from './i18n';
 
 /**
  * Decided 2026-12-07 (owner: "very slow with noticeable lag on a mid-range Android phone"): a
@@ -44,7 +45,7 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []) {
       setState(fresh);
       setError(null);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Something went wrong. Try again.');
+      setError(e instanceof ApiError ? e.message : t('Something went wrong. Try again.'));
     } finally {
       setLoading(false);
     }
@@ -104,7 +105,7 @@ export function useAction() {
       if (e instanceof ApiError) {
         setError(e.message);
         setFields(e.fields);
-      } else setError('Something went wrong. Try again.');
+      } else setError(t('Something went wrong. Try again.'));
       return undefined;
     } finally {
       setBusy(false);

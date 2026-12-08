@@ -85,6 +85,22 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     await tx.storeJoinLink.create({
       data: { ...org, token: `fixture-${org.organizationId}`, createdById: employee!.id },
     });
+    // Decided 2026-12-08 (MCP connector): a consent screen's one-time code.
+    const oauthClient = await tx.oAuthClient.create({
+      data: { name: 'Fixture app', redirectUris: ['https://example.com/cb'] },
+    });
+    await tx.oAuthCode.create({
+      data: {
+        ...org,
+        clientId: oauthClient.id,
+        userId: employee!.id,
+        codeHash: `fixture-${org.organizationId}`,
+        redirectUri: 'https://example.com/cb',
+        codeChallenge: 'x'.repeat(43),
+        access: 'read',
+        expiresAt: new Date('2026-11-03T00:00:00Z'),
+      },
+    });
     // Decided 2026-12-03: Telegram groups and topics.
     const chatLink = await tx.telegramChatLink.create({
       data: { ...org, chatId: BigInt(-1000), title: 'Orders', linkedById: employee!.id },

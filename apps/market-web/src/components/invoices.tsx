@@ -8,6 +8,7 @@ import { get, post } from '../lib/api';
 import { count, seoulDate, shortDate, won } from '../lib/format';
 import { useSession } from '../lib/session';
 import { useAction, useLoad } from '../lib/use-load';
+import { t } from '../lib/i18n';
 
 export interface Party {
   id: string;
@@ -39,12 +40,12 @@ export function invoiceNumber(i: Pick<Invoice, 'id' | 'deliveryDate'>): string {
 }
 
 function payState(i: Invoice): [string, string] {
-  if (i.status === 'change_requested') return ['Correction asked', 'warn'];
+  if (i.status === 'change_requested') return [t('Correction asked'), 'warn'];
   // Decided 2026-12-07: the supplier asks this store to approve each delivery.
-  if (i.status === 'completed') return ['To approve', 'warn'];
+  if (i.status === 'completed') return [t('To approve'), 'warn'];
   if (i.totalValue > 0 && i.remainingValue <= 0) return ['Paid', 'ok'];
-  if (i.paidValue > 0) return ['Part paid', 'warn'];
-  if (i.totalValue === 0) return ['No charge', 'grey'];
+  if (i.paidValue > 0) return [t('Part paid'), 'warn'];
+  if (i.totalValue === 0) return [t('No charge'), 'grey'];
   return ['Unpaid', 'bad'];
 }
 
@@ -104,24 +105,24 @@ export function InvoiceView({
     <div className="invoice" ref={box} data-testid="invoice">
       <div className="inv-head">
         <div>
-          <div className="inv-title">Invoice</div>
+          <div className="inv-title">{t('Invoice')}</div>
           <div className="muted small">{invoiceNumber(i)}</div>
         </div>
         <span className={`pill ${tone}`}>{state}</span>
       </div>
       <div className="inv-parties">
         <div>
-          <div className="inv-label">From</div>
+          <div className="inv-label">{t('From')}</div>
           <b>{i.supplier.name}</b>
           {i.supplier.address ? <div className="small">{i.supplier.address}</div> : null}
           {i.supplier.phone ? <div className="small">{i.supplier.phone}</div> : null}
         </div>
         <div>
-          <div className="inv-label">Bill to</div>
+          <div className="inv-label">{t('Bill to')}</div>
           <b>{storeName}</b>
         </div>
         <div>
-          <div className="inv-label">Delivered</div>
+          <div className="inv-label">{t('Delivered')}</div>
           <b>{shortDate(i.deliveryDate)}</b>
           <div className="small muted">
             {count(i.lines.length, 'item')} · {count(pieces, 'piece')}
@@ -131,10 +132,10 @@ export function InvoiceView({
       <table className="inv-table">
         <thead>
           <tr>
-            <th>Item</th>
-            <th className="num">Qty</th>
-            <th className="num">Unit price</th>
-            <th className="num">Amount</th>
+            <th>{t('Item')}</th>
+            <th className="num">{t('Qty')}</th>
+            <th className="num">{t('Unit price')}</th>
+            <th className="num">{t('Amount')}</th>
           </tr>
         </thead>
         <tbody>
@@ -150,22 +151,24 @@ export function InvoiceView({
       </table>
       <div className="inv-totals">
         <div className="row between">
-          <span>Total</span>
+          <span>{t('Total')}</span>
           <b>{won(i.totalValue)}</b>
         </div>
         <div className="row between muted">
-          <span>Paid (confirmed)</span>
+          <span>{t('Paid (confirmed)')}</span>
           <span>{won(i.paidValue)}</span>
         </div>
         <div className="row between inv-due">
-          <span>Balance due</span>
+          <span>{t('Balance due')}</span>
           <b>{won(Math.max(0, i.remainingValue))}</b>
         </div>
       </div>
       {i.status === 'change_requested' ? (
         <div className="stack no-print">
           <p className="notice small" style={{ margin: 0 }}>
-            A correction was asked for this delivery. The amounts may change once it is settled.
+            {t(
+              'A correction was asked for this delivery. The amounts may change once it is settled.',
+            )}
           </p>
           <DeliveryOf date={i.deliveryDate} match={(d) => d.id === i.id}>
             {(d, reload) => (
@@ -186,7 +189,9 @@ export function InvoiceView({
       {canApprove ? (
         <div className="notice stack no-print" data-testid="invoice-approve">
           <span>
-            {i.supplier.name} asks you to approve this delivery. Check what came, then approve it.
+            {t('{name} asks you to approve this delivery. Check what came, then approve it.', {
+              name: i.supplier.name,
+            })}
           </span>
           <button
             type="button"
@@ -196,18 +201,20 @@ export function InvoiceView({
               if (ok !== undefined) onReceived?.();
             }}
           >
-            Approve delivery
+            {t('Approve delivery')}
           </button>
           <ErrorNote error={approving.error} />
         </div>
       ) : null}
       <p className="muted small inv-foot">
-        Charged for the quantities actually delivered, at the prices on the delivery day. Payments
-        count once {i.supplier.name} confirms them.
+        {t(
+          'Charged for the quantities actually delivered, at the prices on the delivery day. Payments count once {name} confirms them.',
+          { name: i.supplier.name },
+        )}
       </p>
       <div className="row wrap no-print">
         <button type="button" className="ghost" onClick={print}>
-          Print
+          {t('Print')}
         </button>
         {onReceived ? (
           <button
@@ -216,7 +223,7 @@ export function InvoiceView({
             aria-expanded={receiving}
             onClick={() => setReceiving(!receiving)}
           >
-            Take into stock
+            {t('Take into stock')}
           </button>
         ) : null}
       </div>
@@ -246,7 +253,7 @@ function TakeIntoStock({ i, onDone }: { i: Invoice; onDone: () => void }) {
         return found ? (
           <Receive d={found} onDone={onDone} />
         ) : (
-          <div className="empty">This delivery cannot be taken into stock here.</div>
+          <div className="empty">{t('This delivery cannot be taken into stock here.')}</div>
         );
       }}
     </Loaded>
@@ -258,7 +265,7 @@ export function InvoiceList({
   state,
   storeName,
   showSupplier,
-  empty = 'No deliveries billed in these dates.',
+  empty = t('No deliveries billed in these dates.'),
   onChanged,
 }: {
   state: ReturnType<typeof useInvoices>;

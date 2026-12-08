@@ -1,3 +1,5 @@
+import { intl, t } from './i18n';
+
 /** Whole won, the way people in Korea read prices. */
 export function won(n: number | null | undefined): string {
   if (n === null || n === undefined) return '—';
@@ -17,7 +19,7 @@ export function seoulDate(offsetDays = 0): string {
 export function shortDate(iso: string | null | undefined): string {
   if (!iso) return '—';
   const d = iso.length === 10 ? new Date(`${iso}T00:00:00Z`) : new Date(iso);
-  return d.toLocaleDateString('en-GB', {
+  return d.toLocaleDateString(intl(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -32,7 +34,19 @@ export function daysUntil(iso: string): number {
   );
 }
 
-/** "1 item", "3 items". */
+/**
+ * "1 item", "3 items", in the chosen language. The keys are "{n} item" and "{n} items" for each
+ * word used (the language test reads them from the count() calls).
+ */
 export function count(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? '' : 's'}`;
+  return t(n === 1 ? `{n} ${word}` : `{n} ${word}s`, { n });
+}
+
+/** The short weekday name in the chosen language; 0 is Sunday. */
+export function weekday(i: number): string {
+  // 1 January 2023 was a Sunday.
+  return new Date(Date.UTC(2023, 0, 1 + i)).toLocaleDateString(intl(), {
+    weekday: 'short',
+    timeZone: 'UTC',
+  });
 }

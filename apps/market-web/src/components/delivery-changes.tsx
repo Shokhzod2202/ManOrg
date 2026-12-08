@@ -5,6 +5,7 @@ import { get, post } from '../lib/api';
 import { seoulDate, shortDate } from '../lib/format';
 import { useSession } from '../lib/session';
 import { useAction, useLoad } from '../lib/use-load';
+import { t } from '../lib/i18n';
 
 /**
  * Decided 2026-12-07 (owner): delivery corrections, as in the Bakery app. Either side (the
@@ -62,20 +63,20 @@ export function PendingCorrection({ d, onDone }: { d: DeliveryRow; onDone: () =>
     <div className="stack notice-card change-entry" data-testid="pending-correction">
       <b>
         {mine
-          ? `Your correction is waiting for ${other} to answer.`
-          : `${other} asks to correct this delivery`}
+          ? t('Your correction is waiting for {other} to answer.', { other })
+          : t('{other} asks to correct this delivery', { other })}
       </b>
       {p.reason ? <span>“{p.reason}”</span> : null}
       {p.lines.map((l) => {
         const line = d.lines.find((x) => x.productId === l.productId);
         return (
           <span key={l.productId}>
-            {line?.productName ?? l.productName ?? 'Item'}: {line?.deliveredQuantity ?? 0} →{' '}
+            {line?.productName ?? l.productName ?? t('Item')}: {line?.deliveredQuantity ?? 0} →{' '}
             <b>{l.deliveredQuantity}</b>
             {l.added ? (
               <>
                 {' '}
-                <span className="pill">not ordered</span>
+                <span className="pill">{t('not ordered')}</span>
               </>
             ) : null}
           </span>
@@ -84,7 +85,7 @@ export function PendingCorrection({ d, onDone }: { d: DeliveryRow; onDone: () =>
       {mine ? null : org?.role === 'admin' ? (
         <div className="row">
           <button type="button" disabled={act.busy} onClick={() => void decide('approve')}>
-            Approve
+            {t('Approve')}
           </button>
           <button
             type="button"
@@ -92,11 +93,11 @@ export function PendingCorrection({ d, onDone }: { d: DeliveryRow; onDone: () =>
             disabled={act.busy}
             onClick={() => void decide('reject')}
           >
-            Reject
+            {t('Reject')}
           </button>
         </div>
       ) : (
-        <span className="muted small">An admin of your business decides.</span>
+        <span className="muted small">{t('An admin of your business decides.')}</span>
       )}
       <ErrorNote error={act.error} />
     </div>
@@ -125,9 +126,9 @@ export function CorrectionsWaiting({ onChanged }: { onChanged?: () => void }) {
   return (
     <section className="card stack" data-testid="corrections-waiting">
       <div>
-        <h2 style={{ margin: 0 }}>Delivery corrections</h2>
+        <h2 style={{ margin: 0 }}>{t('Delivery corrections')}</h2>
         <span className="muted small">
-          A delivery stays as it is until the other side approves the correction.
+          {t('A delivery stays as it is until the other side approves the correction.')}
         </span>
       </div>
       {items.map((d) => {
@@ -139,7 +140,7 @@ export function CorrectionsWaiting({ onChanged }: { onChanged?: () => void }) {
                 {otherName(d, side)} · {shortDate(d.deliveryDate)}
               </b>
               <span className={`pill ${mine ? '' : 'warn'}`}>
-                {mine ? 'You asked' : 'You decide'}
+                {mine ? t('You asked') : t('You decide')}
               </span>
             </div>
             <PendingCorrection
@@ -202,7 +203,7 @@ export function AskCorrection({ d, onDone }: { d: DeliveryRow; onDone: () => voi
       <button
         type="button"
         className="ghost"
-        aria-label={`Less ${label}`}
+        aria-label={t('Less {label}', { label })}
         onClick={() => set(Math.max(0, value - 1))}
       >
         −
@@ -211,14 +212,14 @@ export function AskCorrection({ d, onDone }: { d: DeliveryRow; onDone: () => voi
         type="number"
         min={0}
         inputMode="numeric"
-        aria-label={`${label} delivered`}
+        aria-label={t('{label} delivered', { label })}
         value={value}
         onChange={(e) => set(Math.max(0, Number(e.target.value) || 0))}
       />
       <button
         type="button"
         className="ghost"
-        aria-label={`More ${label}`}
+        aria-label={t('More {label}', { label })}
         onClick={() => set(value + 1)}
       >
         +
@@ -228,16 +229,18 @@ export function AskCorrection({ d, onDone }: { d: DeliveryRow; onDone: () => voi
 
   return (
     <div className="stack" data-testid="ask-correction">
-      <b>Ask {other} to correct this delivery</b>
+      <b>{t('Ask {other} to correct this delivery', { other })}</b>
       <p className="muted small" style={{ margin: 0 }}>
-        Set what really came. Nothing changes until {other} approves.
+        {t('Set what really came. Nothing changes until {other} approves.', { other })}
       </p>
       <div className="list" style={{ padding: 0 }}>
         {d.lines.map((l) => (
           <div key={l.productId} className="list-row">
             <span className="grow">
               {l.productName}
-              <span className="muted small">recorded {l.deliveredQuantity}</span>
+              <span className="muted small">
+                {t('recorded {deliveredQuantity}', { deliveredQuantity: l.deliveredQuantity })}
+              </span>
             </span>
             {stepper(l.productName, qty[l.productId] ?? 0, (n) =>
               setQty({ ...qty, [l.productId]: n }),
@@ -247,7 +250,7 @@ export function AskCorrection({ d, onDone }: { d: DeliveryRow; onDone: () => voi
         {extra.map((e) => (
           <div key={e.productId} className="list-row" data-testid="extra-product">
             <span className="grow">
-              {e.name} <span className="pill">not ordered</span>
+              {e.name} <span className="pill">{t('not ordered')}</span>
             </span>
             {stepper(e.name, e.qty, (n) =>
               setExtra(extra.map((x) => (x.productId === e.productId ? { ...x, qty: n } : x))),
@@ -260,10 +263,10 @@ export function AskCorrection({ d, onDone }: { d: DeliveryRow; onDone: () => voi
           <select
             value={adding}
             onChange={(e) => setAdding(e.target.value)}
-            aria-label="Add an item that came"
+            aria-label={t('Add an item that came')}
             style={{ flex: 1, minWidth: 0 }}
           >
-            <option value="">Add an item that came…</option>
+            <option value="">{t('Add an item that came…')}</option>
             {addable.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -281,17 +284,17 @@ export function AskCorrection({ d, onDone }: { d: DeliveryRow; onDone: () => voi
               setAdding('');
             }}
           >
-            Add
+            {t('Add')}
           </button>
         </div>
       ) : null}
       <label>
-        Why?
+        {t('Why?')}
         <textarea
           maxLength={500}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="e.g. 2 boxes came damaged"
+          placeholder={t('e.g. 2 boxes came damaged')}
         />
       </label>
       <ErrorNote error={act.error} />
@@ -301,10 +304,10 @@ export function AskCorrection({ d, onDone }: { d: DeliveryRow; onDone: () => voi
           disabled={act.busy || !lines.length || !reason.trim()}
           onClick={() => void send()}
         >
-          Send to {other}
+          {t('Send to {other}', { other })}
         </button>
         <button type="button" className="ghost" onClick={onDone}>
-          Cancel
+          {t('Cancel')}
         </button>
       </div>
     </div>
@@ -332,7 +335,7 @@ export function DeliveryOf({
         return d ? (
           children(d, () => void state.reload())
         ) : (
-          <div className="empty">This delivery is not recorded yet.</div>
+          <div className="empty">{t('This delivery is not recorded yet.')}</div>
         );
       }}
     </Loaded>
@@ -380,7 +383,7 @@ export function Correction({
   ) : (
     <div className="row no-print">
       <button type="button" className="ghost" onClick={() => setAsking(true)}>
-        Ask for a correction
+        {t('Ask for a correction')}
       </button>
     </div>
   );

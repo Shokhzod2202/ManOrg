@@ -8,6 +8,7 @@ import { ErrorNote, HalalPill, Loaded, PageHead } from './ui';
 import { get, post } from '../lib/api';
 import { seoulDate, won } from '../lib/format';
 import { useAction, useDebounced, useLoad } from '../lib/use-load';
+import { intl, t } from '../lib/i18n';
 
 interface DeliveryDay {
   date: string;
@@ -34,7 +35,7 @@ interface Item {
 }
 
 const dayLabel = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString(intl(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -114,17 +115,20 @@ export function OrderForm({
   return (
     <div className="stack">
       {fixed ? null : (
-        <PageHead title="New order" sub="You pay your own price, for what is actually delivered." />
+        <PageHead
+          title={t('New order')}
+          sub={t('You pay your own price, for what is actually delivered.')}
+        />
       )}
       <Loaded
         state={suppliers}
         isEmpty={() => !approved.length}
-        empty="No suppliers yet. Find a distributor under Suppliers."
+        empty={t('No suppliers yet. Find a distributor under Suppliers.')}
       >
         {() => (
           <>
             <section className="stack" style={{ gap: 8 }} hidden={Boolean(fixed)}>
-              <h2 className="group-name">Supplier</h2>
+              <h2 className="group-name">{t('Supplier')}</h2>
               <div className="list">
                 {approved.map((s) => {
                   const on = s.organization.id === supplierId;
@@ -161,7 +165,7 @@ export function OrderForm({
             </section>
 
             <section className="stack" style={{ gap: 8 }}>
-              <h2 className="group-name">Delivery day</h2>
+              <h2 className="group-name">{t('Delivery day')}</h2>
               {distributor ? (
                 supplier?.nextDeliveryDays.length ? (
                   <div className="list">
@@ -181,8 +185,11 @@ export function OrderForm({
                           <b>{dayLabel(d.date)}</b>
                           <span className="muted small">
                             {d.open
-                              ? `Order by ${dayLabel(d.orderBy.date)} ${d.orderBy.time}`
-                              : 'Orders closed'}
+                              ? t('Order by {date} {time}', {
+                                  date: dayLabel(d.orderBy.date),
+                                  time: d.orderBy.time,
+                                })
+                              : t('Orders closed')}
                           </span>
                         </span>
                         {d.date === date ? <Icon name="check" /> : null}
@@ -190,12 +197,14 @@ export function OrderForm({
                     ))}
                   </div>
                 ) : (
-                  <div className="empty">This supplier has no delivery days for you yet.</div>
+                  <div className="empty">
+                    {t('This supplier has no delivery days for you yet.')}
+                  </div>
                 )
               ) : (
                 <div className="card">
                   <label>
-                    Delivery date
+                    {t('Delivery date')}
                     <input
                       type="date"
                       value={date}
@@ -208,17 +217,21 @@ export function OrderForm({
             </section>
 
             <section className="stack" style={{ gap: 8 }}>
-              <h2 className="group-name">Items</h2>
+              <h2 className="group-name">{t('Items')}</h2>
               <div className="card stack">
                 <input
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search name or code"
-                  aria-label="Search the catalog"
+                  placeholder={t('Search name or code')}
+                  aria-label={t('Search the catalog')}
                 />
                 <Scanner onCode={(c) => setQ(c)} />
               </div>
-              <Loaded state={catalog} isEmpty={(d) => !d.items.length} empty="No products match.">
+              <Loaded
+                state={catalog}
+                isEmpty={(d) => !d.items.length}
+                empty={t('No products match.')}
+              >
                 {(d) => (
                   <div className="list">
                     {d.items.map((i) => (
@@ -240,7 +253,7 @@ export function OrderForm({
                                 ) : null}
                               </>
                             ) : (
-                              <span>Unavailable</span>
+                              <span>{t('Unavailable')}</span>
                             )}
                           </span>
                         </span>
@@ -258,7 +271,7 @@ export function OrderForm({
                               type="number"
                               min={0}
                               inputMode="numeric"
-                              aria-label={`Quantity of ${i.name}`}
+                              aria-label={t('Quantity of {name}', { name: i.name })}
                               value={qty[i.id] ?? ''}
                               onChange={(e) => setLine(i, Number(e.target.value) || 0)}
                             />
@@ -280,9 +293,9 @@ export function OrderForm({
 
             {reviewing && lines.length ? (
               <section className="card stack" data-testid="review">
-                <h2 style={{ margin: 0 }}>Review order</h2>
+                <h2 style={{ margin: 0 }}>{t('Review order')}</h2>
                 <span className="muted small">
-                  {supplier?.organization.name} · delivery {date ? dayLabel(date) : '—'}
+                  {supplier?.organization.name} {t('· delivery')} {date ? dayLabel(date) : '—'}
                 </span>
                 <div className="list" style={{ padding: 0 }}>
                   {lines.map(([id, n]) => (
@@ -298,18 +311,21 @@ export function OrderForm({
                   ))}
                 </div>
                 <div className="row between">
-                  <b>Total</b>
+                  <b>{t('Total')}</b>
                   <b>{won(total)}</b>
                 </div>
                 {min !== null ? (
                   <div className={`notice ${short ? 'error' : 'ok'}`}>
                     {short
-                      ? `The smallest order is ${won(min)}. Add ${won(min - total)} more.`
-                      : `Over the ${won(min)} minimum.`}
+                      ? t('The smallest order is {min}. Add {min2} more.', {
+                          min: won(min),
+                          min2: won(min - total),
+                        })
+                      : t('Over the {min} minimum.', { min: won(min) })}
                   </div>
                 ) : null}
                 <button disabled={act.busy || short || !date} onClick={() => void place()}>
-                  {act.busy ? 'Placing…' : 'Place order'}
+                  {act.busy ? t('Placing…') : t('Place order')}
                 </button>
                 <ErrorNote error={act.error} />
               </section>
@@ -317,7 +333,7 @@ export function OrderForm({
 
             <div className="order-bar">
               <div>
-                <b>{lines.length} lines</b>
+                <b>{t('{n} lines', { n: lines.length })}</b>
                 <div className="small">{won(total)}</div>
               </div>
               <button
@@ -333,7 +349,7 @@ export function OrderForm({
                   );
                 }}
               >
-                Review
+                {t('Review')}
               </button>
             </div>
           </>

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ErrorNote } from './ui';
 import { get, post } from '../lib/api';
 import { useAction, useLoad } from '../lib/use-load';
+import { t } from '../lib/i18n';
 
 export interface Delivery {
   id: string | null;
@@ -51,10 +52,10 @@ export function Receive({ d, onDone }: { d: Delivery; onDone: () => void }) {
       <table>
         <thead>
           <tr>
-            <th>Delivered</th>
-            <th>Your product</th>
-            <th className="num">Quantity</th>
-            <th>Expires on</th>
+            <th>{t('Delivered')}</th>
+            <th>{t('Your product')}</th>
+            <th className="num">{t('Quantity')}</th>
+            <th>{t('Expires on')}</th>
           </tr>
         </thead>
         <tbody>
@@ -67,7 +68,7 @@ export function Receive({ d, onDone }: { d: Delivery; onDone: () => void }) {
                 <td>{l.productName}</td>
                 <td>
                   <select value={r.productId} onChange={(e) => set('productId', e.target.value)}>
-                    <option value="">Same as last time</option>
+                    <option value="">{t('Same as last time')}</option>
                     {(own.data?.items ?? []).map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
@@ -97,7 +98,7 @@ export function Receive({ d, onDone }: { d: Delivery; onDone: () => void }) {
       <ErrorNote error={act.error} />
       <div className="row">
         <button onClick={() => void save()} disabled={act.busy}>
-          Add to stock
+          {t('Add to stock')}
         </button>
       </div>
     </div>

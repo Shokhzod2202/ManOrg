@@ -5,6 +5,7 @@ import { get, post } from '../lib/api';
 import { shortDate } from '../lib/format';
 import { useSession } from '../lib/session';
 import { useAction, useLoad } from '../lib/use-load';
+import { intl, t } from '../lib/i18n';
 
 /**
  * Decided 2026-12-07 (owner): order changes, as in the Bakery app. The store asks for a change to
@@ -38,7 +39,7 @@ export interface Change {
 
 const KIND = { add: 'Add', increase: 'More', decrease: 'Less', remove: 'Remove' } as const;
 const when = (iso: string) =>
-  new Date(iso).toLocaleString('en-GB', {
+  new Date(iso).toLocaleString(intl(), {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -56,7 +57,7 @@ function ItemLine({ i }: { i: Change['items'][number] }) {
 }
 
 function outcome(i: Change['items'][number]): [string, string] {
-  if (i.autoAccepted) return ['Accepted automatically', 'ok'];
+  if (i.autoAccepted) return [t('Accepted automatically'), 'ok'];
   if (i.status === 'accepted') return ['Accepted', 'ok'];
   if (i.status === 'rejected') return ['Rejected', 'bad'];
   return ['Waiting', 'warn'];
@@ -94,18 +95,20 @@ export function ChangesWaiting({
   return (
     <section className="card stack notice-card" data-testid="changes-waiting">
       <div>
-        <h2 style={{ margin: 0 }}>{seller ? 'Order changes to decide' : 'Your changes waiting'}</h2>
+        <h2 style={{ margin: 0 }}>
+          {seller ? t('Order changes to decide') : t('Your changes waiting')}
+        </h2>
         <span className="muted small">
           {seller
-            ? 'A store asked to change an order. Accept or reject each line.'
-            : 'Your supplier accepts or rejects each line. You get a notice.'}
+            ? t('A store asked to change an order. Accept or reject each line.')
+            : t('Your supplier accepts or rejects each line. You get a notice.')}
         </span>
       </div>
       {items.map((c) => (
         <div key={c.id} className="stack change-entry" data-testid="change">
           <div className="row between wrap">
             <b>
-              {seller ? c.contractor.name : (supplierOf?.(c.orderId) ?? 'Delivery')} ·{' '}
+              {seller ? c.contractor.name : (supplierOf?.(c.orderId) ?? t('Delivery'))} ·{' '}
               {shortDate(c.deliveryDate)}
             </b>
             {c.note ? <span className="muted small">“{c.note}”</span> : null}
@@ -116,7 +119,7 @@ export function ChangesWaiting({
               <div key={i.id} className="row between wrap" data-testid="change-item">
                 <ItemLine i={i} />
                 {!seller ? (
-                  <span className="pill warn">Waiting</span>
+                  <span className="pill warn">{t('Waiting')}</span>
                 ) : admin || !i.needsAdmin ? (
                   <span className="row">
                     <button
@@ -124,7 +127,7 @@ export function ChangesWaiting({
                       disabled={act.busy}
                       onClick={() => void decide(i.id, true)}
                     >
-                      Accept
+                      {t('Accept')}
                     </button>
                     <button
                       type="button"
@@ -132,11 +135,11 @@ export function ChangesWaiting({
                       disabled={act.busy}
                       onClick={() => void decide(i.id, false)}
                     >
-                      Reject
+                      {t('Reject')}
                     </button>
                   </span>
                 ) : (
-                  <span className="pill warn">Waiting for an admin</span>
+                  <span className="pill warn">{t('Waiting for an admin')}</span>
                 )}
               </div>
             ))}
@@ -174,7 +177,12 @@ export function ChangeHistory({
   const acceptNow = async (c: Change, i: Change['items'][number]) => {
     if (
       !window.confirm(
-        `Accept ${i.productName}: ${i.fromQuantity} → ${i.toQuantity} for ${c.contractor.name} now?`,
+        t('Accept {productName}: {fromQuantity} → {toQuantity} for {name} now?', {
+          productName: i.productName,
+          fromQuantity: i.fromQuantity,
+          toQuantity: i.toQuantity,
+          name: c.contractor.name,
+        }),
       )
     )
       return;
@@ -188,10 +196,10 @@ export function ChangeHistory({
   return (
     <details className="card change-history" data-testid="change-history">
       <summary>
-        <b>Order change history</b>{' '}
+        <b>{t('Order change history')}</b>{' '}
         <span className="muted small">
           {items.length} {items.length === 1 ? 'change' : 'changes'}
-          {rejected ? ` · ${rejected} rejected` : ''}
+          {rejected ? ' ' + t('· {rejected} rejected', { rejected }) : ''}
         </span>
       </summary>
       <div className="stack" style={{ marginTop: 10 }}>
@@ -207,7 +215,7 @@ export function ChangeHistory({
                 {shortDate(c.deliveryDate)}
               </b>
               <span className="muted small">
-                asked by {c.requestedBy?.name ?? '?'}, {when(c.createdAt)}
+                {t('asked by')} {c.requestedBy?.name ?? '?'}, {when(c.createdAt)}
               </span>
             </div>
             {c.note ? <span className="muted small">“{c.note}”</span> : null}
@@ -220,7 +228,10 @@ export function ChangeHistory({
                     <span className={`pill ${tone}`}>{label}</span>
                     {i.decidedBy && i.decidedAt ? (
                       <span className="muted small">
-                        by {i.decidedBy.name}, {when(i.decidedAt)}
+                        {t('by {name}, {decidedAt}', {
+                          name: i.decidedBy.name,
+                          decidedAt: when(i.decidedAt),
+                        })}
                       </span>
                     ) : null}
                     {canUndo && i.status === 'rejected' ? (
@@ -230,7 +241,7 @@ export function ChangeHistory({
                         disabled={act.busy}
                         onClick={() => void acceptNow(c, i)}
                       >
-                        Accept now
+                        {t('Accept now')}
                       </button>
                     ) : null}
                   </span>
@@ -295,18 +306,20 @@ export function RequestChange({ order, onDone }: { order: OrderLike; onDone: () 
   return (
     <div className="stack" data-testid="request-change">
       <p className="muted small" style={{ margin: 0 }}>
-        Set 0 to remove an item. {order.provider.name} accepts or rejects each line; more of an item
-        can be accepted by their staff, less only by their admin.
+        {t(
+          'Set 0 to remove an item. {name} accepts or rejects each line; more of an item can be accepted by their staff, less only by their admin.',
+          { name: order.provider.name },
+        )}
       </p>
       <div className="list" style={{ padding: 0 }}>
         {Object.keys(qty).map((id) => (
           <div key={id} className="list-row">
-            <span className="grow">{names[id] ?? 'Item'}</span>
+            <span className="grow">{names[id] ?? t('Item')}</span>
             <span className="stepper">
               <button
                 type="button"
                 className="ghost"
-                aria-label={`Less ${names[id] ?? ''}`}
+                aria-label={t('Less {names}', { names: names[id] ?? '' })}
                 onClick={() => step(id, -1)}
               >
                 −
@@ -315,14 +328,14 @@ export function RequestChange({ order, onDone }: { order: OrderLike; onDone: () 
                 type="number"
                 min={0}
                 inputMode="numeric"
-                aria-label={`Quantity ${names[id] ?? ''}`}
+                aria-label={t('Quantity {names}', { names: names[id] ?? '' })}
                 value={qty[id] ?? 0}
                 onChange={(e) => setQty({ ...qty, [id]: Math.max(0, Number(e.target.value) || 0) })}
               />
               <button
                 type="button"
                 className="ghost"
-                aria-label={`More ${names[id] ?? ''}`}
+                aria-label={t('More {names}', { names: names[id] ?? '' })}
                 onClick={() => step(id, 1)}
               >
                 +
@@ -336,10 +349,10 @@ export function RequestChange({ order, onDone }: { order: OrderLike; onDone: () 
           <select
             value={adding}
             onChange={(e) => setAdding(e.target.value)}
-            aria-label="Add an item"
+            aria-label={t('Add an item')}
             style={{ flex: 1, minWidth: 0 }}
           >
-            <option value="">Add an item…</option>
+            <option value="">{t('Add an item…')}</option>
             {addable.map((i) => (
               <option key={i.id} value={i.id}>
                 {i.name}
@@ -358,21 +371,21 @@ export function RequestChange({ order, onDone }: { order: OrderLike; onDone: () 
               setAdding('');
             }}
           >
-            Add
+            {t('Add')}
           </button>
         </div>
       ) : null}
       <label>
-        Note for {order.provider.name} (optional)
+        {t('Note for')} {order.provider.name} {t('(optional)')}
         <textarea maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
       <ErrorNote error={act.error} />
       <div className="row">
         <button type="button" disabled={act.busy || !changed} onClick={() => void send()}>
-          Send change request
+          {t('Send change request')}
         </button>
         <button type="button" className="ghost" onClick={onDone}>
-          Cancel
+          {t('Cancel')}
         </button>
       </div>
     </div>

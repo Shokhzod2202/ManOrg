@@ -6,6 +6,7 @@ import { get, post } from '../../../lib/api';
 import { seoulDate, shortDate } from '../../../lib/format';
 import { useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
+import { t } from '../../../lib/i18n';
 
 /**
  * Tasks (store plan, approved 2026-12-06): the Bakery app's tasks, in the store app. Admins give
@@ -37,22 +38,33 @@ interface Member {
   user: Person;
 }
 
-function forText(t: Task): string {
-  if (t.forAll) return 'For everyone';
-  if (t.assignees.length) return `For ${t.assignees.map((p) => p.name).join(', ')}`;
-  return 'For the admins';
+function forText(task: Task): string {
+  if (task.forAll) return t('For everyone');
+  if (task.assignees.length)
+    return t('For {names}', { names: task.assignees.map((p) => p.name).join(', ') });
+  return t('For the admins');
 }
 
-function TaskCard({ t, meId, onDone }: { t: Task; meId: string | undefined; onDone: () => void }) {
+function TaskCard({
+  task,
+  meId,
+  onDone,
+}: {
+  task: Task;
+  meId: string | undefined;
+  onDone: () => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [token, setToken] = useState<string | null>(null);
   const act = useAction();
-  const mine = t.forAll || t.assignees.some((p) => p.id === meId);
+  const mine = task.forAll || task.assignees.some((p) => p.id === meId);
   const today = seoulDate();
-  const late = t.status === 'open' && !!t.dueDate && t.dueDate < today;
+  const late = task.status === 'open' && !!task.dueDate && task.dueDate < today;
 
   async function openCamera() {
-    const r = await act.run(() => post<{ captureToken: string }>(`/tasks/${t.id}/capture-token`));
+    const r = await act.run(() =>
+      post<{ captureToken: string }>(`/tasks/${task.id}/capture-token`),
+    );
     if (r) {
       setToken(r.captureToken);
       input.current?.click();
@@ -63,7 +75,7 @@ function TaskCard({ t, meId, onDone }: { t: Task; meId: string | undefined; onDo
     const form = new FormData();
     form.set('captureToken', token);
     form.set('photo', file);
-    const r = await act.run(() => post(`/tasks/${t.id}/complete`, form));
+    const r = await act.run(() => post(`/tasks/${task.id}/complete`, form));
     setToken(null);
     if (r !== undefined) onDone();
   }
@@ -71,40 +83,42 @@ function TaskCard({ t, meId, onDone }: { t: Task; meId: string | undefined; onDo
   return (
     <section className="card stack" data-testid="task">
       <div className="row between">
-        <b>{t.title}</b>
-        {t.status === 'done' ? (
-          <span className="pill ok">Done</span>
-        ) : t.dueDate ? (
-          <span className={`pill ${late ? 'bad' : t.dueDate === today ? 'warn' : ''}`}>
+        <b>{task.title}</b>
+        {task.status === 'done' ? (
+          <span className="pill ok">{t('Done')}</span>
+        ) : task.dueDate ? (
+          <span className={`pill ${late ? 'bad' : task.dueDate === today ? 'warn' : ''}`}>
             {late
-              ? `Not done · was due ${shortDate(t.dueDate)}`
-              : t.dueDate === today
-                ? 'Due today'
-                : `Due ${shortDate(t.dueDate)}`}
+              ? t('Not done · was due {dueDate}', { dueDate: shortDate(task.dueDate) })
+              : task.dueDate === today
+                ? t('Due today')
+                : t('Due {dueDate}', { dueDate: shortDate(task.dueDate) })}
           </span>
         ) : null}
       </div>
-      {t.description ? <span className="small">{t.description}</span> : null}
+      {task.description ? <span className="small">{task.description}</span> : null}
       <span className="muted small">
-        {forText(t)}
-        {t.createdBy ? ` · from ${t.createdBy.name}` : ''}
+        {forText(task)}
+        {task.createdBy ? ' ' + t('· from {name}', { name: task.createdBy.name }) : ''}
       </span>
-      {t.completedBy ? (
+      {task.completedBy ? (
         <span className="small">
-          Done by <b>{t.completedBy.name}</b>
-          {t.completedAt ? ` · ${shortDate(t.completedAt.slice(0, 10))}` : ''}
+          {t('Done by')} <b>{task.completedBy.name}</b>
+          {task.completedAt
+            ? ' ' + t('· {n}', { n: shortDate(task.completedAt.slice(0, 10)) })
+            : ''}
         </span>
       ) : null}
-      {t.photos.map((p) => (
+      {task.photos.map((p) => (
         <img
           key={p.id}
           src={p.url}
-          alt={`Photo for ${t.title}`}
+          alt={t('Photo for {title}', { title: task.title })}
           style={{ width: '100%', maxWidth: 360, borderRadius: 16 }}
         />
       ))}
       <ErrorNote error={act.error} />
-      {t.status === 'open' && mine ? (
+      {task.status === 'open' && mine ? (
         <>
           <input
             ref={input}
@@ -119,10 +133,10 @@ function TaskCard({ t, meId, onDone }: { t: Task; meId: string | undefined; onDo
             }}
           />
           <button disabled={act.busy} onClick={() => void openCamera()}>
-            <Icon name="scan" /> {act.busy ? 'Uploading…' : 'Take photo and finish'}
+            <Icon name="scan" /> {act.busy ? t('Uploading…') : t('Take photo and finish')}
           </button>
           <span className="muted small">
-            Use the camera now. Pictures from the gallery are not accepted.
+            {t('Use the camera now. Pictures from the gallery are not accepted.')}
           </span>
         </>
       ) : null}
@@ -156,24 +170,24 @@ function NewTask({ onDone }: { onDone: () => void }) {
   return (
     <form className="card form" onSubmit={(e) => void submit(e)} data-testid="new-task">
       <label>
-        What needs doing
+        {t('What needs doing')}
         <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} />
         <FieldError fields={act.fields} name="title" />
       </label>
       <label>
-        Details (optional)
+        {t('Details (optional)')}
         <input
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="e.g. follow the manual Chiller cleaning"
+          placeholder={t('e.g. follow the manual Chiller cleaning')}
         />
       </label>
       <label>
-        Due
+        {t('Due')}
         <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required />
       </label>
       <fieldset className="seg-field">
-        <legend>For</legend>
+        <legend>{t('For')}</legend>
         <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
           <button
             type="button"
@@ -181,7 +195,7 @@ function NewTask({ onDone }: { onDone: () => void }) {
             aria-pressed={forAll}
             onClick={() => setForAll(true)}
           >
-            Everyone
+            {t('Everyone')}
           </button>
           {people.map((m) => {
             const on = !forAll && chosen.includes(m.user.id);
@@ -208,7 +222,7 @@ function NewTask({ onDone }: { onDone: () => void }) {
         <FieldError fields={act.fields} name="assigneeIds" />
       </fieldset>
       <ErrorNote error={act.error} />
-      <button disabled={act.busy || (!forAll && !chosen.length)}>Give task</button>
+      <button disabled={act.busy || (!forAll && !chosen.length)}>{t('Give task')}</button>
     </form>
   );
 }
@@ -231,11 +245,15 @@ export default function Tasks() {
   return (
     <div className="stack">
       <PageHead
-        title="Tasks"
-        sub={admin ? 'Give work to your team; they finish it with a photo.' : 'Your work today.'}
+        title={t('Tasks')}
+        sub={
+          admin ? t('Give work to your team; they finish it with a photo.') : t('Your work today.')
+        }
         actions={
           admin ? (
-            <button onClick={() => setAdding(!adding)}>{adding ? 'Close' : 'New task'}</button>
+            <button onClick={() => setAdding(!adding)}>
+              {adding ? t('Close') : t('New task')}
+            </button>
           ) : null
         }
       />
@@ -251,8 +269,8 @@ export default function Tasks() {
       <div className="seg" role="tablist">
         {(
           [
-            ['open', 'To do'],
-            ['done', 'Done today'],
+            ['open', t('To do')],
+            ['done', t('Done today')],
           ] as const
         ).map(([v, label]) => (
           <button
@@ -270,12 +288,17 @@ export default function Tasks() {
       <Loaded
         state={tasks}
         isEmpty={(d) => !d.items.length}
-        empty={view === 'open' ? 'Nothing to do right now.' : 'Nothing finished yet today.'}
+        empty={view === 'open' ? t('Nothing to do right now.') : t('Nothing finished yet today.')}
       >
         {(d) => (
           <div className="stack">
-            {d.items.map((t) => (
-              <TaskCard key={t.id} t={t} meId={me?.id} onDone={() => void tasks.reload()} />
+            {d.items.map((task) => (
+              <TaskCard
+                key={task.id}
+                task={task}
+                meId={me?.id}
+                onDone={() => void tasks.reload()}
+              />
             ))}
           </div>
         )}

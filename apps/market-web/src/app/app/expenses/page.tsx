@@ -4,6 +4,7 @@ import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui'
 import { get, patch, post } from '../../../lib/api';
 import { seoulDate, shortDate, won } from '../../../lib/format';
 import { useAction, useLoad } from '../../../lib/use-load';
+import { t } from '../../../lib/i18n';
 
 interface Expense {
   id: string;
@@ -66,12 +67,12 @@ export default function Expenses() {
   return (
     <div className="stack">
       <PageHead
-        title="Expenses"
-        sub="What the business spent. Voided expenses stay listed but leave the totals."
+        title={t('Expenses')}
+        sub={t('What the business spent. Voided expenses stay listed but leave the totals.')}
         actions={
           <div className="row">
             <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-            <span>to</span>
+            <span>{t('to')}</span>
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
         }
@@ -79,7 +80,7 @@ export default function Expenses() {
       <form className="card form" onSubmit={add}>
         <div className="row">
           <label>
-            Date
+            {t('Date')}
             <input
               type="date"
               value={f.spentOn}
@@ -88,7 +89,7 @@ export default function Expenses() {
             />
           </label>
           <label>
-            Category
+            {t('Category')}
             <input
               list="exp-cats"
               value={f.category}
@@ -102,7 +103,7 @@ export default function Expenses() {
             </datalist>
           </label>
           <label>
-            Amount (₩)
+            {t('Amount (₩)')}
             <input
               value={f.amount}
               onChange={(e) => setF({ ...f, amount: e.target.value })}
@@ -114,28 +115,32 @@ export default function Expenses() {
         </div>
         <div className="row">
           <label style={{ flex: 2 }}>
-            What for
+            {t('What for')}
             <input
               value={f.description}
               onChange={(e) => setF({ ...f, description: e.target.value })}
             />
           </label>
           <label>
-            Paid to
+            {t('Paid to')}
             <input value={f.paidTo} onChange={(e) => setF({ ...f, paidTo: e.target.value })} />
           </label>
           <button disabled={act.busy} style={{ alignSelf: 'end' }}>
-            Add expense
+            {t('Add expense')}
           </button>
         </div>
         <ErrorNote error={act.error} />
       </form>
-      <Loaded state={state} isEmpty={(d) => !d.items.length} empty="No expenses in these dates.">
+      <Loaded
+        state={state}
+        isEmpty={(d) => !d.items.length}
+        empty={t('No expenses in these dates.')}
+      >
         {(d) => (
           <>
             <div className="grid3">
               <div className="card">
-                <div className="muted small">Total</div>
+                <div className="muted small">{t('Total')}</div>
                 <div className="stat">{won(d.total)}</div>
               </div>
               {d.byCategory.slice(0, 5).map((c) => (
@@ -151,10 +156,10 @@ export default function Expenses() {
               <table>
                 <thead>
                   <tr>
-                    <th>Date</th>
-                    <th>Category</th>
-                    <th>What for</th>
-                    <th className="num">Amount</th>
+                    <th>{t('Date')}</th>
+                    <th>{t('Category')}</th>
+                    <th>{t('What for')}</th>
+                    <th className="num">{t('Amount')}</th>
                     <th />
                   </tr>
                 </thead>
@@ -165,7 +170,11 @@ export default function Expenses() {
                       <td>{x.category}</td>
                       <td>
                         {x.description}
-                        {x.paidTo ? <div className="muted small">to {x.paidTo}</div> : null}
+                        {x.paidTo ? (
+                          <div className="muted small">
+                            {t('to {paidTo}', { paidTo: x.paidTo })}
+                          </div>
+                        ) : null}
                       </td>
                       <td
                         className="num"
@@ -188,7 +197,7 @@ export default function Expenses() {
                               .then(() => state.reload())
                           }
                         >
-                          {x.voided ? 'Restore' : 'Void'}
+                          {x.voided ? t('Restore') : t('Void')}
                         </button>
                       </td>
                     </tr>
