@@ -309,6 +309,9 @@ export const uz: Record<string, string> = {
     'Jamoangizga ish bering; ular uni rasm bilan yakunlaydi.',
   'Go to HAYDAR': 'HAYDAR’ga o‘tish',
   'Go to Haydar Store': 'Haydar Store’ga o‘tish',
+  'This page is not here': 'Bu sahifa yo‘q',
+  'The address {path} does not open a page. Your saved work is safe.':
+    '{path} manzilida sahifa yo‘q. Saqlangan ishingiz joyida.',
   'Go to Today': 'Bugunga o‘tish',
   'Going out today': 'Bugun chiqadi',
   'Goods arrived': 'Mahsulot keldi',

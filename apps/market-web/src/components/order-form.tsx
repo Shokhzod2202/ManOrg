@@ -204,7 +204,9 @@ export function OrderForm({
   latest.current.dirty = dirty;
   latest.current.saveOnTruck = saveOnTruck;
 
+  // Goes once: a second tap on Save on truck must not step back two pages.
   const go = (href: string | null) => {
+    if (latest.current.done) return;
     latest.current.done = true;
     setLeaving(null);
     if (href === null) goBack();

@@ -305,6 +305,9 @@ export const ko: Record<string, string> = {
   'Give work to your team; they finish it with a photo.': '팀에 일을 주세요. 사진으로 완료합니다.',
   'Go to HAYDAR': 'HAYDAR로 가기',
   'Go to Haydar Store': 'Haydar Store로 가기',
+  'This page is not here': '이 페이지는 없어요',
+  'The address {path} does not open a page. Your saved work is safe.':
+    '{path} 주소에는 페이지가 없어요. 저장한 내용은 안전해요.',
   'Go to Today': '오늘로 가기',
   'Going out today': '오늘 출고',
   'Goods arrived': '물건 입고',
