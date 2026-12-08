@@ -94,8 +94,9 @@ function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: boolean)
   const pages: Record<string, string> = {
     task: '/app/tasks',
     punch: '/app/shifts',
-    order: '/app/orders',
-    delivery: '/app/orders',
+    // Decided 2026-12-08 (owner): a store's orders and deliveries are on Invoices.
+    order: seller ? '/app/orders' : '/app/invoices',
+    delivery: seller ? '/app/orders' : '/app/invoices',
     payment: '/app/payments',
     settlement: '/app/payments',
     application: '/app/staff',

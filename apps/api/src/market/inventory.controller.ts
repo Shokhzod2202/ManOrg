@@ -89,6 +89,17 @@ export class InventoryController {
     return this.inventory.receive(user, org, body);
   }
 
+  /** Decided 2026-12-09 (owner): how each delivered product matches this store's items. */
+  @Get('receive-delivery/:deliveryId')
+  @RequireOrg('market.stock.move')
+  previewDelivery(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('deliveryId', new ParseUUIDPipe()) deliveryId: string,
+  ) {
+    return this.inventory.previewDelivery(user, org, deliveryId);
+  }
+
   @Post('receive-delivery/:deliveryId')
   @HttpCode(200)
   @RequireOrg('market.stock.move')

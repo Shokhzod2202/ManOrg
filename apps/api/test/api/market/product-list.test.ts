@@ -107,7 +107,7 @@ describe('product list: every page, total, categories and filters', () => {
     });
     // Another organization sees none of them.
     const theirs = await api.as(other, otherId).get('/market/product-categories').expect(200);
-    expect(theirs.body).toEqual({ items: [], uncategorized: 0, total: 0 });
+    expect(theirs.body).toEqual({ items: [], uncategorized: 0, total: 0, noBarcode: 0 });
   });
 
   it('filters by category, halal status and availability', async () => {

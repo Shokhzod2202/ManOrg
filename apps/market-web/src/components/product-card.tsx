@@ -37,15 +37,21 @@ export function ProductCard({
   price,
   was,
   children,
+  side,
   testId,
   number,
+  warn,
 }: {
+  /** Decided 2026-12-09 (owner): a warning on the seller's own list, e.g. "No barcode". */
+  warn?: string;
   p: CardProduct;
   /** Decided 2026-12-08 (owner): the product's place in the list, shown as "1." before its name. */
   number?: number;
   price: number | null | undefined;
   was?: number | null;
   children?: ReactNode;
+  /** Decided 2026-12-08 (owner): shown under the picture (the box or item switch). */
+  side?: ReactNode;
   testId?: string;
 }) {
   const weight = p.packQuantity ? `${p.packQuantity} ${p.packUnit ?? ''}`.trim() : null;
@@ -59,14 +65,17 @@ export function ProductCard({
   const struck = was != null && price != null && was > price ? was : null;
   return (
     <article className={`product-card${p.available === false ? ' off' : ''}`} data-testid={testId}>
-      <div className="product-card-pic">
-        {p.imageUrl ? (
-          <img src={p.imageUrl} alt="" loading="lazy" />
-        ) : (
-          <span className="product-card-nopic" aria-hidden>
-            <Icon name="stock" size={28} />
-          </span>
-        )}
+      <div className="product-card-side">
+        <div className="product-card-pic">
+          {p.imageUrl ? (
+            <img src={p.imageUrl} alt="" loading="lazy" />
+          ) : (
+            <span className="product-card-nopic" aria-hidden>
+              <Icon name="stock" size={28} />
+            </span>
+          )}
+        </div>
+        {side}
       </div>
       <div className="product-card-body">
         {onSale ? (
@@ -112,6 +121,11 @@ export function ProductCard({
         <span className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
           {p.halalStatus && p.halalStatus !== 'unknown' ? (
             <HalalPill status={p.halalStatus} />
+          ) : null}
+          {warn ? (
+            <span className="pill bad" data-testid="card-warn">
+              {warn}
+            </span>
           ) : null}
           {p.hidden ? <span className="pill grey">{t('Hidden')}</span> : null}
           {p.available === false ? <span className="pill warn">{t('Unavailable')}</span> : null}

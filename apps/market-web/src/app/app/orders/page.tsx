@@ -1,11 +1,11 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, post, put } from '../../../lib/api';
 import { seoulDate, shortDate, won } from '../../../lib/format';
 import { Correction, CorrectionsWaiting } from '../../../components/delivery-changes';
 import { ChangeHistory, ChangesWaiting } from '../../../components/order-changes';
-import { StoreOrders } from '../../../components/store-orders';
 import { useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
 import { t } from '../../../lib/i18n';
@@ -158,7 +158,13 @@ function stage(o: Order, delivered: boolean): [string, string] {
 
 export default function Orders() {
   const { org } = useSession();
-  return org?.organization.type === 'distributor' ? <SellerOrders /> : <StoreOrders />;
+  const router = useRouter();
+  const store = org && org.organization.type !== 'distributor';
+  // Decided 2026-12-08 (owner): a store has Invoices instead of Orders; old links land there.
+  useEffect(() => {
+    if (store) router.replace('/app/invoices');
+  }, [store, router]);
+  return org?.organization.type === 'distributor' ? <SellerOrders /> : null;
 }
 
 /** A distributor's orders from its stores, by delivery date. */

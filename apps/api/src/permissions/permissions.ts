@@ -146,6 +146,8 @@ const MATRIX = {
   'market.manuals.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   'market.manuals.read': { employee: 'any', org_admin: 'any', contractor_admin: 'any' },
   'market.expenses.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
+  // Decided 2026-12-09 (owner): sales in money are for admins; staff record sales but never see totals.
+  'market.sales.read': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   // M5: the organization's plan, and the announcements its people receive.
   'market.subscription.read': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   // Decided 2026-12-08 (owner): chat between a store and a supplier, documents each side shares,

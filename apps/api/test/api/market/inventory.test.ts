@@ -303,3 +303,143 @@ describe('expiry', () => {
       .expect(403);
   });
 });
+
+describe('matching a delivery by barcode (decided 2026-12-09)', () => {
+  let bulgur: string;
+  let sumac: string;
+  let tea: string;
+  let storeBulgur: string;
+  let delivery: string;
+
+  it('a delivered product goes to the store item with the same barcode, whatever its name', async () => {
+    const make = (body: object) =>
+      dist()
+        .post('/market/products')
+        .send(body)
+        .expect(201)
+        .then((r) => r.body.id as string);
+    bulgur = await make({
+      name: 'Baktat Coarse Bulgur 1kg',
+      productCode: '10016',
+      anchorPrice: 3000,
+      barcodes: [{ barcode: '8690000100161' }],
+    });
+    sumac = await make({
+      name: 'Sumac 200 g',
+      packQuantity: 200,
+      packUnit: 'g',
+      anchorPrice: 5000,
+      barcodes: [{ barcode: '8690000200222' }, { barcode: '8690000200239', unitsPerScan: 10 }],
+    });
+    tea = await make({ name: 'Loose tea', anchorPrice: 1000 });
+    storeBulgur = (
+      await store()
+        .post('/market/products')
+        .send({ name: 'Bulgur (shelf)', barcodes: [{ barcode: '8690000100161' }] })
+        .expect(201)
+    ).body.id;
+    const date = addDays(today(), 3);
+    const lines = [
+      { productId: bulgur, quantity: 4 },
+      { productId: sumac, quantity: 6 },
+      { productId: tea, quantity: 2 },
+    ];
+    await store()
+      .post('/orders')
+      .send({ providerId: distId, deliveryDate: date, lines })
+      .expect(201);
+    const saved = await dist()
+      .put(`/deliveries/${storeId}/${date}`)
+      .send({
+        lines: lines.map((l) => ({ productId: l.productId, deliveredQuantity: l.quantity })),
+      })
+      .expect(200);
+    delivery = saved.body.id;
+    await dist().post(`/deliveries/${delivery}/complete`).expect(200);
+
+    const asClerk = await api
+      .as(clerk, storeId)
+      .get(`/market/stock/receive-delivery/${delivery}`)
+      .expect(200);
+    expect(asClerk.body.canCreate).toBe(false);
+    const byName = Object.fromEntries(
+      asClerk.body.lines.map((l: { productName: string }) => [l.productName, l]),
+    );
+    expect(byName['Baktat Coarse Bulgur 1kg'].match).toEqual({
+      id: storeBulgur,
+      name: 'Bulgur (shelf)',
+      by: 'barcode',
+    });
+    expect(byName['Sumac 200 g']).toMatchObject({
+      match: null,
+      barcodes: ['8690000200222', '8690000200239'],
+    });
+    expect(byName['Loose tea'].match).toBeNull();
+    // Only the store the delivery was made to can see it here.
+    await dist().get(`/market/stock/receive-delivery/${delivery}`).expect(404);
+  });
+
+  it('only an admin may add a delivered product as a new item', async () => {
+    await api
+      .as(clerk, storeId)
+      .post(`/market/stock/receive-delivery/${delivery}`)
+      .send({
+        lines: [
+          { supplierProductId: sumac, create: true },
+          { supplierProductId: tea, create: true },
+        ],
+      })
+      .expect(403);
+  });
+
+  it('new items copy the supplier’s name, pack and barcodes; the bought price is kept', async () => {
+    const res = await store()
+      .post(`/market/stock/receive-delivery/${delivery}`)
+      .send({
+        lines: [
+          { supplierProductId: sumac, create: true },
+          { supplierProductId: tea, create: true },
+        ],
+      })
+      .expect(200);
+    expect(res.body).toEqual({ received: 3, created: 2 });
+    expect((await onHand(store(), storeBulgur)).onHand).toBe(4);
+    const found = await store().get('/market/products?q=8690000200239').expect(200);
+    expect(found.body.items).toHaveLength(1);
+    const item = found.body.items[0];
+    expect(item).toMatchObject({ name: 'Sumac 200 g', packQuantity: 200, packUnit: 'g' });
+    expect(
+      item.barcodes.map((b: { barcode: string; unitsPerScan: number }) => [
+        b.barcode,
+        b.unitsPerScan,
+      ]),
+    ).toEqual([
+      ['8690000200222', 1],
+      ['8690000200239', 10],
+    ]);
+    expect((await onHand(store(), item.id)).onHand).toBe(6);
+    const audit = await auditFor(item.id, { organizationId: storeId, userId: storeAdmin.userId });
+    expect(audit.map((a) => a.action)).toEqual(['product.create']);
+    // The store's own list flags the new tea item: it has no barcode.
+    const cats = await store().get('/market/product-categories').expect(200);
+    expect(cats.body.noBarcode).toBeGreaterThanOrEqual(1);
+    const none = await store().get('/market/products?has_barcode=false').expect(200);
+    expect(none.body.items.map((p: { name: string }) => p.name)).toContain('Loose tea');
+    expect(none.body.items.map((p: { name: string }) => p.name)).not.toContain('Sumac 200 g');
+    // Sold at the store's price: profit is that price without VAT minus the ₩5,000 paid.
+    await store()
+      .put(`/market/products/${item.id}/anchor-price`)
+      .send({ unitPrice: 7000 })
+      .expect(200);
+    await store()
+      .post('/market/stock/out')
+      .send({ kind: 'sale', lines: [{ productId: item.id, quantity: 1 }] })
+      .expect(200);
+    const report = await store().get('/market/sales/report').expect(200);
+    expect(report.body.products[0]).toMatchObject({
+      name: 'Sumac 200 g',
+      total: 7000,
+      profit: 7000 - 636 - 5000,
+    });
+  });
+});

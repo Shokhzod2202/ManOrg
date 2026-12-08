@@ -25,6 +25,8 @@ export const receiveSchema = z.strictObject({
         quantity: qty,
         expiresOn: isoDate.optional(),
         lotCode: z.string().trim().max(64).optional(),
+        /** Decided 2026-12-09 (owner): what one item cost, for profit. Optional. */
+        unitCost: z.number().int().min(0).max(100_000_000).optional(),
       }),
     )
     .min(1)
@@ -38,8 +40,16 @@ export const receiveDeliverySchema = z.strictObject({
       z.strictObject({
         /** The supplier's product on the delivery line. */
         supplierProductId: z.uuid(),
-        /** This store's own product; remembered for next time. Optional once remembered. */
+        /**
+         * This store's own product; remembered for next time. Optional when a barcode matches or
+         * the match is remembered.
+         */
         productId: z.uuid().optional(),
+        /**
+         * Decided 2026-12-09 (owner): add the supplier's product as a new item of this store (its
+         * name, pack and barcodes). Admins only.
+         */
+        create: z.boolean().optional(),
         /** Defaults to the delivered quantity. 0 skips the line. */
         quantity: z.number().int().min(0).max(1_000_000).optional(),
         expiresOn: isoDate.optional(),

@@ -1,5 +1,4 @@
 'use client';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Chat } from '../../../../components/chat';
@@ -38,9 +37,6 @@ export default function CustomerPage() {
 
   return (
     <div className="stack">
-      <Link href="/app/customers" className="muted small row" style={{ gap: 4 }}>
-        <Icon name="back" size={16} /> {t('Stores')}
-      </Link>
       <Loaded state={list}>
         {() =>
           !c ? (

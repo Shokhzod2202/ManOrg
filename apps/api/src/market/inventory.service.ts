@@ -4,8 +4,8 @@ import { Errors } from '../common/errors';
 import { type AuthUser, dbContext, type OrgContext, orgCan } from '../common/request-context';
 import { addDays, localDate } from '../common/time';
 import { DatabaseService } from '../database/database.service';
-import { type Tx } from '../database/prisma-client';
-import { type Prisma } from '../generated/prisma/client';
+import { switchOrganization, type Tx } from '../database/prisma-client';
+import { type HalalStatus, type PackUnit, type Prisma } from '../generated/prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
   type AdjustInput,
@@ -229,15 +229,133 @@ export class InventoryService {
           expiresOn: l.expiresOn,
           lotCode: l.lotCode,
           reason: input.note,
+          unitCost: l.unitCost,
         });
       }
       return { received: input.lines.length };
     });
   }
 
+  /** A completed delivery made to this store, for taking into stock. */
+  private async deliveryToReceive(tx: Tx, org: OrgContext, deliveryId: string) {
+    const d = await tx.delivery.findFirst({
+      where: { id: deliveryId, contractorOrgId: org.organizationId },
+      include: { lines: true },
+    });
+    if (!d) throw Errors.notFound('Delivery');
+    if (d.status === 'draft')
+      throw Errors.unprocessable('DELIVERY_NOT_COMPLETED', 'Receive it once it is completed.');
+    return d;
+  }
+
+  /**
+   * Decided 2026-12-09 (owner): a supplier's product and a store's item are the same when they
+   * share a barcode, whatever their names or codes; a match chosen by hand is remembered too.
+   * Reads the supplier's products (name, pack, barcodes) and finds this store's match for each.
+   */
+  private async matches(tx: Tx, org: OrgContext, supplierId: string, supplierProductIds: string[]) {
+    await switchOrganization(tx, supplierId);
+    const theirs = await tx.product.findMany({
+      where: { organizationId: supplierId, id: { in: supplierProductIds } },
+      select: {
+        id: true,
+        name: true,
+        packQuantity: true,
+        packUnit: true,
+        halalStatus: true,
+        barcodes: { select: { barcode: true, unitsPerScan: true }, orderBy: { createdAt: 'asc' } },
+      },
+    });
+    await switchOrganization(tx, org.organizationId);
+    const codes = theirs.flatMap((p) => p.barcodes.map((b) => b.barcode));
+    const [ours, maps] = await Promise.all([
+      tx.productBarcode.findMany({
+        where: {
+          organizationId: org.organizationId,
+          barcode: { in: codes },
+          product: { deletedAt: null },
+        },
+        select: { barcode: true, product: { select: { id: true, name: true } } },
+      }),
+      tx.supplierProductMap.findMany({
+        where: {
+          organizationId: org.organizationId,
+          supplierProductId: { in: supplierProductIds },
+        },
+        select: { supplierProductId: true, productId: true },
+      }),
+    ]);
+    const names = new Map(
+      (
+        await tx.product.findMany({
+          where: {
+            organizationId: org.organizationId,
+            deletedAt: null,
+            id: { in: maps.map((m) => m.productId) },
+          },
+          select: { id: true, name: true },
+        })
+      ).map((p) => [p.id, p]),
+    );
+    const byBarcode = new Map(ours.map((b) => [b.barcode, b.product]));
+    const remembered = new Map(
+      maps.flatMap((m) => {
+        const p = names.get(m.productId);
+        return p ? [[m.supplierProductId, p] as const] : [];
+      }),
+    );
+    return new Map(
+      theirs.map((p) => {
+        const hit = p.barcodes.map((b) => byBarcode.get(b.barcode)).find((x) => x);
+        const known = remembered.get(p.id);
+        const match = hit
+          ? { id: hit.id, name: hit.name, by: 'barcode' as const }
+          : known
+            ? { id: known.id, name: known.name, by: 'remembered' as const }
+            : null;
+        return [p.id, { supplier: p, match }];
+      }),
+    );
+  }
+
+  /** What each line of a delivery will become in this store's stock, before taking it in. */
+  previewDelivery(user: AuthUser, org: OrgContext, deliveryId: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const d = await this.deliveryToReceive(tx, org, deliveryId);
+      const found = await this.matches(
+        tx,
+        org,
+        d.organizationId,
+        d.lines.map((l) => l.productId),
+      );
+      const already = await tx.stockMovement.findFirst({
+        where: { organizationId: org.organizationId, refType: 'delivery', refId: d.id },
+        select: { id: true },
+      });
+      return {
+        received: !!already,
+        canCreate: orgCan(org, 'market.products.manage'),
+        lines: d.lines
+          .filter((l) => l.deliveredQuantity > 0)
+          .map((l) => {
+            const f = found.get(l.productId);
+            return {
+              supplierProductId: l.productId,
+              productName: l.productName,
+              deliveredQuantity: l.deliveredQuantity,
+              barcodes: f?.supplier.barcodes.map((b) => b.barcode) ?? [],
+              match: f?.match ?? null,
+            };
+          }),
+      };
+    });
+  }
+
   /**
    * A store takes a supplier's completed delivery into stock, from the delivered quantities.
-   * Supplier products are matched to the store's own products once and remembered.
+   * Decided 2026-12-09 (owner): each line goes to the store's item with the same barcode; else to
+   * the item chosen by hand (remembered), or, by an admin, to a new item made from the supplier's
+   * product. What the store paid for one item is kept with the receipt, for profit.
    */
   receiveDelivery(
     user: AuthUser,
@@ -246,13 +364,7 @@ export class InventoryService {
     input: ReceiveDeliveryInput,
   ) {
     return this.db.run(dbContext(user, org), async (tx) => {
-      const d = await tx.delivery.findFirst({
-        where: { id: deliveryId, contractorOrgId: org.organizationId },
-        include: { lines: true },
-      });
-      if (!d) throw Errors.notFound('Delivery');
-      if (d.status === 'draft')
-        throw Errors.unprocessable('DELIVERY_NOT_COMPLETED', 'Receive it once it is completed.');
+      const d = await this.deliveryToReceive(tx, org, deliveryId);
       const already = await tx.stockMovement.findFirst({
         where: { organizationId: org.organizationId, refType: 'delivery', refId: d.id },
         select: { id: true },
@@ -261,35 +373,59 @@ export class InventoryService {
       const byProduct = new Map(input.lines.map((l) => [l.supplierProductId, l]));
       const ownIds = input.lines.flatMap((l) => (l.productId ? [l.productId] : []));
       if (ownIds.length) await this.assertProducts(tx, org, ownIds);
-      const maps = await tx.supplierProductMap.findMany({
-        where: {
-          organizationId: org.organizationId,
-          supplierProductId: { in: d.lines.map((l) => l.productId) },
-        },
-      });
-      const mapped = new Map(maps.map((m) => [m.supplierProductId, m.productId]));
+      if (
+        input.lines.some((l) => l.create && !l.productId) &&
+        !orgCan(org, 'market.products.manage')
+      )
+        throw Errors.forbidden(
+          'Only an admin can add new items. Ask an admin to take this delivery in.',
+        );
+      const found = await this.matches(
+        tx,
+        org,
+        d.organizationId,
+        d.lines.map((l) => l.productId),
+      );
       const locationId = await resolveLocation(tx, org.organizationId, input.locationId);
       const unmatched: string[] = [];
-      const plan: { line: (typeof d.lines)[number]; productId: string; quantity: number }[] = [];
+      const plan: {
+        line: (typeof d.lines)[number];
+        productId: string | null;
+        quantity: number;
+        remember: boolean;
+      }[] = [];
       for (const line of d.lines) {
         const given = byProduct.get(line.productId);
         const quantity = given?.quantity ?? line.deliveredQuantity;
         if (quantity <= 0) continue;
-        const productId = given?.productId ?? mapped.get(line.productId);
-        if (!productId) {
+        const match = found.get(line.productId)?.match ?? null;
+        const productId = given?.productId ?? (given?.create ? null : (match?.id ?? null));
+        if (!productId && !given?.create) {
           unmatched.push(line.productName);
           continue;
         }
-        plan.push({ line, productId, quantity });
+        plan.push({ line, productId, quantity, remember: !!given?.productId || !!given?.create });
       }
       if (unmatched.length)
         throw Errors.unprocessable(
           'PRODUCT_MATCH_NEEDED',
           `Choose which of your products these are: ${unmatched.join(', ')}.`,
         );
+      let created = 0;
       for (const p of plan) {
         const given = byProduct.get(p.line.productId);
-        if (given?.productId && mapped.get(p.line.productId) !== given.productId) {
+        let productId = p.productId;
+        if (!productId) {
+          productId = await this.itemFromSupplier(
+            tx,
+            user,
+            org,
+            found.get(p.line.productId)?.supplier,
+            p.line.productName,
+          );
+          created++;
+        }
+        if (p.remember) {
           await tx.supplierProductMap.upsert({
             where: {
               organizationId_supplierProductId: {
@@ -301,14 +437,14 @@ export class InventoryService {
               organizationId: org.organizationId,
               supplierOrgId: d.organizationId,
               supplierProductId: p.line.productId,
-              productId: given.productId,
+              productId,
             },
-            update: { productId: given.productId },
+            update: { productId },
           });
         }
         await addStock(tx, {
           organizationId: org.organizationId,
-          productId: p.productId,
+          productId,
           locationId,
           quantity: p.quantity,
           kind: 'receive',
@@ -317,10 +453,73 @@ export class InventoryService {
           lotCode: given?.lotCode,
           refType: 'delivery',
           refId: d.id,
+          unitCost: p.line.unitPrice,
         });
       }
-      return { received: plan.length };
+      return { received: plan.length, created };
     });
+  }
+
+  /** A new item of this store made from a supplier's product: its name, pack and barcodes. */
+  private async itemFromSupplier(
+    tx: Tx,
+    user: AuthUser,
+    org: OrgContext,
+    s:
+      | {
+          name: string;
+          packQuantity: Prisma.Decimal | number | null;
+          packUnit: PackUnit | null;
+          halalStatus: HalalStatus;
+          barcodes: { barcode: string; unitsPerScan: number }[];
+        }
+      | undefined,
+    fallbackName: string,
+  ): Promise<string> {
+    const taken = new Set(
+      (
+        await tx.productBarcode.findMany({
+          where: {
+            organizationId: org.organizationId,
+            barcode: { in: s?.barcodes.map((b) => b.barcode) ?? [] },
+          },
+          select: { barcode: true },
+        })
+      ).map((b) => b.barcode),
+    );
+    const product = await tx.product.create({
+      data: {
+        organizationId: org.organizationId,
+        name: s?.name ?? fallbackName,
+        packQuantity: s?.packQuantity ?? null,
+        packUnit: s?.packUnit ?? null,
+        halalStatus: s?.halalStatus ?? 'unknown',
+      },
+      select: { id: true, name: true },
+    });
+    const barcodes = (s?.barcodes ?? []).filter((b) => !taken.has(b.barcode));
+    if (barcodes.length)
+      await tx.productBarcode.createMany({
+        data: barcodes.map((b) => ({
+          organizationId: org.organizationId,
+          productId: product.id,
+          barcode: b.barcode,
+          unitsPerScan: b.unitsPerScan,
+        })),
+      });
+    await this.audit.record(tx, {
+      organizationId: org.organizationId,
+      actor: actorFor(user),
+      action: 'product.create',
+      entity: 'product',
+      entityId: product.id,
+      after: {
+        name: product.name,
+        from: 'delivery',
+        barcodes: s?.barcodes.map((b) => b.barcode) ?? [],
+      },
+    });
+    return product.id;
   }
 
   stockOut(user: AuthUser, org: OrgContext, input: StockOutInput) {

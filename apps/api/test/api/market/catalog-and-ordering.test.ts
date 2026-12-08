@@ -113,6 +113,17 @@ describe('distributor products (M1)', () => {
     const list = await dist().get('/market/products?q=rice-5').expect(200);
     expect(list.body.items.map((p: { id: string }) => p.id)).toEqual([riceId]);
   });
+
+  // Decided 2026-12-08 (owner): pictures are matched to products by the code in the file name.
+  it('finds products by exact codes, only its own', async () => {
+    const res = await dist().get('/market/products?codes=RICE-5,%20RICE,NOPE,RICE-5').expect(200);
+    expect(res.body.items.map((p: { id: string }) => p.id)).toEqual([riceId]);
+    // Another organization with the same code is never matched.
+    const other = await store().get('/market/products?codes=RICE-5').expect(200);
+    expect(other.body.items).toEqual([]);
+    const many = Array.from({ length: 201 }, (_, i) => `C${i}`).join(',');
+    await dist().get(`/market/products?codes=${many}`).expect(400);
+  });
 });
 
 describe('price tiers (M1)', () => {
@@ -218,6 +229,43 @@ describe('a store links to the distributor (M1)', () => {
 });
 
 describe('ordering from the distributor (M2)', () => {
+  // Decided 2026-12-08 (owner): by the box only (the default), by the item only, or both.
+  it('a product sold by the box is ordered in whole boxes; the seller can allow single items', async () => {
+    const date = addDays(localDate('Asia/Seoul'), 2);
+    const rice = await dist().get(`/market/products/${riceId}`).expect(200);
+    expect(rice.body).toMatchObject({ caseQuantity: 12, sellUnit: 'box' });
+    const catalog = await store().get(`/market/suppliers/${distId}/catalog`).expect(200);
+    expect(catalog.body.items.find((i: { id: string }) => i.id === riceId)).toMatchObject({
+      caseQuantity: 12,
+      sellUnit: 'box',
+    });
+    const refused = await store()
+      .post('/orders')
+      .send({ providerId: distId, deliveryDate: date, lines: [{ productId: riceId, quantity: 5 }] })
+      .expect(400);
+    expect(refused.body.error.fields.lines[0]).toContain('box of 12');
+    // The setting changes on its own, like any other field.
+    await dist()
+      .patch(`/market/products/${oilId}`)
+      .set('If-Match', String((await dist().get(`/market/products/${oilId}`)).body.version))
+      .send({ sellUnit: 'item' })
+      .expect(200);
+    await dist()
+      .patch(`/market/products/${riceId}`)
+      .set('If-Match', String(rice.body.version))
+      .send({ sellUnit: 'teaspoon' })
+      .expect(400);
+    const both = await dist()
+      .patch(`/market/products/${riceId}`)
+      .set('If-Match', String(rice.body.version))
+      .send({ sellUnit: 'both' })
+      .expect(200);
+    expect(both.body.sellUnit).toBe('both');
+    expect(
+      (await auditFor(riceId, { organizationId: distId, userId: distAdmin.userId })).at(-1),
+    ).toMatchObject({ action: 'product.update' });
+  });
+
   it('the store orders, the distributor delivers and the tier price is what is owed', async () => {
     const date = addDays(localDate('Asia/Seoul'), 2);
     const order = await store()
@@ -370,5 +418,45 @@ describe('store pays the distributor (F-001 for stores, decided 2026-12-06)', ()
       .expect(200);
     const after = await store().get(`/finance/summary?provider_id=${distId}`).expect(200);
     expect(after.body.totals.outstanding).toBe(owed - 100000);
+  });
+});
+
+describe('invoice PDF (decided 2026-12-08)', () => {
+  it('downloads one delivery as an A4 PDF for the store and the seller, never for others', async () => {
+    const from = addDays(localDate('Asia/Seoul'), -30);
+    const to = addDays(localDate('Asia/Seoul'), 30);
+    const dels = await store()
+      .get(`/finance/deliveries?provider_id=${distId}&from=${from}&to=${to}`)
+      .expect(200);
+    const id = dels.body.items[0].id as string;
+
+    for (const [call, path] of [
+      [store, `/finance/deliveries/${id}/invoice.pdf?provider_id=${distId}&lang=ko`],
+      [dist, `/finance/deliveries/${id}/invoice.pdf?lang=uz`],
+    ] as const) {
+      const res = await call()
+        .get(path)
+        .buffer(true)
+        .parse((r, cb) => {
+          const parts: Buffer[] = [];
+          r.on('data', (c: Buffer) => parts.push(c));
+          r.on('end', () => cb(null, Buffer.concat(parts)));
+        })
+        .expect(200);
+      expect(res.headers['content-type']).toBe('application/pdf');
+      expect(res.headers['content-disposition']).toMatch(
+        /^attachment; filename="INV-\d{8}-\w{4}\.pdf"$/,
+      );
+      const pdf = res.body as Buffer;
+      expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+      expect(pdf.toString('latin1')).toContain('/MediaBox [0 0 595.28 841.89]');
+    }
+
+    // Another store, even one naming the supplier, gets nothing.
+    await api
+      .as(otherStoreAdmin, otherStoreId)
+      .get(`/finance/deliveries/${id}/invoice.pdf?provider_id=${distId}`)
+      .expect(404);
+    await store().get(`/finance/deliveries/${id}/invoice.pdf`).expect(400);
   });
 });

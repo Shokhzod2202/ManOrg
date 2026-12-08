@@ -315,6 +315,12 @@ export const TOOLS: Tool[] = [
         .max(10000)
         .optional()
         .describe('Packs in one case or box: 12 for "12 x 630 g". Prices stay per pack.'),
+      sell_unit: z
+        .enum(['box', 'item', 'both'])
+        .optional()
+        .describe(
+          'How stores order it when it has a case_quantity: box (whole boxes only, the default), item (single packs only) or both.',
+        ),
       halal_status: z.enum(['halal', 'not_halal', 'unknown']).optional(),
       shelf_life_days: z.number().int().min(1).max(3650).optional(),
     }),
@@ -331,6 +337,7 @@ export const TOOLS: Tool[] = [
         packQuantity: a.pack_quantity,
         packUnit: a.pack_unit,
         caseQuantity: a.case_quantity,
+        sellUnit: a.sell_unit,
         halalStatus: a.halal_status,
         shelfLifeDays: a.shelf_life_days,
       },
@@ -358,6 +365,12 @@ export const TOOLS: Tool[] = [
         .max(10000)
         .optional()
         .describe('Packs in one case or box: 12 for "12 x 630 g". Prices stay per pack.'),
+      sell_unit: z
+        .enum(['box', 'item', 'both'])
+        .optional()
+        .describe(
+          'How stores order it when it has a case_quantity: box (whole boxes only, the default), item (single packs only) or both.',
+        ),
       halal_status: z.enum(['halal', 'not_halal', 'unknown']).optional(),
       available: z.boolean().optional().describe('False when out of stock for ordering.'),
       hidden: z.boolean().optional().describe('True hides it from customers.'),
@@ -375,6 +388,7 @@ export const TOOLS: Tool[] = [
         packQuantity: a.pack_quantity,
         packUnit: a.pack_unit,
         caseQuantity: a.case_quantity,
+        sellUnit: a.sell_unit,
         halalStatus: a.halal_status,
         available: a.available,
         hidden: a.hidden,

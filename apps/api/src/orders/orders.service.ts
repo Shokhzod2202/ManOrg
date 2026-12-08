@@ -1,3 +1,4 @@
+import { sellUnitProblem } from '../market/sell-unit';
 import { isSeller } from '../common/org-types';
 import { dayProblem, localNow } from '../market/order-terms';
 import { priceForTier, tierForBuyer } from '../market/tier-pricing';
@@ -130,6 +131,7 @@ export class OrdersService {
         input.deliveryDate,
         input.lines,
       );
+      await this.assertSellUnits(tx, provider.id, input.lines);
       const order = await tx.order.create({
         data: {
           organizationId: provider.id,
@@ -192,6 +194,12 @@ export class OrdersService {
         );
       const items = diffLines(order.lines, input.lines);
       if (items.length === 0) throw Errors.validation({ lines: ['Nothing changes.'] });
+      // Decided 2026-12-08 (owner): a product sold by the box is asked for in whole boxes.
+      await this.assertSellUnits(
+        tx,
+        order.organizationId,
+        items.map((i) => ({ productId: i.productId, quantity: i.to })),
+      );
       const names = await this.availableProducts(
         tx,
         order.organizationId,
@@ -818,6 +826,31 @@ export class OrdersService {
         'DELIVERY_DONE',
         "Today's delivery is already completed; order for another day.",
       );
+  }
+
+  /**
+   * Decided 2026-12-08 (owner): a product the wholesaler sells by the box only is ordered in
+   * whole boxes. Only the store's own orders and change requests are checked; the seller may
+   * still confirm or deliver less than a box when short.
+   */
+  private async assertSellUnits(
+    tx: Tx,
+    providerId: string,
+    lines: { productId: string; quantity: number }[],
+  ) {
+    if (!lines.length) return;
+    const rows = await tx.product.findMany({
+      where: { id: { in: lines.map((l) => l.productId) }, organizationId: providerId },
+      select: { id: true, name: true, caseQuantity: true, sellUnit: true },
+    });
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const problems = lines
+      .map((l) => {
+        const p = byId.get(l.productId);
+        return p ? sellUnitProblem(p, l.quantity) : null;
+      })
+      .filter((m): m is string => m !== null);
+    if (problems.length) throw Errors.validation({ lines: problems });
   }
 
   /** Product names by id; refuses products that are not the provider's or not available. */

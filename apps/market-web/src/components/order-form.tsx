@@ -12,6 +12,16 @@ import { dayLabel, type Supplier } from '../lib/suppliers';
 import { useAction, useDebounced, useLoad } from '../lib/use-load';
 import { t } from '../lib/i18n';
 import { type Draft, loadDrafts, truckChanged } from '../lib/truck';
+import {
+  orderUnit,
+  type SellUnit,
+  shownIn,
+  startUnit,
+  stepped,
+  switchedItems,
+  toItems,
+  type Unit,
+} from '../lib/sell-unit';
 
 interface Item {
   id: string;
@@ -20,6 +30,7 @@ interface Item {
   packQuantity: number | null;
   packUnit: string | null;
   caseQuantity?: number | null;
+  sellUnit?: SellUnit;
   halalStatus: string;
   available: boolean;
   anchorPrice: number | null;
@@ -33,7 +44,7 @@ interface Item {
 }
 
 /** What a line needs for the total and the review: from the catalog or from the truck. */
-type Named = { name: string; yourPrice: number | null };
+type Named = { name: string; yourPrice: number | null; caseQuantity?: number | null };
 
 /** The lines as one string, to tell whether they changed since the truck last saved them. */
 const keyOf = (qty: Record<string, number>) =>
@@ -86,6 +97,10 @@ export function OrderForm({
   const starred = (i: Item) => stars[i.id] ?? i.starred;
   const [qty, setQty] = useState<Record<string, number>>({});
   const [names, setNames] = useState<Record<string, Named>>({});
+  /** Decided 2026-12-08 (owner): the box or item switch each card is on, once changed. */
+  const [units, setUnits] = useState<Record<string, Unit>>({});
+  const unitOf = (i: Item): Unit =>
+    units[i.id] ?? startUnit(orderUnit(i.caseQuantity, i.sellUnit), i.caseQuantity, qty[i.id]);
   const [reviewing, setReviewing] = useState(false);
   const act = useAction();
 
@@ -94,7 +109,7 @@ export function OrderForm({
   const [savedKey, setSavedKey] = useState(keyOf({}));
   const [ready, setReady] = useState(false);
   /** Where the person was going when asked to save or discard; null is the back arrow. */
-  const [leaving, setLeaving] = useState<{ href: string | null } | null>(null);
+  const [leaving, setLeaving] = useState<{ link: HTMLAnchorElement | null } | null>(null);
   const saving = useAction();
   const dirty = ready && keyOf(qty) !== savedKey;
 
@@ -138,6 +153,13 @@ export function OrderForm({
     () => lines.reduce((s, [id, n]) => s + (names[id]?.yourPrice ?? 0) * n, 0),
     [lines, names],
   );
+  /** "2 boxes · " before the items in the review, when the line is whole boxes. */
+  const boxesOf = (id: string, n: number) => {
+    const box = names[id]?.caseQuantity;
+    if (!box || n % box !== 0 || units[id] === 'item') return '';
+    const b = n / box;
+    return `${b === 1 ? t('1 box') : t('{n} boxes', { n: b })} · `;
+  };
   const min = supplier.terms.minOrderValue ?? null;
   const short = min !== null && total < min;
 
@@ -182,35 +204,40 @@ export function OrderForm({
   latest.current.dirty = dirty;
   latest.current.saveOnTruck = saveOnTruck;
 
-  const go = (href: string | null) => {
+  // Goes once: a second tap on Save on truck must not step back two pages. A link is followed by
+  // tapping it again, so Next adds the base path (/store on haydar.store) exactly once; rebuilding
+  // the address from the link's href doubled it into /store/store/... (owner report, 2026-12-09).
+  const go = (to: HTMLAnchorElement | 'truck' | null) => {
+    if (latest.current.done) return;
     latest.current.done = true;
     setLeaving(null);
-    if (href === null) goBack();
-    else router.push(href);
+    if (to === null) goBack();
+    else if (to === 'truck') router.push('/app/truck');
+    else to.click();
   };
 
   // Leaving by a link or the back arrow with unsaved lines asks first; the truck saves at once.
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
-      if (!latest.current.dirty || e.defaultPrevented || e.button !== 0) return;
+      if (latest.current.done || !latest.current.dirty) return;
+      if (e.defaultPrevented || e.button !== 0) return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const el = (e.target as Element | null)?.closest('a[href], [data-testid="back"]');
       if (!el) return;
-      let href: string | null = null;
-      if (el instanceof HTMLAnchorElement) {
-        if (el.target === '_blank') return;
-        const url = new URL(el.href, window.location.href);
+      const link = el instanceof HTMLAnchorElement ? el : null;
+      if (link) {
+        if (link.target === '_blank') return;
+        const url = new URL(link.href, window.location.href);
         if (url.origin !== window.location.origin) return;
-        href = url.pathname + url.search;
-        if (href === window.location.pathname + window.location.search) return;
+        if (url.pathname + url.search === window.location.pathname + window.location.search) return;
       }
       e.preventDefault();
       e.stopPropagation();
       if (el.getAttribute('data-testid') === 'truck') {
-        void latest.current.saveOnTruck().then((ok) => ok && go('/app/truck'));
+        void latest.current.saveOnTruck().then((ok) => ok && go('truck'));
         return;
       }
-      setLeaving({ href });
+      setLeaving({ link });
     };
     const onUnload = (e: BeforeUnloadEvent) => {
       if (latest.current.dirty) e.preventDefault();
@@ -232,9 +259,14 @@ export function OrderForm({
     [],
   );
 
+  /** Sets a line in items (boxes are counted as their items). */
   const setLine = (i: Item, n: number) => {
     setNames({ ...names, [i.id]: i });
     setQty({ ...qty, [i.id]: Math.max(0, Math.floor(n)) });
+  };
+  const switchUnit = (i: Item, to: Unit) => {
+    setUnits({ ...units, [i.id]: to });
+    if (qty[i.id]) setLine(i, switchedItems(qty[i.id]!, to, i.caseQuantity));
   };
 
   async function toggleStar(i: Item) {
@@ -270,7 +302,7 @@ export function OrderForm({
       onPlaced();
     } else {
       latest.current.done = true;
-      router.push('/app/orders');
+      router.push('/app/invoices');
     }
   }
 
@@ -322,56 +354,104 @@ export function OrderForm({
                 </div>
               ) : null}
               <div className="catalog-grid">
-                {shown.map((i) => (
-                  <ProductCard
-                    key={i.id}
-                    p={i}
-                    price={i.yourPrice}
-                    was={i.sale ? i.regularPrice : i.anchorPrice}
-                    testId={`item-${i.name}`}
-                  >
-                    <button
-                      type="button"
-                      className={`star-btn${starred(i) ? ' on' : ''}`}
-                      aria-pressed={starred(i)}
-                      aria-label={
-                        starred(i)
-                          ? t('Unstar {name}', { name: i.name })
-                          : t('Star {name}', { name: i.name })
+                {shown.map((i) => {
+                  const allowed = orderUnit(i.caseQuantity, i.sellUnit);
+                  const unit = unitOf(i);
+                  const items = qty[i.id] ?? 0;
+                  const boxPrice =
+                    i.caseQuantity && i.yourPrice != null ? i.yourPrice * i.caseQuantity : null;
+                  return (
+                    <ProductCard
+                      key={i.id}
+                      p={i}
+                      price={i.yourPrice}
+                      was={i.sale ? i.regularPrice : i.anchorPrice}
+                      testId={`item-${i.name}`}
+                      side={
+                        allowed === 'item' ? null : (
+                          <div className="unit-side" data-testid="unit">
+                            {allowed === 'both' ? (
+                              <div
+                                className="unit-switch"
+                                role="group"
+                                aria-label={t('Order {name} by', { name: i.name })}
+                              >
+                                {(['box', 'item'] as const).map((u) => (
+                                  <button
+                                    key={u}
+                                    type="button"
+                                    className={unit === u ? 'on' : ''}
+                                    aria-pressed={unit === u}
+                                    onClick={() => switchUnit(i, u)}
+                                  >
+                                    {u === 'box' ? t('Box') : t('Item')}
+                                  </button>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className="unit-only">{t('By the box')}</span>
+                            )}
+                            {unit === 'box' ? (
+                              <span className="muted small unit-box">
+                                <span>{t('{n} items', { n: i.caseQuantity! })}</span>
+                                {boxPrice != null ? (
+                                  <b>{t('{price} a box', { price: won(boxPrice) })}</b>
+                                ) : null}
+                              </span>
+                            ) : null}
+                          </div>
+                        )
                       }
-                      onClick={() => void toggleStar(i)}
                     >
-                      <Icon name="star" size={20} filled={starred(i)} />
-                    </button>
-                    {i.available ? (
-                      <span className="stepper">
-                        <button
-                          type="button"
-                          className="ghost"
-                          aria-label={`Fewer ${i.name}`}
-                          onClick={() => setLine(i, (qty[i.id] ?? 0) - 1)}
-                        >
-                          −
-                        </button>
-                        <input
-                          type="number"
-                          min={0}
-                          inputMode="numeric"
-                          aria-label={t('Quantity of {name}', { name: i.name })}
-                          value={qty[i.id] ?? ''}
-                          onChange={(e) => setLine(i, Number(e.target.value) || 0)}
-                        />
-                        <button
-                          type="button"
-                          aria-label={`More ${i.name}`}
-                          onClick={() => setLine(i, (qty[i.id] ?? 0) + 1)}
-                        >
-                          +
-                        </button>
-                      </span>
-                    ) : null}
-                  </ProductCard>
-                ))}
+                      <button
+                        type="button"
+                        className={`star-btn${starred(i) ? ' on' : ''}`}
+                        aria-pressed={starred(i)}
+                        aria-label={
+                          starred(i)
+                            ? t('Unstar {name}', { name: i.name })
+                            : t('Star {name}', { name: i.name })
+                        }
+                        onClick={() => void toggleStar(i)}
+                      >
+                        <Icon name="star" size={20} filled={starred(i)} />
+                      </button>
+                      {i.available ? (
+                        <span className="stepper">
+                          <button
+                            type="button"
+                            className="ghost"
+                            aria-label={`Fewer ${i.name}`}
+                            onClick={() => setLine(i, stepped(items, -1, unit, i.caseQuantity))}
+                          >
+                            −
+                          </button>
+                          <input
+                            type="number"
+                            min={0}
+                            inputMode="numeric"
+                            aria-label={
+                              unit === 'box'
+                                ? t('Boxes of {name}', { name: i.name })
+                                : t('Quantity of {name}', { name: i.name })
+                            }
+                            value={qty[i.id] ? shownIn(items, unit, i.caseQuantity) : ''}
+                            onChange={(e) =>
+                              setLine(i, toItems(Number(e.target.value) || 0, unit, i.caseQuantity))
+                            }
+                          />
+                          <button
+                            type="button"
+                            aria-label={`More ${i.name}`}
+                            onClick={() => setLine(i, stepped(items, 1, unit, i.caseQuantity))}
+                          >
+                            +
+                          </button>
+                        </span>
+                      ) : null}
+                    </ProductCard>
+                  );
+                })}
               </div>
             </>
           );
@@ -451,6 +531,7 @@ export function OrderForm({
                   <span className="grow">
                     <b>{names[id]?.name}</b>
                     <span className="muted small">
+                      {boxesOf(id, n)}
                       {n} × {won(names[id]?.yourPrice)}
                     </span>
                   </span>
@@ -500,7 +581,7 @@ export function OrderForm({
               type="button"
               disabled={saving.busy}
               data-testid="save-truck"
-              onClick={() => void saveOnTruck().then((ok) => ok && go(leaving.href))}
+              onClick={() => void saveOnTruck().then((ok) => ok && go(leaving.link))}
             >
               <Icon name="truckOpen" size={20} /> {t('Save on truck')}
             </button>
@@ -509,7 +590,7 @@ export function OrderForm({
               className="danger"
               disabled={saving.busy}
               data-testid="discard-order"
-              onClick={() => void discard().then((ok) => ok && go(leaving.href))}
+              onClick={() => void discard().then((ok) => ok && go(leaving.link))}
             >
               {t('Discard')}
             </button>

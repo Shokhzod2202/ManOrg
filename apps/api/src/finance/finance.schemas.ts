@@ -67,6 +67,10 @@ export const rangeQuery = pairQuery
     message: 'Ask for at most 400 days at a time.',
     path: ['to'],
   });
+export const invoiceQuery = z.object({
+  provider_id: z.uuid().optional(),
+  lang: z.enum(['en', 'ko', 'uz']).default('en'),
+});
 export const paymentsQuery = pairQuery.extend({
   status: z.enum(['pending', 'approved', 'rejected', 'cancelled', 'reversed']).optional(),
 });

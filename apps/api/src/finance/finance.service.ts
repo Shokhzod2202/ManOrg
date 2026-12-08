@@ -11,6 +11,7 @@ import { type Prisma } from '../generated/prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { StorageService } from '../storage/storage.service';
 import { CONTENT_TYPES, newKey, sniffProof } from '../storage/storage-keys';
+import { type InvoiceLang, renderInvoicePdf } from './invoice-pdf';
 import { inClosedPeriod } from './pricing';
 import {
   type ApproveInput,
@@ -253,6 +254,55 @@ export class FinanceService {
         items: await Promise.all(rows.map((d) => this.presentDelivery(tx, d))),
         nextCursor: null,
       };
+    });
+  }
+
+  /**
+   * Decided 2026-12-08 (owner): one valued delivery as an A4 PDF invoice. The seller sees its own
+   * deliveries; a store names the supplier and sees only deliveries made to it.
+   */
+  invoicePdf(
+    user: AuthUser,
+    org: OrgContext,
+    id: string,
+    q: { provider_id?: string; lang: InvoiceLang },
+  ): Promise<{ fileName: string; pdf: Buffer }> {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const where = isSeller(org.organizationType)
+        ? { organizationId: org.organizationId }
+        : {
+            organizationId: (await this.pair(tx, org, { provider_id: q.provider_id })).providerId,
+            contractorOrgId: org.organizationId,
+          };
+      const d = await tx.delivery.findFirst({
+        where: { id, ...where, status: { in: [...VALUED] } },
+        include: { lines: { orderBy: { productName: 'asc' } } },
+      });
+      if (!d) throw Errors.notFound('Invoice');
+      const rank = await productOrder(
+        tx,
+        d.organizationId,
+        d.lines.map((l) => l.productId),
+      );
+      d.lines = byProductOrder(d.lines, rank);
+      const shown = await this.presentDelivery(tx, d);
+      const parties = await tx.organization.findMany({
+        where: { id: { in: [d.organizationId, d.contractorOrgId] } },
+        select: { id: true, name: true, address: true, phone: true, businessNumber: true },
+      });
+      const party = (pid: string) => parties.find((p) => p.id === pid) ?? { name: '' };
+      const number = `INV-${shown.deliveryDate.replaceAll('-', '')}-${d.id.slice(0, 4).toUpperCase()}`;
+      const pdf = await renderInvoicePdf(
+        {
+          ...shown,
+          number,
+          supplier: party(d.organizationId),
+          billTo: party(d.contractorOrgId),
+          issuedAt: new Date(),
+        },
+        q.lang,
+      );
+      return { fileName: `${number}.pdf`, pdf };
     });
   }
 
