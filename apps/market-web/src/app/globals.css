@@ -2007,3 +2007,40 @@ a.grow:hover {
   text-decoration: none;
   color: inherit;
 }
+/* Decided 2026-12-08: tabs share the bar evenly and a label stays on one line in every language;
+   a word too long for the tab ends in "…" instead of wrapping into the next tab. */
+.tab {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.tab-label {
+  display: block;
+  max-width: 100%;
+  padding: 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+/* A Today figure fits its half-width card: the number is big, the word after it is not. */
+.stat-value {
+  font-size: clamp(1.15rem, 5.4vw, 1.6rem);
+  overflow-wrap: anywhere;
+}
+.stat-unit {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-left: 0.3em;
+}
+/* Decided 2026-12-08: the order bar's button keeps its label on one line in every language; the
+   text beside it gives way instead. */
+.order-bar {
+  gap: 12px;
+}
+.order-bar > button {
+  flex: none;
+  white-space: nowrap;
+}
+.order-bar > div {
+  flex: 1;
+}

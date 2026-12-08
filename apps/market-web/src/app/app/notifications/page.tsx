@@ -6,6 +6,7 @@ import { get, post } from '../../../lib/api';
 import { BAKERY_APP_URL, useSession } from '../../../lib/session';
 import { useLoad } from '../../../lib/use-load';
 import { intl, mark, t } from '../../../lib/i18n';
+import { localDate } from '../../../lib/dates';
 
 interface Notice {
   id: string;
@@ -77,7 +78,7 @@ function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean): string {
 }
 
 function when(iso: string): string {
-  return new Date(iso).toLocaleString(intl(), {
+  return localDate(new Date(iso), intl(), {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',

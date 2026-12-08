@@ -64,7 +64,7 @@ function NewOrder() {
                     <b>{s.organization.name}</b>
                     <span className="muted small">
                       {(s.organization.type === 'distributor' && nextCutoff(s)) ||
-                        s.organization.typeLabel}
+                        t(s.organization.typeLabel)}
                     </span>
                   </span>
                   <Icon name="right" size={18} />

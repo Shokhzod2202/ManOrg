@@ -93,7 +93,7 @@ export default function Suppliers() {
                   ? t('Waiting for them to approve you')
                   : s.organization.type === 'distributor'
                     ? (nextCutoff(s) ?? t('No delivery day open'))
-                    : s.organization.typeLabel;
+                    : t(s.organization.typeLabel);
                 const body = (
                   <>
                     <span className="ico">

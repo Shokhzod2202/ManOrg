@@ -3625,3 +3625,25 @@ label.chip:focus-within {
   flex: 1;
   min-width: 0;
 }
+/* Decided 2026-12-08: a tab label stays on one line in every language; a word too long for the
+   tab ends in "…" instead of wrapping into the next tab. */
+.tabbar a {
+  min-width: 0;
+}
+.tab-label {
+  display: block;
+  max-width: 100%;
+  padding: 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+/* Decided 2026-12-08: the tile's red count keeps white figures; ".kpi span" (the tile's grey
+   label) outranked it and drew a grey number on red. */
+.kpi .kpi-mark {
+  color: #fff;
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}

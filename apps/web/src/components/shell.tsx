@@ -12,7 +12,7 @@ import {
   useSession,
 } from '../lib/session';
 import { Avatar, Icon, Loading } from './ui';
-import { t } from '../lib/i18n';
+import { tabLabel, t } from '../lib/i18n';
 import { useApi } from '../lib/use-api';
 import { Toaster } from './toaster';
 
@@ -268,7 +268,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-current={isOn(i.href) ? 'page' : undefined}
           >
             <Icon name={i.icon} size={22} />
-            {t(i.label)}
+            <span className="tab-label">{tabLabel(i.label)}</span>
           </Link>
         ))}
       </nav>

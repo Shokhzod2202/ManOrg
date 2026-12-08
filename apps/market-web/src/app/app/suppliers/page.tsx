@@ -58,7 +58,9 @@ export default function Suppliers() {
                 <div className="row between">
                   <h3>{s.organization.name}</h3>
                   <span className={`pill ${s.status === 'pending' ? 'warn' : ''}`}>
-                    {s.status === 'pending' ? t('Waiting for approval') : s.organization.typeLabel}
+                    {s.status === 'pending'
+                      ? t('Waiting for approval')
+                      : t(s.organization.typeLabel)}
                   </span>
                 </div>
                 <span className="muted small">

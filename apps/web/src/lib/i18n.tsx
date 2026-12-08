@@ -86,6 +86,14 @@ export function t(text: string | null | undefined, vars?: Record<string, string 
   return out.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }
 
+/**
+ * Decided 2026-12-08: a bottom-tab label. Tabs are narrow on phones, so a language may give a tab a
+ * shorter word under the key "tab: <English>"; otherwise the usual translation shows.
+ */
+export function tabLabel(text: string): string {
+  return DICTS[current]?.[`tab: ${text}`] ?? t(text);
+}
+
 /** A shift red flag in the chosen language; the server's English message is the fallback. */
 export function flagText(f: {
   code: string;

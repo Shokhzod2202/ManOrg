@@ -6,6 +6,7 @@ import { shortDate } from '../lib/format';
 import { useSession } from '../lib/session';
 import { useAction, useLoad } from '../lib/use-load';
 import { intl, t } from '../lib/i18n';
+import { localDate } from '../lib/dates';
 
 /**
  * Decided 2026-12-07 (owner): order changes, as in the Bakery app. The store asks for a change to
@@ -39,7 +40,7 @@ export interface Change {
 
 const KIND = { add: 'Add', increase: 'More', decrease: 'Less', remove: 'Remove' } as const;
 const when = (iso: string) =>
-  new Date(iso).toLocaleString(intl(), {
+  localDate(new Date(iso), intl(), {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',

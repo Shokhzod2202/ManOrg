@@ -35,7 +35,7 @@ import { get } from '../../../../lib/api';
 import { useSession } from '../../../../lib/session';
 import { nextCutoff, type Supplier } from '../../../../lib/suppliers';
 import { useLoad } from '../../../../lib/use-load';
-import { mark, t } from '../../../../lib/i18n';
+import { tabLabel, mark, t } from '../../../../lib/i18n';
 
 type Tab = 'catalog' | 'invoices' | 'finance' | 'chat' | 'documents';
 const TABS: [Tab, string, Parameters<typeof Icon>[0]['name']][] = [
@@ -107,7 +107,7 @@ export default function DistributorPage() {
                 <h1>{s.organization.name}</h1>
                 <span className="muted small">
                   {[
-                    s.organization.typeLabel,
+                    t(s.organization.typeLabel),
                     s.tier
                       ? t('{name} −{discountPercent}%', {
                           name: s.tier.name,
@@ -131,7 +131,7 @@ export default function DistributorPage() {
                     onClick={() => choose(k)}
                   >
                     <Icon name={icon} size={18} />
-                    <span>{t(label)}</span>
+                    <span>{tabLabel(label)}</span>
                     {k === 'chat' && unread && tab !== 'chat' ? (
                       <span className="tab-badge" aria-label={t('{n} unread', { n: unread })}>
                         {unread}

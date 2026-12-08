@@ -8,7 +8,7 @@ import { SharedDocs } from '../../../../components/shared-docs';
 import { Loaded } from '../../../../components/ui';
 import { get } from '../../../../lib/api';
 import { useLoad } from '../../../../lib/use-load';
-import { mark, t } from '../../../../lib/i18n';
+import { tabLabel, mark, t } from '../../../../lib/i18n';
 
 type Tab = 'chat' | 'documents';
 const TABS: [Tab, string, 'chat' | 'doc'][] = [
@@ -49,7 +49,7 @@ export default function CustomerPage() {
             <>
               <div className="sup-head">
                 <h1>{c.organization.name}</h1>
-                <span className="muted small">{c.organization.typeLabel}</span>
+                <span className="muted small">{t(c.organization.typeLabel)}</span>
               </div>
               <nav className="tabs" role="tablist" aria-label={c.organization.name}>
                 {TABS.map(([k, label, icon]) => (
@@ -67,7 +67,7 @@ export default function CustomerPage() {
                     }}
                   >
                     <Icon name={icon} size={18} />
-                    <span>{t(label)}</span>
+                    <span>{tabLabel(label)}</span>
                   </button>
                 ))}
               </nav>

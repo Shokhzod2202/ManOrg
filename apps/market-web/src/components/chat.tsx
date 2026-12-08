@@ -5,6 +5,7 @@ import { ErrorNote, Loaded } from './ui';
 import { get, post } from '../lib/api';
 import { intl, t } from '../lib/i18n';
 import { useAction, useLoad } from '../lib/use-load';
+import { localDate } from '../lib/dates';
 
 interface Message {
   id: string;
@@ -24,7 +25,7 @@ interface Page {
 const POLL_MS = 15_000;
 
 const timeOf = (iso: string) =>
-  new Date(iso).toLocaleString(intl(), {
+  localDate(new Date(iso), intl(), {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',

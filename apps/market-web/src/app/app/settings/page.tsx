@@ -64,7 +64,7 @@ function ProfileForm({ p, onSaved }: { p: Profile; onSaved: (p: Profile) => void
   return (
     <form className="card form" onSubmit={save} data-testid="profile">
       <h3>
-        {p.name} · {p.typeLabel}
+        {p.name} · {t(p.typeLabel)}
       </h3>
       <div className="row">
         <label>

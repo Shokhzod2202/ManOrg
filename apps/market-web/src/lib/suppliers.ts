@@ -1,5 +1,6 @@
 import type { Terms } from '../components/terms';
 import { intl, t } from './i18n';
+import { localDate } from './dates';
 
 export interface DeliveryDay {
   date: string;
@@ -50,7 +51,7 @@ export function move(ids: string[], id: string, by: -1 | 1): string[] {
 }
 
 export const dayLabel = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString(intl(), {
+  localDate(new Date(`${iso}T00:00:00Z`), intl(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

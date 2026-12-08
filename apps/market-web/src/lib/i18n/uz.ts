@@ -1161,4 +1161,9 @@ export const uz: Record<string, string> = {
     '{partnerName} biznes ma’lumotlarini o‘zgartirishni so‘radi.',
   'Their documents': 'Ularning hujjatlari',
   'Open file': 'Faylni ochish',
+  // Decided 2026-12-08: shorter words for the narrow bottom tabs.
+  'tab: Suppliers': 'Taʼminot',
+  'tab: Scan': 'Skaner',
+  'tab: Orders': 'Buyurtma',
+  'tab: Invoices': 'Fakturalar',
 };

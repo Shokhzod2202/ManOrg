@@ -18,6 +18,7 @@ import { getLocale, INTL, t } from '../../../lib/i18n';
 import { useSession } from '../../../lib/session';
 import { refreshApi, useApi } from '../../../lib/use-api';
 import { Flash } from '../../../components/toaster';
+import { localDate } from '../../../lib/dates';
 
 type Month = Schemas['WorkHoursMonth'];
 type Person = Month['people'][number];
@@ -37,7 +38,7 @@ const shiftMonth = (month: string, by: number) => {
   return d.toISOString().slice(0, 7);
 };
 const monthName = (month: string) =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleDateString(INTL[getLocale()], {
+  localDate(new Date(`${month}-01T00:00:00Z`), INTL[getLocale()], {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
