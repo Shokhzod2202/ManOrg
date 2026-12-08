@@ -91,9 +91,6 @@ export default function DistributorPage() {
 
   return (
     <div className="stack">
-      <Link href="/app/distributors" className="muted small row" style={{ gap: 4 }}>
-        <Icon name="back" size={16} /> {t('Suppliers')}
-      </Link>
       <Loaded state={list}>
         {() =>
           !s ? (
