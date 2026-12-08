@@ -72,3 +72,49 @@ export function secretOrganization(prefix: string, token: string): string | null
   const m = new RegExp(`^${prefix}([0-9a-f]{32})_[A-Za-z0-9_-]{43}$`).exec(token);
   return m ? uuidFromHex(m[1]!) : null;
 }
+
+/**
+ * Decided 2026-12-08 (owner): one sign-in for several businesses (a linked connection). Its tokens
+ * name the linked connection, not a business, as it spans several; each request still picks one
+ * business (the X-Organization-Id header) and runs as that business's own connection.
+ *
+ * - `mol_<linked connection>_<expiry>_<signature>`: an access token, good for an hour, signed.
+ * - `mos_<secret>`: its refresh token, stored as a hash and replaced on every use.
+ */
+export const LINKED_ACCESS_PREFIX = 'mol_';
+export const LINKED_REFRESH_PREFIX = 'mos_';
+
+export function issueLinkedAccessToken(
+  connectionId: string,
+  now = Date.now(),
+): { token: string; expiresIn: number } {
+  const exp = Math.floor(now / 1000) + ACCESS_TTL_SECONDS;
+  const payload = `L${hex(connectionId)}_${exp.toString(36)}`;
+  return {
+    token: `${LINKED_ACCESS_PREFIX}${payload.slice(1)}_${sign(payload)}`,
+    expiresIn: ACCESS_TTL_SECONDS,
+  };
+}
+
+const LINKED = /^mol_([0-9a-f]{32})_([0-9a-z]{1,12})_([A-Za-z0-9_-]{43})$/;
+
+export type LinkedCheck =
+  { ok: true; connectionId: string } | { ok: false; reason: 'malformed' | 'expired' };
+
+export function verifyLinkedAccessToken(token: string, now = Date.now()): LinkedCheck {
+  const m = LINKED.exec(token);
+  if (!m) return { ok: false, reason: 'malformed' };
+  // "L" keeps these signatures apart from single-business ones.
+  const payload = `L${m[1]}_${m[2]}`;
+  const given = Buffer.from(m[3]!);
+  const expected = Buffer.from(sign(payload));
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
+    return { ok: false, reason: 'malformed' };
+  }
+  if (parseInt(m[2]!, 36) * 1000 <= now) return { ok: false, reason: 'expired' };
+  return { ok: true, connectionId: uuidFromHex(m[1]!) };
+}
+
+export const issueLinkedRefresh = () =>
+  `${LINKED_REFRESH_PREFIX}${randomBytes(32).toString('base64url')}`;
+export const isLinkedRefresh = (token: string) => /^mos_[A-Za-z0-9_-]{43}$/.test(token);

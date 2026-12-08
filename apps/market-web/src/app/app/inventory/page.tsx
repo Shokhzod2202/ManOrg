@@ -702,7 +702,7 @@ export default function Inventory() {
   }, [reloadStock, reloadExpiring, reloadPending]);
   const toggle = useCallback((id: string) => setOpen((o) => (o === id ? null : id)), []);
   const views: [View, string][] = [
-    ['stock', 'Stock'],
+    ['stock', t('Stock')],
     [
       'expiring',
       `${t('Expiring')}${expiring.data?.items.length ? ` (${expiring.data.items.length})` : ''}`,
@@ -722,7 +722,6 @@ export default function Inventory() {
     <div className="stack">
       <PageHead
         title={seller ? t('Warehouse') : t('Stock')}
-        sub={t('What is on the shelves, by expiry date.')}
         actions={
           view === 'stock' ? (
             <button onClick={() => setMoving(!moving)}>

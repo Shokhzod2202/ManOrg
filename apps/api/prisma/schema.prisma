@@ -226,6 +226,7 @@ model User {
   marketingConsents    MarketingConsent[]
   platformAccesses     PlatformAccessLog[]   @relation("platformAccessAdmin")
   platformAccessed     PlatformAccessLog[]   @relation("platformAccessTarget")
+  agentConnections     AgentConnection[]
 
   @@map("users")
 }
@@ -299,6 +300,10 @@ model Organization {
   contactEmail           String?          @map("contact_email")
   description            String?          @map("description")
   directoryListed        Boolean          @default(false) @map("directory_listed")
+  /// Decided 2026-12-08 (owner): business details shared with trading partners (Documents).
+  businessNumber         String?          @map("business_number")
+  representative         String?          @map("representative")
+  invoiceEmail           String?          @map("invoice_email")
   /// Store platform M3: days before expiry that stock alerts go out (e.g. 7, 3 and 1).
   expiryAlertDays        Int[]            @default([7, 3, 1]) @map("expiry_alert_days")
   /// Store platform M5: set by the system admin; a suspended organization's members are refused.
@@ -361,6 +366,15 @@ model Organization {
   productBarcodes            ProductBarcode[]
   priceTiers                 PriceTier[]
   productTierPrices          ProductTierPrice[]
+  productSales               ProductSale[]
+  productStars               ProductStar[]
+  orgDocuments               OrgDocument[]
+  chatReads                  PartnerChatRead[]
+  orderDrafts                OrderDraft[]
+  messagesAsSeller           PartnerMessage[]           @relation("messageSeller")
+  messagesAsBuyer            PartnerMessage[]           @relation("messageBuyer")
+  detailChangesAsSeller      PartnerDetailChange[]      @relation("detailSeller")
+  detailChangesAsBuyer       PartnerDetailChange[]      @relation("detailBuyer")
   stockLocations             StockLocation[]
   stockCounts                StockCount[]
   stockLots                  StockLot[]
@@ -439,6 +453,9 @@ model ContractorLink {
   /// Decided 2026-12-07: the store approves each delivery (DEL-5). Off: a completed delivery is
   /// confirmed at once.
   storeApproval    Boolean    @default(false) @map("store_approval")
+  /// Decided 2026-12-08 (owner): the buyer's business details as the seller accepted them
+  /// (partner_detail_changes); empty means the buyer's own current details.
+  buyerDetails     Json?      @map("buyer_details")
   decidedById      String?    @map("decided_by") @db.Uuid
   decidedAt        DateTime?  @map("decided_at") @db.Timestamptz(3)
   version          Int        @default(1)
@@ -548,12 +565,18 @@ model Product {
   productCode    String?     @map("product_code")
   packQuantity   Decimal?    @map("pack_quantity") @db.Decimal(12, 3)
   packUnit       PackUnit?   @map("pack_unit")
+  /// Decided 2026-12-08 (owner): how many packs one case or box holds (e.g. 12 for 12 × 630 g);
+  /// information only, prices stay per pack.
+  caseQuantity   Int?        @map("case_quantity")
   halalStatus    HalalStatus @default(unknown) @map("halal_status")
   halalCertNo    String?     @map("halal_cert_no")
   halalCertUntil DateTime?   @map("halal_cert_until") @db.Date
   /// Hidden products never show in the catalog; unavailable ones show but cannot be ordered.
   hidden         Boolean     @default(false)
+  /// Unused by the store app's form since 2026-12-08 (expiryDate replaced it); kept for rollback.
   shelfLifeDays  Int?        @map("shelf_life_days")
+  /// Decided 2026-12-08 (owner): the expiry date the seller shows in its catalog.
+  expiryDate     DateTime?   @map("expiry_date") @db.Date
   deletedAt      DateTime?   @map("deleted_at") @db.Timestamptz(3)
   version        Int         @default(1)
   createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -568,6 +591,8 @@ model Product {
   recipes          Recipe[]
   barcodes         ProductBarcode[]
   tierPrices       ProductTierPrice[]
+  sales            ProductSale[]
+  stars            ProductStar[]
   stockLots        StockLot[]
   stockMovements   StockMovement[]
 
@@ -1620,29 +1645,59 @@ model OAuthClient {
 
   connections AgentKey[]
   codes       OAuthCode[]
+  linked      AgentConnection[]
 
   @@map("oauth_clients")
+}
+
+/// Decided 2026-12-08 (owner): one ChatGPT or Claude sign-in for several businesses. It holds one
+/// connection (AgentKey, kind "oauth") in each business, listed in `members` as
+/// [{ organizationId, keyId }]; each stays under its business's row-level security and rules and
+/// can be removed there alone. Account-level, like refresh tokens: no business data here.
+model AgentConnection {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  clientId         String    @map("client_id") @db.Uuid
+  members          Json      @default("[]")
+  /// "read" or "write", as chosen on the consent screen.
+  access           String
+  /// SHA-256 of the current refresh token; rotated on every use.
+  refreshHash      String?   @unique @map("refresh_hash")
+  refreshExpiresAt DateTime? @map("refresh_expires_at") @db.Timestamptz(3)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(3)
+  version          Int       @default(1)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user   User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  client OAuthClient @relation(fields: [clientId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@map("agent_connections")
 }
 
 /// Decided 2026-12-08 (MCP connector): a one-time authorization code from the consent screen,
 /// good for 5 minutes, exchanged with the PKCE verifier for a connection.
 model OAuthCode {
-  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String    @map("organization_id") @db.Uuid
-  clientId       String    @map("client_id") @db.Uuid
-  userId         String    @map("user_id") @db.Uuid
-  codeHash       String    @unique @map("code_hash")
-  redirectUri    String    @map("redirect_uri")
-  codeChallenge  String    @map("code_challenge")
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  clientId        String    @map("client_id") @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  codeHash        String    @unique @map("code_hash")
+  redirectUri     String    @map("redirect_uri")
+  codeChallenge   String    @map("code_challenge")
   /// "read" or "write", as chosen on the consent screen.
-  access         String
-  scopes         String[]  @default([])
-  resource       String?
-  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
-  usedAt         DateTime? @map("used_at") @db.Timestamptz(3)
-  version        Int       @default(1)
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  access          String
+  scopes          String[]  @default([])
+  resource        String?
+  /// Decided 2026-12-08 (owner): every business ticked on the consent screen (this row's own
+  /// organization first); empty for a one-business sign-in.
+  organizationIds String[]  @default([]) @map("organization_ids") @db.Uuid
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt          DateTime? @map("used_at") @db.Timestamptz(3)
+  version         Int       @default(1)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   client       OAuthClient  @relation(fields: [clientId], references: [id], onDelete: Restrict)
@@ -1954,6 +2009,125 @@ model ProductTierPrice {
   @@map("product_tier_prices")
 }
 
+/// Decided 2026-12-08 (owner): a product on sale. While a sale is in force every buyer pays the
+/// lower of their usual price and the sale price. Ending a sale sets ends_at; rows are never
+/// deleted, so the price at any past moment can still be worked out.
+model ProductSale {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  productId      String    @map("product_id") @db.Uuid
+  salePrice      Int       @map("sale_price")
+  startsAt       DateTime  @default(now()) @map("starts_at") @db.Timestamptz(3)
+  /// The end of the last sale day (Seoul), the moment it was ended early, or null: until ended.
+  endsAt         DateTime? @map("ends_at") @db.Timestamptz(3)
+  createdById    String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product      @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([organizationId, productId, startsAt])
+  @@map("product_sales")
+}
+
+// ---------------------------------------------------------------------------
+// Decided 2026-12-08 (owner): a store's page for each supplier — starred products, chat with the
+// supplier, and documents both sides share. Rows are never deleted.
+// ---------------------------------------------------------------------------
+
+/// A product a store starred in a supplier's catalog; unstarring sets starred to false.
+model ProductStar {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// The store.
+  organizationId String   @map("organization_id") @db.Uuid
+  /// The supplier's product.
+  productId      String   @map("product_id") @db.Uuid
+  starred        Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, productId])
+  @@map("product_stars")
+}
+
+/// A chat message between a seller (organization_id) and a buyer (contractor_org_id).
+model PartnerMessage {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String   @map("organization_id") @db.Uuid
+  contractorOrgId String   @map("contractor_org_id") @db.Uuid
+  senderOrgId     String   @map("sender_org_id") @db.Uuid
+  senderUserId    String   @map("sender_user_id") @db.Uuid
+  body            String   @default("")
+  /// A photo (storage key), or null.
+  imageKey        String?  @map("image_key")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  seller Organization @relation("messageSeller", fields: [organizationId], references: [id], onDelete: Restrict)
+  buyer  Organization @relation("messageBuyer", fields: [contractorOrgId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, contractorOrgId, createdAt])
+  @@index([contractorOrgId, organizationId, createdAt])
+  @@map("partner_messages")
+}
+
+/// How far one organization has read its chat with a partner.
+model PartnerChatRead {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  partnerOrgId   String   @map("partner_org_id") @db.Uuid
+  lastReadAt     DateTime @map("last_read_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, partnerOrgId])
+  @@map("partner_chat_reads")
+}
+
+/// A document an organization shares with its trading partners (business registration, halal
+/// certificate, other). Removing one sets archived_at.
+model OrgDocument {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  /// business_registration, halal_certificate or other.
+  kind           String
+  title          String
+  fileKey        String    @map("file_key")
+  validUntil     DateTime? @map("valid_until") @db.Date
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdById    String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, archivedAt])
+  @@map("org_documents")
+}
+
+/// A buyer asks its seller to use new business details; the seller accepts or turns it down.
+model PartnerDetailChange {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  contractorOrgId String    @map("contractor_org_id") @db.Uuid
+  details         Json
+  /// pending, accepted or rejected.
+  status          String    @default("pending")
+  note            String?
+  requestedById   String    @map("requested_by") @db.Uuid
+  decidedById     String?   @map("decided_by") @db.Uuid
+  decidedAt       DateTime? @map("decided_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  seller Organization @relation("detailSeller", fields: [organizationId], references: [id], onDelete: Restrict)
+  buyer  Organization @relation("detailBuyer", fields: [contractorOrgId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, contractorOrgId, status])
+  @@index([contractorOrgId, status])
+  @@map("partner_detail_changes")
+}
+
 // ---------------------------------------------------------------------------
 // Store platform M3: inventory (docs/store/DESIGN.md section 6)
 // ---------------------------------------------------------------------------
@@ -2227,4 +2401,28 @@ model MarketingConsent {
 
   @@id([userId, channel])
   @@map("marketing_consents")
+}
+
+/// Decided 2026-12-08 (owner): the truck. An order a person started and saved to finish later, one
+/// per supplier while open. Lines hold the product, quantity and the name and price seen then (for
+/// the truck list only; placing the order prices it again). Closing one (discarded, or placed)
+/// sets closed_at; rows are never deleted.
+model OrderDraft {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  supplierOrgId  String    @map("supplier_org_id") @db.Uuid
+  lines          Json      @default("[]")
+  deliveryDate   DateTime? @map("delivery_date") @db.Date
+  closedAt       DateTime? @map("closed_at") @db.Timestamptz(3)
+  /// 'discarded' or 'placed'.
+  closedReason   String?   @map("closed_reason")
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, userId, closedAt])
+  @@map("order_drafts")
 }

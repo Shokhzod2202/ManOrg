@@ -3,10 +3,17 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useMemo } from 'react';
 import { Icon } from '../../components/icons';
-import { BackButton, BellButton, Brand, OrgSwitch, useBackTracker } from '../../components/top-bar';
+import {
+  BackButton,
+  BellButton,
+  Brand,
+  OrgSwitch,
+  TruckButton,
+  useBackTracker,
+} from '../../components/top-bar';
 import { allowedPaths, isUnder, navFor } from '../../lib/nav';
 import { BAKERY_APP_URL, bakeryAppLink, rememberLastOrg, useSession } from '../../lib/session';
-import { t } from '../../lib/i18n';
+import { tabLabel, t } from '../../lib/i18n';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const { me, ready, org, orgs, signOut } = useSession();
@@ -128,6 +135,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <Brand sub={org.organization.name} className="brand-top" />
             <OrgSwitch />
           </div>
+          {allowedPaths(n).includes('/app/truck') ? <TruckButton /> : null}
           <BellButton />
         </header>
         <main className="content" key={org.organization.id}>
@@ -151,7 +159,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               ) : (
                 <Icon name={tab.icon} size={24} />
               )}
-              {t(tab.label)}
+              <span className="tab-label">{tabLabel(tab.label)}</span>
             </Link>
           );
         })}

@@ -1553,4 +1553,8 @@ export const ko: Record<string, string> = {
     '도매 유통업체(매장에 판매, 스토어 앱에서 열림)',
   '{name} is ready. Distributors work in the store app: products, price tiers, stores and orders. Sign in there with this same account.':
     '{name} 준비가 완료되었습니다. 유통업체는 스토어 앱에서 제품, 가격 등급, 매장, 주문을 관리합니다. 같은 계정으로 로그인하세요.',
+  'Edit price': '가격 수정',
+  'Use this price from now on': '앞으로 이 가격 사용',
+  'Price logged.': '가격을 기록했습니다.',
+  '{n} done in the last 24 hours': '지난 24시간 동안 {n}개 완료',
 };

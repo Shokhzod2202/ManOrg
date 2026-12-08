@@ -4,7 +4,8 @@ import { AgentKeysService, type ResolvedAgent } from '../agents/agent-keys.servi
 import { AuditService } from '../audit/audit.service';
 import { AppError } from '../common/errors';
 import { DatabaseService } from '../database/database.service';
-import { type ApiCall, describeTool, type OrgType, type Tool, visibleTools } from './tools';
+import { LINKED_ACCESS_PREFIX } from '../agents/connection-tokens';
+import { type ApiCall, describeTool, type OrgType, type Tool, TOOLS, visibleTools } from './tools';
 
 /** MCP protocol versions this server speaks, newest first. */
 export const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
@@ -19,13 +20,26 @@ interface RpcRequest {
   params?: Record<string, unknown>;
 }
 
+/** One business the connection works in, as its own connection there. */
+export interface Member {
+  agent: ResolvedAgent;
+  organizationId: string;
+  name: string;
+  type: OrgType;
+}
+
 export interface Caller {
   token: string;
-  agent: ResolvedAgent;
-  type: OrgType;
+  /** The businesses this connection works in; one unless it is a linked connection. */
+  members: Member[];
+  /** Decided 2026-12-08 (owner): several businesses; every tool then names one. */
+  linked: boolean;
   /** Where this API answers, for the tool's own request (the same process). */
   apiOrigin: string;
 }
+
+/** The argument that names the business on a linked connection's tools. */
+export const ORG_ARG = 'organization_id';
 
 const rpcError = (id: RpcRequest['id'], code: number, message: string) => ({
   jsonrpc: '2.0' as const,
@@ -47,23 +61,60 @@ export class McpService {
     private readonly keys: AgentKeysService,
   ) {}
 
-  /** Who the token stands for, and its organization's type. Throws 401 for a bad token. */
+  /** Who the token stands for, in each of its businesses. Throws 401 for a bad token. */
   async caller(token: string, apiOrigin: string): Promise<Caller> {
-    const agent = await this.keys.resolve(token);
-    const org = await this.db.run(
-      { organizationId: agent.user.agentKey.organizationId, userId: agent.user.userId },
-      (tx) =>
+    const linked = token.startsWith(LINKED_ACCESS_PREFIX);
+    const agents = linked ? await this.keys.resolveLinked(token) : [await this.keys.resolve(token)];
+    const members: Member[] = [];
+    for (const agent of agents) {
+      const organizationId = agent.user.agentKey.organizationId;
+      const org = await this.db.run({ organizationId, userId: agent.user.userId }, (tx) =>
         tx.organization.findUniqueOrThrow({
-          where: { id: agent.user.agentKey.organizationId },
-          select: { type: true },
+          where: { id: organizationId },
+          select: { name: true, type: true },
         }),
-    );
-    return { token, agent, type: org.type as OrgType, apiOrigin };
+      );
+      members.push({ agent, organizationId, name: org.name, type: org.type as OrgType });
+    }
+    return { token, members, linked, apiOrigin };
   }
 
+  /** The tools one business may use: its access, areas and type. */
+  private memberTools(m: Member): Tool[] {
+    const k = m.agent.user.agentKey;
+    return visibleTools(k.access, k.scopes ?? [], m.type);
+  }
+
+  /** Every tool at least one of the connection's businesses may use, in the usual order. */
   tools(c: Caller): Tool[] {
-    const k = c.agent.user.agentKey;
-    return visibleTools(k.access, k.scopes ?? [], c.type);
+    const names = new Set(c.members.flatMap((m) => this.memberTools(m).map((t) => t.name)));
+    return TOOLS.filter((t) => names.has(t.name));
+  }
+
+  /** A tool as the AI sees it; on a linked connection every tool but whoami names the business. */
+  private describe(c: Caller, t: Tool) {
+    const d = describeTool(t);
+    if (!c.linked || t.name === 'whoami') return d;
+    const schema = d.inputSchema as {
+      properties: Record<string, unknown>;
+      required?: string[];
+    };
+    const businesses = c.members.map((m) => `${m.organizationId} = ${m.name}`).join('; ');
+    return {
+      ...d,
+      inputSchema: {
+        ...schema,
+        properties: {
+          [ORG_ARG]: {
+            type: 'string',
+            format: 'uuid',
+            description: `Which business to act in (from whoami): ${businesses}.`,
+          },
+          ...schema.properties,
+        },
+        required: [ORG_ARG, ...(schema.required ?? [])],
+      },
+    };
   }
 
   /** Answers one JSON-RPC message; null for a notification (no answer). */
@@ -89,7 +140,8 @@ export class McpService {
   }
 
   private async dispatch(c: Caller, m: RpcRequest): Promise<object> {
-    const k = c.agent.user.agentKey;
+    const k = c.members[0]!.agent.user.agentKey;
+    const write = c.members.some((x) => x.agent.user.agentKey.access === 'write');
     switch (m.method) {
       case 'initialize': {
         // Counted like any request, so a loop of reconnects is limited too.
@@ -101,7 +153,12 @@ export class McpService {
           serverInfo: { name: 'haydar', title: 'HAYDAR', version: '1.0.0' },
           instructions: [
             'HAYDAR (ManOrg) runs bakeries, stores and distributors in Korea. Call whoami first.',
-            k.access === 'write'
+            ...(c.linked
+              ? [
+                  `This connection works in ${c.members.length} businesses (${c.members.map((x) => x.name).join(', ')}). Every tool but whoami needs organization_id: the business to act in.`,
+                ]
+              : []),
+            write
               ? 'This connection may read, add and change. It can never delete anything.'
               : 'This connection may only read.',
             'Dates are YYYY-MM-DD in Asia/Seoul; money is in Korean won.',
@@ -113,7 +170,7 @@ export class McpService {
         return {};
       case 'tools/list':
         this.keys.count(k.id);
-        return { tools: this.tools(c).map(describeTool) };
+        return { tools: this.tools(c).map((t) => this.describe(c, t)) };
       case 'tools/call':
         return this.callTool(c, m.params ?? {});
       default:
@@ -128,7 +185,28 @@ export class McpService {
       // A write tool on a read connection, or a tool outside its areas, does not exist for it.
       throw new RpcFailure(-32602, `Unknown tool: ${name || '(none)'}`);
     }
-    const args = tool.input.safeParse(params.arguments ?? {});
+    const raw = (params.arguments ?? {}) as Record<string, unknown>;
+    if (c.linked && tool.name === 'whoami') return this.whoamiAll(c, tool);
+    let member = c.members[0]!;
+    if (c.linked) {
+      const named = c.members.find((x) => x.organizationId === raw[ORG_ARG]);
+      const list = c.members.map((x) => `${x.organizationId} (${x.name})`).join(', ');
+      if (!named) {
+        return toolText(
+          `Say which business with organization_id: one of ${list}. Call whoami for details.`,
+          true,
+        );
+      }
+      if (!this.memberTools(named).some((t) => t.name === tool.name)) {
+        return toolText(
+          `${tool.name} does not work for ${named.name} (${typeWord(named.type)}) with this connection's access and areas.`,
+          true,
+        );
+      }
+      member = named;
+    }
+    const { [ORG_ARG]: _org, ...rest } = raw;
+    const args = tool.input.safeParse(c.linked ? rest : raw);
     if (!args.success) {
       return toolText(
         `The arguments are not valid: ${z.prettifyError(args.error).replace(/\n/g, '; ')}`,
@@ -136,8 +214,8 @@ export class McpService {
       );
     }
     const call = tool.call(args.data);
-    const res = await this.request(c, call);
-    await this.log(c, tool, call, res.status);
+    const res = await this.request(c, member, call);
+    await this.log(member, tool, call, res.status);
     if (!res.ok) return toolText(failure(res.status, res.body), true);
     const body =
       res.etag && res.body && typeof res.body === 'object' && !Array.isArray(res.body)
@@ -146,15 +224,47 @@ export class McpService {
     return toolText(body === null ? 'Done.' : JSON.stringify(body, null, 1), false);
   }
 
-  /** The tool's request to this API, with the connection's own token and organization. */
-  private async request(c: Caller, call: ApiCall) {
+  /** whoami on a linked connection: every business it works in, each with its own answer. */
+  private async whoamiAll(c: Caller, tool: Tool) {
+    const call = tool.call({});
+    const organizations: unknown[] = [];
+    for (const m of c.members) {
+      const res = await this.request(c, m, call);
+      await this.log(m, tool, call, res.status);
+      organizations.push(
+        res.ok
+          ? res.body
+          : {
+              organization: { id: m.organizationId, name: m.name },
+              error: failure(res.status, res.body),
+            },
+      );
+    }
+    return toolText(
+      JSON.stringify(
+        {
+          organizations,
+          rules: [
+            'This connection works in every business listed. Pass organization_id on every other tool to say which one.',
+            'Each business keeps its own rules: what one allows does not carry over to another.',
+          ],
+        },
+        null,
+        1,
+      ),
+      false,
+    );
+  }
+
+  /** The tool's request to this API, with the connection's own token and the member's business. */
+  private async request(c: Caller, member: Member, call: ApiCall) {
     const url = new URL(`${c.apiOrigin}/api/v1${call.path}`);
     for (const [k, v] of Object.entries(call.query ?? {})) {
       if (v !== undefined && v !== '') url.searchParams.set(k, String(v));
     }
     const headers: Record<string, string> = {
       authorization: `Bearer ${c.token}`,
-      'x-organization-id': c.agent.user.agentKey.organizationId,
+      'x-organization-id': member.organizationId,
       accept: 'application/json',
     };
     if (call.body !== undefined) headers['content-type'] = 'application/json';
@@ -177,18 +287,19 @@ export class McpService {
   }
 
   /** Every tool call goes in the audit log, as the connection, on behalf of the owner. */
-  private async log(c: Caller, tool: Tool, call: ApiCall, status: number) {
-    const k = c.agent.user.agentKey;
-    await this.db.run({ organizationId: k.organizationId, userId: c.agent.user.userId }, (tx) =>
+  private async log(m: Member, tool: Tool, call: ApiCall, status: number) {
+    const k = m.agent.user.agentKey;
+    await this.db.run({ organizationId: k.organizationId, userId: m.agent.user.userId }, (tx) =>
       this.audit.record(tx, {
         organizationId: k.organizationId,
-        actor: { type: 'bot', id: k.id, onBehalfOf: c.agent.user.userId },
+        actor: { type: 'bot', id: k.id, onBehalfOf: m.agent.user.userId },
         action: 'mcp.tool_call',
         entity: 'agent_key',
         entityId: k.id,
         after: {
           connection: k.name,
-          kind: c.agent.kind,
+          kind: m.agent.kind,
+          ...(m.agent.linkedId ? { linked: m.agent.linkedId } : {}),
           tool: tool.name,
           method: call.method,
           path: call.path,
@@ -227,3 +338,6 @@ function failure(status: number, body: unknown): string {
   }
   return parts.join(' ');
 }
+
+const typeWord = (t: OrgType) =>
+  t === 'provider' ? 'a bakery' : t === 'contractor' ? 'a store' : 'a distributor';

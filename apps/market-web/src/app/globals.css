@@ -176,6 +176,13 @@ label.check {
   display: grid;
   gap: 1rem;
 }
+/* A wide child (a table) must not widen the page on a phone; it scrolls inside its card. */
+.stack > * {
+  min-width: 0;
+}
+.card:has(> table) {
+  overflow-x: auto;
+}
 .row {
   display: flex;
   gap: 0.75rem;
@@ -994,18 +1001,6 @@ main.content {
   width: 56px;
   text-align: center;
 }
-.order-bar {
-  position: sticky;
-  bottom: 96px;
-  background: var(--bar);
-  color: #fff;
-  border-radius: var(--radius);
-  padding: 12px 16px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  z-index: 10;
-}
 .notice.ok {
   background: var(--ok-soft);
   color: var(--ok);
@@ -1015,11 +1010,6 @@ main.content {
 }
 .list-row.as-button:disabled {
   opacity: 0.5;
-}
-@media (min-width: 900px) {
-  .order-bar {
-    bottom: 16px;
-  }
 }
 
 /* Notifications (the bell): one row per notice, unread ones marked with a dot. */
@@ -1512,4 +1502,655 @@ button.cam-next:hover {
 .change-history .change-entry + .change-entry {
   border-top: 1px solid var(--line);
   padding-top: 10px;
+}
+
+/* Money with one supplier: a delivery or settlement period opens to show its lines. */
+.money-row {
+  border-bottom: 1px solid var(--line);
+}
+.money-row:last-child {
+  border-bottom: 0;
+}
+.money-row > summary {
+  list-style: none;
+  cursor: pointer;
+  border-bottom: 0;
+}
+.money-row > summary::-webkit-details-marker {
+  display: none;
+}
+.money-lines {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+}
+.money-lines td {
+  padding: 4px 0;
+}
+.money-lines td + td {
+  padding-left: 8px;
+}
+.money-in {
+  color: var(--ok);
+}
+
+/* A typed date with a calendar icon; the real date picker sits invisibly over the icon. */
+.date-field {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 500;
+}
+.date-field-box {
+  position: relative;
+  display: block;
+}
+.date-field-box > input:first-child {
+  padding-right: 2.8rem;
+}
+.date-field-icon,
+.date-field-picker {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 2.8rem;
+}
+.date-field-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--green);
+  pointer-events: none;
+}
+.date-field-picker {
+  opacity: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+.date-field-picker::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+/*
+ * Decided 2026-12-08 (owner): catalog cards like the suppliers' own price lists. Picture on the
+ * left, details on the right; one column on a phone, two or more on a wide screen.
+ */
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 10px;
+}
+.product-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+.product-card.off {
+  opacity: 0.6;
+}
+.product-card-pic {
+  width: 104px;
+  height: 120px;
+  border-radius: calc(var(--radius) / 2);
+  background: var(--paper);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.product-card-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.product-card-nopic {
+  color: var(--muted);
+  opacity: 0.6;
+}
+.product-card-body {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.88rem;
+}
+.product-card-code {
+  color: var(--red);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.product-card-name {
+  font-size: 0.98rem;
+  line-height: 1.25;
+  padding-right: 52px;
+  overflow-wrap: anywhere;
+}
+.product-card-price s {
+  color: var(--muted);
+}
+.product-card-price .sale-price,
+.sale-note,
+.expiry-note {
+  color: var(--red);
+  font-weight: 700;
+}
+.sale-note,
+.expiry-note {
+  font-size: 0.8rem;
+}
+.sale-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--red);
+  color: var(--on-primary);
+  font-weight: 900;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-12deg);
+  box-shadow:
+    0 0 0 3px var(--card),
+    0 0 0 5px var(--red);
+}
+.product-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  margin-top: 4px;
+}
+.product-card-actions button.link {
+  min-height: 40px;
+}
+.product-panel {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+/* Decided 2026-12-08 (owner): a partner's page — compact head, one row of tabs that scrolls
+   sideways on a phone instead of wrapping, the catalog search, chat and documents. */
+.sup-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.sup-head h1 {
+  font-size: 1.45rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line);
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+.tabs button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  color: var(--muted);
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: 10px 12px;
+  min-height: 44px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.tabs button.on {
+  color: var(--green-deep);
+  border-bottom-color: var(--green);
+}
+.tab-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--red);
+  color: var(--on-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.order-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.order-head h1 {
+  margin: 0;
+  font-size: 1.45rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.order-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.order-search-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 14px;
+  color: var(--muted);
+}
+.order-search-box input {
+  border: 0;
+  background: none;
+  padding: 12px 0;
+  min-width: 0;
+  flex: 1;
+  outline: none;
+}
+.order-search-box:focus-within {
+  border-color: var(--green);
+}
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chips .chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+}
+.star-btn {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  color: var(--muted);
+  border-radius: 999px;
+}
+.star-btn.on {
+  color: var(--saffron);
+}
+.order-form .product-card-actions {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.small-btn {
+  min-height: 36px;
+  padding: 0.25rem 0.9rem;
+  font-size: 0.88rem;
+}
+.bad-text {
+  color: var(--red);
+}
+.file-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+}
+.detail-lines {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.detail-lines div {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  gap: 10px;
+}
+.detail-lines dt {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.detail-lines dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .detail-lines div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+.chat {
+  display: grid;
+  gap: 8px;
+}
+.chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 40vh;
+  padding-bottom: 4px;
+}
+.bubble {
+  align-self: flex-start;
+  max-width: 82%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px 18px 18px 4px;
+  padding: 8px 12px;
+  display: grid;
+  gap: 4px;
+}
+.bubble.mine {
+  align-self: flex-end;
+  background: var(--green-soft);
+  border-color: transparent;
+  border-radius: 18px 18px 4px 18px;
+}
+.bubble img {
+  max-width: 100%;
+  max-height: 260px;
+  border-radius: 12px;
+  display: block;
+}
+.bubble-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bubble-meta {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.chat-compose {
+  position: sticky;
+  bottom: 96px;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 6px;
+  z-index: 5;
+  flex-wrap: wrap;
+}
+.chat-compose textarea {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  resize: none;
+  padding: 10px 6px;
+  max-height: 120px;
+  background: none;
+  outline: none;
+}
+.chat-compose .icon-btn {
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.send-btn {
+  background: var(--green);
+  color: var(--on-primary);
+}
+.chat-photo {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 0;
+}
+.chat-photo img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+@media (min-width: 900px) {
+  .chat-compose {
+    bottom: 16px;
+  }
+}
+/* Phones: the five tabs fit side by side, icon above a short label (no hidden tabs). */
+@media (max-width: 599px) {
+  .tabs {
+    overflow-x: visible;
+    margin: 0;
+    padding: 0;
+  }
+  .tabs button {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 0;
+    font-size: 0.7rem;
+    letter-spacing: -0.01em;
+    position: relative;
+  }
+  .tabs button span:not(.tab-badge) {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tabs .tab-badge {
+    position: absolute;
+    top: 2px;
+    right: calc(50% - 22px);
+    min-width: 18px;
+    height: 18px;
+    font-size: 0.68rem;
+  }
+}
+label.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+.chat-compose {
+  align-items: center;
+}
+.chat-compose textarea {
+  padding: 10px 4px;
+}
+a.grow,
+a.grow:hover {
+  text-decoration: none;
+  color: inherit;
+}
+/* Decided 2026-12-08: tabs share the bar evenly and a label stays on one line in every language;
+   a word too long for the tab ends in "…" instead of wrapping into the next tab. */
+.tab {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.tab-label {
+  display: block;
+  max-width: 100%;
+  padding: 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+/* A Today figure fits its half-width card: the number is big, the word after it is not. */
+.stat-value {
+  font-size: clamp(1.15rem, 5.4vw, 1.6rem);
+  overflow-wrap: anywhere;
+}
+.stat-unit {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-left: 0.3em;
+}
+/* Decided 2026-12-08 (owner): product list — category chips (one scrolling line with counts),
+   two filter menus side by side, numbered names, and the category under the name. */
+.chip-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.chip-scroll::-webkit-scrollbar {
+  display: none;
+}
+.chip-scroll .chip-btn {
+  flex: none;
+  border-radius: 999px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.chip-n {
+  font-size: 0.75rem;
+  font-weight: 700;
+  opacity: 0.7;
+}
+.filter-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.filter-row select {
+  min-width: 0;
+  width: 100%;
+}
+.product-card-no {
+  color: var(--muted);
+  font-weight: 600;
+  margin-right: 0.35em;
+}
+.product-card-cat {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.cat-list {
+  display: flex;
+  flex-direction: column;
+}
+.cat-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line, #eee);
+}
+.cat-row:last-child {
+  border-bottom: 0;
+}
+.chip-scroll .chip-btn:not(.on) {
+  background: var(--card);
+  border: 1px solid var(--line, #e4e7ec);
+}
+.cat-row .grow {
+  flex: 1;
+  min-width: 0;
+}
+/* Decided 2026-12-08 (owner): the truck sits left of the bell, top right. */
+.top .truck-btn + .bell-btn {
+  margin-left: 6px;
+}
+.truck-btn .truck-count {
+  background: var(--green-deep);
+}
+@media (min-width: 900px) {
+  .top .truck-btn {
+    display: none;
+  }
+}
+.truck-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.truck-actions > :first-child {
+  grid-column: 1 / -1;
+}
+.truck-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+/* Decided 2026-12-08 (owner): no bar over the products; a small pill with the line count, total
+   and Review floats above the tabs, centred, as wide as its text. */
+.order-pill {
+  position: sticky;
+  bottom: 100px;
+  z-index: 10;
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 8px 6px 6px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+  box-shadow: 0 6px 18px rgb(16 24 40 / 22%);
+  white-space: nowrap;
+}
+.order-pill-count {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 15px;
+  background: #fff;
+  color: var(--green-deep);
+  font-weight: 700;
+  line-height: 30px;
+  text-align: center;
+}
+.order-pill-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 10px;
+  border-left: 1px solid rgb(255 255 255 / 35%);
+  font-weight: 600;
+}
+@media (min-width: 900px) {
+  .order-pill {
+    bottom: 16px;
+  }
+}
+.sheet button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }

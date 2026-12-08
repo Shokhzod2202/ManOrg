@@ -335,7 +335,7 @@ export default function Shifts() {
   if (!admin)
     return (
       <div className="stack">
-        <PageHead title={t('My shift')} sub={t('Start and end your shift here.')} />
+        <PageHead title={t('My shift')} />
         <PunchCard />
         <h2>{t('My hours this month')}</h2>
         <MonthHours />
@@ -343,10 +343,7 @@ export default function Shifts() {
     );
   return (
     <div className="stack">
-      <PageHead
-        title={t('Shifts and hours')}
-        sub={t('Who is in now, the week plan and hours for pay.')}
-      />
+      <PageHead title={t('Shifts and hours')} />
       <NowIn />
       <div className="seg" role="tablist">
         {(

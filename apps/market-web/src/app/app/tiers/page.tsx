@@ -35,12 +35,7 @@ export default function Tiers() {
 
   return (
     <div className="stack">
-      <PageHead
-        title={t('Price tiers')}
-        sub={t(
-          'Name tiers yourself and give each a discount off your base price. Put each store on a tier under Stores; a fixed price per product overrides the discount.',
-        )}
-      />
+      <PageHead title={t('Price tiers')} />
       <form className="card form" onSubmit={add}>
         <div className="row">
           <label>

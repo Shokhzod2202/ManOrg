@@ -11,6 +11,7 @@ import { count, seoulDate, shortDate, won } from '../../lib/format';
 import { useSession } from '../../lib/session';
 import { useLoad } from '../../lib/use-load';
 import { intl, mark, t } from '../../lib/i18n';
+import { localDate } from '../../lib/dates';
 
 interface Expiring {
   items: {
@@ -66,11 +67,20 @@ function Stat({
   link: string;
   bad?: boolean;
 }) {
+  // "3 lots" / "3 ta partiya": the number stays big and the word after it smaller, so it fits.
+  const figure = /^(\d[\d,.]*)\s+(\D.*)$/.exec(value);
   return (
     <div className="card">
       <div className="muted small">{label}</div>
-      <p className="big" style={bad ? { color: 'var(--red)' } : undefined}>
-        {value}
+      <p className="big stat-value" style={bad ? { color: 'var(--red)' } : undefined}>
+        {figure ? (
+          <>
+            {figure[1]}
+            <span className="stat-unit">{figure[2]}</span>
+          </>
+        ) : (
+          value
+        )}
       </p>
       <Link href={href}>{link}</Link>
     </div>
@@ -133,7 +143,7 @@ function AdminToday({ seller }: { seller: boolean }) {
                   >
                     <span className="grow">
                       <b>{other(x)}</b>
-                      <span className="muted small">{t('{n} items', { n: x.lines.length })}</span>
+                      <span className="muted small">{count(x.lines.length, 'item')}</span>
                     </span>
                     <span className={`pill ${tone}`}>{t(label)}</span>
                   </Link>
@@ -171,10 +181,7 @@ function AdminToday({ seller }: { seller: boolean }) {
                     <span className="grow">
                       <b>{other(o)}</b>
                       <span className="muted small">
-                        {t('{deliveryDate} · {n} items', {
-                          deliveryDate: shortDate(o.deliveryDate),
-                          n: o.lines.length,
-                        })}
+                        {`${shortDate(o.deliveryDate)} · ${count(o.lines.length, 'item')}`}
                       </span>
                     </span>
                     <Icon name="right" size={20} />
@@ -264,12 +271,12 @@ export default function Today() {
   const { org, me } = useSession();
   if (!org) return null;
   const admin = org.role === 'admin';
-  const date = new Intl.DateTimeFormat(intl(), {
+  const date = localDate(new Date(), intl(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
     timeZone: 'Asia/Seoul',
-  }).format(new Date());
+  });
   return (
     <div className="stack">
       <div className="page-head">

@@ -68,7 +68,6 @@ export default function Expenses() {
     <div className="stack">
       <PageHead
         title={t('Expenses')}
-        sub={t('What the business spent. Voided expenses stay listed but leave the totals.')}
         actions={
           <div className="row">
             <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />

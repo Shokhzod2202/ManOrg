@@ -1974,7 +1974,7 @@ export interface paths {
         put?: never;
         /**
          * The owner approves an app on the consent screen
-         * @description Decided 2026-12-08. Owner only (403 otherwise), in the organization named by X-Organization-Id, with Read or Read and write (create and change, never delete) and optional areas. Returns where to send the browser: the app's redirect URI with a one-time code (5 minutes) and the state. Audited as oauth.consent.
+         * @description Decided 2026-12-08. Owner only (403 otherwise), in the organization named by X-Organization-Id, with Read or Read and write (create and change, never delete) and optional areas. Returns where to send the browser: the app's redirect URI with a one-time code (5 minutes) and the state. Audited as oauth.consent. Decided 2026-12-08 (owner): organizationIds connects several businesses with one sign-in (a linked connection); the caller must own each (403) and the header business must be one of them (400). The token endpoint then returns mol_/mos_ tokens; with them, each request names its business in X-Organization-Id and runs as that business's own connection.
          */
         post: operations["approveOAuth"];
         delete?: never;
@@ -2583,6 +2583,26 @@ export interface paths {
          * @description Decided 2026-12-03: anyone who can order ingredients; only while requested (409 WRONG_STATUS after). Audited; the admins are told when the amount changes.
          */
         patch: operations["updateIngredientOrder"];
+        trace?: never;
+    };
+    "/ingredient-orders/{id}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Log the pack price paid for an ingredient order
+         * @description Decided 2026-12-08: admins (ingredients.manage) log the price while shopping, before or after marking it bought; 409 WRONG_STATUS once it has arrived. Audited (ingredient_order.price). With fromNow (default) the ingredient also gets a new price row effective now (ingredient.price_set) when the price differs.
+         */
+        put: operations["setIngredientOrderPrice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/ingredient-orders/{id}/remind": {
@@ -3565,6 +3585,227 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/suppliers/{id}/catalog/{productId}/star": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Star or unstar a product in a supplier's catalog (decided 2026-12-08) */
+        put: operations["starSupplierProduct"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Each trading partner with the last chat message and the unread count (decided 2026-12-08) */
+        get: operations["listPartnerChats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/chat-images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a chat photo (decided 2026-12-08)
+         * @description JPEG, PNG or WebP up to 8 MB. Send the returned imageKey with the message.
+         */
+        post: operations["uploadChatImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/partners/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The chat with a trading partner, newest 50 (oldest first) */
+        get: operations["listPartnerMessages"];
+        put?: never;
+        /** Send a message, a photo or both to a trading partner; their admins are notified */
+        post: operations["sendPartnerMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/partners/{id}/messages/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark the chat with a partner as read */
+        post: operations["readPartnerMessages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/partners/{id}/shared": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What two trading partners share (decided 2026-12-08)
+         * @description The partner's contact details and documents, the buyer's business details as the seller uses them, and the requests to change those.
+         */
+        get: operations["getPartnerShared"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/partners/{id}/detail-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The buyer asks the seller to use new business details
+         * @description The details the seller uses change only when the seller accepts. One request waits at a time (409 CHANGE_WAITING).
+         */
+        post: operations["requestPartnerDetailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/detail-changes/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The seller accepts or turns down a buyer's request to change its details */
+        post: operations["decidePartnerDetailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Documents this organization shares with its trading partners (decided 2026-12-08) */
+        get: operations["listMyDocuments"];
+        put?: never;
+        /** Share a document with trading partners */
+        post: operations["addDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/document-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a document file (decided 2026-12-08)
+         * @description PDF, JPEG, PNG or WebP up to 10 MB. Send the returned fileKey with the document.
+         */
+        post: operations["uploadDocumentFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/documents/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop sharing a document; the record and the file are kept */
+        post: operations["removeDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/product-images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload an optional picture for a store app product (decided 2026-12-08)
+         * @description JPEG, PNG or WebP up to 5 MB, detected from the file's bytes. Send the returned imageKey when creating or editing a product.
+         */
+        post: operations["uploadMarketProductImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/products": {
         parameters: {
             query?: never;
@@ -3581,6 +3822,107 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/market/order-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The truck: your saved orders, one per supplier (decided 2026-12-08) */
+        get: operations["listOrderDrafts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/order-drafts/{supplierId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the order for this supplier on the truck; no lines closes it
+         * @description One open draft per person and supplier; saving again replaces the lines. Audited (order_draft.save). draft is null when no lines are left.
+         */
+        put: operations["saveOrderDraft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/order-drafts/{id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a saved order off the truck (discarded, or placed)
+         * @description Sets closed_at; nothing is deleted. Audited (order_draft.discard or order_draft.placed).
+         */
+        post: operations["discardOrderDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/product-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Product categories with product counts (decided 2026-12-08)
+         * @description Categories are product types: one per product. Create and rename them with /product-types; set a product's category with typeId.
+         */
+        get: operations["listMarketProductCategories"];
+        put?: never;
+        /**
+         * Make a product category (decided 2026-12-08)
+         * @description The same name in any case returns the existing category. Audited (product_type.create).
+         */
+        post: operations["createMarketProductCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/product-categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename a product category (decided 2026-12-08)
+         * @description 409 TYPE_EXISTS when another category has the name. Audited (product_type.rename).
+         */
+        patch: operations["renameMarketProductCategory"];
         trace?: never;
     };
     "/market/products/{id}": {
@@ -3612,6 +3954,40 @@ export interface paths {
         /** Set the anchor price from now on; past deliveries keep theirs (M1) */
         put: operations["setMarketAnchorPrice"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/products/{id}/sale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put a product on sale, or change its sale; every buyer pays the lower price (2026-12-08) */
+        put: operations["setMarketProductSale"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/products/{id}/sale/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End a product's sale now; the sale is kept with its end time (2026-12-08) */
+        post: operations["endMarketProductSale"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4601,6 +4977,8 @@ export interface components {
             name: string;
             productCode?: string | null;
             packQuantity?: number | null;
+            /** @description Packs in one case or box (12 for 12 × 630 g); prices stay per pack. */
+            caseQuantity?: number | null;
             /** @enum {string|null} */
             packUnit?: "g" | "kg" | "pc" | "L" | "mL" | null;
             /** @enum {string} */
@@ -4610,7 +4988,14 @@ export interface components {
             halalCertUntil?: string | null;
             hidden: boolean;
             available: boolean;
+            /** @description Unused by the store app since 2026-12-08; see expiryDate. */
             shelfLifeDays?: number | null;
+            /** Format: date */
+            expiryDate?: string | null;
+            imageKey?: string | null;
+            /** @description Short-lived link to the picture; null when there is none. */
+            imageUrl?: string | null;
+            sale?: components["schemas"]["ProductSaleNow"];
             type?: {
                 /** Format: uuid */
                 id: string;
@@ -4626,6 +5011,15 @@ export interface components {
             }[];
             version: number;
         };
+        /** @description The sale in force now (decided 2026-12-08), or null. */
+        ProductSaleNow: {
+            salePrice: number;
+            /**
+             * Format: date
+             * @description The last sale day (Seoul); null until it is ended.
+             */
+            until: string | null;
+        } | null;
         BarcodeInput: {
             barcode: string;
             /** @default 1 */
@@ -4635,6 +5029,7 @@ export interface components {
             name: string;
             productCode?: string | null;
             packQuantity?: number | null;
+            caseQuantity?: number | null;
             /** @enum {string|null} */
             packUnit?: "g" | "kg" | "pc" | "L" | "mL" | null;
             /** @enum {string} */
@@ -4647,6 +5042,10 @@ export interface components {
             shelfLifeDays?: number | null;
             /** Format: uuid */
             typeId?: string | null;
+            /** Format: date */
+            expiryDate?: string | null;
+            /** @description From POST /product-images; null removes the picture. */
+            imageKey?: string | null;
             anchorPrice?: number;
             barcodes?: components["schemas"]["BarcodeInput"][];
         };
@@ -4654,6 +5053,7 @@ export interface components {
             name?: string;
             productCode?: string | null;
             packQuantity?: number | null;
+            caseQuantity?: number | null;
             /** @enum {string|null} */
             packUnit?: "g" | "kg" | "pc" | "L" | "mL" | null;
             /** @enum {string} */
@@ -4666,6 +5066,10 @@ export interface components {
             shelfLifeDays?: number | null;
             /** Format: uuid */
             typeId?: string | null;
+            /** Format: date */
+            expiryDate?: string | null;
+            /** @description From POST /product-images; null removes the picture. */
+            imageKey?: string | null;
         };
         PriceTier: {
             /** Format: uuid */
@@ -4713,7 +5117,95 @@ export interface components {
             contactEmail?: string | null;
             description?: string | null;
             directoryListed: boolean;
+            /** @description Shown to trading partners on Documents (decided 2026-12-08). */
+            businessNumber?: string | null;
+            representative?: string | null;
+            /** @description Where tax invoices go. */
+            invoiceEmail?: string | null;
             version: number;
+        };
+        PartnerChat: {
+            /** Format: uuid */
+            partnerId: string;
+            partnerName: string;
+            unread: number;
+            last: null | {
+                body: string;
+                photo: boolean;
+                mine: boolean;
+                /** Format: date-time */
+                createdAt: string;
+            };
+        };
+        PartnerMessage: {
+            /** Format: uuid */
+            id: string;
+            /** @description Sent by this organization. */
+            mine: boolean;
+            senderName: string | null;
+            body: string;
+            imageUrl: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        OrgDocument: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "business_registration" | "halal_certificate" | "other";
+            title: string;
+            /** Format: date */
+            validUntil: string | null;
+            fileUrl: string;
+            /** @enum {string} */
+            fileType: "pdf" | "image";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        BusinessDetails: {
+            businessName: string;
+            businessNumber?: string | null;
+            representative?: string | null;
+            address?: string | null;
+            phone?: string | null;
+            /** Format: email */
+            invoiceEmail?: string | null;
+        };
+        PartnerDetailChange: {
+            /** Format: uuid */
+            id: string;
+            details: components["schemas"]["BusinessDetails"];
+            /** @enum {string} */
+            status: "pending" | "accepted" | "rejected";
+            note: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+        };
+        PartnerShared: {
+            /**
+             * @description This organization's side.
+             * @enum {string}
+             */
+            role: "seller" | "buyer";
+            partner: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                typeLabel: string;
+                address?: string | null;
+                phone?: string | null;
+                contactEmail?: string | null;
+                invoiceEmail?: string | null;
+                businessNumber?: string | null;
+                representative?: string | null;
+            };
+            documents: components["schemas"]["OrgDocument"][];
+            buyerDetails: components["schemas"]["BusinessDetails"];
+            /** @description False while the seller uses the buyer's own current details. */
+            buyerDetailsAccepted: boolean;
+            changes: components["schemas"]["PartnerDetailChange"][];
         };
         RecipeMedia: {
             /** @enum {string} */
@@ -6285,6 +6777,55 @@ export interface components {
             /** @description Number of packs. */
             quantity?: number;
             note?: string | null;
+        };
+        OrderDraftLine: {
+            /** Format: uuid */
+            productId: string;
+            quantity: number;
+            name: string;
+            /** @description The price seen when saved; placing the order prices it again. */
+            unitPrice: number | null;
+        };
+        SaveOrderDraftRequest: {
+            lines: components["schemas"]["OrderDraftLine"][];
+            /** Format: date */
+            deliveryDate?: string | null;
+        };
+        OrderDraft: {
+            /** Format: uuid */
+            id: string;
+            supplier: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            lines: components["schemas"]["OrderDraftLine"][];
+            lineCount: number;
+            estimatedTotal: number;
+            /** Format: date */
+            deliveryDate: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ProductCategoryRequest: {
+            name: string;
+        };
+        ProductCategory: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Products in this category. */
+            productCount: number;
+        };
+        /** @description Decided 2026-12-08: the pack price paid while shopping. */
+        SetIngredientOrderPriceRequest: {
+            /** @description Won per pack. */
+            packPrice: number;
+            /**
+             * @description Also make it the ingredient price from now on (adds a price row; past rows stay).
+             * @default true
+             */
+            fromNow: boolean;
         };
         IngredientOrder: {
             /** Format: uuid */
@@ -11020,6 +11561,7 @@ export interface operations {
                     /** @enum {string} */
                     access: "read" | "write";
                     scopes?: components["schemas"]["AgentScope"][];
+                    organizationIds?: string[];
                 };
             };
         };
@@ -12331,6 +12873,40 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateIngredientOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngredientOrder"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    setIngredientOrderPrice: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetIngredientOrderPriceRequest"];
             };
         };
         responses: {
@@ -14146,11 +14722,536 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    starSupplierProduct: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    starred: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        productId: string;
+                        starred: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listPartnerChats: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["PartnerChat"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    uploadChatImage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        imageKey: string;
+                        /** @description Short-lived link to the file. */
+                        imageUrl: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The file is too large. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listPartnerMessages: {
+        parameters: {
+            query?: {
+                /** @description Messages sent before this time. */
+                before?: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                /** @description The partner organization. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["PartnerMessage"][];
+                        hasOlder: boolean;
+                        /** Format: date-time */
+                        lastReadAt: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    sendPartnerMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                /** @description The partner organization. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body?: string;
+                    /** @description From POST /market/chat-images. */
+                    imageKey?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerMessage"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    readPartnerMessages: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                /** @description The partner organization. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getPartnerShared: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                /** @description The partner organization. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerShared"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    requestPartnerDetailChange: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                /** @description The partner organization. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    details: components["schemas"]["BusinessDetails"];
+                };
+            };
+        };
+        responses: {
+            /** @description Sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetailChange"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    decidePartnerDetailChange: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    accept: boolean;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Decided. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetailChange"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listMyDocuments: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["OrgDocument"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    addDocument: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "business_registration" | "halal_certificate" | "other";
+                    title: string;
+                    /** @description From POST /market/document-files. */
+                    fileKey: string;
+                    /** Format: date */
+                    validUntil?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Shared. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgDocument"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    uploadDocumentFile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        fileKey: string;
+                        /** @description Short-lived link to the file. */
+                        fileUrl: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The file is too large. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeDocument: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed from the shared list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    uploadMarketProductImage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        imageKey: string;
+                        /** @description Short-lived link to the picture. */
+                        imageUrl: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The picture is larger than 5 MB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     listMarketProducts: {
         parameters: {
             query?: {
                 q?: string;
                 include_hidden?: "true" | "false";
+                /** @description Decided 2026-12-08: a category (product type) id, or none for products without one. */
+                category?: string;
+                halal?: "halal" | "not_halal" | "unknown";
+                available?: "true" | "false";
+                hidden?: "true" | "false";
+                on_sale?: "true" | "false";
                 limit?: number;
                 cursor?: string;
             };
@@ -14172,6 +15273,8 @@ export interface operations {
                     "application/json": {
                         items: components["schemas"]["MarketProduct"][];
                         nextCursor: components["schemas"]["NextCursor"];
+                        /** @description Decided 2026-12-08: how many products match the search and filters in all. */
+                        total?: number;
                     };
                 };
             };
@@ -14204,6 +15307,207 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarketProduct"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listOrderDrafts: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["OrderDraft"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveOrderDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                supplierId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveOrderDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        draft: components["schemas"]["OrderDraft"] | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    discardOrderDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /**
+                     * @default discarded
+                     * @enum {string}
+                     */
+                    reason?: "discarded" | "placed";
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMarketProductCategories: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ProductCategory"][];
+                        /** @description Products with no category. */
+                        uncategorized: number;
+                        /** @description All products. */
+                        total: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createMarketProductCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created, or the existing one. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCategory"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    renameMarketProductCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCategory"];
                 };
             };
             400: components["responses"]["ValidationFailed"];
@@ -14311,6 +15615,76 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    setMarketProductSale: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Below the product's price. */
+                    salePrice: number;
+                    /**
+                     * Format: date
+                     * @description The last sale day (Seoul); null keeps it until ended.
+                     */
+                    until?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketProduct"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    endMarketProductSale: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketProduct"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     getMarketTierPrices: {
@@ -14727,6 +16101,10 @@ export interface operations {
                     contactEmail?: string | null;
                     description?: string | null;
                     directoryListed?: boolean;
+                    businessNumber?: string | null;
+                    representative?: string | null;
+                    /** Format: email */
+                    invoiceEmail?: string | null;
                 };
             };
         };
@@ -15025,12 +16403,24 @@ export interface operations {
                             productCode?: string | null;
                             packQuantity?: number | null;
                             packUnit?: string | null;
+                            caseQuantity?: number | null;
                             halalStatus: string;
                             available: boolean;
                             barcodes?: string[];
                             imageUrl?: string | null;
                             anchorPrice: number | null;
+                            /** @description What this store pays now, the sale price included. */
                             yourPrice: number | null;
+                            /** @description This store's price before any sale (shown struck through). */
+                            regularPrice?: number | null;
+                            sale?: components["schemas"]["ProductSaleNow"];
+                            /** @description This store starred it (decided 2026-12-08). */
+                            starred?: boolean;
+                            /** Format: date */
+                            expiryDate?: string | null;
+                            halalCertNo?: string | null;
+                            /** Format: date */
+                            halalCertUntil?: string | null;
                         }[];
                     };
                 };

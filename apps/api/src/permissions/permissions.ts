@@ -148,6 +148,12 @@ const MATRIX = {
   'market.expenses.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   // M5: the organization's plan, and the announcements its people receive.
   'market.subscription.read': { employee: false, org_admin: 'any', contractor_admin: 'any' },
+  // Decided 2026-12-08 (owner): chat between a store and a supplier, documents each side shares,
+  // and the seller deciding a buyer's request to change its business details.
+  'market.chat': { employee: false, org_admin: 'any', contractor_admin: 'own' },
+  'market.documents.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
+  'market.documents.read': { employee: false, org_admin: 'any', contractor_admin: 'own' },
+  'market.details.decide': { employee: false, org_admin: 'any', contractor_admin: false },
 
   // docs/F-001.md section 3 (built after the MVP gate)
   'prices.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },

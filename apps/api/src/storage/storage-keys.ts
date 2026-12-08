@@ -5,7 +5,9 @@ import { randomUUID } from 'node:crypto';
  * contain a path, and the organization a file belongs to is part of its name. A profile picture
  * belongs to a person, so its first part is the person's id instead.
  */
-export type FileKind = 'product' | 'task' | 'payment' | 'avatar' | 'recipe' | 'thumb';
+/** Decided 2026-12-08: chat photos and shared documents. */
+export type FileKind =
+  'product' | 'task' | 'payment' | 'avatar' | 'recipe' | 'thumb' | 'chat' | 'document';
 export type ImageExt = 'jpg' | 'png' | 'webp';
 /** Recipe videos (decided 2026-11-30). */
 export type VideoExt = 'mp4' | 'webm' | 'mov';
@@ -13,7 +15,7 @@ export type VideoExt = 'mp4' | 'webm' | 'mov';
 export type FileExt = ImageExt | 'pdf' | VideoExt;
 
 const KEY =
-  /^([0-9a-f-]{36})\.(product|task|payment|avatar|recipe|thumb)\.([0-9a-f-]{36})\.(jpg|png|webp|pdf|mp4|webm|mov)$/;
+  /^([0-9a-f-]{36})\.(product|task|payment|avatar|recipe|thumb|chat|document)\.([0-9a-f-]{36})\.(jpg|png|webp|pdf|mp4|webm|mov)$/;
 
 /**
  * Issue #13: the small copy of a profile picture sits next to the original under a name made

@@ -44,9 +44,44 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.fill('label:has-text("Product code") input', 'RICE-5');
   await d.fill('label:has-text("Barcode") input', '8801234567890');
   await d.fill('label:has-text("Price (₩)") input', '20000');
+  // Decided 2026-12-08 (owner): a case size, shown on the card as "4 × 5 kg".
+  await d.fill('label:has-text("Pack size") input', '5');
+  await d.selectOption('label:has-text("Unit") select', 'kg');
+  await d.fill('[data-testid=case-quantity]', '4');
   await d.fill('label:has-text("Certificate number") input', 'KMF-2026-118');
+  // Decided 2026-12-08 (owner): an expiry date, typed or picked on the calendar.
+  const in30 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(
+    new Date(Date.now() + 30 * 86_400_000),
+  );
+  await d.fill('label:has-text("Expiry date") input[type=date]', in30);
+  // An optional picture, uploaded as soon as it is chosen.
+  await d.setInputFiles('[data-testid=picture] input[type=file]', {
+    name: 'rice.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    ),
+  });
+  await d.waitForSelector('[data-testid=picture] img');
   await d.click('button:has-text("Save product")');
-  await d.waitForSelector('text=Basmati rice 5 kg');
+  const riceCard = d.locator('[data-testid="product-Basmati rice 5 kg"]');
+  await riceCard.locator('img').waitFor();
+  await riceCard.locator('text=Product code: RICE-5').waitFor();
+  await riceCard.locator('[data-testid=case]:has-text("4 × 5 kg")').waitFor();
+  await riceCard.locator('text=Expiry date:').waitFor();
+  // A second product, put on sale (decided 2026-12-08, owner): stores pay the lower price.
+  await d.click('button:has-text("New product")');
+  await d.fill('label:has-text("Name") input', 'Chickpeas 1 kg');
+  await d.fill('label:has-text("Price (₩)") input', '5000');
+  await d.click('button:has-text("Save product")');
+  const peas = d.locator('[data-testid="product-Chickpeas 1 kg"]');
+  await peas.locator('button:has-text("Put on sale")').click();
+  await d.waitForSelector('[data-testid=sale-panel] >> text=Usual price ₩5,000');
+  await d.fill('label:has-text("Sale price (₩)") input', '4000');
+  await d.waitForSelector('[data-testid=sale-panel] >> text=20% off');
+  await d.click('[data-testid=sale-panel] >> button:has-text("Put on sale")');
+  await peas.locator('.sale-badge').waitFor();
   await shot(d, '03-dist-products');
   // Warehouse stock in
   await d.click('aside nav >> text=Warehouse');
@@ -96,11 +131,30 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   const rice = s.locator('[data-testid="item-Basmati rice 5 kg"]');
   await rice.waitFor();
   await rice.locator('text=₩18,000').waitFor();
+  // The sale shows on the card: SALE, the usual (VIP) price struck, the sale price.
+  const salePeas = s.locator('[data-testid="item-Chickpeas 1 kg"]');
+  await salePeas.locator('.sale-badge').waitFor();
+  await salePeas.locator('s:has-text("₩4,500")').waitFor();
+  await salePeas.locator('text=₩4,000').waitFor();
   await rice.locator('input[type=number]').fill('8');
-  await s.click('button:has-text("Review")');
+  // The truck (decided 2026-12-08, owner): leaving asks to save the order on the truck or
+  // discard it; the truck keeps it until the order is placed.
+  await s.click('aside nav >> text=My items');
+  await s.waitForSelector('[data-testid=leave]');
+  await shot(s, '07-store-leave');
+  await s.click('[data-testid=save-truck]');
+  await s.waitForURL('**/app/products');
+  await s.click('aside nav >> text=Truck');
+  await s.waitForSelector('[data-testid=draft] >> text=Basmati rice 5 kg');
+  await shot(s, '07-store-truck');
+  await s.click('[data-testid=draft] >> [data-testid=checkout]');
   await s.waitForSelector('[data-testid=review]');
   await shot(s, '07-store-order');
   await s.click('[data-testid=review] >> button:has-text("Place order")');
+  await s.waitForURL('**/app/orders');
+  await s.click('aside nav >> text=Truck');
+  await s.waitForSelector('text=The truck is empty.');
+  await s.click('aside nav >> text=Orders and invoices');
   await s.waitForURL('**/app/orders');
   // Orders are a short list; a tap shows the lines (decided 2026-12-07).
   await s.click('[data-testid=order] >> button');
@@ -139,7 +193,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.fill('label:has-text("Name") input', 'Basmati rice 5 kg');
   await s.fill('label:has-text("Price (₩)") input', '24000');
   await s.click('button:has-text("Save product")');
-  await s.waitForSelector('td:has-text("Basmati rice 5 kg")');
+  await s.waitForSelector('[data-testid="product-Basmati rice 5 kg"]');
   await s.click('aside nav >> text=Orders and invoices');
   // Each delivery is an invoice row that opens into the full invoice.
   await s.click('[data-testid=invoice-row]');
@@ -200,18 +254,139 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.click('button:has-text("Done")');
   await s.click(`[data-testid=distributor]:has-text("${DIST}")`);
   await s.waitForSelector('[data-testid="item-Basmati rice 5 kg"]');
+  // Decided 2026-12-08 (owner): a star puts a product first and in the Starred filter.
+  await s.click('button[aria-label="Star Basmati rice 5 kg"]');
+  await s.waitForSelector('button:has-text("Starred (1)")');
   await shot(s, '19-store-distributor-order');
   await s.click('button[role=tab]:has-text("Invoices")');
   await s.click('[data-testid=invoice-row]');
   await s.waitForSelector('[data-testid=invoice] >> text=Balance due');
   await shot(s, '20-store-distributor-invoice');
-  await s.click('button[role=tab]:has-text("Money")');
+  await s.click('button[role=tab]:has-text("Finance")');
   await s.waitForSelector('[data-testid=supplier-money] >> text=₩26,000');
   await shot(s, '21-store-distributor-money');
-  await s.click('[data-testid=supplier-more]');
-  await s.waitForSelector('[data-testid=supplier-sheet] >> text=Buying terms');
-  await shot(s, '22-store-distributor-more');
-  await s.click('[data-testid=supplier-sheet] >> button:has-text("Close")');
+  // Decided 2026-12-08 (contractor parity): the supplier logs payments it received (PAY-9); the
+  // store confirms one and says another is not right (PAY-11, PAY-12). The Money tab shows each
+  // delivery's value and what is left, the history, and the settlement periods.
+  {
+    const login = await fetch(`${BASE}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: `dina${stamp}@test.local`, password: 'Password123!' }),
+    }).then((r) => r.json());
+    const me = await fetch(`${BASE}/api/v1/me`, {
+      headers: { authorization: `Bearer ${login.tokens.accessToken}` },
+    }).then((r) => r.json());
+    const distOrg = me.memberships.find((m) => m.organization.name === DIST).organization.id;
+    const asDist = (method, path, body) =>
+      fetch(`${BASE}/api/v1${path}`, {
+        method,
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${login.tokens.accessToken}`,
+          'x-organization-id': distOrg,
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      }).then(async (r) => {
+        const j = await r.json().catch(() => null);
+        if (!r.ok) throw new Error(`${method} ${path}: ${r.status} ${JSON.stringify(j)}`);
+        return j;
+      });
+    const seoul = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+    const [y, m] = seoul.split('-').map(Number);
+    const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+    const sum = await asDist('GET', '/finance/summary');
+    const storeId = sum.contractors[0].contractor.id;
+    const dels = await asDist(
+      'GET',
+      `/finance/deliveries?contractor_id=${storeId}&from=${seoul.slice(0, 8)}01&to=${last}`,
+    );
+    const del = dels.items.find((x) => x.remainingValue > 0);
+    for (const [amount, note] of [
+      [6000, 'Cash at the door'],
+      [1000, 'Coins'],
+    ])
+      await asDist('POST', '/payments/logged', {
+        contractorId: storeId,
+        amount,
+        paymentDate: seoul,
+        note,
+        allocations: [{ deliveryId: del.id, amount }],
+      });
+    await asDist('PUT', `/contractors/${storeId}/settlement-schedule`, {
+      periods: [{ startDate: `${seoul.slice(0, 8)}01`, endDate: last, kind: 'month_end' }],
+    });
+  }
+  await s.click('aside nav >> text=Payments');
+  await s.waitForSelector('[data-testid=total] >> text=2 payments for you to confirm');
+  await s.waitForSelector('[data-testid=please-confirm] >> text=Cash at the door');
+  await shot(s, '21a-store-please-confirm');
+  await s.click('[data-testid=please-confirm] >> button:has-text("Confirm ₩6,000")');
+  await s.waitForSelector('text=Confirmed. Your balance is updated.');
+  await s.click('[data-testid=please-confirm] >> button:has-text("Not right")');
+  await s.fill('[data-testid=please-confirm] input', 'We paid in notes, not coins');
+  await s.click('[data-testid=please-confirm] >> button:has-text("Send back")');
+  await s.waitForSelector('[data-testid=payment]:has-text("Coins") >> text=You said not right');
+  await s.waitForSelector('[data-testid=total] >> text=₩20,000');
+  // A supplier row opens that supplier's Money tab.
+  await s.click(`[data-testid=balance]:has-text("${DIST}")`);
+  await s.waitForSelector('button[role=tab][aria-selected=true]:has-text("Finance")');
+  await s.waitForSelector('[data-testid=period-cards] >> text=₩20,000');
+  await s.waitForSelector('button[role=tab][aria-selected=true]:has-text("This period")');
+  await s.waitForSelector('[data-testid=delivery-values] >> text=left to pay');
+  await s.click('[data-testid=delivery-values] summary');
+  await s.waitForSelector('[data-testid=delivery-values] >> text=Basmati rice 5 kg');
+  await s.waitForSelector('[data-testid=settlement] >> text=Now');
+  await shot(s, '21b-store-supplier-money');
+  await s.click('button[role=tab]:has-text("History")');
+  await s.waitForSelector('[data-testid=money-history] >> text=Payment, confirmed');
+  await s.waitForSelector('[data-testid=money-history] >> text=Delivery');
+  await shot(s, '21c-store-money-history');
+  // Decided 2026-12-08 (owner): chat with the supplier, and documents both sides share.
+  await s.click('button[role=tab]:has-text("Chat")');
+  await s.fill('[data-testid=chat] textarea', 'Can you bring chickpeas on Friday?');
+  await s.click('[data-testid=chat] button[aria-label="Send"]');
+  await s.waitForSelector('[data-testid=message] >> text=Can you bring chickpeas on Friday?');
+  await d.click('aside nav >> text=Stores');
+  await d.click('.list-row:has-text("Itaewon Halal Mart")');
+  await d.click('a:has-text("Chat")');
+  await d.waitForSelector('[data-testid=message] >> text=Can you bring chickpeas on Friday?');
+  await d.fill('[data-testid=chat] textarea', 'Yes, 20 bags are ready.');
+  await d.click('[data-testid=chat] button[aria-label="Send"]');
+  await d.waitForSelector('[data-testid=message] >> text=Yes, 20 bags are ready.');
+  await shot(d, '22a-dist-chat');
+  // The distributor shares its business registration.
+  await d.click('button[role=tab]:has-text("Documents")');
+  await d.click('[data-testid=my-documents] >> button:has-text("Add document")');
+  await d.setInputFiles('[data-testid=my-documents] input[type=file]', {
+    name: 'registration.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n'),
+  });
+  await d.waitForSelector('[data-testid=my-documents] >> text=registration.pdf');
+  await d.click('[data-testid=my-documents] >> button:has-text("Share document")');
+  await d.waitForSelector('[data-testid=my-documents] [data-testid=document]');
+  // The store sees it, and asks to change its own business details.
+  await s.click('button[role=tab]:has-text("Documents")');
+  await s.waitForSelector(
+    '[data-testid=shared-docs] [data-testid=document] >> text=Business registration',
+  );
+  await s.click('[data-testid=buyer-details] >> button:has-text("Apply for a change")');
+  await s.fill(
+    '[data-testid=change-form] label:has-text("Business registration number") input',
+    '220-81-12345',
+  );
+  await s.click('[data-testid=change-form] >> button:has-text("Send for approval")');
+  await s.waitForSelector('[data-testid=pending-change] >> text=220-81-12345');
+  await shot(s, '22-store-documents');
+  // The distributor accepts; the store's details at this supplier change.
+  await d.reload();
+  await d.waitForSelector('[data-testid=pending-change] >> text=220-81-12345');
+  await shot(d, '22b-dist-documents');
+  await d.click('[data-testid=pending-change] >> button:has-text("Accept")');
+  await d.waitForSelector('[data-testid=buyer-details] >> text=Accepted');
+  await s.reload();
+  await s.waitForSelector('[data-testid=buyer-details] dd:has-text("220-81-12345")');
   // Settings: no plan or ads; the Bakery app's account and store sections
   await s.click('aside nav >> text=Settings');
   await s.waitForSelector('[data-testid=account] >> text=Change password');

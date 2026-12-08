@@ -105,7 +105,11 @@ export class OrgContextGuard implements CanActivate {
       botAccess: resolveBotAccess(membership.organization.botAccess),
     };
     // Store platform M5: a key limited to some areas of the app stays in them.
-    if (user.agentKey && !scopeAllows(user.agentKey.scopes ?? [], requirement.capability)) {
+    if (
+      user.agentKey &&
+      !requirement.anyScope &&
+      !scopeAllows(user.agentKey.scopes ?? [], requirement.capability)
+    ) {
       throw new AppError(
         HttpStatus.FORBIDDEN,
         'AGENT_SCOPE',

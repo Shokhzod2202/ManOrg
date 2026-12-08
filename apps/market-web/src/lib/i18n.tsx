@@ -95,6 +95,14 @@ export function t(
   return out.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k] ?? '') : m));
 }
 
+/**
+ * Decided 2026-12-08: a bottom-tab label. Tabs are narrow on phones, so a language may give a tab a
+ * shorter word under the key "tab: <English>"; otherwise the usual translation shows.
+ */
+export function tabLabel(text: string): string {
+  return DICTS[current]?.[`tab: ${text}`] ?? t(text);
+}
+
 export { mark } from './mark';
 
 export function useLocale(): Locale {

@@ -74,12 +74,7 @@ export default function AiKeys() {
 
   return (
     <div className="stack">
-      <PageHead
-        title={t('AI assistant keys')}
-        sub={t(
-          "Connect your own AI assistant. It works only through the app's API, with the access you give it, and cannot delete anything.",
-        )}
-      />
+      <PageHead title={t('AI assistant keys')} />
 
       <section className="card stack" data-testid="connect-ai">
         <div>

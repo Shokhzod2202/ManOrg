@@ -209,7 +209,7 @@ export function AdminToday() {
         <section className="card">
           <h2>{t('Tasks due')}</h2>
           <span className="muted small">
-            {data.tasks.doneLast24h ?? 0} done in the last 24 hours
+            {t('{n} done in the last 24 hours', { n: data.tasks.doneLast24h ?? 0 })}
           </span>
           {tasks.length ? (
             tasks.map((t) => (

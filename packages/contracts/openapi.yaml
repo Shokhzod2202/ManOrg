@@ -3459,7 +3459,11 @@ paths:
         Decided 2026-12-08. Owner only (403 otherwise), in the organization named by
         X-Organization-Id, with Read or Read and write (create and change, never delete) and
         optional areas. Returns where to send the browser: the app's redirect URI with a one-time
-        code (5 minutes) and the state. Audited as oauth.consent.
+        code (5 minutes) and the state. Audited as oauth.consent. Decided 2026-12-08 (owner):
+        organizationIds connects several businesses with one sign-in (a linked connection); the
+        caller must own each (403) and the header business must be one of them (400). The token
+        endpoint then returns mol_/mos_ tokens; with them, each request names its business in
+        X-Organization-Id and runs as that business's own connection.
       tags: [mcp]
       x-tenant-scoped: true
       parameters:
@@ -3481,6 +3485,12 @@ paths:
                 resource: { type: string }
                 access: { type: string, enum: [read, write] }
                 scopes: { type: array, items: { $ref: '#/components/schemas/AgentScope' } }
+                organizationIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  uniqueItems: true
+                  items: { type: string, format: uuid }
       responses:
         '201':
           description: Where to send the browser.
@@ -4584,6 +4594,32 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/UpdateIngredientOrderRequest' }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IngredientOrder' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /ingredient-orders/{id}/price:
+    put:
+      operationId: setIngredientOrderPrice
+      summary: 'Log the pack price paid for an ingredient order'
+      description: 'Decided 2026-12-08: admins (ingredients.manage) log the price while shopping, before or after marking it bought; 409 WRONG_STATUS once it has arrived. Audited (ingredient_order.price). With fromNow (default) the ingredient also gets a new price row effective now (ingredient.price_set) when the price differs.'
+      tags: [tasks]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetIngredientOrderPriceRequest' }
       responses:
         '200':
           description: OK.
@@ -6110,6 +6146,441 @@ paths:
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /market/suppliers/{id}/catalog/{productId}/star:
+    put:
+      operationId: starSupplierProduct
+      summary: Star or unstar a product in a supplier's catalog (decided 2026-12-08)
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [starred]
+              properties:
+                starred: { type: boolean }
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [productId, starred]
+                properties:
+                  productId: { type: string, format: uuid }
+                  starred: { type: boolean }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/chats:
+    get:
+      operationId: listPartnerChats
+      x-tenant-scoped: true
+      summary: Each trading partner with the last chat message and the unread count (decided 2026-12-08)
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/PartnerChat' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/chat-images:
+    post:
+      operationId: uploadChatImage
+      summary: Upload a chat photo (decided 2026-12-08)
+      description: JPEG, PNG or WebP up to 8 MB. Send the returned imageKey with the message.
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [imageKey, imageUrl]
+                properties:
+                  imageKey: { type: string }
+                  imageUrl: { type: string, description: Short-lived link to the file. }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413':
+          description: The file is too large.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /market/partners/{id}/messages:
+    get:
+      operationId: listPartnerMessages
+      x-tenant-scoped: true
+      summary: The chat with a trading partner, newest 50 (oldest first)
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+            description: The partner organization.,
+          }
+        - {
+            name: before,
+            in: query,
+            required: false,
+            schema: { type: string, format: date-time },
+            description: Messages sent before this time.,
+          }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, hasOlder, lastReadAt]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/PartnerMessage' }
+                  hasOlder: { type: boolean }
+                  lastReadAt: { type: [string, 'null'], format: date-time }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: sendPartnerMessage
+      summary: Send a message, a photo or both to a trading partner; their admins are notified
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+            description: The partner organization.,
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                body: { type: string, maxLength: 2000 }
+                imageKey: { type: [string, 'null'], description: From POST /market/chat-images. }
+      responses:
+        '201':
+          description: Sent.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerMessage' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/partners/{id}/messages/read:
+    post:
+      operationId: readPartnerMessages
+      summary: Mark the chat with a partner as read
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+            description: The partner organization.,
+          }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/partners/{id}/shared:
+    get:
+      operationId: getPartnerShared
+      x-tenant-scoped: true
+      summary: What two trading partners share (decided 2026-12-08)
+      description: The partner's contact details and documents, the buyer's business details as the seller uses them, and the requests to change those.
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+            description: The partner organization.,
+          }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerShared' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/partners/{id}/detail-changes:
+    post:
+      operationId: requestPartnerDetailChange
+      summary: The buyer asks the seller to use new business details
+      description: The details the seller uses change only when the seller accepts. One request waits at a time (409 CHANGE_WAITING).
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+            description: The partner organization.,
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [details]
+              properties:
+                details: { $ref: '#/components/schemas/BusinessDetails' }
+      responses:
+        '201':
+          description: Sent.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerDetailChange' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /market/detail-changes/{id}/decide:
+    post:
+      operationId: decidePartnerDetailChange
+      summary: The seller accepts or turns down a buyer's request to change its details
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [accept]
+              properties:
+                accept: { type: boolean }
+                note: { type: [string, 'null'], maxLength: 500 }
+      responses:
+        '200':
+          description: Decided.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerDetailChange' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /market/documents:
+    get:
+      operationId: listMyDocuments
+      x-tenant-scoped: true
+      summary: Documents this organization shares with its trading partners (decided 2026-12-08)
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/OrgDocument' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: addDocument
+      summary: Share a document with trading partners
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [kind, title, fileKey]
+              properties:
+                kind: { type: string, enum: [business_registration, halal_certificate, other] }
+                title: { type: string, maxLength: 120 }
+                fileKey: { type: string, description: From POST /market/document-files. }
+                validUntil: { type: [string, 'null'], format: date }
+      responses:
+        '201':
+          description: Shared.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrgDocument' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/document-files:
+    post:
+      operationId: uploadDocumentFile
+      summary: Upload a document file (decided 2026-12-08)
+      description: PDF, JPEG, PNG or WebP up to 10 MB. Send the returned fileKey with the document.
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [fileKey, fileUrl]
+                properties:
+                  fileKey: { type: string }
+                  fileUrl: { type: string, description: Short-lived link to the file. }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413':
+          description: The file is too large.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /market/documents/{id}/remove:
+    post:
+      operationId: removeDocument
+      summary: Stop sharing a document; the record and the file are kept
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Removed from the shared list.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/product-images:
+    post:
+      operationId: uploadMarketProductImage
+      summary: Upload an optional picture for a store app product (decided 2026-12-08)
+      description: JPEG, PNG or WebP up to 5 MB, detected from the file's bytes. Send the returned imageKey when creating or editing a product.
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [imageKey, imageUrl]
+                properties:
+                  imageKey: { type: string }
+                  imageUrl: { type: string, description: Short-lived link to the picture. }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413':
+          description: The picture is larger than 5 MB.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /market/products:
     get:
       operationId: listMarketProducts
@@ -6131,6 +6602,25 @@ paths:
             enum:
               - 'true'
               - 'false'
+        - name: category
+          in: query
+          description: 'Decided 2026-12-08: a category (product type) id, or none for products without one.'
+          schema:
+            type: string
+        - name: halal
+          in: query
+          schema:
+            type: string
+            enum: [halal, not_halal, unknown]
+        - name: available
+          in: query
+          schema: { type: string, enum: ['true', 'false'] }
+        - name: hidden
+          in: query
+          schema: { type: string, enum: ['true', 'false'] }
+        - name: on_sale
+          in: query
+          schema: { type: string, enum: ['true', 'false'] }
         - name: limit
           in: query
           schema: &id002
@@ -6160,6 +6650,9 @@ paths:
                       $ref: '#/components/schemas/MarketProduct'
                   nextCursor:
                     $ref: '#/components/schemas/NextCursor'
+                  total:
+                    type: integer
+                    description: 'Decided 2026-12-08: how many products match the search and filters in all.'
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
@@ -6197,6 +6690,167 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /market/order-drafts:
+    get:
+      operationId: listOrderDrafts
+      summary: 'The truck: your saved orders, one per supplier (decided 2026-12-08)'
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/OrderDraft' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/order-drafts/{supplierId}:
+    put:
+      operationId: saveOrderDraft
+      summary: 'Save the order for this supplier on the truck; no lines closes it'
+      description: 'One open draft per person and supplier; saving again replaces the lines. Audited (order_draft.save). draft is null when no lines are left.'
+      tags: [market]
+      parameters:
+        - name: supplierId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveOrderDraftRequest' }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [draft]
+                properties:
+                  draft:
+                    oneOf:
+                      - { $ref: '#/components/schemas/OrderDraft' }
+                      - { type: 'null' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/order-drafts/{id}/discard:
+    post:
+      operationId: discardOrderDraft
+      summary: 'Take a saved order off the truck (discarded, or placed)'
+      description: 'Sets closed_at; nothing is deleted. Audited (order_draft.discard or order_draft.placed).'
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason: { type: string, enum: [discarded, placed], default: discarded }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/product-categories:
+    get:
+      operationId: listMarketProductCategories
+      summary: 'Product categories with product counts (decided 2026-12-08)'
+      description: "Categories are product types: one per product. Create and rename them with /product-types; set a product's category with typeId."
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, uncategorized, total]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ProductCategory' }
+                  uncategorized: { type: integer, description: Products with no category. }
+                  total: { type: integer, description: All products. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createMarketProductCategory
+      summary: 'Make a product category (decided 2026-12-08)'
+      description: 'The same name in any case returns the existing category. Audited (product_type.create).'
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductCategoryRequest' }
+      responses:
+        '201':
+          description: Created, or the existing one.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductCategory' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/product-categories/{id}:
+    patch:
+      operationId: renameMarketProductCategory
+      summary: 'Rename a product category (decided 2026-12-08)'
+      description: '409 TYPE_EXISTS when another category has the name. Audited (product_type.rename).'
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductCategoryRequest' }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductCategory' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /market/products/{id}:
     get:
       operationId: getMarketProduct
@@ -6303,6 +6957,86 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/products/{id}/sale:
+    put:
+      operationId: setMarketProductSale
+      summary: Put a product on sale, or change its sale; every buyer pays the lower price (2026-12-08)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - salePrice
+              properties:
+                salePrice:
+                  type: integer
+                  minimum: 0
+                  description: Below the product's price.
+                until:
+                  type:
+                    - string
+                    - 'null'
+                  format: date
+                  description: The last sale day (Seoul); null keeps it until ended.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketProduct'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/products/{id}/sale/end:
+    post:
+      operationId: endMarketProductSale
+      summary: End a product's sale now; the sale is kept with its end time (2026-12-08)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketProduct'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /market/products/{id}/tier-prices:
     get:
       operationId: getMarketTierPrices
@@ -6787,6 +7521,9 @@ paths:
                     - 'null'
                 directoryListed:
                   type: boolean
+                businessNumber: { type: [string, 'null'], maxLength: 40 }
+                representative: { type: [string, 'null'], maxLength: 120 }
+                invoiceEmail: { type: [string, 'null'], format: email }
       responses:
         '200':
           description: OK.
@@ -7148,6 +7885,10 @@ paths:
                           type:
                             - string
                             - 'null'
+                        caseQuantity:
+                          type:
+                            - integer
+                            - 'null'
                         halalStatus:
                           type: string
                         available:
@@ -7168,6 +7909,31 @@ paths:
                           type:
                             - integer
                             - 'null'
+                          description: What this store pays now, the sale price included.
+                        regularPrice:
+                          type:
+                            - integer
+                            - 'null'
+                          description: This store's price before any sale (shown struck through).
+                        sale:
+                          $ref: '#/components/schemas/ProductSaleNow'
+                        starred:
+                          type: boolean
+                          description: This store starred it (decided 2026-12-08).
+                        expiryDate:
+                          type:
+                            - string
+                            - 'null'
+                          format: date
+                        halalCertNo:
+                          type:
+                            - string
+                            - 'null'
+                        halalCertUntil:
+                          type:
+                            - string
+                            - 'null'
+                          format: date
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
@@ -9443,6 +10209,11 @@ components:
           type:
             - number
             - 'null'
+        caseQuantity:
+          type:
+            - integer
+            - 'null'
+          description: Packs in one case or box (12 for 12 × 630 g); prices stay per pack.
         packUnit:
           type:
             - string
@@ -9477,6 +10248,23 @@ components:
           type:
             - integer
             - 'null'
+          description: Unused by the store app since 2026-12-08; see expiryDate.
+        expiryDate:
+          type:
+            - string
+            - 'null'
+          format: date
+        imageKey:
+          type:
+            - string
+            - 'null'
+        imageUrl:
+          type:
+            - string
+            - 'null'
+          description: Short-lived link to the picture; null when there is none.
+        sale:
+          $ref: '#/components/schemas/ProductSaleNow'
         type:
           oneOf:
             - type: object
@@ -9513,6 +10301,23 @@ components:
                 type: integer
         version:
           type: integer
+    ProductSaleNow:
+      description: The sale in force now (decided 2026-12-08), or null.
+      oneOf:
+        - type: object
+          required:
+            - salePrice
+            - until
+          properties:
+            salePrice:
+              type: integer
+            until:
+              type:
+                - string
+                - 'null'
+              format: date
+              description: The last sale day (Seoul); null until it is ended.
+        - type: 'null'
     BarcodeInput:
       type: object
       additionalProperties: false
@@ -9545,6 +10350,12 @@ components:
           type:
             - number
             - 'null'
+        caseQuantity: &idcase
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          maximum: 10000
         packUnit: &id004
           type:
             - string
@@ -9585,6 +10396,17 @@ components:
             - string
             - 'null'
           format: uuid
+        expiryDate: &id012
+          type:
+            - string
+            - 'null'
+          format: date
+        imageKey: &id013
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+          description: From POST /product-images; null removes the picture.
         anchorPrice:
           type: integer
           minimum: 0
@@ -9601,6 +10423,7 @@ components:
         name: *id001
         productCode: *id002
         packQuantity: *id003
+        caseQuantity: *idcase
         packUnit: *id004
         halalStatus: *id005
         halalCertNo: *id006
@@ -9609,6 +10432,8 @@ components:
         available: *id009
         shelfLifeDays: *id010
         typeId: *id011
+        expiryDate: *id012
+        imageKey: *id013
     PriceTier:
       type: object
       required:
@@ -9746,8 +10571,100 @@ components:
             - 'null'
         directoryListed:
           type: boolean
+        businessNumber:
+          type: [string, 'null']
+          description: Shown to trading partners on Documents (decided 2026-12-08).
+        representative: { type: [string, 'null'] }
+        invoiceEmail: { type: [string, 'null'], description: Where tax invoices go. }
         version:
           type: integer
+    PartnerChat:
+      type: object
+      required: [partnerId, partnerName, unread, last]
+      properties:
+        partnerId: { type: string, format: uuid }
+        partnerName: { type: string }
+        unread: { type: integer }
+        last:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [body, photo, mine, createdAt]
+              properties:
+                body: { type: string }
+                photo: { type: boolean }
+                mine: { type: boolean }
+                createdAt: { type: string, format: date-time }
+    PartnerMessage:
+      type: object
+      required: [id, mine, senderName, body, imageUrl, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        mine: { type: boolean, description: Sent by this organization. }
+        senderName: { type: [string, 'null'] }
+        body: { type: string }
+        imageUrl: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+    OrgDocument:
+      type: object
+      required: [id, kind, title, validUntil, fileUrl, fileType, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [business_registration, halal_certificate, other] }
+        title: { type: string }
+        validUntil: { type: [string, 'null'], format: date }
+        fileUrl: { type: string }
+        fileType: { type: string, enum: [pdf, image] }
+        createdAt: { type: string, format: date-time }
+    BusinessDetails:
+      type: object
+      additionalProperties: false
+      required: [businessName]
+      properties:
+        businessName: { type: string, maxLength: 120 }
+        businessNumber: { type: [string, 'null'], maxLength: 40 }
+        representative: { type: [string, 'null'], maxLength: 120 }
+        address: { type: [string, 'null'], maxLength: 300 }
+        phone: { type: [string, 'null'], maxLength: 40 }
+        invoiceEmail: { type: [string, 'null'], format: email }
+    PartnerDetailChange:
+      type: object
+      required: [id, details, status, note, createdAt, decidedAt]
+      properties:
+        id: { type: string, format: uuid }
+        details: { $ref: '#/components/schemas/BusinessDetails' }
+        status: { type: string, enum: [pending, accepted, rejected] }
+        note: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        decidedAt: { type: [string, 'null'], format: date-time }
+    PartnerShared:
+      type: object
+      required: [role, partner, documents, buyerDetails, buyerDetailsAccepted, changes]
+      properties:
+        role: { type: string, enum: [seller, buyer], description: This organization's side. }
+        partner:
+          type: object
+          required: [id, name, typeLabel]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            typeLabel: { type: string }
+            address: { type: [string, 'null'] }
+            phone: { type: [string, 'null'] }
+            contactEmail: { type: [string, 'null'] }
+            invoiceEmail: { type: [string, 'null'] }
+            businessNumber: { type: [string, 'null'] }
+            representative: { type: [string, 'null'] }
+        documents:
+          type: array
+          items: { $ref: '#/components/schemas/OrgDocument' }
+        buyerDetails: { $ref: '#/components/schemas/BusinessDetails' }
+        buyerDetailsAccepted:
+          type: boolean
+          description: False while the seller uses the buyer's own current details.
+        changes:
+          type: array
+          items: { $ref: '#/components/schemas/PartnerDetailChange' }
     RecipeMedia:
       type: object
       required: [kind, key]
@@ -11869,6 +12786,72 @@ components:
       properties:
         quantity: { type: integer, minimum: 1, maximum: 10000, description: Number of packs. }
         note: { type: [string, 'null'], maxLength: 500 }
+    OrderDraftLine:
+      type: object
+      additionalProperties: false
+      required: [productId, quantity, name, unitPrice]
+      properties:
+        productId: { type: string, format: uuid }
+        quantity: { type: integer, minimum: 1, maximum: 100000 }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        unitPrice:
+          {
+            type: [integer, 'null'],
+            minimum: 0,
+            description: 'The price seen when saved; placing the order prices it again.',
+          }
+    SaveOrderDraftRequest:
+      type: object
+      additionalProperties: false
+      required: [lines]
+      properties:
+        lines:
+          type: array
+          maxItems: 500
+          items: { $ref: '#/components/schemas/OrderDraftLine' }
+        deliveryDate: { type: [string, 'null'], format: date }
+    OrderDraft:
+      type: object
+      required: [id, supplier, lines, lineCount, estimatedTotal, deliveryDate, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        supplier:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/OrderDraftLine' }
+        lineCount: { type: integer }
+        estimatedTotal: { type: integer }
+        deliveryDate: { type: [string, 'null'], format: date }
+        updatedAt: { type: string, format: date-time }
+    ProductCategoryRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+    ProductCategory:
+      type: object
+      required: [id, name, productCount]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        productCount: { type: integer, description: Products in this category. }
+    SetIngredientOrderPriceRequest:
+      type: object
+      additionalProperties: false
+      required: [packPrice]
+      description: 'Decided 2026-12-08: the pack price paid while shopping.'
+      properties:
+        packPrice: { type: integer, minimum: 0, maximum: 1000000000, description: Won per pack. }
+        fromNow:
+          type: boolean
+          default: true
+          description: 'Also make it the ingredient price from now on (adds a price row; past rows stay).'
     IngredientOrder:
       type: object
       required:
