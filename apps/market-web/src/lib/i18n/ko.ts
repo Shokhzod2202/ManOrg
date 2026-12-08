@@ -738,6 +738,8 @@ export const ko: Record<string, string> = {
   'Take deliveries into stock in one tap; scan barcodes with the phone camera.':
     '한 번에 배송을 재고로 받고, 휴대폰 카메라로 바코드를 스캔하세요.',
   'Take into stock': '재고로 받기',
+  'Download PDF': 'PDF 다운로드',
+  'Preparing…': '준비 중…',
   'Take photo and finish': '사진 찍고 완료',
   'Taken off the shelf': '선반에서 뺌',
   Tap: '누르기:',

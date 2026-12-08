@@ -942,6 +942,36 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /finance/deliveries/{id}/invoice.pdf:
+    get:
+      operationId: financeInvoicePdf
+      summary: 'One valued delivery as an A4 PDF invoice; a store names the supplier (decided 2026-12-08)'
+      tags: [finance]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: provider_id
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: lang
+          in: query
+          required: false
+          schema: { type: string, enum: [en, ko, uz], default: en }
+      responses:
+        '200':
+          description: The invoice, as a download named INV-YYYYMMDD-XXXX.pdf.
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /finance/history:
     get:
       operationId: financeHistory

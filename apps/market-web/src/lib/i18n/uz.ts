@@ -752,6 +752,8 @@ export const uz: Record<string, string> = {
   'Take deliveries into stock in one tap; scan barcodes with the phone camera.':
     'Yetkazishlarni bir bosishda zaxiraga oling; shtrix-kodlarni telefon kamerasi bilan skanerlang.',
   'Take into stock': 'Zaxiraga olish',
+  'Download PDF': 'PDF yuklab olish',
+  'Preparing…': 'Tayyorlanmoqda…',
   'Take photo and finish': 'Suratga olib yakunlash',
   'Taken off the shelf': 'Javondan olindi',
   Tap: 'Bosing:',

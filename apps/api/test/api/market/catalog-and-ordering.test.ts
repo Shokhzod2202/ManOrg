@@ -420,3 +420,43 @@ describe('store pays the distributor (F-001 for stores, decided 2026-12-06)', ()
     expect(after.body.totals.outstanding).toBe(owed - 100000);
   });
 });
+
+describe('invoice PDF (decided 2026-12-08)', () => {
+  it('downloads one delivery as an A4 PDF for the store and the seller, never for others', async () => {
+    const from = addDays(localDate('Asia/Seoul'), -30);
+    const to = addDays(localDate('Asia/Seoul'), 30);
+    const dels = await store()
+      .get(`/finance/deliveries?provider_id=${distId}&from=${from}&to=${to}`)
+      .expect(200);
+    const id = dels.body.items[0].id as string;
+
+    for (const [call, path] of [
+      [store, `/finance/deliveries/${id}/invoice.pdf?provider_id=${distId}&lang=ko`],
+      [dist, `/finance/deliveries/${id}/invoice.pdf?lang=uz`],
+    ] as const) {
+      const res = await call()
+        .get(path)
+        .buffer(true)
+        .parse((r, cb) => {
+          const parts: Buffer[] = [];
+          r.on('data', (c: Buffer) => parts.push(c));
+          r.on('end', () => cb(null, Buffer.concat(parts)));
+        })
+        .expect(200);
+      expect(res.headers['content-type']).toBe('application/pdf');
+      expect(res.headers['content-disposition']).toMatch(
+        /^attachment; filename="INV-\d{8}-\w{4}\.pdf"$/,
+      );
+      const pdf = res.body as Buffer;
+      expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+      expect(pdf.toString('latin1')).toContain('/MediaBox [0 0 595.28 841.89]');
+    }
+
+    // Another store, even one naming the supplier, gets nothing.
+    await api
+      .as(otherStoreAdmin, otherStoreId)
+      .get(`/finance/deliveries/${id}/invoice.pdf?provider_id=${distId}`)
+      .expect(404);
+    await store().get(`/finance/deliveries/${id}/invoice.pdf`).expect(400);
+  });
+});
