@@ -2,9 +2,10 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { Icon } from './icons';
+import { ProductCard } from './product-card';
 import { Scanner } from './scanner';
 import { type Terms, termsText } from './terms';
-import { ErrorNote, HalalPill, Loaded, PageHead } from './ui';
+import { ErrorNote, Loaded, PageHead } from './ui';
 import { get, post } from '../lib/api';
 import { seoulDate, won } from '../lib/format';
 import { useAction, useDebounced, useLoad } from '../lib/use-load';
@@ -31,7 +32,12 @@ interface Item {
   halalStatus: string;
   available: boolean;
   anchorPrice: number | null;
+  regularPrice: number | null;
   yourPrice: number | null;
+  expiryDate: string | null;
+  halalCertUntil: string | null;
+  imageUrl: string | null;
+  sale: { salePrice: number; until: string | null } | null;
 }
 
 const dayLabel = (iso: string) =>
@@ -233,30 +239,15 @@ export function OrderForm({
                 empty={t('No products match.')}
               >
                 {(d) => (
-                  <div className="list">
+                  <div className="catalog-grid">
                     {d.items.map((i) => (
-                      <div
+                      <ProductCard
                         key={i.id}
-                        className="list-row"
-                        data-testid={`item-${i.name}`}
-                        style={{ opacity: i.available ? 1 : 0.5 }}
+                        p={i}
+                        price={i.yourPrice}
+                        was={i.sale ? i.regularPrice : i.anchorPrice}
+                        testId={`item-${i.name}`}
                       >
-                        <span className="grow">
-                          <b>{i.name}</b>
-                          <span className="muted small row" style={{ gap: 6 }}>
-                            <HalalPill status={i.halalStatus} />
-                            {i.available ? (
-                              <>
-                                <span>{won(i.yourPrice)}</span>
-                                {i.anchorPrice && i.yourPrice && i.yourPrice < i.anchorPrice ? (
-                                  <s>{won(i.anchorPrice)}</s>
-                                ) : null}
-                              </>
-                            ) : (
-                              <span>{t('Unavailable')}</span>
-                            )}
-                          </span>
-                        </span>
                         {i.available ? (
                           <span className="stepper">
                             <button
@@ -284,7 +275,7 @@ export function OrderForm({
                             </button>
                           </span>
                         ) : null}
-                      </div>
+                      </ProductCard>
                     ))}
                   </div>
                 )}

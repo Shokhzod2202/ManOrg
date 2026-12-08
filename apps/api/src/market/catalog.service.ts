@@ -15,12 +15,16 @@ import {
   type CreateTierInput,
   type DirectoryInput,
   type ListMarketProductsInput,
+  type SaleInput,
   type UpdateMarketProductInput,
   type UpdateProfileInput,
   type UpdateTierInput,
 } from './catalog.schemas';
 import { deliveryDays, localNow, type OrderTerms } from './order-terms';
-import { priceForTier, tierForBuyer } from './tier-pricing';
+import { priceForTier, regularPriceForTier, saleAt, tierForBuyer } from './tier-pricing';
+import { CONTENT_TYPES, newKey, parseKey, sniffImage } from '../storage/storage-keys';
+import { MAX_PRODUCT_IMAGE_BYTES } from '../products/products.service';
+import { StorageService } from '../storage/storage.service';
 
 const productInclude = {
   barcodes: { orderBy: { createdAt: 'asc' as const } },
@@ -36,6 +40,18 @@ type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
 const dateOnly = (d: string | null | undefined) =>
   d === undefined ? undefined : d === null ? null : new Date(`${d}T00:00:00Z`);
 
+/** Seoul has no daylight saving: a day there starts at 15:00 UTC the day before. */
+const SEOUL_OFFSET_MS = 9 * 3_600_000;
+/** The moment a Seoul day ends (the next day's 00:00 in Seoul). */
+export const endOfSeoulDay = (day: string) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000 - SEOUL_OFFSET_MS);
+/** The Seoul day a moment falls in. */
+export const seoulDay = (at: Date) =>
+  new Date(at.getTime() + SEOUL_OFFSET_MS).toISOString().slice(0, 10);
+/** The last sale day shown to people: the Seoul day just before the sale ends. */
+const lastSaleDay = (endsAt: Date | null) =>
+  endsAt ? seoulDay(new Date(endsAt.getTime() - 1)) : null;
+
 /**
  * Store platform M1 (docs/store/DESIGN.md section 5): products with store and distributor
  * fields, barcodes, named price tiers, the seller's customers, the organization profile and
@@ -46,6 +62,7 @@ export class CatalogService {
   constructor(
     private readonly db: DatabaseService,
     private readonly audit: AuditService,
+    private readonly storage: StorageService,
   ) {}
 
   // ---------------------------------------------------------------- products
@@ -63,6 +80,8 @@ export class CatalogService {
       hidden: p.hidden,
       available: p.available,
       shelfLifeDays: p.shelfLifeDays,
+      expiryDate: p.expiryDate?.toISOString().slice(0, 10) ?? null,
+      imageKey: p.imageUrl || null,
       type: p.type,
       anchorPrice: p.prices[0]?.unitPrice ?? null,
       barcodes: p.barcodes.map((b) => ({
@@ -72,6 +91,44 @@ export class CatalogService {
       })),
       version: p.version,
     };
+  }
+
+  /**
+   * A product as the seller's screens show it: `present` plus a link to its picture and the sale
+   * in force now (decided 2026-12-08).
+   */
+  private async view(tx: Tx, p: ProductRow) {
+    const sale = await saleAt(tx, p.id, new Date());
+    return {
+      ...this.present(p),
+      imageUrl: p.imageUrl ? await this.storage.signedUrl(p.imageUrl) : null,
+      sale: sale ? { salePrice: sale.price, until: lastSaleDay(sale.endsAt) } : null,
+    };
+  }
+
+  /** Stores a product picture and returns the key to send with the product (decided 2026-12-08). */
+  async uploadImage(org: OrgContext, file: Express.Multer.File | undefined) {
+    if (!file) throw Errors.validation({ file: ['Attach a picture.'] });
+    if (file.size > MAX_PRODUCT_IMAGE_BYTES)
+      throw Errors.validation({ file: ['Use a picture of at most 5 MB.'] });
+    const ext = sniffImage(file.buffer);
+    if (!ext) throw Errors.validation({ file: ['Use a JPEG, PNG or WebP picture.'] });
+    const key = newKey(org.organizationId, 'product', ext);
+    await this.storage.put(key, file.buffer, CONTENT_TYPES[ext]);
+    return { imageKey: key, imageUrl: await this.storage.signedUrl(key) };
+  }
+
+  /** The picture must be one uploaded for this organization's products (POST /product-images). */
+  private async assertImage(org: OrgContext, key: string) {
+    const parsed = parseKey(key);
+    if (
+      !parsed ||
+      parsed.organizationId !== org.organizationId ||
+      parsed.kind !== 'product' ||
+      !(await this.storage.exists(key))
+    ) {
+      throw Errors.validation({ imageKey: ['Upload the picture first and send its imageKey.'] });
+    }
   }
 
   private async find(tx: Tx, org: OrgContext, id: string) {
@@ -126,13 +183,17 @@ export class CatalogService {
         include: productInclude,
         ...pageArgs(input),
       });
-      return toPage(rows, input, (r) => this.present(r));
+      const page = toPage(rows, input, (r) => r);
+      return {
+        items: await Promise.all(page.items.map((r) => this.view(tx, r))),
+        nextCursor: page.nextCursor,
+      };
     });
   }
 
   getProduct(user: AuthUser, org: OrgContext, id: string) {
     return this.db.run(dbContext(user, org), async (tx) =>
-      this.present(await this.find(tx, org, id)),
+      this.view(tx, await this.find(tx, org, id)),
     );
   }
 
@@ -147,6 +208,7 @@ export class CatalogService {
         await this.assertBarcodeFree(tx, org, b.barcode);
       }
       if (input.typeId) await this.assertType(tx, org, input.typeId);
+      if (input.imageKey) await this.assertImage(org, input.imageKey);
       const created = await tx.product.create({
         data: {
           organizationId: org.organizationId,
@@ -160,6 +222,8 @@ export class CatalogService {
           hidden: input.hidden,
           available: input.available,
           shelfLifeDays: input.shelfLifeDays ?? null,
+          expiryDate: dateOnly(input.expiryDate) ?? null,
+          imageUrl: input.imageKey ?? '',
           typeId: input.typeId ?? null,
         },
       });
@@ -192,7 +256,7 @@ export class CatalogService {
         entityId: row.id,
         after: this.present(row),
       });
-      return this.present(row);
+      return this.view(tx, row);
     });
   }
 
@@ -215,6 +279,7 @@ export class CatalogService {
       const before = await this.find(tx, org, id);
       if (input.productCode) await this.assertCodeFree(tx, org, input.productCode, id);
       if (input.typeId) await this.assertType(tx, org, input.typeId);
+      if (input.imageKey) await this.assertImage(org, input.imageKey);
       const result = await tx.product.updateMany({
         where: { id, organizationId: org.organizationId, version },
         data: {
@@ -230,6 +295,8 @@ export class CatalogService {
           ...(input.hidden !== undefined ? { hidden: input.hidden } : {}),
           ...(input.available !== undefined ? { available: input.available } : {}),
           ...(input.shelfLifeDays !== undefined ? { shelfLifeDays: input.shelfLifeDays } : {}),
+          ...(input.expiryDate !== undefined ? { expiryDate: dateOnly(input.expiryDate) } : {}),
+          ...(input.imageKey !== undefined ? { imageUrl: input.imageKey ?? '' } : {}),
           ...(input.typeId !== undefined ? { typeId: input.typeId } : {}),
           version: { increment: 1 },
         },
@@ -245,7 +312,7 @@ export class CatalogService {
         before: this.present(before),
         after: this.present(after),
       });
-      return this.present(after);
+      return this.view(tx, after);
     });
   }
 
@@ -269,7 +336,77 @@ export class CatalogService {
         before: { unitPrice: before.prices[0]?.unitPrice ?? null },
         after: { unitPrice },
       });
-      return this.present(await this.find(tx, org, id));
+      return this.view(tx, await this.find(tx, org, id));
+    });
+  }
+
+  /**
+   * Decided 2026-12-08 (owner): puts a product on sale, replacing a sale in force. The sale price
+   * must be below the product's price, so the "was" price shown next to it is real.
+   */
+  setSale(user: AuthUser, org: OrgContext, id: string, input: SaleInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const product = await this.find(tx, org, id);
+      const anchor = product.prices[0]?.unitPrice ?? null;
+      if (anchor === null)
+        throw Errors.validation({ salePrice: ["Set the product's price before a sale price."] });
+      if (input.salePrice >= anchor)
+        throw Errors.validation({
+          salePrice: [`A sale price is below the price (₩${anchor.toLocaleString('ko-KR')}).`],
+        });
+      const now = new Date();
+      if (input.until !== null && input.until < seoulDay(now))
+        throw Errors.validation({ until: ['The last sale day cannot be in the past.'] });
+      const before = await saleAt(tx, id, now);
+      await tx.productSale.updateMany({
+        where: { productId: id, OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+        data: { endsAt: now },
+      });
+      const endsAt = input.until === null ? null : endOfSeoulDay(input.until);
+      await tx.productSale.create({
+        data: {
+          organizationId: org.organizationId,
+          productId: id,
+          salePrice: input.salePrice,
+          startsAt: now,
+          endsAt,
+          createdById: user.userId,
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'product.sale',
+        entity: 'product',
+        entityId: id,
+        before: before ? { salePrice: before.price, until: lastSaleDay(before.endsAt) } : null,
+        after: { salePrice: input.salePrice, until: input.until, price: anchor },
+      });
+      return this.view(tx, await this.find(tx, org, id));
+    });
+  }
+
+  /** Ends the sale in force now; the row stays, with its end time (decided 2026-12-08). */
+  endSale(user: AuthUser, org: OrgContext, id: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      await this.find(tx, org, id);
+      const now = new Date();
+      const before = await saleAt(tx, id, now);
+      if (!before) throw Errors.conflict('NO_SALE', 'This product is not on sale.');
+      await tx.productSale.updateMany({
+        where: { productId: id, OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+        data: { endsAt: now },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'product.sale.end',
+        entity: 'product',
+        entityId: id,
+        before: { salePrice: before.price, until: lastSaleDay(before.endsAt) },
+        after: null,
+      });
+      return this.view(tx, await this.find(tx, org, id));
     });
   }
 
@@ -293,7 +430,7 @@ export class CatalogService {
         entityId: id,
         after: { barcode: row.barcode, unitsPerScan: row.unitsPerScan },
       });
-      return this.present(await this.find(tx, org, id));
+      return this.view(tx, await this.find(tx, org, id));
     });
   }
 
@@ -312,7 +449,7 @@ export class CatalogService {
         entityId: id,
         before: { barcode: row.barcode, unitsPerScan: row.unitsPerScan },
       });
-      return this.present(await this.find(tx, org, id));
+      return this.view(tx, await this.find(tx, org, id));
     });
   }
 
@@ -804,6 +941,7 @@ export class CatalogService {
       for (const p of rows) {
         const anchor = p.prices[0]?.unitPrice ?? null;
         const base = this.present(p);
+        const sale = await saleAt(tx, p.id, now);
         items.push({
           id: base.id,
           name: base.name,
@@ -811,11 +949,18 @@ export class CatalogService {
           packQuantity: base.packQuantity,
           packUnit: base.packUnit,
           halalStatus: base.halalStatus,
+          halalCertNo: base.halalCertNo,
+          halalCertUntil: base.halalCertUntil,
+          expiryDate: base.expiryDate,
+          type: base.type,
           available: base.available,
           barcodes: base.barcodes.map((b) => b.barcode),
-          imageUrl: p.imageUrl || null,
+          imageUrl: p.imageUrl ? await this.storage.signedUrl(p.imageUrl) : null,
           anchorPrice: anchor,
+          // Decided 2026-12-08: the price before the sale, shown struck through beside it.
+          regularPrice: await regularPriceForTier(tx, tier, p.id, anchor, now),
           yourPrice: await priceForTier(tx, tier, p.id, anchor, now),
+          sale: sale ? { salePrice: sale.price, until: lastSaleDay(sale.endsAt) } : null,
         });
       }
       return { items, nextCursor: null };

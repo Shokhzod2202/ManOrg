@@ -3565,6 +3565,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/product-images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload an optional picture for a store app product (decided 2026-12-08)
+         * @description JPEG, PNG or WebP up to 5 MB, detected from the file's bytes. Send the returned imageKey when creating or editing a product.
+         */
+        post: operations["uploadMarketProductImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/products": {
         parameters: {
             query?: never;
@@ -3612,6 +3632,40 @@ export interface paths {
         /** Set the anchor price from now on; past deliveries keep theirs (M1) */
         put: operations["setMarketAnchorPrice"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/products/{id}/sale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put a product on sale, or change its sale; every buyer pays the lower price (2026-12-08) */
+        put: operations["setMarketProductSale"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/products/{id}/sale/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End a product's sale now; the sale is kept with its end time (2026-12-08) */
+        post: operations["endMarketProductSale"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4610,7 +4664,14 @@ export interface components {
             halalCertUntil?: string | null;
             hidden: boolean;
             available: boolean;
+            /** @description Unused by the store app since 2026-12-08; see expiryDate. */
             shelfLifeDays?: number | null;
+            /** Format: date */
+            expiryDate?: string | null;
+            imageKey?: string | null;
+            /** @description Short-lived link to the picture; null when there is none. */
+            imageUrl?: string | null;
+            sale?: components["schemas"]["ProductSaleNow"];
             type?: {
                 /** Format: uuid */
                 id: string;
@@ -4626,6 +4687,15 @@ export interface components {
             }[];
             version: number;
         };
+        /** @description The sale in force now (decided 2026-12-08), or null. */
+        ProductSaleNow: {
+            salePrice: number;
+            /**
+             * Format: date
+             * @description The last sale day (Seoul); null until it is ended.
+             */
+            until: string | null;
+        } | null;
         BarcodeInput: {
             barcode: string;
             /** @default 1 */
@@ -4647,6 +4717,10 @@ export interface components {
             shelfLifeDays?: number | null;
             /** Format: uuid */
             typeId?: string | null;
+            /** Format: date */
+            expiryDate?: string | null;
+            /** @description From POST /product-images; null removes the picture. */
+            imageKey?: string | null;
             anchorPrice?: number;
             barcodes?: components["schemas"]["BarcodeInput"][];
         };
@@ -4666,6 +4740,10 @@ export interface components {
             shelfLifeDays?: number | null;
             /** Format: uuid */
             typeId?: string | null;
+            /** Format: date */
+            expiryDate?: string | null;
+            /** @description From POST /product-images; null removes the picture. */
+            imageKey?: string | null;
         };
         PriceTier: {
             /** Format: uuid */
@@ -14146,6 +14224,53 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    uploadMarketProductImage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        imageKey: string;
+                        /** @description Short-lived link to the picture. */
+                        imageUrl: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The picture is larger than 5 MB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     listMarketProducts: {
         parameters: {
             query?: {
@@ -14311,6 +14436,76 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    setMarketProductSale: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Below the product's price. */
+                    salePrice: number;
+                    /**
+                     * Format: date
+                     * @description The last sale day (Seoul); null keeps it until ended.
+                     */
+                    until?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketProduct"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    endMarketProductSale: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketProduct"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     getMarketTierPrices: {
@@ -15030,7 +15225,16 @@ export interface operations {
                             barcodes?: string[];
                             imageUrl?: string | null;
                             anchorPrice: number | null;
+                            /** @description What this store pays now, the sale price included. */
                             yourPrice: number | null;
+                            /** @description This store's price before any sale (shown struck through). */
+                            regularPrice?: number | null;
+                            sale?: components["schemas"]["ProductSaleNow"];
+                            /** Format: date */
+                            expiryDate?: string | null;
+                            halalCertNo?: string | null;
+                            /** Format: date */
+                            halalCertUntil?: string | null;
                         }[];
                     };
                 };

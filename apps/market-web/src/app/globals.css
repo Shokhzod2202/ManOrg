@@ -1593,3 +1593,112 @@ button.cam-next:hover {
   height: 100%;
   cursor: pointer;
 }
+
+/*
+ * Decided 2026-12-08 (owner): catalog cards like the suppliers' own price lists. Picture on the
+ * left, details on the right; one column on a phone, two or more on a wide screen.
+ */
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 10px;
+}
+.product-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+.product-card.off {
+  opacity: 0.6;
+}
+.product-card-pic {
+  width: 104px;
+  height: 120px;
+  border-radius: calc(var(--radius) / 2);
+  background: var(--paper);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.product-card-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.product-card-nopic {
+  color: var(--muted);
+  opacity: 0.6;
+}
+.product-card-body {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.88rem;
+}
+.product-card-code {
+  color: var(--red);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.product-card-name {
+  font-size: 0.98rem;
+  line-height: 1.25;
+  padding-right: 52px;
+  overflow-wrap: anywhere;
+}
+.product-card-price s {
+  color: var(--muted);
+}
+.product-card-price .sale-price,
+.sale-note,
+.expiry-note {
+  color: var(--red);
+  font-weight: 700;
+}
+.sale-note,
+.expiry-note {
+  font-size: 0.8rem;
+}
+.sale-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--red);
+  color: var(--on-primary);
+  font-weight: 900;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-12deg);
+  box-shadow:
+    0 0 0 3px var(--card),
+    0 0 0 5px var(--red);
+}
+.product-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  margin-top: 4px;
+}
+.product-card-actions button.link {
+  min-height: 40px;
+}
+.product-panel {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}

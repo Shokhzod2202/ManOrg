@@ -6110,6 +6110,43 @@ paths:
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /market/product-images:
+    post:
+      operationId: uploadMarketProductImage
+      summary: Upload an optional picture for a store app product (decided 2026-12-08)
+      description: JPEG, PNG or WebP up to 5 MB, detected from the file's bytes. Send the returned imageKey when creating or editing a product.
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [imageKey, imageUrl]
+                properties:
+                  imageKey: { type: string }
+                  imageUrl: { type: string, description: Short-lived link to the picture. }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413':
+          description: The picture is larger than 5 MB.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /market/products:
     get:
       operationId: listMarketProducts
@@ -6303,6 +6340,86 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/products/{id}/sale:
+    put:
+      operationId: setMarketProductSale
+      summary: Put a product on sale, or change its sale; every buyer pays the lower price (2026-12-08)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - salePrice
+              properties:
+                salePrice:
+                  type: integer
+                  minimum: 0
+                  description: Below the product's price.
+                until:
+                  type:
+                    - string
+                    - 'null'
+                  format: date
+                  description: The last sale day (Seoul); null keeps it until ended.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketProduct'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/products/{id}/sale/end:
+    post:
+      operationId: endMarketProductSale
+      summary: End a product's sale now; the sale is kept with its end time (2026-12-08)
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketProduct'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /market/products/{id}/tier-prices:
     get:
       operationId: getMarketTierPrices
@@ -7168,6 +7285,28 @@ paths:
                           type:
                             - integer
                             - 'null'
+                          description: What this store pays now, the sale price included.
+                        regularPrice:
+                          type:
+                            - integer
+                            - 'null'
+                          description: This store's price before any sale (shown struck through).
+                        sale:
+                          $ref: '#/components/schemas/ProductSaleNow'
+                        expiryDate:
+                          type:
+                            - string
+                            - 'null'
+                          format: date
+                        halalCertNo:
+                          type:
+                            - string
+                            - 'null'
+                        halalCertUntil:
+                          type:
+                            - string
+                            - 'null'
+                          format: date
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
@@ -9477,6 +9616,23 @@ components:
           type:
             - integer
             - 'null'
+          description: Unused by the store app since 2026-12-08; see expiryDate.
+        expiryDate:
+          type:
+            - string
+            - 'null'
+          format: date
+        imageKey:
+          type:
+            - string
+            - 'null'
+        imageUrl:
+          type:
+            - string
+            - 'null'
+          description: Short-lived link to the picture; null when there is none.
+        sale:
+          $ref: '#/components/schemas/ProductSaleNow'
         type:
           oneOf:
             - type: object
@@ -9513,6 +9669,23 @@ components:
                 type: integer
         version:
           type: integer
+    ProductSaleNow:
+      description: The sale in force now (decided 2026-12-08), or null.
+      oneOf:
+        - type: object
+          required:
+            - salePrice
+            - until
+          properties:
+            salePrice:
+              type: integer
+            until:
+              type:
+                - string
+                - 'null'
+              format: date
+              description: The last sale day (Seoul); null until it is ended.
+        - type: 'null'
     BarcodeInput:
       type: object
       additionalProperties: false
@@ -9585,6 +9758,17 @@ components:
             - string
             - 'null'
           format: uuid
+        expiryDate: &id012
+          type:
+            - string
+            - 'null'
+          format: date
+        imageKey: &id013
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+          description: From POST /product-images; null removes the picture.
         anchorPrice:
           type: integer
           minimum: 0
@@ -9609,6 +9793,8 @@ components:
         available: *id009
         shelfLifeDays: *id010
         typeId: *id011
+        expiryDate: *id012
+        imageKey: *id013
     PriceTier:
       type: object
       required:

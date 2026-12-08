@@ -4,6 +4,7 @@ import { type Tx } from '../database/prisma-client';
  * Store platform M1 (docs/store/DESIGN.md section 5): what a buyer pays.
  * Price = the tier's fixed price for the product when one is in force, else the anchor price less
  * the tier's discount, rounded to whole won. No tier (every bakery link) means the anchor price.
+ * A sale in force lowers it to the sale price for every buyer (decided 2026-12-08).
  * Runs inside the seller's organization (row-level security).
  */
 export interface TierRef {
@@ -44,8 +45,26 @@ export async function tierOverrideAt(
   return row?.unitPrice ?? undefined;
 }
 
-/** Applies a tier to an anchor price (null stays null: the product has no price yet). */
-export async function priceForTier(
+/** A sale in force at a moment (decided 2026-12-08), or null. */
+export async function saleAt(
+  tx: Tx,
+  productId: string,
+  at: Date,
+): Promise<{ price: number; endsAt: Date | null } | null> {
+  const row = await tx.productSale.findFirst({
+    where: {
+      productId,
+      startsAt: { lte: at },
+      OR: [{ endsAt: null }, { endsAt: { gt: at } }],
+    },
+    orderBy: [{ startsAt: 'desc' }, { createdAt: 'desc' }],
+    select: { salePrice: true, endsAt: true },
+  });
+  return row ? { price: row.salePrice, endsAt: row.endsAt } : null;
+}
+
+/** The buyer's usual price: the tier applied to the anchor price, before any sale. */
+export async function regularPriceForTier(
   tx: Tx,
   tier: TierRef | null,
   productId: string,
@@ -56,4 +75,21 @@ export async function priceForTier(
   const fixed = await tierOverrideAt(tx, tier.id, productId, at);
   if (fixed !== undefined) return fixed;
   return anchor === null ? null : discounted(anchor, tier.discountPercent);
+}
+
+/**
+ * What the buyer pays at a moment: the usual price, or the sale price when a sale is in force and
+ * it is lower (a sale never raises a price). A sale alone prices a product with no anchor price.
+ */
+export async function priceForTier(
+  tx: Tx,
+  tier: TierRef | null,
+  productId: string,
+  anchor: number | null,
+  at: Date,
+): Promise<number | null> {
+  const regular = await regularPriceForTier(tx, tier, productId, anchor, at);
+  const sale = await saleAt(tx, productId, at);
+  if (!sale) return regular;
+  return regular === null ? sale.price : Math.min(regular, sale.price);
 }

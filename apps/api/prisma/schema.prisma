@@ -361,6 +361,7 @@ model Organization {
   productBarcodes            ProductBarcode[]
   priceTiers                 PriceTier[]
   productTierPrices          ProductTierPrice[]
+  productSales               ProductSale[]
   stockLocations             StockLocation[]
   stockCounts                StockCount[]
   stockLots                  StockLot[]
@@ -553,7 +554,10 @@ model Product {
   halalCertUntil DateTime?   @map("halal_cert_until") @db.Date
   /// Hidden products never show in the catalog; unavailable ones show but cannot be ordered.
   hidden         Boolean     @default(false)
+  /// Unused by the store app's form since 2026-12-08 (expiryDate replaced it); kept for rollback.
   shelfLifeDays  Int?        @map("shelf_life_days")
+  /// Decided 2026-12-08 (owner): the expiry date the seller shows in its catalog.
+  expiryDate     DateTime?   @map("expiry_date") @db.Date
   deletedAt      DateTime?   @map("deleted_at") @db.Timestamptz(3)
   version        Int         @default(1)
   createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -568,6 +572,7 @@ model Product {
   recipes          Recipe[]
   barcodes         ProductBarcode[]
   tierPrices       ProductTierPrice[]
+  sales            ProductSale[]
   stockLots        StockLot[]
   stockMovements   StockMovement[]
 
@@ -1952,6 +1957,27 @@ model ProductTierPrice {
 
   @@index([organizationId, productId, tierId, effectiveFrom])
   @@map("product_tier_prices")
+}
+
+/// Decided 2026-12-08 (owner): a product on sale. While a sale is in force every buyer pays the
+/// lower of their usual price and the sale price. Ending a sale sets ends_at; rows are never
+/// deleted, so the price at any past moment can still be worked out.
+model ProductSale {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  productId      String    @map("product_id") @db.Uuid
+  salePrice      Int       @map("sale_price")
+  startsAt       DateTime  @default(now()) @map("starts_at") @db.Timestamptz(3)
+  /// The end of the last sale day (Seoul), the moment it was ended early, or null: until ended.
+  endsAt         DateTime? @map("ends_at") @db.Timestamptz(3)
+  createdById    String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product      @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([organizationId, productId, startsAt])
+  @@map("product_sales")
 }
 
 // ---------------------------------------------------------------------------

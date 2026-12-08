@@ -1,9 +1,10 @@
 'use client';
 import { type FormEvent, useEffect, useState } from 'react';
-import { ErrorNote, FieldError, HalalPill, Loaded, PageHead } from '../../../components/ui';
+import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui';
 import { get, patch, post, put } from '../../../lib/api';
-import { daysUntil, seoulDate, shortDate, won } from '../../../lib/format';
+import { seoulDate, won } from '../../../lib/format';
 import { DateField } from '../../../components/date-field';
+import { ProductCard } from '../../../components/product-card';
 import { useSession } from '../../../lib/session';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
 import { t } from '../../../lib/i18n';
@@ -19,7 +20,10 @@ export interface Product {
   halalCertUntil: string | null;
   hidden: boolean;
   available: boolean;
-  shelfLifeDays: number | null;
+  expiryDate: string | null;
+  imageKey: string | null;
+  imageUrl: string | null;
+  sale: { salePrice: number; until: string | null } | null;
   anchorPrice: number | null;
   barcodes: { id: string; barcode: string; unitsPerScan: number }[];
   version: number;
@@ -37,54 +41,124 @@ interface TierPrices {
 }
 
 const num = (v: string) => (v.trim() === '' ? undefined : Number(v));
+const orNull = (v: string) => (v.trim() === '' ? null : v.trim());
 
-function NewProduct({ onDone, barcode = '' }: { onDone: () => void; barcode?: string }) {
+/**
+ * Decided 2026-12-08 (owner): an optional picture. Chosen from the phone (camera or gallery),
+ * uploaded at once, shown before saving, and removable.
+ */
+function PicturePicker({
+  url,
+  onChange,
+}: {
+  url: string | null;
+  onChange: (next: { imageKey: string | null; imageUrl: string | null }) => void;
+}) {
+  const act = useAction();
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    const form = new FormData();
+    form.set('file', file);
+    const r = await act.run(() =>
+      post<{ imageKey: string; imageUrl: string }>('/market/product-images', form),
+    );
+    if (r) onChange(r);
+  }
+  return (
+    <div className="stack" style={{ gap: 6 }} data-testid="picture">
+      <span className="row" style={{ gap: 10, alignItems: 'center' }}>
+        <span className="product-card-pic" style={{ width: 72, height: 80 }}>
+          {url ? <img src={url} alt="" /> : <span className="muted small">{t('None')}</span>}
+        </span>
+        <span className="stack" style={{ gap: 6 }}>
+          <label className="btn ghost small-btn" style={{ display: 'inline-flex' }}>
+            {act.busy ? t('Uploading…') : url ? t('Change picture') : t('Add picture')}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              hidden
+              onChange={(e) => void pick(e.target.files?.[0])}
+            />
+          </label>
+          {url ? (
+            <button
+              type="button"
+              className="link"
+              onClick={() => onChange({ imageKey: null, imageUrl: null })}
+            >
+              {t('Remove picture')}
+            </button>
+          ) : null}
+        </span>
+      </span>
+      <span className="muted small">{t('Optional. A photo or picture up to 5 MB.')}</span>
+      <ErrorNote error={act.error} />
+    </div>
+  );
+}
+
+/** New product, or editing one (name, code, barcode, pack, price, expiry, halal, picture). */
+function ProductForm({
+  product,
+  onDone,
+  barcode = '',
+}: {
+  product?: Product;
+  onDone: (p: Product) => void;
+  barcode?: string;
+}) {
   const [f, setF] = useState({
-    name: '',
-    productCode: '',
-    packQuantity: '',
-    packUnit: '',
-    halalStatus: 'halal',
-    halalCertNo: '',
-    halalCertUntil: '',
-    expiresOn: '',
+    name: product?.name ?? '',
+    productCode: product?.productCode ?? '',
+    packQuantity: product?.packQuantity != null ? String(product.packQuantity) : '',
+    packUnit: product?.packUnit ?? '',
+    halalStatus: product?.halalStatus ?? 'halal',
+    halalCertNo: product?.halalCertNo ?? '',
+    halalCertUntil: product?.halalCertUntil ?? '',
+    expiryDate: product?.expiryDate ?? '',
     anchorPrice: '',
     barcode,
+  });
+  const [picture, setPicture] = useState<{ imageKey: string | null; imageUrl: string | null }>({
+    imageKey: product?.imageKey ?? null,
+    imageUrl: product?.imageUrl ?? null,
   });
   const act = useAction();
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
     setF({ ...f, [k]: e.target.value });
-
-  /**
-   * Decided 2026-12-08 (owner): the form asks for an expiry date with a calendar; the product
-   * keeps it as shelf life, the days from today (no database change).
-   */
-  const lifeDays = f.expiresOn ? daysUntil(f.expiresOn) : null;
-  const lifeBad = lifeDays !== null && (lifeDays < 1 || lifeDays > 3650);
+  const expiryPast =
+    !!f.expiryDate && f.expiryDate < seoulDate() && f.expiryDate !== product?.expiryDate;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (lifeBad) return;
-    const ok = await act.run(() =>
-      post('/market/products', {
-        name: f.name,
-        productCode: f.productCode || undefined,
-        packQuantity: num(f.packQuantity),
-        packUnit: f.packUnit || undefined,
-        halalStatus: f.halalStatus,
-        halalCertNo: f.halalCertNo || undefined,
-        halalCertUntil: f.halalCertUntil || undefined,
-        shelfLifeDays: lifeDays ?? undefined,
-        anchorPrice: num(f.anchorPrice),
-        barcodes: f.barcode ? [{ barcode: f.barcode }] : [],
-      }),
+    if (expiryPast) return;
+    const fields = {
+      name: f.name,
+      productCode: orNull(f.productCode),
+      packQuantity: f.packQuantity.trim() === '' ? null : Number(f.packQuantity),
+      packUnit: orNull(f.packUnit),
+      halalStatus: f.halalStatus,
+      halalCertNo: orNull(f.halalCertNo),
+      halalCertUntil: orNull(f.halalCertUntil),
+      expiryDate: orNull(f.expiryDate),
+      imageKey: picture.imageKey,
+    };
+    const saved = await act.run(() =>
+      product
+        ? patch<Product>(`/market/products/${product.id}`, fields, { ifMatch: product.version })
+        : post<Product>('/market/products', {
+            ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null)),
+            anchorPrice: num(f.anchorPrice),
+            barcodes: f.barcode ? [{ barcode: f.barcode }] : [],
+          }),
     );
-    if (ok) onDone();
+    if (saved) onDone(saved);
   }
 
   return (
-    <form className="card form" onSubmit={submit}>
-      <h3>{t('New product')}</h3>
+    <form className={product ? 'form product-panel' : 'card form'} onSubmit={submit}>
+      {product ? null : <h3>{t('New product')}</h3>}
+      <PicturePicker url={picture.imageUrl} onChange={setPicture} />
       <div className="row">
         <label>
           {t('Name')}
@@ -95,11 +169,13 @@ function NewProduct({ onDone, barcode = '' }: { onDone: () => void; barcode?: st
           {t('Product code')}
           <input value={f.productCode} onChange={set('productCode')} placeholder={t('SKU-1001')} />
         </label>
-        <label>
-          {t('Barcode')}
-          <input value={f.barcode} onChange={set('barcode')} inputMode="numeric" />
-          <FieldError fields={act.fields} name="barcodes.0.barcode" />
-        </label>
+        {product ? null : (
+          <label>
+            {t('Barcode')}
+            <input value={f.barcode} onChange={set('barcode')} inputMode="numeric" />
+            <FieldError fields={act.fields} name="barcodes.0.barcode" />
+          </label>
+        )}
       </div>
       <div className="row">
         <label>
@@ -120,29 +196,23 @@ function NewProduct({ onDone, barcode = '' }: { onDone: () => void; barcode?: st
             ))}
           </select>
         </label>
-        <label>
-          {t('Price (₩)')}
-          <input value={f.anchorPrice} onChange={set('anchorPrice')} inputMode="numeric" />
-          <FieldError fields={act.fields} name="anchorPrice" />
-        </label>
+        {product ? null : (
+          <label>
+            {t('Price (₩)')}
+            <input value={f.anchorPrice} onChange={set('anchorPrice')} inputMode="numeric" />
+            <FieldError fields={act.fields} name="anchorPrice" />
+          </label>
+        )}
         <label>
           {t('Expiry date')}
           <DateField
             label={t('Expiry date')}
-            value={f.expiresOn}
-            min={seoulDate(1)}
-            max={seoulDate(3650)}
-            onChange={(v) => setF({ ...f, expiresOn: v })}
+            value={f.expiryDate}
+            min={seoulDate()}
+            onChange={(v) => setF({ ...f, expiryDate: v })}
           />
-          {lifeDays && !lifeBad ? (
-            <span className="muted small">
-              {lifeDays === 1
-                ? t('Keeps {n} day from today', { n: 1 })
-                : t('Keeps {n} days from today', { n: lifeDays })}
-            </span>
-          ) : null}
-          {lifeBad ? <span className="field-error">{t('Pick a day after today.')}</span> : null}
-          <FieldError fields={act.fields} name="shelfLifeDays" />
+          {expiryPast ? <span className="field-error">{t('This day has passed.')}</span> : null}
+          <FieldError fields={act.fields} name="expiryDate" />
         </label>
       </div>
       <div className="row">
@@ -169,9 +239,199 @@ function NewProduct({ onDone, barcode = '' }: { onDone: () => void; barcode?: st
       </div>
       <ErrorNote error={act.error} />
       <div className="row">
-        <button disabled={act.busy}>{t('Save product')}</button>
+        <button disabled={act.busy}>{product ? t('Save changes') : t('Save product')}</button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Decided 2026-12-08 (owner): put a product on sale. The sale price must be below the price
+ * (shown next to it), optionally until a last day; every store pays the lower price meanwhile.
+ */
+function SalePanel({ p, onChanged }: { p: Product; onChanged: (p: Product) => void }) {
+  const [price, setPrice] = useState(p.sale ? String(p.sale.salePrice) : '');
+  const [until, setUntil] = useState(p.sale?.until ?? '');
+  const act = useAction();
+  const value = Number(price);
+  const off =
+    p.anchorPrice && value > 0 && value < p.anchorPrice
+      ? Math.round(((p.anchorPrice - value) / p.anchorPrice) * 100)
+      : null;
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    const r = await act.run(() =>
+      put<Product>(`/market/products/${p.id}/sale`, { salePrice: value, until: until || null }),
+    );
+    if (r) onChanged(r);
+  }
+  async function end() {
+    if (
+      !window.confirm(
+        t('End the sale of {name}? Stores pay the usual price again.', { name: p.name }),
+      )
+    )
+      return;
+    const r = await act.run(() => post<Product>(`/market/products/${p.id}/sale/end`));
+    if (r) onChanged(r);
+  }
+  if (p.anchorPrice === null)
+    return (
+      <div className="product-panel muted small">{t('Set the price first, under Prices.')}</div>
+    );
+  return (
+    <form className="form product-panel" onSubmit={save} data-testid="sale-panel">
+      <p className="muted small" style={{ margin: 0 }}>
+        {p.sale
+          ? t('On sale for {price}, usual price {anchor}.', {
+              price: won(p.sale.salePrice),
+              anchor: won(p.anchorPrice),
+            })
+          : t('Usual price {anchor}. Every store pays the sale price while it runs.', {
+              anchor: won(p.anchorPrice),
+            })}
+      </p>
+      <div className="row">
+        <label>
+          {t('Sale price (₩)')}
+          <input
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            inputMode="numeric"
+            required
+          />
+          {off !== null ? <span className="muted small">{t('{n}% off', { n: off })}</span> : null}
+          <FieldError fields={act.fields} name="salePrice" />
+        </label>
+        <label>
+          {t('Last sale day (optional)')}
+          <DateField
+            label={t('Last sale day (optional)')}
+            value={until}
+            min={seoulDate()}
+            onChange={setUntil}
+          />
+          <FieldError fields={act.fields} name="until" />
+        </label>
+      </div>
+      <ErrorNote error={act.error} />
+      <div className="row">
+        <button disabled={act.busy || !(value >= 0) || price.trim() === ''}>
+          {p.sale ? t('Change sale') : t('Put on sale')}
+        </button>
+        {p.sale ? (
+          <button type="button" className="ghost" disabled={act.busy} onClick={() => void end()}>
+            {t('End sale')}
+          </button>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+type Panel = 'edit' | 'prices' | 'sale' | null;
+
+function Card({
+  p,
+  seller,
+  onChanged,
+}: {
+  p: Product;
+  seller: boolean;
+  onChanged: (p: Product) => void;
+}) {
+  const [panel, setPanel] = useState<Panel>(null);
+  const act = useAction();
+  const toggle = (field: 'hidden' | 'available') =>
+    act.run(async () =>
+      onChanged(
+        await patch<Product>(
+          `/market/products/${p.id}`,
+          { [field]: !p[field] },
+          { ifMatch: p.version },
+        ),
+      ),
+    );
+  const open = (next: Panel) => setPanel(panel === next ? null : next);
+  const price = p.sale ? p.sale.salePrice : p.anchorPrice;
+  return (
+    <div className="stack" style={{ gap: 0 }}>
+      <ProductCard
+        p={p}
+        price={price}
+        was={p.sale ? p.anchorPrice : null}
+        testId={`product-${p.name}`}
+      >
+        <button className="link" onClick={() => open('edit')}>
+          {t('Edit')}
+        </button>
+        {seller ? (
+          <>
+            <button className="link" onClick={() => open('prices')}>
+              {t('Prices')}
+            </button>
+            <button className="link" onClick={() => open('sale')}>
+              {p.sale ? t('Sale') : t('Put on sale')}
+            </button>
+            <button className="link" onClick={() => void toggle('hidden')} disabled={act.busy}>
+              {p.hidden ? t('Show') : t('Hide')}
+            </button>
+          </>
+        ) : null}
+        <button className="link" onClick={() => void toggle('available')} disabled={act.busy}>
+          {p.available ? t('Mark unavailable') : t('Mark available')}
+        </button>
+        <ErrorNote error={act.error} />
+      </ProductCard>
+      {panel ? (
+        <div className="card" style={{ marginTop: 6 }}>
+          {panel === 'edit' ? (
+            <ProductForm
+              product={p}
+              onDone={(n) => {
+                onChanged(n);
+                setPanel(null);
+              }}
+            />
+          ) : null}
+          {panel === 'sale' ? (
+            <SalePanel
+              p={p}
+              onChanged={(n) => {
+                onChanged(n);
+                setPanel(null);
+              }}
+            />
+          ) : null}
+          {panel === 'prices' ? (
+            <div className="product-panel">
+              <form
+                className="row"
+                style={{ marginBottom: '0.6rem' }}
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const v = Number(new FormData(e.currentTarget).get('a'));
+                  const r = await act.run(() =>
+                    put<Product>(`/market/products/${p.id}/anchor-price`, { unitPrice: v }),
+                  );
+                  if (r) onChanged(r);
+                }}
+              >
+                <span className="small">{t('Base price')}</span>
+                <input
+                  name="a"
+                  defaultValue={p.anchorPrice ?? ''}
+                  style={{ width: 140 }}
+                  inputMode="numeric"
+                />
+                <button className="ghost">{t('Save')}</button>
+              </form>
+              <TierPriceEditor product={p} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -243,107 +503,6 @@ function TierPriceEditor({ product }: { product: Product }) {
   );
 }
 
-function Row({
-  p,
-  seller,
-  onChanged,
-}: {
-  p: Product;
-  seller: boolean;
-  onChanged: (p: Product) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const act = useAction();
-  const toggle = (field: 'hidden' | 'available') =>
-    act.run(async () =>
-      onChanged(
-        await patch<Product>(
-          `/market/products/${p.id}`,
-          { [field]: !p[field] },
-          { ifMatch: p.version },
-        ),
-      ),
-    );
-  return (
-    <>
-      <tr>
-        <td>
-          <strong>{p.name}</strong>
-          <div className="muted small">
-            {[
-              p.productCode,
-              p.packQuantity ? `${p.packQuantity} ${p.packUnit ?? ''}` : null,
-              p.barcodes.map((b) => b.barcode).join(', '),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </div>
-        </td>
-        <td>
-          <HalalPill status={p.halalStatus} />
-          {p.halalCertUntil ? (
-            <div className="muted small">
-              {t('Cert until {halalCertUntil}', { halalCertUntil: shortDate(p.halalCertUntil) })}
-            </div>
-          ) : null}
-        </td>
-        <td className="num">{won(p.anchorPrice)}</td>
-        <td>
-          {p.hidden ? <span className="pill grey">{t('Hidden')}</span> : null}{' '}
-          {!p.available ? <span className="pill warn">{t('Out of stock')}</span> : null}
-        </td>
-        <td>
-          <div className="row">
-            <button className="link" onClick={() => void toggle('available')} disabled={act.busy}>
-              {p.available ? t('Mark unavailable') : t('Mark available')}
-            </button>
-            {seller ? (
-              <>
-                <button className="link" onClick={() => void toggle('hidden')} disabled={act.busy}>
-                  {p.hidden ? t('Show') : t('Hide')}
-                </button>
-                <button className="link" onClick={() => setOpen(!open)}>
-                  {t('Prices')}
-                </button>
-              </>
-            ) : null}
-          </div>
-          <ErrorNote error={act.error} />
-        </td>
-      </tr>
-      {open ? (
-        <tr>
-          <td colSpan={5}>
-            <div className="row" style={{ marginBottom: '0.6rem' }}>
-              <form
-                className="row"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const v = Number(new FormData(e.currentTarget).get('a'));
-                  const r = await act.run(() =>
-                    put<Product>(`/market/products/${p.id}/anchor-price`, { unitPrice: v }),
-                  );
-                  if (r) onChanged(r);
-                }}
-              >
-                <span className="small">{t('Base price')}</span>
-                <input
-                  name="a"
-                  defaultValue={p.anchorPrice ?? ''}
-                  style={{ width: 140 }}
-                  inputMode="numeric"
-                />
-                <button className="ghost">{t('Save')}</button>
-              </form>
-            </div>
-            <TierPriceEditor product={p} />
-          </td>
-        </tr>
-      ) : null}
-    </>
-  );
-}
-
 export default function Products() {
   const { org } = useSession();
   const seller = org?.organization.type === 'distributor';
@@ -363,6 +522,7 @@ export default function Products() {
     () => get<{ items: Product[] }>(`/market/products?limit=100&q=${encodeURIComponent(query)}`),
     [query],
   );
+  const onSale = state.data?.items.filter((p) => p.sale).length ?? 0;
 
   return (
     <div className="stack">
@@ -380,7 +540,7 @@ export default function Products() {
         }
       />
       {adding ? (
-        <NewProduct
+        <ProductForm
           barcode={scanned}
           onDone={() => {
             setAdding(false);
@@ -393,36 +553,30 @@ export default function Products() {
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
+      {seller && onSale ? (
+        <span className="muted small">
+          {onSale === 1
+            ? t('{n} product on sale', { n: 1 })
+            : t('{n} products on sale', { n: onSale })}
+        </span>
+      ) : null}
       <Loaded
         state={state}
         isEmpty={(d) => !d.items.length}
         empty={t('No products yet. Add your first one.')}
       >
         {(d) => (
-          <div className="card">
-            <table>
-              <thead>
-                <tr>
-                  <th>{t('Product')}</th>
-                  <th>{t('Halal')}</th>
-                  <th className="num">{t('Price')}</th>
-                  <th>{t('Status')}</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {d.items.map((p) => (
-                  <Row
-                    key={p.id}
-                    p={p}
-                    seller={seller}
-                    onChanged={(n) =>
-                      state.setData({ items: d.items.map((x) => (x.id === n.id ? n : x)) })
-                    }
-                  />
-                ))}
-              </tbody>
-            </table>
+          <div className="catalog-grid" data-testid="catalog">
+            {d.items.map((p) => (
+              <Card
+                key={p.id}
+                p={p}
+                seller={seller}
+                onChanged={(n) =>
+                  state.setData({ items: d.items.map((x) => (x.id === n.id ? n : x)) })
+                }
+              />
+            ))}
           </div>
         )}
       </Loaded>

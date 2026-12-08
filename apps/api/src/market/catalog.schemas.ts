@@ -24,6 +24,10 @@ const productFields = {
   hidden: z.boolean(),
   available: z.boolean(),
   shelfLifeDays: z.number().int().min(1).max(3650).nullable(),
+  /** Decided 2026-12-08 (owner): the expiry date shown in the catalog. */
+  expiryDate: isoDate.nullable(),
+  /** From POST /product-images; null removes the picture. */
+  imageKey: z.string().trim().min(1).max(300).nullable(),
   typeId: z.uuid().nullable(),
 };
 
@@ -38,6 +42,8 @@ export const createMarketProductSchema = z.strictObject({
   hidden: productFields.hidden.default(false),
   available: productFields.available.default(true),
   shelfLifeDays: productFields.shelfLifeDays.optional(),
+  expiryDate: productFields.expiryDate.optional(),
+  imageKey: productFields.imageKey.optional(),
   typeId: productFields.typeId.optional(),
   anchorPrice: money.optional(),
   barcodes: z.array(barcodeSchema).max(20).default([]),
@@ -57,6 +63,15 @@ export const listMarketProductsSchema = paginationSchema.extend({
 });
 
 export const priceSchema = z.strictObject({ unitPrice: money });
+
+/**
+ * Decided 2026-12-08 (owner): put a product on sale. `until` is the last sale day (Seoul);
+ * null keeps the sale until it is ended.
+ */
+export const saleSchema = z.strictObject({
+  salePrice: money,
+  until: isoDate.nullable().default(null),
+});
 export const tierPriceSchema = z.strictObject({ unitPrice: money.nullable() });
 
 export const createTierSchema = z.strictObject({
@@ -114,3 +129,4 @@ export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type DirectoryInput = z.infer<typeof directorySchema>;
 
 export const searchSchema = z.object({ q: z.string().trim().max(120).default('') });
+export type SaleInput = z.infer<typeof saleSchema>;

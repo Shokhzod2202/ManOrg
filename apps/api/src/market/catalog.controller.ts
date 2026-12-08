@@ -1,4 +1,18 @@
-import { Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { MAX_PRODUCT_IMAGE_BYTES } from '../products/products.service';
 import { IfMatchVersion } from '../common/if-match';
 import {
   type AuthUser,
@@ -20,6 +34,8 @@ import {
   type ListMarketProductsInput,
   listMarketProductsSchema,
   priceSchema,
+  type SaleInput,
+  saleSchema,
   searchSchema,
   setCustomerTierSchema,
   customerTermsSchema,
@@ -90,6 +106,47 @@ export class CatalogController {
     @ZodBody(priceSchema) body: { unitPrice: number },
   ) {
     return this.catalog.setAnchorPrice(user, org, id, body.unitPrice);
+  }
+
+  /**
+   * Decided 2026-12-08 (owner): an optional picture for a store app product. Same rules as the
+   * Bakery app's (JPEG, PNG or WebP up to 5 MB); send the returned imageKey with the product.
+   */
+  @Post('product-images')
+  @HttpCode(201)
+  @RequireOrg('market.products.manage')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_PRODUCT_IMAGE_BYTES, files: 1 } }),
+  )
+  uploadImage(
+    @CurrentOrg() org: OrgContext,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
+    return this.catalog.uploadImage(org, file);
+  }
+
+  /** Decided 2026-12-08 (owner): put a product on sale, or change the sale. */
+  @Put('products/:id/sale')
+  @RequireOrg('market.products.manage')
+  setSale(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(saleSchema) body: SaleInput,
+  ) {
+    return this.catalog.setSale(user, org, id, body);
+  }
+
+  /** Ends the sale now. Nothing is deleted: the sale keeps its end time. */
+  @Post('products/:id/sale/end')
+  @HttpCode(200)
+  @RequireOrg('market.products.manage')
+  endSale(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.catalog.endSale(user, org, id);
   }
 
   @Get('products/:id/tier-prices')

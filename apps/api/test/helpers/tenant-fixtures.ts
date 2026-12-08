@@ -337,6 +337,9 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     await tx.productPrice.create({
       data: { ...org, productId: product.id, unitPrice: 1000, createdById: admin!.id },
     });
+    await tx.productSale.create({
+      data: { ...org, productId: product.id, salePrice: 900, createdById: admin!.id },
+    });
     const payment = await tx.payment.create({
       data: {
         ...sale,

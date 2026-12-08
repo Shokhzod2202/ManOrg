@@ -45,14 +45,38 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.fill('label:has-text("Barcode") input', '8801234567890');
   await d.fill('label:has-text("Price (₩)") input', '20000');
   await d.fill('label:has-text("Certificate number") input', 'KMF-2026-118');
-  // Decided 2026-12-08 (owner): an expiry date, typed or picked on the calendar; kept as days.
+  // Decided 2026-12-08 (owner): an expiry date, typed or picked on the calendar.
   const in30 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(
     new Date(Date.now() + 30 * 86_400_000),
   );
   await d.fill('label:has-text("Expiry date") input[type=date]', in30);
-  await d.waitForSelector('text=Keeps 30 days from today');
+  // An optional picture, uploaded as soon as it is chosen.
+  await d.setInputFiles('[data-testid=picture] input[type=file]', {
+    name: 'rice.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    ),
+  });
+  await d.waitForSelector('[data-testid=picture] img');
   await d.click('button:has-text("Save product")');
-  await d.waitForSelector('text=Basmati rice 5 kg');
+  const riceCard = d.locator('[data-testid="product-Basmati rice 5 kg"]');
+  await riceCard.locator('img').waitFor();
+  await riceCard.locator('text=Product code: RICE-5').waitFor();
+  await riceCard.locator('text=Expiry date:').waitFor();
+  // A second product, put on sale (decided 2026-12-08, owner): stores pay the lower price.
+  await d.click('button:has-text("New product")');
+  await d.fill('label:has-text("Name") input', 'Chickpeas 1 kg');
+  await d.fill('label:has-text("Price (₩)") input', '5000');
+  await d.click('button:has-text("Save product")');
+  const peas = d.locator('[data-testid="product-Chickpeas 1 kg"]');
+  await peas.locator('button:has-text("Put on sale")').click();
+  await d.waitForSelector('[data-testid=sale-panel] >> text=Usual price ₩5,000');
+  await d.fill('label:has-text("Sale price (₩)") input', '4000');
+  await d.waitForSelector('[data-testid=sale-panel] >> text=20% off');
+  await d.click('[data-testid=sale-panel] >> button:has-text("Put on sale")');
+  await peas.locator('.sale-badge').waitFor();
   await shot(d, '03-dist-products');
   // Warehouse stock in
   await d.click('aside nav >> text=Warehouse');
@@ -102,6 +126,11 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   const rice = s.locator('[data-testid="item-Basmati rice 5 kg"]');
   await rice.waitFor();
   await rice.locator('text=₩18,000').waitFor();
+  // The sale shows on the card: SALE, the usual (VIP) price struck, the sale price.
+  const salePeas = s.locator('[data-testid="item-Chickpeas 1 kg"]');
+  await salePeas.locator('.sale-badge').waitFor();
+  await salePeas.locator('s:has-text("₩4,500")').waitFor();
+  await salePeas.locator('text=₩4,000').waitFor();
   await rice.locator('input[type=number]').fill('8');
   await s.click('button:has-text("Review")');
   await s.waitForSelector('[data-testid=review]');
@@ -145,7 +174,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.fill('label:has-text("Name") input', 'Basmati rice 5 kg');
   await s.fill('label:has-text("Price (₩)") input', '24000');
   await s.click('button:has-text("Save product")');
-  await s.waitForSelector('td:has-text("Basmati rice 5 kg")');
+  await s.waitForSelector('[data-testid="product-Basmati rice 5 kg"]');
   await s.click('aside nav >> text=Orders and invoices');
   // Each delivery is an invoice row that opens into the full invoice.
   await s.click('[data-testid=invoice-row]');
