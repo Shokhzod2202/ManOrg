@@ -1052,4 +1052,11 @@ export const uz: Record<string, string> = {
   '{n} payment for you to confirm': 'Tasdiqlashingiz kerak bo‘lgan {n} ta to‘lov',
   '{n} payments for you to confirm': 'Tasdiqlashingiz kerak bo‘lgan {n} ta to‘lov',
   '{value} · paid {paid}': '{value} · to‘langan {paid}',
+  'Expiry date': 'Yaroqlilik muddati',
+  'Keeps {n} day from today': 'Bugundan {n} kun saqlanadi',
+  'Keeps {n} days from today': 'Bugundan {n} kun saqlanadi',
+  'Pick a day after today.': 'Bugundan keyingi kunni tanlang.',
+  'Pick {what} on a calendar': '{what}ni taqvimdan tanlash',
+  'Type the date like 2026-12-31.': 'Sanani 2026-12-31 kabi yozing.',
+  'YYYY-MM-DD': 'YYYY-OO-KK',
 };

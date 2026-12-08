@@ -2,7 +2,8 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { ErrorNote, FieldError, HalalPill, Loaded, PageHead } from '../../../components/ui';
 import { get, patch, post, put } from '../../../lib/api';
-import { shortDate, won } from '../../../lib/format';
+import { daysUntil, seoulDate, shortDate, won } from '../../../lib/format';
+import { DateField } from '../../../components/date-field';
 import { useSession } from '../../../lib/session';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
 import { t } from '../../../lib/i18n';
@@ -46,7 +47,7 @@ function NewProduct({ onDone, barcode = '' }: { onDone: () => void; barcode?: st
     halalStatus: 'halal',
     halalCertNo: '',
     halalCertUntil: '',
-    shelfLifeDays: '',
+    expiresOn: '',
     anchorPrice: '',
     barcode,
   });
@@ -54,8 +55,16 @@ function NewProduct({ onDone, barcode = '' }: { onDone: () => void; barcode?: st
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
     setF({ ...f, [k]: e.target.value });
 
+  /**
+   * Decided 2026-12-08 (owner): the form asks for an expiry date with a calendar; the product
+   * keeps it as shelf life, the days from today (no database change).
+   */
+  const lifeDays = f.expiresOn ? daysUntil(f.expiresOn) : null;
+  const lifeBad = lifeDays !== null && (lifeDays < 1 || lifeDays > 3650);
+
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (lifeBad) return;
     const ok = await act.run(() =>
       post('/market/products', {
         name: f.name,
@@ -65,7 +74,7 @@ function NewProduct({ onDone, barcode = '' }: { onDone: () => void; barcode?: st
         halalStatus: f.halalStatus,
         halalCertNo: f.halalCertNo || undefined,
         halalCertUntil: f.halalCertUntil || undefined,
-        shelfLifeDays: num(f.shelfLifeDays),
+        shelfLifeDays: lifeDays ?? undefined,
         anchorPrice: num(f.anchorPrice),
         barcodes: f.barcode ? [{ barcode: f.barcode }] : [],
       }),
@@ -117,8 +126,23 @@ function NewProduct({ onDone, barcode = '' }: { onDone: () => void; barcode?: st
           <FieldError fields={act.fields} name="anchorPrice" />
         </label>
         <label>
-          {t('Shelf life (days)')}
-          <input value={f.shelfLifeDays} onChange={set('shelfLifeDays')} inputMode="numeric" />
+          {t('Expiry date')}
+          <DateField
+            label={t('Expiry date')}
+            value={f.expiresOn}
+            min={seoulDate(1)}
+            max={seoulDate(3650)}
+            onChange={(v) => setF({ ...f, expiresOn: v })}
+          />
+          {lifeDays && !lifeBad ? (
+            <span className="muted small">
+              {lifeDays === 1
+                ? t('Keeps {n} day from today', { n: 1 })
+                : t('Keeps {n} days from today', { n: lifeDays })}
+            </span>
+          ) : null}
+          {lifeBad ? <span className="field-error">{t('Pick a day after today.')}</span> : null}
+          <FieldError fields={act.fields} name="shelfLifeDays" />
         </label>
       </div>
       <div className="row">
@@ -136,7 +160,11 @@ function NewProduct({ onDone, barcode = '' }: { onDone: () => void; barcode?: st
         </label>
         <label>
           {t('Certificate valid until')}
-          <input type="date" value={f.halalCertUntil} onChange={set('halalCertUntil')} />
+          <DateField
+            label={t('Certificate valid until')}
+            value={f.halalCertUntil}
+            onChange={(v) => setF({ ...f, halalCertUntil: v })}
+          />
         </label>
       </div>
       <ErrorNote error={act.error} />

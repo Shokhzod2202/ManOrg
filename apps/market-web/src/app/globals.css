@@ -176,6 +176,13 @@ label.check {
   display: grid;
   gap: 1rem;
 }
+/* A wide child (a table) must not widen the page on a phone; it scrolls inside its card. */
+.stack > * {
+  min-width: 0;
+}
+.card:has(> table) {
+  overflow-x: auto;
+}
 .row {
   display: flex;
   gap: 0.75rem;
@@ -1543,4 +1550,46 @@ button.cam-next:hover {
 }
 .money-in {
   color: var(--ok);
+}
+
+/* A typed date with a calendar icon; the real date picker sits invisibly over the icon. */
+.date-field {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 500;
+}
+.date-field-box {
+  position: relative;
+  display: block;
+}
+.date-field-box > input:first-child {
+  padding-right: 2.8rem;
+}
+.date-field-icon,
+.date-field-picker {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 2.8rem;
+}
+.date-field-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--green);
+  pointer-events: none;
+}
+.date-field-picker {
+  opacity: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+.date-field-picker::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
 }

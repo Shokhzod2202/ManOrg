@@ -45,6 +45,12 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.fill('label:has-text("Barcode") input', '8801234567890');
   await d.fill('label:has-text("Price (₩)") input', '20000');
   await d.fill('label:has-text("Certificate number") input', 'KMF-2026-118');
+  // Decided 2026-12-08 (owner): an expiry date, typed or picked on the calendar; kept as days.
+  const in30 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(
+    new Date(Date.now() + 30 * 86_400_000),
+  );
+  await d.fill('label:has-text("Expiry date") input[type=date]', in30);
+  await d.waitForSelector('text=Keeps 30 days from today');
   await d.click('button:has-text("Save product")');
   await d.waitForSelector('text=Basmati rice 5 kg');
   await shot(d, '03-dist-products');

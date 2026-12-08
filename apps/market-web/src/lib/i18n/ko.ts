@@ -1033,4 +1033,11 @@ export const ko: Record<string, string> = {
   '{n} payment for you to confirm': '확인할 결제 {n}건',
   '{n} payments for you to confirm': '확인할 결제 {n}건',
   '{value} · paid {paid}': '{value} · 지급 {paid}',
+  'Expiry date': '유통기한',
+  'Keeps {n} day from today': '오늘부터 {n}일 보관',
+  'Keeps {n} days from today': '오늘부터 {n}일 보관',
+  'Pick a day after today.': '오늘 이후 날짜를 고르세요.',
+  'Pick {what} on a calendar': '달력에서 {what} 선택',
+  'Type the date like 2026-12-31.': '2026-12-31처럼 날짜를 입력하세요.',
+  'YYYY-MM-DD': 'YYYY-MM-DD',
 };
