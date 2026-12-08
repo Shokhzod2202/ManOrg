@@ -47,12 +47,23 @@ const TEXT: Record<string, string> = {
   'settlement.closed': mark('A settlement period was closed.'),
   'punch.change_decided': mark('Your shift correction was decided.'),
   'punch.flagged': mark('A shift needs a look.'),
+  'chat.message': mark('New message from {partnerName}.'),
+  'partner.details.request': mark('{partnerName} asked to change their business details.'),
+  'partner.details.decided': mark('{partnerName} answered your change of business details.'),
 };
 
 /** Where a notice is acted on in this app; bakery-side notices open the Bakery app. */
-function pageOf(n: Notice, bakeryOrg: boolean): string {
+function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean): string {
   const area = n.type.split('.')[0] ?? '';
   if (bakeryOrg) return `${BAKERY_APP_URL}/app/notifications?org=${n.organizationId ?? ''}`;
+  // Decided 2026-12-08: chat and shared documents open on the partner's page.
+  const partner = typeof n.payload.partnerId === 'string' ? n.payload.partnerId : null;
+  if (partner && (area === 'chat' || area === 'partner')) {
+    const tab = area === 'chat' ? 'chat' : 'documents';
+    return seller
+      ? `/app/customers/${partner}?tab=${tab}`
+      : `/app/distributors/${partner}?tab=${tab}`;
+  }
   const pages: Record<string, string> = {
     task: '/app/tasks',
     punch: '/app/shifts',
@@ -92,7 +103,7 @@ export default function Notifications() {
       await post(`/notifications/${n.id}/read`, undefined, { org: null }).catch(() => undefined);
     const m = orgOf(n.organizationId);
     const bakeryOrg = m?.organization.type === 'provider';
-    const href = pageOf(n, bakeryOrg);
+    const href = pageOf(n, bakeryOrg, m?.organization.type === 'distributor');
     if (bakeryOrg) {
       window.location.href = href;
       return;
@@ -137,7 +148,14 @@ export default function Notifications() {
                     <Icon name="bell" />
                   </span>
                   <span className="grow">
-                    <b>{t(TEXT[n.type] ?? n.type)}</b>
+                    <b>
+                      {t(TEXT[n.type] ?? n.type, {
+                        partnerName: String(n.payload.partnerName ?? ''),
+                      })}
+                    </b>
+                    {n.type === 'chat.message' && typeof n.payload.preview === 'string' ? (
+                      <span className="small">{n.payload.preview}</span>
+                    ) : null}
                     {extra ? <span className="small">{extra}</span> : null}
                     <span className="muted small">
                       {when(n.createdAt)}

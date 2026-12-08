@@ -509,9 +509,12 @@ function Camera({
 export function Scanner({
   onCode,
   live = false,
+  compact = false,
 }: {
   onCode: (code: string) => void;
   live?: boolean;
+  /** Decided 2026-12-08: only the camera button (a search box beside it takes typed codes). */
+  compact?: boolean;
 }) {
   const [sheet, setSheet] = useState(false);
   const [typed, setTyped] = useState('');
@@ -550,6 +553,35 @@ export function Scanner({
     setTyped('');
   };
   const showButton = native || (camera && !live);
+  const sheetView = sheet ? (
+    <div className="cam-sheet" role="dialog" aria-modal="true" aria-label={t('Scan a barcode')}>
+      <Camera
+        onCode={(c) => {
+          setSheet(false);
+          onCode(c);
+        }}
+        continuous={false}
+        autoStart="now"
+        onClose={() => setSheet(false)}
+      />
+    </div>
+  ) : null;
+
+  if (compact)
+    return showButton ? (
+      <>
+        <button
+          type="button"
+          className="icon-btn cam-open"
+          aria-label={t('Scan with the camera')}
+          onClick={openCamera}
+          data-testid="scan-camera"
+        >
+          <Icon name="camera" size={22} />
+        </button>
+        {sheetView}
+      </>
+    ) : null;
 
   return (
     <div className="stack">
@@ -590,19 +622,7 @@ export function Scanner({
           </button>
         ) : null}
       </div>
-      {sheet ? (
-        <div className="cam-sheet" role="dialog" aria-modal="true" aria-label={t('Scan a barcode')}>
-          <Camera
-            onCode={(c) => {
-              setSheet(false);
-              onCode(c);
-            }}
-            continuous={false}
-            autoStart="now"
-            onClose={() => setSheet(false)}
-          />
-        </div>
-      ) : null}
+      {sheetView}
     </div>
   );
 }

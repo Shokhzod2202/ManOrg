@@ -1,6 +1,19 @@
 import type { IconName } from '../lib/nav';
 
-const PATHS: Record<IconName | 'back' | 'down' | 'bell' | 'check' | 'right' | 'camera', string> = {
+const PATHS: Record<
+  | IconName
+  | 'back'
+  | 'down'
+  | 'bell'
+  | 'check'
+  | 'right'
+  | 'camera'
+  | 'star'
+  | 'chat'
+  | 'doc'
+  | 'send',
+  string
+> = {
   today: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
   orders: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
   scan: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M11 8v8M14 8v8M17 8v8',
@@ -31,18 +44,31 @@ const PATHS: Record<IconName | 'back' | 'down' | 'bell' | 'check' | 'right' | 'c
   check: 'm5 12 5 5 9-10',
   bell: 'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
   camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 9.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
+  star: 'm12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z',
+  chat: 'M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
+  doc: 'M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5M9 13h6M9 17h6',
+  send: 'M4 12 20 4l-6 16-3-7zM11 13l9-9',
 };
 
 export type AnyIcon = keyof typeof PATHS;
 
 /** Line icons in the Haydar Systems style; decorative, so screen readers skip them. */
-export function Icon({ name, size = 22 }: { name: AnyIcon; size?: number }) {
+export function Icon({
+  name,
+  size = 22,
+  filled = false,
+}: {
+  name: AnyIcon;
+  size?: number;
+  /** A filled shape, e.g. a starred star. */
+  filled?: boolean;
+}) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={filled ? 'currentColor' : 'none'}
       stroke="currentColor"
       strokeWidth={1.75}
       strokeLinecap="round"

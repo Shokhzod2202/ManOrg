@@ -133,7 +133,7 @@ function AdminToday({ seller }: { seller: boolean }) {
                   >
                     <span className="grow">
                       <b>{other(x)}</b>
-                      <span className="muted small">{t('{n} items', { n: x.lines.length })}</span>
+                      <span className="muted small">{count(x.lines.length, 'item')}</span>
                     </span>
                     <span className={`pill ${tone}`}>{t(label)}</span>
                   </Link>
@@ -171,10 +171,7 @@ function AdminToday({ seller }: { seller: boolean }) {
                     <span className="grow">
                       <b>{other(o)}</b>
                       <span className="muted small">
-                        {t('{deliveryDate} · {n} items', {
-                          deliveryDate: shortDate(o.deliveryDate),
-                          n: o.lines.length,
-                        })}
+                        {`${shortDate(o.deliveryDate)} · ${count(o.lines.length, 'item')}`}
                       </span>
                     </span>
                     <Icon name="right" size={20} />

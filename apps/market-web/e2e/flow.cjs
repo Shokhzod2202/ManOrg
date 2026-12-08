@@ -235,12 +235,15 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.click('button:has-text("Done")');
   await s.click(`[data-testid=distributor]:has-text("${DIST}")`);
   await s.waitForSelector('[data-testid="item-Basmati rice 5 kg"]');
+  // Decided 2026-12-08 (owner): a star puts a product first and in the Starred filter.
+  await s.click('button[aria-label="Star Basmati rice 5 kg"]');
+  await s.waitForSelector('button:has-text("Starred (1)")');
   await shot(s, '19-store-distributor-order');
   await s.click('button[role=tab]:has-text("Invoices")');
   await s.click('[data-testid=invoice-row]');
   await s.waitForSelector('[data-testid=invoice] >> text=Balance due');
   await shot(s, '20-store-distributor-invoice');
-  await s.click('button[role=tab]:has-text("Money")');
+  await s.click('button[role=tab]:has-text("Finance")');
   await s.waitForSelector('[data-testid=supplier-money] >> text=₩26,000');
   await shot(s, '21-store-distributor-money');
   // Decided 2026-12-08 (contractor parity): the supplier logs payments it received (PAY-9); the
@@ -308,7 +311,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.waitForSelector('[data-testid=total] >> text=₩20,000');
   // A supplier row opens that supplier's Money tab.
   await s.click(`[data-testid=balance]:has-text("${DIST}")`);
-  await s.waitForSelector('button[role=tab][aria-selected=true]:has-text("Money")');
+  await s.waitForSelector('button[role=tab][aria-selected=true]:has-text("Finance")');
   await s.waitForSelector('[data-testid=period-cards] >> text=₩20,000');
   await s.waitForSelector('button[role=tab][aria-selected=true]:has-text("This period")');
   await s.waitForSelector('[data-testid=delivery-values] >> text=left to pay');
@@ -320,10 +323,51 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.waitForSelector('[data-testid=money-history] >> text=Payment, confirmed');
   await s.waitForSelector('[data-testid=money-history] >> text=Delivery');
   await shot(s, '21c-store-money-history');
-  await s.click('[data-testid=supplier-more]');
-  await s.waitForSelector('[data-testid=supplier-sheet] >> text=Buying terms');
-  await shot(s, '22-store-distributor-more');
-  await s.click('[data-testid=supplier-sheet] >> button:has-text("Close")');
+  // Decided 2026-12-08 (owner): chat with the supplier, and documents both sides share.
+  await s.click('button[role=tab]:has-text("Chat")');
+  await s.fill('[data-testid=chat] textarea', 'Can you bring chickpeas on Friday?');
+  await s.click('[data-testid=chat] button[aria-label="Send"]');
+  await s.waitForSelector('[data-testid=message] >> text=Can you bring chickpeas on Friday?');
+  await d.click('aside nav >> text=Stores');
+  await d.click('.list-row:has-text("Itaewon Halal Mart")');
+  await d.click('a:has-text("Chat")');
+  await d.waitForSelector('[data-testid=message] >> text=Can you bring chickpeas on Friday?');
+  await d.fill('[data-testid=chat] textarea', 'Yes, 20 bags are ready.');
+  await d.click('[data-testid=chat] button[aria-label="Send"]');
+  await d.waitForSelector('[data-testid=message] >> text=Yes, 20 bags are ready.');
+  await shot(d, '22a-dist-chat');
+  // The distributor shares its business registration.
+  await d.click('button[role=tab]:has-text("Documents")');
+  await d.click('[data-testid=my-documents] >> button:has-text("Add document")');
+  await d.setInputFiles('[data-testid=my-documents] input[type=file]', {
+    name: 'registration.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n'),
+  });
+  await d.waitForSelector('[data-testid=my-documents] >> text=registration.pdf');
+  await d.click('[data-testid=my-documents] >> button:has-text("Share document")');
+  await d.waitForSelector('[data-testid=my-documents] [data-testid=document]');
+  // The store sees it, and asks to change its own business details.
+  await s.click('button[role=tab]:has-text("Documents")');
+  await s.waitForSelector(
+    '[data-testid=shared-docs] [data-testid=document] >> text=Business registration',
+  );
+  await s.click('[data-testid=buyer-details] >> button:has-text("Apply for a change")');
+  await s.fill(
+    '[data-testid=change-form] label:has-text("Business registration number") input',
+    '220-81-12345',
+  );
+  await s.click('[data-testid=change-form] >> button:has-text("Send for approval")');
+  await s.waitForSelector('[data-testid=pending-change] >> text=220-81-12345');
+  await shot(s, '22-store-documents');
+  // The distributor accepts; the store's details at this supplier change.
+  await d.reload();
+  await d.waitForSelector('[data-testid=pending-change] >> text=220-81-12345');
+  await shot(d, '22b-dist-documents');
+  await d.click('[data-testid=pending-change] >> button:has-text("Accept")');
+  await d.waitForSelector('[data-testid=buyer-details] >> text=Accepted');
+  await s.reload();
+  await s.waitForSelector('[data-testid=buyer-details] dd:has-text("220-81-12345")');
   // Settings: no plan or ads; the Bakery app's account and store sections
   await s.click('aside nav >> text=Settings');
   await s.waitForSelector('[data-testid=account] >> text=Change password');

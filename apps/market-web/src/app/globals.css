@@ -1702,3 +1702,308 @@ button.cam-next:hover {
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
+
+/* Decided 2026-12-08 (owner): a partner's page — compact head, one row of tabs that scrolls
+   sideways on a phone instead of wrapping, the catalog search, chat and documents. */
+.sup-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.sup-head h1 {
+  font-size: 1.45rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line);
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+.tabs button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  color: var(--muted);
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: 10px 12px;
+  min-height: 44px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.tabs button.on {
+  color: var(--green-deep);
+  border-bottom-color: var(--green);
+}
+.tab-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--red);
+  color: var(--on-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.order-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.order-head h1 {
+  margin: 0;
+  font-size: 1.45rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.order-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.order-search-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 14px;
+  color: var(--muted);
+}
+.order-search-box input {
+  border: 0;
+  background: none;
+  padding: 12px 0;
+  min-width: 0;
+  flex: 1;
+  outline: none;
+}
+.order-search-box:focus-within {
+  border-color: var(--green);
+}
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chips .chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+}
+.star-btn {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  color: var(--muted);
+  border-radius: 999px;
+}
+.star-btn.on {
+  color: var(--saffron);
+}
+.order-form .product-card-actions {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.small-btn {
+  min-height: 36px;
+  padding: 0.25rem 0.9rem;
+  font-size: 0.88rem;
+}
+.bad-text {
+  color: var(--red);
+}
+.file-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+}
+.detail-lines {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.detail-lines div {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  gap: 10px;
+}
+.detail-lines dt {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.detail-lines dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .detail-lines div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+.chat {
+  display: grid;
+  gap: 8px;
+}
+.chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 40vh;
+  padding-bottom: 4px;
+}
+.bubble {
+  align-self: flex-start;
+  max-width: 82%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px 18px 18px 4px;
+  padding: 8px 12px;
+  display: grid;
+  gap: 4px;
+}
+.bubble.mine {
+  align-self: flex-end;
+  background: var(--green-soft);
+  border-color: transparent;
+  border-radius: 18px 18px 4px 18px;
+}
+.bubble img {
+  max-width: 100%;
+  max-height: 260px;
+  border-radius: 12px;
+  display: block;
+}
+.bubble-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bubble-meta {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.chat-compose {
+  position: sticky;
+  bottom: 96px;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 6px;
+  z-index: 5;
+  flex-wrap: wrap;
+}
+.chat-compose textarea {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  resize: none;
+  padding: 10px 6px;
+  max-height: 120px;
+  background: none;
+  outline: none;
+}
+.chat-compose .icon-btn {
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.send-btn {
+  background: var(--green);
+  color: var(--on-primary);
+}
+.chat-photo {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 0;
+}
+.chat-photo img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+@media (min-width: 900px) {
+  .chat-compose,
+  .order-bar {
+    bottom: 16px;
+  }
+}
+/* Phones: the five tabs fit side by side, icon above a short label (no hidden tabs). */
+@media (max-width: 599px) {
+  .tabs {
+    overflow-x: visible;
+    margin: 0;
+    padding: 0;
+  }
+  .tabs button {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 0;
+    font-size: 0.7rem;
+    letter-spacing: -0.01em;
+    position: relative;
+  }
+  .tabs button span:not(.tab-badge) {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tabs .tab-badge {
+    position: absolute;
+    top: 2px;
+    right: calc(50% - 22px);
+    min-width: 18px;
+    height: 18px;
+    font-size: 0.68rem;
+  }
+}
+label.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+.chat-compose {
+  align-items: center;
+}
+.chat-compose textarea {
+  padding: 10px 4px;
+}
+a.grow,
+a.grow:hover {
+  text-decoration: none;
+  color: inherit;
+}

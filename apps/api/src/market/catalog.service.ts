@@ -784,6 +784,9 @@ export class CatalogService {
     contactEmail: string | null;
     description: string | null;
     directoryListed: boolean;
+    businessNumber: string | null;
+    representative: string | null;
+    invoiceEmail: string | null;
     version: number;
   }) {
     return {
@@ -796,6 +799,9 @@ export class CatalogService {
       contactEmail: o.contactEmail,
       description: o.description,
       directoryListed: o.directoryListed,
+      businessNumber: o.businessNumber,
+      representative: o.representative,
+      invoiceEmail: o.invoiceEmail,
       version: o.version,
     };
   }
@@ -916,6 +922,15 @@ export class CatalogService {
         select: { id: true },
       });
       if (!link) throw Errors.notFound('Supplier');
+      // Decided 2026-12-08 (owner): the store's starred products come first in its catalog view.
+      const stars = new Set(
+        (
+          await tx.productStar.findMany({
+            where: { organizationId: org.organizationId, starred: true },
+            select: { productId: true },
+          })
+        ).map((r) => r.productId),
+      );
       await switchOrganization(tx, supplierId);
       const tier = await tierForBuyer(tx, supplierId, org.organizationId);
       const now = new Date();
@@ -961,6 +976,7 @@ export class CatalogService {
           regularPrice: await regularPriceForTier(tx, tier, p.id, anchor, now),
           yourPrice: await priceForTier(tx, tier, p.id, anchor, now),
           sale: sale ? { salePrice: sale.price, until: lastSaleDay(sale.endsAt) } : null,
+          starred: stars.has(p.id),
         });
       }
       return { items, nextCursor: null };

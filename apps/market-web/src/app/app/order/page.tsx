@@ -1,11 +1,87 @@
 'use client';
-import { Suspense } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect } from 'react';
+import { Icon } from '../../../components/icons';
 import { OrderForm } from '../../../components/order-form';
+import { Loaded, PageHead } from '../../../components/ui';
+import { get } from '../../../lib/api';
+import { nextCutoff, sortSuppliers, type Supplier } from '../../../lib/suppliers';
+import { useLoad } from '../../../lib/use-load';
+import { t } from '../../../lib/i18n';
+
+/**
+ * Decided 2026-12-08 (owner): New order is two steps: pick the supplier, then order from its
+ * catalog. With one supplier the catalog opens at once.
+ */
+function NewOrder() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const chosen = params.get('supplier');
+  const list = useLoad(() => get<{ items: Supplier[] }>('/market/suppliers'));
+  const approved = sortSuppliers((list.data?.items ?? []).filter((s) => s.status === 'approved'));
+  const supplier = approved.find((s) => s.organization.id === chosen) ?? null;
+  const only = approved.length === 1 ? approved[0]!.organization.id : null;
+
+  useEffect(() => {
+    if (!chosen && only) router.replace(`/app/order?supplier=${only}`);
+  }, [chosen, only, router]);
+
+  return (
+    <Loaded
+      state={list}
+      isEmpty={() => !approved.length}
+      empty={t('No suppliers yet. Find one under Find suppliers.')}
+    >
+      {() =>
+        supplier ? (
+          <div className="stack">
+            <div className="order-head">
+              <h1>{supplier.organization.name}</h1>
+              {approved.length > 1 ? (
+                <Link href="/app/order" className="small">
+                  {t('Change supplier')}
+                </Link>
+              ) : null}
+            </div>
+            <OrderForm key={supplier.organization.id} supplier={supplier} />
+          </div>
+        ) : (
+          <div className="stack">
+            <PageHead title={t('New order')} sub={t('Who are you ordering from?')} />
+            <div className="list">
+              {approved.map((s) => (
+                <Link
+                  key={s.organization.id}
+                  href={`/app/order?supplier=${s.organization.id}`}
+                  className="list-row"
+                  data-testid="pick-supplier"
+                >
+                  <span className="ico">
+                    <Icon name={s.organization.type === 'distributor' ? 'truck' : 'store'} />
+                  </span>
+                  <span className="grow">
+                    <b>{s.organization.name}</b>
+                    <span className="muted small">
+                      {(s.organization.type === 'distributor' && nextCutoff(s)) ||
+                        s.organization.typeLabel}
+                    </span>
+                  </span>
+                  <Icon name="right" size={18} />
+                </Link>
+              ))}
+            </div>
+          </div>
+        )
+      }
+    </Loaded>
+  );
+}
 
 export default function OrderPage() {
   return (
     <Suspense>
-      <OrderForm />
+      <NewOrder />
     </Suspense>
   );
 }

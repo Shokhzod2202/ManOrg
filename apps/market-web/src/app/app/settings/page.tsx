@@ -22,6 +22,9 @@ interface Profile {
   contactEmail: string | null;
   description: string | null;
   directoryListed: boolean;
+  businessNumber: string | null;
+  representative: string | null;
+  invoiceEmail: string | null;
   version: number;
 }
 
@@ -33,6 +36,9 @@ function ProfileForm({ p, onSaved }: { p: Profile; onSaved: (p: Profile) => void
     contactEmail: p.contactEmail ?? '',
     description: p.description ?? '',
     directoryListed: p.directoryListed,
+    businessNumber: p.businessNumber ?? '',
+    representative: p.representative ?? '',
+    invoiceEmail: p.invoiceEmail ?? '',
   });
   const act = useAction();
   async function save(e: FormEvent) {
@@ -46,6 +52,9 @@ function ProfileForm({ p, onSaved }: { p: Profile; onSaved: (p: Profile) => void
           contactEmail: f.contactEmail || null,
           description: f.description || null,
           directoryListed: f.directoryListed,
+          businessNumber: f.businessNumber || null,
+          representative: f.representative || null,
+          invoiceEmail: f.invoiceEmail || null,
         },
         { ifMatch: p.version },
       ),
@@ -72,6 +81,33 @@ function ProfileForm({ p, onSaved }: { p: Profile; onSaved: (p: Profile) => void
             type="email"
             value={f.contactEmail}
             onChange={(e) => setF({ ...f, contactEmail: e.target.value })}
+          />
+        </label>
+      </div>
+      {/* Decided 2026-12-08 (owner): shown to trading partners under Documents. */}
+      <div className="row">
+        <label>
+          {t('Business registration number')}
+          <input
+            value={f.businessNumber}
+            onChange={(e) => setF({ ...f, businessNumber: e.target.value })}
+            placeholder="123-45-67890"
+            inputMode="numeric"
+          />
+        </label>
+        <label>
+          {t('Representative')}
+          <input
+            value={f.representative}
+            onChange={(e) => setF({ ...f, representative: e.target.value })}
+          />
+        </label>
+        <label>
+          {t('Email for tax invoices')}
+          <input
+            type="email"
+            value={f.invoiceEmail}
+            onChange={(e) => setF({ ...f, invoiceEmail: e.target.value })}
           />
         </label>
       </div>

@@ -111,6 +111,10 @@ export const updateProfileSchema = z
     contactEmail: z.email().max(254).nullable(),
     description: z.string().trim().max(1000).nullable(),
     directoryListed: z.boolean(),
+    /** Decided 2026-12-08 (owner): business details shown to trading partners (Documents). */
+    businessNumber: z.string().trim().max(40).nullable(),
+    representative: z.string().trim().max(120).nullable(),
+    invoiceEmail: z.email().max(254).nullable(),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
