@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { session } from '../lib/api';
 import { useSession } from '../lib/session';
+import { t } from '../lib/i18n';
 
 /**
  * Decided 2026-12-07 (owner: "haydar.store keeps signing out"): the front page and Sign in look
@@ -25,7 +26,7 @@ export function SignedInRedirect({ to = '/app' }: { to?: string }) {
   if ((ready && me) || (!ready && known))
     return (
       <div className="boot-cover" role="status">
-        Opening…
+        {t('Opening…')}
       </div>
     );
   return null;

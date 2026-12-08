@@ -15,6 +15,8 @@ const GLOBAL_TABLES = [
   'announcements',
   'device_tokens',
   'marketing_consents',
+  // Decided 2026-12-08 (MCP connector): apps registered for Sign in with HAYDAR.
+  'oauth_clients',
   'organizations',
   // Account-level, like refresh tokens (decided 2026-11-29).
   'password_resets',

@@ -16,7 +16,12 @@ const { operations } = loadOpenApi();
 // The system admin console (store platform M0) sees every organization by design; its own suite
 // (test/api/market/platform-admin.test.ts) covers who may call it.
 const listOps = operations.filter(
-  (op) => op.method === 'GET' && !op.path.includes('{') && op.actor !== 'platform-admin',
+  (op) =>
+    op.method === 'GET' &&
+    !op.path.includes('{') &&
+    op.actor !== 'platform-admin' &&
+    // A GET that never answers 200 (GET /mcp is always 405) returns no data to check.
+    '200' in op.responses,
 );
 
 /** Fills required query parameters from the contract: dates span the last two weeks. */

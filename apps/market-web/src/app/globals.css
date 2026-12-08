@@ -18,6 +18,17 @@
   --ok-soft: #e6f4e8;
   --radius: 22px;
   --shadow: none;
+  /* Decided 2026-12-08: tokens for the looks (themes.css). */
+  --field: #ffffff;
+  --hover: #eef1f6;
+  --on-primary: #ffffff;
+  --warn-ink: #8a5a0b;
+  --grey-soft: #eeeeee;
+  --bar: #101828;
+  --font: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --heading: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --btn-radius: 999px;
+  --field-radius: 10px;
   color-scheme: light;
 }
 * {
@@ -29,7 +40,7 @@ body {
   padding: 0;
 }
 body {
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: var(--font);
   background: var(--paper);
   color: var(--ink);
   font-size: 15px;
@@ -38,7 +49,7 @@ body {
 h1,
 h2,
 h3 {
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: var(--heading);
   font-weight: 800;
   letter-spacing: -0.02em;
   margin: 0 0 0.5rem;
@@ -70,12 +81,12 @@ button,
   font: inherit;
   font-weight: 600;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--btn-radius);
   min-height: 44px;
   padding: 0.6rem 1.2rem;
   justify-content: center;
   background: var(--green);
-  color: #fff;
+  color: var(--on-primary);
   cursor: pointer;
   text-decoration: none;
   display: inline-flex;
@@ -121,8 +132,8 @@ textarea {
   width: 100%;
   padding: 0.55rem 0.7rem;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #fff;
+  border-radius: var(--field-radius);
+  background: var(--field);
   color: var(--ink);
 }
 input:focus,
@@ -131,8 +142,10 @@ textarea:focus {
   outline: 2px solid var(--green);
   outline-offset: 1px;
 }
-input[type='checkbox'] {
+input[type='checkbox'],
+input[type='radio'] {
   width: auto;
+  flex: none;
 }
 label {
   display: grid;
@@ -224,14 +237,14 @@ th.num {
 }
 .pill.warn {
   background: var(--saffron-soft);
-  color: #8a5a0b;
+  color: var(--warn-ink);
 }
 .pill.bad {
   background: var(--red-soft);
   color: var(--red);
 }
 .pill.grey {
-  background: #eee;
+  background: var(--grey-soft);
   color: var(--muted);
 }
 
@@ -352,7 +365,7 @@ th.num {
   transition: transform 0.1s;
 }
 .back-btn:hover {
-  background: #eef1f6;
+  background: var(--hover);
 }
 .back-btn:active {
   transform: scale(0.92);
@@ -546,7 +559,7 @@ main.content {
   height: 54px;
   border-radius: 999px;
   background: var(--green);
-  color: #fff;
+  color: var(--on-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -799,7 +812,7 @@ main.content {
   font-weight: 700;
 }
 .band {
-  background: #fff;
+  background: var(--card);
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
@@ -859,7 +872,7 @@ main.content {
   gap: 0.6rem;
 }
 .choice button {
-  background: #fff;
+  background: var(--field);
   color: var(--ink);
   border: 2px solid var(--line);
   border-radius: 14px;
@@ -953,7 +966,7 @@ main.content {
 }
 .chip-btn.on {
   background: var(--green);
-  color: #fff;
+  color: var(--on-primary);
 }
 .list-row.as-button {
   width: 100%;
@@ -984,7 +997,7 @@ main.content {
 .order-bar {
   position: sticky;
   bottom: 96px;
-  background: var(--ink);
+  background: var(--bar);
   color: #fff;
   border-radius: var(--radius);
   padding: 12px 16px;

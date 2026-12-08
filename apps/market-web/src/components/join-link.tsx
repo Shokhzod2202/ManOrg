@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ErrorNote } from './ui';
 import { del, get, post } from '../lib/api';
 import { useAction, useLoad } from '../lib/use-load';
+import { t } from '../lib/i18n';
 
 interface JoinLink {
   id: string;
@@ -25,12 +26,12 @@ export function JoinLinkCard() {
   const url = link && typeof window !== 'undefined' ? `${window.location.origin}${link.path}` : '';
 
   const make = async (replace: boolean) => {
-    if (replace && !window.confirm('Make a new link? The current link stops working.')) return;
+    if (replace && !window.confirm(t('Make a new link? The current link stops working.'))) return;
     const ok = await act.run(() => post('/market/join-link'));
     if (ok) await state.reload();
   };
   const turnOff = async () => {
-    if (!window.confirm('Turn the link off? Stores already connected stay connected.')) return;
+    if (!window.confirm(t('Turn the link off? Stores already connected stay connected.'))) return;
     const ok = await act.run(async () => {
       await del('/market/join-link');
       return true;
@@ -43,12 +44,12 @@ export function JoinLinkCard() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     } catch {
-      act.setError('Copy did not work here. Select the link and copy it.');
+      act.setError(t('Copy did not work here. Select the link and copy it.'));
     }
   };
   const share = async () => {
     try {
-      await navigator.share({ title: 'Order from us', url });
+      await navigator.share({ title: t('Order from us'), url });
     } catch {
       /* closed, or sharing is not available: Copy still works */
     }
@@ -58,10 +59,11 @@ export function JoinLinkCard() {
   return (
     <section className="card stack" data-testid="join-link">
       <div>
-        <h2 style={{ margin: 0 }}>Join link for stores</h2>
+        <h2 style={{ margin: 0 }}>{t('Join link for stores')}</h2>
         <span className="muted small">
-          Send it anywhere: chat, Telegram, a printed note. A store that opens it sees you and asks
-          to buy in one tap. You accept it here, with its price tier and delivery days.
+          {t(
+            'Send it anywhere: chat, Telegram, a printed note. A store that opens it sees you and asks to buy in one tap. You accept it here, with its price tier and delivery days.',
+          )}
         </span>
       </div>
       {link ? (
@@ -70,17 +72,17 @@ export function JoinLinkCard() {
             <input
               readOnly
               value={url}
-              aria-label="Join link"
+              aria-label={t('Join link')}
               onFocus={(e) => e.currentTarget.select()}
               style={{ flex: 1, minWidth: 0 }}
               data-testid="join-url"
             />
             <button type="button" onClick={() => void copy()}>
-              {copied ? 'Copied' : 'Copy'}
+              {copied ? t('Copied') : t('Copy')}
             </button>
             {typeof navigator !== 'undefined' && 'share' in navigator ? (
               <button type="button" className="ghost" onClick={() => void share()}>
-                Share
+                {t('Share')}
               </button>
             ) : null}
           </div>
@@ -91,7 +93,7 @@ export function JoinLinkCard() {
               disabled={act.busy}
               onClick={() => void make(true)}
             >
-              New link
+              {t('New link')}
             </button>
             <button
               type="button"
@@ -99,13 +101,13 @@ export function JoinLinkCard() {
               disabled={act.busy}
               onClick={() => void turnOff()}
             >
-              Turn off
+              {t('Turn off')}
             </button>
           </div>
         </>
       ) : (
         <button type="button" disabled={act.busy} onClick={() => void make(false)}>
-          Create join link
+          {t('Create join link')}
         </button>
       )}
       <ErrorNote error={act.error ?? state.error} />

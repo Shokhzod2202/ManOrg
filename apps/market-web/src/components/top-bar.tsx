@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { get } from '../lib/api';
 import { TYPE_LABEL, useSession } from '../lib/session';
 import { Icon } from './icons';
+import { t } from '../lib/i18n';
 
 /*
  * Decided 2026-12-06 (owner): the store app's top navigation and logo area look and work like the
@@ -92,8 +93,8 @@ export function BackButton() {
     <button
       type="button"
       className="back-btn"
-      aria-label="Back"
-      title="Back"
+      aria-label={t('Back')}
+      title={t('Back')}
       data-testid="back"
       onClick={goBack}
     >
@@ -114,7 +115,7 @@ export function BackButton() {
 /** The logo, "HAYDAR SYSTEMS" and the organization's name; a tap goes to Today. */
 export function Brand({ sub, className = 'brand' }: { sub?: string; className?: string }) {
   return (
-    <Link href="/app" className={className} aria-label="Today">
+    <Link href="/app" className={className} aria-label={t('Today')}>
       <img src="/logo.png" alt="" />
       <span className="brand-text">
         <span className="brand-system">HAYDAR SYSTEMS</span>
@@ -150,7 +151,7 @@ export function BellButton({ side = false }: { side?: boolean }) {
   const goBack = useGoBack();
   const n = useUnread();
   const open = path === '/app/notifications';
-  const label = open ? 'Close notifications' : 'Notifications';
+  const label = open ? t('Close notifications') : t('Notifications');
   return (
     <Link
       href="/app/notifications"
@@ -173,7 +174,7 @@ export function BellButton({ side = false }: { side?: boolean }) {
           </span>
         ) : null}
       </span>
-      {side ? 'Notifications' : null}
+      {side ? t('Notifications') : null}
     </Link>
   );
 }
@@ -207,7 +208,7 @@ export function OrgSwitch() {
       <button
         type="button"
         className={open ? 'org-pick-btn on' : 'org-pick-btn'}
-        aria-label="Switch organization"
+        aria-label={t('Switch organization')}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
@@ -215,7 +216,7 @@ export function OrgSwitch() {
         <Icon name="down" size={18} />
       </button>
       {open ? (
-        <span className="org-pick-list" role="menu" aria-label="Switch organization">
+        <span className="org-pick-list" role="menu" aria-label={t('Switch organization')}>
           {orgs.map((m) => {
             const here = m.organization.id === org?.organization.id;
             const bakery = m.organization.type === 'provider';
@@ -237,8 +238,9 @@ export function OrgSwitch() {
                 <span className="org-pick-name">
                   <b>{m.organization.name}</b>
                   <span className="muted small">
-                    {m.role === 'admin' ? 'Admin' : 'Employee'} · {TYPE_LABEL[m.organization.type]}
-                    {bakery ? ' · opens the Bakery app' : ''}
+                    {m.role === 'admin' ? t('Admin') : t('Employee')} ·{' '}
+                    {t(TYPE_LABEL[m.organization.type])}
+                    {bakery ? t(' · opens the Bakery app') : ''}
                   </span>
                 </span>
                 {here ? <Icon name="check" size={18} /> : null}
@@ -251,7 +253,7 @@ export function OrgSwitch() {
             role="menuitem"
             onClick={() => setOpen(false)}
           >
-            <Icon name="plus" size={18} /> Add a store or distributor
+            <Icon name="plus" size={18} /> {t('Add a store or distributor')}
           </Link>
         </span>
       ) : null}

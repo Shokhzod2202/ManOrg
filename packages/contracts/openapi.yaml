@@ -35,6 +35,8 @@ security:
   - bearerAuth: []
 tags:
   - name: system
+  - name: mcp
+    description: The MCP connector for ChatGPT and Claude, and Sign in with HAYDAR (decided 2026-12-08).
   - name: auth
   - name: account
   - name: organizations
@@ -3313,6 +3315,307 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /.well-known/oauth-authorization-server:
+    get:
+      operationId: getOAuthServerMetadata
+      summary: Sign in with HAYDAR, for MCP clients (RFC 8414)
+      description: >-
+        Decided 2026-12-08 (MCP connector). The store app's server forwards
+        https://haydar.store/.well-known/* here. URLs use MCP_PUBLIC_URL, or the forwarded host.
+      tags: [mcp]
+      security: []
+      x-tenant-scoped: false
+      responses:
+        '200':
+          description: Authorization server metadata.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OAuthServerMetadata' }
+  /.well-known/openid-configuration:
+    get:
+      operationId: getOpenIdConfiguration
+      summary: The same metadata under the OpenID name, for apps that look there
+      tags: [mcp]
+      security: []
+      x-tenant-scoped: false
+      responses:
+        '200':
+          description: Authorization server metadata.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OAuthServerMetadata' }
+  /.well-known/oauth-protected-resource:
+    get:
+      operationId: getProtectedResourceMetadata
+      summary: The MCP endpoint and its sign-in server (RFC 9728)
+      tags: [mcp]
+      security: []
+      x-tenant-scoped: false
+      responses:
+        '200':
+          description: Protected resource metadata.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OAuthResourceMetadata' }
+  /.well-known/oauth-protected-resource/mcp:
+    get:
+      operationId: getProtectedResourceMetadataForMcp
+      summary: The same, at the path the MCP specification names for /mcp
+      tags: [mcp]
+      security: []
+      x-tenant-scoped: false
+      responses:
+        '200':
+          description: Protected resource metadata.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OAuthResourceMetadata' }
+  /oauth/register:
+    post:
+      operationId: registerOAuthClient
+      summary: An app such as ChatGPT or Claude registers itself (RFC 7591)
+      description: >-
+        Redirect URIs must be https, or http://localhost for an app on the same computer.
+        `token_endpoint_auth_method` none (PKCE only, the default), client_secret_post or
+        client_secret_basic; a secret is returned once for the last two. Errors use the OAuth form.
+      tags: [mcp]
+      security: []
+      x-tenant-scoped: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [redirect_uris]
+              properties:
+                client_name: { type: string, maxLength: 100 }
+                redirect_uris:
+                  { type: array, minItems: 1, maxItems: 10, items: { type: string, format: uri } }
+                token_endpoint_auth_method:
+                  type: string
+                  enum: [none, client_secret_post, client_secret_basic]
+                grant_types: { type: array, items: { type: string } }
+                response_types: { type: array, items: { type: string } }
+                client_uri: { type: string, format: uri }
+                scope: { type: string }
+      responses:
+        '201':
+          description: The registered client.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [client_id, client_name, redirect_uris, token_endpoint_auth_method]
+                properties:
+                  client_id: { type: string, format: uuid }
+                  client_secret: { type: string }
+                  client_secret_expires_at: { type: integer }
+                  client_id_issued_at: { type: integer }
+                  client_name: { type: string }
+                  redirect_uris: { type: array, items: { type: string } }
+                  token_endpoint_auth_method: { type: string }
+                  grant_types: { type: array, items: { type: string } }
+                  response_types: { type: array, items: { type: string } }
+        '400':
+          description: invalid_redirect_uri or invalid_client_metadata.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OAuthErrorBody' }
+  /oauth/clients/{id}:
+    get:
+      operationId: getOAuthClient
+      summary: For the consent screen, the app that asks and whether its redirect URI checks out
+      tags: [mcp]
+      security: []
+      x-tenant-scoped: false
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: redirect_uri
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: The app.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, name, clientUri, redirectUriOk]
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  clientUri: { type: [string, 'null'] }
+                  redirectUriOk: { type: boolean }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /oauth/authorize:
+    post:
+      operationId: approveOAuth
+      summary: The owner approves an app on the consent screen
+      description: >-
+        Decided 2026-12-08. Owner only (403 otherwise), in the organization named by
+        X-Organization-Id, with Read or Read and write (create and change, never delete) and
+        optional areas. Returns where to send the browser: the app's redirect URI with a one-time
+        code (5 minutes) and the state. Audited as oauth.consent.
+      tags: [mcp]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [clientId, redirectUri, codeChallenge, codeChallengeMethod, access]
+              properties:
+                clientId: { type: string, format: uuid }
+                redirectUri: { type: string }
+                codeChallenge: { type: string, minLength: 43, maxLength: 128 }
+                codeChallengeMethod: { type: string, enum: [S256] }
+                state: { type: string, maxLength: 1000 }
+                resource: { type: string }
+                access: { type: string, enum: [read, write] }
+                scopes: { type: array, items: { $ref: '#/components/schemas/AgentScope' } }
+      responses:
+        '201':
+          description: Where to send the browser.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [redirectTo]
+                properties:
+                  redirectTo: { type: string, format: uri }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /oauth/token:
+    post:
+      operationId: oauthToken
+      summary: A code (with its PKCE verifier) or a refresh token for an access token
+      description: >-
+        Form or JSON body. grant_type authorization_code (code, code_verifier, redirect_uri,
+        client_id) makes the connection, an agent key of kind oauth; refresh_token replaces the
+        refresh token, and the old one stops working. Access tokens (moa_) last an hour and work
+        on /mcp and on the organization endpoints like an API key.
+      tags: [mcp]
+      security: []
+      x-tenant-scoped: false
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/OAuthTokenRequest' }
+          application/json:
+            schema: { $ref: '#/components/schemas/OAuthTokenRequest' }
+      responses:
+        '200':
+          description: Tokens.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [access_token, token_type, expires_in, refresh_token, scope]
+                properties:
+                  access_token: { type: string }
+                  token_type: { type: string, enum: [Bearer] }
+                  expires_in: { type: integer }
+                  refresh_token: { type: string }
+                  scope: { type: string, enum: [read, read write] }
+        '400':
+          description: invalid_grant or unsupported_grant_type.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OAuthErrorBody' }
+        '401':
+          description: invalid_client.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OAuthErrorBody' }
+  /oauth/revoke:
+    post:
+      operationId: oauthRevoke
+      summary: The app disconnects itself (RFC 7009)
+      description: Either token removes the whole connection. Unknown tokens are not an error.
+      tags: [mcp]
+      security: []
+      x-tenant-scoped: false
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [token, client_id]
+              properties:
+                token: { type: string }
+                token_type_hint: { type: string }
+                client_id: { type: string }
+                client_secret: { type: string }
+      responses:
+        '200':
+          description: Done.
+        '401':
+          description: invalid_client.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OAuthErrorBody' }
+  /mcp:
+    post:
+      operationId: mcp
+      summary: The MCP server for ChatGPT and Claude (Streamable HTTP, JSON answers)
+      description: >-
+        Decided 2026-12-08 (owner). https://haydar.store/mcp forwards here. JSON-RPC 2.0:
+        initialize, ping, tools/list and tools/call (single messages or a batch); notifications get
+        202. Signs in with a connection's access token (moa_) or an owner-made API key (mok_);
+        without one, 401 with WWW-Authenticate naming the resource metadata. Read connections see
+        read tools only; there are no delete tools. Each tool call is a request to an /api/v1
+        endpoint with the same token, and is audited as mcp.tool_call with the connection's name.
+      tags: [mcp]
+      security: []
+      x-tenant-scoped: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, description: A JSON-RPC message, or an array of them. }
+      responses:
+        '200':
+          description: The JSON-RPC answer (or answers, for a batch).
+          content:
+            application/json:
+              schema: { type: object }
+        '202':
+          description: Only notifications were sent; nothing to answer.
+        '401':
+          description: No valid token.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OAuthErrorBody' }
+    get:
+      operationId: mcpStream
+      summary: No event stream; 405 (every answer comes on the POST)
+      tags: [mcp]
+      security: []
+      x-tenant-scoped: false
+      responses:
+        '405':
+          description: Use POST.
+    delete:
+      operationId: mcpEnd
+      summary: No sessions to end; 405
+      tags: [mcp]
+      security: []
+      x-tenant-scoped: false
+      responses:
+        '405':
+          description: Use POST.
   /openapi.yaml:
     get:
       operationId: getOpenApi
@@ -10674,10 +10977,59 @@ components:
     AgentScope:
       type: string
       enum: [catalog, inventory, orders, finance, staff, tasks, manuals, expenses]
+    OAuthServerMetadata:
+      type: object
+      required: [issuer, authorization_endpoint, token_endpoint, registration_endpoint]
+      properties:
+        issuer: { type: string }
+        authorization_endpoint: { type: string }
+        token_endpoint: { type: string }
+        registration_endpoint: { type: string }
+        revocation_endpoint: { type: string }
+        response_types_supported: { type: array, items: { type: string } }
+        grant_types_supported: { type: array, items: { type: string } }
+        code_challenge_methods_supported: { type: array, items: { type: string } }
+        token_endpoint_auth_methods_supported: { type: array, items: { type: string } }
+        scopes_supported: { type: array, items: { type: string } }
+    OAuthResourceMetadata:
+      type: object
+      required: [resource, authorization_servers]
+      properties:
+        resource: { type: string, example: https://haydar.store/mcp }
+        authorization_servers: { type: array, items: { type: string } }
+        scopes_supported: { type: array, items: { type: string } }
+        bearer_methods_supported: { type: array, items: { type: string } }
+        resource_name: { type: string }
+    OAuthTokenRequest:
+      type: object
+      required: [grant_type]
+      properties:
+        grant_type: { type: string, enum: [authorization_code, refresh_token] }
+        code: { type: string }
+        code_verifier: { type: string }
+        redirect_uri: { type: string }
+        refresh_token: { type: string }
+        client_id: { type: string }
+        client_secret: { type: string }
+    OAuthErrorBody:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        error_description: { type: string }
     AgentKey:
       type: object
-      required: [id, name, access, hint, createdAt, lastUsedAt, scopes, expiresAt]
+      required: [id, name, kind, app, access, hint, createdAt, lastUsedAt, scopes, expiresAt]
       properties:
+        kind:
+          type: string
+          enum: [key, oauth]
+          description: >-
+            Decided 2026-12-08 (MCP connector): `key` for an API key the owner made, `oauth` for a
+            ChatGPT or Claude connection made with Sign in with HAYDAR. Revoke works for both.
+        app:
+          type: [string, 'null']
+          description: The connected app's name (oauth connections only).
         scopes:
           type: array
           items: { $ref: '#/components/schemas/AgentScope' }

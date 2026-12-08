@@ -5,6 +5,7 @@ import { ErrorNote } from './ui';
 import { get, post } from '../lib/api';
 import { count, seoulDate, shortDate } from '../lib/format';
 import { useAction, useLoad } from '../lib/use-load';
+import { t } from '../lib/i18n';
 
 /**
  * Decided 2026-12-07 (owner): a supplier may ask the store to approve each delivery (DEL-5). The
@@ -33,8 +34,10 @@ export function ToApprove() {
   return (
     <section className="card stack notice-card" data-testid="to-approve">
       <div>
-        <h2 style={{ margin: 0 }}>Deliveries to approve</h2>
-        <span className="muted small">Check what came, then approve. It is then recorded.</span>
+        <h2 style={{ margin: 0 }}>{t('Deliveries to approve')}</h2>
+        <span className="muted small">
+          {t('Check what came, then approve. It is then recorded.')}
+        </span>
       </div>
       <div className="list" style={{ padding: 0 }}>
         {waiting.map((d) => (
@@ -59,7 +62,7 @@ export function ToApprove() {
               onClick={() => void approve(d.id as string)}
               data-testid="approve"
             >
-              Approve
+              {t('Approve')}
             </button>
           </div>
         ))}

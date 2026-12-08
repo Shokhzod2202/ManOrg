@@ -8,6 +8,7 @@ import { won } from '../../../lib/format';
 import { useSession } from '../../../lib/session';
 import { move, nextCutoff, sortSuppliers, type Supplier } from '../../../lib/suppliers';
 import { useAction, useLoad } from '../../../lib/use-load';
+import { t } from '../../../lib/i18n';
 
 interface Totals {
   totals: { outstanding: number; pendingPayments: number };
@@ -54,8 +55,8 @@ export default function Suppliers() {
   return (
     <div className="stack">
       <PageHead
-        title="Suppliers"
-        sub="Distributors and bakeries you buy from, in your order."
+        title={t('Suppliers')}
+        sub={t('Distributors and bakeries you buy from, in your order.')}
         actions={
           <>
             <button
@@ -64,10 +65,10 @@ export default function Suppliers() {
               aria-pressed={sorting}
               onClick={() => setSorting(!sorting)}
             >
-              {sorting ? 'Done' : 'Sort'}
+              {sorting ? t('Done') : t('Sort')}
             </button>
             <Link className="btn ghost" href="/app/suppliers">
-              Find more
+              {t('Find more')}
             </Link>
           </>
         }
@@ -76,7 +77,7 @@ export default function Suppliers() {
       <Loaded
         state={list}
         isEmpty={(d) => !d.items.length}
-        empty="No suppliers yet. Tap Find more to ask a distributor or bakery to supply you."
+        empty={t('No suppliers yet. Tap Find more to ask a distributor or bakery to supply you.')}
       >
         {(d) => {
           const items = sortSuppliers(d.items, saved);
@@ -89,9 +90,9 @@ export default function Suppliers() {
                 const at = approved.findIndex((x) => x.organization.id === id);
                 const due = owed.data?.get(id) ?? 0;
                 const sub = waiting
-                  ? 'Waiting for them to approve you'
+                  ? t('Waiting for them to approve you')
                   : s.organization.type === 'distributor'
-                    ? (nextCutoff(s) ?? 'No delivery day open')
+                    ? (nextCutoff(s) ?? t('No delivery day open'))
                     : s.organization.typeLabel;
                 const body = (
                   <>
@@ -111,7 +112,7 @@ export default function Suppliers() {
                       <span className="sort-btns">
                         <button
                           type="button"
-                          aria-label={`Move ${s.organization.name} up`}
+                          aria-label={t('Move {name} up', { name: s.organization.name })}
                           disabled={at === 0 || act.busy}
                           onClick={() => void shift(items, id, -1)}
                         >
@@ -119,7 +120,7 @@ export default function Suppliers() {
                         </button>
                         <button
                           type="button"
-                          aria-label={`Move ${s.organization.name} down`}
+                          aria-label={t('Move {name} down', { name: s.organization.name })}
                           disabled={at === approved.length - 1 || act.busy}
                           onClick={() => void shift(items, id, 1)}
                         >
@@ -132,7 +133,7 @@ export default function Suppliers() {
                   return (
                     <div key={id} className="list-row" data-testid="distributor">
                       {body}
-                      <span className="pill warn">Waiting</span>
+                      <span className="pill warn">{t('Waiting')}</span>
                     </div>
                   );
                 return (
@@ -143,7 +144,9 @@ export default function Suppliers() {
                     data-testid="distributor"
                   >
                     {body}
-                    {due > 0 ? <span className="pill warn">Owe {won(due)}</span> : null}
+                    {due > 0 ? (
+                      <span className="pill warn">{t('Owe {due}', { due: won(due) })}</span>
+                    ) : null}
                     <Icon name="right" size={20} />
                   </Link>
                 );
@@ -154,7 +157,7 @@ export default function Suppliers() {
       </Loaded>
       {sorting ? (
         <p className="muted small">
-          Your order is saved for you in this store. A new supplier joins at the end.
+          {t('Your order is saved for you in this store. A new supplier joins at the end.')}
         </p>
       ) : null}
     </div>

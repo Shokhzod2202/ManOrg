@@ -7,10 +7,12 @@ import {
   TelegramSection,
   WhoWorksShiftsSection,
 } from '../../../components/settings-sections';
+import { LookSection } from '../../../components/look';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, patch } from '../../../lib/api';
 import { useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
+import { t } from '../../../lib/i18n';
 
 interface Profile {
   name: string;
@@ -57,15 +59,15 @@ function ProfileForm({ p, onSaved }: { p: Profile; onSaved: (p: Profile) => void
       </h3>
       <div className="row">
         <label>
-          Address
+          {t('Address')}
           <input value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />
         </label>
         <label>
-          Phone
+          {t('Phone')}
           <input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
         </label>
         <label>
-          Contact email
+          {t('Contact email')}
           <input
             type="email"
             value={f.contactEmail}
@@ -74,7 +76,7 @@ function ProfileForm({ p, onSaved }: { p: Profile; onSaved: (p: Profile) => void
         </label>
       </div>
       <label>
-        About
+        {t('About')}
         <textarea
           rows={3}
           value={f.description}
@@ -88,12 +90,12 @@ function ProfileForm({ p, onSaved }: { p: Profile; onSaved: (p: Profile) => void
             checked={f.directoryListed}
             onChange={(e) => setF({ ...f, directoryListed: e.target.checked })}
           />
-          List us in the distributor directory so stores can find us
+          {t('List us in the distributor directory so stores can find us')}
         </label>
       ) : null}
       <ErrorNote error={act.error} />
       <div className="row">
-        <button disabled={act.busy}>Save</button>
+        <button disabled={act.busy}>{t('Save')}</button>
       </div>
     </form>
   );
@@ -110,8 +112,9 @@ export default function Settings() {
 
   return (
     <div className="stack">
-      <PageHead title="Settings" />
+      <PageHead title={t('Settings')} />
       <AccountSection />
+      <LookSection />
       <TelegramSection />
       {admin ? (
         <>

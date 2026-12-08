@@ -13,6 +13,7 @@ import { ApiError, get, post } from '../../../lib/api';
 import { seoulDate, won } from '../../../lib/format';
 import { useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
+import { t } from '../../../lib/i18n';
 
 /**
  * Payments and balances (store plan, approved 2026-12-06; F-001). Balances use delivered
@@ -65,7 +66,9 @@ function Review({ p, onDone }: { p: Payment; onDone: () => void }) {
         throw new ApiError(
           400,
           'OVER_BALANCE',
-          `This is ${won(left)} more than the store owes for delivered goods. Lower the amount.`,
+          t('This is {left} more than the store owes for delivered goods. Lower the amount.', {
+            left: won(left),
+          }),
         );
       return post(`/payments/${p.id}/approve`, {
         approvedAmount: Number(amount),
@@ -83,13 +86,13 @@ function Review({ p, onDone }: { p: Payment; onDone: () => void }) {
     <div className="stack" style={{ paddingTop: 10 }}>
       {rejecting ? (
         <label>
-          Reason for the store
+          {t('Reason for the store')}
           <input value={reason} onChange={(e) => setReason(e.target.value)} required />
         </label>
       ) : (
         <div className="row">
           <label style={{ flex: 1 }}>
-            Amount received (₩)
+            {t('Amount received (₩)')}
             <input
               type="number"
               min={1}
@@ -99,7 +102,7 @@ function Review({ p, onDone }: { p: Payment; onDone: () => void }) {
             />
           </label>
           <label style={{ flex: 1 }}>
-            Received on
+            {t('Received on')}
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
         </div>
@@ -109,19 +112,19 @@ function Review({ p, onDone }: { p: Payment; onDone: () => void }) {
         {rejecting ? (
           <>
             <button className="ghost" onClick={() => setRejecting(false)}>
-              Back
+              {t('Back')}
             </button>
             <button disabled={act.busy || !reason.trim()} onClick={() => void reject()}>
-              Reject payment
+              {t('Reject payment')}
             </button>
           </>
         ) : (
           <>
             <button className="ghost" onClick={() => setRejecting(true)}>
-              Reject
+              {t('Reject')}
             </button>
             <button disabled={act.busy || !(Number(amount) > 0)} onClick={() => void approve()}>
-              Confirm received
+              {t('Confirm received')}
             </button>
           </>
         )}
@@ -165,31 +168,35 @@ export default function Payments() {
   return (
     <div className="stack">
       <PageHead
-        title="Payments"
+        title={t('Payments')}
         sub={
           seller
-            ? 'What each store owes you for delivered goods, and payments to check.'
-            : 'What you owe each supplier for delivered goods, and the payments you sent.'
+            ? t('What each store owes you for delivered goods, and payments to check.')
+            : t('What you owe each supplier for delivered goods, and the payments you sent.')
         }
         actions={
           !seller ? (
             <button onClick={() => setSending(!sending)} disabled={!balances.data?.length}>
-              {sending ? 'Close' : 'Send a payment'}
+              {sending ? t('Close') : t('Send a payment')}
             </button>
           ) : null
         }
       />
       <section className="card" data-testid="total">
-        <span className="muted small">{seller ? 'Stores owe you' : 'You owe in total'}</span>
+        <span className="muted small">{seller ? t('Stores owe you') : t('You owe in total')}</span>
         <p className="big" style={{ margin: '4px 0' }}>
           {balances.data ? won(total) : '…'}
         </p>
         <span className="muted small">
           {pending.length
             ? seller
-              ? `${pending.length} payment${pending.length > 1 ? 's' : ''} to check`
-              : `${pending.length} payment${pending.length > 1 ? 's' : ''} waiting for the supplier`
-            : 'No payments waiting'}
+              ? pending.length === 1
+                ? t('{n} payment to check', { n: 1 })
+                : t('{n} payments to check', { n: pending.length })
+              : pending.length === 1
+                ? t('{n} payment waiting for the supplier', { n: 1 })
+                : t('{n} payments waiting for the supplier', { n: pending.length })
+            : t('No payments waiting')}
         </span>
       </section>
 
@@ -205,7 +212,7 @@ export default function Payments() {
 
       {seller && pending.length ? (
         <>
-          <h2>To check</h2>
+          <h2>{t('To check')}</h2>
           <div className="card list">
             {pending.map((p) => (
               <PaymentRow key={p.id} p={p} seller>
@@ -219,7 +226,7 @@ export default function Payments() {
                   />
                 ) : (
                   <button className="ghost" onClick={() => setChecking(p.id)}>
-                    Check payment
+                    {t('Check payment')}
                   </button>
                 )}
               </PaymentRow>
@@ -228,11 +235,13 @@ export default function Payments() {
         </>
       ) : null}
 
-      <h2>{seller ? 'Stores' : 'Suppliers'}</h2>
+      <h2>{seller ? t('Stores') : t('Suppliers')}</h2>
       <Loaded
         state={balances}
         isEmpty={(d) => !d.length}
-        empty={seller ? 'No stores buy from you yet.' : 'No suppliers yet. Find one in Suppliers.'}
+        empty={
+          seller ? t('No stores buy from you yet.') : t('No suppliers yet. Find one in Suppliers.')
+        }
       >
         {(d) => (
           <div className="card list">
@@ -245,10 +254,12 @@ export default function Payments() {
                   <b>{b.name}</b>
                   <span className="muted small">
                     {b.pendingPayments
-                      ? `${won(b.pendingPayments)} waiting for confirmation`
+                      ? t('{pendingPayments} waiting for confirmation', {
+                          pendingPayments: won(b.pendingPayments),
+                        })
                       : b.outstanding
-                        ? 'Owed for delivered goods'
-                        : 'Settled'}
+                        ? t('Owed for delivered goods')
+                        : t('Settled')}
                   </span>
                 </span>
                 <b>{won(b.outstanding)}</b>
@@ -258,11 +269,11 @@ export default function Payments() {
         )}
       </Loaded>
 
-      <h2>History</h2>
+      <h2>{t('History')}</h2>
       <Loaded
         state={payments}
         isEmpty={(d) => !d.items.some((p) => !(seller && p.status === 'pending'))}
-        empty="No payments yet."
+        empty={t('No payments yet.')}
       >
         {(d) => (
           <div className="card list">
@@ -297,7 +308,7 @@ function Withdraw({ p, onDone }: { p: Payment; onDone: () => void }) {
             })
         }
       >
-        Withdraw
+        {t('Withdraw')}
       </button>
     </div>
   );

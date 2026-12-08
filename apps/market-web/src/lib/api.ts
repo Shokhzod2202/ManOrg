@@ -1,3 +1,4 @@
+import { t } from './i18n';
 /**
  * The store and distributor app's API client. Same pattern as the Bakery web app: the access token
  * lives in memory, the refresh token in an httpOnly cookie that only /session/* reads.
@@ -168,7 +169,7 @@ export async function api<T>(
     body = JSON.stringify(opts.body);
   }
   const offline = () =>
-    new ApiError(0, 'NETWORK', 'No connection to the server. Check the internet and try again.');
+    new ApiError(0, 'NETWORK', t('No connection to the server. Check the internet and try again.'));
   // An access token that ran out while the phone slept is renewed before the call, not after a
   // refused one.
   if (!retried && accessToken && accessStale() && !path.startsWith('/auth/')) {
@@ -187,7 +188,7 @@ export async function api<T>(
     if (outcome === 'ok') return api<T>(method, path, opts, true);
     // Still signed in, only the renewal could not get through: say so, not "Sign in".
     if (outcome === 'failed') throw offline();
-    throw new ApiError(401, 'UNAUTHENTICATED', 'Your session ended. Sign in again.');
+    throw new ApiError(401, 'UNAUTHENTICATED', t('Your session ended. Sign in again.'));
   }
   if (res.status === 401 && retried && !path.startsWith('/auth/')) signedOut();
   if (res.status === 204) return undefined as T;
@@ -199,7 +200,7 @@ export async function api<T>(
     throw new ApiError(
       res.status,
       e?.code ?? 'ERROR',
-      e?.message ?? 'Something went wrong. Try again.',
+      e?.message ?? t('Something went wrong. Try again.'),
       e?.fields ?? {},
     );
   }

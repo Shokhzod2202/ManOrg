@@ -19,6 +19,7 @@ import { won } from '../../../../lib/format';
 import { useSession } from '../../../../lib/session';
 import { dayLabel, nextCutoff, type Supplier } from '../../../../lib/suppliers';
 import { useLoad } from '../../../../lib/use-load';
+import { t } from '../../../../lib/i18n';
 
 type Tab = 'order' | 'orders' | 'invoices' | 'money';
 const TABS: [Tab, string][] = [
@@ -61,14 +62,14 @@ export default function DistributorPage() {
   return (
     <div className="stack">
       <Link href="/app/distributors" className="muted small row" style={{ gap: 4 }}>
-        <Icon name="back" size={16} /> Suppliers
+        <Icon name="back" size={16} /> {t('Suppliers')}
       </Link>
       <Loaded state={list}>
         {() =>
           !s ? (
             <div className="empty">
-              This supplier is not in your list, or has not approved you yet.{' '}
-              <Link href="/app/distributors">Back to Suppliers</Link>
+              {t('This supplier is not in your list, or has not approved you yet.')}{' '}
+              <Link href="/app/distributors">{t('Back to Suppliers')}</Link>
             </div>
           ) : (
             <>
@@ -80,7 +81,13 @@ export default function DistributorPage() {
                   <h1>{s.organization.name}</h1>
                   <span className="muted small">
                     {s.organization.typeLabel}
-                    {s.tier ? ` · ${s.tier.name} −${s.tier.discountPercent}%` : ''}
+                    {s.tier
+                      ? ' ' +
+                        t('· {name} −{discountPercent}%', {
+                          name: s.tier.name,
+                          discountPercent: s.tier.discountPercent,
+                        })
+                      : ''}
                     {s.organization.type === 'distributor' && nextCutoff(s)
                       ? ` · ${nextCutoff(s)}`
                       : ''}
@@ -108,7 +115,7 @@ export default function DistributorPage() {
                 <button
                   type="button"
                   className="icon-btn"
-                  aria-label={`More about ${s.organization.name}`}
+                  aria-label={t('More about {name}', { name: s.organization.name })}
                   aria-haspopup="dialog"
                   onClick={() => setMenu(true)}
                   data-testid="supplier-more"
@@ -123,9 +130,9 @@ export default function DistributorPage() {
                 <>
                   {placed ? (
                     <div className="notice ok row between">
-                      <span>Order placed.</span>
+                      <span>{t('Order placed.')}</span>
                       <button className="ghost" onClick={() => setTab('orders')}>
-                        See orders
+                        {t('See orders')}
                       </button>
                     </div>
                   ) : null}
@@ -143,8 +150,8 @@ export default function DistributorPage() {
                 <MoreSheet
                   s={s}
                   onClose={() => setMenu(false)}
-                  onTab={(t) => {
-                    setTab(t);
+                  onTab={(next) => {
+                    setTab(next);
                     setMenu(false);
                   }}
                 />
@@ -164,7 +171,7 @@ function SupplierOrders({ s }: { s: Supplier }) {
     <Loaded
       state={orders}
       isEmpty={(d) => !d.length}
-      empty="No orders to them from two weeks ago to three weeks ahead."
+      empty={t('No orders to them from two weeks ago to three weeks ahead.')}
     >
       {(d) => (
         <OrderRows
@@ -202,31 +209,39 @@ function Money({ s }: { s: Supplier }) {
   return (
     <div className="stack" data-testid="supplier-money">
       <Loaded state={totals}>
-        {(t) => (
+        {(sums) => (
           <div className="grid2">
             <section className="card">
-              <span className="muted small">You owe</span>
+              <span className="muted small">{t('You owe')}</span>
               <p className="big" style={{ margin: '4px 0' }}>
-                {won(t.totals.outstanding)}
+                {won(sums.totals.outstanding)}
               </p>
               <span className="muted small">
-                {t.totals.pendingPayments
-                  ? `${won(t.totals.pendingPayments)} sent, waiting for them to confirm`
-                  : 'No payments waiting'}
+                {sums.totals.pendingPayments
+                  ? t('{pendingPayments} sent, waiting for them to confirm', {
+                      pendingPayments: won(sums.totals.pendingPayments),
+                    })
+                  : t('No payments waiting')}
               </span>
             </section>
             <section className="card">
-              <span className="muted small">Delivered in all</span>
+              <span className="muted small">{t('Delivered in all')}</span>
               <p className="big" style={{ margin: '4px 0' }}>
-                {won(t.totals.deliveredValue)}
+                {won(sums.totals.deliveredValue)}
               </p>
-              <span className="muted small">Paid {won(t.totals.approvedPayments)}</span>
+              <span className="muted small">
+                {t('Paid {approvedPayments}', {
+                  approvedPayments: won(sums.totals.approvedPayments),
+                })}
+              </span>
             </section>
           </div>
         )}
       </Loaded>
       <div className="row">
-        <button onClick={() => setSending(!sending)}>{sending ? 'Close' : 'Send a payment'}</button>
+        <button onClick={() => setSending(!sending)}>
+          {sending ? t('Close') : t('Send a payment')}
+        </button>
       </div>
       {sending && totals.data ? (
         <SendPayment
@@ -246,8 +261,8 @@ function Money({ s }: { s: Supplier }) {
           }}
         />
       ) : null}
-      <h2 className="group-name">Payments</h2>
-      <Loaded state={payments} isEmpty={(d) => !d.length} empty="No payments to them yet.">
+      <h2 className="group-name">{t('Payments')}</h2>
+      <Loaded state={payments} isEmpty={(d) => !d.length} empty={t('No payments to them yet.')}>
         {(d) => (
           <div className="list">
             {d.map((p) => (
@@ -268,11 +283,11 @@ function MoreSheet({
 }: {
   s: Supplier;
   onClose: () => void;
-  onTab: (t: Tab) => void;
+  onTab: (tab: Tab) => void;
 }) {
   const o = s.organization;
-  const go = (t: Tab, icon: Parameters<typeof Icon>[0]['name'], label: string, sub: string) => (
-    <button type="button" className="sheet-row" onClick={() => onTab(t)}>
+  const go = (to: Tab, icon: Parameters<typeof Icon>[0]['name'], label: string, sub: string) => (
+    <button type="button" className="sheet-row" onClick={() => onTab(to)}>
       <span className="ico">
         <Icon name={icon} />
       </span>
@@ -296,14 +311,14 @@ function MoreSheet({
         <span className="grab" aria-hidden />
         <b style={{ fontSize: '1.15rem', padding: '0 4px' }}>{o.name}</b>
 
-        <h2>Contact</h2>
+        <h2>{t('Contact')}</h2>
         {o.phone ? (
           <a className="sheet-row" href={`tel:${o.phone.replace(/[^\d+]/g, '')}`}>
             <span className="ico">
               <Icon name="pos" />
             </span>
             <span className="grow">
-              <b>Call</b>
+              <b>{t('Call')}</b>
               <span className="muted small">{o.phone}</span>
             </span>
           </a>
@@ -314,20 +329,26 @@ function MoreSheet({
           </span>
           <span className="grow">
             <b>{o.typeLabel}</b>
-            <span className="muted small">{o.address ?? 'No address given'}</span>
+            <span className="muted small">{o.address ?? t('No address given')}</span>
           </span>
         </div>
 
-        <h2>Buying terms</h2>
+        <h2>{t('Buying terms')}</h2>
         <div className="sheet-row">
           <span className="ico">
             <Icon name="tag" />
           </span>
           <span className="grow">
-            <b>{s.tier ? `${s.tier.name} price tier` : 'Standard prices'}</b>
+            <b>
+              {s.tier ? t('{name} price tier', { name: s.tier.name }) : t(t('Standard prices'))}
+            </b>
             <span className="muted small">
-              {s.tier ? `${s.tier.discountPercent}% off their list price. ` : ''}
-              {o.type === 'distributor' ? termsText(s.terms) : 'Prices set by the bakery.'}
+              {s.tier
+                ? t('{discountPercent}% off their list price.', {
+                    discountPercent: s.tier.discountPercent,
+                  }) + ' '
+                : ''}
+              {o.type === 'distributor' ? termsText(s.terms) : t('Prices set by the bakery.')}
             </span>
           </span>
         </div>
@@ -337,39 +358,44 @@ function MoreSheet({
               <Icon name="cal" />
             </span>
             <span className="grow">
-              <b>Next delivery days</b>
+              <b>{t('Next delivery days')}</b>
               <span className="muted small">
                 {s.nextDeliveryDays.length
                   ? s.nextDeliveryDays
                       .slice(0, 4)
-                      .map(
-                        (d) =>
-                          `${dayLabel(d.date)} (${d.open ? `order by ${dayLabel(d.orderBy.date)} ${d.orderBy.time}` : 'closed'})`,
+                      .map((d) =>
+                        d.open
+                          ? t('{day} (order by {date} {time})', {
+                              day: dayLabel(d.date),
+                              date: dayLabel(d.orderBy.date),
+                              time: d.orderBy.time,
+                            })
+                          : t('{day} (closed)', { day: dayLabel(d.date) }),
                       )
                       .join(' · ')
-                  : 'None set for you yet'}
+                  : t('None set for you yet')}
               </span>
             </span>
           </div>
         ) : null}
 
-        <h2>With {o.name}</h2>
-        {go('order', 'plus', 'New order', 'Their catalog at your price')}
-        {go('orders', 'orders', 'Orders', 'Sent, confirmed and delivered')}
-        {go('invoices', 'receipt', 'Invoices', 'One per delivery, to open or print')}
-        {go('money', 'wallet', 'Money', 'What you owe, payments, send a payment')}
+        <h2>{t('With {name}', { name: o.name })}</h2>
+        {go('order', 'plus', t('New order'), t('Their catalog at your price'))}
+        {go('orders', 'orders', t('Orders'), t('Sent, confirmed and delivered'))}
+        {go('invoices', 'receipt', t('Invoices'), t('One per delivery, to open or print'))}
+        {go('money', 'wallet', t('Money'), t('What you owe, payments, send a payment'))}
         <Link className="sheet-row" href="/app/inventory" onClick={onClose}>
           <span className="ico">
             <Icon name="stock" />
           </span>
           <span className="grow">
-            <b>Stock</b>
-            <span className="muted small">What you have, and what expires soon</span>
+            <b>{t('Stock')}</b>
+            <span className="muted small">{t('What you have, and what expires soon')}</span>
           </span>
           <Icon name="right" size={18} />
         </Link>
         <button type="button" className="ghost" onClick={onClose} style={{ marginTop: 8 }}>
-          Close
+          {t('Close')}
         </button>
       </div>
     </div>

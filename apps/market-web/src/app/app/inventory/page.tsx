@@ -7,6 +7,7 @@ import { ApiError, get, post, put } from '../../../lib/api';
 import { daysUntil, shortDate } from '../../../lib/format';
 import { useSession } from '../../../lib/session';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
+import { mark, t } from '../../../lib/i18n';
 
 interface StockRow {
   productId: string;
@@ -75,12 +76,12 @@ function Move({ stock, onDone }: { stock: StockRow[]; onDone: () => void }) {
       );
       setProductId(hit.product.id);
       setQuantity(String(hit.unitsPerScan));
-      setNote(`Found ${hit.product.name}.`);
+      setNote(t('Found {name}.', { name: hit.product.name }));
     } catch (e) {
       setNote(
         e instanceof ApiError && e.status === 404
-          ? `No product has barcode ${code}. Add it under products.`
-          : 'Could not look it up.',
+          ? t('No product has barcode {code}. Add it under products.', { code })
+          : t('Could not look it up.'),
       );
     }
   }, []);
@@ -113,9 +114,9 @@ function Move({ stock, onDone }: { stock: StockRow[]; onDone: () => void }) {
       <div className="choice" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
         {(
           [
-            ['receive', 'Stock in', 'Goods arrived'],
-            ['sale', 'Sold', 'Taken off the shelf'],
-            ['waste', 'Thrown away', 'Expired or damaged'],
+            ['receive', t('Stock in'), t('Goods arrived')],
+            ['sale', t('Sold'), t('Taken off the shelf')],
+            ['waste', t('Thrown away'), t('Expired or damaged')],
           ] as const
         ).map(([m, label, sub]) => (
           <button
@@ -133,18 +134,18 @@ function Move({ stock, onDone }: { stock: StockRow[]; onDone: () => void }) {
       {note ? <span className="small muted">{note}</span> : null}
       <div className="row">
         <label style={{ flex: 3 }}>
-          Product
+          {t('Product')}
           <select value={productId} onChange={(e) => setProductId(e.target.value)} required>
-            <option value="">Choose…</option>
+            <option value="">{t('Choose…')}</option>
             {stock.map((p) => (
               <option key={p.productId} value={p.productId}>
-                {p.name} ({p.onHand} on hand)
+                {t('{name} ({onHand} on hand)', { name: p.name, onHand: p.onHand })}
               </option>
             ))}
           </select>
         </label>
         <label style={{ flex: 1 }}>
-          Quantity
+          {t('Quantity')}
           <input
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
@@ -154,20 +155,22 @@ function Move({ stock, onDone }: { stock: StockRow[]; onDone: () => void }) {
         </label>
         {mode === 'receive' ? (
           <label style={{ flex: 1.5 }}>
-            Expires on
+            {t('Expires on')}
             <input type="date" value={expiresOn} onChange={(e) => setExpiresOn(e.target.value)} />
           </label>
         ) : (
           <label style={{ flex: 2 }}>
-            Note
+            {t('Note')}
             <input value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
         )}
       </div>
       <ErrorNote error={act.error} />
       <div className="row">
-        <button disabled={act.busy || !productId}>Save</button>
-        <span className="muted small">Sales and waste take the soonest-expiring stock first.</span>
+        <button disabled={act.busy || !productId}>{t('Save')}</button>
+        <span className="muted small">
+          {t('Sales and waste take the soonest-expiring stock first.')}
+        </span>
       </div>
     </form>
   );
@@ -196,10 +199,10 @@ function AlertDays() {
         }
       }}
     >
-      <span className="small">Alert admins this many days before expiry:</span>
+      <span className="small">{t('Alert admins this many days before expiry:')}</span>
       <input value={value} onChange={(e) => setText(e.target.value)} style={{ width: 120 }} />
       <button className="ghost" disabled={act.busy}>
-        Save
+        {t('Save')}
       </button>
       <ErrorNote error={act.error} />
     </form>
@@ -207,14 +210,14 @@ function AlertDays() {
 }
 
 const KIND: Record<string, string> = {
-  receive: 'Stock in',
-  sale: 'Sold',
-  delivery_out: 'Delivered',
-  adjust: 'Correction',
-  waste: 'Thrown away',
-  count: 'Count',
-  transfer_in: 'Moved in',
-  transfer_out: 'Moved out',
+  receive: mark('Stock in'),
+  sale: mark('Sold'),
+  delivery_out: mark('Delivered'),
+  adjust: mark('Correction'),
+  waste: mark('Thrown away'),
+  count: mark('Count'),
+  transfer_in: mark('Moved in'),
+  transfer_out: mark('Moved out'),
 };
 
 /** One item: its lots by expiry, recent movements and, for admins, a correction with a reason. */
@@ -240,22 +243,24 @@ function ItemDetail({ p, admin, onDone }: { p: StockRow; admin: boolean; onDone:
                 </span>
                 <span>
                   <b>{l.quantity}</b>
-                  {l.expiresOn ? ` until ${shortDate(l.expiresOn)}` : ''}
+                  {l.expiresOn
+                    ? ' ' + t('until {expiresOn}', { expiresOn: shortDate(l.expiresOn) })
+                    : ''}
                 </span>
               </div>
             ))
         ) : (
-          <span className="muted">No stock.</span>
+          <span className="muted">{t('No stock.')}</span>
         )}
       </div>
-      <h3 style={{ margin: 0 }}>Recent changes</h3>
-      <Loaded state={moves} isEmpty={(d) => !d.items.length} empty="No changes yet.">
+      <h3 style={{ margin: 0 }}>{t('Recent changes')}</h3>
+      <Loaded state={moves} isEmpty={(d) => !d.items.length} empty={t('No changes yet.')}>
         {(d) => (
           <div className="small">
             {d.items.map((m) => (
               <div key={m.id} className="row between">
                 <span>
-                  {KIND[m.kind] ?? m.kind}
+                  {t(KIND[m.kind] ?? m.kind)}
                   <span className="muted">
                     {' · '}
                     {shortDate(m.createdAt.slice(0, 10))}
@@ -289,7 +294,7 @@ function ItemDetail({ p, admin, onDone }: { p: StockRow; admin: boolean; onDone:
           }}
         >
           <input
-            aria-label="Correction, plus or minus"
+            aria-label={t('Correction, plus or minus')}
             placeholder="+/−"
             inputMode="numeric"
             value={qty}
@@ -298,15 +303,15 @@ function ItemDetail({ p, admin, onDone }: { p: StockRow; admin: boolean; onDone:
             required
           />
           <input
-            aria-label="Reason"
-            placeholder="Reason, e.g. damaged"
+            aria-label={t('Reason')}
+            placeholder={t('Reason, e.g. damaged')}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             style={{ flex: 1 }}
             required
           />
           <button className="ghost" disabled={act.busy || !Number(qty) || !reason.trim()}>
-            Correct
+            {t('Correct')}
           </button>
         </form>
       ) : null}
@@ -328,7 +333,7 @@ function ExpiringList({
     <Loaded
       state={state}
       isEmpty={(d) => !d.items.length}
-      empty="Nothing expires in the next 14 days."
+      empty={t('Nothing expires in the next 14 days.')}
     >
       {(d) => (
         <div className="card list" data-testid="expiring">
@@ -337,19 +342,19 @@ function ExpiringList({
               <span className="grow">
                 <b>{l.product.name}</b>
                 <span className="muted small">
-                  {l.quantity} left · {l.location.name}
+                  {t('{quantity} left · {name}', { quantity: l.quantity, name: l.location.name })}
                 </span>
               </span>
               <span
                 className={`pill ${l.expired ? 'bad' : daysUntil(l.expiresOn) <= 3 ? 'warn' : ''}`}
               >
                 {l.expired
-                  ? `Expired ${shortDate(l.expiresOn)}`
+                  ? t('Expired {expiresOn}', { expiresOn: shortDate(l.expiresOn) })
                   : daysUntil(l.expiresOn) === 0
-                    ? 'Today'
+                    ? t('Today')
                     : daysUntil(l.expiresOn) === 1
-                      ? 'Tomorrow'
-                      : `In ${daysUntil(l.expiresOn)} days`}
+                      ? t('Tomorrow')
+                      : t('In {expiresOn} days', { expiresOn: daysUntil(l.expiresOn) })}
               </span>
               {l.quantity > 0 ? (
                 <button
@@ -359,14 +364,14 @@ function ExpiringList({
                     const r = await act.run(() =>
                       post('/market/stock/out', {
                         kind: 'waste',
-                        reason: l.expired ? 'Expired' : 'Near expiry',
+                        reason: l.expired ? t('Expired') : t('Near expiry'),
                         lines: [{ productId: l.product.id, quantity: l.quantity, lotId: l.lotId }],
                       }),
                     );
                     if (r !== undefined) onDone();
                   }}
                 >
-                  Write off
+                  {t('Write off')}
                 </button>
               ) : null}
             </div>
@@ -415,8 +420,8 @@ function Count({
       setCounted({});
       setMsg(
         r.status === 'pending'
-          ? 'Sent to an admin to approve. Stock changes once they approve.'
-          : 'Saved. Stock now matches your count.',
+          ? t('Sent to an admin to approve. Stock changes once they approve.')
+          : t('Saved. Stock now matches your count.'),
       );
       onDone();
     }
@@ -424,8 +429,8 @@ function Count({
   return (
     <div className="stack" data-testid="count">
       <input
-        placeholder="Where are you counting? e.g. aisle 3"
-        aria-label="Where"
+        placeholder={t('Where are you counting? e.g. aisle 3')}
+        aria-label={t('Where')}
         value={where}
         onChange={(e) => setWhere(e.target.value)}
       />
@@ -438,11 +443,11 @@ function Count({
               <span className="grow">
                 <b>{p.name}</b>
                 <span className="muted small">
-                  App shows {p.onHand}
+                  {t('App shows')} {p.onHand}
                   {diff ? (
                     <b style={{ color: 'var(--red)' }}>
                       {' '}
-                      · difference {diff > 0 ? `+${diff}` : diff}
+                      {t('· difference')} {diff > 0 ? `+${diff}` : diff}
                     </b>
                   ) : null}
                 </span>
@@ -464,10 +469,11 @@ function Count({
       <ErrorNote error={act.error} />
       <div className="row between">
         <span className="muted small">
-          {typed.length} counted · {diffs.length} difference{diffs.length === 1 ? '' : 's'}
+          {typed.length} {t('counted ·')} {diffs.length} {t('difference')}
+          {diffs.length === 1 ? '' : 's'}
         </span>
         <button disabled={act.busy || !typed.length} onClick={() => void submit()}>
-          {admin ? 'Save count' : 'Send count'}
+          {admin ? t('Save count') : t('Send count')}
         </button>
       </div>
     </div>
@@ -499,7 +505,7 @@ function Approvals({
     }
   };
   return (
-    <Loaded state={state} isEmpty={(d) => !d.items.length} empty="No counts waiting.">
+    <Loaded state={state} isEmpty={(d) => !d.items.length} empty={t('No counts waiting.')}>
       {(d) => (
         <div className="stack">
           {d.items.map((c) => (
@@ -512,7 +518,7 @@ function Approvals({
                     {c.note ? ` · ${c.note}` : ''}
                   </div>
                 </div>
-                <span className="pill warn">To approve</span>
+                <span className="pill warn">{t('To approve')}</span>
               </div>
               <div className="small">
                 {c.lines.map((l) => (
@@ -525,7 +531,7 @@ function Approvals({
                           {l.difference > 0 ? `+${l.difference}` : l.difference}
                         </span>
                       ) : (
-                        <span className="pill ok">OK</span>
+                        <span className="pill ok">{t('OK')}</span>
                       )}
                     </span>
                   </div>
@@ -533,8 +539,8 @@ function Approvals({
               </div>
               {rejecting === c.id ? (
                 <input
-                  aria-label="Reason"
-                  placeholder="Why? e.g. count aisle 3 again"
+                  aria-label={t('Reason')}
+                  placeholder={t('Why? e.g. count aisle 3 again')}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                 />
@@ -545,15 +551,15 @@ function Approvals({
                     disabled={act.busy || !reason.trim()}
                     onClick={() => void review(c.id, false)}
                   >
-                    Reject count
+                    {t('Reject count')}
                   </button>
                 ) : (
                   <>
                     <button className="ghost" onClick={() => setRejecting(c.id)}>
-                      Reject
+                      {t('Reject')}
                     </button>
                     <button disabled={act.busy} onClick={() => void review(c.id, true)}>
-                      Approve
+                      {t('Approve')}
                     </button>
                   </>
                 )}
@@ -611,10 +617,12 @@ const StockItem = memo(function StockItem({
           <b>{p.name}</b>
           <span className="muted small">
             {p.productCode ? `${p.productCode} · ` : ''}
-            {p.nearestExpiry ? `next expiry ${shortDate(p.nearestExpiry)}` : 'no expiry'}
+            {p.nearestExpiry
+              ? t('next expiry {nearestExpiry}', { nearestExpiry: shortDate(p.nearestExpiry) })
+              : t(t('no expiry'))}
           </span>
         </span>
-        {p.expired ? <span className="pill bad">Expired</span> : null}
+        {p.expired ? <span className="pill bad">{t('Expired')}</span> : null}
         <b
           className="num"
           data-testid="on-hand"
@@ -697,14 +705,14 @@ export default function Inventory() {
     ['stock', 'Stock'],
     [
       'expiring',
-      `Expiring${expiring.data?.items.length ? ` (${expiring.data.items.length})` : ''}`,
+      `${t('Expiring')}${expiring.data?.items.length ? ` (${expiring.data.items.length})` : ''}`,
     ],
-    ['count', 'Count'],
+    ['count', t('Count')],
     ...(admin
       ? ([
           [
             'approve',
-            `To approve${pending.data?.items.length ? ` (${pending.data.items.length})` : ''}`,
+            `${t('To approve')}${pending.data?.items.length ? ` (${pending.data.items.length})` : ''}`,
           ],
         ] as [View, string][])
       : []),
@@ -713,12 +721,12 @@ export default function Inventory() {
   return (
     <div className="stack">
       <PageHead
-        title={seller ? 'Warehouse' : 'Stock'}
-        sub="What is on the shelves, by expiry date."
+        title={seller ? t('Warehouse') : t('Stock')}
+        sub={t('What is on the shelves, by expiry date.')}
         actions={
           view === 'stock' ? (
             <button onClick={() => setMoving(!moving)}>
-              {moving ? 'Close' : 'Stock in or out'}
+              {moving ? t('Close') : t('Stock in or out')}
             </button>
           ) : null
         }
@@ -741,11 +749,11 @@ export default function Inventory() {
       {view === 'stock' ? (
         <>
           {moving ? <Move stock={stock.data?.items ?? []} onDone={reload} /> : null}
-          <input placeholder="Search stock" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input placeholder={t('Search stock')} value={q} onChange={(e) => setQ(e.target.value)} />
           <Loaded
             state={stock}
             isEmpty={(d) => !d.items.length}
-            empty="No products yet. Add products first, then stock them in."
+            empty={t('No products yet. Add products first, then stock them in.')}
           >
             {(d) => (
               <StockList
@@ -762,7 +770,11 @@ export default function Inventory() {
       ) : null}
       {view === 'expiring' ? <ExpiringList state={expiring} onDone={reload} /> : null}
       {view === 'count' ? (
-        <Loaded state={stock} isEmpty={(d) => !d.items.length} empty="No products to count yet.">
+        <Loaded
+          state={stock}
+          isEmpty={(d) => !d.items.length}
+          empty={t('No products to count yet.')}
+        >
           {(d) => <Count stock={d.items} admin={admin} onDone={reload} />}
         </Loaded>
       ) : null}

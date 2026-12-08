@@ -5,6 +5,7 @@ import { get, patch, post, put } from '../../../lib/api';
 import { shortDate, won } from '../../../lib/format';
 import { useSession } from '../../../lib/session';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
+import { t } from '../../../lib/i18n';
 
 export interface Product {
   id: string;
@@ -74,26 +75,26 @@ function NewProduct({ onDone, barcode = '' }: { onDone: () => void; barcode?: st
 
   return (
     <form className="card form" onSubmit={submit}>
-      <h3>New product</h3>
+      <h3>{t('New product')}</h3>
       <div className="row">
         <label>
-          Name
+          {t('Name')}
           <input value={f.name} onChange={set('name')} required />
           <FieldError fields={act.fields} name="name" />
         </label>
         <label>
-          Product code
-          <input value={f.productCode} onChange={set('productCode')} placeholder="SKU-1001" />
+          {t('Product code')}
+          <input value={f.productCode} onChange={set('productCode')} placeholder={t('SKU-1001')} />
         </label>
         <label>
-          Barcode
+          {t('Barcode')}
           <input value={f.barcode} onChange={set('barcode')} inputMode="numeric" />
           <FieldError fields={act.fields} name="barcodes.0.barcode" />
         </label>
       </div>
       <div className="row">
         <label>
-          Pack size
+          {t('Pack size')}
           <input
             value={f.packQuantity}
             onChange={set('packQuantity')}
@@ -102,7 +103,7 @@ function NewProduct({ onDone, barcode = '' }: { onDone: () => void; barcode?: st
           />
         </label>
         <label>
-          Unit
+          {t('Unit')}
           <select value={f.packUnit} onChange={set('packUnit')}>
             <option value="">—</option>
             {['g', 'kg', 'pc', 'L', 'mL'].map((u) => (
@@ -111,36 +112,36 @@ function NewProduct({ onDone, barcode = '' }: { onDone: () => void; barcode?: st
           </select>
         </label>
         <label>
-          Price (₩)
+          {t('Price (₩)')}
           <input value={f.anchorPrice} onChange={set('anchorPrice')} inputMode="numeric" />
           <FieldError fields={act.fields} name="anchorPrice" />
         </label>
         <label>
-          Shelf life (days)
+          {t('Shelf life (days)')}
           <input value={f.shelfLifeDays} onChange={set('shelfLifeDays')} inputMode="numeric" />
         </label>
       </div>
       <div className="row">
         <label>
-          Halal
+          {t('Halal')}
           <select value={f.halalStatus} onChange={set('halalStatus')}>
-            <option value="halal">Halal</option>
-            <option value="not_halal">Not halal</option>
-            <option value="unknown">Unknown</option>
+            <option value="halal">{t('Halal')}</option>
+            <option value="not_halal">{t('Not halal')}</option>
+            <option value="unknown">{t('Unknown')}</option>
           </select>
         </label>
         <label>
-          Certificate number
+          {t('Certificate number')}
           <input value={f.halalCertNo} onChange={set('halalCertNo')} />
         </label>
         <label>
-          Certificate valid until
+          {t('Certificate valid until')}
           <input type="date" value={f.halalCertUntil} onChange={set('halalCertUntil')} />
         </label>
       </div>
       <ErrorNote error={act.error} />
       <div className="row">
-        <button disabled={act.busy}>Save product</button>
+        <button disabled={act.busy}>{t('Save product')}</button>
       </div>
     </form>
   );
@@ -156,25 +157,25 @@ function TierPriceEditor({ product }: { product: Product }) {
     <Loaded
       state={state}
       isEmpty={(d) => !d.items.length}
-      empty="No price tiers yet. Add them under Price tiers."
+      empty={t('No price tiers yet. Add them under Price tiers.')}
     >
       {(d) => (
         <div className="stack">
           <table>
             <thead>
               <tr>
-                <th>Tier</th>
-                <th className="num">Price now</th>
-                <th>Fixed price</th>
+                <th>{t('Tier')}</th>
+                <th className="num">{t('Price now')}</th>
+                <th>{t('Fixed price')}</th>
               </tr>
             </thead>
             <tbody>
-              {d.items.map((t) => (
-                <tr key={t.tierId}>
+              {d.items.map((tier) => (
+                <tr key={tier.tierId}>
                   <td>
-                    {t.name} <span className="muted small">−{t.discountPercent}%</span>
+                    {tier.name} <span className="muted small">−{tier.discountPercent}%</span>
                   </td>
-                  <td className="num">{won(t.unitPrice)}</td>
+                  <td className="num">{won(tier.unitPrice)}</td>
                   <td>
                     <form
                       className="row"
@@ -183,7 +184,7 @@ function TierPriceEditor({ product }: { product: Product }) {
                         const v = new FormData(e.currentTarget).get('p') as string;
                         const r = await act.run(() =>
                           put<TierPrices>(
-                            `/market/products/${product.id}/tier-prices/${t.tierId}`,
+                            `/market/products/${product.id}/tier-prices/${tier.tierId}`,
                             {
                               unitPrice: v.trim() === '' ? null : Number(v),
                             },
@@ -194,12 +195,12 @@ function TierPriceEditor({ product }: { product: Product }) {
                     >
                       <input
                         name="p"
-                        defaultValue={t.fixedPrice ?? ''}
-                        placeholder="Use the discount"
+                        defaultValue={tier.fixedPrice ?? ''}
+                        placeholder={t('Use the discount')}
                         style={{ width: 140 }}
                       />
                       <button className="ghost" disabled={act.busy}>
-                        Set
+                        {t('Set')}
                       </button>
                     </form>
                   </td>
@@ -253,26 +254,28 @@ function Row({
         <td>
           <HalalPill status={p.halalStatus} />
           {p.halalCertUntil ? (
-            <div className="muted small">Cert until {shortDate(p.halalCertUntil)}</div>
+            <div className="muted small">
+              {t('Cert until {halalCertUntil}', { halalCertUntil: shortDate(p.halalCertUntil) })}
+            </div>
           ) : null}
         </td>
         <td className="num">{won(p.anchorPrice)}</td>
         <td>
-          {p.hidden ? <span className="pill grey">Hidden</span> : null}{' '}
-          {!p.available ? <span className="pill warn">Out of stock</span> : null}
+          {p.hidden ? <span className="pill grey">{t('Hidden')}</span> : null}{' '}
+          {!p.available ? <span className="pill warn">{t('Out of stock')}</span> : null}
         </td>
         <td>
           <div className="row">
             <button className="link" onClick={() => void toggle('available')} disabled={act.busy}>
-              {p.available ? 'Mark unavailable' : 'Mark available'}
+              {p.available ? t('Mark unavailable') : t('Mark available')}
             </button>
             {seller ? (
               <>
                 <button className="link" onClick={() => void toggle('hidden')} disabled={act.busy}>
-                  {p.hidden ? 'Show' : 'Hide'}
+                  {p.hidden ? t('Show') : t('Hide')}
                 </button>
                 <button className="link" onClick={() => setOpen(!open)}>
-                  Prices
+                  {t('Prices')}
                 </button>
               </>
             ) : null}
@@ -295,14 +298,14 @@ function Row({
                   if (r) onChanged(r);
                 }}
               >
-                <span className="small">Base price</span>
+                <span className="small">{t('Base price')}</span>
                 <input
                   name="a"
                   defaultValue={p.anchorPrice ?? ''}
                   style={{ width: 140 }}
                   inputMode="numeric"
                 />
-                <button className="ghost">Save</button>
+                <button className="ghost">{t('Save')}</button>
               </form>
             </div>
             <TierPriceEditor product={p} />
@@ -336,14 +339,16 @@ export default function Products() {
   return (
     <div className="stack">
       <PageHead
-        title={seller ? 'Products' : 'My products'}
+        title={seller ? t('Products') : t('My products')}
         sub={
           seller
-            ? 'Your catalog. Stores see products that are not hidden, at their tier price.'
-            : 'What you keep on your shelves; inventory and barcodes use these.'
+            ? t('Your catalog. Stores see products that are not hidden, at their tier price.')
+            : t('What you keep on your shelves; inventory and barcodes use these.')
         }
         actions={
-          <button onClick={() => setAdding(!adding)}>{adding ? 'Close' : 'New product'}</button>
+          <button onClick={() => setAdding(!adding)}>
+            {adding ? t('Close') : t('New product')}
+          </button>
         }
       />
       {adding ? (
@@ -356,24 +361,24 @@ export default function Products() {
         />
       ) : null}
       <input
-        placeholder="Search by name, code or barcode"
+        placeholder={t('Search by name, code or barcode')}
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
       <Loaded
         state={state}
         isEmpty={(d) => !d.items.length}
-        empty="No products yet. Add your first one."
+        empty={t('No products yet. Add your first one.')}
       >
         {(d) => (
           <div className="card">
             <table>
               <thead>
                 <tr>
-                  <th>Product</th>
-                  <th>Halal</th>
-                  <th className="num">Price</th>
-                  <th>Status</th>
+                  <th>{t('Product')}</th>
+                  <th>{t('Halal')}</th>
+                  <th className="num">{t('Price')}</th>
+                  <th>{t('Status')}</th>
                   <th />
                 </tr>
               </thead>

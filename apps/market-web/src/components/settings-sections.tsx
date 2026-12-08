@@ -9,9 +9,10 @@ import { ErrorNote, Loaded } from './ui';
 import { ApiError, del, get, patch, post, put, sessionCall } from '../lib/api';
 import { useSession } from '../lib/session';
 import { useLoad } from '../lib/use-load';
+import { t } from '../lib/i18n';
 
 function message(e: unknown): string {
-  return e instanceof ApiError ? e.message : 'Something went wrong. Try again.';
+  return e instanceof ApiError ? e.message : t('Something went wrong. Try again.');
 }
 
 export function Avatar({
@@ -108,7 +109,7 @@ export function AccountSection() {
 
   return (
     <section className="card stack" data-testid="account">
-      <h2>Account</h2>
+      <h2>{t('Account')}</h2>
       <ErrorNote error={err} />
       {msg ? <div className="notice ok">{msg}</div> : null}
       <div className="row wrap" style={{ gap: 14 }}>
@@ -125,19 +126,21 @@ export function AccountSection() {
               if (!f) return;
               const form = new FormData();
               form.append('file', f);
-              void run(() => post('/me/avatar', form, { org: null }), 'Picture saved.');
+              void run(() => post('/me/avatar', form, { org: null }), t('Picture saved.'));
             }}
           />
           <button className="ghost" disabled={busy} onClick={() => picture.current?.click()}>
-            {me.avatarUrl ? 'Change picture' : 'Add a picture'}
+            {me.avatarUrl ? t('Change picture') : t('Add a picture')}
           </button>
           {me.avatarUrl ? (
             <button
               className="ghost"
               disabled={busy}
-              onClick={() => void run(() => del('/me/avatar', { org: null }), 'Picture removed.')}
+              onClick={() =>
+                void run(() => del('/me/avatar', { org: null }), t('Picture removed.'))
+              }
             >
-              Remove picture
+              {t('Remove picture')}
             </button>
           ) : null}
         </div>
@@ -151,23 +154,23 @@ export function AccountSection() {
         }}
       >
         <label style={{ flex: 1, minWidth: 200 }}>
-          Name
+          {t('Name')}
           <input value={name} required maxLength={100} onChange={(e) => setName(e.target.value)} />
         </label>
-        <button disabled={busy || !name.trim() || name.trim() === me.name}>Save</button>
+        <button disabled={busy || !name.trim() || name.trim() === me.name}>{t('Save')}</button>
       </form>
 
       <div className="row between wrap">
         <span>
-          <b>Email</b>
+          <b>{t('Email')}</b>
           <br />
-          <span className="muted">{me.email ?? 'No email yet'}</span>
+          <span className="muted">{me.email ?? t('No email yet')}</span>
         </span>
         <button
           className="ghost"
           onClick={() => setSection(section === 'email' ? 'none' : 'email')}
         >
-          {me.email ? 'Change email' : 'Add email'}
+          {me.email ? t('Change email') : t('Add email')}
         </button>
       </div>
       {section === 'email' ? (
@@ -182,12 +185,12 @@ export function AccountSection() {
                   { email: email.trim(), ...(hasPassword ? { currentPassword: current } : {}) },
                   { org: null },
                 ),
-              'Email saved. Use it to sign in from now on.',
+              t('Email saved. Use it to sign in from now on.'),
             );
           }}
         >
           <label>
-            New email
+            {t('New email')}
             <input
               type="email"
               autoComplete="email"
@@ -198,7 +201,7 @@ export function AccountSection() {
           </label>
           {hasPassword ? (
             <label>
-              Current password
+              {t('Current password')}
               <input
                 type="password"
                 autoComplete="current-password"
@@ -208,27 +211,27 @@ export function AccountSection() {
               />
             </label>
           ) : null}
-          <button disabled={busy}>Save email</button>
+          <button disabled={busy}>{t('Save email')}</button>
         </form>
       ) : null}
 
       <div className="row between wrap">
         <span>
-          <b>Password</b>
+          <b>{t('Password')}</b>
           <br />
-          <span className="muted">{hasPassword ? '••••••••••' : 'No password yet'}</span>
+          <span className="muted">{hasPassword ? '••••••••••' : t('No password yet')}</span>
         </span>
         <button
           className="ghost"
           onClick={() => setSection(section === 'password' ? 'none' : 'password')}
         >
-          {hasPassword ? 'Change password' : 'Set a password'}
+          {hasPassword ? t('Change password') : t('Set a password')}
         </button>
       </div>
       {section === 'password' ? (
         !me.email ? (
           <span className="muted small">
-            Add an email first: you sign in with it and the password.
+            {t('Add an email first: you sign in with it and the password.')}
           </span>
         ) : (
           <form
@@ -245,12 +248,12 @@ export function AccountSection() {
                 // A new password ends every session; this device signs in again with it.
                 if (hasPassword && me.email)
                   await sessionCall('login', { email: me.email, password });
-              }, 'Password saved. Other devices are signed out.');
+              }, t('Password saved. Other devices are signed out.'));
             }}
           >
             {hasPassword ? (
               <label>
-                Current password
+                {t('Current password')}
                 <input
                   type="password"
                   autoComplete="current-password"
@@ -261,7 +264,7 @@ export function AccountSection() {
               </label>
             ) : null}
             <label>
-              New password (at least 10 characters)
+              {t('New password (at least 10 characters)')}
               <input
                 type="password"
                 autoComplete="new-password"
@@ -272,7 +275,7 @@ export function AccountSection() {
               />
             </label>
             <label>
-              Type the password again
+              {t('Type the password again')}
               <input
                 type="password"
                 autoComplete="new-password"
@@ -281,21 +284,25 @@ export function AccountSection() {
                 aria-invalid={mismatch}
                 onChange={(e) => setConfirm(e.target.value)}
               />
-              {mismatch ? <span className="field-error">The passwords do not match.</span> : null}
+              {mismatch ? (
+                <span className="field-error">{t('The passwords do not match.')}</span>
+              ) : null}
             </label>
-            <button disabled={busy || !password || password !== confirm}>Save password</button>
+            <button disabled={busy || !password || password !== confirm}>
+              {t('Save password')}
+            </button>
           </form>
         )
       ) : null}
 
       <div className="row between wrap">
         <span className="muted small">
-          Lost a phone, or signed in on a shared computer? End every session.
+          {t('Lost a phone, or signed in on a shared computer? End every session.')}
         </span>
         <button
           className="ghost"
           onClick={async () => {
-            if (!window.confirm('Sign out on every device, this one too?')) return;
+            if (!window.confirm(t('Sign out on every device, this one too?'))) return;
             try {
               await post('/me/sign-out-everywhere', undefined, { org: null });
             } finally {
@@ -303,7 +310,7 @@ export function AccountSection() {
             }
           }}
         >
-          Sign out on all devices
+          {t('Sign out on all devices')}
         </button>
       </div>
     </section>
@@ -347,18 +354,21 @@ export function TelegramSection() {
 
   return (
     <section className="card stack" data-testid="telegram">
-      <h2>Telegram</h2>
+      <h2>{t('Telegram')}</h2>
       <p className="muted small" style={{ margin: 0 }}>
-        Get your notifications in Telegram too: new tasks, orders, deliveries and reminders.
+        {t('Get your notifications in Telegram too: new tasks, orders, deliveries and reminders.')}
       </p>
       <ErrorNote error={err} />
       <Loaded state={st}>
         {(d) =>
           !d.available ? (
-            <div className="empty">Telegram is not set up on this server yet.</div>
+            <div className="empty">{t('Telegram is not set up on this server yet.')}</div>
           ) : d.connected ? (
             <div className="row between wrap">
-              <span className="pill ok">Connected{d.username ? ` as @${d.username}` : ''}</span>
+              <span className="pill ok">
+                {t('Connected')}
+                {d.username ? ` as @${d.username}` : ''}
+              </span>
               <button
                 className="ghost"
                 onClick={async () => {
@@ -371,16 +381,18 @@ export function TelegramSection() {
                   void st.reload();
                 }}
               >
-                Disconnect
+                {t('Disconnect')}
               </button>
             </div>
           ) : (
             <div className="stack">
               <button onClick={() => void connect()} disabled={waiting}>
-                {waiting ? 'Waiting for Telegram…' : 'Connect Telegram'}
+                {waiting ? t('Waiting for Telegram…') : t('Connect Telegram')}
               </button>
               <span className="muted small">
-                Telegram opens @{d.botUsername}. Press Start there and come back.
+                {t('Telegram opens @{botUsername}. Press Start there and come back.', {
+                  botUsername: d.botUsername,
+                })}
               </span>
             </div>
           )
@@ -443,11 +455,11 @@ export function LocationSection() {
 
   return (
     <section className="card stack" data-testid="location">
-      <h2>Workplace location</h2>
+      <h2>{t('Workplace location')}</h2>
       <p className="muted small" style={{ margin: 0 }}>
-        The phone app reminds employees “You came to work. Start shift” when they arrive within the
-        radius before a planned shift. It never punches by itself, and employees’ locations are
-        never stored.
+        {t(
+          'The phone app reminds employees “You came to work. Start shift” when they arrive within the radius before a planned shift. It never punches by itself, and employees’ locations are never stored.',
+        )}
       </p>
       <ErrorNote error={err} />
       {msg ? <div className="notice ok">{msg}</div> : null}
@@ -456,19 +468,23 @@ export function LocationSection() {
           f ? (
             <>
               <Switch
-                label="Arrival reminder on"
+                label={t('Arrival reminder on')}
                 checked={d.enabled}
                 onChange={(on) => void save({ enabled: on })}
               />
               <Switch
-                label={`Start shift only at the store (within ${d.radiusM} m)`}
-                sub="The phone shares its position once when Start shift is pressed; it is not stored."
+                label={t('Start shift only at the store (within {radiusM} m)', {
+                  radiusM: d.radiusM,
+                })}
+                sub={t(
+                  'The phone shares its position once when Start shift is pressed; it is not stored.',
+                )}
                 checked={d.punchNeedsLocation}
                 onChange={(on) => void save({ punchNeedsLocation: on })}
               />
               <div className="grid2">
                 <label>
-                  Latitude
+                  {t('Latitude')}
                   <input
                     inputMode="decimal"
                     value={f.lat}
@@ -476,7 +492,7 @@ export function LocationSection() {
                   />
                 </label>
                 <label>
-                  Longitude
+                  {t('Longitude')}
                   <input
                     inputMode="decimal"
                     value={f.lng}
@@ -484,7 +500,7 @@ export function LocationSection() {
                   />
                 </label>
                 <label>
-                  Radius (metres)
+                  {t('Radius (metres)')}
                   <input
                     type="number"
                     min={30}
@@ -494,7 +510,7 @@ export function LocationSection() {
                   />
                 </label>
                 <label>
-                  Remind from (minutes before the shift)
+                  {t('Remind from (minutes before the shift)')}
                   <input
                     type="number"
                     min={0}
@@ -504,7 +520,7 @@ export function LocationSection() {
                   />
                 </label>
                 <label>
-                  Until (minutes after the start)
+                  {t('Until (minutes after the start)')}
                   <input
                     type="number"
                     min={0}
@@ -520,7 +536,7 @@ export function LocationSection() {
                   type="button"
                   onClick={() => {
                     if (!navigator.geolocation)
-                      return setMsg('This device cannot share its location.');
+                      return setMsg(t('This device cannot share its location.'));
                     navigator.geolocation.getCurrentPosition(
                       (p) =>
                         setForm({
@@ -528,12 +544,12 @@ export function LocationSection() {
                           lat: p.coords.latitude.toFixed(6),
                           lng: p.coords.longitude.toFixed(6),
                         }),
-                      () => setMsg('Location was not shared. Type the coordinates instead.'),
+                      () => setMsg(t('Location was not shared. Type the coordinates instead.')),
                       { enableHighAccuracy: true, timeout: 10_000 },
                     );
                   }}
                 >
-                  Use this device’s location
+                  {t('Use this device’s location')}
                 </button>
                 <button
                   type="button"
@@ -548,7 +564,7 @@ export function LocationSection() {
                     })
                   }
                 >
-                  Save location
+                  {t('Save location')}
                 </button>
               </div>
             </>
@@ -574,9 +590,9 @@ export function EmployeeAccessSection() {
   const shown = new Set(['allShifts', 'outputAll', 'ingredientPrices']);
   return (
     <section className="card stack" data-testid="employee-access">
-      <h2>Employee access</h2>
+      <h2>{t('Employee access')}</h2>
       <p className="muted small" style={{ margin: 0 }}>
-        What employees may read. Employees never edit orders.
+        {t('What employees may read. Employees never edit orders.')}
       </p>
       <ErrorNote error={err} />
       <Loaded state={acc}>
@@ -629,10 +645,11 @@ export function WhoWorksShiftsSection() {
   const [err, setErr] = useState<string | null>(null);
   return (
     <section className="card stack" data-testid="who-works-shifts">
-      <h2>Admins who work shifts</h2>
+      <h2>{t('Admins who work shifts')}</h2>
       <p className="muted small" style={{ margin: 0 }}>
-        Employees always work shifts. Switch on an admin who also works: they appear in the shift
-        editor and timesheets, and get a punch card and their own hours.
+        {t(
+          'Employees always work shifts. Switch on an admin who also works: they appear in the shift editor and timesheets, and get a punch card and their own hours.',
+        )}
       </p>
       <ErrorNote error={err} />
       <Loaded state={members}>
@@ -644,7 +661,7 @@ export function WhoWorksShiftsSection() {
                 <Switch
                   key={m.id}
                   label={m.displayName || m.user.name}
-                  sub={m.user.id === me?.id ? '· You' : undefined}
+                  sub={m.user.id === me?.id ? t('· You') : undefined}
                   checked={m.worksShifts}
                   onChange={async (on) => {
                     setErr(null);
