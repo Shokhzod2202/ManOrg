@@ -433,10 +433,7 @@ describe('API keys on the MCP endpoint', () => {
     const names = await toolNames(key);
     expect(names).toContain('list_products');
     expect(names).not.toContain('stock_levels');
-    await http()
-      .get('/api/v1/market/stock')
-      .set('Authorization', `Bearer ${key}`)
-      .expect(403);
+    await http().get('/api/v1/market/stock').set('Authorization', `Bearer ${key}`).expect(403);
   });
 
   it('a mok_ key works as a Bearer token, with its own access level', async () => {

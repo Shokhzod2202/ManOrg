@@ -6782,7 +6782,7 @@ paths:
     get:
       operationId: listMarketProductCategories
       summary: 'Product categories with product counts (decided 2026-12-08)'
-      description: 'Categories are product types: one per product. Create and rename them with /product-types; set a product''s category with typeId.'
+      description: "Categories are product types: one per product. Create and rename them with /product-types; set a product's category with typeId."
       tags: [market]
       x-tenant-scoped: true
       parameters:
@@ -12794,7 +12794,12 @@ components:
         productId: { type: string, format: uuid }
         quantity: { type: integer, minimum: 1, maximum: 100000 }
         name: { type: string, minLength: 1, maxLength: 200 }
-        unitPrice: { type: [integer, 'null'], minimum: 0, description: 'The price seen when saved; placing the order prices it again.' }
+        unitPrice:
+          {
+            type: [integer, 'null'],
+            minimum: 0,
+            description: 'The price seen when saved; placing the order prices it again.',
+          }
     SaveOrderDraftRequest:
       type: object
       additionalProperties: false
