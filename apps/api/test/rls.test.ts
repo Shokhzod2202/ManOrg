@@ -10,6 +10,9 @@ import { createTenantWithEveryTable, type TenantFixture } from './helpers/tenant
 /** Global tables with no organization_id; everything else must be isolated. */
 const GLOBAL_TABLES = [
   '_prisma_migrations',
+  // Decided 2026-12-08 (owner): a linked ChatGPT/Claude connection (account-level, like
+  // refresh_tokens); each business's own connection row stays isolated in agent_keys.
+  'agent_connections',
   // Store platform M5 (2026-12-04): system-wide announcements, ad consent and plans.
   'announcement_receipts',
   'announcements',

@@ -1974,7 +1974,7 @@ export interface paths {
         put?: never;
         /**
          * The owner approves an app on the consent screen
-         * @description Decided 2026-12-08. Owner only (403 otherwise), in the organization named by X-Organization-Id, with Read or Read and write (create and change, never delete) and optional areas. Returns where to send the browser: the app's redirect URI with a one-time code (5 minutes) and the state. Audited as oauth.consent.
+         * @description Decided 2026-12-08. Owner only (403 otherwise), in the organization named by X-Organization-Id, with Read or Read and write (create and change, never delete) and optional areas. Returns where to send the browser: the app's redirect URI with a one-time code (5 minutes) and the state. Audited as oauth.consent. Decided 2026-12-08 (owner): organizationIds connects several businesses with one sign-in (a linked connection); the caller must own each (403) and the header business must be one of them (400). The token endpoint then returns mol_/mos_ tokens; with them, each request names its business in X-Organization-Id and runs as that business's own connection.
          */
         post: operations["approveOAuth"];
         delete?: never;
@@ -11557,6 +11557,7 @@ export interface operations {
                     /** @enum {string} */
                     access: "read" | "write";
                     scopes?: components["schemas"]["AgentScope"][];
+                    organizationIds?: string[];
                 };
             };
         };

@@ -226,6 +226,7 @@ model User {
   marketingConsents    MarketingConsent[]
   platformAccesses     PlatformAccessLog[]   @relation("platformAccessAdmin")
   platformAccessed     PlatformAccessLog[]   @relation("platformAccessTarget")
+  agentConnections     AgentConnection[]
 
   @@map("users")
 }
@@ -1641,29 +1642,59 @@ model OAuthClient {
 
   connections AgentKey[]
   codes       OAuthCode[]
+  linked      AgentConnection[]
 
   @@map("oauth_clients")
+}
+
+/// Decided 2026-12-08 (owner): one ChatGPT or Claude sign-in for several businesses. It holds one
+/// connection (AgentKey, kind "oauth") in each business, listed in `members` as
+/// [{ organizationId, keyId }]; each stays under its business's row-level security and rules and
+/// can be removed there alone. Account-level, like refresh tokens: no business data here.
+model AgentConnection {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  clientId         String    @map("client_id") @db.Uuid
+  members          Json      @default("[]")
+  /// "read" or "write", as chosen on the consent screen.
+  access           String
+  /// SHA-256 of the current refresh token; rotated on every use.
+  refreshHash      String?   @unique @map("refresh_hash")
+  refreshExpiresAt DateTime? @map("refresh_expires_at") @db.Timestamptz(3)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(3)
+  version          Int       @default(1)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user   User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  client OAuthClient @relation(fields: [clientId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@map("agent_connections")
 }
 
 /// Decided 2026-12-08 (MCP connector): a one-time authorization code from the consent screen,
 /// good for 5 minutes, exchanged with the PKCE verifier for a connection.
 model OAuthCode {
-  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String    @map("organization_id") @db.Uuid
-  clientId       String    @map("client_id") @db.Uuid
-  userId         String    @map("user_id") @db.Uuid
-  codeHash       String    @unique @map("code_hash")
-  redirectUri    String    @map("redirect_uri")
-  codeChallenge  String    @map("code_challenge")
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  clientId        String    @map("client_id") @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  codeHash        String    @unique @map("code_hash")
+  redirectUri     String    @map("redirect_uri")
+  codeChallenge   String    @map("code_challenge")
   /// "read" or "write", as chosen on the consent screen.
-  access         String
-  scopes         String[]  @default([])
-  resource       String?
-  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
-  usedAt         DateTime? @map("used_at") @db.Timestamptz(3)
-  version        Int       @default(1)
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  access          String
+  scopes          String[]  @default([])
+  resource        String?
+  /// Decided 2026-12-08 (owner): every business ticked on the consent screen (this row's own
+  /// organization first); empty for a one-business sign-in.
+  organizationIds String[]  @default([]) @map("organization_ids") @db.Uuid
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt          DateTime? @map("used_at") @db.Timestamptz(3)
+  version         Int       @default(1)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   client       OAuthClient  @relation(fields: [clientId], references: [id], onDelete: Restrict)

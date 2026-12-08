@@ -1175,4 +1175,9 @@ export const ko: Record<string, string> = {
   Truck: '트럭',
   'Truck ({n})': '트럭 ({n})',
   '{n} lines for {name} will be thrown away.': '{name}에 담은 {n}개 품목이 삭제됩니다.',
+  'All my businesses ({n})': '내 사업장 전체 ({n})',
+  Businesses: '사업장',
+  'Tick at least one business.': '사업장을 하나 이상 선택하세요.',
+  '{name} will work in the businesses you choose through HAYDAR, with the access you choose here. It can never delete anything, and you can remove it any time on AI assistant keys.':
+    '{name}이(가) 여기서 고른 사업장에서, 고른 권한으로 HAYDAR를 통해 일합니다. 아무것도 삭제할 수 없으며 AI 비서 키에서 언제든 해제할 수 있습니다.',
 };

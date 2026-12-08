@@ -1199,4 +1199,9 @@ export const uz: Record<string, string> = {
   Truck: 'Yuk mashinasi',
   'Truck ({n})': 'Yuk mashinasi ({n})',
   '{n} lines for {name} will be thrown away.': '{name} uchun {n} ta qator o‘chiriladi.',
+  'All my businesses ({n})': 'Barcha bizneslarim ({n})',
+  Businesses: 'Bizneslar',
+  'Tick at least one business.': 'Kamida bitta biznesni belgilang.',
+  '{name} will work in the businesses you choose through HAYDAR, with the access you choose here. It can never delete anything, and you can remove it any time on AI assistant keys.':
+    '{name} HAYDAR orqali siz tanlagan bizneslarda, shu yerda tanlagan ruxsatingiz bilan ishlaydi. U hech narsani o‘chira olmaydi va uni AI yordamchi kalitlari bo‘limida istalgan vaqtda olib tashlashingiz mumkin.',
 };
