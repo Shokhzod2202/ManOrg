@@ -208,6 +208,83 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.click('button[role=tab]:has-text("Money")');
   await s.waitForSelector('[data-testid=supplier-money] >> text=₩26,000');
   await shot(s, '21-store-distributor-money');
+  // Decided 2026-12-08 (contractor parity): the supplier logs payments it received (PAY-9); the
+  // store confirms one and says another is not right (PAY-11, PAY-12). The Money tab shows each
+  // delivery's value and what is left, the history, and the settlement periods.
+  {
+    const login = await fetch(`${BASE}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: `dina${stamp}@test.local`, password: 'Password123!' }),
+    }).then((r) => r.json());
+    const me = await fetch(`${BASE}/api/v1/me`, {
+      headers: { authorization: `Bearer ${login.tokens.accessToken}` },
+    }).then((r) => r.json());
+    const distOrg = me.memberships.find((m) => m.organization.name === DIST).organization.id;
+    const asDist = (method, path, body) =>
+      fetch(`${BASE}/api/v1${path}`, {
+        method,
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${login.tokens.accessToken}`,
+          'x-organization-id': distOrg,
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      }).then(async (r) => {
+        const j = await r.json().catch(() => null);
+        if (!r.ok) throw new Error(`${method} ${path}: ${r.status} ${JSON.stringify(j)}`);
+        return j;
+      });
+    const seoul = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+    const [y, m] = seoul.split('-').map(Number);
+    const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+    const sum = await asDist('GET', '/finance/summary');
+    const storeId = sum.contractors[0].contractor.id;
+    const dels = await asDist(
+      'GET',
+      `/finance/deliveries?contractor_id=${storeId}&from=${seoul.slice(0, 8)}01&to=${last}`,
+    );
+    const del = dels.items.find((x) => x.remainingValue > 0);
+    for (const [amount, note] of [
+      [6000, 'Cash at the door'],
+      [1000, 'Coins'],
+    ])
+      await asDist('POST', '/payments/logged', {
+        contractorId: storeId,
+        amount,
+        paymentDate: seoul,
+        note,
+        allocations: [{ deliveryId: del.id, amount }],
+      });
+    await asDist('PUT', `/contractors/${storeId}/settlement-schedule`, {
+      periods: [{ startDate: `${seoul.slice(0, 8)}01`, endDate: last, kind: 'month_end' }],
+    });
+  }
+  await s.click('aside nav >> text=Payments');
+  await s.waitForSelector('[data-testid=total] >> text=2 payments for you to confirm');
+  await s.waitForSelector('[data-testid=please-confirm] >> text=Cash at the door');
+  await shot(s, '21a-store-please-confirm');
+  await s.click('[data-testid=please-confirm] >> button:has-text("Confirm ₩6,000")');
+  await s.waitForSelector('text=Confirmed. Your balance is updated.');
+  await s.click('[data-testid=please-confirm] >> button:has-text("Not right")');
+  await s.fill('[data-testid=please-confirm] input', 'We paid in notes, not coins');
+  await s.click('[data-testid=please-confirm] >> button:has-text("Send back")');
+  await s.waitForSelector('[data-testid=payment]:has-text("Coins") >> text=You said not right');
+  await s.waitForSelector('[data-testid=total] >> text=₩20,000');
+  // A supplier row opens that supplier's Money tab.
+  await s.click(`[data-testid=balance]:has-text("${DIST}")`);
+  await s.waitForSelector('button[role=tab][aria-selected=true]:has-text("Money")');
+  await s.waitForSelector('[data-testid=period-cards] >> text=₩20,000');
+  await s.waitForSelector('button[role=tab][aria-selected=true]:has-text("This period")');
+  await s.waitForSelector('[data-testid=delivery-values] >> text=left to pay');
+  await s.click('[data-testid=delivery-values] summary');
+  await s.waitForSelector('[data-testid=delivery-values] >> text=Basmati rice 5 kg');
+  await s.waitForSelector('[data-testid=settlement] >> text=Now');
+  await shot(s, '21b-store-supplier-money');
+  await s.click('button[role=tab]:has-text("History")');
+  await s.waitForSelector('[data-testid=money-history] >> text=Payment, confirmed');
+  await s.waitForSelector('[data-testid=money-history] >> text=Delivery');
+  await shot(s, '21c-store-money-history');
   await s.click('[data-testid=supplier-more]');
   await s.waitForSelector('[data-testid=supplier-sheet] >> text=Buying terms');
   await shot(s, '22-store-distributor-more');

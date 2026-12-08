@@ -1,12 +1,16 @@
 'use client';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
+import Link from 'next/link';
 import {
   type Balance,
+  ConfirmLogged,
   type Party,
   type Payment,
   PaymentRow,
   SendPayment,
+  toConfirm,
+  Withdraw,
 } from '../../../components/payments';
 import { Icon } from '../../../components/icons';
 import { ApiError, get, post } from '../../../lib/api';
@@ -163,7 +167,12 @@ export default function Payments() {
   };
 
   const total = (balances.data ?? []).reduce((n, b) => n + b.outstanding, 0);
-  const pending = (payments.data?.items ?? []).filter((p) => p.status === 'pending');
+  // A store's own sent payments wait for the supplier; ones the supplier logged wait for the store.
+  const pending = (payments.data?.items ?? []).filter(
+    (p) => p.status === 'pending' && (seller || !toConfirm(p)),
+  );
+  const confirmList = seller ? [] : (payments.data?.items ?? []).filter(toConfirm);
+  const [msg, setMsg] = useState<string | null>(null);
 
   return (
     <div className="stack">
@@ -188,17 +197,47 @@ export default function Payments() {
           {balances.data ? won(total) : '…'}
         </p>
         <span className="muted small">
-          {pending.length
-            ? seller
-              ? pending.length === 1
-                ? t('{n} payment to check', { n: 1 })
-                : t('{n} payments to check', { n: pending.length })
-              : pending.length === 1
-                ? t('{n} payment waiting for the supplier', { n: 1 })
-                : t('{n} payments waiting for the supplier', { n: pending.length })
-            : t('No payments waiting')}
+          {confirmList.length
+            ? confirmList.length === 1
+              ? t('{n} payment for you to confirm', { n: 1 })
+              : t('{n} payments for you to confirm', { n: confirmList.length })
+            : pending.length
+              ? seller
+                ? pending.length === 1
+                  ? t('{n} payment to check', { n: 1 })
+                  : t('{n} payments to check', { n: pending.length })
+                : pending.length === 1
+                  ? t('{n} payment waiting for the supplier', { n: 1 })
+                  : t('{n} payments waiting for the supplier', { n: pending.length })
+              : t('No payments waiting')}
         </span>
       </section>
+
+      {msg ? <div className="notice ok">{msg}</div> : null}
+
+      {confirmList.length ? (
+        <section className="card stack" data-testid="please-confirm">
+          <h2 style={{ margin: 0 }}>{t('Please confirm')}</h2>
+          <p className="muted small" style={{ margin: 0 }}>
+            {t(
+              'Your suppliers recorded these payments from you. They do not lower what you owe until you confirm them.',
+            )}
+          </p>
+          <div className="list">
+            {confirmList.map((p) => (
+              <PaymentRow key={p.id} p={p} seller={false}>
+                <ConfirmLogged
+                  p={p}
+                  onDone={(m) => {
+                    setMsg(m);
+                    reload();
+                  }}
+                />
+              </PaymentRow>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {sending && balances.data ? (
         <SendPayment
@@ -246,7 +285,7 @@ export default function Payments() {
         {(d) => (
           <div className="card list">
             {d.map((b) => (
-              <div key={b.id} className="list-row" data-testid="balance">
+              <BalanceRow key={b.id} seller={seller} id={b.id}>
                 <span className="ico">
                   <Icon name={seller ? 'store' : 'truck'} />
                 </span>
@@ -263,7 +302,7 @@ export default function Payments() {
                   </span>
                 </span>
                 <b>{won(b.outstanding)}</b>
-              </div>
+              </BalanceRow>
             ))}
           </div>
         )}
@@ -272,16 +311,18 @@ export default function Payments() {
       <h2>{t('History')}</h2>
       <Loaded
         state={payments}
-        isEmpty={(d) => !d.items.some((p) => !(seller && p.status === 'pending'))}
+        isEmpty={(d) => !d.items.some((p) => !(seller && p.status === 'pending') && !toConfirm(p))}
         empty={t('No payments yet.')}
       >
         {(d) => (
           <div className="card list">
             {d.items
-              .filter((p) => !(seller && p.status === 'pending'))
+              .filter((p) => !(seller && p.status === 'pending') && !toConfirm(p))
               .map((p) => (
                 <PaymentRow key={p.id} p={p} seller={seller}>
-                  {!seller && p.status === 'pending' ? <Withdraw p={p} onDone={reload} /> : null}
+                  {!seller && p.status === 'pending' && p.origin !== 'provider' ? (
+                    <Withdraw p={p} onDone={reload} />
+                  ) : null}
                 </PaymentRow>
               ))}
           </div>
@@ -291,25 +332,28 @@ export default function Payments() {
   );
 }
 
-/** A store can withdraw a payment while the supplier has not checked it (PAY-2). */
-function Withdraw({ p, onDone }: { p: Payment; onDone: () => void }) {
-  const act = useAction();
+/**
+ * Decided 2026-12-08: a store's supplier row opens that supplier's Money tab (deliveries, history,
+ * settlement periods). A distributor's store rows stay plain.
+ */
+function BalanceRow({
+  seller,
+  id,
+  children,
+}: {
+  seller: boolean;
+  id: string;
+  children: ReactNode;
+}) {
+  if (seller)
+    return (
+      <div className="list-row" data-testid="balance">
+        {children}
+      </div>
+    );
   return (
-    <div className="row">
-      <ErrorNote error={act.error} />
-      <button
-        className="ghost"
-        disabled={act.busy}
-        onClick={() =>
-          void act
-            .run(() => post(`/payments/${p.id}/cancel`))
-            .then((r) => {
-              if (r !== undefined) onDone();
-            })
-        }
-      >
-        {t('Withdraw')}
-      </button>
-    </div>
+    <Link className="list-row" data-testid="balance" href={`/app/distributors/${id}?tab=money`}>
+      {children}
+    </Link>
   );
 }

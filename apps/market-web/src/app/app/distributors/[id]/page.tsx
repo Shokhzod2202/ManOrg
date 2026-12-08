@@ -5,7 +5,23 @@ import { Suspense, useEffect, useState } from 'react';
 import { Icon } from '../../../../components/icons';
 import { InvoiceList, useInvoices } from '../../../../components/invoices';
 import { OrderForm } from '../../../../components/order-form';
-import { type Payment, PaymentRow, SendPayment } from '../../../../components/payments';
+import {
+  ConfirmLogged,
+  type Payment,
+  PaymentRow,
+  SendPayment,
+  toConfirm,
+  Withdraw,
+} from '../../../../components/payments';
+import {
+  DeliveryValues,
+  MoneyHistory,
+  type Period,
+  PeriodCards,
+  PeriodPicker,
+  SettlementList,
+  usePeriodChoice,
+} from '../../../../components/money';
 import {
   OrderRows,
   RangePicker,
@@ -15,18 +31,17 @@ import {
 import { termsText } from '../../../../components/terms';
 import { Loaded } from '../../../../components/ui';
 import { get } from '../../../../lib/api';
-import { won } from '../../../../lib/format';
 import { useSession } from '../../../../lib/session';
 import { dayLabel, nextCutoff, type Supplier } from '../../../../lib/suppliers';
 import { useLoad } from '../../../../lib/use-load';
-import { t } from '../../../../lib/i18n';
+import { mark, t } from '../../../../lib/i18n';
 
 type Tab = 'order' | 'orders' | 'invoices' | 'money';
 const TABS: [Tab, string][] = [
-  ['order', 'Order'],
-  ['orders', 'Orders'],
-  ['invoices', 'Invoices'],
-  ['money', 'Money'],
+  ['order', mark('Order')],
+  ['orders', mark('Orders')],
+  ['invoices', mark('Invoices')],
+  ['money', mark('Money')],
 ];
 
 interface Totals {
@@ -51,6 +66,12 @@ export default function DistributorPage() {
   const [menu, setMenu] = useState(false);
   const [placed, setPlaced] = useState(false);
   const s = list.data?.items.find((x) => x.organization.id === id && x.status === 'approved');
+
+  // Decided 2026-12-08: Payments links here with ?tab=money.
+  useEffect(() => {
+    const want = new URLSearchParams(window.location.search).get('tab');
+    if (TABS.some(([k]) => k === want)) setTab(want as Tab);
+  }, []);
 
   useEffect(() => {
     if (!menu) return;
@@ -108,7 +129,7 @@ export default function DistributorPage() {
                         setPlaced(false);
                       }}
                     >
-                      {label}
+                      {t(label)}
                     </button>
                   ))}
                 </div>
@@ -196,48 +217,75 @@ function SupplierInvoices({ s, storeName }: { s: Supplier; storeName: string }) 
   );
 }
 
-/** What the store owes this supplier, its payments to them, and sending one (F-001). */
+/**
+ * What the store owes this supplier, as the old contractor account showed it (F-001): payments the
+ * supplier logged to confirm, the dates' delivered value next to what was paid, each delivery's
+ * value and what is left, the history, the settlement periods, and the store's own payments.
+ */
 function Money({ s }: { s: Supplier }) {
   const id = s.organization.id;
-  const totals = useLoad(() => get<Totals>(`/finance/summary?provider_id=${id}`), [id]);
+  const periods = useLoad(
+    () => get<{ items: Period[] }>(`/settlement-schedules?provider_id=${id}`),
+    [id],
+  );
+  const dates = usePeriodChoice(periods.data?.items ?? null);
+  const { from, to } = dates.range;
+  const totals = useLoad(
+    () => get<Totals>(`/finance/summary?provider_id=${id}&from=${from}&to=${to}`),
+    [id, from, to],
+  );
   const payments = useLoad(
     async () =>
-      (await get<{ items: Payment[] }>('/payments')).items.filter((p) => p.provider?.id === id),
+      (await get<{ items: Payment[] }>(`/payments?provider_id=${id}`)).items.filter(
+        (p) => p.provider?.id === id,
+      ),
     [id],
   );
   const [sending, setSending] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [view, setView] = useState<'deliveries' | 'history'>('deliveries');
+  const [bump, setBump] = useState(0);
+  const reload = () => {
+    void totals.reload();
+    void payments.reload();
+    void periods.reload();
+    setBump((n) => n + 1);
+  };
+  const confirmList = (payments.data ?? []).filter(toConfirm);
   return (
     <div className="stack" data-testid="supplier-money">
-      <Loaded state={totals}>
-        {(sums) => (
-          <div className="grid2">
-            <section className="card">
-              <span className="muted small">{t('You owe')}</span>
-              <p className="big" style={{ margin: '4px 0' }}>
-                {won(sums.totals.outstanding)}
-              </p>
-              <span className="muted small">
-                {sums.totals.pendingPayments
-                  ? t('{pendingPayments} sent, waiting for them to confirm', {
-                      pendingPayments: won(sums.totals.pendingPayments),
-                    })
-                  : t('No payments waiting')}
-              </span>
-            </section>
-            <section className="card">
-              <span className="muted small">{t('Delivered in all')}</span>
-              <p className="big" style={{ margin: '4px 0' }}>
-                {won(sums.totals.deliveredValue)}
-              </p>
-              <span className="muted small">
-                {t('Paid {approvedPayments}', {
-                  approvedPayments: won(sums.totals.approvedPayments),
-                })}
-              </span>
-            </section>
+      {msg ? <div className="notice ok">{msg}</div> : null}
+      {confirmList.length ? (
+        <section className="card stack" data-testid="please-confirm">
+          <h2 style={{ margin: 0 }}>{t('Please confirm')}</h2>
+          <p className="muted small" style={{ margin: 0 }}>
+            {t(
+              '{name} recorded these payments from you. They do not lower what you owe until you confirm them.',
+              { name: s.organization.name },
+            )}
+          </p>
+          <div className="list">
+            {confirmList.map((p) => (
+              <PaymentRow key={p.id} p={p} seller={false}>
+                <ConfirmLogged
+                  p={p}
+                  onDone={(m) => {
+                    setMsg(m);
+                    reload();
+                  }}
+                />
+              </PaymentRow>
+            ))}
           </div>
-        )}
-      </Loaded>
+        </section>
+      ) : null}
+      <PeriodPicker
+        value={dates.choice}
+        options={dates.options}
+        onChange={dates.setChoice}
+        range={dates.range}
+      />
+      <Loaded state={totals}>{(sums) => <PeriodCards totals={sums.totals} />}</Loaded>
       <div className="row">
         <button onClick={() => setSending(!sending)}>
           {sending ? t('Close') : t('Send a payment')}
@@ -256,18 +304,54 @@ function Money({ s }: { s: Supplier }) {
           ]}
           onDone={() => {
             setSending(false);
-            void totals.reload();
-            void payments.reload();
+            setMsg(t('Sent. It counts once {name} confirms it.', { name: s.organization.name }));
+            reload();
           }}
         />
       ) : null}
+      <div className="seg" role="tablist" aria-label={t('Deliveries or history')}>
+        {(
+          [
+            ['deliveries', t('Deliveries')],
+            ['history', t('History')],
+          ] as const
+        ).map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={view === k}
+            className={view === k ? 'on' : ''}
+            onClick={() => setView(k)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {view === 'deliveries' ? (
+        <DeliveryValues key={bump} providerId={id} range={dates.range} />
+      ) : (
+        <MoneyHistory key={bump} providerId={id} range={dates.range} />
+      )}
+      <h2 className="group-name">{t('Settlement periods')}</h2>
+      <Loaded state={periods}>{(d) => <SettlementList periods={d.items} />}</Loaded>
       <h2 className="group-name">{t('Payments')}</h2>
-      <Loaded state={payments} isEmpty={(d) => !d.length} empty={t('No payments to them yet.')}>
+      <Loaded
+        state={payments}
+        isEmpty={(d) => !d.some((p) => !toConfirm(p))}
+        empty={t('No payments to them yet.')}
+      >
         {(d) => (
           <div className="list">
-            {d.map((p) => (
-              <PaymentRow key={p.id} p={p} seller={false} />
-            ))}
+            {d
+              .filter((p) => !toConfirm(p))
+              .map((p) => (
+                <PaymentRow key={p.id} p={p} seller={false}>
+                  {p.status === 'pending' && p.origin !== 'provider' ? (
+                    <Withdraw p={p} onDone={reload} />
+                  ) : null}
+                </PaymentRow>
+              ))}
           </div>
         )}
       </Loaded>

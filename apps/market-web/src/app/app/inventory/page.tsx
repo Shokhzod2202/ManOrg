@@ -702,7 +702,7 @@ export default function Inventory() {
   }, [reloadStock, reloadExpiring, reloadPending]);
   const toggle = useCallback((id: string) => setOpen((o) => (o === id ? null : id)), []);
   const views: [View, string][] = [
-    ['stock', 'Stock'],
+    ['stock', t('Stock')],
     [
       'expiring',
       `${t('Expiring')}${expiring.data?.items.length ? ` (${expiring.data.items.length})` : ''}`,

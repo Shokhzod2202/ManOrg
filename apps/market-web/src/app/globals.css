@@ -1513,3 +1513,34 @@ button.cam-next:hover {
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
+
+/* Money with one supplier: a delivery or settlement period opens to show its lines. */
+.money-row {
+  border-bottom: 1px solid var(--line);
+}
+.money-row:last-child {
+  border-bottom: 0;
+}
+.money-row > summary {
+  list-style: none;
+  cursor: pointer;
+  border-bottom: 0;
+}
+.money-row > summary::-webkit-details-marker {
+  display: none;
+}
+.money-lines {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+}
+.money-lines td {
+  padding: 4px 0;
+}
+.money-lines td + td {
+  padding-left: 8px;
+}
+.money-in {
+  color: var(--ok);
+}
