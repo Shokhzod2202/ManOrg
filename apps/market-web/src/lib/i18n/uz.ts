@@ -1243,4 +1243,18 @@ export const uz: Record<string, string> = {
   '1 picture saved': '1 ta rasm saqlandi',
   'Save 1 picture': '1 ta rasmni saqlash',
   'See invoices': 'Hisob-fakturalarni koʻrish',
+  '1 box': '1 quti',
+  Box: 'Quti',
+  'Box or item (store chooses)': 'Quti yoki dona (doʻkon tanlaydi)',
+  'Boxes of {name}': '{name} qutilari soni',
+  'By the box': 'Quti bilan',
+  'Enter the items in one box to sell by the box.':
+    'Quti bilan sotish uchun bir qutidagi donalar sonini kiriting.',
+  'Items in one box': 'Bir qutidagi donalar',
+  'Order {name} by': '{name} buyurtma birligi',
+  'Stores order by': 'Doʻkonlar buyurtma beradi',
+  'The box only': 'Faqat quti bilan',
+  'The item only': 'Faqat dona bilan',
+  '{n} boxes': '{n} quti',
+  '{price} a box': 'quti {price}',
 };

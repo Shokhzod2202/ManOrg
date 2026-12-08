@@ -229,6 +229,43 @@ describe('a store links to the distributor (M1)', () => {
 });
 
 describe('ordering from the distributor (M2)', () => {
+  // Decided 2026-12-08 (owner): by the box only (the default), by the item only, or both.
+  it('a product sold by the box is ordered in whole boxes; the seller can allow single items', async () => {
+    const date = addDays(localDate('Asia/Seoul'), 2);
+    const rice = await dist().get(`/market/products/${riceId}`).expect(200);
+    expect(rice.body).toMatchObject({ caseQuantity: 12, sellUnit: 'box' });
+    const catalog = await store().get(`/market/suppliers/${distId}/catalog`).expect(200);
+    expect(catalog.body.items.find((i: { id: string }) => i.id === riceId)).toMatchObject({
+      caseQuantity: 12,
+      sellUnit: 'box',
+    });
+    const refused = await store()
+      .post('/orders')
+      .send({ providerId: distId, deliveryDate: date, lines: [{ productId: riceId, quantity: 5 }] })
+      .expect(400);
+    expect(refused.body.error.fields.lines[0]).toContain('box of 12');
+    // The setting changes on its own, like any other field.
+    await dist()
+      .patch(`/market/products/${oilId}`)
+      .set('If-Match', String((await dist().get(`/market/products/${oilId}`)).body.version))
+      .send({ sellUnit: 'item' })
+      .expect(200);
+    await dist()
+      .patch(`/market/products/${riceId}`)
+      .set('If-Match', String(rice.body.version))
+      .send({ sellUnit: 'teaspoon' })
+      .expect(400);
+    const both = await dist()
+      .patch(`/market/products/${riceId}`)
+      .set('If-Match', String(rice.body.version))
+      .send({ sellUnit: 'both' })
+      .expect(200);
+    expect(both.body.sellUnit).toBe('both');
+    expect(
+      (await auditFor(riceId, { organizationId: distId, userId: distAdmin.userId })).at(-1),
+    ).toMatchObject({ action: 'product.update' });
+  });
+
   it('the store orders, the distributor delivers and the tier price is what is owed', async () => {
     const date = addDays(localDate('Asia/Seoul'), 2);
     const order = await store()

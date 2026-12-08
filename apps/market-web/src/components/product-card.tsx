@@ -37,6 +37,7 @@ export function ProductCard({
   price,
   was,
   children,
+  side,
   testId,
   number,
 }: {
@@ -46,6 +47,8 @@ export function ProductCard({
   price: number | null | undefined;
   was?: number | null;
   children?: ReactNode;
+  /** Decided 2026-12-08 (owner): shown under the picture (the box or item switch). */
+  side?: ReactNode;
   testId?: string;
 }) {
   const weight = p.packQuantity ? `${p.packQuantity} ${p.packUnit ?? ''}`.trim() : null;
@@ -59,14 +62,17 @@ export function ProductCard({
   const struck = was != null && price != null && was > price ? was : null;
   return (
     <article className={`product-card${p.available === false ? ' off' : ''}`} data-testid={testId}>
-      <div className="product-card-pic">
-        {p.imageUrl ? (
-          <img src={p.imageUrl} alt="" loading="lazy" />
-        ) : (
-          <span className="product-card-nopic" aria-hidden>
-            <Icon name="stock" size={28} />
-          </span>
-        )}
+      <div className="product-card-side">
+        <div className="product-card-pic">
+          {p.imageUrl ? (
+            <img src={p.imageUrl} alt="" loading="lazy" />
+          ) : (
+            <span className="product-card-nopic" aria-hidden>
+              <Icon name="stock" size={28} />
+            </span>
+          )}
+        </div>
+        {side}
       </div>
       <div className="product-card-body">
         {onSale ? (

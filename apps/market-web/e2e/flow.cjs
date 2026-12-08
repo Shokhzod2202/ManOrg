@@ -48,6 +48,8 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.fill('label:has-text("Pack size") input', '5');
   await d.selectOption('label:has-text("Unit") select', 'kg');
   await d.fill('[data-testid=case-quantity]', '4');
+  // Decided 2026-12-08 (owner): by the box (the default), by the item, or both.
+  await d.selectOption('[data-testid=sell-unit]', 'both');
   await d.fill('label:has-text("Certificate number") input', 'KMF-2026-118');
   // Decided 2026-12-08 (owner): an expiry date, typed or picked on the calendar.
   const in30 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(
@@ -136,6 +138,9 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await salePeas.locator('.sale-badge').waitFor();
   await salePeas.locator('s:has-text("₩4,500")').waitFor();
   await salePeas.locator('text=₩4,000').waitFor();
+  // Box or item (decided 2026-12-08, owner): the card starts on Box (4 items a box).
+  await rice.locator('[data-testid=unit] >> text=4 items').waitFor();
+  await rice.locator('.unit-switch button:has-text("Item")').click();
   await rice.locator('input[type=number]').fill('8');
   // The truck (decided 2026-12-08, owner): leaving asks to save the order on the truck or
   // discard it; the truck keeps it until the order is placed.

@@ -4979,6 +4979,11 @@ export interface components {
             packQuantity?: number | null;
             /** @description Packs in one case or box (12 for 12 × 630 g); prices stay per pack. */
             caseQuantity?: number | null;
+            /**
+             * @description Decided 2026-12-08: how stores order it when it has a caseQuantity: box (whole boxes only, the default), item (single items only) or both.
+             * @enum {string}
+             */
+            sellUnit?: "box" | "item" | "both";
             /** @enum {string|null} */
             packUnit?: "g" | "kg" | "pc" | "L" | "mL" | null;
             /** @enum {string} */
@@ -5030,6 +5035,11 @@ export interface components {
             productCode?: string | null;
             packQuantity?: number | null;
             caseQuantity?: number | null;
+            /**
+             * @description Decided 2026-12-08: how stores order it when it has a caseQuantity: box (whole boxes only, the default), item (single items only) or both.
+             * @enum {string}
+             */
+            sellUnit?: "box" | "item" | "both";
             /** @enum {string|null} */
             packUnit?: "g" | "kg" | "pc" | "L" | "mL" | null;
             /** @enum {string} */
@@ -5054,6 +5064,11 @@ export interface components {
             productCode?: string | null;
             packQuantity?: number | null;
             caseQuantity?: number | null;
+            /**
+             * @description Decided 2026-12-08: how stores order it when it has a caseQuantity: box (whole boxes only, the default), item (single items only) or both.
+             * @enum {string}
+             */
+            sellUnit?: "box" | "item" | "both";
             /** @enum {string|null} */
             packUnit?: "g" | "kg" | "pc" | "L" | "mL" | null;
             /** @enum {string} */
@@ -16406,6 +16421,11 @@ export interface operations {
                             packQuantity?: number | null;
                             packUnit?: string | null;
                             caseQuantity?: number | null;
+                            /**
+                             * @description Decided 2026-12-08: how stores order it when it has a caseQuantity: box (whole boxes only, the default), item (single items only) or both.
+                             * @enum {string}
+                             */
+                            sellUnit?: "box" | "item" | "both";
                             halalStatus: string;
                             available: boolean;
                             barcodes?: string[];

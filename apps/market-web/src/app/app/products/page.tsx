@@ -9,6 +9,7 @@ import { BulkPictures } from '../../../components/bulk-pictures';
 import { useSession } from '../../../lib/session';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
 import { t } from '../../../lib/i18n';
+import type { SellUnit } from '../../../lib/sell-unit';
 
 export interface Product {
   id: string;
@@ -17,6 +18,7 @@ export interface Product {
   packQuantity: number | null;
   packUnit: string | null;
   caseQuantity: number | null;
+  sellUnit: SellUnit;
   halalStatus: 'halal' | 'not_halal' | 'unknown';
   halalCertNo: string | null;
   halalCertUntil: string | null;
@@ -303,6 +305,7 @@ function ProductForm({
     packQuantity: product?.packQuantity != null ? String(product.packQuantity) : '',
     packUnit: product?.packUnit ?? '',
     caseQuantity: product?.caseQuantity != null ? String(product.caseQuantity) : '',
+    sellUnit: product?.sellUnit ?? 'box',
     halalStatus: product?.halalStatus ?? 'halal',
     halalCertNo: product?.halalCertNo ?? '',
     halalCertUntil: product?.halalCertUntil ?? '',
@@ -329,6 +332,7 @@ function ProductForm({
       packQuantity: f.packQuantity.trim() === '' ? null : Number(f.packQuantity),
       packUnit: orNull(f.packUnit),
       caseQuantity: f.caseQuantity.trim() === '' ? null : Number(f.caseQuantity),
+      sellUnit: f.sellUnit as SellUnit,
       halalStatus: f.halalStatus,
       halalCertNo: orNull(f.halalCertNo),
       halalCertUntil: orNull(f.halalCertUntil),
@@ -396,7 +400,7 @@ function ProductForm({
           </select>
         </label>
         <label>
-          {t('Packs per box')}
+          {t('Items in one box')}
           <input
             value={f.caseQuantity}
             onChange={set('caseQuantity')}
@@ -405,6 +409,26 @@ function ProductForm({
             data-testid="case-quantity"
           />
           <FieldError fields={act.fields} name="caseQuantity" />
+        </label>
+        {/* Decided 2026-12-08 (owner): how stores order it; by the box unless changed. */}
+        <label>
+          {t('Stores order by')}
+          <select
+            value={f.sellUnit}
+            onChange={set('sellUnit')}
+            disabled={f.caseQuantity.trim() === ''}
+            data-testid="sell-unit"
+          >
+            <option value="box">{t('The box only')}</option>
+            <option value="item">{t('The item only')}</option>
+            <option value="both">{t('Box or item (store chooses)')}</option>
+          </select>
+          {f.caseQuantity.trim() === '' ? (
+            <span className="muted small">
+              {t('Enter the items in one box to sell by the box.')}
+            </span>
+          ) : null}
+          <FieldError fields={act.fields} name="sellUnit" />
         </label>
         {product ? null : (
           <label>

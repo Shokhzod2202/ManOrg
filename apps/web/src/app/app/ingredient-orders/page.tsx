@@ -419,7 +419,8 @@ function Row({
         <span className="io-qty">
           {t('{n} packs', { n: o.quantity })} · {o.ingredient.packQuantity} {o.ingredient.packUnit}
           {o.packPrice !== null && o.packPrice !== undefined
-            ? ` · ${won(o.packPrice * o.quantity)}`
+            ? // Decided 2026-12-08 (owner): the price of one pack, not the line total.
+              ` · ${t('{price}/pack', { price: won(o.packPrice) })}`
             : ''}
         </span>
         <span className="muted small">

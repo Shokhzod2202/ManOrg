@@ -190,7 +190,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             >
               {tab.icon === 'scan' ? (
                 <span className="fab">
-                  <Icon name="scan" size={26} />
+                  <Icon name="scan" size={24} />
                 </span>
               ) : (
                 <Icon name={tab.icon} size={24} />

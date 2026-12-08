@@ -1585,4 +1585,5 @@ export const uz: Record<string, string> = {
   'tab: Work hours': 'Soatlar',
   'tab: Output history': 'Tarix',
   '{n} done in the last 24 hours': 'Oxirgi 24 soatda {n} ta bajarildi',
+  '{price}/pack': '{price}/qadoq',
 };

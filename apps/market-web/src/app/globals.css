@@ -536,7 +536,8 @@ main.content {
   left: 12px;
   right: 12px;
   bottom: max(12px, env(safe-area-inset-bottom));
-  height: 72px;
+  /* Decided 2026-12-08 (owner): as low as the Bakery app's bar (was 72px). */
+  height: 64px;
   background: var(--card);
   border-radius: 26px;
   display: flex;
@@ -562,15 +563,16 @@ main.content {
   color: var(--green);
 }
 .fab {
-  width: 54px;
-  height: 54px;
+  width: 46px;
+  height: 46px;
   border-radius: 999px;
   background: var(--green);
   color: var(--on-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: -26px;
+  /* Decided 2026-12-08 (owner): Scan sits lower, only a little above the bar. */
+  margin-top: -12px;
   box-shadow: 0 8px 18px -8px var(--green);
 }
 .side {
@@ -2110,7 +2112,8 @@ a.grow:hover {
    and Review floats above the tabs, centred, as wide as its text. */
 .order-pill {
   position: sticky;
-  bottom: 100px;
+  /* Just above the tab bar, which rises by the home indicator on an iPhone home-screen app. */
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
   z-index: 10;
   justify-self: center;
   display: inline-flex;
@@ -2183,4 +2186,56 @@ html[data-typing] .tabbar {
 }
 html[data-typing] .order-pill {
   visibility: hidden;
+}
+/* Decided 2026-12-08 (owner): the box or item switch sits under the product picture. */
+.product-card-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 104px;
+  min-width: 0;
+}
+.unit-side {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  text-align: center;
+}
+.unit-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.unit-switch button {
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+.unit-switch button.on {
+  background: var(--card);
+  color: var(--green-deep);
+  box-shadow: 0 1px 3px rgb(16 24 40 / 18%);
+}
+.unit-only {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--green-deep);
+}
+.unit-box {
+  display: grid;
+  gap: 0;
+  line-height: 1.3;
+}
+.unit-box b {
+  color: var(--ink);
 }

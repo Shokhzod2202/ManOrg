@@ -7895,6 +7895,10 @@ paths:
                           type:
                             - integer
                             - 'null'
+                        sellUnit:
+                          type: string
+                          enum: [box, item, both]
+                          description: 'Decided 2026-12-08: how stores order it when it has a caseQuantity: box (whole boxes only, the default), item (single items only) or both.'
                         halalStatus:
                           type: string
                         available:
@@ -10220,6 +10224,10 @@ components:
             - integer
             - 'null'
           description: Packs in one case or box (12 for 12 × 630 g); prices stay per pack.
+        sellUnit:
+          type: string
+          enum: [box, item, both]
+          description: 'Decided 2026-12-08: how stores order it when it has a caseQuantity: box (whole boxes only, the default), item (single items only) or both.'
         packUnit:
           type:
             - string
@@ -10362,6 +10370,10 @@ components:
             - 'null'
           minimum: 1
           maximum: 10000
+        sellUnit: &idsell
+          type: string
+          enum: [box, item, both]
+          description: 'Decided 2026-12-08: how stores order it when it has a caseQuantity: box (whole boxes only, the default), item (single items only) or both.'
         packUnit: &id004
           type:
             - string
@@ -10430,6 +10442,7 @@ components:
         productCode: *id002
         packQuantity: *id003
         caseQuantity: *idcase
+        sellUnit: *idsell
         packUnit: *id004
         halalStatus: *id005
         halalCertNo: *id006

@@ -12,6 +12,16 @@ import { dayLabel, type Supplier } from '../lib/suppliers';
 import { useAction, useDebounced, useLoad } from '../lib/use-load';
 import { t } from '../lib/i18n';
 import { type Draft, loadDrafts, truckChanged } from '../lib/truck';
+import {
+  orderUnit,
+  type SellUnit,
+  shownIn,
+  startUnit,
+  stepped,
+  switchedItems,
+  toItems,
+  type Unit,
+} from '../lib/sell-unit';
 
 interface Item {
   id: string;
@@ -20,6 +30,7 @@ interface Item {
   packQuantity: number | null;
   packUnit: string | null;
   caseQuantity?: number | null;
+  sellUnit?: SellUnit;
   halalStatus: string;
   available: boolean;
   anchorPrice: number | null;
@@ -33,7 +44,7 @@ interface Item {
 }
 
 /** What a line needs for the total and the review: from the catalog or from the truck. */
-type Named = { name: string; yourPrice: number | null };
+type Named = { name: string; yourPrice: number | null; caseQuantity?: number | null };
 
 /** The lines as one string, to tell whether they changed since the truck last saved them. */
 const keyOf = (qty: Record<string, number>) =>
@@ -86,6 +97,10 @@ export function OrderForm({
   const starred = (i: Item) => stars[i.id] ?? i.starred;
   const [qty, setQty] = useState<Record<string, number>>({});
   const [names, setNames] = useState<Record<string, Named>>({});
+  /** Decided 2026-12-08 (owner): the box or item switch each card is on, once changed. */
+  const [units, setUnits] = useState<Record<string, Unit>>({});
+  const unitOf = (i: Item): Unit =>
+    units[i.id] ?? startUnit(orderUnit(i.caseQuantity, i.sellUnit), i.caseQuantity, qty[i.id]);
   const [reviewing, setReviewing] = useState(false);
   const act = useAction();
 
@@ -138,6 +153,13 @@ export function OrderForm({
     () => lines.reduce((s, [id, n]) => s + (names[id]?.yourPrice ?? 0) * n, 0),
     [lines, names],
   );
+  /** "2 boxes · " before the items in the review, when the line is whole boxes. */
+  const boxesOf = (id: string, n: number) => {
+    const box = names[id]?.caseQuantity;
+    if (!box || n % box !== 0 || units[id] === 'item') return '';
+    const b = n / box;
+    return `${b === 1 ? t('1 box') : t('{n} boxes', { n: b })} · `;
+  };
   const min = supplier.terms.minOrderValue ?? null;
   const short = min !== null && total < min;
 
@@ -232,9 +254,14 @@ export function OrderForm({
     [],
   );
 
+  /** Sets a line in items (boxes are counted as their items). */
   const setLine = (i: Item, n: number) => {
     setNames({ ...names, [i.id]: i });
     setQty({ ...qty, [i.id]: Math.max(0, Math.floor(n)) });
+  };
+  const switchUnit = (i: Item, to: Unit) => {
+    setUnits({ ...units, [i.id]: to });
+    if (qty[i.id]) setLine(i, switchedItems(qty[i.id]!, to, i.caseQuantity));
   };
 
   async function toggleStar(i: Item) {
@@ -322,56 +349,104 @@ export function OrderForm({
                 </div>
               ) : null}
               <div className="catalog-grid">
-                {shown.map((i) => (
-                  <ProductCard
-                    key={i.id}
-                    p={i}
-                    price={i.yourPrice}
-                    was={i.sale ? i.regularPrice : i.anchorPrice}
-                    testId={`item-${i.name}`}
-                  >
-                    <button
-                      type="button"
-                      className={`star-btn${starred(i) ? ' on' : ''}`}
-                      aria-pressed={starred(i)}
-                      aria-label={
-                        starred(i)
-                          ? t('Unstar {name}', { name: i.name })
-                          : t('Star {name}', { name: i.name })
+                {shown.map((i) => {
+                  const allowed = orderUnit(i.caseQuantity, i.sellUnit);
+                  const unit = unitOf(i);
+                  const items = qty[i.id] ?? 0;
+                  const boxPrice =
+                    i.caseQuantity && i.yourPrice != null ? i.yourPrice * i.caseQuantity : null;
+                  return (
+                    <ProductCard
+                      key={i.id}
+                      p={i}
+                      price={i.yourPrice}
+                      was={i.sale ? i.regularPrice : i.anchorPrice}
+                      testId={`item-${i.name}`}
+                      side={
+                        allowed === 'item' ? null : (
+                          <div className="unit-side" data-testid="unit">
+                            {allowed === 'both' ? (
+                              <div
+                                className="unit-switch"
+                                role="group"
+                                aria-label={t('Order {name} by', { name: i.name })}
+                              >
+                                {(['box', 'item'] as const).map((u) => (
+                                  <button
+                                    key={u}
+                                    type="button"
+                                    className={unit === u ? 'on' : ''}
+                                    aria-pressed={unit === u}
+                                    onClick={() => switchUnit(i, u)}
+                                  >
+                                    {u === 'box' ? t('Box') : t('Item')}
+                                  </button>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className="unit-only">{t('By the box')}</span>
+                            )}
+                            {unit === 'box' ? (
+                              <span className="muted small unit-box">
+                                <span>{t('{n} items', { n: i.caseQuantity! })}</span>
+                                {boxPrice != null ? (
+                                  <b>{t('{price} a box', { price: won(boxPrice) })}</b>
+                                ) : null}
+                              </span>
+                            ) : null}
+                          </div>
+                        )
                       }
-                      onClick={() => void toggleStar(i)}
                     >
-                      <Icon name="star" size={20} filled={starred(i)} />
-                    </button>
-                    {i.available ? (
-                      <span className="stepper">
-                        <button
-                          type="button"
-                          className="ghost"
-                          aria-label={`Fewer ${i.name}`}
-                          onClick={() => setLine(i, (qty[i.id] ?? 0) - 1)}
-                        >
-                          −
-                        </button>
-                        <input
-                          type="number"
-                          min={0}
-                          inputMode="numeric"
-                          aria-label={t('Quantity of {name}', { name: i.name })}
-                          value={qty[i.id] ?? ''}
-                          onChange={(e) => setLine(i, Number(e.target.value) || 0)}
-                        />
-                        <button
-                          type="button"
-                          aria-label={`More ${i.name}`}
-                          onClick={() => setLine(i, (qty[i.id] ?? 0) + 1)}
-                        >
-                          +
-                        </button>
-                      </span>
-                    ) : null}
-                  </ProductCard>
-                ))}
+                      <button
+                        type="button"
+                        className={`star-btn${starred(i) ? ' on' : ''}`}
+                        aria-pressed={starred(i)}
+                        aria-label={
+                          starred(i)
+                            ? t('Unstar {name}', { name: i.name })
+                            : t('Star {name}', { name: i.name })
+                        }
+                        onClick={() => void toggleStar(i)}
+                      >
+                        <Icon name="star" size={20} filled={starred(i)} />
+                      </button>
+                      {i.available ? (
+                        <span className="stepper">
+                          <button
+                            type="button"
+                            className="ghost"
+                            aria-label={`Fewer ${i.name}`}
+                            onClick={() => setLine(i, stepped(items, -1, unit, i.caseQuantity))}
+                          >
+                            −
+                          </button>
+                          <input
+                            type="number"
+                            min={0}
+                            inputMode="numeric"
+                            aria-label={
+                              unit === 'box'
+                                ? t('Boxes of {name}', { name: i.name })
+                                : t('Quantity of {name}', { name: i.name })
+                            }
+                            value={qty[i.id] ? shownIn(items, unit, i.caseQuantity) : ''}
+                            onChange={(e) =>
+                              setLine(i, toItems(Number(e.target.value) || 0, unit, i.caseQuantity))
+                            }
+                          />
+                          <button
+                            type="button"
+                            aria-label={`More ${i.name}`}
+                            onClick={() => setLine(i, stepped(items, 1, unit, i.caseQuantity))}
+                          >
+                            +
+                          </button>
+                        </span>
+                      ) : null}
+                    </ProductCard>
+                  );
+                })}
               </div>
             </>
           );
@@ -451,6 +526,7 @@ export function OrderForm({
                   <span className="grow">
                     <b>{names[id]?.name}</b>
                     <span className="muted small">
+                      {boxesOf(id, n)}
                       {n} × {won(names[id]?.yourPrice)}
                     </span>
                   </span>

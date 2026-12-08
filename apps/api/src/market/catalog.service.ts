@@ -25,6 +25,7 @@ import { priceForTier, regularPriceForTier, saleAt, tierForBuyer } from './tier-
 import { CONTENT_TYPES, newKey, parseKey, sniffImage } from '../storage/storage-keys';
 import { MAX_PRODUCT_IMAGE_BYTES } from '../products/products.service';
 import { StorageService } from '../storage/storage.service';
+import type { SellUnit } from './sell-unit';
 
 const productInclude = {
   barcodes: { orderBy: { createdAt: 'asc' as const } },
@@ -75,6 +76,7 @@ export class CatalogService {
       packQuantity: p.packQuantity === null ? null : Number(p.packQuantity),
       packUnit: p.packUnit,
       caseQuantity: p.caseQuantity,
+      sellUnit: p.sellUnit as SellUnit,
       halalStatus: p.halalStatus,
       halalCertNo: p.halalCertNo,
       halalCertUntil: p.halalCertUntil?.toISOString().slice(0, 10) ?? null,
@@ -333,6 +335,7 @@ export class CatalogService {
           packQuantity: input.packQuantity ?? null,
           packUnit: input.packUnit ?? null,
           caseQuantity: input.caseQuantity ?? null,
+          sellUnit: input.sellUnit,
           halalStatus: input.halalStatus,
           halalCertNo: input.halalCertNo ?? null,
           halalCertUntil: dateOnly(input.halalCertUntil) ?? null,
@@ -405,6 +408,7 @@ export class CatalogService {
           ...(input.packQuantity !== undefined ? { packQuantity: input.packQuantity } : {}),
           ...(input.packUnit !== undefined ? { packUnit: input.packUnit } : {}),
           ...(input.caseQuantity !== undefined ? { caseQuantity: input.caseQuantity } : {}),
+          ...(input.sellUnit !== undefined ? { sellUnit: input.sellUnit } : {}),
           ...(input.halalStatus !== undefined ? { halalStatus: input.halalStatus } : {}),
           ...(input.halalCertNo !== undefined ? { halalCertNo: input.halalCertNo } : {}),
           ...(input.halalCertUntil !== undefined
@@ -1082,6 +1086,7 @@ export class CatalogService {
           packQuantity: base.packQuantity,
           packUnit: base.packUnit,
           caseQuantity: base.caseQuantity,
+          sellUnit: base.sellUnit,
           halalStatus: base.halalStatus,
           halalCertNo: base.halalCertNo,
           halalCertUntil: base.halalCertUntil,

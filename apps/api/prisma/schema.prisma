@@ -568,6 +568,8 @@ model Product {
   /// Decided 2026-12-08 (owner): how many packs one case or box holds (e.g. 12 for 12 × 630 g);
   /// information only, prices stay per pack.
   caseQuantity   Int?        @map("case_quantity")
+  /// Decided 2026-12-08 (owner): 'box', 'item' or 'both'; applies only with a case_quantity.
+  sellUnit       String      @default("box") @map("sell_unit")
   halalStatus    HalalStatus @default(unknown) @map("halal_status")
   halalCertNo    String?     @map("halal_cert_no")
   halalCertUntil DateTime?   @map("halal_cert_until") @db.Date
