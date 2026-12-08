@@ -417,6 +417,28 @@ describe('Read and write connections', () => {
 });
 
 describe('API keys on the MCP endpoint', () => {
+  it('whoami works for a key limited to some areas (decided 2026-12-08)', async () => {
+    const key = (
+      await store()
+        .post('/agent-keys')
+        .send({ name: 'Catalog bot', access: 'read', scopes: ['catalog'] })
+        .expect(201)
+    ).body.key as string;
+    const who = await call(key, 'whoami').expect(200);
+    expect(who.body.result.isError).toBe(false);
+    expect(JSON.parse(who.body.result.content[0].text)).toMatchObject({
+      organization: { id: storeId },
+    });
+    // Areas outside the key stay closed.
+    const names = await toolNames(key);
+    expect(names).toContain('list_products');
+    expect(names).not.toContain('stock_levels');
+    await http()
+      .get('/api/v1/market/stock')
+      .set('Authorization', `Bearer ${key}`)
+      .expect(403);
+  });
+
   it('a mok_ key works as a Bearer token, with its own access level', async () => {
     const key = (
       await store().post('/agent-keys').send({ name: 'My bot', access: 'read' }).expect(201)
