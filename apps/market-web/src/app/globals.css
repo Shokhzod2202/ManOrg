@@ -2496,3 +2496,29 @@ html[data-typing] .order-pill {
     animation: none;
   }
 }
+/* Decided 2026-12-09 (owner): a product's barcodes, each removable. */
+.barcode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.barcode-pill button.link {
+  min-height: 28px;
+  padding: 0 4px;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+/* Decided 2026-12-09 (owner): one delivered product when taking a delivery into stock. */
+.receive-line {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.receive-line label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}

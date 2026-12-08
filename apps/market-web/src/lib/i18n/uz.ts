@@ -1277,4 +1277,39 @@ export const uz: Record<string, string> = {
   '{n} sold items have no price, so they are not in the money.':
     'Sotilgan {n} ta mahsulotning narxi yoʻq, shuning uchun summaga kirmadi.',
   '{pct}% of sales': 'sotuvlarning {pct}%',
+  '1 for an item, the box size for a box barcode.':
+    'Dona uchun 1, quti shtrix-kodi uchun qutidagi soni.',
+  'Add as a new item': 'Yangi mahsulot sifatida qoʻshish',
+  'Add barcode': 'Shtrix-kod qoʻshish',
+  Barcodes: 'Shtrix-kodlar',
+  'Choose your item': 'Mahsulotingizni tanlang',
+  'Choose your item for {n} more.': 'Yana {n} ta uchun mahsulotingizni tanlang.',
+  'Deliveries are matched to your items by barcode.':
+    'Yetkazib berishlar mahsulotlaringizga shtrix-kod orqali bogʻlanadi.',
+  'Matched before': 'Avval bogʻlangan',
+  'New item': 'Yangi mahsulot',
+  'No barcode': 'Shtrix-kod yoʻq',
+  'No barcode yet.': 'Hali shtrix-kod yoʻq.',
+  'One scan counts as': 'Bir skaner soni',
+  'Optional, but advised: deliveries between suppliers and stores are matched by barcode.':
+    'Majburiy emas, lekin tavsiya etiladi: yetkazib beruvchi va doʻkon oʻrtasidagi yetkazmalar shtrix-kod orqali bogʻlanadi.',
+  Profit: 'Foyda',
+  'Remove barcode {code}': '{code} shtrix-kodini oʻchirish',
+  'Same barcode': 'Bir xil shtrix-kod',
+  'Show them': 'Koʻrsatish',
+  'Stores match your deliveries to their own items by barcode.':
+    'Doʻkonlar yetkazmalaringizni oʻz mahsulotlariga shtrix-kod orqali bogʻlaydi.',
+  'This delivery is already in stock.': 'Bu yetkazma allaqachon zaxirada.',
+  'Your item': 'Sizning mahsulotingiz',
+  'profit {amount}': 'foyda {amount}',
+  '{n} sold items have no bought price, so they are not in the profit. Take deliveries into stock from Invoices to keep what you paid.':
+    'Sotilgan {n} ta mahsulotning xarid narxi yoʻq, shuning uchun foydaga kirmadi. Toʻlagan narxingiz saqlanishi uchun yetkazmalarni Hisob-fakturalardan zaxiraga oling.',
+  '{pct}% of {sales} sold: {vat} VAT and {cost} paid to suppliers taken off.':
+    '{sales} sotuvning {pct}%: {vat} QQS va yetkazib beruvchilarga toʻlangan {cost} ayirildi.',
+  '1 product has no barcode.': '1 ta mahsulotda shtrix-kod yoʻq.',
+  '{n} products have no barcode.': '{n} ta mahsulotda shtrix-kod yoʻq.',
+  '1 new item will be added to your items, with the supplier’s name and barcodes.':
+    'Yetkazib beruvchining nomi va shtrix-kodlari bilan 1 ta yangi mahsulot qoʻshiladi.',
+  '{n} new items will be added to your items, with the supplier’s name and barcodes.':
+    'Yetkazib beruvchining nomi va shtrix-kodlari bilan {n} ta yangi mahsulot qoʻshiladi.',
 };

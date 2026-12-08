@@ -66,8 +66,8 @@ describe('sales report', () => {
       .post('/market/stock/receive')
       .send({
         lines: [
-          { productId: cola, quantity: 20 },
-          { productId: bread, quantity: 10 },
+          { productId: cola, quantity: 20, unitCost: 1500 },
+          { productId: bread, quantity: 10, unitCost: 2500 },
           { productId: loose, quantity: 10 },
         ],
       })
@@ -110,15 +110,23 @@ describe('sales report', () => {
       total: 4 * 2500 + 3 * 4000 + 2 * 3000,
       units: 11,
       unpricedUnits: 2,
-      previous: { total: 0, units: 0 },
+      // Profit: price without the 10% VAT inside it, minus what was paid.
+      // Cola 10,000 − 909 − 6,000; bread 12,000 − 1,091 − 7,500; cola 6,000 − 545 − 3,000.
+      vat: 909 + 1091 + 545,
+      cost: 6000 + 7500 + 3000,
+      costedTotal: 28000,
+      profit: 3091 + 3409 + 2455,
+      uncostedUnits: 0,
+      previous: { total: 0, units: 0, profit: 0 },
     });
+    expect(res.body.products[0]).toMatchObject({ name: 'Cola 1.5 L', profit: 3091 + 2455 });
     expect(res.body.products.map((p: { name: string }) => p.name)).toEqual([
       'Cola 1.5 L',
       'Bread',
       'Loose candy',
     ]);
     expect(res.body.days).toHaveLength(7);
-    expect(res.body.days.at(-1)).toEqual({ date: today, total: 28000, units: 11 });
+    expect(res.body.days.at(-1)).toEqual({ date: today, total: 28000, units: 11, profit: 8955 });
     expect(res.body.days[0].date).toBe(addDays(today, -6));
 
     const week = await store().get('/market/sales/report?period=week').expect(200);

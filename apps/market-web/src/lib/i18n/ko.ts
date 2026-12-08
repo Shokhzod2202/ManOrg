@@ -1252,4 +1252,37 @@ export const ko: Record<string, string> = {
   '{n} sold items have no price, so they are not in the money.':
     '판매된 {n}개는 가격이 없어 금액에 포함되지 않았어요.',
   '{pct}% of sales': '매출의 {pct}%',
+  '1 for an item, the box size for a box barcode.': '낱개는 1, 박스 바코드는 박스 수량.',
+  'Add as a new item': '새 품목으로 추가',
+  'Add barcode': '바코드 추가',
+  Barcodes: '바코드',
+  'Choose your item': '내 품목 선택',
+  'Choose your item for {n} more.': '{n}개 더 내 품목을 선택하세요.',
+  'Deliveries are matched to your items by barcode.': '배송은 바코드로 내 품목과 연결돼요.',
+  'Matched before': '이전에 연결됨',
+  'New item': '새 품목',
+  'No barcode': '바코드 없음',
+  'No barcode yet.': '아직 바코드가 없어요.',
+  'One scan counts as': '한 번 스캔 수량',
+  'Optional, but advised: deliveries between suppliers and stores are matched by barcode.':
+    '선택이지만 권장해요: 공급업체와 매장 사이의 배송은 바코드로 연결돼요.',
+  Profit: '이익',
+  'Remove barcode {code}': '바코드 {code} 삭제',
+  'Same barcode': '같은 바코드',
+  'Show them': '보기',
+  'Stores match your deliveries to their own items by barcode.':
+    '매장은 바코드로 배송 상품을 자기 품목과 연결해요.',
+  'This delivery is already in stock.': '이 배송은 이미 재고에 있어요.',
+  'Your item': '내 품목',
+  'profit {amount}': '이익 {amount}',
+  '{n} sold items have no bought price, so they are not in the profit. Take deliveries into stock from Invoices to keep what you paid.':
+    '판매된 {n}개는 매입가가 없어 이익에 포함되지 않았어요. 거래명세서에서 배송을 재고로 받으면 매입가가 기록돼요.',
+  '{pct}% of {sales} sold: {vat} VAT and {cost} paid to suppliers taken off.':
+    '판매 {sales}의 {pct}%: 부가세 {vat}와 매입 {cost}를 뺀 금액.',
+  '1 product has no barcode.': '바코드 없는 상품이 1개 있어요.',
+  '{n} products have no barcode.': '바코드 없는 상품이 {n}개 있어요.',
+  '1 new item will be added to your items, with the supplier’s name and barcodes.':
+    '새 품목 1개가 공급업체의 이름과 바코드로 추가돼요.',
+  '{n} new items will be added to your items, with the supplier’s name and barcodes.':
+    '새 품목 {n}개가 공급업체의 이름과 바코드로 추가돼요.',
 };

@@ -181,6 +181,9 @@ export class CatalogService {
         ...(input.halal ? { halalStatus: input.halal } : {}),
         ...(input.category ? { typeId: input.category === 'none' ? null : input.category } : {}),
         ...(input.codes ? { productCode: { in: input.codes } } : {}),
+        ...(input.has_barcode !== undefined
+          ? { barcodes: input.has_barcode ? { some: {} } : { none: {} } }
+          : {}),
         ...(input.on_sale !== undefined
           ? {
               sales: {
@@ -226,7 +229,7 @@ export class CatalogService {
    */
   listCategories(user: AuthUser, org: OrgContext) {
     return this.db.run(dbContext(user, org), async (tx) => {
-      const [types, counts, total] = await Promise.all([
+      const [types, counts, total, noBarcode] = await Promise.all([
         tx.productType.findMany({
           where: { organizationId: org.organizationId },
           orderBy: { name: 'asc' },
@@ -238,12 +241,17 @@ export class CatalogService {
           _count: { _all: true },
         }),
         tx.product.count({ where: { organizationId: org.organizationId, deletedAt: null } }),
+        // Decided 2026-12-09 (owner): stores match deliveries by barcode, so missing ones are flagged.
+        tx.product.count({
+          where: { organizationId: org.organizationId, deletedAt: null, barcodes: { none: {} } },
+        }),
       ]);
       const n = new Map(counts.map((c) => [c.typeId, c._count._all]));
       return {
         items: types.map((t) => ({ ...t, productCount: n.get(t.id) ?? 0 })),
         uncategorized: n.get(null) ?? 0,
         total,
+        noBarcode,
       };
     });
   }

@@ -4415,7 +4415,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** How each delivered product matches this store's items: same barcode, or matched before (decided 2026-12-09) */
+        get: operations["previewDeliveryStock"];
         put?: never;
         /** A store takes a supplier’s completed delivery into stock, once (M3) */
         post: operations["receiveDeliveryStock"];
@@ -15333,6 +15334,8 @@ export interface operations {
                 available?: "true" | "false";
                 hidden?: "true" | "false";
                 on_sale?: "true" | "false";
+                /** @description Decided 2026-12-09: products with (true) or without (false) a barcode. */
+                has_barcode?: "true" | "false";
                 /** @description Decided 2026-12-08: exact product codes, comma separated (at most 200), to match pictures to products by file name. */
                 codes?: string;
                 limit?: number;
@@ -15527,6 +15530,8 @@ export interface operations {
                         uncategorized: number;
                         /** @description All products. */
                         total: number;
+                        /** @description Products with no barcode (decided 2026-12-09). */
+                        noBarcode: number;
                     };
                 };
             };
@@ -16550,6 +16555,14 @@ export interface operations {
                         total: number;
                         units: number;
                         unpricedUnits: number;
+                        /** @description Price without the 10% VAT inside it, minus what the store last paid before the sale; only sales with both. */
+                        profit: number;
+                        vat: number;
+                        cost: number;
+                        /** @description Sales that profit is worked out from. */
+                        costedTotal: number;
+                        /** @description Priced sales with no known bought price. */
+                        uncostedUnits: number;
                         previous: {
                             /** Format: date */
                             from: string;
@@ -16557,12 +16570,14 @@ export interface operations {
                             to: string;
                             total: number;
                             units: number;
+                            profit?: number;
                         };
                         days: {
                             /** Format: date */
                             date: string;
                             total: number;
                             units: number;
+                            profit?: number;
                         }[];
                         products: {
                             /** Format: uuid */
@@ -16570,6 +16585,7 @@ export interface operations {
                             name: string;
                             total: number;
                             units: number;
+                            profit?: number;
                         }[];
                     };
                 };
@@ -16739,6 +16755,8 @@ export interface operations {
                         /** Format: date */
                         expiresOn?: string;
                         lotCode?: string;
+                        /** @description Decided 2026-12-09: what one item cost (won), for profit. */
+                        unitCost?: number;
                     }[];
                 };
             };
@@ -16759,6 +16777,54 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    previewDeliveryStock: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Already taken into stock. */
+                        received: boolean;
+                        /** @description This person may add new items. */
+                        canCreate: boolean;
+                        lines: {
+                            /** Format: uuid */
+                            supplierProductId: string;
+                            productName: string;
+                            deliveredQuantity: number;
+                            barcodes: string[];
+                            match: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                by: "barcode" | "remembered";
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
         };
     };
     receiveDeliveryStock: {
@@ -16783,6 +16849,8 @@ export interface operations {
                         supplierProductId: string;
                         /** Format: uuid */
                         productId?: string;
+                        /** @description Decided 2026-12-09: add the supplier's product as a new item (name, pack, barcodes). Admins only. */
+                        create?: boolean;
                         quantity?: number;
                         /** Format: date */
                         expiresOn?: string;
@@ -16800,6 +16868,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         received: number;
+                        /** @description New items added from the supplier's products. */
+                        created?: number;
                     };
                 };
             };

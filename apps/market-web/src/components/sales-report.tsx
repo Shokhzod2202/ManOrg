@@ -11,12 +11,17 @@ type Period = 'today' | 'week' | 'month';
 interface Sum {
   total: number;
   units: number;
+  profit: number;
 }
 export interface SalesReport extends Sum {
   period: Period;
   from: string;
   to: string;
   unpricedUnits: number;
+  vat: number;
+  cost: number;
+  costedTotal: number;
+  uncostedUnits: number;
   previous: Sum & { from: string; to: string };
   days: (Sum & { date: string })[];
   products: (Sum & { productId: string; name: string })[];
@@ -161,6 +166,20 @@ function Report({ r }: { r: SalesReport }) {
         ) : null}
       </div>
       <Bars3D r={r} />
+      {r.costedTotal > 0 ? (
+        <MoneyBar
+          label={t('Profit')}
+          value={won(r.profit)}
+          share={r.profit / r.costedTotal}
+          tone={r.profit < 0 ? 'down' : 'up'}
+          note={t('{pct}% of {sales} sold: {vat} VAT and {cost} paid to suppliers taken off.', {
+            pct: Math.round((r.profit / r.costedTotal) * 100),
+            sales: won(r.costedTotal),
+            vat: won(r.vat),
+            cost: won(r.cost),
+          })}
+        />
+      ) : null}
       <MoneyBar
         label={t('Against {when}', { when: against })}
         value={won(prev)}
@@ -186,12 +205,25 @@ function Report({ r }: { r: SalesReport }) {
               delay={250 + i * 120}
               note={
                 r.total > 0 && p.total > 0
-                  ? t('{pct}% of sales', { pct: Math.round((p.total / r.total) * 100) })
+                  ? [
+                      t('{pct}% of sales', { pct: Math.round((p.total / r.total) * 100) }),
+                      p.profit ? t('profit {amount}', { amount: won(p.profit) }) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
                   : undefined
               }
             />
           ))}
         </div>
+      ) : null}
+      {r.uncostedUnits > 0 ? (
+        <p className="muted small" style={{ margin: 0 }}>
+          {t(
+            '{n} sold items have no bought price, so they are not in the profit. Take deliveries into stock from Invoices to keep what you paid.',
+            { n: r.uncostedUnits },
+          )}
+        </p>
       ) : null}
       {r.unpricedUnits > 0 ? (
         <p className="muted small" style={{ margin: 0 }}>

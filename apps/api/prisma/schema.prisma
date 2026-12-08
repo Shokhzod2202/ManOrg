@@ -2197,6 +2197,8 @@ model StockMovement {
   refId          String?           @map("ref_id") @db.Uuid
   actorId        String            @map("actor_id") @db.Uuid
   createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Decided 2026-12-09 (owner): on a receipt, what one item cost the store (won); for profit.
+  unitCost       Int?              @map("unit_cost")
 
   organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   product      Product       @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)

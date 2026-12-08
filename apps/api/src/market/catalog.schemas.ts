@@ -83,6 +83,8 @@ export const listMarketProductsSchema = paginationSchema.extend({
   available: flag,
   hidden: flag,
   on_sale: flag,
+  /** Decided 2026-12-09 (owner): products with (true) or without (false) a barcode. */
+  has_barcode: flag,
   /**
    * Decided 2026-12-08 (owner): exact product codes, comma separated, for matching pictures to
    * products by file name. At most 200.

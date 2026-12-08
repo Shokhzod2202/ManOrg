@@ -40,7 +40,10 @@ export function ProductCard({
   side,
   testId,
   number,
+  warn,
 }: {
+  /** Decided 2026-12-09 (owner): a warning on the seller's own list, e.g. "No barcode". */
+  warn?: string;
   p: CardProduct;
   /** Decided 2026-12-08 (owner): the product's place in the list, shown as "1." before its name. */
   number?: number;
@@ -118,6 +121,11 @@ export function ProductCard({
         <span className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
           {p.halalStatus && p.halalStatus !== 'unknown' ? (
             <HalalPill status={p.halalStatus} />
+          ) : null}
+          {warn ? (
+            <span className="pill bad" data-testid="card-warn">
+              {warn}
+            </span>
           ) : null}
           {p.hidden ? <span className="pill grey">{t('Hidden')}</span> : null}
           {p.available === false ? <span className="pill warn">{t('Unavailable')}</span> : null}

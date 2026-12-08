@@ -1,14 +1,14 @@
 'use client';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui';
-import { get, patch, post, put } from '../../../lib/api';
+import { del, get, patch, post, put } from '../../../lib/api';
 import { count, seoulDate, won } from '../../../lib/format';
 import { DateField } from '../../../components/date-field';
 import { ProductCard } from '../../../components/product-card';
 import { BulkPictures } from '../../../components/bulk-pictures';
 import { useSession } from '../../../lib/session';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
-import { t } from '../../../lib/i18n';
+import { mark, t } from '../../../lib/i18n';
 import type { SellUnit } from '../../../lib/sell-unit';
 
 export interface Product {
@@ -44,6 +44,7 @@ interface Categories {
   items: Category[];
   uncategorized: number;
   total: number;
+  noBarcode: number;
 }
 interface Page {
   items: Product[];
@@ -376,6 +377,7 @@ function ProductForm({
           <label>
             {t('Barcode')}
             <input value={f.barcode} onChange={set('barcode')} inputMode="numeric" />
+            <span className="muted small">{t(BARCODE_HINT)}</span>
             <FieldError fields={act.fields} name="barcodes.0.barcode" />
           </label>
         )}
@@ -565,6 +567,94 @@ function SalePanel({ p, onChanged }: { p: Product; onChanged: (p: Product) => vo
 
 type Panel = 'edit' | 'prices' | 'sale' | null;
 
+const BARCODE_HINT = mark(
+  'Optional, but advised: deliveries between suppliers and stores are matched by barcode.',
+);
+
+/**
+ * Decided 2026-12-09 (owner): a product's barcodes, added and removed on the product. A barcode is
+ * how a supplier's item and a store's item are known to be the same, whatever their names.
+ */
+function Barcodes({ p, onChanged }: { p: Product; onChanged: (p: Product) => void }) {
+  const [code, setCode] = useState('');
+  const [per, setPer] = useState('1');
+  const act = useAction();
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    const n = await act.run(() =>
+      post<Product>(`/market/products/${p.id}/barcodes`, {
+        barcode: code.trim(),
+        unitsPerScan: Number(per) || 1,
+      }),
+    );
+    if (n) {
+      setCode('');
+      setPer('1');
+      onChanged(n);
+    }
+  }
+  return (
+    <form className="form product-panel" onSubmit={add} data-testid="barcodes">
+      <b>{t('Barcodes')}</b>
+      {p.barcodes.length ? (
+        <div className="row wrap" style={{ gap: 8 }}>
+          {p.barcodes.map((b) => (
+            <span key={b.id} className="pill grey barcode-pill">
+              {b.barcode}
+              {b.unitsPerScan > 1 ? ` · ×${b.unitsPerScan}` : ''}
+              <button
+                type="button"
+                className="link"
+                aria-label={t('Remove barcode {code}', { code: b.barcode })}
+                disabled={act.busy}
+                onClick={() =>
+                  void act.run(async () =>
+                    onChanged(await del<Product>(`/market/products/${p.id}/barcodes/${b.id}`)),
+                  )
+                }
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div className="notice warn small">
+          {t('No barcode yet.')} {t(BARCODE_HINT)}
+        </div>
+      )}
+      <div className="row">
+        <label>
+          {t('Add barcode')}
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            inputMode="numeric"
+            data-testid="barcode-input"
+          />
+          <FieldError fields={act.fields} name="barcode" />
+        </label>
+        <label>
+          {t('One scan counts as')}
+          <input
+            value={per}
+            onChange={(e) => setPer(e.target.value)}
+            inputMode="numeric"
+            style={{ maxWidth: 120 }}
+          />
+          <span className="muted small">{t('1 for an item, the box size for a box barcode.')}</span>
+        </label>
+      </div>
+      <ErrorNote error={act.error} />
+      <div className="row">
+        <button className="ghost" disabled={act.busy || !code.trim()}>
+          {t('Add barcode')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function Card({
   p,
   seller,
@@ -602,6 +692,7 @@ function Card({
         was={p.sale ? p.anchorPrice : null}
         testId={`product-${p.name}`}
         number={number}
+        warn={p.barcodes.length ? undefined : t('No barcode')}
       >
         <button className="link" onClick={() => open('edit')}>
           {t('Edit')}
@@ -627,15 +718,18 @@ function Card({
       {panel ? (
         <div className="card" style={{ marginTop: 6 }}>
           {panel === 'edit' ? (
-            <ProductForm
-              product={p}
-              categories={categories}
-              onCategory={onCategory}
-              onDone={(n) => {
-                onChanged(n);
-                setPanel(null);
-              }}
-            />
+            <>
+              <Barcodes p={p} onChanged={onChanged} />
+              <ProductForm
+                product={p}
+                categories={categories}
+                onCategory={onCategory}
+                onDone={(n) => {
+                  onChanged(n);
+                  setPanel(null);
+                }}
+              />
+            </>
           ) : null}
           {panel === 'sale' ? (
             <SalePanel
@@ -746,7 +840,7 @@ function TierPriceEditor({ product }: { product: Product }) {
   );
 }
 
-type Status = '' | 'available' | 'unavailable' | 'on_sale' | 'hidden';
+type Status = '' | 'available' | 'unavailable' | 'on_sale' | 'hidden' | 'no_barcode';
 const PAGE = 100;
 
 /**
@@ -762,6 +856,7 @@ function listUrl(f: { q: string; cat: string; halal: string; status: Status }, c
   if (f.status === 'unavailable') qs.set('available', 'false');
   if (f.status === 'on_sale') qs.set('on_sale', 'true');
   if (f.status === 'hidden') qs.set('hidden', 'true');
+  if (f.status === 'no_barcode') qs.set('has_barcode', 'false');
   if (cursor) qs.set('cursor', cursor);
   return `/market/products?${qs.toString()}`;
 }
@@ -893,6 +988,24 @@ export default function Products() {
           }}
         />
       ) : null}
+      {cats.data?.noBarcode && status !== 'no_barcode' ? (
+        <div className="notice warn row between wrap" data-testid="no-barcode-notice">
+          <span>
+            {t(
+              cats.data.noBarcode === 1
+                ? '1 product has no barcode.'
+                : '{n} products have no barcode.',
+              { n: cats.data.noBarcode },
+            )}{' '}
+            {seller
+              ? t('Stores match your deliveries to their own items by barcode.')
+              : t('Deliveries are matched to your items by barcode.')}
+          </span>
+          <button type="button" className="ghost" onClick={() => setStatus('no_barcode')}>
+            {t('Show them')}
+          </button>
+        </div>
+      ) : null}
       <input
         type="search"
         placeholder={t('Search by name, code or barcode')}
@@ -945,6 +1058,7 @@ export default function Products() {
           <option value="unavailable">{t('Unavailable')}</option>
           {seller ? <option value="on_sale">{t('On sale')}</option> : null}
           {seller ? <option value="hidden">{t('Hidden')}</option> : null}
+          <option value="no_barcode">{t('No barcode')}</option>
         </select>
       </div>
       {state.data ? (

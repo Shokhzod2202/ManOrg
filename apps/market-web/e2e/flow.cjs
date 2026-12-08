@@ -209,8 +209,12 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.waitForSelector('[data-testid=invoice] >> text=₩126,000');
   await shot(s, '08b-store-invoice');
   await s.click('[data-testid=invoice] >> button:has-text("Take into stock")');
-  await s.selectOption('td select', { label: 'Basmati rice 5 kg' });
-  await s.fill('td input[type=date]', '2026-12-07');
+  // Decided 2026-12-09 (owner): matched by barcode when the items share one; else chosen here.
+  await s.selectOption('[data-testid="receive-item-Basmati rice 5 kg"]', {
+    label: 'Basmati rice 5 kg',
+  });
+  await s.fill('.receive-line input[type=date]', '2026-12-07');
+  await shot(s, '08c-store-receive');
   await s.click('button:has-text("Add to stock")');
   await s.waitForTimeout(800);
   await s.click('aside nav >> text=Stock');

@@ -35,10 +35,15 @@ export function periodRanges(period: SalesReportQuery['period'], today: string) 
   };
 }
 
+/** Korean VAT, included in a store's shelf prices: 10 of every 110 won. */
+export const vatIn = (value: number) => Math.round((value * 10) / 110);
+
 /**
  * Decided 2026-12-09 (owner): a store's sales on Today. Built on the "Sold" stock movements; each
  * sale is valued at the item's price on the moment it was sold (a running sale price first, else
  * the price then in effect). Items sold without a price count in units but not in money.
+ * Profit is the price without VAT minus what the store last paid for the item before the sale
+ * (kept on each receipt); sales of items with no known bought price are left out of profit.
  */
 @Injectable()
 export class SalesService {
@@ -62,11 +67,13 @@ export class SalesService {
       const sum = (rows: typeof sold) => ({
         total: rows.reduce((n, s) => n + (s.value ?? 0), 0),
         units: rows.reduce((n, s) => n + s.units, 0),
+        profit: rows.reduce((n, s) => n + (s.profit ?? 0), 0),
       });
+      const costed = (rows: typeof sold) => rows.filter((s) => s.profit !== null);
       const now = within(current);
       const byProduct = new Map<
         string,
-        { productId: string; name: string; units: number; total: number }
+        { productId: string; name: string; units: number; total: number; profit: number }
       >();
       for (const s of now) {
         const p = byProduct.get(s.productId) ?? {
@@ -74,9 +81,11 @@ export class SalesService {
           name: s.name,
           units: 0,
           total: 0,
+          profit: 0,
         };
         p.units += s.units;
         p.total += s.value ?? 0;
+        p.profit += s.profit ?? 0;
         byProduct.set(s.productId, p);
       }
       return {
@@ -85,6 +94,13 @@ export class SalesService {
         to: current.to,
         ...sum(now),
         unpricedUnits: now.filter((s) => s.value === null).reduce((n, s) => n + s.units, 0),
+        // What profit is worked out from: sales with both a price and a bought price.
+        vat: costed(now).reduce((n, s) => n + vatIn(s.value!), 0),
+        cost: costed(now).reduce((n, s) => n + s.cost!, 0),
+        costedTotal: costed(now).reduce((n, s) => n + s.value!, 0),
+        uncostedUnits: now
+          .filter((s) => s.value !== null && s.cost === null)
+          .reduce((n, s) => n + s.units, 0),
         previous: { from: previous.from, to: previous.to, ...sum(within(previous)) },
         days: dateRange(chart.from, chart.to).map((date) => ({
           date,
@@ -116,7 +132,7 @@ export class SalesService {
       },
     });
     const ids = [...new Set(rows.map((r) => r.productId))];
-    const [prices, sales] = await Promise.all([
+    const [prices, sales, receipts] = await Promise.all([
       tx.productPrice.findMany({
         where: { organizationId, productId: { in: ids } },
         select: { productId: true, unitPrice: true, effectiveFrom: true, createdAt: true },
@@ -127,7 +143,21 @@ export class SalesService {
         select: { productId: true, salePrice: true, startsAt: true, endsAt: true, createdAt: true },
         orderBy: [{ startsAt: 'desc' }, { createdAt: 'desc' }],
       }),
+      tx.stockMovement.findMany({
+        where: {
+          organizationId,
+          productId: { in: ids },
+          kind: 'receive',
+          unitCost: { not: null },
+          createdAt: { lt: zonedToUtc(addDays(to, 1), '00:00', tz) },
+        },
+        select: { productId: true, unitCost: true, createdAt: true },
+        orderBy: { createdAt: 'desc' },
+      }),
     ]);
+    // What the store last paid for one item before the moment it was sold.
+    const costAt = (productId: string, at: Date): number | null =>
+      receipts.find((r) => r.productId === productId && r.createdAt <= at)?.unitCost ?? null;
     const priceAt = (productId: string, at: Date): number | null => {
       const sale = sales.find(
         (s) => s.productId === productId && s.startsAt <= at && (!s.endsAt || s.endsAt > at),
@@ -139,12 +169,17 @@ export class SalesService {
     return rows.map((r) => {
       const units = -r.quantity;
       const price = priceAt(r.productId, r.createdAt);
+      const unitCost = costAt(r.productId, r.createdAt);
+      const value = price === null ? null : price * units;
+      const cost = unitCost === null ? null : unitCost * units;
       return {
         productId: r.productId,
         name: r.product.name,
         date: localDate(tz, r.createdAt),
         units,
-        value: price === null ? null : price * units,
+        value,
+        cost,
+        profit: value === null || cost === null ? null : value - vatIn(value) - cost,
       };
     });
   }
