@@ -15252,6 +15252,8 @@ export interface operations {
                 available?: "true" | "false";
                 hidden?: "true" | "false";
                 on_sale?: "true" | "false";
+                /** @description Decided 2026-12-08: exact product codes, comma separated (at most 200), to match pictures to products by file name. */
+                codes?: string;
                 limit?: number;
                 cursor?: string;
             };

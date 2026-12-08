@@ -1210,4 +1210,36 @@ export const uz: Record<string, string> = {
   'A supplier approved your store.': 'Yetkazib beruvchi do‘koningizni tasdiqladi.',
   'A supplier did not approve your store.': 'Yetkazib beruvchi do‘koningizni tasdiqlamadi.',
   '{name} asked to buy from you.': '{name} sizdan xarid qilishni so‘radi.',
+  Pictures: 'Rasmlar',
+  'Upload pictures': 'Rasmlarni yuklash',
+  'Name each photo with its product code, like 10040.jpg. A ZIP works too.':
+    'Har bir rasmni mahsulot kodi bilan nomlang, masalan 10040.jpg. ZIP ham boʻladi.',
+  'Choose ZIP or photos': 'ZIP yoki rasmlarni tanlang',
+  'Choose other files': 'Boshqa fayllarni tanlash',
+  'Reading…': 'Oʻqilmoqda…',
+  'No JPEG, PNG or WebP pictures found in what you chose.':
+    'Tanlanganlar orasida JPEG, PNG yoki WebP rasm yoʻq.',
+  'Could not read the file. Choose a ZIP or photos.':
+    'Faylni oʻqib boʻlmadi. ZIP yoki rasmlarni tanlang.',
+  '{n} of {total} pictures match a product': '{total} ta rasmdan {n} tasi mahsulotga mos',
+  'No product with code {code}': '{code} kodli mahsulot yoʻq',
+  'Over 5 MB. Use a smaller picture.': '5 MB dan katta. Kichikroq rasm tanlang.',
+  'Another file is already for this product.': 'Bu mahsulot uchun boshqa fayl bor.',
+  Saved: 'Saqlandi',
+  'Replaces its current picture': 'Hozirgi rasmini almashtiradi',
+  'New picture': 'Yangi rasm',
+  'Current picture': 'Hozirgi rasm',
+  '{n} files are left out. Rename them to a product code and choose again.':
+    '{n} ta fayl chiqarib qoldirildi. Ularni mahsulot kodi bilan nomlab, qayta tanlang.',
+  '{n} products will lose their current picture.': '{n} ta mahsulotning hozirgi rasmi almashadi.',
+  'Saving {n} of {total}…': '{total} tadan {n}-si saqlanmoqda…',
+  '{n} pictures saved': '{n} ta rasm saqlandi',
+  '{n} failed': '{n} tasi oʻtmadi',
+  'Saving…': 'Saqlanmoqda…',
+  'Save {n} pictures': '{n} ta rasmni saqlash',
+  '1 file is left out. Rename it to a product code and choose again.':
+    '1 ta fayl chiqarib qoldirildi. Uni mahsulot kodi bilan nomlab, qayta tanlang.',
+  '1 product will lose its current picture.': '1 ta mahsulotning hozirgi rasmi almashadi.',
+  '1 picture saved': '1 ta rasm saqlandi',
+  'Save 1 picture': '1 ta rasmni saqlash',
 };

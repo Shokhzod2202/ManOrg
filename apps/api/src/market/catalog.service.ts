@@ -178,6 +178,7 @@ export class CatalogService {
         ...(input.available !== undefined ? { available: input.available } : {}),
         ...(input.halal ? { halalStatus: input.halal } : {}),
         ...(input.category ? { typeId: input.category === 'none' ? null : input.category } : {}),
+        ...(input.codes ? { productCode: { in: input.codes } } : {}),
         ...(input.on_sale !== undefined
           ? {
               sales: {

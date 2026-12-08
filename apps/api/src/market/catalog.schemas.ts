@@ -77,6 +77,28 @@ export const listMarketProductsSchema = paginationSchema.extend({
   available: flag,
   hidden: flag,
   on_sale: flag,
+  /**
+   * Decided 2026-12-08 (owner): exact product codes, comma separated, for matching pictures to
+   * products by file name. At most 200.
+   */
+  codes: z
+    .string()
+    .trim()
+    .max(5000)
+    .optional()
+    .transform((v) =>
+      v === undefined
+        ? undefined
+        : [
+            ...new Set(
+              v
+                .split(',')
+                .map((c) => c.trim())
+                .filter(Boolean),
+            ),
+          ],
+    )
+    .pipe(z.array(z.string().max(64)).max(200).optional()),
 });
 
 export const priceSchema = z.strictObject({ unitPrice: money });

@@ -6621,6 +6621,12 @@ paths:
         - name: on_sale
           in: query
           schema: { type: string, enum: ['true', 'false'] }
+        - name: codes
+          in: query
+          description: 'Decided 2026-12-08: exact product codes, comma separated (at most 200), to match pictures to products by file name.'
+          schema:
+            type: string
+            maxLength: 5000
         - name: limit
           in: query
           schema: &id002

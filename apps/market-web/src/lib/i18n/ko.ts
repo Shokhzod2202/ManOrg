@@ -1186,4 +1186,36 @@ export const ko: Record<string, string> = {
   'A supplier approved your store.': '공급업체가 매장을 승인했습니다.',
   'A supplier did not approve your store.': '공급업체가 매장을 승인하지 않았습니다.',
   '{name} asked to buy from you.': '{name}이(가) 거래를 요청했습니다.',
+  Pictures: '사진',
+  'Upload pictures': '사진 올리기',
+  'Name each photo with its product code, like 10040.jpg. A ZIP works too.':
+    '사진 이름을 상품 코드로 지정하세요(예: 10040.jpg). ZIP 파일도 됩니다.',
+  'Choose ZIP or photos': 'ZIP 또는 사진 선택',
+  'Choose other files': '다른 파일 선택',
+  'Reading…': '읽는 중…',
+  'No JPEG, PNG or WebP pictures found in what you chose.':
+    '선택한 파일에 JPEG, PNG, WebP 사진이 없습니다.',
+  'Could not read the file. Choose a ZIP or photos.':
+    '파일을 읽을 수 없습니다. ZIP 또는 사진을 선택하세요.',
+  '{n} of {total} pictures match a product': '사진 {total}장 중 {n}장이 상품과 일치합니다',
+  'No product with code {code}': '코드 {code}인 상품이 없습니다',
+  'Over 5 MB. Use a smaller picture.': '5MB를 넘습니다. 더 작은 사진을 사용하세요.',
+  'Another file is already for this product.': '이 상품에는 이미 다른 파일이 있습니다.',
+  Saved: '저장됨',
+  'Replaces its current picture': '현재 사진을 바꿉니다',
+  'New picture': '새 사진',
+  'Current picture': '현재 사진',
+  '{n} files are left out. Rename them to a product code and choose again.':
+    '파일 {n}개는 제외됩니다. 상품 코드로 이름을 바꾸고 다시 선택하세요.',
+  '{n} products will lose their current picture.': '상품 {n}개의 현재 사진이 바뀝니다.',
+  'Saving {n} of {total}…': '{total}개 중 {n}번째 저장 중…',
+  '{n} pictures saved': '사진 {n}장 저장됨',
+  '{n} failed': '{n}개 실패',
+  'Saving…': '저장 중…',
+  'Save {n} pictures': '사진 {n}장 저장',
+  '1 file is left out. Rename it to a product code and choose again.':
+    '파일 1개는 제외됩니다. 상품 코드로 이름을 바꾸고 다시 선택하세요.',
+  '1 product will lose its current picture.': '상품 1개의 현재 사진이 바뀝니다.',
+  '1 picture saved': '사진 1장 저장됨',
+  'Save 1 picture': '사진 1장 저장',
 };

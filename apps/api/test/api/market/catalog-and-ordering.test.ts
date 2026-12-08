@@ -113,6 +113,17 @@ describe('distributor products (M1)', () => {
     const list = await dist().get('/market/products?q=rice-5').expect(200);
     expect(list.body.items.map((p: { id: string }) => p.id)).toEqual([riceId]);
   });
+
+  // Decided 2026-12-08 (owner): pictures are matched to products by the code in the file name.
+  it('finds products by exact codes, only its own', async () => {
+    const res = await dist().get('/market/products?codes=RICE-5,%20RICE,NOPE,RICE-5').expect(200);
+    expect(res.body.items.map((p: { id: string }) => p.id)).toEqual([riceId]);
+    // Another organization with the same code is never matched.
+    const other = await store().get('/market/products?codes=RICE-5').expect(200);
+    expect(other.body.items).toEqual([]);
+    const many = Array.from({ length: 201 }, (_, i) => `C${i}`).join(',');
+    await dist().get(`/market/products?codes=${many}`).expect(400);
+  });
 });
 
 describe('price tiers (M1)', () => {
