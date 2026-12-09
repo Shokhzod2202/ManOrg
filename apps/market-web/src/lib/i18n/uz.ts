@@ -1471,4 +1471,28 @@ export const uz: Record<string, string> = {
   '{n} items · {total}': '{n} ta · {total}',
   '{n} purchases': '{n} ta xarid',
   '{n} purchases · {total} paid': '{n} ta xarid · {total} toʻlangan',
+  '12 months': '12 oy',
+  'All products': 'Barcha mahsulotlar',
+  'Average {amount} when anything sold.': 'Savdo boʻlgan paytlarda oʻrtacha {amount}.',
+  'Best: {label}, {amount}.': 'Eng yaxshisi: {label}, {amount}.',
+  'By day': 'Kunlar boʻyicha',
+  'By hour': 'Soatlar boʻyicha',
+  'By hour, day, month or product': 'Soat, kun, oy yoki mahsulot boʻyicha',
+  'By month': 'Oylar boʻyicha',
+  'By product': 'Mahsulotlar boʻyicha',
+  Day: 'Kun',
+  Hour: 'Soat',
+  Month: 'Oy',
+  'No sales in these dates. Sales recorded with Sold on Scan, or brought in from the POS, show here.':
+    'Bu sanalarda savdo yoʻq. Skanerdagi Sotildi bilan yozilgan yoki POSdan olib kelingan savdolar shu yerda koʻrinadi.',
+  'Only {name}': 'Faqat {name}',
+  Report: 'Hisobot',
+  To: 'Gacha',
+  'What sold, when, in money and units. Sales brought in from the POS count on the day and hour they happened.':
+    'Nima, qachon sotilgani pul va dona hisobida. POSdan olib kelingan savdolar ular boʻlgan kun va soatda hisoblanadi.',
+  '{amount} ({n} sold) has only a day, no time, so it is not in the hours above.':
+    '{amount} ({n} ta sotilgan) faqat kuni bor, vaqti yoʻq, shuning uchun yuqoridagi soatlarda yoʻq.',
+  '{name}: see by day': '{name}: kunlar boʻyicha koʻrish',
+  '{n} sold items have no bought price, so they are not in the profit.':
+    'Sotilgan {n} ta mahsulotning olish narxi yoʻq, shuning uchun foydaga kirmaydi.',
 };

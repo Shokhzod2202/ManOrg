@@ -19,7 +19,7 @@ export type AgentScope = (typeof AGENT_SCOPES)[number];
 
 const PREFIXES: Record<AgentScope, string[]> = {
   catalog: ['market.products.', 'market.tiers.', 'market.catalog.', 'market.profile.', 'products.'],
-  inventory: ['market.stock.'],
+  inventory: ['market.stock.', 'market.sales.'],
   orders: ['orders.', 'deliveries.'],
   finance: ['finance.', 'payments.', 'settlement.', 'prices.'],
   staff: ['shifts.', 'punch.', 'hours.', 'members.', 'applications.', 'teams.', 'output.'],

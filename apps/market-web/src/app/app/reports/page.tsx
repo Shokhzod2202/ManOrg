@@ -1,0 +1,357 @@
+'use client';
+import { type CSSProperties, useState } from 'react';
+import { Loaded, PageHead } from '../../../components/ui';
+import { get } from '../../../lib/api';
+import { seoulDate, won } from '../../../lib/format';
+import { intl, mark, t } from '../../../lib/i18n';
+import { useLoad } from '../../../lib/use-load';
+
+type By = 'day' | 'hour' | 'month' | 'product';
+interface Sum {
+  total: number;
+  units: number;
+  profit: number;
+}
+interface Row extends Sum {
+  key: string;
+  label: string;
+  share?: number;
+  productId?: string;
+}
+interface Breakdown extends Sum {
+  by: By;
+  from: string;
+  to: string;
+  productId: string | null;
+  unpricedUnits: number;
+  uncostedUnits: number;
+  costedTotal: number;
+  timeUnknown?: Sum;
+  rows: Row[];
+}
+
+const VIEWS: [By, string][] = [
+  ['day', mark('By day')],
+  ['hour', mark('By hour')],
+  ['month', mark('By month')],
+  ['product', mark('By product')],
+];
+type Preset = '7' | '30' | 'month' | '12m' | 'custom';
+const PRESETS: [Preset, string][] = [
+  ['7', mark('7 days')],
+  ['30', mark('30 days')],
+  ['month', mark('This month')],
+  ['12m', mark('12 months')],
+  ['custom', mark('Dates')],
+];
+
+function rangeOf(p: Preset): { from: string; to: string } {
+  const to = seoulDate();
+  if (p === '7') return { from: seoulDate(-6), to };
+  if (p === 'month') return { from: `${to.slice(0, 8)}01`, to };
+  if (p === '12m') {
+    const d = new Date(`${to.slice(0, 8)}01T00:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() - 11);
+    return { from: d.toISOString().slice(0, 10), to };
+  }
+  return { from: seoulDate(-29), to };
+}
+
+function label(by: By, key: string): string {
+  if (by === 'day')
+    return new Intl.DateTimeFormat(intl(), {
+      day: 'numeric',
+      month: 'short',
+      weekday: 'short',
+    }).format(new Date(`${key}T00:00:00Z`));
+  if (by === 'month')
+    return new Intl.DateTimeFormat(intl(), { month: 'short', year: 'numeric' }).format(
+      new Date(`${key}-01T00:00:00Z`),
+    );
+  if (by === 'hour') return `${key}:00`;
+  return key;
+}
+
+/** Short labels under the columns. */
+function tick(by: By, key: string, i: number, n: number): string {
+  if (by === 'hour') return i % 3 === 0 ? key : '';
+  if (by === 'month')
+    return new Intl.DateTimeFormat(intl(), { month: 'short' }).format(
+      new Date(`${key}-01T00:00:00Z`),
+    );
+  if (n > 62) {
+    // Long ranges: the 1st of every other month, by name.
+    const m = Number(key.slice(5, 7));
+    return key.endsWith('-01') && m % 2 === 1
+      ? new Intl.DateTimeFormat(intl(), { month: 'short' }).format(new Date(`${key}T00:00:00Z`))
+      : '';
+  }
+  // Counted back from the newest day, so today always has its number.
+  const every = n <= 10 ? 1 : n <= 31 ? 5 : 10;
+  return (n - 1 - i) % every === 0 ? String(Number(key.slice(8))) : '';
+}
+
+/**
+ * Decided 2026-12-10 (owner): sales by hour, by day, by month and by product, over any range, for
+ * one product or all. Sales brought in from the POS count on the day and hour they happened.
+ */
+export default function Reports() {
+  const [by, setBy] = useState<By>('day');
+  const [preset, setPreset] = useState<Preset>('30');
+  const [custom, setCustom] = useState(() => rangeOf('30'));
+  const [product, setProduct] = useState<{ id: string; name: string } | null>(null);
+  const range = preset === 'custom' ? custom : rangeOf(preset);
+  const query = new URLSearchParams({ by, from: range.from, to: range.to });
+  if (product) query.set('productId', product.id);
+  const state = useLoad(
+    () => get<Breakdown>(`/market/sales/breakdown?${query.toString()}`),
+    [query.toString()],
+  );
+
+  const pickView = (v: By) => {
+    setBy(v);
+    // Smart default: months need more than a month to compare.
+    if (v === 'month' && (preset === '7' || preset === '30' || preset === 'month'))
+      setPreset('12m');
+    if (v !== 'month' && preset === '12m') setPreset('30');
+  };
+
+  return (
+    <div className="stack">
+      <PageHead
+        title={t('Sales reports')}
+        sub={t(
+          'What sold, when, in money and units. Sales brought in from the POS count on the day and hour they happened.',
+        )}
+      />
+      <div className="seg" role="tablist" aria-label={t('Report')}>
+        {VIEWS.map(([v, l]) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={by === v}
+            className={by === v ? 'on' : ''}
+            onClick={() => pickView(v)}
+            data-testid={`rep-${v}`}
+          >
+            {t(l)}
+          </button>
+        ))}
+      </div>
+      <div className="chips" role="group" aria-label={t('Dates')}>
+        {PRESETS.map(([p, l]) => (
+          <button
+            key={p}
+            type="button"
+            className={`chip-btn${preset === p ? ' on' : ''}`}
+            aria-pressed={preset === p}
+            onClick={() => {
+              if (p === 'custom') setCustom(range);
+              setPreset(p);
+            }}
+          >
+            {t(l)}
+          </button>
+        ))}
+      </div>
+      {preset === 'custom' ? (
+        <div className="row">
+          <label style={{ flex: 1 }}>
+            {t('From')}
+            <input
+              type="date"
+              value={custom.from}
+              max={custom.to}
+              onChange={(e) => e.target.value && setCustom((c) => ({ ...c, from: e.target.value }))}
+            />
+          </label>
+          <label style={{ flex: 1 }}>
+            {t('To')}
+            <input
+              type="date"
+              value={custom.to}
+              min={custom.from}
+              max={seoulDate()}
+              onChange={(e) => e.target.value && setCustom((c) => ({ ...c, to: e.target.value }))}
+            />
+          </label>
+        </div>
+      ) : null}
+      {product ? (
+        <div className="row">
+          <span className="pill ok" data-testid="rep-product">
+            {t('Only {name}', { name: product.name })}
+          </span>
+          <button type="button" className="link" onClick={() => setProduct(null)}>
+            {t('All products')}
+          </button>
+        </div>
+      ) : null}
+      <Loaded
+        state={state}
+        isEmpty={(r) => r.units === 0}
+        empty={t(
+          'No sales in these dates. Sales recorded with Sold on Scan, or brought in from the POS, show here.',
+        )}
+      >
+        {(r) => (
+          <ReportBody
+            r={r}
+            onProduct={(row) => {
+              setProduct({ id: row.key, name: row.label });
+              setBy('day');
+            }}
+          />
+        )}
+      </Loaded>
+    </div>
+  );
+}
+
+function ReportBody({ r, onProduct }: { r: Breakdown; onProduct: (row: Row) => void }) {
+  const rows = r.rows;
+  const best = rows.reduce<Row | null>((b, x) => (!b || x.total > b.total ? x : b), null);
+  const withSales = rows.filter((x) => x.units > 0).length;
+  const average = r.by === 'product' || withSales === 0 ? null : Math.round(r.total / withSales);
+  return (
+    <div className="stack">
+      <section className="card stack" data-testid="rep-summary">
+        <div className="row between">
+          <div>
+            <div className="sales-total">{won(r.total)}</div>
+            <div className="muted small">
+              {t('{n} sold', { n: r.units.toLocaleString() })}
+              {r.costedTotal > 0 ? ` · ${t('profit {amount}', { amount: won(r.profit) })}` : ''}
+            </div>
+          </div>
+        </div>
+        {best && best.total > 0 && withSales > 1 && r.by !== 'product' ? (
+          <p className="muted small" style={{ margin: 0 }}>
+            {t('Best: {label}, {amount}.', {
+              label: label(r.by, best.key),
+              amount: won(best.total),
+            })}{' '}
+            {average !== null
+              ? t('Average {amount} when anything sold.', { amount: won(average) })
+              : null}
+          </p>
+        ) : null}
+      </section>
+      {r.by === 'product' ? (
+        <section className="card stack" data-testid="rep-products">
+          {rows.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              className="rep-prod"
+              onClick={() => onProduct(p)}
+              aria-label={t('{name}: see by day', { name: p.label })}
+            >
+              <span className="rep-prod-head">
+                <span>
+                  {p.label} <span className="muted small">· {p.units.toLocaleString()}</span>
+                </span>
+                <b>{won(p.total)}</b>
+              </span>
+              <span className="mbar-track">
+                <span
+                  className="mbar-fill"
+                  style={{ '--w': `${p.share ?? 0}%`, '--d': '0ms' } as CSSProperties}
+                />
+              </span>
+              <span className="muted small">
+                {t('{pct}% of sales', { pct: p.share ?? 0 })}
+                {p.profit ? ` · ${t('profit {amount}', { amount: won(p.profit) })}` : ''}
+              </span>
+            </button>
+          ))}
+        </section>
+      ) : (
+        <>
+          <Columns r={r} />
+          {r.by === 'hour' && r.timeUnknown && r.timeUnknown.units > 0 ? (
+            <p className="muted small" data-testid="rep-time-unknown">
+              {t('{amount} ({n} sold) has only a day, no time, so it is not in the hours above.', {
+                amount: won(r.timeUnknown.total),
+                n: r.timeUnknown.units.toLocaleString(),
+              })}
+            </p>
+          ) : null}
+          <section className="card">
+            <table className="rep-table">
+              <thead>
+                <tr>
+                  <th scope="col">
+                    {r.by === 'hour' ? t('Hour') : r.by === 'month' ? t('Month') : t('Day')}
+                  </th>
+                  <th scope="col">{t('Sold')}</th>
+                  <th scope="col">{t('Sales')}</th>
+                  <th scope="col">{t('Profit')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows
+                  .filter((x) => x.units > 0)
+                  .map((x) => (
+                    <tr key={x.key}>
+                      <td>{label(r.by, x.key)}</td>
+                      <td>{x.units.toLocaleString()}</td>
+                      <td>{won(x.total)}</td>
+                      <td>{x.profit ? won(x.profit) : '—'}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </section>
+        </>
+      )}
+      {r.unpricedUnits > 0 ? (
+        <p className="muted small">
+          {t('{n} sold items have no price, so they are not in the money.', {
+            n: r.unpricedUnits,
+          })}
+        </p>
+      ) : null}
+      {r.uncostedUnits > 0 ? (
+        <p className="muted small">
+          {t('{n} sold items have no bought price, so they are not in the profit.', {
+            n: r.uncostedUnits,
+          })}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Columns for days, hours or months, always fitting the width so the newest stay in view. */
+function Columns({ r }: { r: Breakdown }) {
+  const max = Math.max(1, ...r.rows.map((x) => x.total));
+  const n = r.rows.length;
+  return (
+    <section className="card">
+      <div
+        className="rep-cols"
+        role="img"
+        aria-label={r.rows
+          .filter((x) => x.total > 0)
+          .map((x) => `${label(r.by, x.key)} ${won(x.total)}`)
+          .join(', ')}
+        data-testid="rep-chart"
+        style={{ '--n': n, '--gap': n > 60 ? '0px' : n > 31 ? '1px' : '3px' } as CSSProperties}
+      >
+        {r.rows.map((x, i) => (
+          <div key={x.key} className="rep-col" title={`${label(r.by, x.key)} · ${won(x.total)}`}>
+            <div className="rep-bar-wrap">
+              <div
+                className={`rep-bar${x.total ? '' : ' zero'}`}
+                style={{ height: `${(x.total / max) * 100}%` }}
+              />
+            </div>
+            <span className="rep-tick">{tick(r.by, x.key, i, n)}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

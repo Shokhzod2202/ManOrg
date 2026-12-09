@@ -379,6 +379,7 @@ model Organization {
   stockCounts                StockCount[]
   stockLots                  StockLot[]
   stockMovements             StockMovement[]
+  saleImports                SaleImport[]
   supplierProductMaps        SupplierProductMap[]
   operationManuals           OperationManual[]
   expenses                   Expense[]
@@ -2196,24 +2197,30 @@ model StockLot {
 /// Append-only ledger of every stock change, with server time and who did it. Corrections are new
 /// movements, never edits. ref_type and ref_id point at the delivery, order or (later) sale.
 model StockMovement {
-  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String            @map("organization_id") @db.Uuid
-  productId      String            @map("product_id") @db.Uuid
-  locationId     String            @map("location_id") @db.Uuid
-  lotId          String?           @map("lot_id") @db.Uuid
-  kind           StockMovementKind
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String            @map("organization_id") @db.Uuid
+  productId         String            @map("product_id") @db.Uuid
+  locationId        String            @map("location_id") @db.Uuid
+  lotId             String?           @map("lot_id") @db.Uuid
+  kind              StockMovementKind
   /// Signed: positive adds stock, negative takes it away.
-  quantity       Int
-  reason         String?
-  refType        String?           @map("ref_type")
-  refId          String?           @map("ref_id") @db.Uuid
-  actorId        String            @map("actor_id") @db.Uuid
-  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  quantity          Int
+  reason            String?
+  refType           String?           @map("ref_type")
+  refId             String?           @map("ref_id") @db.Uuid
+  actorId           String            @map("actor_id") @db.Uuid
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   /// Decided 2026-12-09 (owner): on a receipt, what one item cost the store (won); for profit.
-  unitCost       Int?              @map("unit_cost")
+  unitCost          Int?              @map("unit_cost")
   /// Decided 2026-12-09 (owner): on a sale, the price charged for one item when it was not the
   /// shelf price (a scale label's printed price); the sales report uses it first.
-  unitPrice      Int?              @map("unit_price")
+  unitPrice         Int?              @map("unit_price")
+  /// Decided 2026-12-10 (owner): when it really happened, when that is not when it was recorded
+  /// (a sale brought in from the POS for an earlier day, or moved to its right day). Null means
+  /// createdAt. Only these two columns may ever be updated (audited).
+  occurredAt        DateTime?         @map("occurred_at") @db.Timestamptz(3)
+  /// False when only the day is known: counted on its day, left out of the by-hour report.
+  occurredTimeKnown Boolean           @default(true) @map("occurred_time_known")
 
   organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   product      Product       @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
@@ -2222,7 +2229,26 @@ model StockMovement {
 
   @@index([organizationId, productId, createdAt])
   @@index([organizationId, refType, refId])
+  @@index([organizationId, kind, occurredAt])
+  @@index([organizationId, kind, createdAt])
   @@map("stock_movements")
+}
+
+/// Decided 2026-12-10 (owner): one import of sales (e.g. a day from the POS by an AI agent). Its
+/// key makes importing the same day again a no-op, so sales never count twice.
+model SaleImport {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  key            String
+  actorId        String   @map("actor_id") @db.Uuid
+  lineCount      Int      @map("line_count")
+  note           String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, key])
+  @@map("sale_imports")
 }
 
 /// A stock count someone submitted. lines holds { productId, counted, system } where system is

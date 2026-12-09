@@ -55,12 +55,8 @@ const TASKS: NavItem = { href: '/app/tasks', label: mark('Tasks'), icon: 'tasks'
 const SHIFTS: NavItem = { href: '/app/shifts', label: mark('Shifts and hours'), icon: 'cal' };
 const MY_SHIFT: NavItem = { ...SHIFTS, label: mark('My shift and hours') };
 const PAYMENTS: NavItem = { href: '/app/payments', label: mark('Payments'), icon: 'wallet' };
-const REPORTS: NavItem = {
-  href: '/app/reports',
-  label: mark('Sales reports'),
-  icon: 'chart',
-  later: true,
-};
+/** Decided 2026-12-10 (owner): sales by hour, day, month and product. */
+const REPORTS: NavItem = { href: '/app/reports', label: mark('Sales reports'), icon: 'chart' };
 
 /**
  * Decided 2026-12-06 (store plan, approved): the menu follows the organization type and the

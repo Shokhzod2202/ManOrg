@@ -8100,6 +8100,215 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /market/sales/breakdown:
+    get:
+      operationId: marketSalesBreakdown
+      summary: 'Sales by hour, day, month or product over a date range, by when they happened (decided 2026-12-10)'
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: by
+          in: query
+          required: false
+          schema: { type: string, enum: [hour, day, month, product], default: day }
+        - name: from
+          in: query
+          required: false
+          description: First day (store's time zone). Default 30 days back; by month, 12 months back.
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: false
+          description: Last day, default today. At most 366 days (by month, 5 years).
+          schema: { type: string, format: date }
+        - name: productId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Totals and one row per hour (00-23), day, month or product. Days and months with no sales are rows of 0. By hour, sales recorded with a day only are in timeUnknown, not in the rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  [
+                    by,
+                    from,
+                    to,
+                    total,
+                    units,
+                    profit,
+                    vat,
+                    cost,
+                    costedTotal,
+                    unpricedUnits,
+                    uncostedUnits,
+                    rows,
+                  ]
+                properties:
+                  by: { type: string, enum: [hour, day, month, product] }
+                  from: { type: string, format: date }
+                  to: { type: string, format: date }
+                  productId: { type: string, format: uuid, nullable: true }
+                  total: { type: integer }
+                  units: { type: integer }
+                  profit: { type: integer }
+                  vat: { type: integer }
+                  cost: { type: integer }
+                  costedTotal: { type: integer }
+                  unpricedUnits: { type: integer }
+                  uncostedUnits: { type: integer }
+                  timeUnknown:
+                    type: object
+                    properties:
+                      total: { type: integer }
+                      units: { type: integer }
+                      profit: { type: integer }
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      required: [key, label, total, units, profit]
+                      properties:
+                        key:
+                          { type: string, description: 'HH, YYYY-MM-DD, YYYY-MM or a product id.' }
+                        label: { type: string }
+                        total: { type: integer }
+                        units: { type: integer }
+                        profit: { type: integer }
+                        share: { type: number, description: By product, percent of the money. }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/sales/entries:
+    get:
+      operationId: marketSaleEntries
+      summary: 'What was recorded as sold or written off on a day, one entry per stock-out or import (decided 2026-12-10)'
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: recordedOn
+          in: query
+          required: false
+          description: The day it was recorded; default today. Give this or soldOn.
+          schema: { type: string, format: date }
+        - name: soldOn
+          in: query
+          required: false
+          description: The day it counts as sold.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: The entries, oldest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries]
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        [
+                          entryId,
+                          kind,
+                          movable,
+                          recordedAt,
+                          soldFrom,
+                          soldTo,
+                          timeKnown,
+                          lines,
+                          units,
+                          products,
+                          movementIds,
+                        ]
+                      properties:
+                        entryId: { type: string }
+                        kind: { type: string, enum: [sale, waste] }
+                        source: { type: string }
+                        movable:
+                          {
+                            type: boolean,
+                            description: False for a client's in-app purchase,
+                            which keeps its paid time.,
+                          }
+                        recordedAt: { type: string, format: date-time }
+                        recordedBy: { type: string, nullable: true }
+                        soldFrom: { type: string, format: date-time }
+                        soldTo: { type: string, format: date-time }
+                        timeKnown: { type: boolean }
+                        lines: { type: integer }
+                        units: { type: integer }
+                        products:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              name: { type: string }
+                              units: { type: integer }
+                        movementIds: { type: array, items: { type: string, format: uuid } }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/sales/redate:
+    post:
+      operationId: marketRedateSales
+      summary: 'Move sales to the time they really happened; stock is unchanged and the move is audited (decided 2026-12-10)'
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [soldAt, reason]
+              description: Give entryIds, movementIds or both.
+              properties:
+                entryIds: { type: array, maxItems: 100, items: { type: string } }
+                movementIds: { type: array, maxItems: 5000, items: { type: string, format: uuid } }
+                soldAt:
+                  { type: string, description: Same forms as soldAt on POST /market/stock/out. }
+                reason: { type: string, maxLength: 300 }
+      responses:
+        '200':
+          description: Moved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [moved, soldAt, soldOn, timeKnown]
+                properties:
+                  moved: { type: integer }
+                  soldAt: { type: string, format: date-time }
+                  soldOn: { type: string, format: date }
+                  timeKnown: { type: boolean }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /market/stock:
     get:
       operationId: listStock
@@ -8465,17 +8674,33 @@ paths:
                     - waste
                 reason:
                   type: string
+                soldAt:
+                  description: "When the sale happened, if not now (decided 2026-12-10). YYYY-MM-DD (day only), YYYY-MM-DD HH:MM in the store's time zone, or ISO with an offset. Not in the future, at most 5 years back. Needs market.stock.adjust."
+                  type: string
+                importKey:
+                  description: 'A key for one batch brought in from another system, e.g. pos-2026-12-01. Sending the same key again records nothing and answers duplicate: true. Needs market.stock.adjust.'
+                  type: string
+                  maxLength: 120
                 lines:
                   type: array
                   minItems: 1
+                  maxItems: 1000
                   items:
                     type: object
                     additionalProperties: false
+                    description: Name the item with exactly one of productId, barcode or productCode.
                     required:
-                      - productId
                       - quantity
                     properties:
                       productId: *id001
+                      barcode:
+                        description: A product's barcode, a box barcode (counts its units) or a scale label (sets the price).
+                        type: string
+                        maxLength: 64
+                      productCode:
+                        description: The store's own product code, any letter case.
+                        type: string
+                        maxLength: 64
                       quantity:
                         type: integer
                         minimum: 1
@@ -8485,6 +8710,9 @@ paths:
                         type: integer
                         minimum: 0
                         maximum: 100000000
+                      soldAt:
+                        description: This line's own sale time; same forms as soldAt above.
+                        type: string
       responses:
         '200':
           description: OK.
@@ -8498,6 +8726,16 @@ paths:
                 properties:
                   recorded:
                     type: integer
+                  duplicate:
+                    description: True when this importKey was already recorded; nothing was recorded again.
+                    type: boolean
+                  entryId:
+                    description: Names this stock-out for GET /market/sales/entries and POST /market/sales/redate.
+                    type: string
+                  importId: *id001
+                  importedAt:
+                    type: string
+                    format: date-time
                   short:
                     type: array
                     items:

@@ -445,6 +445,10 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         actorId: admin!.id,
       },
     });
+    // Decided 2026-12-10: a batch of sales brought in from the POS.
+    await tx.saleImport.create({
+      data: { ...org, key: 'pos-2026-12-01', actorId: admin!.id, lineCount: 1 },
+    });
     // Decided 2026-12-06: stock counts waiting for an admin.
     await tx.stockCount.create({
       data: {

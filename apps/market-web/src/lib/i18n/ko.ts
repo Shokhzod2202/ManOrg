@@ -1444,4 +1444,28 @@ export const ko: Record<string, string> = {
   '{n} items · {total}': '{n}개 · {total}',
   '{n} purchases': '구매 {n}건',
   '{n} purchases · {total} paid': '구매 {n}건 · {total} 결제',
+  '12 months': '12개월',
+  'All products': '모든 상품',
+  'Average {amount} when anything sold.': '판매가 있던 때 평균 {amount}.',
+  'Best: {label}, {amount}.': '최고: {label}, {amount}.',
+  'By day': '일별',
+  'By hour': '시간별',
+  'By hour, day, month or product': '시간·일·월·상품별 보기',
+  'By month': '월별',
+  'By product': '상품별',
+  Day: '날짜',
+  Hour: '시간',
+  Month: '월',
+  'No sales in these dates. Sales recorded with Sold on Scan, or brought in from the POS, show here.':
+    '이 기간에 판매가 없어요. 스캔의 판매로 기록하거나 POS에서 가져온 판매가 여기에 보여요.',
+  'Only {name}': '{name}만',
+  Report: '보고서',
+  To: '까지',
+  'What sold, when, in money and units. Sales brought in from the POS count on the day and hour they happened.':
+    '무엇이 언제 팔렸는지 금액과 수량으로 보여요. POS에서 가져온 판매는 실제 판매한 날짜와 시간에 들어가요.',
+  '{amount} ({n} sold) has only a day, no time, so it is not in the hours above.':
+    '{amount}({n}개 판매)은 날짜만 있고 시간이 없어서 위 시간별에 없어요.',
+  '{name}: see by day': '{name}: 일별 보기',
+  '{n} sold items have no bought price, so they are not in the profit.':
+    '판매한 {n}개는 매입가가 없어서 이익에 들어가지 않아요.',
 };

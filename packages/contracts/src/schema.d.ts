@@ -4339,6 +4339,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/sales/breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales by hour, day, month or product over a date range, by when they happened (decided 2026-12-10) */
+        get: operations["marketSalesBreakdown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/sales/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was recorded as sold or written off on a day, one entry per stock-out or import (decided 2026-12-10) */
+        get: operations["marketSaleEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/sales/redate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move sales to the time they really happened; stock is unchanged and the move is audited (decided 2026-12-10) */
+        post: operations["marketRedateSales"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/stock": {
         parameters: {
             query?: never;
@@ -17477,6 +17528,172 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    marketSalesBreakdown: {
+        parameters: {
+            query?: {
+                by?: "hour" | "day" | "month" | "product";
+                /** @description First day (store's time zone). Default 30 days back; by month, 12 months back. */
+                from?: string;
+                /** @description Last day, default today. At most 366 days (by month, 5 years). */
+                to?: string;
+                productId?: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Totals and one row per hour (00-23), day, month or product. Days and months with no sales are rows of 0. By hour, sales recorded with a day only are in timeUnknown, not in the rows. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        by: "hour" | "day" | "month" | "product";
+                        /** Format: date */
+                        from: string;
+                        /** Format: date */
+                        to: string;
+                        /** Format: uuid */
+                        productId?: string | null;
+                        total: number;
+                        units: number;
+                        profit: number;
+                        vat: number;
+                        cost: number;
+                        costedTotal: number;
+                        unpricedUnits: number;
+                        uncostedUnits: number;
+                        timeUnknown?: {
+                            total?: number;
+                            units?: number;
+                            profit?: number;
+                        };
+                        rows: {
+                            /** @description HH, YYYY-MM-DD, YYYY-MM or a product id. */
+                            key: string;
+                            label: string;
+                            total: number;
+                            units: number;
+                            profit: number;
+                            /** @description By product */
+                            share?: number;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    marketSaleEntries: {
+        parameters: {
+            query?: {
+                /** @description The day it was recorded; default today. Give this or soldOn. */
+                recordedOn?: string;
+                /** @description The day it counts as sold. */
+                soldOn?: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The entries, oldest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries: {
+                            entryId: string;
+                            /** @enum {string} */
+                            kind: "sale" | "waste";
+                            source?: string;
+                            /** @description False for a client's in-app purchase */
+                            movable: boolean;
+                            /** Format: date-time */
+                            recordedAt: string;
+                            recordedBy?: string | null;
+                            /** Format: date-time */
+                            soldFrom: string;
+                            /** Format: date-time */
+                            soldTo: string;
+                            timeKnown: boolean;
+                            lines: number;
+                            units: number;
+                            products: {
+                                name?: string;
+                                units?: number;
+                            }[];
+                            movementIds: string[];
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    marketRedateSales: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    entryIds?: string[];
+                    movementIds?: string[];
+                    /** @description Same forms as soldAt on POST /market/stock/out. */
+                    soldAt: string;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Moved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        moved: number;
+                        /** Format: date-time */
+                        soldAt: string;
+                        /** Format: date */
+                        soldOn: string;
+                        timeKnown: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     listStock: {
         parameters: {
             query?: {
@@ -17778,14 +17995,24 @@ export interface operations {
                     /** @enum {string} */
                     kind: "sale" | "waste";
                     reason?: string;
+                    /** @description When the sale happened, if not now (decided 2026-12-10). YYYY-MM-DD (day only), YYYY-MM-DD HH:MM in the store's time zone, or ISO with an offset. Not in the future, at most 5 years back. Needs market.stock.adjust. */
+                    soldAt?: string;
+                    /** @description A key for one batch brought in from another system, e.g. pos-2026-12-01. Sending the same key again records nothing and answers duplicate: true. Needs market.stock.adjust. */
+                    importKey?: string;
                     lines: {
                         /** Format: uuid */
-                        productId: string;
+                        productId?: string;
+                        /** @description A product's barcode, a box barcode (counts its units) or a scale label (sets the price). */
+                        barcode?: string;
+                        /** @description The store's own product code, any letter case. */
+                        productCode?: string;
                         quantity: number;
                         /** Format: uuid */
                         lotId?: string;
                         /** @description On a sale, the price charged for one item when it was not the shelf price, e.g. a scale label's printed price (won). */
                         unitPrice?: number;
+                        /** @description This line's own sale time; same forms as soldAt above. */
+                        soldAt?: string;
                     }[];
                 };
             };
@@ -17799,6 +18026,14 @@ export interface operations {
                 content: {
                     "application/json": {
                         recorded: number;
+                        /** @description True when this importKey was already recorded; nothing was recorded again. */
+                        duplicate?: boolean;
+                        /** @description Names this stock-out for GET /market/sales/entries and POST /market/sales/redate. */
+                        entryId?: string;
+                        /** Format: uuid */
+                        importId?: string;
+                        /** Format: date-time */
+                        importedAt?: string;
                         short: {
                             /** Format: uuid */
                             productId: string;

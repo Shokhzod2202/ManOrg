@@ -456,3 +456,54 @@ describe('API keys on the MCP endpoint', () => {
     await rpc(c.access_token, 'ping').expect(401);
   });
 });
+
+describe('bringing sales in from the POS (decided 2026-12-10)', () => {
+  it('records a past day by barcode once, finds misdated entries and moves them, and reports', async () => {
+    const c = await connect('write');
+    const json = (res: { body: { result: { isError: boolean; content: { text: string }[] } } }) => {
+      expect(res.body.result.isError, res.body.result.content[0]?.text).toBe(false);
+      return JSON.parse(res.body.result.content[0]!.text);
+    };
+    await call(c.access_token, 'create_product', {
+      name: 'Ayran',
+      barcodes: ['8809999999995'],
+      price: 1500,
+    }).expect(200);
+    const day = new Date(Date.now() + 9 * 3_600_000 - 2 * 86_400_000).toISOString().slice(0, 10);
+    const args = {
+      kind: 'sale',
+      sold_at: `${day} 10:30`,
+      import_key: `pos-${day}`,
+      lines: [{ barcode: '8809999999995', quantity: 4, unit_price: 1400 }],
+    };
+    expect(json(await call(c.access_token, 'record_stock_out', args).expect(200))).toMatchObject({
+      recorded: 1,
+      duplicate: false,
+    });
+    expect(json(await call(c.access_token, 'record_stock_out', args).expect(200))).toMatchObject({
+      recorded: 0,
+      duplicate: true,
+    });
+    // A night recorded without a time lands on today; the agent moves it.
+    json(
+      await call(c.access_token, 'record_stock_out', {
+        kind: 'sale',
+        lines: [{ barcode: '8809999999995', quantity: 2 }],
+      }).expect(200),
+    );
+    const entries = json(await call(c.access_token, 'list_sale_entries', {}).expect(200));
+    const wrong = entries.entries.find((e: { units: number }) => e.units === 2);
+    json(
+      await call(c.access_token, 'move_sales_to_date', {
+        entry_ids: [wrong.entryId],
+        sold_at: day,
+        reason: 'Recorded on the wrong day',
+      }).expect(200),
+    );
+    const report = json(
+      await call(c.access_token, 'sales_report', { by: 'hour', from: day, to: day }).expect(200),
+    );
+    expect(report.rows[10]).toMatchObject({ total: 5600, units: 4 });
+    expect(report.timeUnknown).toMatchObject({ total: 3000, units: 2 });
+  });
+});

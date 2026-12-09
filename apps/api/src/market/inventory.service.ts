@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors';
@@ -19,7 +20,8 @@ import {
   type StockQuery,
 } from './inventory.schemas';
 import { addStock, defaultLocation, resolveLocation, takeStock } from './stock-ledger';
-import { scaleItemBarcodes } from './scale-barcode';
+import { parseSaleTime } from './sale-time';
+import { parseScaleBarcode, scaleItemBarcodes } from './scale-barcode';
 
 const SYSTEM_USER = '00000000-0000-4000-8000-000000000000';
 const iso = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
@@ -532,15 +534,94 @@ export class InventoryService {
     return product.id;
   }
 
+  /**
+   * A sale or write-off. Decided 2026-12-10 (owner): it may be for an earlier time (admins only,
+   * audited), its lines may name products by barcode or product code, and an import key makes a
+   * repeated import a no-op. Stock always moves now; only the sale's time is earlier.
+   */
   stockOut(user: AuthUser, org: OrgContext, input: StockOutInput) {
+    const backDated = !!input.soldAt || input.lines.some((l) => l.soldAt);
+    if ((backDated || input.importKey) && !orgCan(org, 'market.stock.adjust')) {
+      throw Errors.forbidden('Only an admin records sales for an earlier time or imports them.');
+    }
     return this.db.run(dbContext(user, org), async (tx) => {
-      await this.assertProducts(
-        tx,
-        org,
-        input.lines.map((l) => l.productId),
-      );
+      const tz =
+        (
+          await tx.organization.findUnique({
+            where: { id: org.organizationId },
+            select: { timezone: true },
+          })
+        )?.timezone ?? 'Asia/Seoul';
+      const now = new Date();
+      const errors: Record<string, string[]> = {};
+      const timeOf = (text: string | undefined, field: string) => {
+        if (!text) return null;
+        const t = parseSaleTime(text, tz, now);
+        if ('error' in t) {
+          errors[field] = [t.error];
+          return null;
+        }
+        return t;
+      };
+      const top = timeOf(input.soldAt, 'soldAt');
+      const lines: {
+        productId: string;
+        quantity: number;
+        lotId?: string;
+        unitPrice?: number;
+        time: { at: Date; timeKnown: boolean } | null;
+      }[] = [];
+      for (const [i, l] of input.lines.entries()) {
+        const found = await this.lineProduct(tx, org.organizationId, l);
+        if ('error' in found) {
+          errors[`lines.${i}`] = [found.error];
+          continue;
+        }
+        lines.push({
+          productId: found.productId,
+          quantity: l.quantity * found.unitsPerScan,
+          lotId: l.lotId,
+          unitPrice: l.unitPrice ?? found.price,
+          time: timeOf(l.soldAt, `lines.${i}.soldAt`) ?? top,
+        });
+      }
+      if (Object.keys(errors).length) throw Errors.validation(errors);
+
+      let importId: string | null = null;
+      if (input.importKey) {
+        const created = await tx.saleImport.createMany({
+          data: [
+            {
+              organizationId: org.organizationId,
+              key: input.importKey,
+              actorId: user.userId,
+              lineCount: lines.length,
+              note: input.reason ?? null,
+            },
+          ],
+          skipDuplicates: true,
+        });
+        const row = await tx.saleImport.findFirstOrThrow({
+          where: { organizationId: org.organizationId, key: input.importKey },
+        });
+        if (created.count === 0) {
+          // Already imported: nothing is recorded twice.
+          return {
+            recorded: 0,
+            short: [],
+            duplicate: true,
+            importId: row.id,
+            importedAt: row.createdAt,
+          };
+        }
+        importId = row.id;
+      }
+      // Each entry gets its own reference, so it can be found and moved as one later.
+      const ref = importId
+        ? { refType: 'sale_import', refId: importId }
+        : { refType: 'stock_out', refId: randomUUID() };
       const short: { productId: string; short: number }[] = [];
-      for (const l of input.lines) {
+      for (const l of lines) {
         const r = await takeStock(tx, {
           organizationId: org.organizationId,
           productId: l.productId,
@@ -550,11 +631,89 @@ export class InventoryService {
           lotId: l.lotId,
           reason: input.reason,
           unitPrice: input.kind === 'sale' ? l.unitPrice : undefined,
+          occurredAt: l.time?.at,
+          occurredTimeKnown: l.time?.timeKnown,
+          ...ref,
         });
         if (r.short > 0) short.push({ productId: l.productId, short: r.short });
       }
-      return { recorded: input.lines.length, short };
+      if (backDated || importId) {
+        const times = lines.map((l) => (l.time?.at ?? now).getTime());
+        await this.audit.record(tx, {
+          organizationId: org.organizationId,
+          actor: actorFor(user),
+          action: importId ? 'sales.import' : 'sales.record_earlier',
+          entity: importId ? 'sale_import' : 'stock_out',
+          entityId: ref.refId,
+          after: {
+            kind: input.kind,
+            lines: lines.length,
+            units: lines.reduce((n, l) => n + l.quantity, 0),
+            soldFrom: new Date(Math.min(...times)).toISOString(),
+            soldTo: new Date(Math.max(...times)).toISOString(),
+            importKey: input.importKey ?? null,
+          },
+        });
+      }
+      return {
+        recorded: lines.length,
+        short,
+        duplicate: false,
+        entryId: `${ref.refType}:${ref.refId}`,
+        ...(importId ? { importId } : {}),
+      };
     });
+  }
+
+  /** The product a stock-out line names: by id, by barcode (box and scale labels too) or code. */
+  private async lineProduct(
+    tx: Tx,
+    organizationId: string,
+    l: { productId?: string; barcode?: string; productCode?: string },
+  ): Promise<{ productId: string; unitsPerScan: number; price?: number } | { error: string }> {
+    if (l.productId) {
+      const p = await tx.product.findFirst({
+        where: { id: l.productId, organizationId, deletedAt: null },
+        select: { id: true },
+      });
+      return p ? { productId: p.id, unitsPerScan: 1 } : { error: 'Unknown product.' };
+    }
+    if (l.barcode) {
+      const exact = await tx.productBarcode.findFirst({
+        where: { organizationId, barcode: l.barcode, product: { deletedAt: null } },
+        select: { productId: true, unitsPerScan: true },
+      });
+      if (exact) return { productId: exact.productId, unitsPerScan: exact.unitsPerScan };
+      const scale = parseScaleBarcode(l.barcode);
+      if (scale) {
+        const hit = await tx.productBarcode.findFirst({
+          where: {
+            organizationId,
+            barcode: { in: scaleItemBarcodes(l.barcode) },
+            product: { deletedAt: null },
+          },
+          orderBy: { barcode: 'desc' },
+          select: { productId: true },
+        });
+        if (hit) return { productId: hit.productId, unitsPerScan: 1, price: scale.price };
+      }
+      return { error: `No product with barcode ${l.barcode}.` };
+    }
+    const byCode = await tx.product.findMany({
+      where: {
+        organizationId,
+        deletedAt: null,
+        productCode: { equals: l.productCode!, mode: 'insensitive' },
+      },
+      select: { id: true },
+      take: 2,
+    });
+    if (byCode.length === 1) return { productId: byCode[0]!.id, unitsPerScan: 1 };
+    return {
+      error: byCode.length
+        ? `More than one product has code ${l.productCode}; use the barcode or id.`
+        : `No product with code ${l.productCode}.`,
+    };
   }
 
   /** An admin's correction: one signed movement, audited with the reason. */
