@@ -1,0 +1,1358 @@
+import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { AuditService, userActor } from '../audit/audit.service';
+import { hashPassword } from '../auth/password';
+import { TokensService } from '../auth/tokens.service';
+import {
+  balanceAt,
+  clientPrices,
+  couponGroupOf,
+  hasBankAccount,
+  lockClient,
+  markPaid,
+  newPassToken,
+  receiptNo,
+  releaseHold,
+  settingsFor,
+  writeLedger,
+} from '../checkout/core';
+import { Errors } from '../common/errors';
+import { DatabaseService } from '../database/database.service';
+import { type Tx } from '../database/prisma-client';
+import { Prisma } from '../generated/prisma/client';
+import { parseScaleBarcode, scaleItemBarcodes } from '../market/scale-barcode';
+import { NotificationsService } from '../notifications/notifications.service';
+import { StorageService } from '../storage/storage.service';
+import { type AddLineInput, type SignUpInput, type UpdateMeInput } from './client.schemas';
+
+const TOKEN = /^[A-Za-z0-9_-]{16,64}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Statuses a client sees in their history (an open basket is not a purchase yet). */
+const HISTORY = ['pending_payment', 'paid', 'checked', 'rejected', 'cancelled', 'refunded'];
+
+const lineSelect = {
+  id: true,
+  productId: true,
+  name: true,
+  quantity: true,
+  unitPrice: true,
+  priceSource: true,
+  scaleLabel: true,
+  createdAt: true,
+} as const;
+
+/**
+ * Decided 2026-12-09 (owner, docs/client/MANUAL.md): the client side of Handheld Checkout. A client
+ * is an account with a client profile and no membership. Requests run as the client
+ * (app.user_id); inside a store they also run in that store's context once the server has checked
+ * the client is connected to it, and only that store's public catalog and the client's own rows
+ * are returned.
+ */
+@Injectable()
+export class ClientService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly audit: AuditService,
+    private readonly tokens: TokensService,
+    private readonly storage: StorageService,
+    private readonly notifications: NotificationsService,
+  ) {}
+
+  // ---------------------------------------------------------------------------------------------
+  // AUTH-1 to AUTH-4: account
+  // ---------------------------------------------------------------------------------------------
+
+  /** AUTH-1: name, email, password and a Korean mobile number, all required. */
+  async signUp(input: SignUpInput) {
+    const id = randomUUID();
+    const passwordHash = await hashPassword(input.password);
+    return this.db.run({ organizationId: null, userId: id }, async (tx) => {
+      const taken = await tx.user.findUnique({
+        where: { email: input.email },
+        select: { id: true },
+      });
+      if (taken) throw Errors.conflict('EMAIL_TAKEN', 'An account with this email already exists.');
+      const user = await tx.user.create({
+        data: { id, name: input.name, email: input.email, passwordHash },
+        select: { id: true, name: true, email: true },
+      });
+      try {
+        await tx.clientProfile.create({ data: { userId: id, phone: input.phone } });
+      } catch (e) {
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+          throw Errors.conflict('PHONE_TAKEN', 'An account with this phone number already exists.');
+        }
+        throw e;
+      }
+      await this.audit.record(tx, {
+        organizationId: null,
+        actor: userActor(id),
+        action: 'client.sign_up',
+        entity: 'user',
+        entityId: id,
+        after: { ...user, phone: input.phone },
+      });
+      return {
+        user,
+        client: { phone: input.phone, phoneVerified: false },
+        tokens: await this.tokens.issuePair(tx, id),
+      };
+    });
+  }
+
+  me(userId: string) {
+    return this.db.run({ organizationId: null, userId }, async (tx) => {
+      const profile = await this.profile(tx, userId);
+      const user = await tx.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { id: true, name: true, email: true, locale: true },
+      });
+      return {
+        ...user,
+        phone: profile.phone,
+        phoneVerified: profile.phoneVerifiedAt !== null,
+      };
+    });
+  }
+
+  /** AUTH-4: name and phone; a phone change is audited with the old and new number. */
+  async updateMe(userId: string, input: UpdateMeInput) {
+    await this.db.run({ organizationId: null, userId }, async (tx) => {
+      const profile = await this.profile(tx, userId);
+      const user = await tx.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { name: true },
+      });
+      if (input.name !== undefined && input.name !== user.name) {
+        await tx.user.update({ where: { id: userId }, data: { name: input.name } });
+      }
+      if (input.phone !== undefined && input.phone !== profile.phone) {
+        try {
+          await tx.clientProfile.update({
+            where: { userId },
+            data: { phone: input.phone, phoneVerifiedAt: null },
+          });
+        } catch (e) {
+          if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+            throw Errors.conflict(
+              'PHONE_TAKEN',
+              'An account with this phone number already exists.',
+            );
+          }
+          throw e;
+        }
+      }
+      await this.audit.record(tx, {
+        organizationId: null,
+        actor: userActor(userId),
+        action: 'client.update',
+        entity: 'user',
+        entityId: userId,
+        before: { name: user.name, phone: profile.phone },
+        after: { name: input.name ?? user.name, phone: input.phone ?? profile.phone },
+      });
+    });
+    return this.me(userId);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // CL-2 to CL-4: stores
+  // ---------------------------------------------------------------------------------------------
+
+  /** What the join link shows before signing in: the store's name. A wrong or old link is 404. */
+  async preview(storeId: string, token: string) {
+    const link = await this.findLink(storeId, token);
+    return this.db.run({ organizationId: storeId, userId: link.createdById }, async (tx) => {
+      const o = await tx.organization.findUnique({
+        where: { id: storeId },
+        select: { id: true, name: true, address: true, type: true },
+      });
+      if (!o || o.type !== 'contractor') throw Errors.notFound('Link');
+      return { store: { id: o.id, name: o.name, address: o.address } };
+    });
+  }
+
+  /** CL-2: connects the client to the store; opening the link again just says so. */
+  async join(userId: string, storeId: string, token: string, source: 'link' | 'qr') {
+    const link = await this.findLink(storeId, token);
+    return this.db.run({ organizationId: storeId, userId }, async (tx) => {
+      await this.profile(tx, userId);
+      const o = await tx.organization.findUnique({
+        where: { id: storeId },
+        select: { id: true, name: true, type: true },
+      });
+      if (!o || o.type !== 'contractor') throw Errors.notFound('Link');
+      const now = new Date();
+      const existing = await tx.storeClient.findUnique({
+        where: { organizationId_userId: { organizationId: storeId, userId } },
+      });
+      if (existing && !existing.leftAt) {
+        await tx.storeClient.update({ where: { id: existing.id }, data: { lastVisitAt: now } });
+        return { store: { id: o.id, name: o.name }, alreadyJoined: true };
+      }
+      const row = existing
+        ? await tx.storeClient.update({
+            where: { id: existing.id },
+            data: { leftAt: null, lastVisitAt: now, source },
+          })
+        : await tx.storeClient.create({ data: { organizationId: storeId, userId, source } });
+      await tx.clientJoinLink.update({ where: { id: link.id }, data: { lastUsedAt: now } });
+      await this.audit.record(tx, {
+        organizationId: storeId,
+        actor: userActor(userId),
+        action: 'store_client.join',
+        entity: 'store_client',
+        entityId: row.id,
+        before: existing ? { leftAt: existing.leftAt } : null,
+        after: { joinLinkId: link.id, source },
+      });
+      return { store: { id: o.id, name: o.name }, alreadyJoined: false };
+    });
+  }
+
+  /** CL-3: the client's stores, newest visit first. */
+  stores(userId: string) {
+    return this.db.run({ organizationId: null, userId }, async (tx) => {
+      await this.profile(tx, userId);
+      const rows = await tx.storeClient.findMany({
+        where: { userId, leftAt: null },
+        orderBy: { lastVisitAt: 'desc' },
+        select: { organizationId: true, joinedAt: true, lastVisitAt: true },
+      });
+      const orgs = await tx.organization.findMany({
+        where: { id: { in: rows.map((r) => r.organizationId) } },
+        select: { id: true, name: true, address: true },
+      });
+      const baskets = await tx.clientPurchase.findMany({
+        where: { userId, status: 'open' },
+        select: { organizationId: true, itemCount: true },
+      });
+      return {
+        stores: rows.map((r) => {
+          const o = orgs.find((x) => x.id === r.organizationId);
+          return {
+            id: r.organizationId,
+            name: o?.name ?? '',
+            address: o?.address ?? null,
+            joinedAt: r.joinedAt,
+            lastVisitAt: r.lastVisitAt,
+            basketCount: baskets.find((b) => b.organizationId === r.organizationId)?.itemCount ?? 0,
+          };
+        }),
+      };
+    });
+  }
+
+  /** CL-3: leaving keeps the store's records; the link joins again. */
+  leave(userId: string, storeId: string) {
+    return this.inStore(userId, storeId, async (tx, sc) => {
+      await tx.storeClient.update({ where: { id: sc.id }, data: { leftAt: new Date() } });
+      await this.audit.record(tx, {
+        organizationId: storeId,
+        actor: userActor(userId),
+        action: 'store_client.leave',
+        entity: 'store_client',
+        entityId: sc.id,
+        before: { leftAt: null },
+        after: { left: true },
+      });
+    });
+  }
+
+  /** The store page: menu, new products, app-only sales, coupon offers, bank account, balance. */
+  store(userId: string, storeId: string) {
+    return this.inStore(userId, storeId, async (tx) => {
+      const now = new Date();
+      await tx.storeClient.updateMany({
+        where: { organizationId: storeId, userId },
+        data: { lastVisitAt: now },
+      });
+      const org = await tx.organization.findUniqueOrThrow({
+        where: { id: storeId },
+        select: { id: true, name: true, address: true, phone: true },
+      });
+      const [menu, fresh, app, offers, settings] = await Promise.all([
+        tx.menuItem.findMany({
+          where: { organizationId: storeId, removedAt: null, product: { deletedAt: null } },
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+          select: { productId: true },
+        }),
+        tx.newProduct.findMany({
+          where: {
+            organizationId: storeId,
+            OR: [{ until: null }, { until: { gt: now } }],
+            product: { deletedAt: null },
+          },
+          orderBy: { createdAt: 'desc' },
+          select: { productId: true, until: true },
+        }),
+        tx.appPrice.findMany({
+          where: {
+            organizationId: storeId,
+            startsAt: { lte: now },
+            OR: [{ endsAt: null }, { endsAt: { gt: now } }],
+            product: { deletedAt: null },
+          },
+          orderBy: { startsAt: 'desc' },
+          select: { productId: true, endsAt: true },
+        }),
+        tx.couponOffer.findMany({
+          where: { organizationId: storeId, active: true },
+          orderBy: { price: 'asc' },
+          select: { id: true, price: true, value: true },
+        }),
+        settingsFor(tx, storeId),
+      ]);
+      const ids = [
+        ...new Set([
+          ...menu.map((m) => m.productId),
+          ...fresh.map((n) => n.productId),
+          ...app.map((a) => a.productId),
+        ]),
+      ];
+      const cards = await this.cards(tx, storeId, ids);
+      const card = (id: string) => cards.get(id);
+      const appIds = [...new Set(app.map((a) => a.productId))];
+      const { balance, groupId } = await balanceAt(tx, userId, storeId);
+      return {
+        store: org,
+        menu: menu.map((m) => card(m.productId)).filter(isPriced),
+        newProducts: fresh.map((n) => card(n.productId)).filter(isPriced),
+        appSales: appIds
+          .map((id) => card(id))
+          .filter(isPriced)
+          .filter((c) => c.priceSource === 'app'),
+        couponOffers: offers,
+        bank: hasBankAccount(settings)
+          ? {
+              bankName: settings.bankName,
+              accountNumber: settings.accountNumber,
+              accountHolder: settings.accountHolder,
+            }
+          : null,
+        coupon: { balance, couponGroupId: groupId },
+      };
+    });
+  }
+
+  /** CL-5, CL-6, CL-9: what a scanned barcode is in this store, with the client's price. */
+  lookup(userId: string, storeId: string, code: string) {
+    return this.inStore(userId, storeId, async (tx) => {
+      const hit = await this.findByCode(tx, storeId, code);
+      if (!hit) throw Errors.notFound('Product');
+      const card = (await this.cards(tx, storeId, [hit.productId])).get(hit.productId)!;
+      if (hit.scale) {
+        return {
+          ...card,
+          price: hit.scale.price,
+          priceSource: 'scale' as const,
+          was: null,
+          priced: true,
+          unitsPerScan: 1,
+          scale: hit.scale,
+        };
+      }
+      return { ...card, unitsPerScan: hit.unitsPerScan, scale: null };
+    });
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // CL-5 to CL-11: the basket (a client_purchases row in status open)
+  // ---------------------------------------------------------------------------------------------
+
+  basket(userId: string, storeId: string) {
+    return this.inStore(userId, storeId, async (tx) => {
+      const b = await this.openBasket(tx, userId, storeId, false);
+      return { basket: b ? await this.presentBasket(tx, b.id) : emptyBasket(storeId) };
+    });
+  }
+
+  /** CL-5, CL-7: by barcode (scale labels too) or a product shown on the store page. */
+  addLine(userId: string, storeId: string, input: AddLineInput) {
+    return this.inStore(userId, storeId, async (tx) => {
+      let productId: string;
+      let quantity: number;
+      let scale: { label: string; price: number } | null = null;
+      if ('code' in input) {
+        const hit = await this.findByCode(tx, storeId, input.code);
+        if (!hit) throw Errors.notFound('Product');
+        productId = hit.productId;
+        quantity = hit.scale ? 1 : hit.unitsPerScan;
+        if (hit.scale) scale = { label: input.code.trim(), price: hit.scale.price };
+      } else {
+        productId = input.productId;
+        quantity = input.quantity;
+        if (!(await this.shownToClients(tx, storeId, productId))) {
+          throw Errors.notFound('Product');
+        }
+      }
+      const product = await tx.product.findFirst({
+        where: { id: productId, organizationId: storeId, deletedAt: null },
+        select: { id: true, name: true },
+      });
+      if (!product) throw Errors.notFound('Product');
+      let unitPrice: number;
+      let source: string;
+      if (scale) {
+        if (scale.price <= 0) throw noPrice();
+        unitPrice = scale.price;
+        source = 'scale';
+      } else {
+        const p = (await clientPrices(tx, storeId, [productId])).get(productId);
+        if (!p) throw noPrice();
+        unitPrice = p.price;
+        source = p.source;
+      }
+      const basket = (await this.openBasket(tx, userId, storeId, true))!;
+      const same = await tx.clientPurchaseLine.findFirst({
+        where: { purchaseId: basket.id, productId, scaleLabel: scale?.label ?? null },
+      });
+      if (same) {
+        await tx.clientPurchaseLine.update({
+          where: { id: same.id },
+          data: {
+            quantity: Math.min(999, same.quantity + quantity),
+            unitPrice,
+            priceSource: source,
+          },
+        });
+      } else {
+        await tx.clientPurchaseLine.create({
+          data: {
+            organizationId: storeId,
+            userId,
+            purchaseId: basket.id,
+            productId,
+            name: product.name,
+            quantity,
+            unitPrice,
+            priceSource: source,
+            scaleLabel: scale?.label ?? null,
+          },
+        });
+      }
+      await this.recount(tx, basket.id);
+      return { basket: await this.presentBasket(tx, basket.id) };
+    });
+  }
+
+  /** CL-10 */
+  setQuantity(userId: string, storeId: string, lineId: string, quantity: number) {
+    return this.inStore(userId, storeId, async (tx) => {
+      const basket = await this.openBasket(tx, userId, storeId, false);
+      const line = basket
+        ? await tx.clientPurchaseLine.findFirst({ where: { id: lineId, purchaseId: basket.id } })
+        : null;
+      if (!basket || !line) throw Errors.notFound('Line');
+      await tx.clientPurchaseLine.update({ where: { id: line.id }, data: { quantity } });
+      await this.recount(tx, basket.id);
+      return { basket: await this.presentBasket(tx, basket.id) };
+    });
+  }
+
+  /** CL-10: a line leaves the basket (only an open basket's lines are ever removed). */
+  removeLine(userId: string, storeId: string, lineId: string) {
+    return this.inStore(userId, storeId, async (tx) => {
+      const basket = await this.openBasket(tx, userId, storeId, false);
+      const line = basket
+        ? await tx.clientPurchaseLine.findFirst({ where: { id: lineId, purchaseId: basket.id } })
+        : null;
+      if (!basket || !line) throw Errors.notFound('Line');
+      await tx.clientPurchaseLine.delete({ where: { id: line.id } });
+      await this.recount(tx, basket.id);
+      return { basket: await this.presentBasket(tx, basket.id) };
+    });
+  }
+
+  /**
+   * CL-12, CL-15: Pay freezes the basket. Prices are checked again first: if any changed since it
+   * was added, nothing is paid and the client sees the new basket (409 PRICES_CHANGED). The coupon
+   * part is spent at once when it covers everything, otherwise held until the transfer is
+   * approved.
+   */
+  pay(userId: string, storeId: string, couponAmount: number) {
+    return this.inStore(userId, storeId, async (tx) => {
+      const basket = await this.openBasket(tx, userId, storeId, false);
+      if (!basket) throw Errors.unprocessable('EMPTY_BASKET', 'The basket is empty.');
+      const lines = await tx.clientPurchaseLine.findMany({ where: { purchaseId: basket.id } });
+      if (!lines.length) throw Errors.unprocessable('EMPTY_BASKET', 'The basket is empty.');
+      const prices = await clientPrices(
+        tx,
+        storeId,
+        lines.filter((l) => !l.scaleLabel).map((l) => l.productId),
+      );
+      let changed = false;
+      for (const l of lines) {
+        if (l.scaleLabel) continue;
+        const p = prices.get(l.productId);
+        if (!p) throw noPrice();
+        if (p.price !== l.unitPrice) {
+          changed = true;
+          await tx.clientPurchaseLine.update({
+            where: { id: l.id },
+            data: { unitPrice: p.price, priceSource: p.source },
+          });
+        }
+      }
+      const { total } = await this.recount(tx, basket.id);
+      if (changed) {
+        return { pricesChanged: true, basket: await this.presentBasket(tx, basket.id) };
+      }
+      if (couponAmount > total) {
+        throw Errors.validation({ couponAmount: ['The coupon part is more than the total.'] });
+      }
+      const transfer = total - couponAmount;
+      const settings = await settingsFor(tx, storeId);
+      if (transfer > 0 && !hasBankAccount(settings)) {
+        throw Errors.unprocessable(
+          'NO_BANK_ACCOUNT',
+          'This store does not take transfers yet. Ask staff.',
+        );
+      }
+      let groupId: string | null = null;
+      if (couponAmount > 0) {
+        await lockClient(tx, userId);
+        const b = await balanceAt(tx, userId, storeId);
+        groupId = b.groupId;
+        if (b.balance < couponAmount) {
+          throw Errors.unprocessable('COUPON_SHORT', 'Your coupon balance is not enough.');
+        }
+      }
+      const now = new Date();
+      const done = await tx.clientPurchase.updateMany({
+        where: { id: basket.id, status: 'open' },
+        data: {
+          status: 'pending_payment',
+          couponAmount,
+          transferAmount: transfer,
+          couponGroupId: groupId,
+          orderedAt: now,
+          version: { increment: 1 },
+        },
+      });
+      if (done.count !== 1) throw Errors.versionConflict();
+      const row = {
+        id: basket.id,
+        organizationId: storeId,
+        userId,
+        couponAmount,
+        transferAmount: transfer,
+        couponGroupId: groupId,
+      };
+      if (couponAmount > 0) {
+        await writeLedger(tx, {
+          organizationId: storeId,
+          userId,
+          couponGroupId: groupId,
+          amount: -couponAmount,
+          kind: 'hold',
+          actorId: userId,
+          purchaseId: basket.id,
+        });
+      }
+      if (transfer === 0) await markPaid(tx, row, userId);
+      await this.audit.record(tx, {
+        organizationId: storeId,
+        actor: userActor(userId),
+        action: 'client_purchase.pay',
+        entity: 'client_purchase',
+        entityId: basket.id,
+        before: { status: 'open' },
+        after: {
+          status: transfer === 0 ? 'paid' : 'pending_payment',
+          total,
+          couponAmount,
+          transfer,
+        },
+      });
+      return { pricesChanged: false, purchase: await this.presentPurchase(tx, basket.id) };
+    });
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // CL-14, CL-18, PASS-1: purchases
+  // ---------------------------------------------------------------------------------------------
+
+  purchases(userId: string, status?: string) {
+    return this.db.run({ organizationId: null, userId }, async (tx) => {
+      await this.profile(tx, userId);
+      const rows = await tx.clientPurchase.findMany({
+        where: { userId, status: status ? status : { in: HISTORY } },
+        orderBy: { orderedAt: 'desc' },
+        take: 200,
+        select: { id: true },
+      });
+      const out = [];
+      for (const r of rows) out.push(await this.presentPurchase(tx, r.id));
+      return { purchases: out };
+    });
+  }
+
+  purchase(userId: string, id: string) {
+    // Read in the store's context, so a purchase waiting for a transfer shows the bank account.
+    return this.inPurchase(userId, id, async (tx) => ({
+      purchase: await this.presentPurchase(tx, id),
+    }));
+  }
+
+  /** CL-14: "I have sent it". With automatic approval on, the purchase is paid at once. */
+  sent(userId: string, id: string) {
+    return this.inPurchase(userId, id, async (tx, p) => {
+      if (p.status !== 'pending_payment' || p.sentAt) {
+        throw Errors.conflict('NOT_WAITING', 'This purchase is not waiting for your transfer.');
+      }
+      const now = new Date();
+      await tx.clientPurchase.update({
+        where: { id },
+        data: { sentAt: now, version: { increment: 1 } },
+      });
+      const settings = await settingsFor(tx, p.organizationId);
+      await this.audit.record(tx, {
+        organizationId: p.organizationId,
+        actor: userActor(userId),
+        action: 'client_purchase.sent',
+        entity: 'client_purchase',
+        entityId: id,
+        before: { sentAt: null },
+        after: { sentAt: now, transferAmount: p.transferAmount },
+      });
+      if (settings.autoApproveTransfers) {
+        await markPaid(tx, p, userId, { autoApproved: true });
+        await this.audit.record(tx, {
+          organizationId: p.organizationId,
+          actor: userActor(userId),
+          action: 'client_purchase.auto_approve',
+          entity: 'client_purchase',
+          entityId: id,
+          before: { status: 'pending_payment' },
+          after: { status: 'paid', autoApproved: true, checked: false },
+        });
+      } else {
+        await this.notifyStaff(tx, p.organizationId, 'checkout.transfer', {
+          purchaseId: id,
+          amount: p.transferAmount,
+        });
+      }
+      return { purchase: await this.presentPurchase(tx, id) };
+    });
+  }
+
+  /** The client gives up before the transfer is sent; a held coupon part comes back. */
+  cancel(userId: string, id: string) {
+    return this.inPurchase(userId, id, async (tx, p) => {
+      if (p.status !== 'pending_payment' || p.sentAt) {
+        throw Errors.conflict(
+          'NOT_CANCELLABLE',
+          'Only a purchase whose transfer you have not sent can be cancelled.',
+        );
+      }
+      await tx.clientPurchase.update({
+        where: { id },
+        data: { status: 'cancelled', cancelledAt: new Date(), version: { increment: 1 } },
+      });
+      const released = await releaseHold(tx, p, userId);
+      await this.audit.record(tx, {
+        organizationId: p.organizationId,
+        actor: userActor(userId),
+        action: 'client_purchase.cancel',
+        entity: 'client_purchase',
+        entityId: id,
+        before: { status: 'pending_payment' },
+        after: { status: 'cancelled', couponReleased: released },
+      });
+      return { purchase: await this.presentPurchase(tx, id) };
+    });
+  }
+
+  /** After a rejected or cancelled purchase: its items go back into the basket at today's prices. */
+  again(userId: string, id: string) {
+    return this.inPurchase(userId, id, async (tx, p) => {
+      if (!['rejected', 'cancelled'].includes(p.status)) {
+        throw Errors.conflict('NOT_REOPENABLE', 'Only a rejected or cancelled purchase.');
+      }
+      const lines = await tx.clientPurchaseLine.findMany({ where: { purchaseId: id } });
+      const basket = (await this.openBasket(tx, userId, p.organizationId, true))!;
+      const prices = await clientPrices(
+        tx,
+        p.organizationId,
+        lines.map((l) => l.productId),
+      );
+      let skipped = 0;
+      for (const l of lines) {
+        const price = l.scaleLabel
+          ? { price: l.unitPrice, source: 'scale' }
+          : prices.get(l.productId);
+        if (!price) {
+          skipped += 1;
+          continue;
+        }
+        const same = await tx.clientPurchaseLine.findFirst({
+          where: { purchaseId: basket.id, productId: l.productId, scaleLabel: l.scaleLabel },
+        });
+        if (same) continue;
+        await tx.clientPurchaseLine.create({
+          data: {
+            organizationId: p.organizationId,
+            userId,
+            purchaseId: basket.id,
+            productId: l.productId,
+            name: l.name,
+            quantity: l.quantity,
+            unitPrice: price.price,
+            priceSource: price.source,
+            scaleLabel: l.scaleLabel,
+          },
+        });
+      }
+      await this.recount(tx, basket.id);
+      return { skipped, basket: await this.presentBasket(tx, basket.id) };
+    });
+  }
+
+  /**
+   * PASS-1 to PASS-3: a fresh one-time QR pass for a paid purchase. Earlier unused passes stop
+   * working; the plain code is returned once and never stored.
+   */
+  pass(userId: string, id: string) {
+    return this.inPurchase(userId, id, async (tx, p) => {
+      if (p.status !== 'paid') {
+        throw Errors.conflict(
+          p.status === 'checked' ? 'PASS_USED' : 'NOT_PAID',
+          p.status === 'checked'
+            ? 'This purchase was already checked.'
+            : 'This purchase is not paid.',
+        );
+      }
+      const now = new Date();
+      await tx.purchasePass.updateMany({
+        where: { purchaseId: id, usedAt: null, cancelledAt: null },
+        data: { cancelledAt: now },
+      });
+      const settings = await settingsFor(tx, p.organizationId);
+      const { code, hash } = newPassToken();
+      const expiresAt = new Date(now.getTime() + settings.passMinutes * 60_000);
+      await tx.purchasePass.create({
+        data: {
+          organizationId: p.organizationId,
+          userId,
+          purchaseId: id,
+          tokenHash: hash,
+          expiresAt,
+        },
+      });
+      return { code, expiresAt, purchase: await this.presentPurchase(tx, id) };
+    });
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // CL-16, CL-17: coupons
+  // ---------------------------------------------------------------------------------------------
+
+  /** Each balance with the stores it works in, the client's coupon orders and history. */
+  coupons(userId: string) {
+    return this.db.run({ organizationId: null, userId }, async (tx) => {
+      await this.profile(tx, userId);
+      const links = await tx.storeClient.findMany({
+        where: { userId, leftAt: null },
+        select: { organizationId: true },
+      });
+      const ledger = await tx.couponLedger.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+      });
+      const storeIds = [
+        ...new Set([...links.map((l) => l.organizationId), ...ledger.map((l) => l.organizationId)]),
+      ];
+      const groupRows = await tx.couponGroupStore.findMany({
+        where: { removedAt: null, organizationId: { in: storeIds } },
+        select: { organizationId: true, groupId: true },
+      });
+      const groupIds = [
+        ...new Set([...groupRows.map((g) => g.groupId), ...ledger.map((l) => l.couponGroupId)]),
+      ].filter((g): g is string => !!g);
+      const [groups, members] = await Promise.all([
+        tx.couponGroup.findMany({
+          where: { id: { in: groupIds } },
+          select: { id: true, name: true },
+        }),
+        tx.couponGroupStore.findMany({
+          where: { groupId: { in: groupIds }, removedAt: null },
+          select: { groupId: true, organizationId: true },
+        }),
+      ]);
+      const allStores = [...new Set([...storeIds, ...members.map((m) => m.organizationId)])];
+      const orgs = await tx.organization.findMany({
+        where: { id: { in: allStores } },
+        select: { id: true, name: true },
+      });
+      const name = (id: string) => orgs.find((o) => o.id === id)?.name ?? '';
+      const balances: {
+        couponGroupId: string | null;
+        groupName: string | null;
+        stores: { id: string; name: string }[];
+        balance: number;
+      }[] = [];
+      for (const g of groups) {
+        balances.push({
+          couponGroupId: g.id,
+          groupName: g.name,
+          stores: members
+            .filter((m) => m.groupId === g.id)
+            .map((m) => ({ id: m.organizationId, name: name(m.organizationId) })),
+          balance: ledger.filter((l) => l.couponGroupId === g.id).reduce((s, l) => s + l.amount, 0),
+        });
+      }
+      for (const id of storeIds) {
+        const own = ledger
+          .filter((l) => !l.couponGroupId && l.organizationId === id)
+          .reduce((s, l) => s + l.amount, 0);
+        const inGroup = groupRows.find((g) => g.organizationId === id);
+        if (inGroup && own === 0) continue;
+        balances.push({
+          couponGroupId: null,
+          groupName: null,
+          stores: [{ id, name: name(id) }],
+          balance: own,
+        });
+      }
+      const orders = await tx.couponOrder.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+      });
+      return {
+        balances,
+        orders: orders.map((o) => ({
+          id: o.id,
+          store: { id: o.organizationId, name: name(o.organizationId) },
+          price: o.price,
+          value: o.value,
+          status: o.status,
+          sentAt: o.sentAt,
+          reviewedAt: o.reviewedAt,
+          rejectReason: o.rejectReason,
+          createdAt: o.createdAt,
+        })),
+        history: ledger
+          .filter((l) => l.kind !== 'hold' && l.kind !== 'release')
+          .slice(0, 200)
+          .map((l) => ({
+            id: l.id,
+            store: { id: l.organizationId, name: name(l.organizationId) },
+            couponGroupId: l.couponGroupId,
+            amount: l.amount,
+            kind: l.kind,
+            reason: l.reason,
+            purchaseId: l.purchaseId,
+            at: l.createdAt,
+          })),
+      };
+    });
+  }
+
+  /** CL-16: the client picks an offer; it waits for their transfer. */
+  orderCoupon(userId: string, storeId: string, offerId: string) {
+    return this.inStore(userId, storeId, async (tx) => {
+      const offer = await tx.couponOffer.findFirst({
+        where: { id: offerId, organizationId: storeId, active: true },
+      });
+      if (!offer) throw Errors.notFound('Offer');
+      const settings = await settingsFor(tx, storeId);
+      if (!hasBankAccount(settings)) {
+        throw Errors.unprocessable('NO_BANK_ACCOUNT', 'This store does not take transfers yet.');
+      }
+      const row = await tx.couponOrder.create({
+        data: {
+          organizationId: storeId,
+          userId,
+          offerId,
+          price: offer.price,
+          value: offer.value,
+          couponGroupId: await couponGroupOf(tx, storeId),
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: storeId,
+        actor: userActor(userId),
+        action: 'coupon_order.create',
+        entity: 'coupon_order',
+        entityId: row.id,
+        after: { offerId, price: offer.price, value: offer.value },
+      });
+      return {
+        order: { id: row.id, price: row.price, value: row.value, status: row.status },
+        bank: {
+          bankName: settings.bankName,
+          accountNumber: settings.accountNumber,
+          accountHolder: settings.accountHolder,
+        },
+      };
+    });
+  }
+
+  couponSent(userId: string, id: string) {
+    return this.inCouponOrder(userId, id, async (tx, o) => {
+      if (o.status !== 'pending_payment' || o.sentAt) {
+        throw Errors.conflict('NOT_WAITING', 'This coupon is not waiting for your transfer.');
+      }
+      const now = new Date();
+      await tx.couponOrder.update({
+        where: { id },
+        data: { sentAt: now, version: { increment: 1 } },
+      });
+      await this.audit.record(tx, {
+        organizationId: o.organizationId,
+        actor: userActor(userId),
+        action: 'coupon_order.sent',
+        entity: 'coupon_order',
+        entityId: id,
+        before: { sentAt: null },
+        after: { sentAt: now },
+      });
+      const settings = await settingsFor(tx, o.organizationId);
+      if (settings.autoApproveTransfers) {
+        await approveCouponOrder(tx, o, userId, null, true);
+        await this.audit.record(tx, {
+          organizationId: o.organizationId,
+          actor: userActor(userId),
+          action: 'coupon_order.auto_approve',
+          entity: 'coupon_order',
+          entityId: id,
+          before: { status: 'pending_payment' },
+          after: { status: 'approved', autoApproved: true },
+        });
+      } else {
+        await this.notifyStaff(tx, o.organizationId, 'checkout.transfer', {
+          couponOrderId: id,
+          amount: o.price,
+        });
+      }
+      const row = await tx.couponOrder.findUniqueOrThrow({ where: { id } });
+      return {
+        order: { id, price: row.price, value: row.value, status: row.status, sentAt: row.sentAt },
+      };
+    });
+  }
+
+  couponCancel(userId: string, id: string) {
+    return this.inCouponOrder(userId, id, async (tx, o) => {
+      if (o.status !== 'pending_payment' || o.sentAt) {
+        throw Errors.conflict('NOT_CANCELLABLE', 'Only a coupon you have not paid for yet.');
+      }
+      await tx.couponOrder.update({
+        where: { id },
+        data: { status: 'cancelled', version: { increment: 1 } },
+      });
+      await this.audit.record(tx, {
+        organizationId: o.organizationId,
+        actor: userActor(userId),
+        action: 'coupon_order.cancel',
+        entity: 'coupon_order',
+        entityId: id,
+        before: { status: 'pending_payment' },
+        after: { status: 'cancelled' },
+      });
+      return { order: { id, status: 'cancelled' } };
+    });
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // helpers
+  // ---------------------------------------------------------------------------------------------
+
+  private async profile(tx: Tx, userId: string) {
+    const p = await tx.clientProfile.findUnique({ where: { userId } });
+    if (!p) {
+      throw Errors.forbidden('This is for client accounts. Sign up as a client to shop.');
+    }
+    return p;
+  }
+
+  /** Runs in the store's context after checking the client is connected to it. */
+  private inStore<T>(
+    userId: string,
+    storeId: string,
+    fn: (tx: Tx, sc: { id: string }) => Promise<T>,
+  ): Promise<T> {
+    if (!UUID.test(storeId)) throw Errors.notFound('Store');
+    return this.db.run({ organizationId: storeId, userId }, async (tx) => {
+      await this.profile(tx, userId);
+      const sc = await tx.storeClient.findFirst({
+        where: { organizationId: storeId, userId, leftAt: null },
+        select: { id: true },
+      });
+      if (!sc) throw Errors.notFound('Store');
+      return fn(tx, sc);
+    });
+  }
+
+  /** Finds the client's own purchase, then runs in its store's context. */
+  private async inPurchase<T>(
+    userId: string,
+    id: string,
+    fn: (
+      tx: Tx,
+      p: {
+        id: string;
+        organizationId: string;
+        userId: string;
+        status: string;
+        sentAt: Date | null;
+        couponAmount: number;
+        transferAmount: number;
+        couponGroupId: string | null;
+      },
+    ) => Promise<T>,
+  ): Promise<T> {
+    const storeId = await this.db.run({ organizationId: null, userId }, async (tx) => {
+      await this.profile(tx, userId);
+      const row = await tx.clientPurchase.findFirst({
+        where: { id, userId, status: { not: 'open' } },
+        select: { organizationId: true },
+      });
+      if (!row) throw Errors.notFound('Purchase');
+      return row.organizationId;
+    });
+    return this.db.run({ organizationId: storeId, userId }, async (tx) => {
+      const p = await tx.clientPurchase.findFirst({
+        where: { id, userId },
+        select: {
+          id: true,
+          organizationId: true,
+          userId: true,
+          status: true,
+          sentAt: true,
+          couponAmount: true,
+          transferAmount: true,
+          couponGroupId: true,
+        },
+      });
+      if (!p) throw Errors.notFound('Purchase');
+      return fn(tx, p);
+    });
+  }
+
+  private async inCouponOrder<T>(
+    userId: string,
+    id: string,
+    fn: (tx: Tx, o: CouponOrderRow) => Promise<T>,
+  ): Promise<T> {
+    const storeId = await this.db.run({ organizationId: null, userId }, async (tx) => {
+      await this.profile(tx, userId);
+      const row = await tx.couponOrder.findFirst({
+        where: { id, userId },
+        select: { organizationId: true },
+      });
+      if (!row) throw Errors.notFound('Coupon order');
+      return row.organizationId;
+    });
+    return this.db.run({ organizationId: storeId, userId }, async (tx) => {
+      const o = await tx.couponOrder.findFirstOrThrow({ where: { id, userId } });
+      return fn(tx, o);
+    });
+  }
+
+  private async findLink(storeId: string, token: string) {
+    if (!UUID.test(storeId) || !TOKEN.test(token)) throw Errors.notFound('Link');
+    // The link is read in the store's context; the token itself is the secret.
+    const link = await this.db.run({ organizationId: storeId, userId: null }, (tx) =>
+      tx.clientJoinLink.findFirst({
+        where: { organizationId: storeId, token, revokedAt: null },
+        select: { id: true, createdById: true },
+      }),
+    );
+    if (!link) throw Errors.notFound('Link');
+    return link;
+  }
+
+  /** A barcode or a scale label in this store. */
+  private async findByCode(tx: Tx, storeId: string, raw: string) {
+    const code = raw.trim();
+    const exact = await tx.productBarcode.findFirst({
+      where: { organizationId: storeId, barcode: code, product: { deletedAt: null } },
+      select: { productId: true, unitsPerScan: true },
+    });
+    if (exact) return { productId: exact.productId, unitsPerScan: exact.unitsPerScan, scale: null };
+    const scale = parseScaleBarcode(code);
+    if (!scale) return null;
+    const hit = await tx.productBarcode.findFirst({
+      where: {
+        organizationId: storeId,
+        barcode: { in: scaleItemBarcodes(code) },
+        product: { deletedAt: null },
+      },
+      select: { productId: true },
+    });
+    return hit ? { productId: hit.productId, unitsPerScan: 1, scale } : null;
+  }
+
+  /** Products the client may add by tapping: the menu, new products and app-only sales. */
+  private async shownToClients(tx: Tx, storeId: string, productId: string) {
+    const now = new Date();
+    const [m, n, a] = await Promise.all([
+      tx.menuItem.count({ where: { organizationId: storeId, productId, removedAt: null } }),
+      tx.newProduct.count({
+        where: {
+          organizationId: storeId,
+          productId,
+          OR: [{ until: null }, { until: { gt: now } }],
+        },
+      }),
+      tx.appPrice.count({
+        where: {
+          organizationId: storeId,
+          productId,
+          startsAt: { lte: now },
+          OR: [{ endsAt: null }, { endsAt: { gt: now } }],
+        },
+      }),
+    ]);
+    return m + n + a > 0;
+  }
+
+  /** Product cards as clients see them: name, picture, price now. */
+  private async cards(tx: Tx, storeId: string, ids: string[]) {
+    const products = await tx.product.findMany({
+      where: { id: { in: ids }, organizationId: storeId, deletedAt: null },
+      select: { id: true, name: true, imageUrl: true, packQuantity: true, packUnit: true },
+    });
+    const prices = await clientPrices(tx, storeId, ids);
+    const out = new Map<string, ProductCard>();
+    for (const p of products) {
+      const price = prices.get(p.id) ?? null;
+      out.set(p.id, {
+        productId: p.id,
+        name: p.name,
+        imageUrl: p.imageUrl ? await this.storage.signedUrl(p.imageUrl) : null,
+        pack: p.packQuantity && p.packUnit ? `${Number(p.packQuantity)} ${p.packUnit}` : null,
+        price: price?.price ?? null,
+        priceSource: price?.source ?? null,
+        was: price?.was ?? null,
+        priced: price !== null,
+      });
+    }
+    return out;
+  }
+
+  /** CL-11: the open basket; one untouched for the store's basket hours is emptied first. */
+  private async openBasket(tx: Tx, userId: string, storeId: string, create: boolean) {
+    const found = await tx.clientPurchase.findFirst({
+      where: { organizationId: storeId, userId, status: 'open' },
+      select: { id: true, lastActivityAt: true },
+    });
+    if (found) {
+      const { basketHours } = await settingsFor(tx, storeId);
+      if (Date.now() - found.lastActivityAt.getTime() > basketHours * 3_600_000) {
+        await tx.clientPurchase.update({
+          where: { id: found.id },
+          data: { status: 'cancelled', cancelledAt: new Date(), version: { increment: 1 } },
+        });
+      } else {
+        return found;
+      }
+    }
+    if (!create) return null;
+    return tx.clientPurchase.create({
+      data: { organizationId: storeId, userId },
+      select: { id: true, lastActivityAt: true },
+    });
+  }
+
+  private async recount(tx: Tx, purchaseId: string) {
+    const lines = await tx.clientPurchaseLine.findMany({
+      where: { purchaseId },
+      select: { quantity: true, unitPrice: true },
+    });
+    const total = lines.reduce((s, l) => s + l.quantity * l.unitPrice, 0);
+    const itemCount = lines.reduce((s, l) => s + l.quantity, 0);
+    await tx.clientPurchase.update({
+      where: { id: purchaseId },
+      data: { total, itemCount, lastActivityAt: new Date() },
+    });
+    return { total, itemCount };
+  }
+
+  private async presentBasket(tx: Tx, id: string) {
+    const b = await tx.clientPurchase.findUniqueOrThrow({
+      where: { id },
+      select: {
+        id: true,
+        organizationId: true,
+        total: true,
+        itemCount: true,
+        lastActivityAt: true,
+      },
+    });
+    const lines = await tx.clientPurchaseLine.findMany({
+      where: { purchaseId: id },
+      orderBy: { createdAt: 'asc' },
+      select: lineSelect,
+    });
+    const pics = await this.pictures(
+      tx,
+      lines.map((l) => l.productId),
+    );
+    return {
+      id: b.id,
+      storeId: b.organizationId,
+      total: b.total,
+      itemCount: b.itemCount,
+      updatedAt: b.lastActivityAt,
+      lines: lines.map((l) => ({
+        ...l,
+        lineTotal: l.quantity * l.unitPrice,
+        imageUrl: pics.get(l.productId) ?? null,
+      })),
+    };
+  }
+
+  private async pictures(tx: Tx, ids: string[]) {
+    const rows = await tx.product.findMany({
+      where: { id: { in: [...new Set(ids)] } },
+      select: { id: true, imageUrl: true },
+    });
+    const out = new Map<string, string>();
+    for (const r of rows) if (r.imageUrl) out.set(r.id, await this.storage.signedUrl(r.imageUrl));
+    return out;
+  }
+
+  /** A purchase as the client sees it (CL-18): works in the client's or the store's context. */
+  private async presentPurchase(tx: Tx, id: string) {
+    const p = await tx.clientPurchase.findUniqueOrThrow({ where: { id } });
+    const [lines, org, pass, settings] = await Promise.all([
+      tx.clientPurchaseLine.findMany({
+        where: { purchaseId: id },
+        orderBy: { createdAt: 'asc' },
+        select: lineSelect,
+      }),
+      tx.organization.findUnique({
+        where: { id: p.organizationId },
+        select: { id: true, name: true },
+      }),
+      tx.purchasePass.findFirst({
+        where: { purchaseId: id, OR: [{ usedAt: { not: null } }, { cancelledAt: null }] },
+        orderBy: { createdAt: 'desc' },
+        select: { usedAt: true, expiresAt: true },
+      }),
+      p.status === 'pending_payment' ? this.bankFor(tx, p.organizationId) : Promise.resolve(null),
+    ]);
+    return {
+      id: p.id,
+      receiptNo: receiptNo(p.id),
+      store: { id: p.organizationId, name: org?.name ?? '' },
+      status: p.status,
+      total: p.total,
+      itemCount: p.itemCount,
+      couponAmount: p.couponAmount,
+      transferAmount: p.transferAmount,
+      orderedAt: p.orderedAt,
+      sentAt: p.sentAt,
+      paidAt: p.paidAt,
+      checkedAt: p.checkedAt,
+      rejectReason: p.rejectReason,
+      refundedAt: p.refundedAt,
+      refundReason: p.refundReason,
+      cancelledAt: p.cancelledAt,
+      lines: lines.map((l) => ({ ...l, lineTotal: l.quantity * l.unitPrice })),
+      pass: pass ? { usedAt: pass.usedAt, expiresAt: pass.expiresAt } : null,
+      bank: settings,
+    };
+  }
+
+  /** The store's bank account, read in the store's context (a client may be in its own). */
+  private async bankFor(tx: Tx, storeId: string) {
+    const s = await tx.checkoutSettings.findUnique({ where: { organizationId: storeId } });
+    if (s && hasBankAccount(s)) {
+      return {
+        bankName: s.bankName,
+        accountNumber: s.accountNumber,
+        accountHolder: s.accountHolder,
+      };
+    }
+    return null;
+  }
+
+  private async notifyStaff(tx: Tx, storeId: string, type: string, payload: object) {
+    const staff = await tx.membership.findMany({
+      where: { organizationId: storeId, status: 'active', removedAt: null },
+      select: { userId: true },
+    });
+    await this.notifications.notify(tx, {
+      organizationId: storeId,
+      userIds: staff.map((s) => s.userId),
+      type,
+      payload: payload as Prisma.InputJsonObject,
+    });
+  }
+}
+
+type CouponOrderRow = {
+  id: string;
+  organizationId: string;
+  userId: string;
+  value: number;
+  price: number;
+  status: string;
+  sentAt: Date | null;
+  couponGroupId: string | null;
+};
+
+export interface ProductCard {
+  productId: string;
+  name: string;
+  imageUrl: string | null;
+  pack: string | null;
+  price: number | null;
+  priceSource: string | null;
+  was: number | null;
+  priced: boolean;
+}
+
+const isPriced = (c: ProductCard | undefined): c is ProductCard => !!c && c.priced;
+
+const emptyBasket = (storeId: string) => ({
+  id: null,
+  storeId,
+  total: 0,
+  itemCount: 0,
+  updatedAt: null,
+  lines: [],
+});
+
+const noPrice = () =>
+  Errors.unprocessable('NO_PRICE', 'This item has no price in the app. Ask staff for it.');
+
+/**
+ * HC-9: an approved coupon purchase adds its value to the balance of the store's coupon group
+ * now (or the store's own balance).
+ */
+export async function approveCouponOrder(
+  tx: Tx,
+  o: CouponOrderRow,
+  actorId: string,
+  reviewedById: string | null,
+  auto: boolean,
+) {
+  const now = new Date();
+  const done = await tx.couponOrder.updateMany({
+    where: { id: o.id, status: 'pending_payment' },
+    data: {
+      status: 'approved',
+      reviewedById,
+      reviewedAt: reviewedById ? now : null,
+      autoApproved: auto,
+      version: { increment: 1 },
+    },
+  });
+  if (done.count !== 1) throw Errors.conflict('ALREADY_DECIDED', 'This coupon was decided.');
+  await writeLedger(tx, {
+    organizationId: o.organizationId,
+    userId: o.userId,
+    couponGroupId: await couponGroupOf(tx, o.organizationId),
+    amount: o.value,
+    kind: 'top_up',
+    actorId,
+    couponOrderId: o.id,
+  });
+}

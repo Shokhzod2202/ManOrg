@@ -34,6 +34,10 @@ servers:
 security:
   - bearerAuth: []
 tags:
+  - name: client
+    description: The client app, haydar.store/client (decided 2026-12-09, docs/client/MANUAL.md).
+  - name: checkout
+    description: Handheld checkout in the store app (decided 2026-12-09, docs/client/MANUAL.md).
   - name: system
   - name: mcp
     description: The MCP connector for ChatGPT and Claude, and Sign in with HAYDAR (decided 2026-12-08).
@@ -9990,6 +9994,2246 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /client/auth/sign-up:
+    post:
+      operationId: clientSignUp
+      summary: 'Sign up as a client: name, email, password and a Korean mobile number (AUTH-1)'
+      tags:
+        - client
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - email
+                - password
+                - phone
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 10
+                phone:
+                  type: string
+                  description: Korean mobile number, e.g. 010-1234-5678; stored as +82.
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - user
+                  - client
+                  - tokens
+                properties:
+                  user:
+                    type: object
+                    additionalProperties: true
+                  client:
+                    type: object
+                    additionalProperties: true
+                  tokens:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /client/join/{storeId}/{token}:
+    get:
+      operationId: previewClientJoin
+      summary: What a store’s client join link shows before signing in (CL-2)
+      tags:
+        - client
+      x-tenant-scoped: false
+      security: []
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - store
+                properties:
+                  store:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: joinStore
+      summary: Connect to a store by its link or QR code (CL-2)
+      tags:
+        - client
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                source:
+                  type: string
+                  enum:
+                    - link
+                    - qr
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - store
+                  - alreadyJoined
+                properties:
+                  store:
+                    type: object
+                    additionalProperties: true
+                  alreadyJoined:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /client/me:
+    get:
+      operationId: getClientMe
+      summary: The signed-in client
+      tags:
+        - client
+      x-tenant-scoped: false
+      x-tenant-actor: client
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientMe'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateClientMe
+      summary: Change name or phone number; audited (AUTH-4)
+      tags:
+        - client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                phone:
+                  type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientMe'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /client/stores:
+    get:
+      operationId: listClientStores
+      summary: The client’s stores, newest visit first (CL-3)
+      tags:
+        - client
+      x-tenant-scoped: false
+      x-tenant-actor: client
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - stores
+                properties:
+                  stores:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /client/stores/{storeId}:
+    get:
+      operationId: getClientStore
+      summary: 'A store’s page: menu, new products, app sales, coupon offers, bank account, coupon balance'
+      tags:
+        - client
+      x-tenant-scoped: false
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: leaveStore
+      summary: Leave a store; its records stay (CL-3)
+      tags:
+        - client
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /client/stores/{storeId}/barcodes/{code}:
+    get:
+      operationId: clientBarcodeLookup
+      summary: A scanned barcode or scale label in this store, with the client price (CL-5, CL-6, CL-9)
+      tags:
+        - client
+      x-tenant-scoped: false
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientProductCard'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /client/stores/{storeId}/basket:
+    get:
+      operationId: getBasket
+      summary: The client’s basket at this store (CL-11)
+      tags:
+        - client
+      x-tenant-scoped: false
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - basket
+                properties:
+                  basket:
+                    $ref: '#/components/schemas/ClientBasket'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /client/stores/{storeId}/basket/lines:
+    post:
+      operationId: addBasketLine
+      summary:
+        Add by barcode or a product shown to clients; the price comes from the server (CL-5, CL-7,
+        CL-8)
+      tags:
+        - client
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required:
+                    - code
+                  properties:
+                    code:
+                      type: string
+                      maxLength: 64
+                - type: object
+                  required:
+                    - productId
+                  properties:
+                    productId:
+                      type: string
+                      format: uuid
+                    quantity:
+                      type: integer
+                      minimum: 1
+                      maximum: 999
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - basket
+                properties:
+                  basket:
+                    $ref: '#/components/schemas/ClientBasket'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /client/stores/{storeId}/basket/lines/{lineId}:
+    patch:
+      operationId: setBasketLineQuantity
+      summary: Change a line’s quantity (CL-10)
+      tags:
+        - client
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: lineId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - quantity
+              properties:
+                quantity:
+                  type: integer
+                  minimum: 1
+                  maximum: 999
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - basket
+                properties:
+                  basket:
+                    $ref: '#/components/schemas/ClientBasket'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: removeBasketLine
+      summary: Take a line out of the basket (CL-10)
+      tags:
+        - client
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: lineId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - basket
+                properties:
+                  basket:
+                    $ref: '#/components/schemas/ClientBasket'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /client/stores/{storeId}/basket/pay:
+    post:
+      operationId: payBasket
+      summary: 'Pay: freezes the basket; coupon part spent or held, the rest by transfer (CL-12, CL-15)'
+      tags:
+        - client
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                couponAmount:
+                  type: integer
+                  minimum: 0
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - pricesChanged
+                properties:
+                  pricesChanged:
+                    type: boolean
+                  purchase:
+                    $ref: '#/components/schemas/ClientPurchase'
+                  basket:
+                    $ref: '#/components/schemas/ClientBasket'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /client/purchases:
+    get:
+      operationId: listClientPurchases
+      summary: The client’s purchase history at every store (CL-18)
+      tags:
+        - client
+      x-tenant-scoped: false
+      x-tenant-actor: client
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - pending_payment
+              - paid
+              - checked
+              - rejected
+              - cancelled
+              - refunded
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - purchases
+                properties:
+                  purchases:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ClientPurchase'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /client/purchases/{id}:
+    get:
+      operationId: getClientPurchase
+      summary: One purchase as a receipt
+      tags:
+        - client
+      x-tenant-scoped: false
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - purchase
+                properties:
+                  purchase:
+                    $ref: '#/components/schemas/ClientPurchase'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /client/purchases/{id}/sent:
+    post:
+      operationId: sentClientPurchase
+      summary:
+        '“I have sent it”: the transfer waits for the store, or is approved at once when the store
+        approves automatically (CL-14)'
+      tags:
+        - client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - purchase
+                properties:
+                  purchase:
+                    $ref: '#/components/schemas/ClientPurchase'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /client/purchases/{id}/cancel:
+    post:
+      operationId: cancelClientPurchase
+      summary: Give up before sending the transfer; a held coupon part comes back
+      tags:
+        - client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - purchase
+                properties:
+                  purchase:
+                    $ref: '#/components/schemas/ClientPurchase'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /client/purchases/{id}/again:
+    post:
+      operationId: reopenClientPurchase
+      summary: Put a rejected or cancelled purchase’s items back into the basket at today’s prices
+      tags:
+        - client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - basket
+                  - skipped
+                properties:
+                  basket:
+                    $ref: '#/components/schemas/ClientBasket'
+                  skipped:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /client/purchases/{id}/pass:
+    post:
+      operationId: issuePurchasePass
+      summary:
+        A fresh one-time QR pass for a paid purchase; earlier unused passes stop working (PASS-1
+        to PASS-3)
+      tags:
+        - client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - expiresAt
+                  - purchase
+                properties:
+                  code:
+                    type: string
+                    description: HP1.<token>; shown as a QR code, never stored.
+                  expiresAt:
+                    type: string
+                    format: date-time
+                  purchase:
+                    $ref: '#/components/schemas/ClientPurchase'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /client/coupons:
+    get:
+      operationId: listClientCoupons
+      summary: Coupon balances with the stores each works in, coupon orders and history (CL-17)
+      tags:
+        - client
+      x-tenant-scoped: false
+      x-tenant-actor: client
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - balances
+                  - orders
+                  - history
+                properties:
+                  balances:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  orders:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  history:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /client/stores/{storeId}/coupon-orders:
+    post:
+      operationId: orderCoupon
+      summary: Buy a coupon offer by transfer (CL-16)
+      tags:
+        - client
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - offerId
+              properties:
+                offerId:
+                  type: string
+                  format: uuid
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - order
+                  - bank
+                properties:
+                  order:
+                    type: object
+                    additionalProperties: true
+                  bank:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /client/coupon-orders/{id}/sent:
+    post:
+      operationId: sentCouponOrder
+      summary: “I have sent it” for a coupon (CL-16)
+      tags:
+        - client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - order
+                properties:
+                  order:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /client/coupon-orders/{id}/cancel:
+    post:
+      operationId: cancelCouponOrder
+      summary: Cancel a coupon not paid for yet
+      tags:
+        - client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - order
+                properties:
+                  order:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /checkout/summary:
+    get:
+      operationId: checkoutSummary
+      summary: Transfers waiting and automatic approvals not ticked off, for the badge
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - waiting
+                  - notChecked
+                  - ready
+                properties:
+                  waiting:
+                    type: integer
+                  notChecked:
+                    type: integer
+                  ready:
+                    type: boolean
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/settings:
+    get:
+      operationId: getCheckoutSettings
+      summary: Bank account for transfers and approval settings (HC-2)
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - settings
+                properties:
+                  settings:
+                    type: object
+                    additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: saveCheckoutSettings
+      summary: Save the bank account and approval settings; audited (HC-2, HC-6)
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - bankName
+                - accountNumber
+                - accountHolder
+                - autoApproveTransfers
+              properties:
+                bankName:
+                  type: string
+                  maxLength: 60
+                accountNumber:
+                  type: string
+                  maxLength: 40
+                accountHolder:
+                  type: string
+                  maxLength: 60
+                autoApproveTransfers:
+                  type: boolean
+                passMinutes:
+                  type: integer
+                  minimum: 5
+                  maximum: 240
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - settings
+                properties:
+                  settings:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/link:
+    get:
+      operationId: getClientJoinLink
+      summary: The client join link that works now (HC-3)
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - link
+                properties:
+                  link:
+                    oneOf:
+                      - type: object
+                        additionalProperties: true
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createClientJoinLink
+      summary: Make a new client join link; the old one stops working (HC-3)
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - link
+                properties:
+                  link:
+                    oneOf:
+                      - type: object
+                        additionalProperties: true
+                    nullable: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/link/revoke:
+    post:
+      operationId: revokeClientJoinLink
+      summary: Turn the client join link off (HC-3)
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - link
+                properties:
+                  link:
+                    oneOf:
+                      - type: object
+                        additionalProperties: true
+                    nullable: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/menu:
+    get:
+      operationId: getCheckoutMenu
+      summary: The client menu in order (HC-4)
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: saveCheckoutMenu
+      summary: Set the menu; each item needs a picture and a price (HC-4)
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - productIds
+              properties:
+                productIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  maxItems: 200
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/app-prices:
+    get:
+      operationId: listAppPrices
+      summary: App-only prices running or coming (HC-7)
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - appPrices
+                properties:
+                  appPrices:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createAppPrice
+      summary: Set an app-only price with first and last day (HC-7)
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - productId
+                - price
+              properties:
+                productId:
+                  type: string
+                  format: uuid
+                price:
+                  type: integer
+                  minimum: 1
+                from:
+                  type: string
+                  format: date
+                until:
+                  type: string
+                  format: date
+                  nullable: true
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/app-prices/{id}/end:
+    post:
+      operationId: endAppPrice
+      summary: End an app-only price now (HC-7)
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ended
+                properties:
+                  ended:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/new-products:
+    get:
+      operationId: listNewProducts
+      summary: Products in the client app’s New products row (HC-8)
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - newProducts
+                properties:
+                  newProducts:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createNewProduct
+      summary: Mark a product as new until a day (HC-8)
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - productId
+              properties:
+                productId:
+                  type: string
+                  format: uuid
+                until:
+                  type: string
+                  format: date
+                  nullable: true
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/new-products/{id}/end:
+    post:
+      operationId: endNewProduct
+      summary: Take a product off the New products row (HC-8)
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ended
+                properties:
+                  ended:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/clients:
+    get:
+      operationId: listStoreClients
+      summary: The store’s clients with join date, last purchase, total spent and coupon balance (HC-5)
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - clients
+                properties:
+                  clients:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/clients/{userId}:
+    get:
+      operationId: getStoreClient
+      summary: One client with purchases, coupon orders and coupon history (HC-5)
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/clients/{userId}/coupon-adjust:
+    post:
+      operationId: adjustCoupon
+      summary: Add or remove coupon balance by hand with a reason; audited (HC-9)
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - amount
+                - reason
+              properties:
+                amount:
+                  type: integer
+                reason:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - balance
+                properties:
+                  balance:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /checkout/transfers:
+    get:
+      operationId: listCheckoutTransfers
+      summary:
+        Purchases and coupon orders waiting for a transfer check, and automatic approvals not ticked
+        off (HC-6)
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - purchases
+                  - couponOrders
+                  - notChecked
+                properties:
+                  purchases:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StorePurchase'
+                  couponOrders:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  notChecked:
+                    type: object
+                    additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/purchases/{id}/review:
+    post:
+      operationId: reviewClientPurchase
+      summary: Approve or reject a transfer, or tick off one approved automatically; audited (HC-6)
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - decision
+              properties:
+                decision:
+                  type: string
+                  enum:
+                    - approve
+                    - reject
+                    - checked
+                reason:
+                  type: string
+                  maxLength: 500
+                  description: Required to reject.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - purchase
+                properties:
+                  purchase:
+                    $ref: '#/components/schemas/StorePurchase'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /checkout/coupon-orders/{id}/review:
+    post:
+      operationId: reviewCouponOrder
+      summary: Approve or reject a coupon transfer, or tick it off; audited (HC-6, HC-9)
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - decision
+              properties:
+                decision:
+                  type: string
+                  enum:
+                    - approve
+                    - reject
+                    - checked
+                reason:
+                  type: string
+                  maxLength: 500
+                  description: Required to reject.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - order
+                properties:
+                  order:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /checkout/purchases:
+    get:
+      operationId: listStorePurchases
+      summary: Client purchases, filterable by status, day and client (HC-10)
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - pending_payment
+              - paid
+              - checked
+              - rejected
+              - cancelled
+              - refunded
+        - name: day
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: clientId
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - purchases
+                properties:
+                  purchases:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StorePurchase'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/purchases/{id}:
+    get:
+      operationId: getStorePurchase
+      summary: One client purchase (HC-10)
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - purchase
+                properties:
+                  purchase:
+                    $ref: '#/components/schemas/StorePurchase'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/purchases/{id}/refund:
+    post:
+      operationId: refundClientPurchase
+      summary: 'Full refund with a reason: stock back, coupon back, pass cancelled; audited (HC-12)'
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - purchase
+                properties:
+                  purchase:
+                    $ref: '#/components/schemas/StorePurchase'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /checkout/coupon-offers:
+    get:
+      operationId: listCouponOffers
+      summary: Coupon offers (HC-9)
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - offers
+                properties:
+                  offers:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - price
+                        - value
+                        - active
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        price:
+                          type: integer
+                        value:
+                          type: integer
+                        active:
+                          type: boolean
+                  couponGroupId:
+                    type: string
+                    format: uuid
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createCouponOffer
+      summary: 'Create an offer: pay price, get value (HC-9)'
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - price
+                - value
+              properties:
+                price:
+                  type: integer
+                  minimum: 1
+                value:
+                  type: integer
+                  minimum: 1
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - offer
+                properties:
+                  offer:
+                    type: object
+                    required:
+                      - id
+                      - price
+                      - value
+                      - active
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      price:
+                        type: integer
+                      value:
+                        type: integer
+                      active:
+                        type: boolean
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/coupon-offers/{id}:
+    patch:
+      operationId: updateCouponOffer
+      summary: Turn an offer on or off (HC-9)
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - active
+              properties:
+                active:
+                  type: boolean
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - offer
+                properties:
+                  offer:
+                    type: object
+                    required:
+                      - id
+                      - price
+                      - value
+                      - active
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      price:
+                        type: integer
+                      value:
+                        type: integer
+                      active:
+                        type: boolean
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/coupon-groups:
+    get:
+      operationId: getCouponGroup
+      summary: The coupon group this store is in, if any (HC-13)
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - group
+                properties:
+                  group:
+                    oneOf:
+                      - type: object
+                        additionalProperties: true
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createCouponGroup
+      summary: Put stores of one owner in a coupon group; the caller must own every one (HC-13)
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - storeIds
+              properties:
+                name:
+                  type: string
+                  maxLength: 60
+                storeIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  minItems: 2
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /checkout/owned-stores:
+    get:
+      operationId: listOwnedStores
+      summary: Stores the caller owns, to make a coupon group (HC-13)
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - stores
+                properties:
+                  stores:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/coupon-groups/{id}:
+    patch:
+      operationId: updateCouponGroup
+      summary: Rename a coupon group or change its stores (HC-13)
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  maxLength: 60
+                storeIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - group
+                properties:
+                  group:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /checkout/passes/check:
+    post:
+      operationId: checkPurchasePass
+      summary: 'Check a client’s QR pass: valid once, for this store, unexpired and paid (PASS-3, PASS-4)'
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - code
+              properties:
+                code:
+                  type: string
+                  maxLength: 200
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PassCheck'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   securitySchemes:
     bearerAuth:
@@ -10076,6 +12320,285 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    ClientMe:
+      type: object
+      required:
+        - id
+        - name
+        - email
+        - phone
+        - phoneVerified
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+        locale:
+          type: string
+        phone:
+          type: string
+        phoneVerified:
+          type: boolean
+    ClientProductCard:
+      type: object
+      required:
+        - productId
+        - name
+        - priced
+      properties:
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        imageUrl:
+          type: string
+          nullable: true
+        pack:
+          type: string
+          nullable: true
+        price:
+          type: integer
+          nullable: true
+        priceSource:
+          type: string
+          nullable: true
+          enum:
+            - app
+            - sale
+            - shelf
+            - scale
+            - null
+        was:
+          type: integer
+          nullable: true
+        priced:
+          type: boolean
+        unitsPerScan:
+          type: integer
+        scale:
+          nullable: true
+          allOf:
+            - type: object
+              required:
+                - itemCode
+                - price
+              properties:
+                itemCode:
+                  type: string
+                price:
+                  type: integer
+    ClientLine:
+      type: object
+      required:
+        - id
+        - productId
+        - name
+        - quantity
+        - unitPrice
+        - lineTotal
+        - priceSource
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        quantity:
+          type: integer
+        unitPrice:
+          type: integer
+        lineTotal:
+          type: integer
+        priceSource:
+          type: string
+        scaleLabel:
+          type: string
+          nullable: true
+        imageUrl:
+          type: string
+          nullable: true
+    ClientBasket:
+      type: object
+      required:
+        - storeId
+        - total
+        - itemCount
+        - lines
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        storeId:
+          type: string
+          format: uuid
+        total:
+          type: integer
+        itemCount:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientLine'
+    ClientPurchase:
+      type: object
+      required:
+        - id
+        - receiptNo
+        - store
+        - status
+        - total
+        - itemCount
+        - couponAmount
+        - transferAmount
+        - lines
+      properties:
+        id:
+          type: string
+          format: uuid
+        receiptNo:
+          type: string
+        store:
+          type: object
+          additionalProperties: true
+        status:
+          type: string
+          enum:
+            - pending_payment
+            - paid
+            - checked
+            - rejected
+            - cancelled
+            - refunded
+        total:
+          type: integer
+        itemCount:
+          type: integer
+        couponAmount:
+          type: integer
+        transferAmount:
+          type: integer
+        orderedAt:
+          type: string
+          format: date-time
+          nullable: true
+        sentAt:
+          type: string
+          format: date-time
+          nullable: true
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+        checkedAt:
+          type: string
+          format: date-time
+          nullable: true
+        rejectReason:
+          type: string
+          nullable: true
+        refundReason:
+          type: string
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientLine'
+        bank:
+          type: object
+          nullable: true
+          description: The store’s account while the transfer is waiting.
+        pass:
+          type: object
+    StorePurchase:
+      type: object
+      required:
+        - id
+        - receiptNo
+        - client
+        - status
+        - total
+        - itemCount
+        - couponAmount
+        - transferAmount
+        - lines
+      properties:
+        id:
+          type: string
+          format: uuid
+        receiptNo:
+          type: string
+        client:
+          type: object
+          additionalProperties: true
+        status:
+          type: string
+        total:
+          type: integer
+        itemCount:
+          type: integer
+        couponAmount:
+          type: integer
+        transferAmount:
+          type: integer
+        autoApproved:
+          type: boolean
+        transferCheckedAt:
+          type: string
+          format: date-time
+          nullable: true
+        reviewedBy:
+          type: string
+          nullable: true
+        refundedBy:
+          type: string
+          nullable: true
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        pass:
+          type: object
+          nullable: true
+    PassCheck:
+      type: object
+      required:
+        - valid
+        - reason
+        - purchase
+      properties:
+        valid:
+          type: boolean
+        reason:
+          type: string
+          nullable: true
+          enum:
+            - unknown
+            - used
+            - expired
+            - not_paid
+            - refunded
+            - replaced
+            - null
+        usedAt:
+          type: string
+          format: date-time
+          nullable: true
+        purchase:
+          type: object
+          nullable: true
     Plan:
       type: object
       required:

@@ -54,6 +54,8 @@ export async function addStock(
     lotCode?: string | null;
     /** On a receipt: what one item cost (won). */
     unitCost?: number | null;
+    /** On a returned sale (a refund): the price the item was sold at. */
+    unitPrice?: number | null;
   } & MoveRef,
 ) {
   const expiresOn = o.expiresOn ? new Date(`${o.expiresOn}T00:00:00Z`) : null;
@@ -92,6 +94,7 @@ export async function addStock(
       refId: o.refId ?? null,
       actorId: o.actorId,
       unitCost: o.unitCost ?? null,
+      unitPrice: o.unitPrice ?? null,
     },
   });
   return lot.id;

@@ -16,6 +16,9 @@ const GLOBAL_TABLES = [
   // Store platform M5 (2026-12-04): system-wide announcements, ad consent and plans.
   'announcement_receipts',
   'announcements',
+  // Decided 2026-12-09 (docs/client/MANUAL.md): a client's account details, like users; the
+  // stores the client is connected to may read them.
+  'client_profiles',
   'device_tokens',
   'marketing_consents',
   // Decided 2026-12-08 (MCP connector): apps registered for Sign in with HAYDAR.

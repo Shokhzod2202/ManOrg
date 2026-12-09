@@ -1,6 +1,6 @@
 # Haydar Client and Handheld Checkout: development manual
 
-**Status: approved with the owner's answers of 2026-12-09 (section 12); two points still use defaults.** Written 2026-12-09 from the owner's notes ("Haydar.store/Client", "Handheld Checkout", 4 pages) and the earlier outline in [docs/store/DESIGN.md](../store/DESIGN.md) section 7a, which this manual replaces as the POS spec (store platform milestone M6). It adds to `docs/SPEC.md`; it changes nothing already built.
+**Status: approved with the owner's answers of 2026-12-09 (section 12); sign-in by email for now, text codes later.** Written 2026-12-09 from the owner's notes ("Haydar.store/Client", "Handheld Checkout", 4 pages) and the earlier outline in [docs/store/DESIGN.md](../store/DESIGN.md) section 7a, which this manual replaces as the POS spec (store platform milestone M6). It adds to `docs/SPEC.md`; it changes nothing already built.
 
 Items marked _default_ are my proposals where neither the notes nor the answers decide. Record each one relied on in `docs/DECISIONS.md` when it is built.
 
@@ -21,28 +21,27 @@ Everything about selling through clients' phones (the store's "POS") is managed 
 
 IDs: `AUTH-` for client sign-in, `CL-` for the client app, `HC-` for the store's Handheld Checkout, `PASS-` for the purchase QR code.
 
-### 2.0 Client sign-up and sign-in by phone (owner, 2026-12-09)
+### 2.0 Client sign-up and sign-in (owner, 2026-12-09)
 
-Clients pay through the app, so their accounts are protected by the phone they own: every sign-up, sign-in and password reset needs a code sent by text message.
+**Now:** email and password, like the store app, with a **phone number that is required**. **Soon:** the phone number is confirmed by text code (the owner is setting up the SMS provider); the rows marked _later_ are built then.
 
-| ID     | Requirement                                                          | Acceptance criteria                                                                                                                                                                                                                                                  |
-| ------ | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AUTH-1 | A client signs up with a phone number confirmed by a text code.      | Enter the number → a 6-digit code arrives by text → enter it → choose a name and a password (_default:_ at least 8 characters, not only digits). One account per number. Korean mobile numbers (010…), stored as +82.                                                |
-| AUTH-2 | Signing in needs the password **and** a text code, every time.       | Phone + password, then the code sent to that phone. A wrong password and a wrong code give the same "Phone, password or code is wrong", so nobody can learn which numbers have accounts. Once signed in, the phone stays signed in (_default:_ 30 days without use). |
-| AUTH-3 | Forgot password works by text code.                                  | Phone → code → new password. Setting it signs out every other device.                                                                                                                                                                                                |
-| AUTH-4 | Codes are short-lived and hard to guess.                             | 6 digits, valid 3 minutes, used once, 5 wrong tries end the code; a new code at most once a minute and 5 an hour per number and per network address. Codes are stored only as hashes.                                                                                |
-| AUTH-5 | Changing the phone number needs codes to the old and the new number. | If the old phone is lost, the client asks a store's admin; _default:_ that waits for a later version.                                                                                                                                                                |
-| AUTH-6 | Security events are logged.                                          | Sign-ups, sign-ins, failed tries, password resets and number changes are recorded with time and network address; the client sees their recent sign-ins in Settings and can sign out all devices.                                                                     |
-| AUTH-7 | Text messages go through a Korean SMS provider.                      | The provider and the registered sender number are set on the server, never in code. Tests use a fake sender. (Korean law requires the sender number to be registered with the provider first.)                                                                       |
+| ID     | Requirement                                                      | Acceptance criteria                                                                                                                                                                                                                                                          |
+| ------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AUTH-1 | A client signs up with name, email, password and phone number.   | All four are required. The phone must be a Korean mobile number (010…), stored as +82; one client account per number and per email. The account is a normal user with a client profile.                                                                                      |
+| AUTH-2 | A client signs in with email and password.                       | The same sign-in as the store app; a wrong email or password gives one answer for both.                                                                                                                                                                                      |
+| AUTH-3 | Forgot password works by email for now.                          | The existing reset link by email. _Later:_ by text code.                                                                                                                                                                                                                     |
+| AUTH-4 | The client can change their phone number in Settings.            | Audited (old and new number). _Later:_ needs codes to the old and the new number.                                                                                                                                                                                            |
+| AUTH-5 | _Later:_ text codes confirm sign-up, sign-in and password reset. | 6 digits, valid 3 minutes, used once, 5 wrong tries end a code, at most one a minute and 5 an hour per number and per network address, stored only as hashes; the same answer for unknown numbers. A Korean SMS provider with a registered sender number, set on the server. |
+| AUTH-6 | _Later:_ security events.                                        | Sign-ins, failed tries, resets and number changes are logged; the client sees recent sign-ins and can sign out all devices.                                                                                                                                                  |
 
 ### 2.1 Client accounts and stores (owner notes: Client 1 to 3)
 
-| ID   | Requirement                                                          | Acceptance criteria                                                                                                                                               |
-| ---- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CL-1 | A client is a new account type: a person who buys from stores.       | A client signs up and signs in by phone (section 2.0). A client has no membership, so they never see staff screens, stock, other clients or store money.          |
-| CL-2 | A client connects to a store with a link or QR code the store makes. | Opening the link or scanning the QR code adds the store to the client's list (signing up first if needed). A store can turn a link off; an old link then says so. |
-| CL-3 | Stores are saved in the client's store list.                         | The Stores tab lists every connected store, newest visit first. The client can leave a store; the store keeps its sales records.                                  |
-| CL-4 | The client picks the store they are shopping in before scanning.     | The Scan tab shows which store it is for; with one store it is chosen already. Scans only find that store's products.                                             |
+| ID   | Requirement                                                          | Acceptance criteria                                                                                                                                                                 |
+| ---- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CL-1 | A client is a new account type: a person who buys from stores.       | A client signs up with email, password and a required phone number (section 2.0). A client has no membership, so they never see staff screens, stock, other clients or store money. |
+| CL-2 | A client connects to a store with a link or QR code the store makes. | Opening the link or scanning the QR code adds the store to the client's list (signing up first if needed). A store can turn a link off; an old link then says so.                   |
+| CL-3 | Stores are saved in the client's store list.                         | The Stores tab lists every connected store, newest visit first. The client can leave a store; the store keeps its sales records.                                                    |
+| CL-4 | The client picks the store they are shopping in before scanning.     | The Scan tab shows which store it is for; with one store it is chosen already. Scans only find that store's products.                                                               |
 
 ### 2.2 Shopping (Client 4, Handheld Checkout 3)
 
@@ -130,25 +129,24 @@ A client is not a `Membership`. Client endpoints run with the client's own user 
 
 New tables; nothing existing changes. Client sign-in uses the existing `users` table plus new tables (below). Every table has `organization_id` (the store) with RLS (CLAUDE.md rule 1); client-owned rows also carry `user_id`, and a second RLS policy lets a client read and write only their own rows (`app.user_id`).
 
-| Table                    | Holds                                                                                                                                                                                                     |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `phone_identities`       | user, phone (+82, unique), verified_at — the client's sign-in number                                                                                                                                      |
-| `phone_codes`            | phone, purpose (`sign_up`/`sign_in`/`reset`/`change`), code_hash, expires_at, tries, used_at, ip, created_at                                                                                              |
-| `client_security_events` | user, kind, ip, user_agent, created_at — append-only                                                                                                                                                      |
-| `coupon_groups`          | id, name, created_by, created_at                                                                                                                                                                          |
-| `coupon_group_stores`    | group, org, added_by, added_at, removed_at                                                                                                                                                                |
-| `store_join_links`       | org, code (random), active, created_by, created_at                                                                                                                                                        |
-| `store_clients`          | org, user, joined_at, source (`link`/`qr`), left_at                                                                                                                                                       |
-| `checkout_settings`      | org, bank_name, account_number, account_holder, auto_approve_transfers, pass_minutes, version                                                                                                             |
-| `menu_items`             | org, product, sort_order                                                                                                                                                                                  |
-| `app_prices`             | org, product, price, starts_at, ends_at (same shape as `product_sales`)                                                                                                                                   |
-| `new_products`           | org, product, until                                                                                                                                                                                       |
-| `client_purchases`       | org, user, status, total, item_count, created_at, paid_at, coupon_amount, transfer_amount, reviewed_by, reviewed_at, reject_reason, version                                                               |
-| `client_purchase_lines`  | org, purchase, product, quantity, unit_price (frozen), scale_label                                                                                                                                        |
-| `coupon_offers`          | org, price, value, active                                                                                                                                                                                 |
-| `coupon_orders`          | org, user, offer, price, value, status (`pending_payment`/`approved`/`rejected`), reviewed_by, reviewed_at                                                                                                |
-| `coupon_ledger`          | org (where it happened), coupon group or null, user, amount (signed), kind (`top_up`/`hold`/`release`/`spend`/`refund`/`adjust`), ref (purchase or coupon order), reason, actor, created_at — append-only |
-| `purchase_passes`        | org, purchase, token_hash, expires_at, used_at, used_by (staff user or device key), created_at                                                                                                            |
+| Table                   | Holds                                                                                                                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client_profiles`       | user (one row per client), phone (+82, unique), phone_verified_at (empty until text codes exist), created_at                                                                                              |
+| `phone_codes`           | _later:_ phone, purpose, code_hash, expires_at, tries, used_at, ip, created_at                                                                                                                            |
+| `coupon_groups`         | id, name, created_by, created_at                                                                                                                                                                          |
+| `coupon_group_stores`   | group, org, added_by, added_at, removed_at                                                                                                                                                                |
+| `client_join_links`     | org, token (random), created_by, last_used_at, revoked_at                                                                                                                                                      |
+| `store_clients`         | org, user, joined_at, source (`link`/`qr`), left_at                                                                                                                                                       |
+| `checkout_settings`     | org, bank_name, account_number, account_holder, auto_approve_transfers, pass_minutes, version                                                                                                             |
+| `menu_items`            | org, product, sort_order                                                                                                                                                                                  |
+| `app_prices`            | org, product, price, starts_at, ends_at (same shape as `product_sales`)                                                                                                                                   |
+| `new_products`          | org, product, until                                                                                                                                                                                       |
+| `client_purchases`      | org, user, status, total, item_count, created_at, paid_at, coupon_amount, transfer_amount, reviewed_by, reviewed_at, reject_reason, version                                                               |
+| `client_purchase_lines` | org, purchase, product, quantity, unit_price (frozen), scale_label                                                                                                                                        |
+| `coupon_offers`         | org, price, value, active                                                                                                                                                                                 |
+| `coupon_orders`         | org, user, offer, price, value, status (`pending_payment`/`approved`/`rejected`), reviewed_by, reviewed_at                                                                                                |
+| `coupon_ledger`         | org (where it happened), coupon group or null, user, amount (signed), kind (`top_up`/`hold`/`release`/`spend`/`refund`/`adjust`), ref (purchase or coupon order), reason, actor, created_at — append-only |
+| `purchase_passes`       | org, purchase, token_hash, expires_at, used_at, used_by (staff user or device key), created_at                                                                                                            |
 
 The basket is a `client_purchases` row in `open` status, so a basket and a purchase are one record.
 
@@ -156,13 +154,12 @@ The basket is a `client_purchases` row in `open` status, so a basket and a purch
 
 REST under `/api/v1`, documented in `packages/contracts/openapi.yaml`, every body validated with a schema (CLAUDE.md rule 9).
 
-Client sign-in (`/client/auth/...`, no session needed; rate-limited):
+Client sign-in:
 
-- `POST /client/auth/code` `{ phone, purpose }` → sends a code (always answers the same, whether or not the number has an account)
-- `POST /client/auth/sign-up` `{ phone, code, name, password }`
-- `POST /client/auth/sign-in` `{ phone, password }` → sends a code; `POST /client/auth/sign-in/confirm` `{ phone, code }` → session
-- `POST /client/auth/reset` `{ phone, code, password }`
-- `POST /client/auth/change-phone`, `GET /client/auth/events`, `POST /client/auth/sign-out-all`
+- `POST /client/auth/sign-up` `{ name, email, password, phone }` → tokens, like `POST /auth/register`
+- Sign-in, refresh, sign-out and forgot password use the existing `/auth/...` endpoints
+- `GET /client/me`, `PATCH /client/me` `{ name?, phone? }`
+- _Later:_ `POST /client/auth/code`, `POST /client/auth/sign-in/confirm`, `POST /client/auth/reset`
 
 Client (`/client/...`, signed in as the client):
 
@@ -212,7 +209,7 @@ Bottom tabs, from the owner's sketch: **Stores | Coupons | Scan | Transfers | Se
 | Pass      | The QR code (section 7).                                                                                                                                                                            |
 | Coupons   | Balance per store, offers to buy, history.                                                                                                                                                          |
 | Transfers | Purchase history (CL-18) and coupon orders with status (waiting, paid, rejected with reason, refunded); a paid one opens its pass.                                                                  |
-| Settings  | Name, phone number (change with codes), password, recent sign-ins, sign out of all devices, language (en, ko, uz), privacy notice.                                                                  |
+| Settings  | Name, email, phone number, language (en, ko, uz), sign out; _later:_ recent sign-ins and sign out of all devices.                                                                                   |
 
 ### 8.2 Store app, More → Handheld checkout
 
@@ -235,21 +232,21 @@ Every screen follows `docs/design/UX-PRINCIPLES.md` and has empty, loading and e
 
 Each step ships on its own, with tests, OpenAPI and decisions recorded.
 
-| Step | Delivers                                                                                                                                                                                                                 |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| C1   | Client account type, phone sign-up and sign-in with text codes and forgot password (section 2.0, SMS provider with a fake sender in tests), `apps/client-web` shell with the five tabs, join by link or QR, Stores list. |
-| C2   | Handheld checkout setup in the store app: bank account, join link and QR poster, menu.                                                                                                                                   |
-| C3   | Scan and basket: barcode and scale-label lookup, menu grid, basket on the server.                                                                                                                                        |
-| C4   | Pay by bank transfer, Transfers to approve (manual and automatic), stock and sales on payment, **the purchase QR code and the staff check in the store app's Scan tab**.                                                 |
-| C5   | Coupons: offers, coupon orders, manual grants and adjustments, coupon groups across one owner's stores, pay with coupon and mixed payment, Coupons tab.                                                                  |
-| C6   | App-only sales, New products section, Clients list, Purchases list and refunds.                                                                                                                                          |
-| C7   | Later: exit camera verify endpoint and device keys; automatic transfer checking (bank connection or AI).                                                                                                                 |
+| Step | Delivers                                                                                                                                                                             |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| C1   | Client account type, sign-up with email, password and phone, sign-in and forgot password (section 2.0), `apps/client-web` shell with the five tabs, join by link or QR, Stores list. |
+| C2   | Handheld checkout setup in the store app: bank account, join link and QR poster, menu.                                                                                               |
+| C3   | Scan and basket: barcode and scale-label lookup, menu grid, basket on the server.                                                                                                    |
+| C4   | Pay by bank transfer, Transfers to approve (manual and automatic), stock and sales on payment, **the purchase QR code and the staff check in the store app's Scan tab**.             |
+| C5   | Coupons: offers, coupon orders, manual grants and adjustments, coupon groups across one owner's stores, pay with coupon and mixed payment, Coupons tab.                              |
+| C6   | App-only sales, New products section, Clients list, Purchases list and refunds.                                                                                                      |
+| C7   | Later: exit camera verify endpoint and device keys; automatic transfer checking (bank connection or AI).                                                                             |
 
 C1 to C4 make the main flow work end to end: join, scan, pay by transfer, show the QR code, staff check it.
 
 ## 11. Tests
 
-- **Sign-in:** sign-up, sign-in and reset each need a valid code; a code works once, expires after 3 minutes and dies after 5 wrong tries; send limits per number and address; the same answer for unknown numbers; reset signs out other devices; codes and passwords never stored in plain text; the fake SMS sender in tests records what would be sent.
+- **Sign-up:** name, email, password and phone required; Korean mobile format; one account per phone and per email; a client has no membership and cannot call store endpoints.
 - **Isolation:** a client never reads another client's basket, purchase, coupons or pass; a store never reads another store's clients or purchases; staff of store A cannot check store B's pass.
 - **Permissions:** each row of section 3, including that a client cannot call `/checkout/...` and staff cannot shop as a client.
 - **Prices:** the phone cannot set a price; app price, then running sale, then shelf price; frozen at Pay; scale labels at the printed price; no-price items refused.
@@ -272,8 +269,7 @@ C1 to C4 make the main flow work end to end: join, scan, pay by transfer, show t
 | 7   | Receipts                 | No cash receipt or tax invoice; clients and stores keep a full purchase history (CL-18, HC-10).                                                       |
 | 8   | Anti-theft spot checks   | Not now.                                                                                                                                              |
 
-Still on defaults (change them any time):
+Still open:
 
-- **Refunds:** full refund only, by an admin, with a reason (HC-12).
-- **Privacy notice:** clients are a new group of personal data (phone number, purchase history); the privacy notice needs a client section before launch. Who writes it is open.
-- **SMS provider:** a Korean SMS service (for example NHN Cloud, Solapi or Aligo) with a registered sender number. The owner chooses it and adds its key on the server.
+- **Privacy notice:** the owner writes the client section later.
+- **SMS provider:** the owner is setting it up; then AUTH-5 and AUTH-6 are built.
