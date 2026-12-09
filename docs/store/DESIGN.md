@@ -125,6 +125,8 @@ Barcode scanning:
 
 ## 7a. Handheld POS: customer self-checkout (future phase, M6)
 
+> **Superseded 2026-12-09:** the owner's POS spec is written up in [docs/client/MANUAL.md](../client/MANUAL.md) (client accounts, Handheld Checkout, the purchase QR code). The outline below is kept for history.
+
 Your description (4 Dec): store customers create an account and link to a store automatically, by scanning the store's QR code or opening its link. In the store they scan products with their own phone camera, pay with pre-bought coupons or by bank transfer, and when the purchase completes the app shows a QR confirmation that the store's camera system verifies at the exit.
 
 Flow:

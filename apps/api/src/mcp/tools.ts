@@ -123,12 +123,41 @@ export const TOOLS: Tool[] = [
     name: 'stock_levels',
     title: 'Stock on hand',
     description:
-      'Stock on hand by product and lot, soonest expiry first. Filter by product name with `query`.',
-    input: z.object({ query: z.string().max(100).optional().describe('Part of a product name.') }),
+      'Stock on hand by product and lot, soonest expiry first. Filter with `query`: words of the name in any order, a product code or a barcode (letter case, apostrophes and spaces do not matter).',
+    input: z.object({
+      query: z.string().max(100).optional().describe('Words of the name, a code or a barcode.'),
+    }),
     write: false,
     scope: 'inventory',
     types: MARKET,
     call: (a) => ({ method: 'GET', path: '/market/stock', query: { q: a.query } }),
+  }),
+  tool({
+    name: 'stock_status',
+    title: 'Stock worth, running out and what to order',
+    description:
+      'How the stock stands now: what it is worth (at what the store last paid, and at today’s shelf price; money only for owners and admins), how many items are in stock, out, running out (fewer than 7 days left at the pace of the last 28 days of sales) or not selling, and what to order: enough for `cover` days (default 14) minus what is on hand, in boxes where the item has a box size. Each item has state (out, low, ok, not_selling, not_stocked), on_hand, perDay, daysLeft and suggest. Use `only` to list just some items, e.g. to_order. When summary.neverStocked is true nothing was ever stocked in or counted, so stock starts at 0: suggest counting the shelves first.',
+    input: z.object({
+      cover: z
+        .number()
+        .int()
+        .min(1)
+        .max(90)
+        .optional()
+        .describe('Days an order should last. Default 14.'),
+      only: z
+        .enum(['to_order', 'out', 'low', 'not_selling', 'in_stock', 'expiring'])
+        .optional()
+        .describe('List only these items; the summary still counts everything.'),
+    }),
+    write: false,
+    scope: 'inventory',
+    types: MARKET,
+    call: (a) => ({
+      method: 'GET',
+      path: '/market/stock/status',
+      query: { cover: a.cover, only: a.only },
+    }),
   }),
   tool({
     name: 'expiring_stock',
@@ -292,6 +321,27 @@ export const TOOLS: Tool[] = [
     }),
   }),
 
+  tool({
+    name: 'sales_report',
+    title: 'Sales by hour, day, month or product',
+    description:
+      'What the store sold, in won and units, with profit where the bought price is known, over a date range: by hour of the day (sales with only a day are counted apart as timeUnknown), by day, by month or by product (with each product’s share). Optional product_id for one product. At most a year at a time (five years by month). Default: the last 30 days (by month: the last 12 months).',
+    input: z.object({
+      by: z.enum(['hour', 'day', 'month', 'product']).optional().describe('Default day.'),
+      from: date.optional(),
+      to: date.optional(),
+      product_id: id('product').optional(),
+    }),
+    write: false,
+    scope: 'inventory',
+    types: STORES,
+    call: (a) => ({
+      method: 'GET',
+      path: '/market/sales/breakdown',
+      query: { by: a.by ?? 'day', from: a.from, to: a.to, productId: a.product_id },
+    }),
+  }),
+
   // Write tools: create and change only, never delete.
   tool({
     name: 'create_product',
@@ -431,15 +481,49 @@ export const TOOLS: Tool[] = [
   }),
   tool({
     name: 'record_stock_out',
-    title: 'Record a sale or write-off',
-    description: 'Takes goods out of stock (soonest expiry first) as a sale or a write-off.',
+    title: 'Record sales or a write-off (also for earlier days)',
+    description: [
+      'Takes goods out of stock (soonest expiry first) as sales or a write-off.',
+      'Name each product by product_id, barcode (box and scale-label barcodes work) or product_code, whatever the POS export has.',
+      'For sales from the POS (history or each night): give sold_at for the day or time they happened, unit_price as charged, and an import_key unique to that batch (e.g. "pos-2026-12-01"); sending the same import_key again records nothing, so a retry never counts twice.',
+      'sold_at is YYYY-MM-DD (day only: counts on that day, not in the by-hour report), "YYYY-MM-DD HH:MM" in Seoul time, or an ISO time; per line it overrides the whole batch, e.g. one line per hour from an hourly POS report.',
+      'Back-dating and import keys need an admin connection. Stock always moves now; only the sale time is earlier. Up to 1000 lines per call.',
+    ].join(' '),
     input: z.object({
       kind: z.enum(['sale', 'waste']).describe('sale, or waste for a write-off.'),
-      reason: z.string().max(500).optional().describe('Needed for a write-off.'),
+      reason: z.string().max(300).optional().describe('Needed for a write-off; a note otherwise.'),
+      sold_at: z
+        .string()
+        .max(40)
+        .optional()
+        .describe('When these sales happened: YYYY-MM-DD, "YYYY-MM-DD HH:MM" (Seoul) or ISO.'),
+      import_key: z
+        .string()
+        .max(120)
+        .optional()
+        .describe('A key for this batch; the same key again records nothing.'),
       lines: z
-        .array(z.object({ product_id: id('product'), quantity: z.number().int().min(1) }))
+        .array(
+          z.object({
+            product_id: id('product').optional(),
+            barcode: z.string().max(64).optional().describe('Instead of product_id.'),
+            product_code: z.string().max(64).optional().describe('Instead of product_id.'),
+            quantity: z
+              .number()
+              .int()
+              .min(1)
+              .describe('Units sold (a box barcode counts its units).'),
+            unit_price: z
+              .number()
+              .int()
+              .min(0)
+              .optional()
+              .describe('Price charged for one unit in won (from the POS); else the shelf price.'),
+            sold_at: z.string().max(40).optional().describe('This line’s own time, if different.'),
+          }),
+        )
         .min(1)
-        .max(100),
+        .max(1000),
     }),
     write: true,
     scope: 'inventory',
@@ -450,7 +534,59 @@ export const TOOLS: Tool[] = [
       body: {
         kind: a.kind,
         reason: a.reason,
-        lines: a.lines.map((l) => ({ productId: l.product_id, quantity: l.quantity })),
+        soldAt: a.sold_at,
+        importKey: a.import_key,
+        lines: a.lines.map((l) => ({
+          productId: l.product_id,
+          barcode: l.barcode,
+          productCode: l.product_code,
+          quantity: l.quantity,
+          unitPrice: l.unit_price,
+          soldAt: l.sold_at,
+        })),
+      },
+    }),
+  }),
+  tool({
+    name: 'list_sale_entries',
+    title: 'List recorded sales by entry',
+    description:
+      'Sales and write-offs one entry at a time (one recording or one import), with products, units, when it was recorded and the day it counts as sold. Use recorded_on to find what was recorded on a day (e.g. history that landed on today by mistake), or sold_on for what counts on a day. Each entry has an entry_id to use with move_sales_to_date.',
+    input: z.object({
+      recorded_on: date.optional().describe('The day it was recorded (default today).'),
+      sold_on: date.optional().describe('Or: the day it counts as sold.'),
+    }),
+    write: false,
+    scope: 'inventory',
+    types: MARKET,
+    call: (a) => ({
+      method: 'GET',
+      path: '/market/sales/entries',
+      query: { recordedOn: a.recorded_on, soldOn: a.sold_on },
+    }),
+  }),
+  tool({
+    name: 'move_sales_to_date',
+    title: 'Move sales to the day they happened',
+    description:
+      'Moves whole entries (entry_ids from list_sale_entries) or single movements to the day or time they really happened. Stock does not change and nothing is deleted; the old times are kept in the audit log. Admin only. Purchases made in the client app cannot be moved.',
+    input: z.object({
+      entry_ids: z.array(z.string().max(120)).max(100).optional(),
+      movement_ids: z.array(z.string().uuid()).max(5000).optional(),
+      sold_at: z.string().max(40).describe('YYYY-MM-DD, "YYYY-MM-DD HH:MM" (Seoul) or ISO.'),
+      reason: z.string().min(1).max(300).describe('Why, for the audit log.'),
+    }),
+    write: true,
+    scope: 'inventory',
+    types: MARKET,
+    call: (a) => ({
+      method: 'POST',
+      path: '/market/sales/redate',
+      body: {
+        entryIds: a.entry_ids,
+        movementIds: a.movement_ids,
+        soldAt: a.sold_at,
+        reason: a.reason,
       },
     }),
   }),

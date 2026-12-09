@@ -48,6 +48,7 @@ import { OrganizationsService } from './organizations/organizations.service';
 import { OrgContextGuard } from './permissions/org-context.guard';
 import { PlatformAdminModule } from './platform-admin/platform-admin.module';
 import { MarketModule } from './market/market.module';
+import { CheckoutModule } from './checkout/checkout.module';
 import { AnnouncementsModule } from './announcements/announcements.module';
 
 @Module({
@@ -66,6 +67,7 @@ import { AnnouncementsModule } from './announcements/announcements.module';
     RecipesModule,
     PlatformAdminModule,
     MarketModule,
+    CheckoutModule,
     AnnouncementsModule,
     ShiftsModule,
     OutputModule,

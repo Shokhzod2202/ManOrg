@@ -1,0 +1,313 @@
+import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
+import {
+  type AuthUser,
+  CurrentOrg,
+  CurrentUser,
+  type OrgContext,
+  RequireOrg,
+} from '../common/request-context';
+import { ZodBody, ZodQuery } from '../common/zod';
+import {
+  adjustSchema,
+  type AppPriceInput,
+  appPriceSchema,
+  groupPatchSchema,
+  groupSchema,
+  menuSchema,
+  newProductSchema,
+  offerPatchSchema,
+  offerSchema,
+  passCheckSchema,
+  type PurchasesQuery,
+  purchasesQuerySchema,
+  refundSchema,
+  type ReviewInput,
+  reviewSchema,
+  type SettingsInput,
+  settingsSchema,
+} from './checkout.schemas';
+import { CheckoutService } from './checkout.service';
+
+const uuid = new ParseUUIDPipe();
+
+/**
+ * Decided 2026-12-09 (owner, docs/client/MANUAL.md section 6): Handheld checkout in the store
+ * app. Permissions from section 3.
+ */
+@Controller('checkout')
+export class CheckoutController {
+  constructor(private readonly checkout: CheckoutService) {}
+
+  @Get('summary')
+  @RequireOrg('checkout.transfers.review')
+  summary(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.checkout.summary(user, org);
+  }
+
+  @Get('settings')
+  @RequireOrg('checkout.manage')
+  settings(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.checkout.settings(user, org);
+  }
+
+  @Put('settings')
+  @RequireOrg('checkout.manage')
+  saveSettings(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(settingsSchema) body: SettingsInput,
+  ) {
+    return this.checkout.saveSettings(user, org, body);
+  }
+
+  @Get('link')
+  @RequireOrg('checkout.manage')
+  link(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.checkout.link(user, org);
+  }
+
+  @Post('link')
+  @RequireOrg('checkout.manage')
+  newLink(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.checkout.newLink(user, org);
+  }
+
+  @Post('link/revoke')
+  @HttpCode(200)
+  @RequireOrg('checkout.manage')
+  revokeLink(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.checkout.revokeLink(user, org);
+  }
+
+  @Get('menu')
+  @RequireOrg('checkout.manage')
+  menu(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.checkout.menu(user, org);
+  }
+
+  @Put('menu')
+  @RequireOrg('checkout.manage')
+  saveMenu(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(menuSchema) body: { productIds: string[] },
+  ) {
+    return this.checkout.saveMenu(user, org, body.productIds);
+  }
+
+  @Get('app-prices')
+  @RequireOrg('checkout.manage')
+  appPrices(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.checkout.appPrices(user, org);
+  }
+
+  @Post('app-prices')
+  @RequireOrg('checkout.manage')
+  addAppPrice(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(appPriceSchema) body: AppPriceInput,
+  ) {
+    return this.checkout.addAppPrice(user, org, body);
+  }
+
+  @Post('app-prices/:id/end')
+  @HttpCode(200)
+  @RequireOrg('checkout.manage')
+  endAppPrice(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+  ) {
+    return this.checkout.endAppPrice(user, org, id);
+  }
+
+  @Get('new-products')
+  @RequireOrg('checkout.manage')
+  newProducts(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.checkout.newProducts(user, org);
+  }
+
+  @Post('new-products')
+  @RequireOrg('checkout.manage')
+  addNewProduct(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(newProductSchema) body: { productId: string; until?: string | null },
+  ) {
+    return this.checkout.addNewProduct(user, org, body.productId, body.until);
+  }
+
+  @Post('new-products/:id/end')
+  @HttpCode(200)
+  @RequireOrg('checkout.manage')
+  endNewProduct(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+  ) {
+    return this.checkout.endNewProduct(user, org, id);
+  }
+
+  @Get('clients')
+  @RequireOrg('checkout.clients.read')
+  clients(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.checkout.clients(user, org);
+  }
+
+  @Get('clients/:userId')
+  @RequireOrg('checkout.clients.read')
+  client(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('userId', uuid) userId: string,
+  ) {
+    return this.checkout.client(user, org, userId);
+  }
+
+  @Post('clients/:userId/coupon-adjust')
+  @HttpCode(200)
+  @RequireOrg('checkout.coupons.adjust')
+  adjust(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('userId', uuid) userId: string,
+    @ZodBody(adjustSchema) body: { amount: number; reason: string },
+  ) {
+    return this.checkout.adjust(user, org, userId, body.amount, body.reason);
+  }
+
+  @Get('transfers')
+  @RequireOrg('checkout.transfers.review')
+  transfers(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.checkout.transfers(user, org);
+  }
+
+  @Post('purchases/:id/review')
+  @HttpCode(200)
+  @RequireOrg('checkout.transfers.review')
+  reviewPurchase(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(reviewSchema) body: ReviewInput,
+  ) {
+    return this.checkout.reviewPurchase(user, org, id, body);
+  }
+
+  @Post('coupon-orders/:id/review')
+  @HttpCode(200)
+  @RequireOrg('checkout.transfers.review')
+  reviewCouponOrder(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(reviewSchema) body: ReviewInput,
+  ) {
+    return this.checkout.reviewCouponOrder(user, org, id, body);
+  }
+
+  @Get('purchases')
+  @RequireOrg('checkout.purchases.read')
+  purchases(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(purchasesQuerySchema) q: PurchasesQuery,
+  ) {
+    return this.checkout.purchases(user, org, q);
+  }
+
+  @Get('purchases/:id')
+  @RequireOrg('checkout.purchases.read')
+  purchase(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+  ) {
+    return this.checkout.purchase(user, org, id);
+  }
+
+  @Post('purchases/:id/refund')
+  @HttpCode(200)
+  @RequireOrg('checkout.refund')
+  refund(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(refundSchema) body: { reason: string },
+  ) {
+    return this.checkout.refund(user, org, id, body.reason);
+  }
+
+  @Get('coupon-offers')
+  @RequireOrg('checkout.manage')
+  offers(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.checkout.offers(user, org);
+  }
+
+  @Post('coupon-offers')
+  @RequireOrg('checkout.manage')
+  addOffer(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(offerSchema) body: { price: number; value: number },
+  ) {
+    return this.checkout.addOffer(user, org, body.price, body.value);
+  }
+
+  @Patch('coupon-offers/:id')
+  @RequireOrg('checkout.manage')
+  setOffer(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(offerPatchSchema) body: { active: boolean },
+  ) {
+    return this.checkout.setOffer(user, org, id, body.active);
+  }
+
+  @Get('coupon-groups')
+  @RequireOrg('checkout.coupon_groups.manage')
+  groups(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.checkout.groups(user, org);
+  }
+
+  @Get('owned-stores')
+  @RequireOrg('checkout.coupon_groups.manage')
+  ownedStores(@CurrentUser() user: AuthUser) {
+    return this.checkout.ownedStores(user);
+  }
+
+  @Post('coupon-groups')
+  @RequireOrg('checkout.coupon_groups.manage')
+  createGroup(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(groupSchema) body: { name: string; storeIds: string[] },
+  ) {
+    return this.checkout.createGroup(user, org, body.name, body.storeIds);
+  }
+
+  @Patch('coupon-groups/:id')
+  @RequireOrg('checkout.coupon_groups.manage')
+  updateGroup(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(groupPatchSchema) body: { name?: string; storeIds?: string[] },
+  ) {
+    return this.checkout.updateGroup(user, org, id, body);
+  }
+
+  /** PASS-4: store staff check a client's QR pass with the store app's Scan tab. */
+  @Post('passes/check')
+  @HttpCode(200)
+  @RequireOrg('checkout.passes.check')
+  checkPass(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(passCheckSchema) body: { code: string },
+  ) {
+    return this.checkout.checkPass(user, org, body.code);
+  }
+}

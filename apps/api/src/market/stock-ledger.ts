@@ -54,6 +54,8 @@ export async function addStock(
     lotCode?: string | null;
     /** On a receipt: what one item cost (won). */
     unitCost?: number | null;
+    /** On a returned sale (a refund): the price the item was sold at. */
+    unitPrice?: number | null;
   } & MoveRef,
 ) {
   const expiresOn = o.expiresOn ? new Date(`${o.expiresOn}T00:00:00Z`) : null;
@@ -92,6 +94,7 @@ export async function addStock(
       refId: o.refId ?? null,
       actorId: o.actorId,
       unitCost: o.unitCost ?? null,
+      unitPrice: o.unitPrice ?? null,
     },
   });
   return lot.id;
@@ -112,6 +115,11 @@ export async function takeStock(
     actorId: string;
     lotId?: string;
     locationId?: string;
+    /** On a sale: the price charged for one item, when it was not the shelf price. */
+    unitPrice?: number;
+    /** Decided 2026-12-10: when it really happened, when earlier than now (a POS import). */
+    occurredAt?: Date;
+    occurredTimeKnown?: boolean;
   } & MoveRef,
 ): Promise<{ short: number }> {
   const lots = await tx.stockLot.findMany({
@@ -165,6 +173,9 @@ export async function takeStock(
         refType: o.refType ?? null,
         refId: o.refId ?? null,
         actorId: o.actorId,
+        unitPrice: o.unitPrice ?? null,
+        occurredAt: o.occurredAt ?? null,
+        occurredTimeKnown: o.occurredTimeKnown ?? true,
       },
     });
   }

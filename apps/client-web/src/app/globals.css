@@ -1,0 +1,2605 @@
+/* store.haydar.store: deep green and saffron on warm paper. */
+:root {
+  /* Decided 2026-12-06: the Haydar Systems look, shared with the Bakery app. The variable names
+     are kept from the first look so every page follows; --green is now the brand blue. */
+  --ink: #101828;
+  --muted: #5d6b82;
+  --paper: #f2f4f8;
+  --card: #ffffff;
+  --line: #e6e9f0;
+  --green: #2456e6;
+  --green-deep: #1a43bd;
+  --green-soft: #e8eeff;
+  --saffron: #b7791f;
+  --saffron-soft: #fff1cc;
+  --red: #b42318;
+  --red-soft: #fde8e6;
+  --ok: #1f5f27;
+  --ok-soft: #e6f4e8;
+  --radius: 22px;
+  --shadow: none;
+  /* Decided 2026-12-08: tokens for the looks (themes.css). */
+  --field: #ffffff;
+  --hover: #eef1f6;
+  --on-primary: #ffffff;
+  --warn-ink: #8a5a0b;
+  --grey-soft: #eeeeee;
+  --bar: #101828;
+  --font: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --heading: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --btn-radius: 999px;
+  --field-radius: 10px;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+body {
+  font-family: var(--font);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--heading);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.5rem;
+}
+h1 {
+  font-size: 1.9rem;
+}
+h2 {
+  font-size: 1.3rem;
+}
+h3 {
+  font-size: 1.05rem;
+}
+a {
+  color: var(--green);
+}
+p {
+  margin: 0 0 0.75rem;
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 0.85rem;
+}
+
+button,
+.btn {
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  border-radius: var(--btn-radius);
+  min-height: 44px;
+  padding: 0.6rem 1.2rem;
+  justify-content: center;
+  background: var(--green);
+  color: var(--on-primary);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+button:hover,
+.btn:hover {
+  background: var(--green-deep);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button.ghost,
+.btn.ghost {
+  background: transparent;
+  color: var(--green);
+  border: 1px solid var(--line);
+}
+button.ghost:hover,
+.btn.ghost:hover {
+  background: var(--green-soft);
+}
+button.danger {
+  background: var(--red);
+}
+button.link {
+  background: none;
+  color: var(--green);
+  padding: 0;
+  font-weight: 600;
+}
+.btn.saffron {
+  background: var(--saffron);
+  color: var(--ink);
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--field-radius);
+  background: var(--field);
+  color: var(--ink);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+input[type='checkbox'],
+input[type='radio'] {
+  width: auto;
+  flex: none;
+}
+label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+}
+.field-error {
+  color: var(--red);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.card {
+  background: var(--card);
+  border: 0;
+  border-radius: var(--radius);
+  padding: 1.2rem;
+  box-shadow: var(--shadow);
+}
+.stack {
+  display: grid;
+  gap: 1rem;
+}
+/* A wide child (a table) must not widen the page on a phone; it scrolls inside its card. */
+.stack > * {
+  min-width: 0;
+}
+.card:has(> table) {
+  overflow-x: auto;
+}
+.row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.row.between {
+  justify-content: space-between;
+}
+.grid2 {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.grid3 {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.form {
+  display: grid;
+  gap: 0.8rem;
+}
+.form .row > label {
+  flex: 1 1 160px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  text-align: left;
+  padding: 0.6rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+td.num,
+th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pill {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0.12rem 0.55rem;
+  background: var(--green-soft);
+  color: var(--green);
+}
+.pill.warn {
+  background: var(--saffron-soft);
+  color: var(--warn-ink);
+}
+.pill.bad {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.pill.grey {
+  background: var(--grey-soft);
+  color: var(--muted);
+}
+
+.notice {
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
+  background: var(--saffron-soft);
+}
+.notice.error {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.empty {
+  padding: 2rem;
+  text-align: center;
+  color: var(--muted);
+}
+.stat {
+  font-weight: 800;
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+/* App shell: phone first. A header with the organization, a floating tab bar with Scan in the
+   middle, More for the rest. From 900px wide the same menu is a sidebar. */
+.shell {
+  min-height: 100vh;
+}
+.main-col {
+  min-width: 0;
+}
+/* Decided 2026-12-06 (owner): the top bar and logo area are the Bakery app's (Modern look):
+   back arrow, the Haydar logo with "HAYDAR SYSTEMS" over the organization, a small ▾ beside it
+   and the bell on the right, on a see-through bar that stays at the top. */
+.top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  /* Solid, not blurred: a blur behind a bar that stays on top is redrawn on every scroll frame and
+     made scrolling lag on mid-range Android phones (owner, 2026-12-07). At 94% it looked solid. */
+  background: var(--paper);
+}
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.brand,
+.brand-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+.brand-top {
+  flex: 0 1 auto;
+}
+.brand img,
+.brand-top img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  flex: none;
+}
+.side .brand img {
+  width: 44px;
+  height: 44px;
+}
+.brand-system {
+  white-space: nowrap;
+}
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+/* "HAYDAR SYSTEMS" is the maker's mark: smaller than the organization's name. */
+.brand-system {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--green);
+}
+.brand-org {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow:
+    0 1px 2px rgb(16 24 40 / 5%),
+    0 4px 14px rgb(16 24 40 / 6%);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.1s;
+}
+.back-btn:hover {
+  background: var(--hover);
+}
+.back-btn:active {
+  transform: scale(0.92);
+}
+.bell-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 48px;
+  margin-left: auto;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green-deep);
+  text-decoration: none;
+}
+.bell-btn:hover {
+  background: color-mix(in srgb, var(--green-soft) 70%, var(--green) 12%);
+}
+.bell-btn.on {
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+.bell-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.bell-count {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.org-pick {
+  position: relative;
+  flex: none;
+}
+.org-pick-btn {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--green);
+}
+.org-pick-btn:hover,
+.org-pick-btn.on {
+  background: var(--green-soft);
+}
+.org-pick-btn.on svg {
+  transform: rotate(180deg);
+}
+.org-pick-list {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 60;
+  width: 280px;
+  background: var(--card);
+  border-radius: 18px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 12%);
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+.org-pick-list button,
+.org-pick-add {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  background: none;
+  border-radius: 12px;
+  padding: 10px 12px;
+  min-height: 52px;
+  font-weight: 400;
+  color: var(--ink);
+}
+.org-pick-list button:hover,
+.org-pick-list button:focus-visible,
+.org-pick-list button.here {
+  background: var(--green-soft);
+}
+.org-pick-list button.here {
+  color: var(--green-deep);
+}
+.org-pick-add {
+  justify-content: flex-start;
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 12px 12px;
+}
+.org-pick-add:hover {
+  background: var(--paper);
+}
+.org-pick-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.org-pick-name b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 899px) {
+  /* Under the top bar, across the screen, whatever the length of the name. */
+  .org-pick-list {
+    position: fixed;
+    top: 62px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--green);
+}
+.icon-btn:hover {
+  background: var(--green-soft);
+}
+main.content {
+  padding: 8px 16px 120px;
+  max-width: 1100px;
+  width: 100%;
+}
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.page-head h1 {
+  font-size: 1.7rem;
+  margin: 0;
+}
+.tabbar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  /* Decided 2026-12-08 (owner): as low as the Bakery app's bar (was 72px). */
+  height: 64px;
+  background: var(--card);
+  border-radius: 26px;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  box-shadow: 0 8px 24px -12px rgb(16 24 40 / 30%);
+  z-index: 20;
+}
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+  min-width: 60px;
+  min-height: 44px;
+  justify-content: center;
+}
+.tab.on {
+  color: var(--green);
+}
+.fab {
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  background: var(--green);
+  color: var(--on-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Decided 2026-12-08 (owner): Scan sits lower, only a little above the bar. */
+  margin-top: -12px;
+  box-shadow: 0 8px 18px -8px var(--green);
+}
+.side {
+  display: none;
+}
+.sheet-wrap {
+  position: fixed;
+  inset: 0;
+  background: rgb(16 24 40 / 45%);
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet {
+  background: var(--card);
+  border-radius: 28px 28px 0 0;
+  padding: 18px 16px 28px;
+  width: 100%;
+  max-width: 560px;
+  display: grid;
+  gap: 4px;
+  max-height: 85vh;
+  overflow: auto;
+}
+.sheet-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: none;
+  color: var(--ink);
+  border-radius: 14px;
+  padding: 10px 4px;
+  text-align: left;
+  font-weight: 500;
+}
+.sheet-row:hover {
+  background: var(--paper);
+}
+.sheet-row .grow,
+.list-row .grow {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--green-soft);
+  color: var(--green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.list {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 2px 16px;
+}
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  min-height: 44px;
+}
+.list-row:last-child {
+  border-bottom: 0;
+}
+.list-row.later {
+  opacity: 0.55;
+}
+.group-name {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin: 8px 4px -4px;
+}
+.big {
+  font-size: 1.6rem;
+  font-weight: 800;
+  margin: 0;
+}
+.pill.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+@media (min-width: 900px) {
+  .shell {
+    display: grid;
+    grid-template-columns: 250px 1fr;
+  }
+  .tabbar {
+    display: none;
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    background: var(--card);
+    padding: 1.2rem 0.8rem;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: auto;
+  }
+  .nav {
+    display: grid;
+    gap: 2px;
+  }
+  .nav a,
+  .nav .later {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0.55rem 0.7rem;
+    border-radius: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .nav .later {
+    color: var(--muted);
+  }
+  .nav a:hover {
+    background: var(--paper);
+  }
+  .nav a.on {
+    background: var(--green-soft);
+    color: var(--green-deep);
+  }
+  .nav .group {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    font-weight: 700;
+    margin: 0.9rem 0.7rem 0.2rem;
+  }
+  .side .foot {
+    margin-top: auto;
+    display: grid;
+    gap: 0.4rem;
+    padding: 0 0.7rem;
+  }
+  main.content {
+    padding: 8px 32px 48px;
+  }
+  /* Wide screens: the logo, switcher and bell are in the side menu, as in the Bakery app; the
+     top bar keeps only the back arrow. */
+  .top {
+    padding: 18px 32px 0;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    position: static;
+  }
+  .top .brand-row,
+  .top .bell-btn {
+    display: none;
+  }
+  .top:not(:has(.back-btn)) {
+    display: none;
+  }
+  .side-brand {
+    flex: none;
+    padding: 0 0.4rem 0.4rem;
+  }
+  /* The side menu scrolls, so the list sits over the page instead of inside the menu. */
+  .side .brand-row .org-pick-list {
+    position: fixed;
+    top: 84px;
+    left: 16px;
+  }
+  .side .foot > a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0.55rem 0;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .side .foot > a.on {
+    color: var(--green-deep);
+  }
+}
+
+/* Landing */
+.landing header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.2rem 2rem;
+  max-width: 1150px;
+  margin: 0 auto;
+}
+.hero {
+  max-width: 1150px;
+  margin: 0 auto;
+  padding: 3rem 2rem 4rem;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 3rem;
+  align-items: center;
+}
+.hero h1 {
+  font-size: clamp(2.2rem, 4.5vw, 3.6rem);
+  line-height: 1.05;
+}
+.hero h1 em {
+  color: var(--green);
+  font-style: italic;
+}
+.hero .lead {
+  font-size: 1.15rem;
+  color: var(--muted);
+  max-width: 34rem;
+}
+.hero-card {
+  background: var(--green-deep);
+  color: #eaf2ee;
+  border-radius: 22px;
+  padding: 1.6rem;
+  box-shadow: var(--shadow);
+}
+.hero-card .line {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid rgb(255 255 255 / 12%);
+}
+.hero-card .tag {
+  background: var(--saffron);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 0 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.band {
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.band .inner {
+  max-width: 1150px;
+  margin: 0 auto;
+  padding: 3rem 2rem;
+}
+.solutions-title {
+  margin: 0 0 1.2rem;
+}
+.for {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+.for .card {
+  display: flex;
+  flex-direction: column;
+}
+.for .card ul {
+  flex: 1;
+}
+.for .card ul {
+  padding-left: 1.1rem;
+  margin: 0.5rem 0 1rem;
+}
+.for .card li {
+  margin: 0.3rem 0;
+}
+.landing footer {
+  max-width: 1150px;
+  margin: 0 auto;
+  padding: 2rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+@media (max-width: 800px) {
+  .hero,
+  .for {
+    grid-template-columns: 1fr;
+  }
+}
+
+.auth {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+.auth .card {
+  width: min(440px, 100%);
+}
+.choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.6rem;
+}
+.choice button {
+  background: var(--field);
+  color: var(--ink);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 0.8rem;
+}
+.choice button:hover {
+  background: var(--green-soft);
+}
+.chosen-kind {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: 14px;
+  background: var(--green-soft);
+  border: 2px solid var(--green);
+  font-size: 0.9rem;
+}
+.chosen-kind button.link {
+  min-height: 0;
+}
+@media (max-width: 520px) {
+  .choice {
+    grid-template-columns: 1fr;
+  }
+}
+.choice button.on {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+.choice button span {
+  font-weight: 500;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Segmented choices, day chips and expandable rows (store plan, 2026-12-06). */
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--line);
+  border-radius: 999px;
+  padding: 4px;
+  gap: 4px;
+}
+.seg button {
+  flex: 1;
+  min-height: 38px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.85rem;
+  padding: 0.3rem 0.8rem;
+}
+.seg button.on {
+  background: var(--card);
+  color: var(--green-deep);
+}
+.seg-field {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.seg-field legend {
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+}
+.chip-btn {
+  min-height: 40px;
+  min-width: 52px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0.3rem 0.7rem;
+}
+.chip-btn.on {
+  background: var(--green);
+  color: var(--on-primary);
+}
+.list-row.as-button {
+  width: 100%;
+  background: none;
+  border-radius: 0;
+  font-weight: 500;
+  text-align: left;
+}
+.notice-card {
+  background: var(--saffron-soft);
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stepper button {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  font-size: 1.2rem;
+}
+.stepper input {
+  width: 56px;
+  text-align: center;
+}
+.notice.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.list-row.as-button[aria-pressed='true'] {
+  color: var(--green-deep);
+}
+.list-row.as-button:disabled {
+  opacity: 0.5;
+}
+
+/* Notifications (the bell): one row per notice, unread ones marked with a dot. */
+button.notice-row {
+  width: 100%;
+  background: none;
+  border-radius: 0;
+  padding: 12px 0;
+  font-weight: 400;
+  text-align: left;
+  justify-content: flex-start;
+}
+button.notice-row:hover {
+  background: none;
+}
+.notice-row.unread b {
+  color: var(--green-deep);
+}
+.notice-row .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+  flex: none;
+}
+.site-brand img {
+  width: 44px;
+  height: 44px;
+}
+.site-brand .brand-org {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* Decided 2026-12-07 (owner): the store's order history as invoices, a short list that opens one
+   invoice at a time; printing shows only that invoice. */
+.inv-item + .inv-item {
+  border-top: 1px solid var(--line);
+}
+.inv-item .list-row {
+  border-bottom: 0;
+}
+.inv-amount {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  white-space: nowrap;
+}
+.invoice {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px 16px;
+  margin: 0 0 14px;
+  display: grid;
+  gap: 14px;
+}
+.inv-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 10px;
+}
+.inv-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.inv-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.inv-parties {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.inv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.inv-table th {
+  text-align: left;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  padding: 6px 4px;
+}
+.inv-table td {
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.inv-table .num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.inv-totals {
+  display: grid;
+  gap: 6px;
+  margin-left: auto;
+  width: min(100%, 280px);
+  font-variant-numeric: tabular-nums;
+}
+.inv-due {
+  border-top: 2px solid var(--ink);
+  padding-top: 8px;
+  font-size: 1.05rem;
+}
+.inv-foot {
+  margin: 0;
+}
+@media print {
+  body.print-mode * {
+    visibility: hidden;
+  }
+  body.print-mode .invoice.printing,
+  body.print-mode .invoice.printing * {
+    visibility: visible;
+  }
+  body.print-mode .invoice.printing {
+    position: absolute;
+    inset: 0 0 auto;
+    border: 0;
+  }
+  body.print-mode .no-print {
+    display: none;
+  }
+}
+
+/* Decided 2026-12-07 (owner): Distributors, in each person's own order, and one page per
+   supplier with its catalog, orders, invoices, money and a ⋯ menu with everything else. */
+.sup-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.sup-head h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.sup-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.sup-actions .seg {
+  flex: 1;
+}
+.sort-btns {
+  display: flex;
+  gap: 6px;
+}
+.sort-btns button {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 12px;
+}
+.sort-btns button:disabled {
+  opacity: 0.35;
+}
+.sheet h2 {
+  margin: 8px 4px 2px;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.sheet .grab {
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line);
+  justify-self: center;
+  margin-bottom: 6px;
+}
+
+/* Settings (decided 2026-12-07): picture and switches, as in the Bakery app. */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--green-soft);
+  color: var(--green-deep);
+  font-weight: 700;
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-weight: 500;
+}
+.switch-row:first-child {
+  border-top: 0;
+}
+.switch-row input[type='checkbox'] {
+  appearance: none;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--line);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.switch-row input[type='checkbox']::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  transition: transform 0.15s;
+}
+.switch-row input[type='checkbox']:checked {
+  background: var(--green);
+}
+.switch-row input[type='checkbox']:checked::after {
+  transform: translateX(18px);
+}
+.switch-row input[type='checkbox']:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+a.sheet-row,
+a.sheet-row:hover {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Camera scanning (decided 2026-12-07): a viewfinder with a scan frame, on the Scan tab and in a
+   full-screen sheet from any barcode field. */
+.cam {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 46vh;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0b1220;
+  color: #fff;
+  transition: box-shadow 0.2s;
+}
+.cam video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cam-hit {
+  box-shadow: 0 0 0 4px var(--ok, #1f5f27);
+}
+.cam-frame {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 28%;
+  bottom: 28%;
+  border-radius: 14px;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.35);
+  background:
+    linear-gradient(#fff, #fff) top left / 26px 4px,
+    linear-gradient(#fff, #fff) top left / 4px 26px,
+    linear-gradient(#fff, #fff) top right / 26px 4px,
+    linear-gradient(#fff, #fff) top right / 4px 26px,
+    linear-gradient(#fff, #fff) bottom left / 26px 4px,
+    linear-gradient(#fff, #fff) bottom left / 4px 26px,
+    linear-gradient(#fff, #fff) bottom right / 26px 4px,
+    linear-gradient(#fff, #fff) bottom right / 4px 26px;
+  background-repeat: no-repeat;
+}
+.cam-hit .cam-frame {
+  background-color: rgb(31 95 39 / 0.25);
+}
+/* Read: no sweeping line while the result shows (reading is paused). */
+.cam-hit .cam-line {
+  display: none;
+}
+/* The red line sweeps from 15% to 85% of the frame. It moves by transform (the box is 70% of the
+   frame tall, so 100% of its own height is that sweep), which phones animate without redrawing
+   the page. */
+.cam-line {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 15%;
+  height: 70%;
+  pointer-events: none;
+  will-change: transform;
+  animation: cam-line 1.8s ease-in-out infinite alternate;
+}
+.cam-line::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 2px;
+  background: #ff4d4f;
+  box-shadow: 0 0 8px #ff4d4f;
+}
+@keyframes cam-line {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cam-line {
+    animation: none;
+    transform: translateY(50%);
+  }
+}
+/* After a read on the Scan tab: the whole picture is one button to scan the next item. It stays
+   see-through when touched (phones keep the hover look after a tap). */
+button.cam-next,
+button.cam-next:hover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  box-shadow: none;
+}
+.cam-next .cam-caption {
+  background: rgb(31 95 39 / 0.92);
+}
+.cam-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cam-btn {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-weight: 600;
+}
+.cam-btn[aria-pressed='true'] {
+  background: #fff;
+  color: #0b1220;
+}
+.cam-tools {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 8px;
+}
+.cam-tools .cam-btn {
+  position: static;
+}
+.cam-close {
+  left: 10px;
+  width: 40px;
+  padding: 0;
+  font-size: 1.1rem;
+}
+.cam-start {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  text-align: center;
+  font-size: 1.15rem;
+}
+.cam-start .small {
+  max-width: 280px;
+  opacity: 0.8;
+  font-weight: 500;
+}
+.cam-start-big {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 64px;
+  font-size: 1.05rem;
+}
+.cam-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: #0b1220;
+}
+.cam-sheet .cam {
+  aspect-ratio: 3 / 4;
+  max-height: 80vh;
+}
+.cam-sheet .notice {
+  color: var(--ink);
+}
+.icon-btn.cam-open {
+  flex: none;
+}
+.scan-card {
+  padding: 12px;
+}
+.scan-result {
+  scroll-margin-bottom: 120px;
+}
+
+/* Covers the front page or Sign in while a saved session is checked (decided 2026-12-07). */
+.boot-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* A line in a long list that the phone may skip drawing until it is scrolled near (decided
+   2026-12-07, lag on a mid-range phone). Not used on an open line: it would clip its panels. */
+.lazy-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
+/* Decided 2026-12-07: a change or correction waiting, set apart inside a card. */
+.card .change-entry.notice-card {
+  padding: 12px 14px;
+  border-radius: 14px;
+}
+.change-history summary {
+  cursor: pointer;
+}
+.change-history .change-entry + .change-entry {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+/* Money with one supplier: a delivery or settlement period opens to show its lines. */
+.money-row {
+  border-bottom: 1px solid var(--line);
+}
+.money-row:last-child {
+  border-bottom: 0;
+}
+.money-row > summary {
+  list-style: none;
+  cursor: pointer;
+  border-bottom: 0;
+}
+.money-row > summary::-webkit-details-marker {
+  display: none;
+}
+.money-lines {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+}
+.money-lines td {
+  padding: 4px 0;
+}
+.money-lines td + td {
+  padding-left: 8px;
+}
+.money-in {
+  color: var(--ok);
+}
+
+/* A typed date with a calendar icon; the real date picker sits invisibly over the icon. */
+.date-field {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 500;
+}
+.date-field-box {
+  position: relative;
+  display: block;
+}
+.date-field-box > input:first-child {
+  padding-right: 2.8rem;
+}
+.date-field-icon,
+.date-field-picker {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 2.8rem;
+}
+.date-field-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--green);
+  pointer-events: none;
+}
+.date-field-picker {
+  opacity: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+.date-field-picker::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+/*
+ * Decided 2026-12-08 (owner): catalog cards like the suppliers' own price lists. Picture on the
+ * left, details on the right; one column on a phone, two or more on a wide screen.
+ */
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 10px;
+}
+.product-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+.product-card.off {
+  opacity: 0.6;
+}
+.product-card-pic {
+  width: 104px;
+  height: 120px;
+  border-radius: calc(var(--radius) / 2);
+  background: var(--paper);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.product-card-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.product-card-nopic {
+  color: var(--muted);
+  opacity: 0.6;
+}
+.product-card-body {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.88rem;
+}
+.product-card-code {
+  color: var(--red);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.product-card-name {
+  font-size: 0.98rem;
+  line-height: 1.25;
+  padding-right: 52px;
+  overflow-wrap: anywhere;
+}
+.product-card-price s {
+  color: var(--muted);
+}
+.product-card-price .sale-price,
+.sale-note,
+.expiry-note {
+  color: var(--red);
+  font-weight: 700;
+}
+.sale-note,
+.expiry-note {
+  font-size: 0.8rem;
+}
+.sale-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--red);
+  color: var(--on-primary);
+  font-weight: 900;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-12deg);
+  box-shadow:
+    0 0 0 3px var(--card),
+    0 0 0 5px var(--red);
+}
+.product-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  margin-top: 4px;
+}
+.product-card-actions button.link {
+  min-height: 40px;
+}
+.product-panel {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+/* Decided 2026-12-08 (owner): a partner's page — compact head, one row of tabs that scrolls
+   sideways on a phone instead of wrapping, the catalog search, chat and documents. */
+.sup-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.sup-head h1 {
+  font-size: 1.45rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line);
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+.tabs button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  color: var(--muted);
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: 10px 12px;
+  min-height: 44px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.tabs button.on {
+  color: var(--green-deep);
+  border-bottom-color: var(--green);
+}
+.tab-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--red);
+  color: var(--on-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.order-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.order-head h1 {
+  margin: 0;
+  font-size: 1.45rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.order-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.order-search-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 14px;
+  color: var(--muted);
+}
+.order-search-box input {
+  border: 0;
+  background: none;
+  padding: 12px 0;
+  min-width: 0;
+  flex: 1;
+  outline: none;
+}
+.order-search-box:focus-within {
+  border-color: var(--green);
+}
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chips .chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+}
+.star-btn {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  color: var(--muted);
+  border-radius: 999px;
+}
+.star-btn.on {
+  color: var(--saffron);
+}
+.order-form .product-card-actions {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.small-btn {
+  min-height: 36px;
+  padding: 0.25rem 0.9rem;
+  font-size: 0.88rem;
+}
+.bad-text {
+  color: var(--red);
+}
+.file-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+}
+.detail-lines {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.detail-lines div {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  gap: 10px;
+}
+.detail-lines dt {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.detail-lines dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .detail-lines div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+.chat {
+  display: grid;
+  gap: 8px;
+}
+.chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 40vh;
+  padding-bottom: 4px;
+}
+.bubble {
+  align-self: flex-start;
+  max-width: 82%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px 18px 18px 4px;
+  padding: 8px 12px;
+  display: grid;
+  gap: 4px;
+}
+.bubble.mine {
+  align-self: flex-end;
+  background: var(--green-soft);
+  border-color: transparent;
+  border-radius: 18px 18px 4px 18px;
+}
+.bubble img {
+  max-width: 100%;
+  max-height: 260px;
+  border-radius: 12px;
+  display: block;
+}
+.bubble-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bubble-meta {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.chat-compose {
+  position: sticky;
+  bottom: 96px;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 6px;
+  z-index: 5;
+  flex-wrap: wrap;
+}
+.chat-compose textarea {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  resize: none;
+  padding: 10px 6px;
+  max-height: 120px;
+  background: none;
+  outline: none;
+}
+.chat-compose .icon-btn {
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.send-btn {
+  background: var(--green);
+  color: var(--on-primary);
+}
+.chat-photo {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 0;
+}
+.chat-photo img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+@media (min-width: 900px) {
+  .chat-compose {
+    bottom: 16px;
+  }
+}
+/* Phones: the five tabs fit side by side, icon above a short label (no hidden tabs). */
+@media (max-width: 599px) {
+  .tabs {
+    overflow-x: visible;
+    margin: 0;
+    padding: 0;
+  }
+  .tabs button {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 0;
+    font-size: 0.7rem;
+    letter-spacing: -0.01em;
+    position: relative;
+  }
+  .tabs button span:not(.tab-badge) {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tabs .tab-badge {
+    position: absolute;
+    top: 2px;
+    right: calc(50% - 22px);
+    min-width: 18px;
+    height: 18px;
+    font-size: 0.68rem;
+  }
+}
+label.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+.chat-compose {
+  align-items: center;
+}
+.chat-compose textarea {
+  padding: 10px 4px;
+}
+a.grow,
+a.grow:hover {
+  text-decoration: none;
+  color: inherit;
+}
+/* Decided 2026-12-08: tabs share the bar evenly and a label stays on one line in every language;
+   a word too long for the tab ends in "…" instead of wrapping into the next tab. */
+.tab {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.tab-label {
+  display: block;
+  max-width: 100%;
+  padding: 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+/* A Today figure fits its half-width card: the number is big, the word after it is not. */
+.stat-value {
+  font-size: clamp(1.15rem, 5.4vw, 1.6rem);
+  overflow-wrap: anywhere;
+}
+.stat-unit {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-left: 0.3em;
+}
+/* Decided 2026-12-08 (owner): product list — category chips (one scrolling line with counts),
+   two filter menus side by side, numbered names, and the category under the name. */
+.chip-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.chip-scroll::-webkit-scrollbar {
+  display: none;
+}
+.chip-scroll .chip-btn {
+  flex: none;
+  border-radius: 999px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.chip-n {
+  font-size: 0.75rem;
+  font-weight: 700;
+  opacity: 0.7;
+}
+.filter-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.filter-row select {
+  min-width: 0;
+  width: 100%;
+}
+.product-card-no {
+  color: var(--muted);
+  font-weight: 600;
+  margin-right: 0.35em;
+}
+.product-card-cat {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.cat-list {
+  display: flex;
+  flex-direction: column;
+}
+.cat-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line, #eee);
+}
+.cat-row:last-child {
+  border-bottom: 0;
+}
+.chip-scroll .chip-btn:not(.on) {
+  background: var(--card);
+  border: 1px solid var(--line, #e4e7ec);
+}
+.cat-row .grow {
+  flex: 1;
+  min-width: 0;
+}
+/* Decided 2026-12-08 (owner): the truck sits left of the bell, top right. */
+.top .truck-btn + .bell-btn {
+  margin-left: 6px;
+}
+.truck-btn .truck-count {
+  background: var(--green-deep);
+}
+@media (min-width: 900px) {
+  .top .truck-btn {
+    display: none;
+  }
+}
+.truck-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.truck-actions > :first-child {
+  grid-column: 1 / -1;
+}
+.truck-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+/* Decided 2026-12-08 (owner): no bar over the products; a small pill with the line count, total
+   and Review floats above the tabs, centred, as wide as its text. */
+.order-pill {
+  position: sticky;
+  /* Just above the tab bar, which rises by the home indicator on an iPhone home-screen app. */
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
+  z-index: 10;
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 8px 6px 6px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+  box-shadow: 0 6px 18px rgb(16 24 40 / 22%);
+  white-space: nowrap;
+}
+.order-pill-count {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 15px;
+  background: #fff;
+  color: var(--green-deep);
+  font-weight: 700;
+  line-height: 30px;
+  text-align: center;
+}
+.order-pill-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 10px;
+  border-left: 1px solid rgb(255 255 255 / 35%);
+  font-weight: 600;
+}
+@media (min-width: 900px) {
+  .order-pill {
+    bottom: 16px;
+  }
+}
+.sheet button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* Decided 2026-12-08 (owner): upload pictures for many products at once. */
+.ok-text {
+  color: var(--ok);
+}
+.warn-text {
+  color: var(--warn-ink);
+}
+.bulk-clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Decided 2026-12-08 (owner): phones do not zoom into a field. iOS zooms into any field whose
+   text is under 16px, so fields use 16px on touch screens. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+/* While the keyboard is open the tab bar and the order pill step aside (see useTypingFlag). */
+html[data-typing] .tabbar {
+  display: none;
+}
+html[data-typing] .order-pill {
+  visibility: hidden;
+}
+/* Decided 2026-12-08 (owner): the box or item switch sits under the product picture. */
+.product-card-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 104px;
+  min-width: 0;
+}
+.unit-side {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  text-align: center;
+}
+.unit-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.unit-switch button {
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+.unit-switch button.on {
+  background: var(--card);
+  color: var(--green-deep);
+  box-shadow: 0 1px 3px rgb(16 24 40 / 18%);
+}
+.unit-only {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--green-deep);
+}
+.unit-box {
+  display: grid;
+  gap: 0;
+  line-height: 1.3;
+}
+.unit-box b {
+  color: var(--ink);
+}
+
+/* Decided 2026-12-09 (owner): a store's sales on Today, with 3D bars and money bars. */
+.sales-card .seg button {
+  white-space: nowrap;
+  min-height: 34px;
+  padding: 0.25rem 0.7rem;
+}
+.sales-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sales-total {
+  font-family: var(--heading);
+  font-size: clamp(2rem, 9vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.sales-sub {
+  margin: 4px 0 0;
+  font-size: 1rem;
+}
+.s3d {
+  --d: 9px;
+  perspective: 800px;
+  padding: 26px var(--d) 0 0;
+  position: relative;
+}
+.s3d.s3d-month {
+  --d: 4px;
+}
+.s3d-stage {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--d) + 6px);
+  height: 150px;
+  transform: rotateX(10deg) rotateY(-8deg);
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  animation: s3d-tilt 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.s3d-month .s3d-stage {
+  gap: calc(var(--d) + 1px);
+}
+.s3d-col {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  position: relative;
+}
+.s3d-bar {
+  --c1: #b9c9fb;
+  --c2: #8ea8f5;
+  --top: #d6e0fd;
+  --side: #7290ea;
+  position: relative;
+  width: 100%;
+  height: max(4px, var(--h));
+  background: linear-gradient(180deg, var(--c1), var(--c2));
+  border-radius: 3px 3px 1px 1px;
+  transform-origin: 50% 100%;
+  animation: s3d-grow 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+  animation-delay: calc(var(--i) * 70ms + 150ms);
+}
+.s3d-bar::before,
+.s3d-bar::after {
+  content: '';
+  position: absolute;
+}
+.s3d-bar::before {
+  left: 0;
+  right: 0;
+  top: calc(var(--d) * -1);
+  height: var(--d);
+  background: var(--top);
+  transform: skewX(-45deg);
+  transform-origin: 0 100%;
+  border-radius: 2px 2px 0 0;
+}
+.s3d-bar::after {
+  top: 0;
+  right: calc(var(--d) * -1);
+  width: var(--d);
+  height: 100%;
+  background: var(--side);
+  transform: skewY(-45deg);
+  transform-origin: 0 0;
+}
+.s3d-bar.now {
+  --c1: #4f7bff;
+  --c2: #2456e6;
+  --top: #8eaaff;
+  --side: #1a43bd;
+  box-shadow: 0 10px 24px -8px rgba(36, 86, 230, 0.55);
+}
+.s3d-bar.zero {
+  --c1: var(--line);
+  --c2: var(--line);
+  --top: #f3f5f9;
+  --side: #d5dae4;
+}
+.s3d-tip {
+  position: absolute;
+  bottom: calc(max(4px, var(--h)) + var(--d) + 6px);
+  right: calc(var(--d) * -1);
+  white-space: nowrap;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--green-deep);
+  background: var(--green-soft);
+  border-radius: 999px;
+  padding: 2px 8px;
+  height: fit-content;
+  animation: s3d-pop 0.5s ease-out both;
+  animation-delay: calc(7 * 70ms + 700ms);
+  z-index: 1;
+}
+.s3d-floor {
+  height: 12px;
+  margin: 0 calc(var(--d) * -1) 0 0;
+  background: radial-gradient(60% 100% at 50% 0, rgba(16, 24, 40, 0.12), transparent 70%);
+}
+.s3d-labels {
+  display: flex;
+  gap: calc(var(--d) + 6px);
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.s3d-month .s3d-labels {
+  gap: calc(var(--d) + 1px);
+}
+.s3d-labels span {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: visible;
+}
+.s3d-labels span.now {
+  color: var(--green-deep);
+  font-weight: 700;
+}
+@keyframes s3d-grow {
+  from {
+    transform: scaleY(0);
+    opacity: 0.3;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+@keyframes s3d-tilt {
+  from {
+    transform: rotateX(38deg) rotateY(-24deg) translateY(10px);
+  }
+  to {
+    transform: rotateX(10deg) rotateY(-8deg);
+  }
+}
+@keyframes s3d-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.mbar {
+  display: grid;
+  gap: 6px;
+}
+.mbar-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.92rem;
+}
+.mbar-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mbar-head b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mbar-track {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+.mbar-fill {
+  position: relative;
+  height: 100%;
+  width: var(--w);
+  border-radius: inherit;
+  background: linear-gradient(90deg, #6f95ff, var(--green));
+  animation: mbar-fill 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+  overflow: hidden;
+}
+.mbar-fill.up {
+  background: linear-gradient(90deg, #4cb85c, var(--ok));
+}
+.mbar-fill.down {
+  background: linear-gradient(90deg, #f0b34a, var(--saffron));
+}
+.mbar-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  animation: mbar-shine 1.6s ease-in-out 1 both;
+  animation-delay: calc(var(--d, 0ms) + 900ms);
+}
+@keyframes mbar-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: var(--w);
+  }
+}
+@keyframes mbar-shine {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .s3d-stage,
+  .s3d-bar,
+  .s3d-tip,
+  .mbar-fill,
+  .mbar-fill::after {
+    animation: none;
+  }
+}
+/* Decided 2026-12-09 (owner): a product's barcodes, each removable. */
+.barcode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.barcode-pill button.link {
+  min-height: 28px;
+  padding: 0 4px;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+/* Decided 2026-12-09 (owner): one delivered product when taking a delivery into stock. */
+.receive-line {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.receive-line label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* Decided 2026-12-09 (docs/client/MANUAL.md, PASS-4): the full-screen pass check answer. */
+.pass-result {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  border: 0;
+  border-radius: 0;
+  color: #fff;
+  text-align: center;
+  font: inherit;
+}
+.pass-result.ok {
+  background: #12813a;
+}
+.pass-result.bad {
+  background: #b42318;
+}
+.pass-mark {
+  font-size: 96px;
+  line-height: 1;
+  font-weight: 800;
+}
+.pass-title {
+  font-size: 40px;
+}
+.pass-sub {
+  font-size: 20px;
+  max-width: 28ch;
+}
+.pass-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+  opacity: 0.9;
+  max-height: 30vh;
+  overflow: auto;
+}
+.pass-hint {
+  font-size: 14px;
+  opacity: 0.85;
+  margin-top: 16px;
+}
+.qr svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.co-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.co-tabs button {
+  white-space: nowrap;
+}
+.badge-count {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 6px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

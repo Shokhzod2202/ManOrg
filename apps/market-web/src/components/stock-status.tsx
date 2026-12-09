@@ -1,0 +1,269 @@
+'use client';
+import { useState } from 'react';
+import { won } from '../lib/format';
+import { mark, t } from '../lib/i18n';
+
+export type StockState = 'out' | 'low' | 'ok' | 'not_selling' | 'not_stocked';
+export type StockFilter = 'all' | 'to_order' | 'low' | 'out' | 'expiring' | 'not_selling';
+export interface StatusItem {
+  productId: string;
+  name: string;
+  productCode: string | null;
+  onHand: number;
+  state: StockState;
+  soldLast: number;
+  perDay: number;
+  daysLeft: number | null;
+  suggest: number;
+  caseQuantity: number | null;
+  suggestBoxes: number | null;
+  expired: boolean;
+  expiringSoon: boolean;
+}
+export interface StockStatus {
+  cover: number;
+  lowDays: number;
+  salesDays: number;
+  money: boolean;
+  summary: {
+    products: number;
+    inStock: number;
+    units: number;
+    valueAtCost: number | null;
+    valueAtPrice: number | null;
+    uncostedUnits: number | null;
+    unpricedUnits: number | null;
+    out: number;
+    low: number;
+    notSelling: number;
+    toOrder: number;
+    expiring: number;
+    expired: number;
+    neverStocked: boolean;
+  };
+  items: StatusItem[];
+}
+
+/** Which rows a filter keeps. */
+export function keeps(f: StockFilter, s: StatusItem | undefined): boolean {
+  if (f === 'all') return true;
+  if (!s) return false;
+  if (f === 'to_order') return s.suggest > 0;
+  if (f === 'expiring') return s.expiringSoon || s.expired;
+  return s.state === f;
+}
+
+/** One line under an item's name: how fast it goes and how long it lasts. */
+export function paceLine(s: StatusItem | undefined, salesDays: number): string | null {
+  if (!s) return null;
+  if (s.state === 'not_selling') return t('not sold in {n} days', { n: salesDays });
+  if (s.perDay <= 0) return null;
+  const pace = t('sells {n} a day', { n: s.perDay.toLocaleString() });
+  if (s.state === 'out') return pace;
+  return `${pace} · ${t('about {n} days left', { n: s.daysLeft ?? 0 })}`;
+}
+
+const TILES: [StockFilter, string, string][] = [
+  ['to_order', mark('To order'), 'var(--green)'],
+  ['low', mark('Running out'), 'var(--warn-ink)'],
+  ['out', mark('Out of stock'), 'var(--red)'],
+  ['expiring', mark('Expiring'), 'var(--warn-ink)'],
+  ['not_selling', mark('Not selling'), 'var(--muted)'],
+];
+
+/**
+ * Decided 2026-12-10 (owner: "How can I know about status of my stock? How much worth products do
+ * I have? Which items are running out?"): the top of the Stock tab. What the stock is worth, and
+ * tiles that show what needs doing; each tile filters the list below.
+ */
+export function StockOverview({
+  s,
+  filter,
+  onFilter,
+  onCount,
+  onStockIn,
+}: {
+  s: StockStatus;
+  filter: StockFilter;
+  onFilter: (f: StockFilter) => void;
+  onCount: () => void;
+  onStockIn: () => void;
+}) {
+  const sum = s.summary;
+  const counts: Record<StockFilter, number> = {
+    all: sum.products,
+    to_order: sum.toOrder,
+    low: sum.low,
+    out: sum.out,
+    expiring: sum.expiring,
+    not_selling: sum.notSelling,
+  };
+  return (
+    <section className="card stack" data-testid="stock-overview">
+      {sum.neverStocked ? (
+        <div className="stock-start" data-testid="stock-start">
+          <b>{t('Your stock starts at 0')}</b>
+          <span className="small">
+            {t(
+              'Nothing was stocked in or counted yet, so the numbers start from 0 and sales take them below it. Count what is on your shelves once; after that, deliveries you take in and sales keep it right.',
+            )}
+          </span>
+          <div className="row">
+            <button type="button" onClick={onCount}>
+              {t('Count my shelves')}
+            </button>
+            <button type="button" className="ghost" onClick={onStockIn}>
+              {t('Stock in')}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      <div>
+        {sum.neverStocked ? null : s.money && sum.valueAtCost !== null ? (
+          <>
+            <div className="muted small">{t('Your stock is worth')}</div>
+            <div className="sales-total" data-testid="stock-worth">
+              {won(sum.valueAtCost)}
+            </div>
+            <div className="muted small">
+              {t('{amount} at shelf prices', { amount: won(sum.valueAtPrice ?? 0) })} ·{' '}
+              {t('{n} items in stock, {units} units', {
+                n: sum.inStock.toLocaleString(),
+                units: sum.units.toLocaleString(),
+              })}
+            </div>
+            {sum.uncostedUnits ? (
+              <div className="muted small">
+                {t('{n} units have no bought price, so they are not in the worth.', {
+                  n: sum.uncostedUnits.toLocaleString(),
+                })}
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <div className="muted">
+            {t('{n} items in stock, {units} units', {
+              n: sum.inStock.toLocaleString(),
+              units: sum.units.toLocaleString(),
+            })}
+          </div>
+        )}
+      </div>
+      <div className="stock-tiles" role="group" aria-label={t('Show')}>
+        {TILES.map(([f, label, color]) => (
+          <button
+            key={f}
+            type="button"
+            className={`stock-tile${filter === f ? ' on' : ''}`}
+            aria-pressed={filter === f}
+            onClick={() => onFilter(filter === f ? 'all' : f)}
+            data-testid={`tile-${f}`}
+          >
+            <b style={{ color: counts[f] ? color : 'var(--muted)' }}>{counts[f]}</b>
+            <span>{t(label)}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const COVERS: [number, string][] = [
+  [7, mark('1 week')],
+  [14, mark('2 weeks')],
+  [28, mark('4 weeks')],
+];
+
+/**
+ * What to order: enough of each item that is out or running out to last the chosen time, from how
+ * fast it sold over the last weeks. The list can be shared with a supplier as text.
+ */
+export function ToOrder({
+  s,
+  items,
+  cover,
+  onCover,
+}: {
+  s: StockStatus;
+  items: StatusItem[];
+  cover: number;
+  onCover: (n: number) => void;
+}) {
+  const [note, setNote] = useState<string | null>(null);
+  const amount = (i: StatusItem) =>
+    i.suggestBoxes
+      ? t('{boxes} boxes ({n})', { boxes: i.suggestBoxes, n: i.suggestBoxes * i.caseQuantity! })
+      : String(i.suggest);
+  const share = async () => {
+    const text = items.map((i) => `${i.name}: ${amount(i)}`).join('\n');
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else {
+        await navigator.clipboard.writeText(text);
+        setNote(t('Copied.'));
+      }
+    } catch {
+      /* closed the share sheet */
+    }
+  };
+  return (
+    <section className="card stack" data-testid="to-order">
+      <div className="row between">
+        <b>{t('Order enough for')}</b>
+        <div className="chips" role="group" aria-label={t('Order enough for')}>
+          {COVERS.map(([n, l]) => (
+            <button
+              key={n}
+              type="button"
+              className={`chip-btn${cover === n ? ' on' : ''}`}
+              aria-pressed={cover === n}
+              onClick={() => onCover(n)}
+            >
+              {t(l)}
+            </button>
+          ))}
+        </div>
+      </div>
+      {items.length ? (
+        <>
+          <div className="list">
+            {items.map((i) => (
+              <div key={i.productId} className="list-row" data-testid={`order-${i.name}`}>
+                <span className="grow">
+                  <b>{i.name}</b>
+                  <span className="muted small">
+                    {i.onHand > 0 ? t('{n} left', { n: i.onHand }) : t('none left')} ·{' '}
+                    {paceLine(i, s.salesDays)}
+                  </span>
+                </span>
+                <b className="num" style={{ whiteSpace: 'nowrap' }}>
+                  {amount(i)}
+                </b>
+              </div>
+            ))}
+          </div>
+          <div className="row">
+            <button type="button" onClick={() => void share()}>
+              {t('Share the list')}
+            </button>
+            {note ? <span className="muted small">{note}</span> : null}
+          </div>
+          <p className="muted small" style={{ margin: 0 }}>
+            {t(
+              'From how fast each item sold over the last {n} days, minus what is on the shelf. Check it before you order.',
+              { n: s.salesDays },
+            )}
+          </p>
+        </>
+      ) : (
+        <p className="muted" style={{ margin: 0 }}>
+          {s.summary.neverStocked
+            ? t('Nothing to suggest until sales are recorded.')
+            : t('Nothing is running out. Items show here when fewer than {n} days are left.', {
+                n: s.lowDays,
+              })}
+        </p>
+      )}
+    </section>
+  );
+}

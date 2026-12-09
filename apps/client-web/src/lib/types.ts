@@ -1,0 +1,110 @@
+/** What the client API returns (packages/contracts: ClientBasket, ClientPurchase, …). */
+export interface StoreRow {
+  id: string;
+  name: string;
+  address: string | null;
+  joinedAt: string;
+  lastVisitAt: string | null;
+  basketCount: number;
+}
+
+export interface Card {
+  productId: string;
+  name: string;
+  imageUrl: string | null;
+  pack: string | null;
+  price: number | null;
+  priceSource: 'app' | 'sale' | 'shelf' | 'scale' | null;
+  was: number | null;
+  priced: boolean;
+}
+
+export interface Bank {
+  bankName: string | null;
+  accountNumber: string | null;
+  accountHolder: string | null;
+}
+
+export interface StorePage {
+  store: { id: string; name: string; address: string | null; phone: string | null };
+  menu: Card[];
+  newProducts: Card[];
+  appSales: Card[];
+  couponOffers: { id: string; price: number; value: number }[];
+  bank: Bank | null;
+  coupon: { balance: number; couponGroupId: string | null };
+}
+
+export interface Line {
+  id: string;
+  productId: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  priceSource: string;
+  scaleLabel: string | null;
+  lineTotal: number;
+  imageUrl?: string | null;
+}
+
+export interface Basket {
+  id: string | null;
+  storeId: string;
+  total: number;
+  itemCount: number;
+  lines: Line[];
+}
+
+export type PurchaseStatus =
+  'pending_payment' | 'paid' | 'checked' | 'rejected' | 'cancelled' | 'refunded';
+
+export interface Purchase {
+  id: string;
+  receiptNo: string;
+  store: { id: string; name: string };
+  status: PurchaseStatus;
+  total: number;
+  itemCount: number;
+  couponAmount: number;
+  transferAmount: number;
+  orderedAt: string;
+  sentAt: string | null;
+  paidAt: string | null;
+  checkedAt: string | null;
+  rejectReason: string | null;
+  refundedAt: string | null;
+  refundReason: string | null;
+  cancelledAt: string | null;
+  lines: Line[];
+  pass: { usedAt: string | null; expiresAt: string } | null;
+  bank: Bank | null;
+}
+
+export interface Coupons {
+  balances: {
+    couponGroupId: string | null;
+    groupName: string | null;
+    stores: { id: string; name: string }[];
+    balance: number;
+  }[];
+  orders: {
+    id: string;
+    store: { id: string; name: string };
+    price: number;
+    value: number;
+    status: 'pending_payment' | 'approved' | 'rejected' | 'cancelled';
+    sentAt: string | null;
+    reviewedAt: string | null;
+    rejectReason: string | null;
+    createdAt: string;
+  }[];
+  history: {
+    id: string;
+    store: { id: string; name: string };
+    amount: number;
+    kind: string;
+    reason: string | null;
+    purchaseId: string | null;
+    at: string;
+  }[];
+}

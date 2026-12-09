@@ -1,0 +1,50 @@
+import { z } from 'zod';
+import { email, password, personName } from '../auth/auth.schemas';
+import { koreanMobile } from '../checkout/core';
+
+/** AUTH-1: a Korean mobile number (010…), stored as +82. */
+export const phone = z
+  .string()
+  .trim()
+  .max(30)
+  .transform((v, ctx) => {
+    const p = koreanMobile(v);
+    if (!p) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Enter a Korean mobile number, e.g. 010-1234-5678.',
+      });
+      return z.NEVER;
+    }
+    return p;
+  });
+
+export const signUpSchema = z.strictObject({ name: personName, email, password, phone });
+export type SignUpInput = z.infer<typeof signUpSchema>;
+
+export const updateMeSchema = z
+  .strictObject({ name: personName.optional(), phone: phone.optional() })
+  .refine((v) => v.name !== undefined || v.phone !== undefined, 'Send name or phone.');
+export type UpdateMeInput = z.infer<typeof updateMeSchema>;
+
+export const joinSchema = z.strictObject({ source: z.enum(['link', 'qr']).default('link') });
+
+export const addLineSchema = z.union([
+  z.strictObject({ code: z.string().trim().min(1).max(64) }),
+  z.strictObject({ productId: z.uuid(), quantity: z.number().int().min(1).max(999).default(1) }),
+]);
+export type AddLineInput = z.infer<typeof addLineSchema>;
+
+export const lineQuantitySchema = z.strictObject({ quantity: z.number().int().min(1).max(999) });
+
+export const paySchema = z.strictObject({
+  couponAmount: z.number().int().min(0).max(100_000_000).default(0),
+});
+
+export const couponOrderSchema = z.strictObject({ offerId: z.uuid() });
+
+export const purchasesQuerySchema = z.strictObject({
+  status: z
+    .enum(['pending_payment', 'paid', 'checked', 'rejected', 'cancelled', 'refunded'])
+    .optional(),
+});

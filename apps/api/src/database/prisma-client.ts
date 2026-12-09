@@ -36,3 +36,11 @@ export async function withDbContext<T>(
 export async function switchOrganization(tx: Tx, organizationId: string): Promise<void> {
   await tx.$queryRaw`SELECT set_config('app.organization_id', ${organizationId}, true)`;
 }
+
+/**
+ * Acts for another user in the current transaction. Used only after the server has checked the
+ * link between the caller and that user (e.g. a store reading its own client's coupon balance).
+ */
+export async function switchUser(tx: Tx, userId: string): Promise<void> {
+  await tx.$queryRaw`SELECT set_config('app.user_id', ${userId}, true)`;
+}

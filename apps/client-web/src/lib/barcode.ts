@@ -1,0 +1,259 @@
+/**
+ * Decided 2026-12-07 (owner: "there is no scan with the built-in camera"; then "make it faster"):
+ * every phone scans with its camera. Chrome on Android has a built-in barcode reader; Safari on
+ * iPhone does not, so there the open-source zxing reader runs instead (WebAssembly served by this
+ * app, loaded on first use and then cached by the browser).
+ *
+ * Speed: only the part of the picture inside the scan frame is read, scaled to a size that still
+ * keeps every bar sharp, up to about 15 times a second. Every few reads the whole picture is read
+ * too, turned as well, for a code held outside the frame or upright. The zxing reader runs in a
+ * background thread so the screen stays smooth on slower phones.
+ */
+
+/** Shop barcodes (EAN/UPC), box labels (Code 128) and QR codes. Fewer kinds read faster. */
+export const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'qr_code'];
+const ZXING_FORMATS = ['EAN13', 'EAN8', 'UPCA', 'UPCE', 'Code128', 'QRCode'] as const;
+
+interface NativeDetector {
+  detect(source: HTMLCanvasElement): Promise<{ rawValue: string; format?: string }[]>;
+}
+
+/**
+ * True when a shop barcode's last digit matches the rest (EAN-13, EAN-8, UPC-A). A misread
+ * almost never passes, so a wrong number is not looked up (owner, 2026-12-07: a pack read as
+ * 647149845132).
+ */
+export function validGtin(code: string): boolean {
+  if (!/^\d+$/.test(code) || ![8, 12, 13, 14].includes(code.length)) return false;
+  const digits = code.split('').map(Number);
+  const check = digits.pop() as number;
+  const sum = digits.reverse().reduce((acc, d, i) => acc + d * (i % 2 === 0 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10 === check;
+}
+
+/** Whether a code the phone's own reader found is worth taking. */
+export function plausible(format: string | undefined, value: string): boolean {
+  if (!value) return false;
+  if (format === 'ean_13' || format === 'ean_8' || format === 'upc_a') return validGtin(value);
+  return true;
+}
+interface NativeDetectorClass {
+  new (opts?: { formats?: string[] }): NativeDetector;
+  getSupportedFormats?: () => Promise<string[]>;
+}
+
+/** Reads one code from a picture, or null. `wide`: also try harder (turned, whole picture). */
+export type Reader = (canvas: HTMLCanvasElement, wide: boolean) => Promise<string | null>;
+
+let loading: Promise<Reader> | null = null;
+
+/** The reader this browser can use. The first call starts loading it; later calls share it. */
+export function loadReader(): Promise<Reader> {
+  loading ??= (async (): Promise<Reader> => {
+    const native = (window as unknown as { BarcodeDetector?: NativeDetectorClass }).BarcodeDetector;
+    if (native) {
+      const have = (await native.getSupportedFormats?.().catch(() => [])) ?? [];
+      const formats = FORMATS.filter((f) => have.includes(f));
+      if (formats.includes('ean_13')) {
+        const d = new native({ formats });
+        return async (canvas) => {
+          const found = await d.detect(canvas).catch(() => []);
+          const hit = found.find((f) => plausible(f.format, f.rawValue?.trim() ?? ''));
+          return hit ? hit.rawValue.trim() : null;
+        };
+      }
+    }
+    const inWorker = await workerReader();
+    if (inWorker) return inWorker;
+    const zxing = await import('zxing-wasm/reader');
+    // The bundler copies the reader next to the app's other files, so it works under any base path.
+    const wasm = new URL('zxing-wasm/reader/zxing_reader.wasm', import.meta.url).href;
+    await zxing.prepareZXingModule({
+      overrides: {
+        locateFile: (path: string, prefix: string) =>
+          path.endsWith('.wasm') ? wasm : prefix + path,
+      },
+      fireImmediately: true,
+    });
+    return async (canvas, wide) => {
+      const image = pixels(canvas);
+      if (!image) return null;
+      const found = await zxing
+        .readBarcodes(image, {
+          formats: [...ZXING_FORMATS],
+          tryHarder: true,
+          tryRotate: wide,
+          tryInvert: false,
+          tryDownscale: true,
+          maxNumberOfSymbols: 1,
+        })
+        .catch(() => []);
+      const hit = found.find((r) => r.isValid && r.text);
+      return hit ? hit.text.trim() : null;
+    };
+  })();
+  loading.catch(() => {
+    loading = null;
+  });
+  return loading;
+}
+
+/** Pixels of the picture a reader reads, from the canvas the camera frame was drawn on. */
+function pixels(canvas: HTMLCanvasElement): ImageData | null {
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  return ctx ? ctx.getImageData(0, 0, canvas.width, canvas.height) : null;
+}
+
+/**
+ * The zxing reader in a background thread (lib/scan-worker.ts), so reading never holds up the
+ * screen. Null where workers cannot run it; the caller then reads on the page.
+ */
+async function workerReader(): Promise<Reader | null> {
+  if (typeof Worker === 'undefined') return null;
+  let worker: Worker;
+  try {
+    worker = new Worker(new URL('./scan-worker.ts', import.meta.url), { type: 'module' });
+  } catch {
+    return null;
+  }
+  let seq = 0;
+  const waiting = new Map<number, (text: string | null) => void>();
+  const ask = (image?: ImageData, wide?: boolean) =>
+    new Promise<string | null>((done) => {
+      const id = ++seq;
+      // A read that never comes back (thread busy or gone) must not stop the scanning.
+      const timer = image ? setTimeout(() => waiting.get(id)?.(null), 4000) : undefined;
+      waiting.set(id, (text) => {
+        clearTimeout(timer);
+        waiting.delete(id);
+        done(text);
+      });
+      if (image) worker.postMessage({ id, image, wide }, [image.data.buffer]);
+      else worker.postMessage({ id });
+    });
+  const ok = await new Promise<boolean>((done) => {
+    const timer = setTimeout(() => done(false), 15_000);
+    worker.onerror = () => {
+      clearTimeout(timer);
+      done(false);
+    };
+    worker.onmessage = (e: MessageEvent<{ id: number; text: string | null; failed?: string }>) => {
+      const answer = waiting.get(e.data.id);
+      waiting.delete(e.data.id);
+      if (e.data.id === 1) {
+        clearTimeout(timer);
+        done(!e.data.failed);
+      }
+      answer?.(e.data.text);
+    };
+    void ask();
+  });
+  if (!ok) {
+    worker.terminate();
+    return null;
+  }
+  return async (canvas, wide) => {
+    const image = pixels(canvas);
+    return image ? ask(image, wide) : null;
+  };
+}
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Where the on-screen scan frame falls in the camera picture. The picture fills its box like
+ * `object-fit: cover` (cropped, centred), so the frame's place on screen maps back to the picture.
+ * A margin around it forgives a code held slightly off.
+ */
+export function frameInPicture(
+  picture: { width: number; height: number },
+  view: { width: number; height: number },
+  frame: Box,
+  margin = 0.12,
+): Box {
+  const scale = Math.max(view.width / picture.width, view.height / picture.height);
+  const offX = (picture.width * scale - view.width) / 2;
+  const offY = (picture.height * scale - view.height) / 2;
+  const mx = frame.w * margin;
+  const my = frame.h * margin;
+  const x = Math.max(0, (frame.x - mx + offX) / scale);
+  const y = Math.max(0, (frame.y - my + offY) / scale);
+  const right = Math.min(picture.width, (frame.x + frame.w + mx + offX) / scale);
+  const bottom = Math.min(picture.height, (frame.y + frame.h + my + offY) / scale);
+  return { x, y, w: Math.max(1, right - x), h: Math.max(1, bottom - y) };
+}
+
+/** Scale that keeps a crop at most `max` pixels on its longer side (never enlarges). */
+export function fitScale(box: { w: number; h: number }, max: number): number {
+  return Math.min(1, max / Math.max(box.w, box.h));
+}
+
+export type CameraPermission = 'granted' | 'denied' | 'prompt' | 'unknown';
+
+/** Whether the camera is already allowed, without asking. */
+export async function cameraPermission(): Promise<CameraPermission> {
+  try {
+    const s = await navigator.permissions.query({ name: 'camera' as PermissionName });
+    return s.state;
+  } catch {
+    return 'unknown';
+  }
+}
+
+export function canUseCamera(): boolean {
+  return typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
+}
+
+export function isIos(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return (
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+export function isAndroid(): boolean {
+  return typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+}
+
+/** Opened from the Home Screen icon (no address bar). */
+export function isInstalled(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    (navigator as unknown as { standalone?: boolean }).standalone === true
+  );
+}
+
+/**
+ * The same code read again within this time is the same item still in front of the camera, not a
+ * second one.
+ */
+export const REPEAT_MS = 2500;
+
+/**
+ * A code counts once it was read the same way twice in a row (within this time): one stray
+ * misread is never taken. Costs one read (about 0.07 s).
+ */
+export const CONFIRM_MS = 1000;
+
+export function confirmed(
+  seen: { code: string; at: number } | null,
+  code: string,
+  now: number,
+): boolean {
+  return Boolean(seen && seen.code === code && now - seen.at < CONFIRM_MS);
+}
+
+export function isRepeat(
+  last: { code: string; at: number } | null,
+  code: string,
+  now: number,
+): boolean {
+  return Boolean(last && last.code === code && now - last.at < REPEAT_MS);
+}

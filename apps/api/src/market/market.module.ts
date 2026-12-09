@@ -10,6 +10,7 @@ import { OrderDraftsService } from './order-drafts.service';
 import { PartnersController } from './partners.controller';
 import { PartnersService } from './partners.service';
 import { SalesController } from './sales.controller';
+import { StockStatusService } from './stock-status.service';
 import { SalesService } from './sales.service';
 import { WorkplaceController } from './workplace.controller';
 import { WorkplaceService } from './workplace.service';
@@ -33,6 +34,7 @@ import { WorkplaceService } from './workplace.service';
     PartnersService,
     OrderDraftsService,
     SalesService,
+    StockStatusService,
   ],
   exports: [InventoryService],
 })

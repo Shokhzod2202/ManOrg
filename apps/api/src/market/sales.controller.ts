@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, HttpCode, Post } from '@nestjs/common';
 import {
   type AuthUser,
   CurrentOrg,
@@ -6,8 +6,17 @@ import {
   type OrgContext,
   RequireOrg,
 } from '../common/request-context';
-import { ZodQuery } from '../common/zod';
-import { type SalesReportQuery, salesReportQuery } from './sales.schemas';
+import { ZodBody, ZodQuery } from '../common/zod';
+import {
+  type RedateSalesInput,
+  redateSalesSchema,
+  type SaleEntriesQuery,
+  saleEntriesQuery,
+  type SalesBreakdownQuery,
+  salesBreakdownQuery,
+  type SalesReportQuery,
+  salesReportQuery,
+} from './sales.schemas';
 import { SalesService } from './sales.service';
 
 /** Decided 2026-12-09 (owner): what a store sold, in money, for its Today page. */
@@ -23,5 +32,39 @@ export class SalesController {
     @ZodQuery(salesReportQuery) q: SalesReportQuery,
   ) {
     return this.sales.report(user, org, q);
+  }
+
+  /** Decided 2026-12-10 (owner): sales by hour, day, month or product over a range. */
+  @Get('breakdown')
+  @RequireOrg('market.sales.read')
+  breakdown(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(salesBreakdownQuery) q: SalesBreakdownQuery,
+  ) {
+    return this.sales.breakdown(user, org, q);
+  }
+
+  /** What was recorded on a day, one entry per stock-out or import (to find misdated sales). */
+  @Get('entries')
+  @RequireOrg('market.sales.read')
+  entries(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(saleEntriesQuery) q: SaleEntriesQuery,
+  ) {
+    return this.sales.entries(user, org, q);
+  }
+
+  /** Moves sales to the time they really happened; admins only, audited. */
+  @Post('redate')
+  @HttpCode(200)
+  @RequireOrg('market.stock.adjust')
+  redate(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(redateSalesSchema) body: RedateSalesInput,
+  ) {
+    return this.sales.redate(user, org, body);
   }
 }

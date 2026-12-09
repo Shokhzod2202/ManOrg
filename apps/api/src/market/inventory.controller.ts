@@ -34,11 +34,27 @@ import {
   updateLocationSchema,
 } from './inventory.schemas';
 import { InventoryService } from './inventory.service';
+import { type StockStatusQuery, stockStatusQuery } from './sales.schemas';
+import { StockStatusService } from './stock-status.service';
 
 /** Store platform M3: inventory for stores and distributors. */
 @Controller('market/stock')
 export class InventoryController {
-  constructor(private readonly inventory: InventoryService) {}
+  constructor(
+    private readonly inventory: InventoryService,
+    private readonly stockStatus: StockStatusService,
+  ) {}
+
+  /** Decided 2026-12-10 (owner): what the stock is worth, what is running out, what to order. */
+  @Get('status')
+  @RequireOrg('market.stock.read')
+  status(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(stockStatusQuery) q: StockStatusQuery,
+  ) {
+    return this.stockStatus.status(user, org, q);
+  }
 
   @Get()
   @RequireOrg('market.stock.read')

@@ -1,0 +1,214 @@
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
+import { type AuthUser, CurrentUser, Public } from '../common/request-context';
+import { ZodBody, ZodQuery } from '../common/zod';
+import {
+  type AddLineInput,
+  addLineSchema,
+  couponOrderSchema,
+  joinSchema,
+  lineQuantitySchema,
+  paySchema,
+  purchasesQuerySchema,
+  type SignUpInput,
+  signUpSchema,
+  type UpdateMeInput,
+  updateMeSchema,
+} from './client.schemas';
+import { ClientService } from './client.service';
+
+const uuid = new ParseUUIDPipe();
+
+/** Decided 2026-12-09: client sign-up is rate-limited like the store app's (spec section 12). */
+@Public()
+@UseGuards(ThrottlerGuard)
+@Controller('client/auth')
+export class ClientAuthController {
+  constructor(private readonly clients: ClientService) {}
+
+  /** AUTH-1. Sign-in, refresh, sign-out and forgot password use /auth/… as the store app does. */
+  @Post('sign-up')
+  signUp(@ZodBody(signUpSchema) body: SignUpInput) {
+    return this.clients.signUp(body);
+  }
+}
+
+/** What a client's join link shows before signing in. */
+@Public()
+@Controller('client/join')
+export class ClientJoinPreviewController {
+  constructor(private readonly clients: ClientService) {}
+
+  @Get(':storeId/:token')
+  preview(@Param('storeId', uuid) storeId: string, @Param('token') token: string) {
+    return this.clients.preview(storeId, token);
+  }
+}
+
+/**
+ * Decided 2026-12-09 (owner, docs/client/MANUAL.md section 6): the client app. Signed in as a
+ * client (an account with a client profile); there is no organization header.
+ */
+@Controller('client')
+export class ClientController {
+  constructor(private readonly clients: ClientService) {}
+
+  @Get('me')
+  me(@CurrentUser() user: AuthUser) {
+    return this.clients.me(user.userId);
+  }
+
+  @Patch('me')
+  updateMe(@CurrentUser() user: AuthUser, @ZodBody(updateMeSchema) body: UpdateMeInput) {
+    return this.clients.updateMe(user.userId, body);
+  }
+
+  @Post('join/:storeId/:token')
+  @HttpCode(200)
+  join(
+    @CurrentUser() user: AuthUser,
+    @Param('storeId', uuid) storeId: string,
+    @Param('token') token: string,
+    @ZodBody(joinSchema) body: { source: 'link' | 'qr' },
+  ) {
+    return this.clients.join(user.userId, storeId, token, body.source);
+  }
+
+  @Get('stores')
+  stores(@CurrentUser() user: AuthUser) {
+    return this.clients.stores(user.userId);
+  }
+
+  @Get('stores/:storeId')
+  store(@CurrentUser() user: AuthUser, @Param('storeId', uuid) storeId: string) {
+    return this.clients.store(user.userId, storeId);
+  }
+
+  @Delete('stores/:storeId')
+  @HttpCode(204)
+  async leave(@CurrentUser() user: AuthUser, @Param('storeId', uuid) storeId: string) {
+    await this.clients.leave(user.userId, storeId);
+  }
+
+  @Get('stores/:storeId/barcodes/:code')
+  lookup(
+    @CurrentUser() user: AuthUser,
+    @Param('storeId', uuid) storeId: string,
+    @Param('code') code: string,
+  ) {
+    return this.clients.lookup(user.userId, storeId, code.slice(0, 64));
+  }
+
+  @Get('stores/:storeId/basket')
+  basket(@CurrentUser() user: AuthUser, @Param('storeId', uuid) storeId: string) {
+    return this.clients.basket(user.userId, storeId);
+  }
+
+  @Post('stores/:storeId/basket/lines')
+  addLine(
+    @CurrentUser() user: AuthUser,
+    @Param('storeId', uuid) storeId: string,
+    @ZodBody(addLineSchema) body: AddLineInput,
+  ) {
+    return this.clients.addLine(user.userId, storeId, body);
+  }
+
+  @Patch('stores/:storeId/basket/lines/:lineId')
+  setQuantity(
+    @CurrentUser() user: AuthUser,
+    @Param('storeId', uuid) storeId: string,
+    @Param('lineId', uuid) lineId: string,
+    @ZodBody(lineQuantitySchema) body: { quantity: number },
+  ) {
+    return this.clients.setQuantity(user.userId, storeId, lineId, body.quantity);
+  }
+
+  @Delete('stores/:storeId/basket/lines/:lineId')
+  removeLine(
+    @CurrentUser() user: AuthUser,
+    @Param('storeId', uuid) storeId: string,
+    @Param('lineId', uuid) lineId: string,
+  ) {
+    return this.clients.removeLine(user.userId, storeId, lineId);
+  }
+
+  @Post('stores/:storeId/basket/pay')
+  @HttpCode(200)
+  pay(
+    @CurrentUser() user: AuthUser,
+    @Param('storeId', uuid) storeId: string,
+    @ZodBody(paySchema) body: { couponAmount: number },
+  ) {
+    return this.clients.pay(user.userId, storeId, body.couponAmount);
+  }
+
+  @Get('purchases')
+  purchases(@CurrentUser() user: AuthUser, @ZodQuery(purchasesQuerySchema) q: { status?: string }) {
+    return this.clients.purchases(user.userId, q.status);
+  }
+
+  @Get('purchases/:id')
+  purchase(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
+    return this.clients.purchase(user.userId, id);
+  }
+
+  @Post('purchases/:id/sent')
+  @HttpCode(200)
+  sent(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
+    return this.clients.sent(user.userId, id);
+  }
+
+  @Post('purchases/:id/cancel')
+  @HttpCode(200)
+  cancel(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
+    return this.clients.cancel(user.userId, id);
+  }
+
+  @Post('purchases/:id/again')
+  @HttpCode(200)
+  again(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
+    return this.clients.again(user.userId, id);
+  }
+
+  @Post('purchases/:id/pass')
+  @HttpCode(200)
+  pass(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
+    return this.clients.pass(user.userId, id);
+  }
+
+  @Get('coupons')
+  coupons(@CurrentUser() user: AuthUser) {
+    return this.clients.coupons(user.userId);
+  }
+
+  @Post('stores/:storeId/coupon-orders')
+  orderCoupon(
+    @CurrentUser() user: AuthUser,
+    @Param('storeId', uuid) storeId: string,
+    @ZodBody(couponOrderSchema) body: { offerId: string },
+  ) {
+    return this.clients.orderCoupon(user.userId, storeId, body.offerId);
+  }
+
+  @Post('coupon-orders/:id/sent')
+  @HttpCode(200)
+  couponSent(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
+    return this.clients.couponSent(user.userId, id);
+  }
+
+  @Post('coupon-orders/:id/cancel')
+  @HttpCode(200)
+  couponCancel(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
+    return this.clients.couponCancel(user.userId, id);
+  }
+}

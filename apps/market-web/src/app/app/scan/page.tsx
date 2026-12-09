@@ -1,16 +1,20 @@
 'use client';
 import Link from 'next/link';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { isPass, type PassCheck, PassResult } from '../../../components/pass-check';
 import { Scanner } from '../../../components/scanner';
 import { ErrorNote, HalalPill } from '../../../components/ui';
 import { ApiError, get, post } from '../../../lib/api';
-import { shortDate } from '../../../lib/format';
+import { shortDate, won } from '../../../lib/format';
+import { parseScaleBarcode, type ScaleLabel } from '../../../lib/scale-barcode';
 import { useSession } from '../../../lib/session';
 import { useAction } from '../../../lib/use-load';
 import { mark, t } from '../../../lib/i18n';
 
 interface Hit {
   unitsPerScan: number;
+  /** A scale label (decided 2026-12-09): one pack at the printed price. */
+  scale?: ScaleLabel | null;
   product: { id: string; name: string; productCode: string | null; halalStatus: string };
 }
 interface StockRow {
@@ -38,7 +42,10 @@ export default function Scan() {
   const [quantity, setQuantity] = useState('1');
   const [expiresOn, setExpiresOn] = useState('');
   const [done, setDone] = useState<string | null>(null);
+  const [pass, setPass] = useState<PassCheck | null>(null);
+  const [passError, setPassError] = useState<string | null>(null);
   const act = useAction();
+  const unknownScale = unknown ? parseScaleBarcode(unknown) : null;
   const result = useRef<HTMLDivElement>(null);
 
   // A read item comes into view above the tab bar; the camera keeps running for the next one.
@@ -60,6 +67,16 @@ export default function Scan() {
       setUnknown(null);
       setMode(null);
       setDone(null);
+      setPassError(null);
+      // Decided 2026-12-09 (PASS-4): a client's purchase pass is checked, not looked up.
+      if (isPass(code)) {
+        try {
+          setPass(await post<PassCheck>('/checkout/passes/check', { code }));
+        } catch (e) {
+          setPassError(e instanceof ApiError ? e.message : t('Something went wrong. Try again.'));
+        }
+        return;
+      }
       try {
         const h = await get<Hit>(`/market/barcodes/${encodeURIComponent(code)}`);
         setHit(h);
@@ -84,7 +101,14 @@ export default function Scan() {
           })
         : post('/market/stock/out', {
             kind: mode,
-            lines: [{ productId: hit.product.id, quantity: q }],
+            lines: [
+              {
+                productId: hit.product.id,
+                quantity: q,
+                // Sold from a scale label: the price printed on the pack.
+                ...(mode === 'sale' && hit.scale ? { unitPrice: hit.scale.price } : {}),
+              },
+            ],
           }),
     );
     if (ok) {
@@ -110,13 +134,31 @@ export default function Scan() {
         <Scanner live onCode={(c) => void onCode(c)} />
       </div>
       {done ? <div className="notice">{done}</div> : null}
+      {pass ? <PassResult result={pass} onClose={() => setPass(null)} /> : null}
+      <ErrorNote error={passError} />
       {unknown ? (
         <div className="card stack scan-result" ref={result}>
-          <b>{t('No item has barcode {unknown}.', { unknown })}</b>
+          {unknownScale ? (
+            <>
+              <b>
+                {t('Scale label: item {code} · {price}.', {
+                  code: unknownScale.itemCode,
+                  price: won(unknownScale.price),
+                })}
+              </b>
+              <span className="muted">
+                {t('No item has item code {code} yet. Save {code} as its barcode, as on the POS.', {
+                  code: unknownScale.itemCode,
+                })}
+              </span>
+            </>
+          ) : (
+            <b>{t('No item has barcode {unknown}.', { unknown })}</b>
+          )}
           {org?.role === 'admin' ? (
             <Link
               className="btn ghost"
-              href={`/app/products?barcode=${encodeURIComponent(unknown)}`}
+              href={`/app/products?barcode=${encodeURIComponent(unknownScale?.itemCode ?? unknown)}`}
               data-testid="add-scanned"
             >
               {t('Add it as a new item')}
@@ -140,6 +182,11 @@ export default function Scan() {
             </div>
             <HalalPill status={hit.product.halalStatus} />
           </div>
+          {hit.scale ? (
+            <div className="notice" data-testid="scale-price">
+              {t('Scale label · this pack {price}', { price: won(hit.scale.price) })}
+            </div>
+          ) : null}
           {stock?.lots.length ? (
             <div className="list" style={{ padding: 0 }}>
               {stock.lots.map((l) => (

@@ -1,0 +1,196 @@
+/**
+ * Browser check of Handheld Checkout end to end (docs/client/MANUAL.md), against a running API,
+ * market-web (the store app) and client-web (served under CLIENT_BASE_PATH, e.g. /client):
+ *
+ * a store is set up through the API; a client opens the store's QR link, signs up, joins, scans a
+ * barcode and a scale label, taps a menu item, pays by transfer and says "I have sent it"; staff
+ * approve the transfer in the store app; the client shows the QR pass; staff scan it in the store
+ * app's Scan and see green; a second scan of the same pass is refused as used.
+ */
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { chromium } = require('playwright');
+
+const API = `${process.env.API_URL ?? 'http://localhost:3001'}/api/v1`;
+const STORE = process.env.MARKET_WEB_URL ?? 'http://localhost:3100';
+const CLIENT = process.env.CLIENT_WEB_URL ?? 'http://localhost:3200/client';
+const OUT = process.env.SHOTS_DIR ?? '/tmp';
+const stamp = Date.now();
+const PASSWORD = 'Password123!';
+const COLA = '8801234567893';
+const LABEL = '2000070119006'; // scale item 0007, 11,900 won
+
+async function call(method, path, { token, org, body, form } = {}) {
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (org) headers['X-Organization-Id'] = org;
+  if (body) headers['Content-Type'] = 'application/json';
+  const res = await fetch(`${API}${path}`, {
+    method,
+    headers,
+    body: form ?? (body ? JSON.stringify(body) : undefined),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(`${method} ${path} → ${res.status} ${JSON.stringify(data)}`);
+  return data;
+}
+
+async function setUpStore() {
+  const email = `owner${stamp}@test.local`;
+  const reg = await call('POST', '/auth/register', {
+    body: { name: 'Store Owner', email, password: PASSWORD },
+  });
+  const token = reg.tokens.accessToken;
+  const { organization } = await call('POST', '/organizations', {
+    token,
+    body: { name: `Halal Mart ${stamp % 100000}`, type: 'contractor' },
+  });
+  const org = organization.id;
+  const as = (method, path, body) => call(method, path, { token, org, body });
+  const product = (b) => as('POST', '/market/products', b);
+  const form = new FormData();
+  form.append(
+    'file',
+    new Blob([readFileSync(join(__dirname, '../public/logo.png'))], { type: 'image/png' }),
+    'samsa.png',
+  );
+  const { imageKey } = await call('POST', '/market/product-images', { token, org, form });
+  await product({ name: 'Cola 500 ml', anchorPrice: 2000, barcodes: [{ barcode: COLA }] });
+  await product({ name: 'Beef leg', barcodes: [{ barcode: '0007' }] });
+  const samsa = await product({ name: 'Samsa', anchorPrice: 3000, imageKey });
+  await as('PUT', '/checkout/settings', {
+    bankName: 'KB국민은행',
+    accountNumber: '123456-01-234567',
+    accountHolder: 'Halal Mart',
+    autoApproveTransfers: false,
+  });
+  await as('PUT', '/checkout/menu', { productIds: [samsa.id] });
+  const { link } = await as('POST', '/checkout/link');
+  return { email, org, link };
+}
+
+(async () => {
+  const store = await setUpStore();
+  const browser = await chromium.launch();
+  const errors = [];
+  const shot = (page, name) =>
+    page.screenshot({ path: `${OUT}/client-${name}.png`, fullPage: true });
+
+  // --- The client, on a phone -------------------------------------------------------------
+  const cctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    permissions: ['clipboard-read', 'clipboard-write'],
+  });
+  const c = await cctx.newPage();
+  c.on('pageerror', (e) => errors.push(`client: ${e.message}`));
+  await c.goto(`${CLIENT}/join/${store.org}/${store.link.token}?src=qr`);
+  await c.waitForSelector('[data-testid=join-store]');
+  await shot(c, '01-join-preview');
+  await c.click('[data-testid=join-sign-up]');
+  await c.waitForURL('**/signup**');
+  await c.fill('input[name=name]', 'Aziz Client');
+  await c.fill(
+    'input[name=phone]',
+    `010-${String(stamp).slice(-8, -4)}-${String(stamp).slice(-4)}`,
+  );
+  await c.fill('input[name=email]', `aziz${stamp}@client.test`);
+  await c.fill('input[name=password]', PASSWORD);
+  await shot(c, '02-sign-up');
+  await c.click('[data-testid=sign-up]');
+  // Back on the join page, now signed in.
+  await c.waitForSelector('[data-testid=join]');
+  await c.click('[data-testid=join]');
+  await c.waitForURL('**/app/scan');
+  await c.waitForSelector('[data-testid=menu]');
+
+  const typeCode = async (page, code) => {
+    const box = page.locator('input[aria-label=Barcode]');
+    await box.fill(code);
+    await box.press('Enter');
+  };
+  await typeCode(c, COLA);
+  await c.waitForSelector('[data-testid=scan-note]:has-text("Cola 500 ml")');
+  await typeCode(c, LABEL);
+  await c.waitForSelector('[data-testid=scan-note]:has-text("Beef leg")');
+  await c.click('[data-testid=menu-item]:has-text("Samsa")');
+  await c.waitForSelector('[data-testid=cart-count]:has-text("3")');
+  // A reload keeps the session (the refresh cookie lives under the base path) and the basket.
+  await c.reload();
+  await c.waitForSelector('[data-testid=cart-count]:has-text("3")');
+  // Not sold in the app: said plainly, nothing added.
+  await typeCode(c, '8800000000999');
+  await c.waitForSelector('[data-testid=scan-note]:has-text("counter")');
+  await shot(c, '03-scan');
+
+  await c.click('[data-testid=go-pay]');
+  await c.waitForSelector('[data-testid=basket-line] >> nth=2');
+  const total = (await c.textContent('[data-testid=pay-total]')).trim();
+  if (total !== '₩16,900') throw new Error(`basket total ${total}, expected ₩16,900`);
+  await c.click('[data-testid=way-transfer]');
+  await shot(c, '04-basket');
+  await c.click('[data-testid=pay]');
+  await c.waitForSelector('[data-testid=transfer]');
+  await c.click('[data-testid=copy-account]');
+  const copied = await c.evaluate(() => navigator.clipboard.readText());
+  if (copied !== 'KB국민은행 123456-01-234567') throw new Error(`copied "${copied}"`);
+  await shot(c, '05-transfer');
+  await c.click('[data-testid=sent]');
+  await c.waitForSelector('[data-testid=waiting]');
+  await shot(c, '06-waiting');
+
+  // --- Staff, in the store app --------------------------------------------------------------
+  const sctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const s = await sctx.newPage();
+  s.on('pageerror', (e) => errors.push(`store: ${e.message}`));
+  await s.goto(`${STORE}/login`);
+  await s.fill('input[type=email]', store.email);
+  await s.fill('input[type=password]', PASSWORD);
+  await s.click('button:has-text("Sign in")');
+  await s.waitForURL('**/app**');
+  await s.goto(`${STORE}/app/checkout`);
+  await s.waitForSelector('[data-testid=transfer-row]');
+  await shot(s, '07-store-transfers');
+  await s.click('[data-testid=approve-transfer]');
+  await s.waitForSelector('[data-testid=transfer-row]', { state: 'detached' });
+
+  // --- The client sees Paid and shows the pass ------------------------------------------------
+  await c.waitForSelector('[data-testid=show-pass]', { timeout: 15_000 });
+  await c.click('[data-testid=show-pass]');
+  await c.waitForSelector('[data-testid=pass-qr] svg');
+  const code = await c.getAttribute('[data-testid=pass-qr]', 'data-code');
+  if (!code?.startsWith('HP1.')) throw new Error(`pass code ${code}`);
+  await shot(c, '08-pass');
+
+  // --- Staff scan it at the door ------------------------------------------------------------
+  await s.goto(`${STORE}/app/scan`);
+  await typeCode(s, code);
+  await s.waitForSelector('[data-testid=pass-result]');
+  if ((await s.getAttribute('[data-testid=pass-result]', 'data-valid')) !== 'yes')
+    throw new Error(`first scan not green: ${await s.textContent('[data-testid=pass-result]')}`);
+  await shot(s, '09-store-pass-green');
+  await s.goto(`${STORE}/app/scan`);
+  await typeCode(s, code);
+  await s.waitForSelector('[data-testid=pass-result]');
+  if ((await s.getAttribute('[data-testid=pass-result]', 'data-valid')) !== 'no')
+    throw new Error('second scan of the same pass was not refused');
+  await shot(s, '10-store-pass-used');
+
+  // The pass closes by itself and the purchase reads Checked.
+  await c.waitForSelector('[data-testid=checked-note]', { timeout: 15_000 });
+  await shot(c, '11-checked');
+  await c.click('[data-testid=tab-purchases]');
+  await c.waitForSelector('[data-testid=purchase-row]');
+  await c.click('[data-testid=tab-coupons]');
+  await c.waitForSelector('h1:has-text("Coupons")');
+  await c.click('[data-testid=tab-settings]');
+  await c.waitForSelector('[data-testid=sign-out]');
+  await shot(c, '12-settings');
+
+  await browser.close();
+  if (errors.length) throw new Error(`page errors:\n${errors.join('\n')}`);
+  console.log('client e2e: OK');
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

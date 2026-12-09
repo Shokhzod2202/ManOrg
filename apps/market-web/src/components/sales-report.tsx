@@ -268,6 +268,9 @@ export function SalesCard() {
       >
         {(r) => <Report key={r.period} r={r} />}
       </Loaded>
+      <Link href="/app/reports" data-testid="sales-all-reports">
+        {t('By hour, day, month or product')} →
+      </Link>
     </section>
   );
 }

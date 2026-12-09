@@ -20,6 +20,9 @@ const listOps = operations.filter(
     op.method === 'GET' &&
     !op.path.includes('{') &&
     op.actor !== 'platform-admin' &&
+    // Decided 2026-12-09: client endpoints run as a client, outside any organization; their
+    // isolation (one client never sees another's rows) is covered in test/api/checkout.test.ts.
+    op.actor !== 'client' &&
     // A GET that never answers 200 (GET /mcp is always 405) returns no data to check.
     '200' in op.responses,
 );

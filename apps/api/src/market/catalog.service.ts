@@ -20,12 +20,14 @@ import {
   type UpdateProfileInput,
   type UpdateTierInput,
 } from './catalog.schemas';
+import { matchesSearch } from './search-text';
 import { deliveryDays, localNow, type OrderTerms } from './order-terms';
 import { priceForTier, regularPriceForTier, saleAt, tierForBuyer } from './tier-pricing';
 import { CONTENT_TYPES, newKey, parseKey, sniffImage } from '../storage/storage-keys';
 import { MAX_PRODUCT_IMAGE_BYTES } from '../products/products.service';
 import { StorageService } from '../storage/storage.service';
 import type { SellUnit } from './sell-unit';
+import { parseScaleBarcode, scaleItemBarcodes } from './scale-barcode';
 
 const productInclude = {
   barcodes: { orderBy: { createdAt: 'asc' as const } },
@@ -194,16 +196,30 @@ export class CatalogService {
               },
             }
           : {}),
-        ...(input.q
-          ? {
-              OR: [
-                { name: { contains: input.q, mode: 'insensitive' as const } },
-                { productCode: { contains: input.q, mode: 'insensitive' as const } },
-                { barcodes: { some: { barcode: input.q } } },
-              ],
-            }
-          : {}),
       };
+      // Decided 2026-12-10: forgiving search (search-text.ts): apostrophe kind, spaces and word
+      // order do not matter. Matched here, then paged by id.
+      if (input.q) {
+        const q = input.q;
+        const all = await tx.product.findMany({
+          where,
+          select: {
+            id: true,
+            name: true,
+            productCode: true,
+            barcodes: { select: { barcode: true } },
+          },
+        });
+        where.id = {
+          in: all
+            .filter(
+              (p) =>
+                p.barcodes.some((b) => b.barcode === q) ||
+                matchesSearch(q, [p.name, p.productCode]),
+            )
+            .map((p) => p.id),
+        };
+      }
       const [rows, total] = await Promise.all([
         tx.product.findMany({
           where,
@@ -586,13 +602,23 @@ export class CatalogService {
   /** Scanning: which of this organization's products carries the barcode. */
   lookupBarcode(user: AuthUser, org: OrgContext, code: string) {
     return this.db.run(dbContext(user, org), async (tx) => {
-      const hit = await tx.productBarcode.findFirst({
-        where: { organizationId: org.organizationId, barcode: code },
-        select: { productId: true, unitsPerScan: true },
-      });
+      const find = (barcodes: string[]) =>
+        tx.productBarcode.findFirst({
+          where: { organizationId: org.organizationId, barcode: { in: barcodes } },
+          orderBy: { barcode: 'desc' },
+          select: { productId: true, unitsPerScan: true },
+        });
+      // A scale label (decided 2026-12-09) is found by its item code; one label is one pack.
+      const scale = parseScaleBarcode(code);
+      const exact = await find([code]);
+      const hit = exact ?? (scale ? await find(scaleItemBarcodes(code)) : null);
       if (!hit) throw Errors.notFound('Barcode');
       const product = await this.find(tx, org, hit.productId);
-      return { unitsPerScan: hit.unitsPerScan, product: this.present(product) };
+      return {
+        unitsPerScan: exact ? hit.unitsPerScan : 1,
+        product: this.present(product),
+        scale: exact ? null : scale,
+      };
     });
   }
 

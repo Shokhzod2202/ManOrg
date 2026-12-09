@@ -1,0 +1,91 @@
+import { z } from 'zod';
+
+const won = z.number().int().min(1).max(100_000_000);
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD.');
+const reason = z.string().trim().min(1, 'Give a reason.').max(500);
+
+export const settingsSchema = z.strictObject({
+  bankName: z.string().trim().max(60),
+  accountNumber: z
+    .string()
+    .trim()
+    .max(40)
+    .regex(/^[0-9- ]*$/, 'Use digits and dashes only.'),
+  accountHolder: z.string().trim().max(60),
+  autoApproveTransfers: z.boolean(),
+  passMinutes: z.number().int().min(5).max(240).default(30),
+});
+export type SettingsInput = z.infer<typeof settingsSchema>;
+
+export const menuSchema = z.strictObject({
+  productIds: z.array(z.uuid()).max(200),
+});
+
+export const appPriceSchema = z.strictObject({
+  productId: z.uuid(),
+  price: won,
+  /** First day (Seoul); today when left out. */
+  from: day.optional(),
+  /** Last day (Seoul); null or left out: until ended. */
+  until: day.nullable().optional(),
+});
+export type AppPriceInput = z.infer<typeof appPriceSchema>;
+
+export const newProductSchema = z.strictObject({
+  productId: z.uuid(),
+  until: day.nullable().optional(),
+});
+
+export const reviewSchema = z
+  .strictObject({
+    decision: z.enum(['approve', 'reject', 'checked']),
+    reason: reason.optional(),
+  })
+  .refine((v) => v.decision !== 'reject' || !!v.reason, {
+    message: 'Give a reason to reject.',
+    path: ['reason'],
+  });
+export type ReviewInput = z.infer<typeof reviewSchema>;
+
+export const refundSchema = z.strictObject({ reason });
+
+export const purchasesQuerySchema = z.strictObject({
+  status: z
+    .enum(['pending_payment', 'paid', 'checked', 'rejected', 'cancelled', 'refunded'])
+    .optional(),
+  day: day.optional(),
+  clientId: z.uuid().optional(),
+});
+export type PurchasesQuery = z.infer<typeof purchasesQuerySchema>;
+
+export const offerSchema = z
+  .strictObject({ price: won, value: won })
+  .refine((v) => v.value >= v.price, {
+    message: 'The coupon is worth at least what it costs.',
+    path: ['value'],
+  });
+
+export const offerPatchSchema = z.strictObject({ active: z.boolean() });
+
+export const adjustSchema = z.strictObject({
+  amount: z
+    .number()
+    .int()
+    .min(-100_000_000)
+    .max(100_000_000)
+    .refine((v) => v !== 0, 'Enter an amount.'),
+  reason,
+});
+
+export const groupSchema = z.strictObject({
+  name: z.string().trim().min(1).max(60),
+  storeIds: z.array(z.uuid()).min(2, 'Choose at least two stores.').max(50),
+});
+export const groupPatchSchema = z
+  .strictObject({
+    name: z.string().trim().min(1).max(60).optional(),
+    storeIds: z.array(z.uuid()).min(1).max(50).optional(),
+  })
+  .refine((v) => v.name !== undefined || v.storeIds !== undefined, 'Send name or storeIds.');
+
+export const passCheckSchema = z.strictObject({ code: z.string().trim().min(1).max(200) });
