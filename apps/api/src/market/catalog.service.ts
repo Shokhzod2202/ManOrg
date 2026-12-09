@@ -26,7 +26,7 @@ import { CONTENT_TYPES, newKey, parseKey, sniffImage } from '../storage/storage-
 import { MAX_PRODUCT_IMAGE_BYTES } from '../products/products.service';
 import { StorageService } from '../storage/storage.service';
 import type { SellUnit } from './sell-unit';
-import { parseScaleBarcode } from './scale-barcode';
+import { parseScaleBarcode, scaleItemBarcodes } from './scale-barcode';
 
 const productInclude = {
   barcodes: { orderBy: { createdAt: 'asc' as const } },
@@ -587,15 +587,16 @@ export class CatalogService {
   /** Scanning: which of this organization's products carries the barcode. */
   lookupBarcode(user: AuthUser, org: OrgContext, code: string) {
     return this.db.run(dbContext(user, org), async (tx) => {
-      const find = (barcode: string) =>
+      const find = (barcodes: string[]) =>
         tx.productBarcode.findFirst({
-          where: { organizationId: org.organizationId, barcode },
+          where: { organizationId: org.organizationId, barcode: { in: barcodes } },
+          orderBy: { barcode: 'desc' },
           select: { productId: true, unitsPerScan: true },
         });
-      // A scale label (decided 2026-12-09) is found by its scale code; one label is one pack.
+      // A scale label (decided 2026-12-09) is found by its item code; one label is one pack.
       const scale = parseScaleBarcode(code);
-      const exact = await find(code);
-      const hit = exact ?? (scale ? await find(scale.itemCode) : null);
+      const exact = await find([code]);
+      const hit = exact ?? (scale ? await find(scaleItemBarcodes(code)) : null);
       if (!hit) throw Errors.notFound('Barcode');
       const product = await this.find(tx, org, hit.productId);
       return {

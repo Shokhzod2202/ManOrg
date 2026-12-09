@@ -636,7 +636,7 @@ function Barcodes({ p, onChanged }: { p: Product; onChanged: (p: Product) => voi
           <FieldError fields={act.fields} name="barcode" />
           {parseScaleBarcode(code) ? (
             <span className="muted small" data-testid="scale-hint">
-              {t('Scale label: saves the scale code {code}.', {
+              {t('Scale label: saves the item code {code}.', {
                 code: parseScaleBarcode(code)!.itemCode,
               })}
             </span>

@@ -126,13 +126,15 @@ export default function Scan() {
           {unknownScale ? (
             <>
               <b>
-                {t('Scale label: scale code {code} · {price}.', {
+                {t('Scale label: item {code} · {price}.', {
                   code: unknownScale.itemCode,
                   price: won(unknownScale.price),
                 })}
               </b>
               <span className="muted">
-                {t('No item has this scale code yet. Add it to the item as a barcode.')}
+                {t('No item has item code {code} yet. Save {code} as its barcode, as on the POS.', {
+                  code: unknownScale.itemCode,
+                })}
               </span>
             </>
           ) : (

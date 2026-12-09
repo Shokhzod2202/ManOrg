@@ -15,7 +15,9 @@ let otherAdmin: Session;
 let storeId: string;
 let otherId: string;
 const store = () => api.as(storeAdmin, storeId);
-const LABEL = '2000070119006'; // Beef leg boneless, 2,060 g at 578 won per 100 g = 11,900 won
+// Beef leg boneless, item 0007 on the POS: 2,060 g at 578 won per 100 g = 11,900 won.
+const LABEL = '2000070119006';
+const DEAR = '2000071200000'; // the same item, a pack of 120,000 won
 
 beforeAll(async () => {
   await resetDatabase();
@@ -34,7 +36,8 @@ afterAll(async () => {
 
 describe('reading a scale label', () => {
   it('splits it into the scale code and the pack price, and checks the check digit', () => {
-    expect(parseScaleBarcode(LABEL)).toEqual({ itemCode: '2000070', price: 11900 });
+    expect(parseScaleBarcode(LABEL)).toEqual({ itemCode: '0007', price: 11900 });
+    expect(parseScaleBarcode(DEAR)).toEqual({ itemCode: '0007', price: 120000 });
     expect(parseScaleBarcode('2000070119007')).toBeNull();
     expect(parseScaleBarcode('8801234567893')).toBeNull();
     expect(validEan13('8801234567893')).toBe(true);
@@ -44,33 +47,39 @@ describe('reading a scale label', () => {
 describe('scale labels in the store', () => {
   let beef: string;
 
-  it('a label finds the item saved with its scale code, as one pack at the printed price', async () => {
+  it('a label finds the item saved with its POS item code (0007), as one pack at the printed price', async () => {
     beef = (
       await store()
         .post('/market/products')
-        .send({ name: 'Beef leg boneless', anchorPrice: 10000, barcodes: [{ barcode: '2000070' }] })
+        // As on the POS: item code 0007 as the barcode and no price; the scale sets it.
+        .send({ name: 'Beef leg boneless', barcodes: [{ barcode: '0007' }] })
         .expect(201)
     ).body.id;
     const hit = await store().get(`/market/barcodes/${LABEL}`).expect(200);
     expect(hit.body).toMatchObject({
       unitsPerScan: 1,
       product: { id: beef },
-      scale: { itemCode: '2000070', price: 11900 },
+      scale: { itemCode: '0007', price: 11900 },
     });
     // An ordinary barcode has no scale part.
-    const plain = await store().get('/market/barcodes/2000070').expect(200);
+    const plain = await store().get('/market/barcodes/0007').expect(200);
     expect(plain.body.scale).toBeNull();
+    // Six-digit prices read right too.
+    expect((await store().get(`/market/barcodes/${DEAR}`).expect(200)).body.scale).toEqual({
+      itemCode: '0007',
+      price: 120000,
+    });
     // Stock search finds it by the label too.
     const rows = (await store().get(`/market/stock?q=${LABEL}`).expect(200)).body.items;
     expect(rows.map((r: { productId: string }) => r.productId)).toEqual([beef]);
   });
 
-  it('an unknown scale code is not found; another store’s item is never found', async () => {
-    await store().get('/market/barcodes/2000099119001').expect(404);
+  it('an unknown item code is not found; another store’s item is never found', async () => {
+    await store().get('/market/barcodes/2000990119001').expect(404);
     await api.as(otherAdmin, otherId).get(`/market/barcodes/${LABEL}`).expect(404);
   });
 
-  it('a sale from a label counts the printed price in the sales report, not the shelf price', async () => {
+  it('a sale from a label counts the printed price; the item itself has no price', async () => {
     await store()
       .post('/market/stock/receive')
       .send({ lines: [{ productId: beef, quantity: 3 }] })
@@ -84,7 +93,7 @@ describe('scale labels in the store', () => {
       .send({ kind: 'sale', lines: [{ productId: beef, quantity: 1 }] })
       .expect(200);
     const res = await store().get('/market/sales/report?period=today').expect(200);
-    expect(res.body).toMatchObject({ total: 11900 + 10000, units: 2 });
+    expect(res.body).toMatchObject({ total: 11900, units: 2, unpricedUnits: 1 });
   });
 
   it('a negative price is refused', async () => {

@@ -1,14 +1,16 @@
 /**
- * Decided 2026-12-09 (owner): weighed items carry a label printed by the store's scale (CAS). Its
- * EAN-13 barcode starts with 2 and holds the item's scale code and the price of that pack:
+ * Decided 2026-12-09 (owner): weighed items carry a label printed by the store's CAS scale. The
+ * item is registered on the POS by its scale item code with no price (e.g. "0007"); the scale
+ * sets the price. The label's EAN-13 barcode is 2, the item code in 5 digits, the price in 6
+ * digits, then the check digit:
  *
- *   2 000070 11900 6  →  scale code 2000070 (first 7 digits) · price 11,900 won · check digit
+ *   2 00007 011900 6  →  item 0007 · 11,900 won
  *
- * The item is found by its scale code (saved as one of its barcodes); the price is what that pack
- * sells for. This is the CAS default "price in the barcode" layout the kiosk also reads.
+ * The item is found by its item code (saved as one of its barcodes); one label is one pack, sold
+ * at the printed price.
  */
 export interface ScaleLabel {
-  /** The first 7 digits: 2, then the item's code on the scale. Saved as the item's barcode. */
+  /** The item code as the store's POS registers it, 4 digits (item 7 → "0007"). */
   itemCode: string;
   /** The price printed for this pack, in won. */
   price: number;
@@ -22,9 +24,23 @@ export function validEan13(code: string): boolean {
   return (10 - (sum % 10)) % 10 === Number(code[12]);
 }
 
-/** The scale code and price in a scale label, or null for any other barcode. */
+/** The item code and price in a scale label, or null for any other barcode. */
 export function parseScaleBarcode(code: string): ScaleLabel | null {
   const c = code.trim();
   if (!c.startsWith('2') || !validEan13(c)) return null;
-  return { itemCode: c.slice(0, 7), price: Number(c.slice(7, 12)) };
+  const item = Number(c.slice(1, 6));
+  return { itemCode: String(item).padStart(4, '0'), price: Number(c.slice(6, 12)) };
+}
+
+/**
+ * The barcodes an item may be saved under for this label: its item code written with or without
+ * leading zeros ("7", "07", "0007", "00007"), as different tills write it.
+ */
+export function scaleItemBarcodes(code: string): string[] {
+  const s = parseScaleBarcode(code);
+  if (!s) return [];
+  const n = String(Number(s.itemCode));
+  const out: string[] = [];
+  for (let w = n.length; w <= 5; w++) out.push(n.padStart(w, '0'));
+  return out;
 }

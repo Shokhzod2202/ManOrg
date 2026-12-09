@@ -15932,9 +15932,9 @@ export interface operations {
                     "application/json": {
                         unitsPerScan: number;
                         product: components["schemas"]["MarketProduct"];
-                        /** @description Set when a scale label (starts with 2) was found by its scale code; one label is one pack. */
+                        /** @description Set when a scale label (2, item code in 5 digits, price in 6, check digit) was found by its item code; one label is one pack. */
                         scale?: {
-                            /** @description The first 7 digits, saved as the item's barcode. */
+                            /** @description The item code in 4 digits as the POS registers it (item 7 is "0007"); saved as the item's barcode. */
                             itemCode: string;
                             /** @description The price printed for this pack, in won. */
                             price: number;
