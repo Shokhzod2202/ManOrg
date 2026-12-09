@@ -10338,6 +10338,17 @@ components:
           type:
             - string
             - 'null'
+        categoryId:
+          description: The product's category (product type); null when it has none.
+          type:
+            - string
+            - 'null'
+          format: uuid
+        barcodes:
+          description: The product's barcodes, so Count can find a scanned item on the phone.
+          type: array
+          items:
+            type: string
         onHand:
           type: integer
           description: Below 0 after a shortfall, until counted.

@@ -75,6 +75,8 @@ export class InventoryService {
           id: true,
           name: true,
           productCode: true,
+          typeId: true,
+          barcodes: { select: { barcode: true }, orderBy: { barcode: 'asc' } },
           stockLots: {
             where: {
               quantity: { not: 0 },
@@ -99,6 +101,9 @@ export class InventoryService {
             productId: p.id,
             name: p.name,
             productCode: p.productCode,
+            // Decided 2026-12-09 (owner): Count searches, scans and filters by category on the phone.
+            categoryId: p.typeId,
+            barcodes: p.barcodes.map((b) => b.barcode),
             onHand,
             nearestExpiry: iso(dated[0]?.expiresOn ?? null),
             expired: dated.some((l) => iso(l.expiresOn)! < today),

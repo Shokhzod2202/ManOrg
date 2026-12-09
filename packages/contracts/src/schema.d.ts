@@ -4987,6 +4987,13 @@ export interface components {
             productId: string;
             name: string;
             productCode?: string | null;
+            /**
+             * Format: uuid
+             * @description The product's category (product type); null when it has none.
+             */
+            categoryId?: string | null;
+            /** @description The product's barcodes, so Count can find a scanned item on the phone. */
+            barcodes?: string[];
             /** @description Below 0 after a shortfall, until counted. */
             onHand: number;
             /** Format: date */

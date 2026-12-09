@@ -13,6 +13,8 @@ interface StockRow {
   productId: string;
   name: string;
   productCode: string | null;
+  categoryId?: string | null;
+  barcodes?: string[];
   onHand: number;
   nearestExpiry: string | null;
   expired: boolean;
@@ -387,9 +389,13 @@ function useExpiring() {
   return useLoad(() => get<Expiring>('/market/stock/expiring?days=14'));
 }
 
+type CountShow = 'all' | 'todo' | 'counted' | 'diff';
+
 /**
  * Count (store plan): type what is on the shelf; differences show before saving. An employee's
- * count waits for an admin; an admin's applies at once.
+ * count waits for an admin; an admin's applies at once. Decided 2026-12-09 (owner): search by
+ * name, code or barcode with a scan button, show all / not counted / counted / differences, and
+ * pick a category. Hidden rows keep their numbers and are still saved.
  */
 function Count({
   stock,
@@ -403,9 +409,59 @@ function Count({
   const [counted, setCounted] = useState<Record<string, string>>({});
   const [where, setWhere] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+  const [q, setQ] = useState('');
+  const [show, setShow] = useState<CountShow>('all');
+  const [cat, setCat] = useState('');
+  const [scanNote, setScanNote] = useState<string | null>(null);
+  const cats = useLoad(() =>
+    get<{ items: { id: string; name: string }[] }>('/market/product-categories').catch(() => ({
+      items: [],
+    })),
+  );
   const act = useAction();
   const typed = stock.filter((p) => (counted[p.productId] ?? '') !== '');
   const diffs = typed.filter((p) => Number(counted[p.productId]) !== p.onHand);
+
+  const isShown = (p: StockRow, s: CountShow) => {
+    const v = counted[p.productId] ?? '';
+    if (s === 'todo') return v === '';
+    if (s === 'counted') return v !== '';
+    if (s === 'diff') return v !== '' && Number(v) !== p.onHand;
+    return true;
+  };
+  const needle = q.trim().toLowerCase();
+  const matches = (p: StockRow) =>
+    !needle ||
+    p.name.toLowerCase().includes(needle) ||
+    (p.productCode ?? '').toLowerCase().includes(needle) ||
+    (p.barcodes ?? []).includes(q.trim());
+  const inCat = (p: StockRow) => !cat || (cat === 'none' ? !p.categoryId : p.categoryId === cat);
+  const base = stock.filter((p) => matches(p) && inCat(p));
+  const rows = base.filter((p) => isShown(p, show));
+  const usedCats = (cats.data?.items ?? []).filter((c) => stock.some((p) => p.categoryId === c.id));
+  const noCat = stock.filter((p) => !p.categoryId).length;
+
+  function onScan(code: string) {
+    const hit = stock.filter((p) => (p.barcodes ?? []).includes(code));
+    setQ(code);
+    setCat('');
+    setShow('all');
+    if (!hit.length) {
+      setScanNote(t('No product has barcode {code}. Add it under products.', { code }));
+      return;
+    }
+    setScanNote(null);
+    // The one item scanned: straight into its box to type the count.
+    if (hit.length === 1)
+      setTimeout(() => {
+        const el = document.querySelector<HTMLInputElement>(
+          `[data-count-input="${hit[0]!.productId}"]`,
+        );
+        el?.focus();
+        el?.scrollIntoView({ block: 'center' });
+      }, 50);
+  }
+
   async function submit() {
     const r = await act.run(() =>
       post<{ status: string }>('/market/stock/count', {
@@ -426,45 +482,130 @@ function Count({
       onDone();
     }
   }
+  const shows: [CountShow, string][] = [
+    ['all', t('All')],
+    ['todo', t('Not counted')],
+    ['counted', t('Counted')],
+    ['diff', t('Differences')],
+  ];
   return (
     <div className="stack" data-testid="count">
+      <div className="order-search">
+        <span className="order-search-box">
+          <Icon name="search" size={18} />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setScanNote(null);
+            }}
+            placeholder={t('Search name, code or barcode')}
+            aria-label={t('Search what to count')}
+            enterKeyHint="search"
+            data-testid="count-search"
+          />
+        </span>
+        <Scanner compact onCode={onScan} />
+      </div>
+      {scanNote ? <div className="notice">{scanNote}</div> : null}
+      <div className="chip-scroll" role="group" aria-label={t('Show')} data-testid="count-show">
+        {shows.map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            className={`chip-btn${show === k ? ' on' : ''}`}
+            aria-pressed={show === k}
+            onClick={() => setShow(k)}
+          >
+            {label} <span className="chip-n">{base.filter((p) => isShown(p, k)).length}</span>
+          </button>
+        ))}
+      </div>
+      {usedCats.length ? (
+        <div
+          className="chip-scroll"
+          role="group"
+          aria-label={t('Category')}
+          data-testid="count-cats"
+        >
+          <button
+            type="button"
+            className={`chip-btn${cat === '' ? ' on' : ''}`}
+            aria-pressed={cat === ''}
+            onClick={() => setCat('')}
+          >
+            {t('All categories')}
+          </button>
+          {usedCats.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className={`chip-btn${cat === c.id ? ' on' : ''}`}
+              aria-pressed={cat === c.id}
+              onClick={() => setCat(cat === c.id ? '' : c.id)}
+            >
+              {c.name}
+            </button>
+          ))}
+          {noCat ? (
+            <button
+              type="button"
+              className={`chip-btn${cat === 'none' ? ' on' : ''}`}
+              aria-pressed={cat === 'none'}
+              onClick={() => setCat(cat === 'none' ? '' : 'none')}
+            >
+              {t('No category')}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {rows.length ? (
+        <div className="card list">
+          {rows.map((p) => {
+            const v = counted[p.productId] ?? '';
+            const diff = v === '' ? 0 : Number(v) - p.onHand;
+            return (
+              <div key={p.productId} className="list-row" data-testid={`count-${p.name}`}>
+                <span className="grow">
+                  <b>{p.name}</b>
+                  <span className="muted small">
+                    {t('App shows')} {p.onHand}
+                    {diff ? (
+                      <b style={{ color: 'var(--red)' }}>
+                        {' '}
+                        {t('· difference')} {diff > 0 ? `+${diff}` : diff}
+                      </b>
+                    ) : null}
+                  </span>
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  aria-label={`Counted ${p.name}`}
+                  data-count-input={p.productId}
+                  value={v}
+                  onChange={(e) => setCounted({ ...counted, [p.productId]: e.target.value })}
+                  style={{ width: 80, textAlign: 'center' }}
+                />
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="empty">
+          {show === 'todo' && !needle && !cat
+            ? t('Everything is counted.')
+            : t('Nothing matches. Clear the search or pick another filter.')}
+        </div>
+      )}
       <input
         placeholder={t('Where are you counting? e.g. aisle 3')}
         aria-label={t('Where')}
         value={where}
         onChange={(e) => setWhere(e.target.value)}
       />
-      <div className="card list">
-        {stock.map((p) => {
-          const v = counted[p.productId] ?? '';
-          const diff = v === '' ? 0 : Number(v) - p.onHand;
-          return (
-            <div key={p.productId} className="list-row" data-testid={`count-${p.name}`}>
-              <span className="grow">
-                <b>{p.name}</b>
-                <span className="muted small">
-                  {t('App shows')} {p.onHand}
-                  {diff ? (
-                    <b style={{ color: 'var(--red)' }}>
-                      {' '}
-                      {t('· difference')} {diff > 0 ? `+${diff}` : diff}
-                    </b>
-                  ) : null}
-                </span>
-              </span>
-              <input
-                type="number"
-                min={0}
-                inputMode="numeric"
-                aria-label={`Counted ${p.name}`}
-                value={v}
-                onChange={(e) => setCounted({ ...counted, [p.productId]: e.target.value })}
-                style={{ width: 80, textAlign: 'center' }}
-              />
-            </div>
-          );
-        })}
-      </div>
       {msg ? <div className="notice">{msg}</div> : null}
       <ErrorNote error={act.error} />
       <div className="row between">
@@ -738,7 +879,10 @@ export default function Inventory() {
             type="button"
             aria-selected={view === v}
             className={view === v ? 'on' : ''}
-            onClick={() => setView(v)}
+            onClick={() => {
+              setView(v);
+              if (v === 'count') setQ('');
+            }}
           >
             {label}
           </button>

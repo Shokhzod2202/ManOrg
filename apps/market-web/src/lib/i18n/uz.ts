@@ -312,6 +312,14 @@ export const uz: Record<string, string> = {
   'This page is not here': 'Bu sahifa yo‘q',
   'The address {path} does not open a page. Your saved work is safe.':
     '{path} manzilida sahifa yo‘q. Saqlangan ishingiz joyida.',
+  'All categories': 'Barcha toifalar',
+  Counted: 'Sanalgan',
+  Differences: 'Farqlar',
+  'Everything is counted.': 'Hammasi sanaldi.',
+  'Not counted': 'Sanalmagan',
+  'Nothing matches. Clear the search or pick another filter.':
+    'Hech narsa topilmadi. Qidiruvni tozalang yoki boshqa filtrni tanlang.',
+  'Search what to count': 'Sanaladigan mahsulotni qidirish',
   'Go to Today': 'Bugunga o‘tish',
   'Going out today': 'Bugun chiqadi',
   'Goods arrived': 'Mahsulot keldi',

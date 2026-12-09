@@ -308,6 +308,14 @@ export const ko: Record<string, string> = {
   'This page is not here': '이 페이지는 없어요',
   'The address {path} does not open a page. Your saved work is safe.':
     '{path} 주소에는 페이지가 없어요. 저장한 내용은 안전해요.',
+  'All categories': '모든 분류',
+  Counted: '센 것',
+  Differences: '차이',
+  'Everything is counted.': '모두 셌어요.',
+  'Not counted': '안 센 것',
+  'Nothing matches. Clear the search or pick another filter.':
+    '맞는 상품이 없어요. 검색을 지우거나 다른 필터를 고르세요.',
+  'Search what to count': '셀 상품 검색',
   'Go to Today': '오늘로 가기',
   'Going out today': '오늘 출고',
   'Goods arrived': '물건 입고',
