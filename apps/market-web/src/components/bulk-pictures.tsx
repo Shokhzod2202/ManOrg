@@ -1,8 +1,16 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, get, patch, post } from '../lib/api';
 import { t } from '../lib/i18n';
-import { codeCandidates, pictureFiles, type PictureFile } from '../lib/picture-files';
+import {
+  clipboardPictures,
+  codeCandidates,
+  MAX_PICTURE_BYTES,
+  pastedPictures,
+  pictureFiles,
+  type PictureFile,
+  shrinkPicture,
+} from '../lib/picture-files';
 import { ErrorNote } from './ui';
 
 /** What this sheet needs of a product. */
@@ -14,7 +22,7 @@ export interface PictureProduct {
   version: number;
 }
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = MAX_PICTURE_BYTES;
 
 type Row = PictureFile & {
   key: number;
@@ -41,9 +49,18 @@ async function productsFor(codes: string[]): Promise<Map<string, PictureProduct>
   return found;
 }
 
-export function match(files: PictureFile[], found: Map<string, PictureProduct>) {
-  const taken = new Set<string>();
-  return files.map((f, key): Omit<Row, 'preview'> => {
+/**
+ * Matches files to products by the code in their names. `taken` holds products that pictures
+ * already on the list are for; `start` is the first key (pasting adds to the list).
+ */
+export function match(
+  files: PictureFile[],
+  found: Map<string, PictureProduct>,
+  taken = new Set<string>(),
+  start = 0,
+) {
+  return files.map((f, i): Omit<Row, 'preview'> => {
+    const key = start + i;
     const candidates = codeCandidates(f.name);
     const code = candidates.find((c) => found.has(c));
     const product = code ? found.get(code)! : null;
@@ -85,28 +102,99 @@ export function BulkPictures({
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   useEffect(() => () => rows?.forEach((r) => URL.revokeObjectURL(r.preview)), [rows]);
 
-  async function choose(list: FileList | null) {
-    if (!list?.length) return;
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+
+  /** Reads pictures in: chosen files replace the list, pasted ones are added to it. */
+  const add = useCallback(async (read: () => Promise<PictureFile[]>, append: boolean) => {
     setReading(true);
     setError(null);
     setProgress(null);
     try {
-      const files = await pictureFiles([...list]);
+      const files = await Promise.all((await read()).map(shrinkPicture));
       if (!files.length) {
-        setRows(null);
-        setError(t('No JPEG, PNG or WebP pictures found in what you chose.'));
+        if (!append) setRows(null);
+        setError(
+          append
+            ? t('No picture to paste. Copy a photo first, then tap Paste.')
+            : t('No JPEG, PNG or WebP pictures found in what you chose.'),
+        );
         return;
       }
       const codes = [...new Set(files.flatMap((f) => codeCandidates(f.name)))].slice(0, 2000);
       const found = await productsFor(codes);
-      setRows(match(files, found).map((r) => ({ ...r, preview: URL.createObjectURL(r.blob) })));
+      const before = append ? (rowsRef.current ?? []) : [];
+      const taken = new Set(
+        before.filter((r) => r.product && !r.problem).map((r) => r.product!.id),
+      );
+      const start = before.reduce((n, r) => Math.max(n, r.key + 1), 0);
+      const next = match(files, found, taken, start).map((r) => ({
+        ...r,
+        preview: URL.createObjectURL(r.blob),
+      }));
+      setRows([...before, ...next]);
     } catch (e) {
-      setRows(null);
+      if (!append) setRows(null);
       setError(
-        e instanceof ApiError ? e.message : t('Could not read the file. Choose a ZIP or photos.'),
+        e instanceof ApiError
+          ? e.message
+          : append
+            ? t('Could not read the clipboard. Allow pasting, or choose the files instead.')
+            : t('Could not read the file. Choose a ZIP or photos.'),
       );
     } finally {
       setReading(false);
+    }
+  }, []);
+
+  function choose(list: FileList | null) {
+    if (!list?.length) return;
+    const files = [...list];
+    void add(() => pictureFiles(files), false);
+  }
+
+  /** Pasted names: pasted-1, pasted-2… counting on from what is on the list. */
+  const nextPasted = () =>
+    (rowsRef.current ?? []).filter((r) => r.name.startsWith('pasted-')).length + 1;
+
+  // Decided 2026-12-10 (owner): Paste works too, from the button or Ctrl+V / Paste anywhere.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const files = pastedPictures(e.clipboardData, nextPasted());
+      if (!files.length) return;
+      e.preventDefault();
+      void add(async () => files, true);
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [add]);
+
+  /** A picture with no matching code: the person types the product's code. */
+  async function setCode(key: number, code: string) {
+    const c = code.trim();
+    if (!c) return;
+    setRow(key, { code: c, error: undefined });
+    try {
+      const product = (await productsFor([c])).get(c) ?? null;
+      setRows(
+        (rs) =>
+          rs?.map((r) => {
+            if (r.key !== key) return r;
+            const taken = rs.some(
+              (o) => o.key !== key && o.product?.id === product?.id && !o.problem,
+            );
+            const problem: Row['problem'] = !product
+              ? 'no_product'
+              : r.blob.size > MAX_BYTES
+                ? 'too_big'
+                : taken
+                  ? 'duplicate'
+                  : null;
+            return { ...r, code: c, product, problem, on: !problem && !product?.imageUrl };
+          }) ?? null,
+      );
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : t('Something went wrong. Try again.'));
     }
   }
 
@@ -167,23 +255,35 @@ export function BulkPictures({
     <div className="card stack" data-testid="bulk-pictures">
       <h3 style={{ margin: 0 }}>{t('Upload pictures')}</h3>
       <span className="muted small">
-        {t('Name each photo with its product code, like 10040.jpg. A ZIP works too.')}
+        {t('Name each photo with its product code, like 10040.jpg. A ZIP works too.')}{' '}
+        {t('Or copy photos and tap Paste, then type each one’s product code.')}
       </span>
-      <label className="btn ghost" style={{ display: 'inline-flex', alignSelf: 'flex-start' }}>
-        {reading ? t('Reading…') : rows ? t('Choose other files') : t('Choose ZIP or photos')}
-        <input
-          type="file"
-          multiple
-          hidden
-          accept=".zip,application/zip,image/jpeg,image/png,image/webp"
-          data-testid="bulk-files"
+      <div className="row">
+        <label className="btn ghost" style={{ display: 'inline-flex' }}>
+          {reading ? t('Reading…') : rows ? t('Choose other files') : t('Choose ZIP or photos')}
+          <input
+            type="file"
+            multiple
+            hidden
+            accept=".zip,application/zip,image/jpeg,image/png,image/webp"
+            data-testid="bulk-files"
+            disabled={reading || saving}
+            onChange={(e) => {
+              void choose(e.target.files);
+              e.target.value = '';
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          className="ghost"
           disabled={reading || saving}
-          onChange={(e) => {
-            void choose(e.target.files);
-            e.target.value = '';
-          }}
-        />
-      </label>
+          onClick={() => void add(() => clipboardPictures(nextPasted()), true)}
+          data-testid="bulk-paste"
+        >
+          {t('Paste')}
+        </button>
+      </div>
       <ErrorNote error={error} />
       {rows ? (
         <>
@@ -217,10 +317,23 @@ export function BulkPictures({
                     {r.name}
                     {r.product ? ` · ${r.code}` : ''}
                   </span>
+                  {r.problem === 'no_product' && !r.result ? (
+                    <CodeBox
+                      name={r.name}
+                      code={
+                        r.name.startsWith('pasted-') && r.code === r.name.replace(/\.[^.]+$/, '')
+                          ? ''
+                          : r.code
+                      }
+                      onCode={(c) => void setCode(r.key, c)}
+                    />
+                  ) : null}
                   {r.problem ? (
                     <span className="small bad-text">
                       {r.problem === 'no_product'
-                        ? t('No product with code {code}', { code: r.code })
+                        ? r.name.startsWith('pasted-') && r.code === r.name.replace(/\.[^.]+$/, '')
+                          ? t('Type its product code')
+                          : t('No product with code {code}', { code: r.code })
                         : r.problem === 'too_big'
                           ? t('Over 5 MB. Use a smaller picture.')
                           : t('Another file is already for this product.')}
@@ -250,10 +363,13 @@ export function BulkPictures({
           {unmatched ? (
             <span className="muted small">
               {unmatched === 1
-                ? t('1 file is left out. Rename it to a product code and choose again.')
-                : t('{n} files are left out. Rename them to a product code and choose again.', {
-                    n: unmatched,
-                  })}
+                ? t('1 file is left out. Type its product code, or rename it and choose again.')
+                : t(
+                    '{n} files are left out. Type their product codes, or rename them and choose again.',
+                    {
+                      n: unmatched,
+                    },
+                  )}
             </span>
           ) : null}
           {replacing ? (
@@ -298,5 +414,38 @@ export function BulkPictures({
         </>
       ) : null}
     </div>
+  );
+}
+
+/** Where the person types the code of a picture that matched no product. */
+function CodeBox({
+  name,
+  code,
+  onCode,
+}: {
+  name: string;
+  code: string;
+  onCode: (code: string) => void;
+}) {
+  const [value, setValue] = useState(code);
+  return (
+    <input
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          onCode(value);
+        }
+      }}
+      onBlur={() => value.trim() && value.trim() !== code && onCode(value)}
+      placeholder={t('Product code')}
+      aria-label={t('Product code for {name}', { name })}
+      autoCapitalize="none"
+      autoCorrect="off"
+      enterKeyHint="done"
+      style={{ minWidth: 0, padding: '6px 10px' }}
+      data-testid="bulk-code"
+    />
   );
 }

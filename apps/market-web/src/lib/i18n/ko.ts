@@ -1504,4 +1504,17 @@ export const ko: Record<string, string> = {
   '{n} shown': '{n}개 표시',
   '{n} units have no bought price, so they are not in the worth.':
     '{n}개는 매입가가 없어서 가치에 들어가지 않아요.',
+  '1 file is left out. Type its product code, or rename it and choose again.':
+    '1개 파일이 빠졌어요. 상품 코드를 입력하거나 이름을 바꿔 다시 선택하세요.',
+  'Could not read the clipboard. Allow pasting, or choose the files instead.':
+    '클립보드를 읽지 못했어요. 붙여넣기를 허용하거나 파일을 선택하세요.',
+  'No picture to paste. Copy a photo first, then tap Paste.':
+    '붙여넣을 사진이 없어요. 먼저 사진을 복사한 뒤 붙여넣기를 누르세요.',
+  'Or copy photos and tap Paste, then type each one’s product code.':
+    '또는 사진을 복사해 붙여넣기를 누르고 각 사진의 상품 코드를 입력하세요.',
+  Paste: '붙여넣기',
+  'Product code for {name}': '{name}의 상품 코드',
+  'Type its product code': '상품 코드를 입력하세요',
+  '{n} files are left out. Type their product codes, or rename them and choose again.':
+    '{n}개 파일이 빠졌어요. 상품 코드를 입력하거나 이름을 바꿔 다시 선택하세요.',
 };

@@ -1,6 +1,12 @@
 import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { codeCandidates, pictureFiles, readZip } from './picture-files';
+import {
+  codeCandidates,
+  pastedPictures,
+  pictureFiles,
+  readZip,
+  shrinkPicture,
+} from './picture-files';
 
 /** A minimal ZIP: each entry stored (method 0) or deflated (method 8). */
 function zip(entries: { path: string; data: Uint8Array; deflate?: boolean }[]): Blob {
@@ -84,5 +90,28 @@ describe('reading a ZIP in the browser', () => {
 
   it('refuses a file that is not a ZIP', async () => {
     await expect(readZip(new Blob([bytes('nope')]))).rejects.toThrow();
+  });
+});
+
+describe('pasted pictures (decided 2026-12-10)', () => {
+  const file = (name: string, type: string) => new File([new Uint8Array(10)], name, { type });
+  const transfer = (files: File[]) => ({ files }) as unknown as DataTransfer;
+
+  it('keeps real names and numbers the nameless ones', () => {
+    const got = pastedPictures(
+      transfer([
+        file('10040.jpg', 'image/jpeg'),
+        file('image.png', 'image/png'),
+        file('notes.txt', 'text/plain'),
+        file('', 'image/jpeg'),
+      ]),
+      3,
+    );
+    expect(got.map((f) => f.name)).toEqual(['10040.jpg', 'pasted-4.png', 'pasted-5.jpg']);
+  });
+
+  it('leaves a picture that fits as it is', async () => {
+    const f = { name: 'a.jpg', blob: new Blob([new Uint8Array(10)], { type: 'image/jpeg' }) };
+    expect(await shrinkPicture(f)).toBe(f);
   });
 });

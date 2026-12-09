@@ -1531,4 +1531,17 @@ export const uz: Record<string, string> = {
   '{n} shown': '{n} ta koʻrsatildi',
   '{n} units have no bought price, so they are not in the worth.':
     '{n} donaning olish narxi yoʻq, shuning uchun qiymatga kirmaydi.',
+  '1 file is left out. Type its product code, or rename it and choose again.':
+    '1 ta fayl chiqarib qoldirildi. Mahsulot kodini yozing yoki nomini oʻzgartirib qayta tanlang.',
+  'Could not read the clipboard. Allow pasting, or choose the files instead.':
+    'Bufer oʻqilmadi. Joylashga ruxsat bering yoki fayllarni tanlang.',
+  'No picture to paste. Copy a photo first, then tap Paste.':
+    'Joylash uchun rasm yoʻq. Avval rasmni nusxalang, keyin Joylashni bosing.',
+  'Or copy photos and tap Paste, then type each one’s product code.':
+    'Yoki rasmlarni nusxalab Joylashni bosing, soʻng har birining mahsulot kodini yozing.',
+  Paste: 'Joylash',
+  'Product code for {name}': '{name} uchun mahsulot kodi',
+  'Type its product code': 'Mahsulot kodini yozing',
+  '{n} files are left out. Type their product codes, or rename them and choose again.':
+    '{n} ta fayl chiqarib qoldirildi. Mahsulot kodlarini yozing yoki nomlarini oʻzgartirib qayta tanlang.',
 };
