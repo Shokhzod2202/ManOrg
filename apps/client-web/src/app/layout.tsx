@@ -11,7 +11,13 @@ export const metadata: Metadata = {
   title: 'Haydar Store · Scan and pay',
   description:
     'Scan what you buy in a Haydar store, pay by transfer or coupon, and show your pass.',
-  icons: { icon: `${BASE}/logo.png`, apple: `${BASE}/logo.png` },
+  icons: {
+    icon: [
+      { url: `${BASE}/favicon-store.png`, sizes: '48x48', type: 'image/png' },
+      { url: `${BASE}/store-icon-192.png`, sizes: '192x192', type: 'image/png' },
+    ],
+    apple: `${BASE}/store-icon-180.png`,
+  },
   appleWebApp: { capable: true, title: 'Haydar', statusBarStyle: 'default' },
 };
 

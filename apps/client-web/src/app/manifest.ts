@@ -13,6 +13,11 @@ export default function manifest(): MetadataRoute.Manifest {
     display: 'standalone',
     background_color: '#f2f4f8',
     theme_color: '#2456e6',
-    icons: [{ src: `${BASE}/logo.png`, sizes: '1254x1254', type: 'image/png' }],
+    // Decided 2026-12-10 (owner): the Haydar Stores bag icon.
+    icons: [
+      { src: `${BASE}/store-icon-192.png`, sizes: '192x192', type: 'image/png' },
+      { src: `${BASE}/store-icon-512.png`, sizes: '512x512', type: 'image/png' },
+      { src: `${BASE}/store-icon-1024.png`, sizes: '1024x1024', type: 'image/png' },
+    ],
   };
 }

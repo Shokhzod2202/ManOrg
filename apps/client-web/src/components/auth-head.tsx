@@ -7,13 +7,8 @@ export function AuthHead() {
   return (
     <div className="row between">
       <div className="row" style={{ gap: 8 }}>
-        <img
-          src={`${BASE_PATH}/logo.png`}
-          alt=""
-          width={36}
-          height={36}
-          style={{ borderRadius: 10 }}
-        />
+        {/* Decided 2026-12-10 (owner): the Haydar Stores bag logo on client pages. */}
+        <img src={`${BASE_PATH}/store-logo.png`} alt="" width={24} height={40} />
         <strong>{t('Haydar Store')}</strong>
       </div>
       <LanguagePicker />
