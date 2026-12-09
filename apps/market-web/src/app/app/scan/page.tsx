@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { isPass, type PassCheck, PassResult } from '../../../components/pass-check';
 import { Scanner } from '../../../components/scanner';
 import { ErrorNote, HalalPill } from '../../../components/ui';
 import { ApiError, get, post } from '../../../lib/api';
@@ -41,6 +42,8 @@ export default function Scan() {
   const [quantity, setQuantity] = useState('1');
   const [expiresOn, setExpiresOn] = useState('');
   const [done, setDone] = useState<string | null>(null);
+  const [pass, setPass] = useState<PassCheck | null>(null);
+  const [passError, setPassError] = useState<string | null>(null);
   const act = useAction();
   const unknownScale = unknown ? parseScaleBarcode(unknown) : null;
   const result = useRef<HTMLDivElement>(null);
@@ -64,6 +67,16 @@ export default function Scan() {
       setUnknown(null);
       setMode(null);
       setDone(null);
+      setPassError(null);
+      // Decided 2026-12-09 (PASS-4): a client's purchase pass is checked, not looked up.
+      if (isPass(code)) {
+        try {
+          setPass(await post<PassCheck>('/checkout/passes/check', { code }));
+        } catch (e) {
+          setPassError(e instanceof ApiError ? e.message : t('Something went wrong. Try again.'));
+        }
+        return;
+      }
       try {
         const h = await get<Hit>(`/market/barcodes/${encodeURIComponent(code)}`);
         setHit(h);
@@ -121,6 +134,8 @@ export default function Scan() {
         <Scanner live onCode={(c) => void onCode(c)} />
       </div>
       {done ? <div className="notice">{done}</div> : null}
+      {pass ? <PassResult result={pass} onClose={() => setPass(null)} /> : null}
+      <ErrorNote error={passError} />
       {unknown ? (
         <div className="card stack scan-result" ref={result}>
           {unknownScale ? (

@@ -98,12 +98,18 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
     };
   }
   // A store (stored as `contractor`).
+  const CHECKOUT: NavItem = {
+    href: '/app/checkout',
+    label: mark('Handheld checkout'),
+    icon: 'pos',
+  };
   const stock: NavItem = { href: '/app/inventory', label: mark('Stock'), icon: 'stock' };
   if (!admin)
     return {
       tabs: [TODAY, stock, SCAN, TASKS, MORE],
       groups: [
-        { name: mark('Team'), items: [MY_SHIFT, MANUALS] },
+        // Decided 2026-12-09: staff approve clients' transfers and see their purchases.
+        { name: mark('Team'), items: [MY_SHIFT, MANUALS, CHECKOUT] },
         { name: mark('Account'), items: [SETTINGS] },
       ],
     };
@@ -134,7 +140,8 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
         items: [
           EXPENSES,
           REPORTS,
-          { href: '/app/checkout', label: mark('Handheld checkout'), icon: 'pos', later: true },
+          // Decided 2026-12-09 (owner, docs/client/MANUAL.md): clients pay with their phone.
+          CHECKOUT,
         ],
       },
       { name: mark('Team'), items: [TASKS, SHIFTS, STAFF, MANUALS] },
