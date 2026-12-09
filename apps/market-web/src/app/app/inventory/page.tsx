@@ -7,6 +7,7 @@ import { ApiError, get, post, put } from '../../../lib/api';
 import { daysUntil, shortDate } from '../../../lib/format';
 import { useSession } from '../../../lib/session';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
+import { parseScaleBarcode } from '../../../lib/scale-barcode';
 import { mark, t } from '../../../lib/i18n';
 
 interface StockRow {
@@ -434,7 +435,8 @@ function Count({
     !needle ||
     p.name.toLowerCase().includes(needle) ||
     (p.productCode ?? '').toLowerCase().includes(needle) ||
-    (p.barcodes ?? []).includes(q.trim());
+    (p.barcodes ?? []).includes(q.trim()) ||
+    (p.barcodes ?? []).includes(parseScaleBarcode(q)?.itemCode ?? '');
   const inCat = (p: StockRow) => !cat || (cat === 'none' ? !p.categoryId : p.categoryId === cat);
   const base = stock.filter((p) => matches(p) && inCat(p));
   const rows = base.filter((p) => isShown(p, show));
@@ -442,7 +444,9 @@ function Count({
   const noCat = stock.filter((p) => !p.categoryId).length;
 
   function onScan(code: string) {
-    const hit = stock.filter((p) => (p.barcodes ?? []).includes(code));
+    // A scale label (decided 2026-12-09) is found by its scale code.
+    const want = [code, parseScaleBarcode(code)?.itemCode].filter(Boolean);
+    const hit = stock.filter((p) => (p.barcodes ?? []).some((b) => want.includes(b)));
     setQ(code);
     setCat('');
     setShow('all');

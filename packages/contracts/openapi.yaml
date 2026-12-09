@@ -7253,6 +7253,21 @@ paths:
                   unitsPerScan:
                     type: integer
                   product: *id001
+                  scale:
+                    description: Set when a scale label (starts with 2) was found by its scale code; one label is one pack.
+                    type:
+                      - object
+                      - 'null'
+                    required:
+                      - itemCode
+                      - price
+                    properties:
+                      itemCode:
+                        type: string
+                        description: The first 7 digits, saved as the item's barcode.
+                      price:
+                        type: integer
+                        description: The price printed for this pack, in won.
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -8461,6 +8476,11 @@ paths:
                         type: integer
                         minimum: 1
                       lotId: *id001
+                      unitPrice:
+                        description: On a sale, the price charged for one item when it was not the shelf price, e.g. a scale label's printed price (won).
+                        type: integer
+                        minimum: 0
+                        maximum: 100000000
       responses:
         '200':
           description: OK.

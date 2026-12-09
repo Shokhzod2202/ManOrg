@@ -112,6 +112,8 @@ export async function takeStock(
     actorId: string;
     lotId?: string;
     locationId?: string;
+    /** On a sale: the price charged for one item, when it was not the shelf price. */
+    unitPrice?: number;
   } & MoveRef,
 ): Promise<{ short: number }> {
   const lots = await tx.stockLot.findMany({
@@ -165,6 +167,7 @@ export async function takeStock(
         refType: o.refType ?? null,
         refId: o.refId ?? null,
         actorId: o.actorId,
+        unitPrice: o.unitPrice ?? null,
       },
     });
   }

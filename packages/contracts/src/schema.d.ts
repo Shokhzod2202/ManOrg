@@ -15932,6 +15932,13 @@ export interface operations {
                     "application/json": {
                         unitsPerScan: number;
                         product: components["schemas"]["MarketProduct"];
+                        /** @description Set when a scale label (starts with 2) was found by its scale code; one label is one pack. */
+                        scale?: {
+                            /** @description The first 7 digits, saved as the item's barcode. */
+                            itemCode: string;
+                            /** @description The price printed for this pack, in won. */
+                            price: number;
+                        } | null;
                     };
                 };
             };
@@ -16910,6 +16917,8 @@ export interface operations {
                         quantity: number;
                         /** Format: uuid */
                         lotId?: string;
+                        /** @description On a sale, the price charged for one item when it was not the shelf price, e.g. a scale label's printed price (won). */
+                        unitPrice?: number;
                     }[];
                 };
             };

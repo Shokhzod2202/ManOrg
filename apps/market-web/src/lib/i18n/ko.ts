@@ -316,6 +316,11 @@ export const ko: Record<string, string> = {
   'Nothing matches. Clear the search or pick another filter.':
     '맞는 상품이 없어요. 검색을 지우거나 다른 필터를 고르세요.',
   'Search what to count': '셀 상품 검색',
+  'No item has this scale code yet. Add it to the item as a barcode.':
+    '이 저울 코드가 있는 상품이 아직 없어요. 상품에 바코드로 추가하세요.',
+  'Scale label · this pack {price}': '저울 라벨 · 이 포장 {price}',
+  'Scale label: saves the scale code {code}.': '저울 라벨: 저울 코드 {code}로 저장해요.',
+  'Scale label: scale code {code} · {price}.': '저울 라벨: 저울 코드 {code} · {price}.',
   'Go to Today': '오늘로 가기',
   'Going out today': '오늘 출고',
   'Goods arrived': '물건 입고',

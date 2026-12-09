@@ -64,7 +64,15 @@ export const stockOutSchema = z.strictObject({
   kind: z.enum(['sale', 'waste']),
   reason: z.string().trim().max(300).optional(),
   lines: z
-    .array(z.strictObject({ productId: z.uuid(), quantity: qty, lotId: z.uuid().optional() }))
+    .array(
+      z.strictObject({
+        productId: z.uuid(),
+        quantity: qty,
+        lotId: z.uuid().optional(),
+        /** Decided 2026-12-09: the price charged for one item, e.g. from a scale label (won). */
+        unitPrice: z.number().int().min(0).max(100_000_000).optional(),
+      }),
+    )
     .min(1)
     .max(200),
 });

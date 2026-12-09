@@ -19,6 +19,10 @@ import {
   type StockQuery,
 } from './inventory.schemas';
 import { addStock, defaultLocation, resolveLocation, takeStock } from './stock-ledger';
+import { parseScaleBarcode } from './scale-barcode';
+
+/** A scale label's scale code (decided 2026-12-09), or null. */
+const scaleCode = (q: string) => parseScaleBarcode(q)?.itemCode ?? null;
 
 const SYSTEM_USER = '00000000-0000-4000-8000-000000000000';
 const iso = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
@@ -66,6 +70,8 @@ export class InventoryService {
                   { name: { contains: q.q, mode: 'insensitive' as const } },
                   { productCode: { contains: q.q, mode: 'insensitive' as const } },
                   { barcodes: { some: { barcode: q.q } } },
+                  // A scale label finds the item by its scale code (decided 2026-12-09).
+                  ...(scaleCode(q.q) ? [{ barcodes: { some: { barcode: scaleCode(q.q)! } } }] : []),
                 ],
               }
             : {}),
@@ -544,6 +550,7 @@ export class InventoryService {
           actorId: user.userId,
           lotId: l.lotId,
           reason: input.reason,
+          unitPrice: input.kind === 'sale' ? l.unitPrice : undefined,
         });
         if (r.short > 0) short.push({ productId: l.productId, short: r.short });
       }

@@ -8,6 +8,7 @@ import { ProductCard } from '../../../components/product-card';
 import { BulkPictures } from '../../../components/bulk-pictures';
 import { useSession } from '../../../lib/session';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
+import { barcodeToSave, parseScaleBarcode } from '../../../lib/scale-barcode';
 import { mark, t } from '../../../lib/i18n';
 import type { SellUnit } from '../../../lib/sell-unit';
 
@@ -347,7 +348,7 @@ function ProductForm({
         : post<Product>('/market/products', {
             ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null)),
             anchorPrice: num(f.anchorPrice),
-            barcodes: f.barcode ? [{ barcode: f.barcode }] : [],
+            barcodes: f.barcode ? [{ barcode: barcodeToSave(f.barcode) }] : [],
           }),
     );
     if (saved) onDone(saved);
@@ -583,7 +584,7 @@ function Barcodes({ p, onChanged }: { p: Product; onChanged: (p: Product) => voi
     e.preventDefault();
     const n = await act.run(() =>
       post<Product>(`/market/products/${p.id}/barcodes`, {
-        barcode: code.trim(),
+        barcode: barcodeToSave(code),
         unitsPerScan: Number(per) || 1,
       }),
     );
@@ -633,6 +634,13 @@ function Barcodes({ p, onChanged }: { p: Product; onChanged: (p: Product) => voi
             data-testid="barcode-input"
           />
           <FieldError fields={act.fields} name="barcode" />
+          {parseScaleBarcode(code) ? (
+            <span className="muted small" data-testid="scale-hint">
+              {t('Scale label: saves the scale code {code}.', {
+                code: parseScaleBarcode(code)!.itemCode,
+              })}
+            </span>
+          ) : null}
         </label>
         <label>
           {t('One scan counts as')}

@@ -128,6 +128,7 @@ export class SalesService {
         productId: true,
         quantity: true,
         createdAt: true,
+        unitPrice: true,
         product: { select: { name: true } },
       },
     });
@@ -168,7 +169,8 @@ export class SalesService {
     };
     return rows.map((r) => {
       const units = -r.quantity;
-      const price = priceAt(r.productId, r.createdAt);
+      // A price charged at the till (a scale label) comes before the shelf price.
+      const price = r.unitPrice ?? priceAt(r.productId, r.createdAt);
       const unitCost = costAt(r.productId, r.createdAt);
       const value = price === null ? null : price * units;
       const cost = unitCost === null ? null : unitCost * units;

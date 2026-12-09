@@ -320,6 +320,11 @@ export const uz: Record<string, string> = {
   'Nothing matches. Clear the search or pick another filter.':
     'Hech narsa topilmadi. Qidiruvni tozalang yoki boshqa filtrni tanlang.',
   'Search what to count': 'Sanaladigan mahsulotni qidirish',
+  'No item has this scale code yet. Add it to the item as a barcode.':
+    'Bu tarozi kodi bilan mahsulot hali yo‘q. Uni mahsulotga shtrix-kod sifatida qo‘shing.',
+  'Scale label · this pack {price}': 'Tarozi yorlig‘i · bu qadoq {price}',
+  'Scale label: saves the scale code {code}.': 'Tarozi yorlig‘i: tarozi kodi {code} saqlanadi.',
+  'Scale label: scale code {code} · {price}.': 'Tarozi yorlig‘i: tarozi kodi {code} · {price}.',
   'Go to Today': 'Bugunga o‘tish',
   'Going out today': 'Bugun chiqadi',
   'Goods arrived': 'Mahsulot keldi',
