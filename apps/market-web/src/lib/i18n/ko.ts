@@ -1468,4 +1468,40 @@ export const ko: Record<string, string> = {
   '{name}: see by day': '{name}: 일별 보기',
   '{n} sold items have no bought price, so they are not in the profit.':
     '판매한 {n}개는 매입가가 없어서 이익에 들어가지 않아요.',
+  '1 week': '1주',
+  '2 weeks': '2주',
+  '4 weeks': '4주',
+  'Copied.': '복사했어요.',
+  'Count my shelves': '진열대 세기',
+  'From how fast each item sold over the last {n} days, minus what is on the shelf. Check it before you order.':
+    '최근 {n}일 동안 각 상품이 팔린 속도에서 진열대에 있는 수량을 뺀 값이에요. 주문 전에 확인하세요.',
+  'No items here.': '여기에 상품이 없어요.',
+  'Not in stock ({n})': '재고 없음 ({n})',
+  'Not selling': '안 팔림',
+  'Nothing is running out. Items show here when fewer than {n} days are left.':
+    '떨어져 가는 상품이 없어요. {n}일분보다 적게 남으면 여기에 보여요.',
+  'Nothing matches “{q}”. Try fewer letters, or scan the barcode.':
+    '“{q}”와 맞는 상품이 없어요. 글자를 줄이거나 바코드를 스캔해 보세요.',
+  'Nothing to suggest until sales are recorded.': '판매가 기록되면 추천해 드려요.',
+  'Nothing was stocked in or counted yet, so the numbers start from 0 and sales take them below it. Count what is on your shelves once; after that, deliveries you take in and sales keep it right.':
+    '아직 입고하거나 센 적이 없어서 숫자가 0에서 시작하고 판매하면 0 아래로 내려가요. 진열대에 있는 것을 한 번 세세요. 그 뒤로는 입고와 판매가 재고를 맞게 유지해요.',
+  'Order enough for': '주문 기간',
+  Out: '품절',
+  'Running out': '떨어져 감',
+  'Share the list': '목록 공유',
+  'Show all': '모두 보기',
+  'To order': '주문할 것',
+  'Your stock is worth': '재고 가치',
+  'Your stock starts at 0': '재고가 0에서 시작해요',
+  'about {n} days left': '약 {n}일분 남음',
+  'none left': '남은 것 없음',
+  'not sold in {n} days': '{n}일 동안 안 팔림',
+  'sells {n} a day': '하루 {n}개 판매',
+  '{amount} at shelf prices': '판매가로 {amount}',
+  '{boxes} boxes ({n})': '{boxes}박스 ({n}개)',
+  '{n} items in stock, {units} units': '재고 상품 {n}개, {units}개',
+  '{n} left': '{n}개 남음',
+  '{n} shown': '{n}개 표시',
+  '{n} units have no bought price, so they are not in the worth.':
+    '{n}개는 매입가가 없어서 가치에 들어가지 않아요.',
 };

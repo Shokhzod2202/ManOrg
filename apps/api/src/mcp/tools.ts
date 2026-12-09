@@ -123,12 +123,41 @@ export const TOOLS: Tool[] = [
     name: 'stock_levels',
     title: 'Stock on hand',
     description:
-      'Stock on hand by product and lot, soonest expiry first. Filter by product name with `query`.',
-    input: z.object({ query: z.string().max(100).optional().describe('Part of a product name.') }),
+      'Stock on hand by product and lot, soonest expiry first. Filter with `query`: words of the name in any order, a product code or a barcode (letter case, apostrophes and spaces do not matter).',
+    input: z.object({
+      query: z.string().max(100).optional().describe('Words of the name, a code or a barcode.'),
+    }),
     write: false,
     scope: 'inventory',
     types: MARKET,
     call: (a) => ({ method: 'GET', path: '/market/stock', query: { q: a.query } }),
+  }),
+  tool({
+    name: 'stock_status',
+    title: 'Stock worth, running out and what to order',
+    description:
+      'How the stock stands now: what it is worth (at what the store last paid, and at today’s shelf price; money only for owners and admins), how many items are in stock, out, running out (fewer than 7 days left at the pace of the last 28 days of sales) or not selling, and what to order: enough for `cover` days (default 14) minus what is on hand, in boxes where the item has a box size. Each item has state (out, low, ok, not_selling, not_stocked), on_hand, perDay, daysLeft and suggest. Use `only` to list just some items, e.g. to_order. When summary.neverStocked is true nothing was ever stocked in or counted, so stock starts at 0: suggest counting the shelves first.',
+    input: z.object({
+      cover: z
+        .number()
+        .int()
+        .min(1)
+        .max(90)
+        .optional()
+        .describe('Days an order should last. Default 14.'),
+      only: z
+        .enum(['to_order', 'out', 'low', 'not_selling', 'in_stock', 'expiring'])
+        .optional()
+        .describe('List only these items; the summary still counts everything.'),
+    }),
+    write: false,
+    scope: 'inventory',
+    types: MARKET,
+    call: (a) => ({
+      method: 'GET',
+      path: '/market/stock/status',
+      query: { cover: a.cover, only: a.only },
+    }),
   }),
   tool({
     name: 'expiring_stock',

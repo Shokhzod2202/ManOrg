@@ -2678,3 +2678,48 @@ button.rep-prod .mbar-fill {
   justify-content: space-between;
   gap: 10px;
 }
+/* Decided 2026-12-10 (owner): how the stock stands, on the Stock tab. */
+.stock-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+}
+button.stock-tile {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  align-content: start;
+  text-align: left;
+  background: var(--grey-soft);
+  color: var(--ink);
+  border: 2px solid transparent;
+  border-radius: 14px;
+  padding: 10px 12px;
+  min-height: 64px;
+  font-weight: 500;
+}
+button.stock-tile b {
+  font-size: 1.4rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+button.stock-tile span {
+  font-size: 0.82rem;
+}
+button.stock-tile.on {
+  border-color: var(--green);
+  background: var(--card, #fff);
+}
+.stock-start {
+  display: grid;
+  gap: 6px;
+  background: var(--saffron-soft);
+  color: var(--warn-ink);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.list-divider {
+  padding: 14px 0 6px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}

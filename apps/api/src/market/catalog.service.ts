@@ -20,6 +20,7 @@ import {
   type UpdateProfileInput,
   type UpdateTierInput,
 } from './catalog.schemas';
+import { matchesSearch } from './search-text';
 import { deliveryDays, localNow, type OrderTerms } from './order-terms';
 import { priceForTier, regularPriceForTier, saleAt, tierForBuyer } from './tier-pricing';
 import { CONTENT_TYPES, newKey, parseKey, sniffImage } from '../storage/storage-keys';
@@ -195,16 +196,30 @@ export class CatalogService {
               },
             }
           : {}),
-        ...(input.q
-          ? {
-              OR: [
-                { name: { contains: input.q, mode: 'insensitive' as const } },
-                { productCode: { contains: input.q, mode: 'insensitive' as const } },
-                { barcodes: { some: { barcode: input.q } } },
-              ],
-            }
-          : {}),
       };
+      // Decided 2026-12-10: forgiving search (search-text.ts): apostrophe kind, spaces and word
+      // order do not matter. Matched here, then paged by id.
+      if (input.q) {
+        const q = input.q;
+        const all = await tx.product.findMany({
+          where,
+          select: {
+            id: true,
+            name: true,
+            productCode: true,
+            barcodes: { select: { barcode: true } },
+          },
+        });
+        where.id = {
+          in: all
+            .filter(
+              (p) =>
+                p.barcodes.some((b) => b.barcode === q) ||
+                matchesSearch(q, [p.name, p.productCode]),
+            )
+            .map((p) => p.id),
+        };
+      }
       const [rows, total] = await Promise.all([
         tx.product.findMany({
           where,

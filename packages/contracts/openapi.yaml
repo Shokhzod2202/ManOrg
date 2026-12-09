@@ -8648,6 +8648,114 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/Unprocessable'
+  /market/stock/status:
+    get:
+      operationId: marketStockStatus
+      summary: 'What the stock is worth, what is running out and what to order (decided 2026-12-10)'
+      description: 'How fast each item sells comes from the last 28 days of sales (fewer when the sales history is shorter, at least 7). Running out: fewer than 7 days left. To order: enough for `cover` days minus what is on hand. Money only for people who may see sales; for others the money fields are null.'
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: cover
+          in: query
+          required: false
+          description: Days an order should last.
+          schema: { type: integer, minimum: 1, maximum: 90, default: 14 }
+        - name: only
+          in: query
+          required: false
+          description: List only these items; the summary still counts all.
+          schema: { type: string, enum: [to_order, out, low, not_selling, in_stock, expiring] }
+      responses:
+        '200':
+          description: The summary and one row per product.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [asOf, cover, lowDays, salesDays, money, summary, items]
+                properties:
+                  asOf: { type: string, format: date }
+                  cover: { type: integer }
+                  lowDays: { type: integer }
+                  salesDays: { type: integer, description: Days the sales averages are taken over. }
+                  money: { type: boolean, description: Whether money fields are filled in. }
+                  summary:
+                    type: object
+                    required:
+                      [
+                        products,
+                        inStock,
+                        units,
+                        out,
+                        low,
+                        notSelling,
+                        notStocked,
+                        toOrder,
+                        expiring,
+                        expired,
+                        neverStocked,
+                      ]
+                    properties:
+                      products: { type: integer }
+                      inStock: { type: integer }
+                      units: { type: integer }
+                      valueAtCost:
+                        {
+                          type: integer,
+                          nullable: true,
+                          description: On hand × what the store last paid (won).,
+                        }
+                      valueAtPrice:
+                        {
+                          type: integer,
+                          nullable: true,
+                          description: On hand × today's shelf price (won).,
+                        }
+                      uncostedUnits: { type: integer, nullable: true }
+                      unpricedUnits: { type: integer, nullable: true }
+                      out: { type: integer }
+                      low: { type: integer }
+                      notSelling: { type: integer }
+                      notStocked: { type: integer }
+                      toOrder: { type: integer }
+                      expiring: { type: integer }
+                      expired: { type: integer }
+                      neverStocked:
+                        { type: boolean, description: Nothing was ever stocked in or counted. }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [productId, name, onHand, state, soldLast, perDay, suggest]
+                      properties:
+                        productId: { type: string, format: uuid }
+                        name: { type: string }
+                        productCode: { type: string, nullable: true }
+                        onHand: { type: integer }
+                        state: { type: string, enum: [out, low, ok, not_selling, not_stocked] }
+                        soldLast: { type: integer, description: Units sold over salesDays. }
+                        perDay: { type: number }
+                        daysLeft: { type: integer, nullable: true }
+                        suggest: { type: integer, description: Units to order. }
+                        caseQuantity: { type: integer, nullable: true }
+                        suggestBoxes: { type: integer, nullable: true }
+                        nearestExpiry: { type: string, format: date, nullable: true }
+                        expired: { type: boolean }
+                        expiringSoon: { type: boolean }
+                        price: { type: integer, nullable: true }
+                        cost: { type: integer, nullable: true }
+                        valueAtPrice: { type: integer, nullable: true }
+                        valueAtCost: { type: integer, nullable: true }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /market/stock/out:
     post:
       operationId: stockOut

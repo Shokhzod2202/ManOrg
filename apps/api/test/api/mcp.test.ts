@@ -505,5 +505,13 @@ describe('bringing sales in from the POS (decided 2026-12-10)', () => {
     );
     expect(report.rows[10]).toMatchObject({ total: 5600, units: 4 });
     expect(report.timeUnknown).toMatchObject({ total: 3000, units: 2 });
+    // Decided 2026-12-10: how the stock stands. This store sold without ever stocking in, so the
+    // assistant is told stock starts at 0 and sees the sold item as out, with an order to suggest.
+    const status = json(
+      await call(c.access_token, 'stock_status', { only: 'to_order' }).expect(200),
+    );
+    expect(status.summary).toMatchObject({ neverStocked: true, out: 1 });
+    expect(status.items).toHaveLength(1);
+    expect(status.items[0].suggest).toBeGreaterThan(0);
   });
 });

@@ -6,9 +6,19 @@ import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { ApiError, get, post, put } from '../../../lib/api';
 import { daysUntil, shortDate } from '../../../lib/format';
 import { useSession } from '../../../lib/session';
-import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
+import { useAction, useLoad } from '../../../lib/use-load';
 import { scaleItemBarcodes } from '../../../lib/scale-barcode';
 import { mark, t } from '../../../lib/i18n';
+import { matchesSearch } from '../../../lib/search';
+import {
+  keeps,
+  paceLine,
+  StockOverview,
+  type StatusItem,
+  type StockFilter,
+  type StockStatus,
+  ToOrder,
+} from '../../../components/stock-status';
 
 interface StockRow {
   productId: string;
@@ -430,11 +440,9 @@ function Count({
     if (s === 'diff') return v !== '' && Number(v) !== p.onHand;
     return true;
   };
-  const needle = q.trim().toLowerCase();
+  // Decided 2026-12-10: the forgiving search (lib/search.ts).
   const matches = (p: StockRow) =>
-    !needle ||
-    p.name.toLowerCase().includes(needle) ||
-    (p.productCode ?? '').toLowerCase().includes(needle) ||
+    matchesSearch(q, [p.name, p.productCode]) ||
     (p.barcodes ?? []).includes(q.trim()) ||
     (p.barcodes ?? []).some((b) => scaleItemBarcodes(q).includes(b));
   const inCat = (p: StockRow) => !cat || (cat === 'none' ? !p.categoryId : p.categoryId === cat);
@@ -599,7 +607,7 @@ function Count({
         </div>
       ) : (
         <div className="empty">
-          {show === 'todo' && !needle && !cat
+          {show === 'todo' && !q.trim() && !cat
             ? t('Everything is counted.')
             : t('Nothing matches. Clear the search or pick another filter.')}
         </div>
@@ -739,13 +747,18 @@ const StockItem = memo(function StockItem({
   admin,
   onToggle,
   onDone,
+  info,
+  salesDays,
 }: {
   p: StockRow;
   open: boolean;
   admin: boolean;
   onToggle: (id: string) => void;
   onDone: () => void;
+  info?: StatusItem;
+  salesDays: number;
 }) {
+  const pace = paceLine(info, salesDays);
   return (
     <div className={open ? undefined : 'lazy-row'}>
       <button
@@ -762,12 +775,22 @@ const StockItem = memo(function StockItem({
           <b>{p.name}</b>
           <span className="muted small">
             {p.productCode ? `${p.productCode} · ` : ''}
-            {p.nearestExpiry
-              ? t('next expiry {nearestExpiry}', { nearestExpiry: shortDate(p.nearestExpiry) })
-              : t(t('no expiry'))}
+            {/* Decided 2026-12-10: the pace says more than "no expiry", so that gives way. */}
+            {[
+              p.nearestExpiry
+                ? t('next expiry {nearestExpiry}', { nearestExpiry: shortDate(p.nearestExpiry) })
+                : pace
+                  ? null
+                  : t('no expiry'),
+              pace,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
         </span>
         {p.expired ? <span className="pill bad">{t('Expired')}</span> : null}
+        {info?.state === 'low' ? <span className="pill warn">{t('Running out')}</span> : null}
+        {info?.state === 'out' ? <span className="pill bad">{t('Out')}</span> : null}
         <b
           className="num"
           data-testid="on-hand"
@@ -795,26 +818,41 @@ function StockList({
   admin,
   toggle,
   reload,
+  info,
+  salesDays,
 }: {
   items: StockRow[];
   open: string | null;
   admin: boolean;
   toggle: (id: string) => void;
   reload: () => void;
+  info: Map<string, StatusItem>;
+  salesDays: number;
 }) {
   const first = useMemo(() => items.slice(0, 30), [items]);
   const rows = useDeferredValue(items, first);
+  // Decided 2026-12-10: what is on the shelf first; the rest under a line.
+  const firstEmpty = rows.findIndex((p) => p.onHand <= 0);
+  const empties = rows.filter((p) => p.onHand <= 0).length;
   return (
     <div className="card list">
-      {rows.map((p) => (
-        <StockItem
-          key={p.productId}
-          p={p}
-          open={open === p.productId}
-          admin={admin}
-          onToggle={toggle}
-          onDone={reload}
-        />
+      {rows.map((p, i) => (
+        <div key={p.productId}>
+          {i === firstEmpty && i > 0 ? (
+            <div className="list-divider muted small">
+              {t('Not in stock ({n})', { n: empties })}
+            </div>
+          ) : null}
+          <StockItem
+            p={p}
+            open={open === p.productId}
+            admin={admin}
+            onToggle={toggle}
+            onDone={reload}
+            info={info.get(p.productId)}
+            salesDays={salesDays}
+          />
+        </div>
       ))}
     </div>
   );
@@ -830,21 +868,41 @@ export default function Inventory() {
   const [moving, setMoving] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState('');
-  const query = useDebounced(q);
-  const stock = useLoad(
-    () => get<{ items: StockRow[] }>(`/market/stock?q=${encodeURIComponent(query)}`),
-    [query],
+  // Decided 2026-12-10: every item loads once and the search filters on the phone at once, with
+  // the forgiving rules of lib/search.ts (any apostrophe, spaces, word order).
+  const stock = useLoad(() => get<{ items: StockRow[] }>('/market/stock'), []);
+  const [filter, setFilter] = useState<StockFilter>('all');
+  const [cover, setCover] = useState(14);
+  const status = useLoad(() => get<StockStatus>(`/market/stock/status?cover=${cover}`), [cover]);
+  const info = useMemo(
+    () => new Map((status.data?.items ?? []).map((i) => [i.productId, i])),
+    [status.data],
   );
+  const shown = useMemo(() => {
+    const items = stock.data?.items ?? [];
+    const code = q.trim();
+    const scale = code ? scaleItemBarcodes(code) : [];
+    const found = items.filter(
+      (p) =>
+        keeps(filter, info.get(p.productId)) &&
+        (!code ||
+          (p.barcodes ?? []).some((b) => b === code || scale.includes(b)) ||
+          matchesSearch(code, [p.name, p.productCode])),
+    );
+    return [...found.filter((p) => p.onHand > 0), ...found.filter((p) => p.onHand <= 0)];
+  }, [stock.data, q, filter, info]);
   const expiring = useExpiring();
   const pending = usePending(admin);
   const { reload: reloadStock } = stock;
   const { reload: reloadExpiring } = expiring;
   const { reload: reloadPending } = pending;
+  const { reload: reloadStatus } = status;
   const reload = useCallback(() => {
     void reloadStock();
     void reloadExpiring();
     void reloadPending();
-  }, [reloadStock, reloadExpiring, reloadPending]);
+    void reloadStatus();
+  }, [reloadStock, reloadExpiring, reloadPending, reloadStatus]);
   const toggle = useCallback((id: string) => setOpen((o) => (o === id ? null : id)), []);
   const views: [View, string][] = [
     ['stock', t('Stock')],
@@ -896,22 +954,80 @@ export default function Inventory() {
       {view === 'stock' ? (
         <>
           {moving ? <Move stock={stock.data?.items ?? []} onDone={reload} /> : null}
-          <input placeholder={t('Search stock')} value={q} onChange={(e) => setQ(e.target.value)} />
-          <Loaded
-            state={stock}
-            isEmpty={(d) => !d.items.length}
-            empty={t('No products yet. Add products first, then stock them in.')}
-          >
-            {(d) => (
-              <StockList
-                items={d.items}
-                open={open}
-                admin={admin}
-                toggle={toggle}
-                reload={reload}
+          <div className="order-search">
+            <span className="order-search-box">
+              <Icon name="search" size={18} />
+              <input
+                type="search"
+                placeholder={t('Search by name, code or barcode')}
+                aria-label={t('Search stock')}
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                enterKeyHint="search"
+                data-testid="stock-search"
               />
-            )}
-          </Loaded>
+            </span>
+            <Scanner compact onCode={(code) => setQ(code)} />
+          </div>
+          {/* Decided 2026-12-10: search first; while searching the overview steps aside. */}
+          {status.data && !q.trim() ? (
+            <StockOverview
+              s={status.data}
+              filter={filter}
+              onFilter={setFilter}
+              onCount={() => setView('count')}
+              onStockIn={() => setMoving(true)}
+            />
+          ) : null}
+          {filter === 'to_order' && status.data && !q.trim() ? (
+            <ToOrder
+              s={status.data}
+              items={status.data.items.filter((i) => i.suggest > 0)}
+              cover={cover}
+              onCover={setCover}
+            />
+          ) : (
+            <>
+              {filter !== 'all' ? (
+                <div className="row">
+                  <span className="muted small">{t('{n} shown', { n: shown.length })}</span>
+                  <button type="button" className="link" onClick={() => setFilter('all')}>
+                    {t('Show all')}
+                  </button>
+                </div>
+              ) : null}
+              <Loaded
+                state={stock}
+                isEmpty={(d) => !d.items.length}
+                empty={t('No products yet. Add products first, then stock them in.')}
+              >
+                {() =>
+                  shown.length ? (
+                    <StockList
+                      items={shown}
+                      open={open}
+                      admin={admin}
+                      toggle={toggle}
+                      reload={reload}
+                      info={info}
+                      salesDays={status.data?.salesDays ?? 28}
+                    />
+                  ) : (
+                    <p className="muted" data-testid="stock-none">
+                      {q.trim()
+                        ? t('Nothing matches “{q}”. Try fewer letters, or scan the barcode.', {
+                            q: q.trim(),
+                          })
+                        : t('No items here.')}
+                    </p>
+                  )
+                }
+              </Loaded>
+            </>
+          )}
           {admin ? <AlertDays /> : null}
         </>
       ) : null}

@@ -49,6 +49,10 @@ There is no link to the POS yet, so an assistant can copy sales across, includin
 
 Example: "These 10 days of sales all show on today. Move each day's entries to its real date." The assistant lists today's entries, matches each to its day and moves it.
 
+## Asking how the stock stands
+
+**stock_status** answers "what is my stock worth?", "what is running out?" and "what should I order?": the worth at cost and at shelf price (owners and admins), items out, running out or not selling, and an order list for 1 to 90 days (`only: to_order` lists just that). Example: "What should I order for the next two weeks?"
+
 ## Watching and removing a connection
 
 - **HAYDAR → AI assistant keys → Connected apps** lists each connection with its level, areas and when it was last used. **Revoke** stops it at once; the app has to connect again.

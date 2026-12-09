@@ -1495,4 +1495,40 @@ export const uz: Record<string, string> = {
   '{name}: see by day': '{name}: kunlar boʻyicha koʻrish',
   '{n} sold items have no bought price, so they are not in the profit.':
     'Sotilgan {n} ta mahsulotning olish narxi yoʻq, shuning uchun foydaga kirmaydi.',
+  '1 week': '1 hafta',
+  '2 weeks': '2 hafta',
+  '4 weeks': '4 hafta',
+  'Copied.': 'Nusxalandi.',
+  'Count my shelves': 'Javonlarni sanash',
+  'From how fast each item sold over the last {n} days, minus what is on the shelf. Check it before you order.':
+    'Har bir mahsulot oxirgi {n} kunda qanchalik tez sotilganidan, javondagisini ayirib. Buyurtma berishdan oldin tekshiring.',
+  'No items here.': 'Bu yerda mahsulot yoʻq.',
+  'Not in stock ({n})': 'Omborda yoʻq ({n})',
+  'Not selling': 'Sotilmayapti',
+  'Nothing is running out. Items show here when fewer than {n} days are left.':
+    'Hech narsa tugamayapti. {n} kundan kam qolganda mahsulotlar shu yerda chiqadi.',
+  'Nothing matches “{q}”. Try fewer letters, or scan the barcode.':
+    '“{q}” boʻyicha hech narsa topilmadi. Kamroq harf yozing yoki shtrix-kodni skanerlang.',
+  'Nothing to suggest until sales are recorded.': 'Savdolar yozilmaguncha taklif yoʻq.',
+  'Nothing was stocked in or counted yet, so the numbers start from 0 and sales take them below it. Count what is on your shelves once; after that, deliveries you take in and sales keep it right.':
+    'Hali hech narsa qabul qilinmagan yoki sanalmagan, shuning uchun raqamlar 0 dan boshlanadi va savdolar ularni 0 dan pastga tushiradi. Javonlardagini bir marta sanang; keyin qabul qilingan yetkazmalar va savdolar uni toʻgʻri ushlab turadi.',
+  'Order enough for': 'Shuncha muddatga buyurtma',
+  Out: 'Tugagan',
+  'Running out': 'Tugayapti',
+  'Share the list': 'Roʻyxatni ulashish',
+  'Show all': 'Hammasini koʻrsatish',
+  'To order': 'Buyurtma qilish kerak',
+  'Your stock is worth': 'Omboringiz qiymati',
+  'Your stock starts at 0': 'Omboringiz 0 dan boshlanadi',
+  'about {n} days left': 'taxminan {n} kunga yetadi',
+  'none left': 'qolmagan',
+  'not sold in {n} days': '{n} kun sotilmagan',
+  'sells {n} a day': 'kuniga {n} ta sotiladi',
+  '{amount} at shelf prices': 'sotuv narxida {amount}',
+  '{boxes} boxes ({n})': '{boxes} quti ({n} ta)',
+  '{n} items in stock, {units} units': 'omborda {n} xil mahsulot, {units} dona',
+  '{n} left': '{n} ta qoldi',
+  '{n} shown': '{n} ta koʻrsatildi',
+  '{n} units have no bought price, so they are not in the worth.':
+    '{n} donaning olish narxi yoʻq, shuning uchun qiymatga kirmaydi.',
 };

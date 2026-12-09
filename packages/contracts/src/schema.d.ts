@@ -4477,6 +4477,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/stock/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the stock is worth, what is running out and what to order (decided 2026-12-10)
+         * @description How fast each item sells comes from the last 28 days of sales (fewer when the sales history is shorter, at least 7). Running out: fewer than 7 days left. To order: enough for `cover` days minus what is on hand. Money only for people who may see sales; for others the money fields are null.
+         */
+        get: operations["marketStockStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/stock/out": {
         parameters: {
             query?: never;
@@ -17977,6 +17997,92 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+        };
+    };
+    marketStockStatus: {
+        parameters: {
+            query?: {
+                /** @description Days an order should last. */
+                cover?: number;
+                /** @description List only these items; the summary still counts all. */
+                only?: "to_order" | "out" | "low" | "not_selling" | "in_stock" | "expiring";
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The summary and one row per product. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        asOf: string;
+                        cover: number;
+                        lowDays: number;
+                        /** @description Days the sales averages are taken over. */
+                        salesDays: number;
+                        /** @description Whether money fields are filled in. */
+                        money: boolean;
+                        summary: {
+                            products: number;
+                            inStock: number;
+                            units: number;
+                            /** @description On hand × what the store last paid (won). */
+                            valueAtCost?: number | null;
+                            /** @description On hand × today's shelf price (won). */
+                            valueAtPrice?: number | null;
+                            uncostedUnits?: number | null;
+                            unpricedUnits?: number | null;
+                            out: number;
+                            low: number;
+                            notSelling: number;
+                            notStocked: number;
+                            toOrder: number;
+                            expiring: number;
+                            expired: number;
+                            /** @description Nothing was ever stocked in or counted. */
+                            neverStocked: boolean;
+                        };
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            productCode?: string | null;
+                            onHand: number;
+                            /** @enum {string} */
+                            state: "out" | "low" | "ok" | "not_selling" | "not_stocked";
+                            /** @description Units sold over salesDays. */
+                            soldLast: number;
+                            perDay: number;
+                            daysLeft?: number | null;
+                            /** @description Units to order. */
+                            suggest: number;
+                            caseQuantity?: number | null;
+                            suggestBoxes?: number | null;
+                            /** Format: date */
+                            nearestExpiry?: string | null;
+                            expired?: boolean;
+                            expiringSoon?: boolean;
+                            price?: number | null;
+                            cost?: number | null;
+                            valueAtPrice?: number | null;
+                            valueAtCost?: number | null;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     stockOut: {

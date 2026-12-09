@@ -21,6 +21,7 @@ import {
 } from './inventory.schemas';
 import { addStock, defaultLocation, resolveLocation, takeStock } from './stock-ledger';
 import { parseSaleTime } from './sale-time';
+import { matchesSearch } from './search-text';
 import { parseScaleBarcode, scaleItemBarcodes } from './scale-barcode';
 
 const SYSTEM_USER = '00000000-0000-4000-8000-000000000000';
@@ -63,19 +64,6 @@ export class InventoryService {
         where: {
           organizationId: org.organizationId,
           deletedAt: null,
-          ...(q.q
-            ? {
-                OR: [
-                  { name: { contains: q.q, mode: 'insensitive' as const } },
-                  { productCode: { contains: q.q, mode: 'insensitive' as const } },
-                  { barcodes: { some: { barcode: q.q } } },
-                  // A scale label finds the item by its item code (decided 2026-12-09).
-                  ...(scaleItemBarcodes(q.q).length
-                    ? [{ barcodes: { some: { barcode: { in: scaleItemBarcodes(q.q) } } } }]
-                    : []),
-                ],
-              }
-            : {}),
         },
         orderBy: [{ name: 'asc' }],
         select: {
@@ -100,8 +88,18 @@ export class InventoryService {
           },
         },
       });
+      // Decided 2026-12-10: forgiving search (see search-text.ts), done here so the apostrophe
+      // kind, spaces and word order do not matter. A scale label finds its item (2026-12-09).
+      const scale = q.q ? scaleItemBarcodes(q.q) : [];
+      const found = q.q
+        ? products.filter(
+            (p) =>
+              p.barcodes.some((b) => b.barcode === q.q || scale.includes(b.barcode)) ||
+              matchesSearch(q.q, [p.name, p.productCode]),
+          )
+        : products;
       return {
-        items: products.map((p) => {
+        items: found.map((p) => {
           const onHand = p.stockLots.reduce((s, l) => s + l.quantity, 0);
           const dated = p.stockLots.filter((l) => l.expiresOn && l.quantity > 0);
           return {

@@ -45,3 +45,14 @@ export const redateSalesSchema = z
     path: ['entryIds'],
   });
 export type RedateSalesInput = z.infer<typeof redateSalesSchema>;
+
+/**
+ * Decided 2026-12-10 (owner): how the stock stands: its worth, what is running out and what to
+ * order. `cover`: how many days of sales an order should last (default 14).
+ */
+export const stockStatusQuery = z.object({
+  cover: z.coerce.number().int().min(1).max(90).default(14),
+  /** Only some items (the summary still counts all). */
+  only: z.enum(['to_order', 'out', 'low', 'not_selling', 'in_stock', 'expiring']).optional(),
+});
+export type StockStatusQuery = z.infer<typeof stockStatusQuery>;
