@@ -1,0 +1,29 @@
+{
+  "name": "@manorg/client-web",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3200",
+    "build": "next build",
+    "start": "next start --port 3200",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "e2e": "node e2e/flow.cjs"
+  },
+  "dependencies": {
+    "next": "^16.4.5",
+    "qrcode": "1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zxing-wasm": "3.1.8"
+  },
+  "devDependencies": {
+    "@manorg/config": "workspace:*",
+    "@types/node": "^22.19.0",
+    "@types/qrcode": "1.5.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.0"
+  }
+}

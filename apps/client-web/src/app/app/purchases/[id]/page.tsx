@@ -1,0 +1,266 @@
+'use client';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { CopyButton } from '../../../../components/copy';
+import { Icon } from '../../../../components/icons';
+import { PassScreen } from '../../../../components/pass';
+import { ErrorNote, Loaded } from '../../../../components/ui';
+import { get, post } from '../../../../lib/api';
+import { won } from '../../../../lib/format';
+import { intl, t } from '../../../../lib/i18n';
+import { STATUS } from '../../../../lib/status';
+import { rememberStore } from '../../../../lib/store-choice';
+import type { Basket, Purchase } from '../../../../lib/types';
+import { useAction, useLoad } from '../../../../lib/use-load';
+
+const when = (iso: string | null) =>
+  iso
+    ? new Date(iso).toLocaleString(intl(), {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Asia/Seoul',
+      })
+    : '—';
+
+/**
+ * MANUAL C4 and C5 (CL-13, CL-14, CL-18, PASS-1): one purchase. Waiting for the transfer it shows the
+ * bank account with copy buttons and "I have sent it"; once sent it waits for the store; paid, it
+ * shows the pass. Below is always the receipt.
+ */
+export default function PurchaseScreen() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const state = useLoad(() => get<{ purchase: Purchase }>(`/client/purchases/${id}`), [id]);
+  const act = useAction();
+  const [pass, setPass] = useState<{ code: string; expiresAt: string } | null>(null);
+  const p = state.data?.purchase;
+  const { reload, setData } = state;
+
+  // Waiting on the store (transfer sent) or on the door (pass open): look again every few seconds.
+  const watching =
+    p && ((p.status === 'pending_payment' && p.sentAt) || (p.status === 'paid' && pass));
+  useEffect(() => {
+    if (!watching) return;
+    const timer = setInterval(() => void reload(), pass ? 3000 : 5000);
+    return () => clearInterval(timer);
+  }, [watching, pass, reload]);
+  // Checked at the door: the pass has done its job.
+  useEffect(() => {
+    if (p && p.status !== 'paid' && pass) setPass(null);
+  }, [p, pass]);
+
+  const sent = () =>
+    act.run(async () =>
+      setData(await post<{ purchase: Purchase }>(`/client/purchases/${id}/sent`)),
+    );
+  const cancel = () =>
+    act.run(async () =>
+      setData(await post<{ purchase: Purchase }>(`/client/purchases/${id}/cancel`)),
+    );
+  const again = () =>
+    act.run(async () => {
+      const res = await post<{ skipped: number; basket: Basket }>(`/client/purchases/${id}/again`);
+      rememberStore(res.basket.storeId);
+      router.push(`/app/basket?store=${res.basket.storeId}`);
+    });
+  const showPass = () =>
+    act.run(async () => {
+      const res = await post<{ code: string; expiresAt: string; purchase: Purchase }>(
+        `/client/purchases/${id}/pass`,
+      );
+      setData({ purchase: res.purchase });
+      setPass({ code: res.code, expiresAt: res.expiresAt });
+    });
+
+  return (
+    <div className="stack">
+      <header className="top">
+        <Link href="/app/purchases" className="icon-btn" aria-label={t('Back')}>
+          <Icon name="back" />
+        </Link>
+        <h1>{p ? p.store.name : t('Purchase')}</h1>
+      </header>
+      <Loaded state={state}>
+        {({ purchase }) => (
+          <>
+            <Status purchase={purchase} />
+            {purchase.status === 'pending_payment' && !purchase.sentAt ? (
+              <section className="card stack" data-testid="transfer">
+                <h2>
+                  {t('Send {amount} by bank transfer', { amount: won(purchase.transferAmount) })}
+                </h2>
+                {purchase.bank ? (
+                  <>
+                    <div className="copy-row">
+                      <span>
+                        {purchase.bank.bankName} {purchase.bank.accountNumber}
+                        <span className="muted small" style={{ display: 'block', fontWeight: 500 }}>
+                          {purchase.bank.accountHolder}
+                        </span>
+                      </span>
+                      <CopyButton
+                        text={`${purchase.bank.bankName ?? ''} ${purchase.bank.accountNumber ?? ''}`.trim()}
+                        label={t('Copy')}
+                        testId="copy-account"
+                      />
+                    </div>
+                    <div className="copy-row">
+                      <span data-testid="transfer-amount">{won(purchase.transferAmount)}</span>
+                      <CopyButton
+                        text={String(purchase.transferAmount)}
+                        label={t('Copy')}
+                        testId="copy-amount"
+                      />
+                    </div>
+                    <p className="muted small">
+                      {t(
+                        'Open your bank app, paste the account and the amount, send it, then come back and tap the button.',
+                      )}
+                    </p>
+                  </>
+                ) : (
+                  <div className="notice error">
+                    {t('This store does not take transfers yet. Ask staff.')}
+                  </div>
+                )}
+                {purchase.couponAmount > 0 ? (
+                  <p className="muted small">
+                    {t('{amount} comes from your coupon.', { amount: won(purchase.couponAmount) })}
+                  </p>
+                ) : null}
+                <ErrorNote error={act.error} />
+                <button onClick={() => void sent()} disabled={act.busy} data-testid="sent">
+                  {t('I have sent it')}
+                </button>
+                <button
+                  className="ghost"
+                  onClick={() => void cancel()}
+                  disabled={act.busy}
+                  data-testid="cancel-purchase"
+                >
+                  {t('Cancel this purchase')}
+                </button>
+              </section>
+            ) : null}
+            {purchase.status === 'pending_payment' && purchase.sentAt ? (
+              <section className="card status-card" data-testid="waiting">
+                <span className="spinner" aria-hidden="true" />
+                <strong>{t('Waiting for the store to see your transfer')}</strong>
+                <span className="muted small">
+                  {t('This page updates by itself. Keep your items with you until it says Paid.')}
+                </span>
+              </section>
+            ) : null}
+            {purchase.status === 'paid' ? (
+              <section className="card status-card">
+                <span className="mark" aria-hidden="true">
+                  ✅
+                </span>
+                <strong>{t('Paid. Show your pass at the door.')}</strong>
+                <ErrorNote error={act.error} />
+                <button onClick={() => void showPass()} disabled={act.busy} data-testid="show-pass">
+                  {t('Show pass')}
+                </button>
+              </section>
+            ) : null}
+            {purchase.status === 'rejected' || purchase.status === 'cancelled' ? (
+              <section className="card stack">
+                <ErrorNote error={act.error} />
+                <button onClick={() => void again()} disabled={act.busy} data-testid="buy-again">
+                  {t('Put these items in the basket again')}
+                </button>
+              </section>
+            ) : null}
+            <Receipt purchase={purchase} />
+          </>
+        )}
+      </Loaded>
+      {pass && p ? (
+        <PassScreen
+          code={pass.code}
+          expiresAt={pass.expiresAt}
+          purchase={p}
+          onClose={() => setPass(null)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function Status({ purchase: p }: { purchase: Purchase }) {
+  const s = STATUS[p.status];
+  return (
+    <div className="row between">
+      <span className={`pill ${s.pill}`} data-testid="purchase-status" data-status={p.status}>
+        {t(s.label)}
+      </span>
+      <span className="muted small">{when(p.orderedAt)}</span>
+      {p.status === 'rejected' && p.rejectReason ? (
+        <div className="notice error" style={{ width: '100%' }}>
+          {t('The store did not find your transfer: {reason}', { reason: p.rejectReason })}
+        </div>
+      ) : null}
+      {p.status === 'refunded' ? (
+        <div className="notice" style={{ width: '100%' }}>
+          {t('Refunded {when}: {reason}', {
+            when: when(p.refundedAt),
+            reason: p.refundReason ?? '',
+          })}
+        </div>
+      ) : null}
+      {p.status === 'checked' ? (
+        <div className="notice ok" style={{ width: '100%' }} data-testid="checked-note">
+          {t('Checked at the door {when}. Thank you!', { when: when(p.checkedAt) })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** CL-18: the receipt, kept for good (decided 2026-12-09: no paper receipt, full history). */
+function Receipt({ purchase: p }: { purchase: Purchase }) {
+  return (
+    <section className="card stack" data-testid="receipt">
+      <div className="row between">
+        <h2 style={{ margin: 0 }}>{t('Receipt')}</h2>
+        <span className="muted small">{p.receiptNo}</span>
+      </div>
+      <div>
+        {p.lines.map((l) => (
+          <div className="row between" key={l.id}>
+            <span>
+              {l.name}
+              <span className="muted small">
+                {' '}
+                {l.scaleLabel ? t('weighed') : `${won(l.unitPrice)} × ${l.quantity}`}
+              </span>
+            </span>
+            <strong>{won(l.lineTotal)}</strong>
+          </div>
+        ))}
+      </div>
+      <div className="row between">
+        <strong>{t('Total')}</strong>
+        <strong data-testid="receipt-total">{won(p.total)}</strong>
+      </div>
+      {p.couponAmount > 0 ? (
+        <div className="row between muted small">
+          <span>{t('Coupon')}</span>
+          <span>{won(p.couponAmount)}</span>
+        </div>
+      ) : null}
+      {p.transferAmount > 0 ? (
+        <div className="row between muted small">
+          <span>{t('Transfer')}</span>
+          <span>{won(p.transferAmount)}</span>
+        </div>
+      ) : null}
+      {p.paidAt ? (
+        <div className="muted small">{t('Paid {when}', { when: when(p.paidAt) })}</div>
+      ) : null}
+    </section>
+  );
+}

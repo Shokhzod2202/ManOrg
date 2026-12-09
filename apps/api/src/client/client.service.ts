@@ -467,7 +467,7 @@ export class ClientService {
 
   /**
    * CL-12, CL-15: Pay freezes the basket. Prices are checked again first: if any changed since it
-   * was added, nothing is paid and the client sees the new basket (409 PRICES_CHANGED). The coupon
+   * was added, nothing is paid and the client sees the new basket (pricesChanged: true). The coupon
    * part is spent at once when it covers everything, otherwise held until the transfer is
    * approved.
    */
