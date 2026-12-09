@@ -1,0 +1,253 @@
+'use client';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { Thumb } from '../../../components/cards';
+import { Icon } from '../../../components/icons';
+import { ErrorNote, Loaded } from '../../../components/ui';
+import { del, get, patch, post } from '../../../lib/api';
+import { won } from '../../../lib/format';
+import { t } from '../../../lib/i18n';
+import { lastStore } from '../../../lib/store-choice';
+import type { Basket, Purchase, StorePage } from '../../../lib/types';
+import { useAction, useLoad } from '../../../lib/use-load';
+
+type Way = 'transfer' | 'coupon' | 'mixed';
+
+/**
+ * MANUAL C2 to C4 (CL-10 to CL-15): the basket, then how to pay. Transfer, coupon, or both
+ * (decided 2026-12-09, owner: mixed payment is fine). The coupon covers as much as it can by
+ * default; the rest goes by transfer.
+ */
+function BasketScreen() {
+  const router = useRouter();
+  const storeId = useSearchParams().get('store') ?? lastStore() ?? '';
+  const basket = useLoad(
+    () => get<{ basket: Basket }>(`/client/stores/${storeId}/basket`),
+    [storeId],
+  );
+  const page = useLoad(() => get<StorePage>(`/client/stores/${storeId}`), [storeId]);
+  const act = useAction();
+  const [changed, setChanged] = useState(false);
+  const [way, setWay] = useState<Way | null>(null);
+  const [couponPart, setCouponPart] = useState('');
+
+  const b = basket.data?.basket;
+  const balance = page.data?.coupon.balance ?? 0;
+  const bank = page.data?.bank ?? null;
+  const total = b?.total ?? 0;
+
+  // Smart default: all by coupon when it covers the total, otherwise coupon first and the rest by
+  // transfer, otherwise transfer.
+  const suggested: Way =
+    balance >= total && total > 0 ? 'coupon' : balance > 0 && bank ? 'mixed' : 'transfer';
+  const chosen = way ?? suggested;
+  useEffect(() => {
+    if (chosen === 'mixed' && couponPart === '' && total > 0)
+      setCouponPart(String(Math.min(balance, total - 1)));
+  }, [chosen, couponPart, balance, total]);
+
+  const couponAmount =
+    chosen === 'coupon'
+      ? total
+      : chosen === 'mixed'
+        ? Math.max(0, Math.min(Number(couponPart.replace(/\D/g, '')) || 0, balance, total))
+        : 0;
+  const transferAmount = total - couponAmount;
+  const problem =
+    chosen === 'coupon' && balance < total
+      ? t('Your coupon balance here is {balance}. Use coupon and transfer together.', {
+          balance: won(balance),
+        })
+      : transferAmount > 0 && !bank
+        ? t('This store does not take transfers yet. Ask staff.')
+        : null;
+
+  const setQty = (lineId: string, quantity: number) =>
+    act.run(async () => {
+      const res =
+        quantity < 1
+          ? await del<{ basket: Basket }>(`/client/stores/${storeId}/basket/lines/${lineId}`)
+          : await patch<{ basket: Basket }>(`/client/stores/${storeId}/basket/lines/${lineId}`, {
+              quantity,
+            });
+      basket.setData(res);
+    });
+
+  const pay = () =>
+    act.run(async () => {
+      setChanged(false);
+      const res = await post<
+        { pricesChanged: true; basket: Basket } | { pricesChanged: false; purchase: Purchase }
+      >(`/client/stores/${storeId}/basket/pay`, { couponAmount });
+      if (res.pricesChanged) {
+        basket.setData({ basket: res.basket });
+        setChanged(true);
+        return;
+      }
+      router.push(`/app/purchases/${res.purchase.id}`);
+    });
+
+  if (!storeId) {
+    return (
+      <div className="empty">
+        <Link href="/app/scan">{t('Choose a store on Scan first.')}</Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="stack">
+      <header className="top">
+        <Link href="/app/scan" className="icon-btn" aria-label={t('Back')}>
+          <Icon name="back" />
+        </Link>
+        <h1>{page.data ? page.data.store.name : t('Basket')}</h1>
+      </header>
+      <Loaded
+        state={basket}
+        isEmpty={(d) => d.basket.lines.length === 0}
+        empty={t('Your basket is empty. Scan an item to start.')}
+      >
+        {({ basket: bk }) => (
+          <>
+            {changed ? (
+              <div className="notice error" data-testid="prices-changed">
+                {t('Some prices changed since you scanned. Check the new total, then pay again.')}
+              </div>
+            ) : null}
+            <div className="card" data-testid="basket-lines">
+              {bk.lines.map((l) => (
+                <div className="line" key={l.id} data-testid="basket-line">
+                  <Thumb url={l.imageUrl} />
+                  <div>
+                    <div>
+                      <strong>{l.name}</strong>
+                    </div>
+                    <div className="muted small">
+                      {l.scaleLabel ? t('Weighed') : `${won(l.unitPrice)} × ${l.quantity}`}
+                    </div>
+                    {l.scaleLabel ? null : (
+                      <span className="qty">
+                        <button
+                          type="button"
+                          className="ghost"
+                          aria-label={t('One less')}
+                          onClick={() => void setQty(l.id, l.quantity - 1)}
+                          disabled={act.busy}
+                        >
+                          −
+                        </button>
+                        <span data-testid="line-qty">{l.quantity}</span>
+                        <button
+                          type="button"
+                          className="ghost"
+                          aria-label={t('One more')}
+                          onClick={() => void setQty(l.id, l.quantity + 1)}
+                          disabled={act.busy || l.quantity >= 999}
+                        >
+                          +
+                        </button>
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <strong>{won(l.lineTotal)}</strong>
+                    <div>
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() => void setQty(l.id, 0)}
+                        disabled={act.busy}
+                      >
+                        {t('Remove')}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <section className="card stack">
+              <div className="row between">
+                <h2 style={{ margin: 0 }}>{t('Total')}</h2>
+                <span className="big" data-testid="pay-total">
+                  {won(bk.total)}
+                </span>
+              </div>
+              <div className="muted small">
+                {t('Coupon balance here: {balance}', { balance: won(balance) })}
+              </div>
+              <div className="choice" role="radiogroup" aria-label={t('How to pay')}>
+                {(
+                  [
+                    ['transfer', t('Transfer')],
+                    ['coupon', t('Coupon')],
+                    ['mixed', t('Both')],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={chosen === id}
+                    className={chosen === id ? 'on' : ''}
+                    onClick={() => setWay(id)}
+                    disabled={id !== 'transfer' && balance === 0}
+                    data-testid={`way-${id}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {chosen === 'mixed' ? (
+                <label>
+                  {t('From coupon')}
+                  <input
+                    inputMode="numeric"
+                    value={couponPart}
+                    onChange={(e) => setCouponPart(e.target.value)}
+                    data-testid="coupon-part"
+                  />
+                </label>
+              ) : null}
+              {couponAmount > 0 ? (
+                <div className="row between">
+                  <span>{t('Coupon')}</span>
+                  <strong>{won(couponAmount)}</strong>
+                </div>
+              ) : null}
+              {transferAmount > 0 ? (
+                <div className="row between">
+                  <span>{t('Transfer')}</span>
+                  <strong>{won(transferAmount)}</strong>
+                </div>
+              ) : null}
+              {problem ? <div className="notice error">{problem}</div> : null}
+              <ErrorNote error={act.error} />
+              <button
+                onClick={() => void pay()}
+                disabled={act.busy || problem !== null}
+                data-testid="pay"
+              >
+                {act.busy ? t('Working…') : t('Pay {amount}', { amount: won(bk.total) })}
+              </button>
+              <p className="muted small">
+                {t(
+                  'Prices are checked again when you pay. Show the pass at the door when you leave.',
+                )}
+              </p>
+            </section>
+          </>
+        )}
+      </Loaded>
+    </div>
+  );
+}
+
+export default function BasketPage() {
+  return (
+    <Suspense>
+      <BasketScreen />
+    </Suspense>
+  );
+}

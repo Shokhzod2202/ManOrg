@@ -60,13 +60,38 @@ export const receiveDeliverySchema = z.strictObject({
     .default([]),
 });
 
+/**
+ * Decided 2026-12-10 (owner): a sale can be recorded for an earlier time (`soldAt`, for the whole
+ * entry or per line; see sale-time.ts), a line can name its product by id, barcode or product code
+ * (what a POS export has), and `importKey` makes a repeated import a no-op. Back-dating needs an
+ * admin.
+ */
+const saleTime = z.string().trim().min(10).max(40);
 export const stockOutSchema = z.strictObject({
   kind: z.enum(['sale', 'waste']),
   reason: z.string().trim().max(300).optional(),
+  soldAt: saleTime.optional(),
+  importKey: z.string().trim().min(1).max(120).optional(),
   lines: z
-    .array(z.strictObject({ productId: z.uuid(), quantity: qty, lotId: z.uuid().optional() }))
+    .array(
+      z
+        .strictObject({
+          productId: z.uuid().optional(),
+          barcode: z.string().trim().min(1).max(64).optional(),
+          productCode: z.string().trim().min(1).max(64).optional(),
+          quantity: qty,
+          lotId: z.uuid().optional(),
+          /** Decided 2026-12-09: the price charged for one item, e.g. from a scale label (won). */
+          unitPrice: z.number().int().min(0).max(100_000_000).optional(),
+          soldAt: saleTime.optional(),
+        })
+        .refine(
+          (l) => [l.productId, l.barcode, l.productCode].filter(Boolean).length === 1,
+          'Give exactly one of productId, barcode or productCode.',
+        ),
+    )
     .min(1)
-    .max(200),
+    .max(1000),
 });
 
 export const adjustSchema = z.strictObject({

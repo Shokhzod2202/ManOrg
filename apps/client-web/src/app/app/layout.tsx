@@ -1,0 +1,58 @@
+'use client';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { type ReactNode, useEffect } from 'react';
+import { Icon, type IconName } from '../../components/icons';
+import { t, tabLabel } from '../../lib/i18n';
+import { mark } from '../../lib/mark';
+import { useSession } from '../../lib/session';
+
+/** MANUAL C3: the bottom tabs. Scan sits in the middle, big, as in the store app. */
+const TABS: { href: string; label: string; icon: IconName }[] = [
+  { href: '/app/stores', label: mark('Stores'), icon: 'store' },
+  { href: '/app/coupons', label: mark('Coupons'), icon: 'tag' },
+  { href: '/app/scan', label: mark('Scan'), icon: 'scan' },
+  { href: '/app/purchases', label: mark('Transfers'), icon: 'receipt' },
+  { href: '/app/settings', label: mark('Settings'), icon: 'gear' },
+];
+
+export default function AppLayout({ children }: { children: ReactNode }) {
+  const { me, ready } = useSession();
+  const router = useRouter();
+  const path = usePathname();
+
+  useEffect(() => {
+    if (ready && !me) router.replace(`/signin?next=${encodeURIComponent(path)}`);
+  }, [ready, me, path, router]);
+
+  if (!ready || !me) return <div className="empty">{t('Loading…')}</div>;
+  const on = (href: string) =>
+    path === href ||
+    path.startsWith(`${href}/`) ||
+    (href === '/app/scan' && path === '/app/basket');
+  return (
+    <>
+      <main className="client">{children}</main>
+      <nav className="tabbar client-tabs" aria-label={t('Main')}>
+        {TABS.map((tab) => (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            className={`tab${on(tab.href) ? ' on' : ''}${tab.icon === 'scan' ? ' scan' : ''}`}
+            aria-current={on(tab.href) ? 'page' : undefined}
+            data-testid={`tab-${tab.href.split('/').pop()}`}
+          >
+            {tab.icon === 'scan' ? (
+              <span className="fab">
+                <Icon name="scan" size={24} />
+              </span>
+            ) : (
+              <Icon name={tab.icon} size={24} />
+            )}
+            <span className="tab-label">{tabLabel(tab.label)}</span>
+          </Link>
+        ))}
+      </nav>
+    </>
+  );
+}

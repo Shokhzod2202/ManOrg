@@ -42,6 +42,11 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     }),
   );
 
+  // Decided 2026-12-09 (docs/client/MANUAL.md): a client who buys with their phone.
+  const client = await db.user.create({
+    data: { name: `${label} client`, email: `client.${tag}@test.local`, passwordHash: 'x' },
+  });
+
   const ids = await asOwner({ organizationId: bakery.id, userId: admin!.id }, async (tx) => {
     const org = { organizationId: bakery.id };
     await tx.membership.createMany({
@@ -440,6 +445,10 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         actorId: admin!.id,
       },
     });
+    // Decided 2026-12-10: a batch of sales brought in from the POS.
+    await tx.saleImport.create({
+      data: { ...org, key: 'pos-2026-12-01', actorId: admin!.id, lineCount: 1 },
+    });
     // Decided 2026-12-06: stock counts waiting for an admin.
     await tx.stockCount.create({
       data: {
@@ -467,6 +476,55 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         amount: 1,
         createdById: admin!.id,
       },
+    });
+    // Decided 2026-12-09 (docs/client/MANUAL.md): clients and Handheld Checkout.
+    const mine = { ...org, userId: client.id };
+    await tx.clientJoinLink.create({
+      data: { ...org, token: `client-${org.organizationId}`, createdById: admin!.id },
+    });
+    await tx.storeClient.create({ data: mine });
+    await tx.checkoutSettings.create({ data: { ...org, bankName: 'KB', accountNumber: '1' } });
+    await tx.menuItem.create({ data: { ...org, productId: product.id, createdById: admin!.id } });
+    await tx.appPrice.create({
+      data: { ...org, productId: product.id, price: 800, createdById: admin!.id },
+    });
+    await tx.newProduct.create({ data: { ...org, productId: product.id, createdById: admin!.id } });
+    const purchase = await tx.clientPurchase.create({
+      data: { ...mine, status: 'paid', total: 800, itemCount: 1, transferAmount: 800 },
+    });
+    await tx.clientPurchaseLine.create({
+      data: {
+        ...mine,
+        purchaseId: purchase.id,
+        productId: product.id,
+        name: 'Bread',
+        quantity: 1,
+        unitPrice: 800,
+        priceSource: 'app',
+      },
+    });
+    await tx.purchasePass.create({
+      data: {
+        ...mine,
+        purchaseId: purchase.id,
+        tokenHash: `fixture-${org.organizationId}`,
+        expiresAt: new Date('2026-11-03T00:00:00Z'),
+      },
+    });
+    const couponGroup = await tx.couponGroup.create({
+      data: { ...org, name: 'Fixture group', createdById: admin!.id },
+    });
+    await tx.couponGroupStore.create({
+      data: { ...org, groupId: couponGroup.id, addedById: admin!.id },
+    });
+    const offer = await tx.couponOffer.create({
+      data: { ...org, price: 10_000, value: 12_000, createdById: admin!.id },
+    });
+    await tx.couponOrder.create({
+      data: { ...mine, offerId: offer.id, price: 10_000, value: 12_000 },
+    });
+    await tx.couponLedger.create({
+      data: { ...mine, amount: 12_000, kind: 'top_up', actorId: admin!.id },
     });
     // Store platform M5: the organization's plan. Only the system admin writes subscriptions, so
     // the fixture lifts FORCE row-level security for this one insert (the table owner may).

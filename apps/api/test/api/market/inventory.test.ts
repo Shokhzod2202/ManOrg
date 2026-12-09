@@ -229,6 +229,23 @@ describe('receiving and taking stock', () => {
     expect((await onHand(store(), storeRiceId)).onHand).toBe(4);
   });
 
+  it('each stock row carries its category and barcodes, for Count search and scan (decided 2026-12-09)', async () => {
+    const rice = await store().get(`/market/products/${storeRiceId}`).expect(200);
+    const cat = await store()
+      .post('/market/product-categories')
+      .send({ name: 'Grains' })
+      .expect(201);
+    await store()
+      .patch(`/market/products/${storeRiceId}`)
+      .set('If-Match', `"${rice.body.version}"`)
+      .send({ typeId: cat.body.id })
+      .expect(200);
+    const row = (await store().get('/market/stock').expect(200)).body.items.find(
+      (r: { productId: string }) => r.productId === storeRiceId,
+    );
+    expect(row).toMatchObject({ categoryId: cat.body.id, barcodes: ['8800000000011'] });
+  });
+
   it('corrections are for admins, with a reason, and audited', async () => {
     await api
       .as(clerk, storeId)

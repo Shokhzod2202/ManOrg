@@ -69,8 +69,10 @@ describe('navFor (decided 2026-12-06, store plan)', () => {
     }
   });
 
-  it('does not open pages marked Later', () => {
-    expect(allowedPaths(navFor('contractor', 'admin'))).not.toContain('/app/checkout');
+  it('opens Handheld checkout for store admins and staff (decided 2026-12-09)', () => {
+    expect(allowedPaths(navFor('contractor', 'admin'))).toContain('/app/checkout');
+    expect(allowedPaths(navFor('contractor', 'employee'))).toContain('/app/checkout');
+    expect(allowedPaths(navFor('distributor', 'admin'))).not.toContain('/app/checkout');
   });
 
   it('matches a page and the pages under it', () => {

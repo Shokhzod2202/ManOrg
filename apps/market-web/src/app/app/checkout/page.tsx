@@ -1,0 +1,1465 @@
+'use client';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { type FormEvent, Suspense, useEffect, useState } from 'react';
+import { Qr } from '../../../components/qr';
+import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui';
+import { get, patch, post, put } from '../../../lib/api';
+import { seoulDate, shortDate, won } from '../../../lib/format';
+import { intl, mark, t } from '../../../lib/i18n';
+import { CLIENT_APP_URL } from '../../../lib/links';
+import { useSession } from '../../../lib/session';
+import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
+
+/**
+ * Decided 2026-12-09 (owner, docs/client/MANUAL.md section 8.2): Handheld checkout. Clients scan
+ * and pay with their own phone; here the store approves transfers, sees purchases and clients,
+ * and sets up the bank account, join link, menu, app prices, new products and coupons. Staff see
+ * Transfers and Purchases; admins see everything.
+ */
+
+interface Line {
+  id: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+  scaleLabel: string | null;
+}
+interface Purchase {
+  id: string;
+  receiptNo: string;
+  client: { userId: string; name: string };
+  status: string;
+  total: number;
+  itemCount: number;
+  couponAmount: number;
+  transferAmount: number;
+  orderedAt: string | null;
+  sentAt: string | null;
+  paidAt: string | null;
+  checkedAt: string | null;
+  autoApproved: boolean;
+  transferCheckedAt: string | null;
+  reviewedBy: string | null;
+  rejectReason: string | null;
+  refundedAt: string | null;
+  refundedBy: string | null;
+  refundReason: string | null;
+  pass: { usedAt: string | null; usedBy: string | null } | null;
+  lines: Line[];
+}
+interface CouponOrder {
+  id: string;
+  receiptNo: string;
+  price: number;
+  value: number;
+  status: string;
+  sentAt: string | null;
+  autoApproved: boolean;
+  client?: { userId: string; name: string };
+}
+
+type Tab = 'transfers' | 'purchases' | 'clients' | 'setup' | 'menu' | 'prices' | 'coupons';
+const TABS: { id: Tab; label: string; admin: boolean }[] = [
+  { id: 'transfers', label: mark('Transfers'), admin: false },
+  { id: 'purchases', label: mark('Purchases'), admin: false },
+  { id: 'clients', label: mark('Clients'), admin: true },
+  { id: 'setup', label: mark('Setup'), admin: true },
+  { id: 'menu', label: mark('Menu'), admin: true },
+  { id: 'prices', label: mark('App prices'), admin: true },
+  { id: 'coupons', label: mark('Coupons'), admin: true },
+];
+
+const STATUS: Record<string, string> = {
+  pending_payment: mark('Waiting for transfer'),
+  paid: mark('Paid'),
+  checked: mark('Paid · checked out'),
+  rejected: mark('Rejected'),
+  cancelled: mark('Cancelled'),
+  refunded: mark('Refunded'),
+  approved: mark('Approved'),
+};
+
+const time = (iso: string | null) =>
+  iso
+    ? new Date(iso).toLocaleString(intl(), {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Asia/Seoul',
+      })
+    : '';
+
+export default function CheckoutPage() {
+  return (
+    <Suspense>
+      <Checkout />
+    </Suspense>
+  );
+}
+
+function Checkout() {
+  const { org } = useSession();
+  const admin = org?.role === 'admin';
+  const params = useSearchParams();
+  const router = useRouter();
+  const tabs = TABS.filter((x) => admin || !x.admin);
+  const asked = params.get('tab') as Tab | null;
+  const tab: Tab = tabs.some((x) => x.id === asked) ? asked! : 'transfers';
+  const summary = useLoad(
+    () => get<{ waiting: number; notChecked: number; ready: boolean }>('/checkout/summary'),
+    [tab],
+  );
+  const go = (id: Tab) => router.replace(`/app/checkout?tab=${id}`, { scroll: false });
+
+  return (
+    <div className="stack">
+      <PageHead
+        title={t('Handheld checkout')}
+        sub={t('Clients scan and pay with their phone, then show a QR code. Check it in Scan.')}
+      />
+      {admin && summary.data && !summary.data.ready ? (
+        <div className="notice row between" data-testid="checkout-not-ready">
+          <span>{t('Add your bank account so clients can pay by transfer.')}</span>
+          <button type="button" onClick={() => go('setup')}>
+            {t('Set up')}
+          </button>
+        </div>
+      ) : null}
+      <div className="co-tabs" role="tablist">
+        {tabs.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === x.id}
+            className={tab === x.id ? '' : 'ghost'}
+            onClick={() => go(x.id)}
+            data-testid={`co-tab-${x.id}`}
+          >
+            {t(x.label)}
+            {x.id === 'transfers' && summary.data?.waiting ? (
+              <span className="badge-count">{summary.data.waiting}</span>
+            ) : null}
+          </button>
+        ))}
+      </div>
+      {tab === 'transfers' ? <Transfers onChange={() => void summary.reload()} /> : null}
+      {tab === 'purchases' ? <Purchases admin={admin} /> : null}
+      {tab === 'clients' ? <Clients /> : null}
+      {tab === 'setup' ? <Setup onSaved={() => void summary.reload()} /> : null}
+      {tab === 'menu' ? <Menu /> : null}
+      {tab === 'prices' ? <Prices /> : null}
+      {tab === 'coupons' ? <Coupons /> : null}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// HC-6: transfers to approve
+// ---------------------------------------------------------------------------------------------
+
+function Transfers({ onChange }: { onChange: () => void }) {
+  const state = useLoad(() =>
+    get<{
+      purchases: Purchase[];
+      couponOrders: CouponOrder[];
+      notChecked: { purchases: Purchase[]; couponOrders: CouponOrder[] };
+    }>('/checkout/transfers'),
+  );
+  const act = useAction();
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+
+  const review = async (kind: 'purchases' | 'coupon-orders', id: string, decision: string) => {
+    const ok = await act.run(() =>
+      post(`/checkout/${kind}/${id}/review`, {
+        decision,
+        ...(decision === 'reject' ? { reason } : {}),
+      }),
+    );
+    if (ok) {
+      setRejecting(null);
+      setReason('');
+      await state.reload();
+      onChange();
+    }
+  };
+
+  const decide = (kind: 'purchases' | 'coupon-orders', id: string) =>
+    rejecting === id ? (
+      <form
+        className="row wrap"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void review(kind, id, 'reject');
+        }}
+      >
+        <input
+          autoFocus
+          required
+          placeholder={t('Why? e.g. No transfer arrived')}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          style={{ flex: 1, minWidth: 160 }}
+          data-testid="reject-reason"
+        />
+        <button className="danger" disabled={act.busy}>
+          {t('Reject')}
+        </button>
+        <button type="button" className="ghost" onClick={() => setRejecting(null)}>
+          {t('Back')}
+        </button>
+      </form>
+    ) : (
+      <div className="row">
+        <button
+          type="button"
+          disabled={act.busy}
+          onClick={() => void review(kind, id, 'approve')}
+          data-testid="approve-transfer"
+        >
+          {t('Money arrived · Approve')}
+        </button>
+        <button type="button" className="ghost" onClick={() => setRejecting(id)}>
+          {t('Reject')}
+        </button>
+      </div>
+    );
+
+  return (
+    <Loaded
+      state={state}
+      isEmpty={(d) =>
+        !d.purchases.length &&
+        !d.couponOrders.length &&
+        !d.notChecked.purchases.length &&
+        !d.notChecked.couponOrders.length
+      }
+      empty={t('No transfers to check. When a client taps “I have sent it”, it shows here.')}
+    >
+      {(d) => (
+        <div className="stack">
+          <ErrorNote error={act.error} />
+          {d.purchases.length || d.couponOrders.length ? (
+            <p className="muted small">
+              {t('Open your bank app. Approve only when the amount has arrived from this name.')}
+            </p>
+          ) : null}
+          {d.purchases.map((p) => (
+            <div key={p.id} className="card stack" data-testid="transfer-row">
+              <div className="row between">
+                <div>
+                  <b>{p.client.name}</b>
+                  <div className="muted small">
+                    {t('Purchase {no} · {n} items · sent {time}', {
+                      no: p.receiptNo,
+                      n: p.itemCount,
+                      time: time(p.sentAt),
+                    })}
+                  </div>
+                </div>
+                <b style={{ fontSize: 20 }}>{won(p.transferAmount)}</b>
+              </div>
+              {p.couponAmount ? (
+                <span className="muted small">
+                  {t('Total {total}; {coupon} paid with coupon.', {
+                    total: won(p.total),
+                    coupon: won(p.couponAmount),
+                  })}
+                </span>
+              ) : null}
+              <LinesList lines={p.lines} />
+              {decide('purchases', p.id)}
+            </div>
+          ))}
+          {d.couponOrders.map((o) => (
+            <div key={o.id} className="card stack" data-testid="coupon-transfer-row">
+              <div className="row between">
+                <div>
+                  <b>{o.client?.name}</b>
+                  <div className="muted small">
+                    {t('Coupon {value} · sent {time}', {
+                      value: won(o.value),
+                      time: time(o.sentAt),
+                    })}
+                  </div>
+                </div>
+                <b style={{ fontSize: 20 }}>{won(o.price)}</b>
+              </div>
+              {decide('coupon-orders', o.id)}
+            </div>
+          ))}
+          {d.notChecked.purchases.length || d.notChecked.couponOrders.length ? (
+            <section className="stack">
+              <h2>{t('Approved automatically · not checked yet')}</h2>
+              <p className="muted small">
+                {t('Look for each in your bank app, then tick it off.')}
+              </p>
+              {[
+                ...d.notChecked.purchases.map((p) => ({
+                  kind: 'purchases' as const,
+                  id: p.id,
+                  who: p.client.name,
+                  amount: p.transferAmount,
+                  at: p.paidAt,
+                })),
+                ...d.notChecked.couponOrders.map((o) => ({
+                  kind: 'coupon-orders' as const,
+                  id: o.id,
+                  who: o.client?.name ?? '',
+                  amount: o.price,
+                  at: o.sentAt,
+                })),
+              ].map((x) => (
+                <div key={x.id} className="card row between" data-testid="not-checked-row">
+                  <span>
+                    <b>{x.who}</b> <span className="muted small">{time(x.at)}</span>
+                  </span>
+                  <span className="row">
+                    <b>{won(x.amount)}</b>
+                    <button
+                      type="button"
+                      className="ghost"
+                      disabled={act.busy}
+                      onClick={() => void review(x.kind, x.id, 'checked')}
+                    >
+                      {t('Found it')}
+                    </button>
+                  </span>
+                </div>
+              ))}
+            </section>
+          ) : null}
+        </div>
+      )}
+    </Loaded>
+  );
+}
+
+function LinesList({ lines }: { lines: Line[] }) {
+  return (
+    <div className="list" style={{ padding: 0 }}>
+      {lines.map((l) => (
+        <div key={l.id} className="list-row small">
+          <span className="grow">
+            {l.quantity} × {l.name}
+            {l.scaleLabel ? <span className="muted"> · {t('scale label')}</span> : null}
+          </span>
+          <span>{won(l.lineTotal)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// HC-10, HC-12: purchases and refunds
+// ---------------------------------------------------------------------------------------------
+
+function Purchases({ admin }: { admin: boolean }) {
+  const [day, setDay] = useState(seoulDate());
+  const [status, setStatus] = useState('');
+  const state = useLoad(
+    () =>
+      get<{ purchases: Purchase[] }>(
+        `/checkout/purchases?day=${day}${status ? `&status=${status}` : ''}`,
+      ),
+    [day, status],
+  );
+  const [open, setOpen] = useState<string | null>(null);
+  const act = useAction();
+  const [reason, setReason] = useState('');
+
+  const refund = async (id: string) => {
+    if (
+      !window.confirm(
+        t('Refund this purchase? Stock and coupon money come back. Pay a transfer back yourself.'),
+      )
+    )
+      return;
+    const ok = await act.run(() => post(`/checkout/purchases/${id}/refund`, { reason }));
+    if (ok) {
+      setReason('');
+      await state.reload();
+    }
+  };
+
+  return (
+    <div className="stack">
+      <div className="row wrap">
+        <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label={t('Status')}>
+          <option value="">{t('All')}</option>
+          {['pending_payment', 'paid', 'checked', 'rejected', 'cancelled', 'refunded'].map((s) => (
+            <option key={s} value={s}>
+              {t(STATUS[s])}
+            </option>
+          ))}
+        </select>
+      </div>
+      <Loaded
+        state={state}
+        isEmpty={(d) => !d.purchases.length}
+        empty={t('No client purchases on this day.')}
+      >
+        {(d) => (
+          <div className="stack">
+            <div className="muted small">
+              {t('{n} purchases · {total} paid', {
+                n: d.purchases.length,
+                total: won(
+                  d.purchases
+                    .filter((p) => p.status === 'paid' || p.status === 'checked')
+                    .reduce((s, p) => s + p.total, 0),
+                ),
+              })}
+            </div>
+            {d.purchases.map((p) => (
+              <div key={p.id} className="card stack" data-testid="purchase-row">
+                <button
+                  type="button"
+                  className="plain row between"
+                  onClick={() => setOpen(open === p.id ? null : p.id)}
+                  style={{ textAlign: 'left', width: '100%' }}
+                >
+                  <span>
+                    <b>{p.client.name}</b>{' '}
+                    <span className="muted small">
+                      #{p.receiptNo} · {time(p.orderedAt)}
+                    </span>
+                    <br />
+                    <span
+                      className={`pill ${p.status === 'refunded' || p.status === 'rejected' ? 'bad' : p.status === 'pending_payment' ? 'grey' : ''}`}
+                    >
+                      {t(STATUS[p.status] ?? p.status)}
+                    </span>
+                  </span>
+                  <b>{won(p.total)}</b>
+                </button>
+                {open === p.id ? (
+                  <div className="stack">
+                    <LinesList lines={p.lines} />
+                    <div className="muted small stack" style={{ gap: 2 }}>
+                      {p.couponAmount ? (
+                        <span>{t('Coupon {n}', { n: won(p.couponAmount) })}</span>
+                      ) : null}
+                      {p.transferAmount ? (
+                        <span>
+                          {t('Transfer {n}', { n: won(p.transferAmount) })}
+                          {p.autoApproved
+                            ? ` · ${p.transferCheckedAt ? t('approved automatically, checked') : t('approved automatically, not checked')}`
+                            : p.reviewedBy
+                              ? ` · ${t('approved by {name}', { name: p.reviewedBy })}`
+                              : ''}
+                        </span>
+                      ) : null}
+                      {p.pass?.usedAt ? (
+                        <span>
+                          {t('Pass checked {time} by {name}', {
+                            time: time(p.pass.usedAt),
+                            name: p.pass.usedBy ?? '',
+                          })}
+                        </span>
+                      ) : null}
+                      {p.rejectReason ? (
+                        <span>{t('Rejected: {r}', { r: p.rejectReason })}</span>
+                      ) : null}
+                      {p.refundReason ? (
+                        <span>
+                          {t('Refunded {time} by {name}: {r}', {
+                            time: time(p.refundedAt),
+                            name: p.refundedBy ?? '',
+                            r: p.refundReason,
+                          })}
+                        </span>
+                      ) : null}
+                    </div>
+                    {admin && (p.status === 'paid' || p.status === 'checked') ? (
+                      <form
+                        className="row wrap"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void refund(p.id);
+                        }}
+                      >
+                        <input
+                          required
+                          placeholder={t('Reason for the refund')}
+                          value={reason}
+                          onChange={(e) => setReason(e.target.value)}
+                          style={{ flex: 1, minWidth: 160 }}
+                        />
+                        <button className="danger ghost" disabled={act.busy}>
+                          {t('Refund')}
+                        </button>
+                      </form>
+                    ) : null}
+                    <ErrorNote error={act.error} />
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
+      </Loaded>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// HC-5, HC-9: clients and manual coupon changes
+// ---------------------------------------------------------------------------------------------
+
+interface ClientRow {
+  userId: string;
+  name: string;
+  phone: string | null;
+  joinedAt: string;
+  left: boolean;
+  lastPurchaseAt: string | null;
+  purchases: number;
+  totalSpent: number;
+  couponBalance: number;
+}
+
+function Clients() {
+  const state = useLoad(() => get<{ clients: ClientRow[] }>('/checkout/clients'));
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <div className="stack">
+      <input
+        type="search"
+        placeholder={t('Search by name or phone')}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
+      <Loaded
+        state={state}
+        isEmpty={(d) => !d.clients.length}
+        empty={t('No clients yet. Share your join link or print its QR poster (Setup).')}
+      >
+        {(d) => {
+          const term = q.trim().toLowerCase().replace(/-/g, '');
+          const rows = d.clients.filter(
+            (c) =>
+              !term ||
+              c.name.toLowerCase().includes(term) ||
+              (c.phone ?? '').replace('+82', '0').includes(term),
+          );
+          return (
+            <div className="stack">
+              <span className="muted small">{t('{n} clients', { n: d.clients.length })}</span>
+              {rows.map((c) => (
+                <div key={c.userId} className="card stack" data-testid="client-row">
+                  <button
+                    type="button"
+                    className="plain row between"
+                    style={{ textAlign: 'left', width: '100%' }}
+                    onClick={() => setOpen(open === c.userId ? null : c.userId)}
+                  >
+                    <span>
+                      <b>{c.name}</b>{' '}
+                      {c.left ? <span className="pill grey">{t('Left')}</span> : null}
+                      <br />
+                      <span className="muted small">
+                        {c.phone ? c.phone.replace('+82', '0') : ''} ·{' '}
+                        {t('joined {date}', { date: shortDate(c.joinedAt) })}
+                        {c.lastPurchaseAt
+                          ? ` · ${t('last bought {date}', { date: shortDate(c.lastPurchaseAt) })}`
+                          : ''}
+                      </span>
+                    </span>
+                    <span style={{ textAlign: 'right' }}>
+                      <b>{won(c.totalSpent)}</b>
+                      <br />
+                      <span className="muted small">
+                        {t('Coupon {n}', { n: won(c.couponBalance) })}
+                      </span>
+                    </span>
+                  </button>
+                  {open === c.userId ? (
+                    <ClientDetail userId={c.userId} onChanged={() => void state.reload()} />
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          );
+        }}
+      </Loaded>
+    </div>
+  );
+}
+
+function ClientDetail({ userId, onChanged }: { userId: string; onChanged: () => void }) {
+  const state = useLoad(
+    () =>
+      get<{
+        client: { couponBalance: number };
+        purchases: Purchase[];
+        couponHistory: {
+          id: string;
+          amount: number;
+          kind: string;
+          reason: string | null;
+          at: string;
+        }[];
+      }>(`/checkout/clients/${userId}`),
+    [userId],
+  );
+  const act = useAction();
+  const [amount, setAmount] = useState('');
+  const [reason, setReason] = useState('');
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    const ok = await act.run(() =>
+      post(`/checkout/clients/${userId}/coupon-adjust`, { amount: Number(amount), reason }),
+    );
+    if (ok) {
+      setAmount('');
+      setReason('');
+      await state.reload();
+      onChanged();
+    }
+  };
+  return (
+    <Loaded state={state}>
+      {(d) => (
+        <div className="stack">
+          <form className="row wrap" onSubmit={save}>
+            <input
+              type="number"
+              inputMode="numeric"
+              required
+              placeholder={t('+5000 or -5000')}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              style={{ width: 130 }}
+            />
+            <input
+              required
+              placeholder={t('Reason')}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              style={{ flex: 1, minWidth: 140 }}
+            />
+            <button className="ghost" disabled={act.busy}>
+              {t('Change coupon balance')}
+            </button>
+          </form>
+          <ErrorNote error={act.error} />
+          {d.couponHistory.length ? (
+            <div className="list" style={{ padding: 0 }}>
+              {d.couponHistory.map((h) => (
+                <div key={h.id} className="list-row small">
+                  <span className="grow">
+                    {t(KINDS[h.kind] ?? h.kind)} {h.reason ? `· ${h.reason}` : ''}
+                    <span className="muted"> {shortDate(h.at)}</span>
+                  </span>
+                  <b>{h.amount > 0 ? `+${won(h.amount)}` : won(h.amount)}</b>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          <span className="muted small">{t('{n} purchases', { n: d.purchases.length })}</span>
+          {d.purchases.slice(0, 20).map((p) => (
+            <div key={p.id} className="list-row small">
+              <span className="grow">
+                #{p.receiptNo} · {time(p.orderedAt)} · {t(STATUS[p.status] ?? p.status)}
+              </span>
+              <b>{won(p.total)}</b>
+            </div>
+          ))}
+        </div>
+      )}
+    </Loaded>
+  );
+}
+
+const KINDS: Record<string, string> = {
+  top_up: mark('Coupon bought'),
+  spend: mark('Spent'),
+  refund: mark('Refunded'),
+  adjust: mark('Changed by the store'),
+};
+
+// ---------------------------------------------------------------------------------------------
+// HC-2, HC-3: setup and join link
+// ---------------------------------------------------------------------------------------------
+
+interface Settings {
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  autoApproveTransfers: boolean;
+  passMinutes: number;
+  ready: boolean;
+}
+
+function Setup({ onSaved }: { onSaved: () => void }) {
+  const state = useLoad(() => get<{ settings: Settings }>('/checkout/settings'));
+  const [f, setF] = useState<Settings | null>(null);
+  const act = useAction();
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (state.data && !f) setF(state.data.settings);
+  }, [state.data, f]);
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!f) return;
+    const ok = await act.run(() =>
+      put('/checkout/settings', {
+        bankName: f.bankName,
+        accountNumber: f.accountNumber,
+        accountHolder: f.accountHolder,
+        autoApproveTransfers: f.autoApproveTransfers,
+        passMinutes: f.passMinutes,
+      }),
+    );
+    if (ok) {
+      setSaved(true);
+      setTimeout(() => setSaved(false), 1600);
+      onSaved();
+    }
+  };
+
+  return (
+    <div className="stack">
+      <Loaded state={state}>
+        {() =>
+          f ? (
+            <form className="card form" onSubmit={save} data-testid="checkout-setup">
+              <h2 style={{ margin: 0 }}>{t('Bank account for transfers')}</h2>
+              <span className="muted small">
+                {t('Clients copy it in one tap: bank name, a space, then the number.')}
+              </span>
+              <label>
+                {t('Bank name')}
+                <input
+                  required
+                  placeholder="KB국민은행"
+                  value={f.bankName}
+                  onChange={(e) => setF({ ...f, bankName: e.target.value })}
+                />
+                <FieldError fields={act.fields} name="bankName" />
+              </label>
+              <label>
+                {t('Account number')}
+                <input
+                  required
+                  inputMode="numeric"
+                  placeholder="123456-01-234567"
+                  value={f.accountNumber}
+                  onChange={(e) => setF({ ...f, accountNumber: e.target.value })}
+                />
+                <FieldError fields={act.fields} name="accountNumber" />
+              </label>
+              <label>
+                {t('Account holder')}
+                <input
+                  required
+                  value={f.accountHolder}
+                  onChange={(e) => setF({ ...f, accountHolder: e.target.value })}
+                />
+              </label>
+              <label className="row">
+                <input
+                  type="checkbox"
+                  checked={f.autoApproveTransfers}
+                  onChange={(e) => setF({ ...f, autoApproveTransfers: e.target.checked })}
+                />
+                <span>
+                  {t('Approve transfers automatically')}
+                  <br />
+                  <span className="muted small">
+                    {t(
+                      'Off: staff approve each transfer after seeing it in the bank. On: the client gets the QR code at once, and each transfer waits to be ticked off as checked.',
+                    )}
+                  </span>
+                </span>
+              </label>
+              <label>
+                {t('QR code works for (minutes)')}
+                <input
+                  type="number"
+                  min={5}
+                  max={240}
+                  value={f.passMinutes}
+                  onChange={(e) => setF({ ...f, passMinutes: Number(e.target.value) })}
+                  style={{ width: 100 }}
+                />
+              </label>
+              <button disabled={act.busy}>{saved ? t('Saved') : t('Save')}</button>
+              <ErrorNote error={act.error} />
+            </form>
+          ) : null
+        }
+      </Loaded>
+      <ClientJoinLink />
+    </div>
+  );
+}
+
+interface Link {
+  id: string;
+  path: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+function ClientJoinLink() {
+  const { org } = useSession();
+  const state = useLoad(() => get<{ link: Link | null }>('/checkout/link'));
+  const act = useAction();
+  const [copied, setCopied] = useState(false);
+  const [poster, setPoster] = useState(false);
+  const link = state.data?.link ?? null;
+  const url = link ? `${CLIENT_APP_URL}${link.path}` : '';
+
+  const make = async (replace: boolean) => {
+    if (
+      replace &&
+      !window.confirm(t('Make a new link? The current link and printed posters stop working.'))
+    )
+      return;
+    const ok = await act.run(() => post('/checkout/link'));
+    if (ok) await state.reload();
+  };
+  const turnOff = async () => {
+    if (!window.confirm(t('Turn the link off? Clients already connected stay connected.'))) return;
+    const ok = await act.run(() => post('/checkout/link/revoke'));
+    if (ok) await state.reload();
+  };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      act.setError(t('Copy did not work here. Select the link and copy it.'));
+    }
+  };
+
+  if (state.loading && !state.data) return null;
+  return (
+    <section className="card stack" data-testid="client-join-link">
+      <div>
+        <h2 style={{ margin: 0 }}>{t('Join link for clients')}</h2>
+        <span className="muted small">
+          {t(
+            'A client who opens it, or scans the poster at your door, adds your store to their app.',
+          )}
+        </span>
+      </div>
+      {link ? (
+        <>
+          <div className="row">
+            <input
+              readOnly
+              value={url}
+              aria-label={t('Join link')}
+              onFocus={(e) => e.currentTarget.select()}
+              style={{ flex: 1, minWidth: 0 }}
+              data-testid="client-join-url"
+            />
+            <button type="button" onClick={() => void copy()}>
+              {copied ? t('Copied') : t('Copy')}
+            </button>
+          </div>
+          <div className="row wrap">
+            <button type="button" onClick={() => setPoster(!poster)}>
+              {poster ? t('Hide poster') : t('QR poster')}
+            </button>
+            <button
+              type="button"
+              className="ghost"
+              disabled={act.busy}
+              onClick={() => void make(true)}
+            >
+              {t('New link')}
+            </button>
+            <button
+              type="button"
+              className="ghost"
+              disabled={act.busy}
+              onClick={() => void turnOff()}
+            >
+              {t('Turn off')}
+            </button>
+          </div>
+          {poster ? (
+            <div
+              className="stack"
+              style={{ alignItems: 'center', textAlign: 'center' }}
+              data-testid="qr-poster"
+            >
+              <h2 style={{ margin: 0 }}>{org?.organization.name}</h2>
+              <b>{t('Scan, pay on your phone, go.')}</b>
+              <Qr text={`${url}?src=qr`} size={260} label={t('QR code for the join link')} />
+              <span className="muted small">{t('Open your camera and point it at the code.')}</span>
+              <button type="button" className="ghost no-print" onClick={() => window.print()}>
+                {t('Print')}
+              </button>
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <button type="button" disabled={act.busy} onClick={() => void make(false)}>
+          {t('Create join link')}
+        </button>
+      )}
+      <ErrorNote error={act.error ?? state.error} />
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// HC-4: menu
+// ---------------------------------------------------------------------------------------------
+
+interface Card {
+  productId: string;
+  name: string;
+  imageUrl: string | null;
+  price: number | null;
+}
+interface ProductHit {
+  id: string;
+  name: string;
+  imageUrl: string | null;
+  anchorPrice: number | null;
+}
+
+function ProductSearch({ onPick, hint }: { onPick: (p: ProductHit) => void; hint?: string }) {
+  const [q, setQ] = useState('');
+  const term = useDebounced(q.trim());
+  const state = useLoad(
+    () =>
+      term
+        ? get<{ items: ProductHit[] }>(`/market/products?limit=20&q=${encodeURIComponent(term)}`)
+        : Promise.resolve({ items: [] as ProductHit[] }),
+    [term],
+  );
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <input
+        type="search"
+        placeholder={hint ?? t('Search your items')}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        data-testid="co-product-search"
+      />
+      {term && state.data?.items.length ? (
+        <div className="list" style={{ padding: 0 }}>
+          {state.data.items.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className="plain list-row"
+              style={{ width: '100%', textAlign: 'left' }}
+              onClick={() => {
+                onPick(p);
+                setQ('');
+              }}
+            >
+              <span className="grow">{p.name}</span>
+              <span className="muted small">
+                {p.anchorPrice ? won(p.anchorPrice) : t('No price')}
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : term && !state.loading ? (
+        <span className="muted small">{t('No item matches.')}</span>
+      ) : null}
+    </div>
+  );
+}
+
+function Menu() {
+  const state = useLoad(() => get<{ items: Card[] }>('/checkout/menu'));
+  const [items, setItems] = useState<Card[] | null>(null);
+  const act = useAction();
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (state.data && !items) setItems(state.data.items);
+  }, [state.data, items]);
+  const list = items ?? [];
+  const move = (i: number, d: number) => {
+    const next = [...list];
+    const [x] = next.splice(i, 1);
+    next.splice(i + d, 0, x!);
+    setItems(next);
+  };
+  const save = async () => {
+    const res = await act.run(() =>
+      put<{ items: Card[] }>('/checkout/menu', { productIds: list.map((x) => x.productId) }),
+    );
+    if (res) {
+      setItems(res.items);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 1600);
+    }
+  };
+  const problem = (i: number) => act.fields[`productIds.${i}`]?.[0];
+  return (
+    <div className="stack">
+      <p className="muted small">
+        {t(
+          'Items without a barcode (samsa, pastries…) that clients tap to add. Each needs a picture and a price.',
+        )}
+      </p>
+      <ProductSearch
+        hint={t('Add an item to the menu')}
+        onPick={(p) => {
+          if (list.some((x) => x.productId === p.id)) return;
+          setItems([
+            ...list,
+            { productId: p.id, name: p.name, imageUrl: p.imageUrl, price: p.anchorPrice },
+          ]);
+        }}
+      />
+      <Loaded state={state}>
+        {() =>
+          list.length ? (
+            <div className="list" style={{ padding: 0 }} data-testid="menu-list">
+              {list.map((x, i) => (
+                <div key={x.productId} className="list-row">
+                  {x.imageUrl ? (
+                    <img
+                      src={x.imageUrl}
+                      alt=""
+                      width={40}
+                      height={40}
+                      style={{ borderRadius: 8, objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <span className="pill bad small">{t('No picture')}</span>
+                  )}
+                  <span className="grow">
+                    {x.name}
+                    <br />
+                    <span className="muted small">{x.price ? won(x.price) : t('No price')}</span>
+                    {problem(i) ? <span className="field-error">{problem(i)}</span> : null}
+                  </span>
+                  <button
+                    type="button"
+                    className="ghost small"
+                    disabled={i === 0}
+                    onClick={() => move(i, -1)}
+                    aria-label={t('Up')}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost small"
+                    disabled={i === list.length - 1}
+                    onClick={() => move(i, 1)}
+                    aria-label={t('Down')}
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost small"
+                    onClick={() => setItems(list.filter((y) => y.productId !== x.productId))}
+                    aria-label={t('Remove')}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="empty">{t('The menu is empty. Search above to add items.')}</div>
+          )
+        }
+      </Loaded>
+      <button type="button" disabled={act.busy} onClick={() => void save()} data-testid="save-menu">
+        {saved ? t('Saved') : t('Save menu')}
+      </button>
+      <ErrorNote error={act.error} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// HC-7, HC-8: app-only prices and new products
+// ---------------------------------------------------------------------------------------------
+
+function Prices() {
+  const prices = useLoad(() =>
+    get<{
+      appPrices: {
+        id: string;
+        name: string;
+        price: number;
+        from: string;
+        until: string | null;
+        running: boolean;
+        nowPrice: number | null;
+      }[];
+    }>('/checkout/app-prices'),
+  );
+  const fresh = useLoad(() =>
+    get<{ newProducts: { id: string; name: string; until: string | null }[] }>(
+      '/checkout/new-products',
+    ),
+  );
+  const act = useAction();
+  const [pick, setPick] = useState<ProductHit | null>(null);
+  const [price, setPrice] = useState('');
+  const [until, setUntil] = useState('');
+  const [newPick, setNewPick] = useState<ProductHit | null>(null);
+  const [newUntil, setNewUntil] = useState('');
+
+  const addPrice = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!pick) return;
+    const ok = await act.run(() =>
+      post('/checkout/app-prices', {
+        productId: pick.id,
+        price: Number(price),
+        ...(until ? { until } : {}),
+      }),
+    );
+    if (ok) {
+      setPick(null);
+      setPrice('');
+      setUntil('');
+      await prices.reload();
+    }
+  };
+  const addNew = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!newPick) return;
+    const ok = await act.run(() =>
+      post('/checkout/new-products', {
+        productId: newPick.id,
+        ...(newUntil ? { until: newUntil } : {}),
+      }),
+    );
+    if (ok) {
+      setNewPick(null);
+      setNewUntil('');
+      await fresh.reload();
+    }
+  };
+  const end = async (url: string, reload: () => Promise<void>) => {
+    const ok = await act.run(() => post(url));
+    if (ok) await reload();
+  };
+
+  return (
+    <div className="stack">
+      <section className="card stack">
+        <h2 style={{ margin: 0 }}>{t('App-only prices')}</h2>
+        <span className="muted small">
+          {t('A lower price only clients paying in the app see and pay, like a sale.')}
+        </span>
+        {pick ? (
+          <form className="form" onSubmit={addPrice}>
+            <b>{pick.name}</b>
+            <span className="muted small">
+              {t('Shelf price {p}', { p: pick.anchorPrice ? won(pick.anchorPrice) : t('none') })}
+            </span>
+            <div className="row wrap">
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                required
+                placeholder={t('App price')}
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                style={{ width: 140 }}
+              />
+              <label className="row small">
+                {t('Last day')}
+                <input
+                  type="date"
+                  value={until}
+                  min={seoulDate()}
+                  onChange={(e) => setUntil(e.target.value)}
+                />
+              </label>
+            </div>
+            <div className="row">
+              <button disabled={act.busy}>{t('Start')}</button>
+              <button type="button" className="ghost" onClick={() => setPick(null)}>
+                {t('Back')}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <ProductSearch hint={t('Choose an item for an app price')} onPick={setPick} />
+        )}
+        <Loaded
+          state={prices}
+          isEmpty={(d) => !d.appPrices.length}
+          empty={t('No app-only prices.')}
+        >
+          {(d) => (
+            <div className="list" style={{ padding: 0 }}>
+              {d.appPrices.map((p) => (
+                <div key={p.id} className="list-row">
+                  <span className="grow">
+                    {p.name}
+                    <br />
+                    <span className="muted small">
+                      {p.running ? t('Running') : t('From {d}', { d: shortDate(p.from) })}
+                      {p.until ? ` · ${t('until {d}', { d: shortDate(p.until) })}` : ''}
+                    </span>
+                  </span>
+                  <b>{won(p.price)}</b>
+                  <button
+                    type="button"
+                    className="ghost small"
+                    onClick={() => void end(`/checkout/app-prices/${p.id}/end`, prices.reload)}
+                  >
+                    {t('End')}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </Loaded>
+      </section>
+      <section className="card stack">
+        <h2 style={{ margin: 0 }}>{t('New products')}</h2>
+        <span className="muted small">
+          {t('Shown in a New products row on your store page in the app.')}
+        </span>
+        {newPick ? (
+          <form className="row wrap" onSubmit={addNew}>
+            <b>{newPick.name}</b>
+            <label className="row small">
+              {t('Until')}
+              <input
+                type="date"
+                value={newUntil}
+                min={seoulDate()}
+                onChange={(e) => setNewUntil(e.target.value)}
+              />
+            </label>
+            <button disabled={act.busy}>{t('Add')}</button>
+            <button type="button" className="ghost" onClick={() => setNewPick(null)}>
+              {t('Back')}
+            </button>
+          </form>
+        ) : (
+          <ProductSearch hint={t('Choose a new item')} onPick={setNewPick} />
+        )}
+        <Loaded
+          state={fresh}
+          isEmpty={(d) => !d.newProducts.length}
+          empty={t('No new products marked.')}
+        >
+          {(d) => (
+            <div className="list" style={{ padding: 0 }}>
+              {d.newProducts.map((p) => (
+                <div key={p.id} className="list-row">
+                  <span className="grow">
+                    {p.name}
+                    {p.until ? (
+                      <span className="muted small">
+                        {' '}
+                        · {t('until {d}', { d: shortDate(p.until) })}
+                      </span>
+                    ) : null}
+                  </span>
+                  <button
+                    type="button"
+                    className="ghost small"
+                    onClick={() => void end(`/checkout/new-products/${p.id}/end`, fresh.reload)}
+                  >
+                    {t('Remove')}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </Loaded>
+      </section>
+      <ErrorNote error={act.error} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// HC-9, HC-13: coupon offers and groups
+// ---------------------------------------------------------------------------------------------
+
+function Coupons() {
+  const { org } = useSession();
+  const offers = useLoad(() =>
+    get<{ offers: { id: string; price: number; value: number; active: boolean }[] }>(
+      '/checkout/coupon-offers',
+    ),
+  );
+  const group = useLoad(() =>
+    get<{
+      group: {
+        id: string;
+        name: string;
+        stores: { id: string; name: string }[];
+        canManage: boolean;
+      } | null;
+    }>('/checkout/coupon-groups'),
+  );
+  const owned = useLoad(() =>
+    get<{ stores: { id: string; name: string }[] }>('/checkout/owned-stores'),
+  );
+  const act = useAction();
+  const [price, setPrice] = useState('10000');
+  const [value, setValue] = useState('12000');
+  const [name, setName] = useState('');
+  const [picked, setPicked] = useState<string[]>([]);
+
+  const addOffer = async (e: FormEvent) => {
+    e.preventDefault();
+    const ok = await act.run(() =>
+      post('/checkout/coupon-offers', { price: Number(price), value: Number(value) }),
+    );
+    if (ok) await offers.reload();
+  };
+  const toggle = async (id: string, active: boolean) => {
+    const ok = await act.run(() => patch(`/checkout/coupon-offers/${id}`, { active }));
+    if (ok) await offers.reload();
+  };
+  const makeGroup = async (e: FormEvent) => {
+    e.preventDefault();
+    const ok = await act.run(() =>
+      post('/checkout/coupon-groups', { name, storeIds: [org!.organization.id, ...picked] }),
+    );
+    if (ok) await group.reload();
+  };
+  const others = (owned.data?.stores ?? []).filter((s) => s.id !== org?.organization.id);
+  const bonus = Number(value) - Number(price);
+
+  return (
+    <div className="stack">
+      <section className="card stack">
+        <h2 style={{ margin: 0 }}>{t('Coupon offers')}</h2>
+        <span className="muted small">
+          {t(
+            'Clients pay by transfer and get more to spend, e.g. pay 10,000 get 12,000. The balance never expires and is not paid back in cash.',
+          )}
+        </span>
+        <form className="row wrap" onSubmit={addOffer}>
+          <label className="small">
+            {t('Client pays')}
+            <input
+              type="number"
+              min={1}
+              required
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              style={{ width: 120 }}
+            />
+          </label>
+          <label className="small">
+            {t('Client gets')}
+            <input
+              type="number"
+              min={1}
+              required
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              style={{ width: 120 }}
+            />
+          </label>
+          <button disabled={act.busy}>{t('Add offer')}</button>
+        </form>
+        {bonus > 0 ? (
+          <span className="muted small">
+            {t('Bonus {n} ({p}%)', { n: won(bonus), p: Math.round((bonus / Number(price)) * 100) })}
+          </span>
+        ) : null}
+        <Loaded state={offers} isEmpty={(d) => !d.offers.length} empty={t('No offers yet.')}>
+          {(d) => (
+            <div className="list" style={{ padding: 0 }}>
+              {d.offers.map((o) => (
+                <div key={o.id} className="list-row">
+                  <span className="grow">
+                    {t('Pay {p}, get {v}', { p: won(o.price), v: won(o.value) })}
+                    {o.active ? null : <span className="pill grey">{t('Off')}</span>}
+                  </span>
+                  <button
+                    type="button"
+                    className="ghost small"
+                    onClick={() => void toggle(o.id, !o.active)}
+                  >
+                    {o.active ? t('Turn off') : t('Turn on')}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </Loaded>
+      </section>
+      <section className="card stack" data-testid="coupon-group">
+        <h2 style={{ margin: 0 }}>{t('Share coupons between your stores')}</h2>
+        <Loaded state={group}>
+          {(d) =>
+            d.group ? (
+              <div className="stack">
+                <b>{d.group.name}</b>
+                <span className="muted small">
+                  {t('A balance bought at any of these stores works at all of them:')}
+                </span>
+                <div className="row wrap">
+                  {d.group.stores.map((s) => (
+                    <span key={s.id} className="pill">
+                      {s.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : others.length ? (
+              <form className="stack" onSubmit={makeGroup}>
+                <span className="muted small">
+                  {t(
+                    'Only stores you own can share coupons. Pick the ones that share with this store.',
+                  )}
+                </span>
+                <input
+                  required
+                  placeholder={t('Group name, e.g. Halal Marts')}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+                {others.map((s) => (
+                  <label key={s.id} className="row">
+                    <input
+                      type="checkbox"
+                      checked={picked.includes(s.id)}
+                      onChange={(e) =>
+                        setPicked(
+                          e.target.checked ? [...picked, s.id] : picked.filter((x) => x !== s.id),
+                        )
+                      }
+                    />
+                    {s.name}
+                  </label>
+                ))}
+                <button disabled={act.busy || !picked.length}>{t('Share coupons')}</button>
+              </form>
+            ) : (
+              <span className="muted small">
+                {t(
+                  'This store keeps its own coupon balance. An owner of two or more stores can share coupons between them.',
+                )}
+              </span>
+            )
+          }
+        </Loaded>
+      </section>
+      <ErrorNote error={act.error} />
+    </div>
+  );
+}

@@ -30,12 +30,28 @@ Give your AI assistant access to your business (products, stock, orders, deliver
 
 ## What the levels mean
 
-| Level              | It can                                                                                                                                                                                         | It cannot             |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| **Read**           | See and search products (by name or barcode), stock and expiry, orders, deliveries, suppliers, money summary and expenses                                                                      | Change anything       |
-| **Read and write** | All of Read, plus create and edit products, receive stock and record sales or write-offs, correct stock, place orders and ask for order changes, confirm orders or deliveries, record expenses | Delete anything, ever |
+| Level              | It can                                                                                                                                                                                                                                         | It cannot             |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| **Read**           | See and search products (by name or barcode), stock and expiry, orders, deliveries, suppliers, money summary and expenses                                                                                                                      | Change anything       |
+| **Read and write** | All of Read, plus create and edit products, receive stock and record sales or write-offs (also past days), move sales to their real date, correct stock, place orders and ask for order changes, confirm orders or deliveries, record expenses | Delete anything, ever |
 
 **Areas** narrow it further: for example only _Stock_, or only _Products, prices and suppliers_. The usual permission rules of your business still apply on top.
+
+## Bringing sales in from a POS or back office
+
+There is no link to the POS yet, so an assistant can copy sales across, including old days. A connection with **Read and write** (and an owner or admin behind it) can:
+
+- **record_stock_out** with `sold_at` (`2026-12-01`, or `2026-12-01 14:30` in the store's time) so each sale counts on the day and hour it happened. Give each line a `product_id`, `barcode` or `product_code`. A day with no time counts on that day but not in the by-hour report.
+- Send an `import_key` per batch, e.g. `pos-2026-12-01`. Sending the same batch twice records it once.
+- **list_sale_entries** shows what was recorded on a day, one entry per stock-out or import.
+- **move_sales_to_date** moves entries (or single movements) recorded on the wrong day to the day they happened. Stock does not change, nothing is deleted, and each move is in the audit log with its reason.
+- **sales_report** answers by hour, day, month or product, for any dates; the store app shows the same under **More → Sales reports**.
+
+Example: "These 10 days of sales all show on today. Move each day's entries to its real date." The assistant lists today's entries, matches each to its day and moves it.
+
+## Asking how the stock stands
+
+**stock_status** answers "what is my stock worth?", "what is running out?" and "what should I order?": the worth at cost and at shelf price (owners and admins), items out, running out or not selling, and an order list for 1 to 90 days (`only: to_order` lists just that). Example: "What should I order for the next two weeks?"
 
 ## Watching and removing a connection
 

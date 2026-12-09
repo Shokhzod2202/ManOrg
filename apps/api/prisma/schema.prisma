@@ -379,11 +379,20 @@ model Organization {
   stockCounts                StockCount[]
   stockLots                  StockLot[]
   stockMovements             StockMovement[]
+  saleImports                SaleImport[]
   supplierProductMaps        SupplierProductMap[]
   operationManuals           OperationManual[]
   expenses                   Expense[]
   subscription               Subscription?
   oauthCodes                 OAuthCode[]
+  clientJoinLinks            ClientJoinLink[]
+  storeClients               StoreClient[]
+  checkoutSettings           CheckoutSettings?
+  menuItems                  MenuItem[]
+  appPrices                  AppPrice[]
+  newProducts                NewProduct[]
+  clientPurchases            ClientPurchase[]
+  couponOffers               CouponOffer[]
 
   @@index([name])
   @@map("organizations")
@@ -584,8 +593,8 @@ model Product {
   createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  type             ProductType?        @relation(fields: [typeId], references: [id], onDelete: SetNull)
+  organization     Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  type             ProductType?         @relation(fields: [typeId], references: [id], onDelete: SetNull)
   ingredients      ProductIngredient[]
   employeeProducts EmployeeProduct[]
   outputEntries    OutputEntry[]
@@ -597,6 +606,10 @@ model Product {
   stars            ProductStar[]
   stockLots        StockLot[]
   stockMovements   StockMovement[]
+  menuItems        MenuItem[]
+  appPrices        AppPrice[]
+  newProducts      NewProduct[]
+  clientLines      ClientPurchaseLine[]
 
   @@unique([id, organizationId])
   @@map("products")
@@ -2184,21 +2197,30 @@ model StockLot {
 /// Append-only ledger of every stock change, with server time and who did it. Corrections are new
 /// movements, never edits. ref_type and ref_id point at the delivery, order or (later) sale.
 model StockMovement {
-  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String            @map("organization_id") @db.Uuid
-  productId      String            @map("product_id") @db.Uuid
-  locationId     String            @map("location_id") @db.Uuid
-  lotId          String?           @map("lot_id") @db.Uuid
-  kind           StockMovementKind
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String            @map("organization_id") @db.Uuid
+  productId         String            @map("product_id") @db.Uuid
+  locationId        String            @map("location_id") @db.Uuid
+  lotId             String?           @map("lot_id") @db.Uuid
+  kind              StockMovementKind
   /// Signed: positive adds stock, negative takes it away.
-  quantity       Int
-  reason         String?
-  refType        String?           @map("ref_type")
-  refId          String?           @map("ref_id") @db.Uuid
-  actorId        String            @map("actor_id") @db.Uuid
-  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  quantity          Int
+  reason            String?
+  refType           String?           @map("ref_type")
+  refId             String?           @map("ref_id") @db.Uuid
+  actorId           String            @map("actor_id") @db.Uuid
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   /// Decided 2026-12-09 (owner): on a receipt, what one item cost the store (won); for profit.
-  unitCost       Int?              @map("unit_cost")
+  unitCost          Int?              @map("unit_cost")
+  /// Decided 2026-12-09 (owner): on a sale, the price charged for one item when it was not the
+  /// shelf price (a scale label's printed price); the sales report uses it first.
+  unitPrice         Int?              @map("unit_price")
+  /// Decided 2026-12-10 (owner): when it really happened, when that is not when it was recorded
+  /// (a sale brought in from the POS for an earlier day, or moved to its right day). Null means
+  /// createdAt. Only these two columns may ever be updated (audited).
+  occurredAt        DateTime?         @map("occurred_at") @db.Timestamptz(3)
+  /// False when only the day is known: counted on its day, left out of the by-hour report.
+  occurredTimeKnown Boolean           @default(true) @map("occurred_time_known")
 
   organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   product      Product       @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
@@ -2207,7 +2229,26 @@ model StockMovement {
 
   @@index([organizationId, productId, createdAt])
   @@index([organizationId, refType, refId])
+  @@index([organizationId, kind, occurredAt])
+  @@index([organizationId, kind, createdAt])
   @@map("stock_movements")
+}
+
+/// Decided 2026-12-10 (owner): one import of sales (e.g. a day from the POS by an AI agent). Its
+/// key makes importing the same day again a no-op, so sales never count twice.
+model SaleImport {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  key            String
+  actorId        String   @map("actor_id") @db.Uuid
+  lineCount      Int      @map("line_count")
+  note           String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, key])
+  @@map("sale_imports")
 }
 
 /// A stock count someone submitted. lines holds { productId, counted, system } where system is
@@ -2429,4 +2470,317 @@ model OrderDraft {
 
   @@index([organizationId, userId, closedAt])
   @@map("order_drafts")
+}
+
+// ---------------------------------------------------------------------------
+// Decided 2026-12-09 (owner, docs/client/MANUAL.md): clients and Handheld Checkout. A client is a
+// person who buys in a store with their own phone, pays by bank transfer or coupon, and shows a
+// one-time QR pass. Rows are never deleted; ending something sets a date.
+// ---------------------------------------------------------------------------
+
+/// AUTH-1: one per client account. The phone is required now and confirmed by text code later.
+model ClientProfile {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String    @unique @map("user_id") @db.Uuid
+  /// +82 form, e.g. +821012345678.
+  phone           String    @unique
+  phoneVerifiedAt DateTime? @map("phone_verified_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("client_profiles")
+}
+
+/// HC-3: the link (and QR poster) a store shares so clients can connect. One works at a time.
+model ClientJoinLink {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  token          String    @unique
+  createdById    String    @map("created_by") @db.Uuid
+  lastUsedAt     DateTime? @map("last_used_at") @db.Timestamptz(3)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedById    String?   @map("revoked_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@map("client_join_links")
+}
+
+/// CL-2, CL-3: a client connected to a store. Leaving sets left_at; joining again clears it.
+model StoreClient {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  source         String    @default("link")
+  joinedAt       DateTime  @default(now()) @map("joined_at") @db.Timestamptz(3)
+  lastVisitAt    DateTime  @default(now()) @map("last_visit_at") @db.Timestamptz(3)
+  leftAt         DateTime? @map("left_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@map("store_clients")
+}
+
+/// HC-2, HC-6: the store's bank account for transfers and how transfers are approved.
+model CheckoutSettings {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String   @unique @map("organization_id") @db.Uuid
+  bankName             String   @default("") @map("bank_name")
+  accountNumber        String   @default("") @map("account_number")
+  accountHolder        String   @default("") @map("account_holder")
+  autoApproveTransfers Boolean  @default(false) @map("auto_approve_transfers")
+  passMinutes          Int      @default(30) @map("pass_minutes")
+  basketHours          Int      @default(12) @map("basket_hours")
+  version              Int      @default(1)
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@map("checkout_settings")
+}
+
+/// HC-4: products on the client menu (items without barcodes), in the admin's order.
+model MenuItem {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  productId      String    @map("product_id") @db.Uuid
+  sortOrder      Int       @default(0) @map("sort_order")
+  removedAt      DateTime? @map("removed_at") @db.Timestamptz(3)
+  createdById    String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product      @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([organizationId, productId])
+  @@map("menu_items")
+}
+
+/// HC-7: a price only clients see and pay, like product_sales. Ending one sets ends_at.
+model AppPrice {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  productId      String    @map("product_id") @db.Uuid
+  price          Int
+  startsAt       DateTime  @default(now()) @map("starts_at") @db.Timestamptz(3)
+  endsAt         DateTime? @map("ends_at") @db.Timestamptz(3)
+  createdById    String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product      @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([organizationId, productId, startsAt])
+  @@map("app_prices")
+}
+
+/// HC-8: a product in the client app's New products row until the given time.
+model NewProduct {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  productId      String    @map("product_id") @db.Uuid
+  until          DateTime? @db.Timestamptz(3)
+  createdById    String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product      @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([organizationId, productId])
+  @@map("new_products")
+}
+
+/// CL-8 to CL-15: a basket (status open) and, once paid for, the purchase. One record.
+/// Statuses: open, pending_payment, paid, checked, rejected, cancelled, refunded.
+model ClientPurchase {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String    @map("organization_id") @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  status            String    @default("open")
+  total             Int       @default(0)
+  itemCount         Int       @default(0) @map("item_count")
+  couponAmount      Int       @default(0) @map("coupon_amount")
+  transferAmount    Int       @default(0) @map("transfer_amount")
+  /// The coupon balance the coupon part came from (null: the store's own balance).
+  couponGroupId     String?   @map("coupon_group_id") @db.Uuid
+  lastActivityAt    DateTime  @default(now()) @map("last_activity_at") @db.Timestamptz(3)
+  orderedAt         DateTime? @map("ordered_at") @db.Timestamptz(3)
+  sentAt            DateTime? @map("sent_at") @db.Timestamptz(3)
+  paidAt            DateTime? @map("paid_at") @db.Timestamptz(3)
+  checkedAt         DateTime? @map("checked_at") @db.Timestamptz(3)
+  reviewedById      String?   @map("reviewed_by") @db.Uuid
+  reviewedAt        DateTime? @map("reviewed_at") @db.Timestamptz(3)
+  rejectReason      String?   @map("reject_reason")
+  autoApproved      Boolean   @default(false) @map("auto_approved")
+  /// HC-6: staff ticked off an automatically approved transfer after looking at the bank.
+  transferCheckedAt DateTime? @map("transfer_checked_at") @db.Timestamptz(3)
+  transferCheckedBy String?   @map("transfer_checked_by") @db.Uuid
+  cancelledAt       DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  refundedAt        DateTime? @map("refunded_at") @db.Timestamptz(3)
+  refundedById      String?   @map("refunded_by") @db.Uuid
+  refundReason      String?   @map("refund_reason")
+  version           Int       @default(1)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  lines        ClientPurchaseLine[]
+  passes       PurchasePass[]
+
+  @@index([organizationId, status, createdAt])
+  @@index([userId, createdAt])
+  @@map("client_purchases")
+}
+
+/// A basket or purchase line. Name and price are copied when added and frozen at Pay.
+model ClientPurchaseLine {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  purchaseId     String   @map("purchase_id") @db.Uuid
+  productId      String   @map("product_id") @db.Uuid
+  name           String
+  quantity       Int
+  unitPrice      Int      @map("unit_price")
+  /// Where the price came from: app, sale, shelf or scale.
+  priceSource    String   @map("price_source")
+  /// A weighed pack's label; each label is its own line.
+  scaleLabel     String?  @map("scale_label")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  purchase ClientPurchase @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  product  Product        @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([purchaseId])
+  @@map("client_purchase_lines")
+}
+
+/// PASS-1 to PASS-3: the one-time QR pass. Only the token's SHA-256 is stored.
+model PurchasePass {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  purchaseId     String    @map("purchase_id") @db.Uuid
+  tokenHash      String    @unique @map("token_hash")
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt         DateTime? @map("used_at") @db.Timestamptz(3)
+  usedById       String?   @map("used_by") @db.Uuid
+  cancelledAt    DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  purchase ClientPurchase @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+
+  @@index([purchaseId])
+  @@map("purchase_passes")
+}
+
+/// HC-13: stores of one owner that share coupon balances. organization_id is the store it was
+/// made from; membership is in coupon_group_stores.
+model CouponGroup {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  name           String
+  createdById    String   @map("created_by") @db.Uuid
+  version        Int      @default(1)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  stores CouponGroupStore[]
+
+  @@map("coupon_groups")
+}
+
+/// A store in a coupon group; a store is in at most one group at a time.
+model CouponGroupStore {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  groupId        String    @map("group_id") @db.Uuid
+  addedById      String    @map("added_by") @db.Uuid
+  addedAt        DateTime  @default(now()) @map("added_at") @db.Timestamptz(3)
+  removedAt      DateTime? @map("removed_at") @db.Timestamptz(3)
+  removedById    String?   @map("removed_by") @db.Uuid
+
+  group CouponGroup @relation(fields: [groupId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@index([groupId])
+  @@map("coupon_group_stores")
+}
+
+/// HC-9: pay `price`, get `value` of coupon balance.
+model CouponOffer {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  price          Int
+  value          Int
+  active         Boolean  @default(true)
+  createdById    String   @map("created_by") @db.Uuid
+  version        Int      @default(1)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  orders       CouponOrder[]
+
+  @@map("coupon_offers")
+}
+
+/// CL-16: a client buying a coupon by transfer. Statuses: pending_payment, approved, rejected,
+/// cancelled.
+model CouponOrder {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String    @map("organization_id") @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  offerId           String    @map("offer_id") @db.Uuid
+  price             Int
+  value             Int
+  couponGroupId     String?   @map("coupon_group_id") @db.Uuid
+  status            String    @default("pending_payment")
+  sentAt            DateTime? @map("sent_at") @db.Timestamptz(3)
+  reviewedById      String?   @map("reviewed_by") @db.Uuid
+  reviewedAt        DateTime? @map("reviewed_at") @db.Timestamptz(3)
+  rejectReason      String?   @map("reject_reason")
+  autoApproved      Boolean   @default(false) @map("auto_approved")
+  transferCheckedAt DateTime? @map("transfer_checked_at") @db.Timestamptz(3)
+  transferCheckedBy String?   @map("transfer_checked_by") @db.Uuid
+  version           Int       @default(1)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  offer CouponOffer @relation(fields: [offerId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, status])
+  @@index([userId])
+  @@map("coupon_orders")
+}
+
+/// CL-15 to CL-17: append-only coupon money. The balance is the sum of amount for one client and
+/// one coupon group (or one store when coupon_group_id is null).
+/// Kinds: top_up, hold, release, spend, refund, adjust.
+model CouponLedger {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  couponGroupId  String?  @map("coupon_group_id") @db.Uuid
+  amount         Int
+  kind           String
+  purchaseId     String?  @map("purchase_id") @db.Uuid
+  couponOrderId  String?  @map("coupon_order_id") @db.Uuid
+  reason         String?
+  actorId        String   @map("actor_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, couponGroupId])
+  @@index([organizationId, userId])
+  @@map("coupon_ledger")
 }

@@ -157,6 +157,18 @@ const MATRIX = {
   'market.documents.read': { employee: false, org_admin: 'any', contractor_admin: 'own' },
   'market.details.decide': { employee: false, org_admin: 'any', contractor_admin: false },
 
+  // Decided 2026-12-09 (owner, docs/client/MANUAL.md section 3): Handheld Checkout in a store.
+  // Clients are not members; their endpoints check the client profile instead (client.guard.ts).
+  'checkout.passes.check': { employee: 'any', org_admin: false, contractor_admin: 'any' },
+  'checkout.transfers.review': { employee: 'any', org_admin: false, contractor_admin: 'any' },
+  'checkout.purchases.read': { employee: 'any', org_admin: false, contractor_admin: 'any' },
+  'checkout.clients.read': { employee: false, org_admin: false, contractor_admin: 'any' },
+  'checkout.manage': { employee: false, org_admin: false, contractor_admin: 'any' },
+  'checkout.coupons.adjust': { employee: false, org_admin: false, contractor_admin: 'any' },
+  'checkout.refund': { employee: false, org_admin: false, contractor_admin: 'any' },
+  // The service also checks the caller owns every store in the group.
+  'checkout.coupon_groups.manage': { employee: false, org_admin: false, contractor_admin: 'any' },
+
   // docs/F-001.md section 3 (built after the MVP gate)
   'prices.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   'finance.view': { employee: setting('finance'), org_admin: 'any', contractor_admin: 'own' },

@@ -55,12 +55,8 @@ const TASKS: NavItem = { href: '/app/tasks', label: mark('Tasks'), icon: 'tasks'
 const SHIFTS: NavItem = { href: '/app/shifts', label: mark('Shifts and hours'), icon: 'cal' };
 const MY_SHIFT: NavItem = { ...SHIFTS, label: mark('My shift and hours') };
 const PAYMENTS: NavItem = { href: '/app/payments', label: mark('Payments'), icon: 'wallet' };
-const REPORTS: NavItem = {
-  href: '/app/reports',
-  label: mark('Sales reports'),
-  icon: 'chart',
-  later: true,
-};
+/** Decided 2026-12-10 (owner): sales by hour, day, month and product. */
+const REPORTS: NavItem = { href: '/app/reports', label: mark('Sales reports'), icon: 'chart' };
 
 /**
  * Decided 2026-12-06 (store plan, approved): the menu follows the organization type and the
@@ -98,12 +94,18 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
     };
   }
   // A store (stored as `contractor`).
+  const CHECKOUT: NavItem = {
+    href: '/app/checkout',
+    label: mark('Handheld checkout'),
+    icon: 'pos',
+  };
   const stock: NavItem = { href: '/app/inventory', label: mark('Stock'), icon: 'stock' };
   if (!admin)
     return {
       tabs: [TODAY, stock, SCAN, TASKS, MORE],
       groups: [
-        { name: mark('Team'), items: [MY_SHIFT, MANUALS] },
+        // Decided 2026-12-09: staff approve clients' transfers and see their purchases.
+        { name: mark('Team'), items: [MY_SHIFT, MANUALS, CHECKOUT] },
         { name: mark('Account'), items: [SETTINGS] },
       ],
     };
@@ -134,7 +136,8 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
         items: [
           EXPENSES,
           REPORTS,
-          { href: '/app/checkout', label: mark('Handheld checkout'), icon: 'pos', later: true },
+          // Decided 2026-12-09 (owner, docs/client/MANUAL.md): clients pay with their phone.
+          CHECKOUT,
         ],
       },
       { name: mark('Team'), items: [TASKS, SHIFTS, STAFF, MANUALS] },
