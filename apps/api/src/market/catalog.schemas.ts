@@ -181,3 +181,6 @@ export type DirectoryInput = z.infer<typeof directorySchema>;
 
 export const searchSchema = z.object({ q: z.string().trim().max(120).default('') });
 export type SaleInput = z.infer<typeof saleSchema>;
+
+/** Decided 2026-12-10 (owner): the delivery day the usual-order guess is for. */
+export const usualOrderQuery = z.strictObject({ date: isoDate });

@@ -227,6 +227,7 @@ model User {
   platformAccesses     PlatformAccessLog[]   @relation("platformAccessAdmin")
   platformAccessed     PlatformAccessLog[]   @relation("platformAccessTarget")
   agentConnections     AgentConnection[]
+  habits               UserHabit[]
 
   @@map("users")
 }
@@ -304,6 +305,8 @@ model Organization {
   businessNumber         String?          @map("business_number")
   representative         String?          @map("representative")
   invoiceEmail           String?          @map("invoice_email")
+  /// Decided 2026-12-10 (owner): the organization's logo (storage key, kind "logo").
+  logoKey                String?          @map("logo_key")
   /// Store platform M3: days before expiry that stock alerts go out (e.g. 7, 3 and 1).
   expiryAlertDays        Int[]            @default([7, 3, 1]) @map("expiry_alert_days")
   /// Store platform M5: set by the system admin; a suspended organization's members are refused.
@@ -380,6 +383,7 @@ model Organization {
   stockLots                  StockLot[]
   stockMovements             StockMovement[]
   saleImports                SaleImport[]
+  userHabits                 UserHabit[]
   supplierProductMaps        SupplierProductMap[]
   operationManuals           OperationManual[]
   expenses                   Expense[]
@@ -2251,6 +2255,27 @@ model SaleImport {
   @@map("sale_imports")
 }
 
+/// Decided 2026-12-10 (owner): smart defaults learn each person's habits per organization, such as
+/// the report view they open or how long an order should last. `counts` is how often each value was
+/// picked; the person can see and clear it in Settings → Smart defaults.
+model UserHabit {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  key            String
+  counts         Json     @default("{}")
+  lastValue      String   @map("last_value")
+  uses           Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, userId, key])
+  @@map("user_habits")
+}
+
 /// A stock count someone submitted. lines holds { productId, counted, system } where system is
 /// what the app showed at counting time; approving applies counted - system to today's stock, so
 /// sales made since are kept. An admin's own count is applied at once and stored as approved.
@@ -2485,6 +2510,8 @@ model ClientProfile {
   /// +82 form, e.g. +821012345678.
   phone           String    @unique
   phoneVerifiedAt DateTime? @map("phone_verified_at") @db.Timestamptz(3)
+  /// Decided 2026-12-10 (owner): the name the client's bank shows on transfers; last one used.
+  bankHolderName  String    @default("") @map("bank_holder_name")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -2536,8 +2563,15 @@ model CheckoutSettings {
   accountNumber        String   @default("") @map("account_number")
   accountHolder        String   @default("") @map("account_holder")
   autoApproveTransfers Boolean  @default(false) @map("auto_approve_transfers")
+  /// Decided 2026-12-10 (owner): coupons bought by transfer are approved automatically only with
+  /// this, separate from purchases (coupons are money held for the client).
+  autoApproveCoupons   Boolean  @default(false) @map("auto_approve_coupons")
   passMinutes          Int      @default(30) @map("pass_minutes")
   basketHours          Int      @default(12) @map("basket_hours")
+  /// Decided 2026-12-10 (owner): clients collect points on purchases at this store.
+  pointsEnabled        Boolean  @default(false) @map("points_enabled")
+  /// Points per won paid, in hundredths of a percent (100 = 1%, 1 to 2000).
+  pointsRateBp         Int      @default(100) @map("points_rate_bp")
   version              Int      @default(1)
   createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -2628,13 +2662,19 @@ model ClientPurchase {
   refundedAt        DateTime? @map("refunded_at") @db.Timestamptz(3)
   refundedById      String?   @map("refunded_by") @db.Uuid
   refundReason      String?   @map("refund_reason")
+  /// Decided 2026-12-10 (owner): the transfer screenshot or receipt; required to mark it sent.
+  proofKey          String?   @map("proof_key")
+  proofType         String?   @map("proof_type")
+  /// Decided 2026-12-10 (owner): the sender name on the transfer, as the client's bank shows it.
+  senderName        String?   @map("sender_name")
   version           Int       @default(1)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  lines        ClientPurchaseLine[]
-  passes       PurchasePass[]
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  lines          ClientPurchaseLine[]
+  passes         PurchasePass[]
+  refundRequests RefundRequest[]
 
   @@index([organizationId, status, createdAt])
   @@index([userId, createdAt])
@@ -2753,6 +2793,11 @@ model CouponOrder {
   autoApproved      Boolean   @default(false) @map("auto_approved")
   transferCheckedAt DateTime? @map("transfer_checked_at") @db.Timestamptz(3)
   transferCheckedBy String?   @map("transfer_checked_by") @db.Uuid
+  /// Decided 2026-12-10 (owner): the transfer screenshot or receipt; required to mark it sent.
+  proofKey          String?   @map("proof_key")
+  proofType         String?   @map("proof_type")
+  /// Decided 2026-12-10 (owner): the sender name on the transfer, as the client's bank shows it.
+  senderName        String?   @map("sender_name")
   version           Int       @default(1)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -2783,4 +2828,89 @@ model CouponLedger {
   @@index([userId, couponGroupId])
   @@index([organizationId, userId])
   @@map("coupon_ledger")
+}
+
+/// Decided 2026-12-10 (owner): a client asks for a refund of a paid purchase. Admins approve it
+/// (the usual refund, HC-12) or decline it with a reason. One pending request per purchase.
+/// Statuses: pending, approved, declined, cancelled.
+model RefundRequest {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  purchaseId     String    @map("purchase_id") @db.Uuid
+  reason         String
+  /// Where the transfer part goes back, as the client typed it (bank and number).
+  refundAccount  String?   @map("refund_account")
+  status         String    @default("pending")
+  decidedById    String?   @map("decided_by") @db.Uuid
+  decidedAt      DateTime? @map("decided_at") @db.Timestamptz(3)
+  declineReason  String?   @map("decline_reason")
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  purchase ClientPurchase @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, status, createdAt])
+  @@index([userId])
+  @@map("refund_requests")
+}
+
+/// Decided 2026-12-10 (owner): one conversation between a client and a store, with how far each
+/// side has read it.
+model ClientChat {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  lastMessageAt  DateTime? @map("last_message_at") @db.Timestamptz(3)
+  lastPreview    String    @default("") @map("last_preview")
+  lastFromClient Boolean   @default(false) @map("last_from_client")
+  clientReadAt   DateTime? @map("client_read_at") @db.Timestamptz(3)
+  storeReadAt    DateTime? @map("store_read_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  messages ClientMessage[]
+
+  @@unique([organizationId, userId])
+  @@index([organizationId, lastMessageAt])
+  @@index([userId])
+  @@map("client_chats")
+}
+
+/// Decided 2026-12-10 (owner): a text message between a client and a store; never edited or
+/// deleted. from_client tells which side wrote it; sender_id is the client or the staff member.
+model ClientMessage {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  chatId         String   @map("chat_id") @db.Uuid
+  fromClient     Boolean  @map("from_client")
+  senderId       String   @map("sender_id") @db.Uuid
+  body           String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  chat ClientChat @relation(fields: [chatId], references: [id], onDelete: Restrict)
+
+  @@index([chatId, createdAt])
+  @@index([organizationId])
+  @@map("client_messages")
+}
+
+/// Decided 2026-12-10 (owner): a client's points at one store, append-only. Kinds: earn (a paid
+/// purchase), reverse (its refund), adjust (an admin, with a reason; also how points are used).
+model PointLedger {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  amount         Int
+  kind           String
+  purchaseId     String?  @map("purchase_id") @db.Uuid
+  actorId        String   @map("actor_id") @db.Uuid
+  reason         String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([organizationId, userId])
+  @@index([userId])
+  @@map("point_ledger")
 }

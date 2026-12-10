@@ -235,6 +235,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/habits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What smart defaults learned about this person in this organization
+         * @description Decided 2026-12-10 (owner): each person's choices per organization (report view, report range, how long an order should last), how often each value was picked, and the learned value (the most picked, once picked at least twice). Only the person's own.
+         */
+        get: operations["listHabits"];
+        put?: never;
+        /** Record one choice for smart defaults */
+        post: operations["recordHabit"];
+        /** Forget everything smart defaults learned about this person here */
+        delete: operations["clearHabits"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/sign-out-everywhere": {
         parameters: {
             query?: never;
@@ -4271,6 +4293,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/profile/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload this organization's logo
+         * @description Decided 2026-12-10 (owner): every organization can show a logo. JPEG, PNG or WebP up to 5 MB, checked by its content and kept as a 256 px square copy. Stores see their suppliers' logos in a round cutout and clients see their store's logo at the top of the client app. A new upload replaces the old one; files are never deleted. Needs market.profile.manage. Audited (organization.logo).
+         */
+        post: operations["setMarketLogo"];
+        /**
+         * Take this organization's logo off
+         * @description The stored file is kept; only the link to it is cleared. Audited.
+         */
+        delete: operations["removeMarketLogo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/directory": {
         parameters: {
             query?: never;
@@ -4297,6 +4343,26 @@ export interface paths {
         };
         /** A store’s producers and distributors (M1) */
         get: operations["listMarketSuppliers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/suppliers/{id}/usual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What this store usually orders from the supplier, as a guess for the order form
+         * @description Decided 2026-12-10 (owner): smart defaults. From the store's own last orders to this supplier (at most 8, within 8 weeks, before the date; only the same weekday when there are 2 such orders), each product ordered in at least 2 orders and half of them, with the median quantity in items. A guess only: the form shows it greyed until the person accepts it.
+         */
+        get: operations["marketSupplierUsualOrder"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4998,6 +5064,26 @@ export interface paths {
         patch: operations["updateClientMe"];
         trace?: never;
     };
+    "/client/me/start-shopping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A store or bakery account starts shopping with its own sign-in
+         * @description Decided 2026-12-10 (owner): an existing account (signed in, so the password is proven) adds a client profile with its mobile number and can then use the client app with the same email and password. Its store powers do not change. Audited (client.start_shopping). Calling it again changes nothing.
+         */
+        post: operations["startClientShopping"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/client/stores": {
         parameters: {
             query?: never;
@@ -5005,7 +5091,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The client’s stores, newest visit first (CL-3) */
+        /**
+         * The client’s stores, newest visit first (CL-3)
+         * @description Decided 2026-12-10 (owner): each store carries `logoUrl`, a signed link to its logo (or null), shown at the very top of the client app.
+         */
         get: operations["listClientStores"];
         put?: never;
         post?: never;
@@ -5022,7 +5111,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A store’s page: menu, new products, app sales, coupon offers, bank account, coupon balance */
+        /**
+         * A store’s page: menu, new products, app sales, coupon offers, bank account, coupon balance
+         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes.
+         */
         get: operations["getClientStore"];
         put?: never;
         post?: never;
@@ -5119,6 +5211,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/client/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The client's conversations with the stores they joined
+         * @description Decided 2026-12-10 (owner): one conversation per store the client joined (also stores with no messages yet, so the client can start one), newest message first, with the unread count of the store's messages. Only the client's own rows.
+         */
+        get: operations["listClientChats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/stores/{storeId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Messages with one store, newest page (oldest first)
+         * @description Decided 2026-12-10 (owner): 50 messages a page; `before` pages back. Only a store the client joined (404 otherwise). The client sees the store as one sender, not which staff member wrote.
+         */
+        get: operations["listClientMessages"];
+        put?: never;
+        /**
+         * Write to a store
+         * @description Decided 2026-12-10 (owner): text only, 1 to 1000 characters after trimming; never edited or deleted. Only a store the client joined (404 otherwise). The store's staff are notified.
+         */
+        post: operations["sendClientMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/stores/{storeId}/messages/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark the conversation with a store as read
+         * @description Decided 2026-12-10 (owner). Clears the client's unread count for this store.
+         */
+        post: operations["readClientMessages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/client/purchases": {
         parameters: {
             query?: never;
@@ -5162,8 +5318,51 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** “I have sent it”: the transfer waits for the store, or is approved at once when the store approves automatically (CL-14) */
+        /**
+         * “I have sent it”: the transfer waits for the store, or is approved at once when the store approves automatically (CL-14)
+         * @description Multipart: the transfer proof is required (decided 2026-12-10, owner). Without it, or with a file that is not a picture or PDF, the request is refused with 400 (fields.proof) and the purchase stays waiting. The proof is stored privately under the store; the store's staff see it on the transfer they review, and the client sees it on the purchase.
+         */
         post: operations["sentClientPurchase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/purchases/{id}/refund-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the store for a refund of a paid purchase
+         * @description Decided 2026-12-10 (owner): the client gives a reason and, when part was paid by transfer, the bank and account number to send it back to (400 fields.refundAccount without it). One open request per purchase (409 ALREADY_ASKED); only a paid purchase (409 NOT_REFUNDABLE). The store's admins decide; the purchase shows the request and the answer. Audited; the store's staff are notified.
+         */
+        post: operations["requestClientRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/purchases/{id}/refund-request/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take back a refund request the store has not decided
+         * @description Decided 2026-12-10 (owner). 404 when there is no open request. Audited.
+         */
+        post: operations["cancelClientRefund"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5264,7 +5463,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** “I have sent it” for a coupon (CL-16) */
+        /**
+         * “I have sent it” for a coupon (CL-16)
+         * @description Multipart: the transfer proof is required (decided 2026-12-10, owner). Without it, or with a file that is not a picture or PDF, the request is refused with 400 (fields.proof) and the coupon stays waiting. The proof is stored privately under the store; the store's staff see it on the transfer they review.
+         */
         post: operations["sentCouponOrder"];
         delete?: never;
         options?: never;
@@ -5368,7 +5570,10 @@ export interface paths {
         };
         /** The client menu in order (HC-4) */
         get: operations["getCheckoutMenu"];
-        /** Set the menu; each item needs a picture and a price (HC-4) */
+        /**
+         * Set the menu; each item needs a price (HC-4)
+         * @description An item without a picture is saved but hidden from clients until the product has a picture (decided 2026-12-10), so a store can set up the menu first and add pictures after. Refused with 400 for an unknown product or one without a sale price.
+         */
         put: operations["saveCheckoutMenu"];
         post?: never;
         delete?: never;
@@ -5475,6 +5680,26 @@ export interface paths {
         get: operations["getStoreClient"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/clients/{userId}/points-adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add or take a client's points at this store, with a reason
+         * @description Decided 2026-12-10 (owner): admins only (checkout.points.adjust). Taking points is how they are used for now (a gift or discount at the counter). The balance may not go below zero this way (422 POINTS_SHORT). Only a client of this store (404). Audited as points.adjust.
+         */
+        post: operations["adjustPoints"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5600,6 +5825,170 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkout/transfers/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every transfer sent on one day, purchases and coupons, with its outcome
+         * @description Decided 2026-12-10 (owner): Transfers → History. One Seoul day at a time (default today), newest first: waiting, approved (by hand or automatically), rejected with the reason, and refunded, each with who decided and the client's proof. Read by staff who review transfers; only this store's rows.
+         */
+        get: operations["getTransferHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/purchases/{id}/reapprove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a transfer that was rejected by mistake; admins, with a reason
+         * @description Decided 2026-12-10 (owner): a mistaken rejection can be undone. Only a rejected purchase: the coupon part is held again (422 COUPON_SHORT if the balance no longer covers it), then it is paid as on a normal approval, so stock and sales move once. Admins only (checkout.transfers.reapprove), because it moves money. 409 NOT_REJECTED for anything not rejected; audited with the old rejection and the reason.
+         */
+        post: operations["reapproveClientPurchase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/coupon-orders/{id}/reapprove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a transfer that was rejected by mistake; admins, with a reason
+         * @description Decided 2026-12-10 (owner): a mistaken rejection can be undone. Only a rejected coupon: its value is added to the client's balance once. Admins only (checkout.transfers.reapprove), because it moves money. 409 NOT_REJECTED for anything not rejected; audited with the old rejection and the reason.
+         */
+        post: operations["reapproveCouponOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conversations with clients, newest first
+         * @description Decided 2026-12-10 (owner): staff who check transfers (checkout.chat) answer clients. Each conversation with the client's name, the last message and the unread count of the client's messages. Only this store's rows.
+         */
+        get: operations["listStoreChats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/chats/{userId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Messages with one client
+         * @description Decided 2026-12-10 (owner): 50 a page, `before` pages back. 404 for someone who never joined this store. Staff see which of them wrote each answer.
+         */
+        get: operations["listStoreChatMessages"];
+        put?: never;
+        /**
+         * Write to a client
+         * @description Decided 2026-12-10 (owner): text only, 1 to 1000 characters; never edited or deleted. Only to a client of this store (404 otherwise; 409 CLIENT_LEFT when they left). Writing marks the conversation read for the store.
+         */
+        post: operations["sendStoreChatMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/chats/{userId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a conversation with a client as read
+         * @description Decided 2026-12-10 (owner). Clears the store's unread count for this client.
+         */
+        post: operations["readStoreChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/refund-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Refunds clients asked for, with their purchase
+         * @description Decided 2026-12-10 (owner): admins (checkout.refund) see requests by status, pending by default (oldest first), each with the reason, the account to send the transfer part back to, and the purchase. Only this store's rows.
+         */
+        get: operations["listRefundRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/refund-requests/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve (the usual refund) or decline a client's refund request
+         * @description Decided 2026-12-10 (owner): approve runs the HC-12 refund (stock and coupon back, pass cancelled; the transfer part is sent back by hand to the client's account); decline needs a reason the client sees. Admins only. 409 when already decided. Audited.
+         */
+        post: operations["decideRefundRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkout/coupon-offers": {
         parameters: {
             query?: never;
@@ -5716,6 +6105,8 @@ export interface components {
             locale?: string;
             phone: string;
             phoneVerified: boolean;
+            /** @description The sender name the client's bank shows on transfers, offered on the next transfer (2026-12-10). */
+            bankHolderName?: string;
         };
         ClientProductCard: {
             /** Format: uuid */
@@ -5758,7 +6149,33 @@ export interface components {
             updatedAt?: string | null;
             lines: components["schemas"]["ClientLine"][];
         };
+        /** @description Decided 2026-12-10 (owner) - a text message between a client and a store. */
+        ChatMessage: {
+            /** Format: uuid */
+            id: string;
+            body: string;
+            /** @description Written by the side reading it. */
+            mine: boolean;
+            fromClient: boolean;
+            /** @description The staff member who wrote, shown to staff only; null otherwise. */
+            senderName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
         ClientPurchase: {
+            /** @description Points this purchase gave, after any refund (decided 2026-12-10). */
+            points?: number;
+            /** @description The client's latest refund request and its answer (2026-12-10). */
+            refundRequest?: {
+                [key: string]: unknown;
+            } | null;
+            /** @description The sender name given with "I have sent it" (2026-12-10). */
+            senderName?: string | null;
+            /** @description The transfer proof the client sent (decided 2026-12-10); a short-lived private link. */
+            proof?: {
+                url?: string;
+                type?: string;
+            } | null;
             /** Format: uuid */
             id: string;
             receiptNo: string;
@@ -5790,6 +6207,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             receiptNo: string;
+            /** @description userId, name, and staff (decided 2026-12-10): the buyer works at this store. */
             client: {
                 [key: string]: unknown;
             };
@@ -5814,6 +6232,9 @@ export interface components {
             reason: "unknown" | "used" | "expired" | "not_paid" | "refunded" | "replaced" | null;
             /** Format: date-time */
             usedAt?: string | null;
+            /** @description Decided 2026-12-10: the person checking is the one who bought it (a warning; audited). */
+            ownPass?: boolean;
+            /** @description Includes `staff` (decided 2026-12-10): the buyer works at this store. */
             purchase: Record<string, never> | null;
         };
         Plan: {
@@ -6117,6 +6538,10 @@ export interface components {
             representative?: string | null;
             /** @description Where tax invoices go. */
             invoiceEmail?: string | null;
+            /** @description Decided 2026-12-10 (owner). Whether the organization has a logo. */
+            logo?: boolean;
+            /** @description A signed link to the logo (256 px square), shown in a round cutout. */
+            logoUrl?: string | null;
             version: number;
         };
         PartnerChat: {
@@ -8265,6 +8690,8 @@ export interface components {
             name: string;
         };
         Preferences: {
+            /** @description Decided 2026-12-10: smart defaults (learned choices and usual order quantities as a grey guess). Default on. */
+            smartDefaults?: boolean;
             /** @description Whether the Shifts page shows planned shifts and their flags (default true; decided 2026-11-28). */
             showShiftPlan?: boolean;
             /**
@@ -8818,6 +9245,113 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listHabits: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** @enum {string} */
+                            key: "reports.view" | "reports.range" | "stock.cover";
+                            /** @description The learned value */
+                            value: string | null;
+                            lastValue: string;
+                            counts: {
+                                [key: string]: number;
+                            };
+                            uses: number;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    recordHabit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    key: "reports.view" | "reports.range" | "stock.cover";
+                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28. */
+                    value: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Recorded; the learned value now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        key: string;
+                        value: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    clearHabits: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cleared. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cleared: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -16281,7 +16815,7 @@ export interface operations {
                 on_sale?: "true" | "false";
                 /** @description Decided 2026-12-09: products with (true) or without (false) a barcode. */
                 has_barcode?: "true" | "false";
-                /** @description Decided 2026-12-08: exact product codes, comma separated (at most 200), to match pictures to products by file name. */
+                /** @description Decided 2026-12-08: exact product codes, comma separated (at most 200), to match pictures to products by file name. Decided 2026-12-10: a value also matches a product's barcode. */
                 codes?: string;
                 limit?: number;
                 cursor?: string;
@@ -17327,6 +17861,75 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    setMarketLogo: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The profile with the new logo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketProfile"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The picture is larger than 5 MB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeMarketLogo: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The profile without a logo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketProfile"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     marketDirectory: {
         parameters: {
             query?: {
@@ -17388,7 +17991,10 @@ export interface operations {
                             /** Format: uuid */
                             linkId: string;
                             status: string;
-                            organization: Record<string, never>;
+                            organization: {
+                                /** @description Decided 2026-12-10 (owner). The supplier's logo, shown round. */
+                                logoUrl?: string | null;
+                            };
                             /** @description Decided 2026-12-06. The store's price tier at this supplier. */
                             tier?: Record<string, never> | null;
                             terms?: components["schemas"]["MarketOrderTerms"];
@@ -17407,6 +18013,52 @@ export interface operations {
                     };
                 };
             };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    marketSupplierUsualOrder: {
+        parameters: {
+            query: {
+                /** @description The delivery day the guess is for. */
+                date: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        /** @description How many past orders the guess comes from. */
+                        basedOn: number;
+                        sameWeekday: boolean;
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            /** @description Items (not boxes). */
+                            quantity: number;
+                            /** @description In how many of those orders it was. */
+                            times: number;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -19432,6 +20084,8 @@ export interface operations {
             content: {
                 "application/json": {
                     name?: string;
+                    /** @description The sender name the client's bank shows (2026-12-10); empty clears it. */
+                    bankHolderName?: string;
                     phone?: string;
                 };
             };
@@ -19453,6 +20107,36 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    startClientShopping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description A Korean mobile number. */
+                    phone: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The client account now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientMe"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     listClientStores: {
         parameters: {
             query?: never;
@@ -19469,9 +20153,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        stores: {
+                        stores: ({
+                            logoUrl?: string | null;
+                        } & {
                             [key: string]: unknown;
-                        }[];
+                        })[];
                     };
                 };
             };
@@ -19728,6 +20414,130 @@ export interface operations {
             422: components["responses"]["Unprocessable"];
         };
     };
+    listClientChats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            [key: string]: unknown;
+                        }[];
+                        /** @description Unread messages from the other side, in all conversations. */
+                        unread: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listClientMessages: {
+        parameters: {
+            query?: {
+                /** @description Messages older than this time (for scrolling back). */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        store: {
+                            [key: string]: unknown;
+                        };
+                        items: components["schemas"]["ChatMessage"][];
+                        hasOlder: boolean;
+                        /** Format: date-time */
+                        theyReadAt: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    sendClientMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessage"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    readClientMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     listClientPurchases: {
         parameters: {
             query?: {
@@ -19793,7 +20603,19 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @description The name the client's bank shows on the transfer, so staff can match it (2026-12-10). Remembered on the profile and offered next time. */
+                    senderName: string;
+                    /**
+                     * Format: binary
+                     * @description Screenshot or receipt of the transfer. JPEG, PNG, WebP or PDF, at most 10 MB; the type is read from the file's first bytes.
+                     */
+                    proof: string;
+                };
+            };
+        };
         responses: {
             /** @description OK. */
             200: {
@@ -19811,6 +20633,69 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    requestClientRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                    refundAccount?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        purchase: components["schemas"]["ClientPurchase"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    cancelClientRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        purchase: components["schemas"]["ClientPurchase"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     cancelClientPurchase: {
@@ -19988,7 +20873,19 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @description The name the client's bank shows on the transfer, so staff can match it (2026-12-10). Remembered on the profile and offered next time. */
+                    senderName: string;
+                    /**
+                     * Format: binary
+                     * @description Screenshot or receipt of the transfer. JPEG, PNG, WebP or PDF, at most 10 MB; the type is read from the file's first bytes.
+                     */
+                    proof: string;
+                };
+            };
+        };
         responses: {
             /** @description OK. */
             200: {
@@ -20062,6 +20959,10 @@ export interface operations {
                     "application/json": {
                         waiting: number;
                         notChecked: number;
+                        /** @description Refunds clients asked for, waiting for an admin (2026-12-10). */
+                        refundRequests?: number;
+                        /** @description Clients' messages nobody at the store has read yet (2026-12-10). */
+                        unreadMessages?: number;
                         ready: boolean;
                     };
                 };
@@ -20117,8 +21018,15 @@ export interface operations {
                     bankName: string;
                     accountNumber: string;
                     accountHolder: string;
+                    /** @description Purchases paid by transfer are marked paid at once. Coupons never follow this switch. */
                     autoApproveTransfers: boolean;
+                    /** @description Coupon top-ups are approved when the client says the transfer is sent. Separate from autoApproveTransfers because a coupon is money the store holds for the client (decided 2026-12-10). Default off; left out keeps the stored value. */
+                    autoApproveCoupons?: boolean;
                     passMinutes?: number;
+                    /** @description Clients collect points on paid purchases at this store (decided 2026-12-10). Default off; left out keeps the stored value. */
+                    pointsEnabled?: boolean;
+                    /** @description Percent of the part paid by transfer given as points, rounded down; coupon money earns none because it was already bought. Default 1. Left out keeps it. */
+                    pointsRate?: number;
                 };
             };
         };
@@ -20565,6 +21473,46 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    adjustPoints: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Positive adds, negative takes; not 0. */
+                    amount: number;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        points: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
     adjustCoupon: {
         parameters: {
             query?: never;
@@ -20802,6 +21750,343 @@ export interface operations {
             content: {
                 "application/json": {
                     reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        purchase: components["schemas"]["StorePurchase"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getTransferHistory: {
+        parameters: {
+            query?: {
+                day?: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        day: string;
+                        items: ({
+                            /** @enum {string} */
+                            kind: "purchase" | "coupon";
+                            /** Format: uuid */
+                            id: string;
+                            status: string;
+                            amount: number;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                        summary: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    reapproveClientPurchase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        purchase: components["schemas"]["StorePurchase"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    reapproveCouponOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        order: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listStoreChats: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            [key: string]: unknown;
+                        }[];
+                        /** @description Unread messages from the other side, in all conversations. */
+                        unread: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listStoreChatMessages: {
+        parameters: {
+            query?: {
+                /** @description Messages older than this time (for scrolling back). */
+                before?: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                /** @description The client. */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        client: {
+                            [key: string]: unknown;
+                        };
+                        items: components["schemas"]["ChatMessage"][];
+                        hasOlder: boolean;
+                        /** Format: date-time */
+                        theyReadAt: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    sendStoreChatMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                /** @description The client. */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessage"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    readStoreChat: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                /** @description The client. */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listRefundRequests: {
+        parameters: {
+            query?: {
+                status?: "pending" | "approved" | "declined" | "cancelled";
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        requests: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    decideRefundRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    decision: "approve" | "decline";
+                    reason?: string;
                 };
             };
         };

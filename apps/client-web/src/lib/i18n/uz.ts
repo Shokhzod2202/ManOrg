@@ -223,4 +223,106 @@ export const uz: Record<string, string> = {
   '{n} item': '{n} ta mahsulot',
   '{n} items': '{n} ta mahsulot',
   '→ make sure': '→ tekshiring:',
+  'Account created': 'Hisob yaratildi',
+  'Getting started': 'Boshlash',
+  'How it works': 'Qanday ishlaydi',
+  'Join your first store': 'Birinchi do‘koningizga qo‘shiling',
+  'Make it yours': 'O‘zingizga moslang',
+  'Mobile number added': 'Telefon raqami qo‘shildi',
+  Open: 'Ochish',
+  'Or paste the store’s link': 'Yoki do‘kon havolasini joylang',
+  'Pay by bank transfer or a coupon, right on your phone.':
+    'Telefoningizda bank o‘tkazmasi yoki kupon bilan to‘lang.',
+  'Scan each item as you pick it up.': 'Har bir mahsulotni olganingizda skanerlang.',
+  'Scan the store’s QR poster': 'Do‘kon QR plakatini skanerlash',
+  'Shop without the queue: scan, pay on your phone and walk out.':
+    'Navbatsiz xarid qiling: skanerlang, telefonda to‘lang va chiqib keting.',
+  'Show your pass at the door and go.': 'Eshikda passni ko‘rsating va keting.',
+  'Store link': 'Do‘kon havolasi',
+  'Stores that use Haydar have a QR poster at the door, or send you a link.':
+    'Haydar’dan foydalanadigan do‘konlar eshigida QR plakat bo‘ladi yoki sizga havola yuboradi.',
+  'That is not a store link. Scan the QR poster, or ask the store for its link.':
+    'Bu do‘kon havolasi emas. QR plakatni skanerlang yoki do‘kondan havolasini so‘rang.',
+  'Welcome, {name}!': 'Xush kelibsiz, {name}!',
+  'Your name, as stores see it': 'Do‘konlar ko‘radigan ismingiz',
+  '{done} of {all} done': '{all} tadan {done} tasi bajarildi',
+  'Sign in with this account': 'Shu hisob bilan kirish',
+  'Start shopping': 'Xaridni boshlash',
+  'Start shopping with this account': 'Shu hisob bilan xarid qilishni boshlang',
+  'This email already has a HAYDAR account (a store or bakery account). Sign in with its password to start shopping with it.':
+    'Bu email’da allaqachon HAYDAR hisobi bor (do‘kon yoki novvoyxona hisobi). U bilan xarid qilish uchun uning paroli bilan kiring.',
+  'This is your store or bakery account. Add your mobile number to shop in Haydar stores with the same email and password. Nothing changes in your store.':
+    'Bu sizning do‘kon yoki novvoyxona hisobingiz. Telefon raqamingizni qo‘shing va Haydar do‘konlarida xuddi shu email va parol bilan xarid qiling. Do‘koningizda hech narsa o‘zgarmaydi.',
+  'Add a screenshot of the transfer': 'O‘tkazma skrinshotini qo‘shing',
+  Change: 'O‘zgartirish',
+  Choose: 'Tanlash',
+  'Could not read the clipboard. Choose the screenshot instead.':
+    'Buferni o‘qib bo‘lmadi. Skrinshotni tanlang.',
+  'No picture to paste. Take a screenshot in your bank app and copy it first.':
+    'Joylashtirish uchun rasm yo‘q. Avval bank ilovasida skrinshot olib, nusxa ko‘chiring.',
+  'Open your bank app, paste the account and the amount, send it and take a screenshot. Then add the screenshot here and tap the button.':
+    'Bank ilovasini oching, hisob va summani joylashtiring, yuboring va skrinshot oling. Keyin skrinshotni shu yerga qo‘shib, tugmani bosing.',
+  Paste: 'Joylashtirish',
+  'Proof added': 'Tasdiq qo‘shildi',
+  'See the proof you sent': 'Yuborgan tasdiqni ko‘rish',
+  'The store checks it before your coupon is added. Required.':
+    'Kupon qo‘shilishidan oldin do‘kon tekshiradi. Majburiy.',
+  'The store checks it before your purchase is approved. Required.':
+    'Xarid tasdiqlanishidan oldin do‘kon tekshiradi. Majburiy.',
+  'Transfer screenshot': 'O‘tkazma skrinshoti',
+  'Use a file of at most 10 MB.': 'Hajmi 10 MB dan oshmaydigan fayl tanlang.',
+  'Use a screenshot (picture) or a PDF receipt.':
+    'Skrinshot (rasm) yoki PDF kvitansiyadan foydalaning.',
+  'As your bank shows it to the store, so staff can match your transfers.':
+    'Bankingiz do‘konga ko‘rsatadigan ism — xodimlar o‘tkazmangizni topishi uchun.',
+  'As your bank shows it to the store. We remember it for next time.':
+    'Bankingiz do‘konga ko‘rsatadigan ism. Keyingi safar uchun eslab qolamiz.',
+  'From your last transfer. Change it if your bank shows another name.':
+    'Oxirgi o‘tkazmangizdan. Bank boshqa ism ko‘rsatsa, o‘zgartiring.',
+  'Name on your transfer': 'O‘tkazmadagi ism',
+  'Name on your transfers': 'O‘tkazmalardagi ism',
+  'e.g. KIM MINJUN': 'masalan: KIM MINJUN',
+  'Ask for a refund': "Pulni qaytarishni so'rash",
+  'Back to: {account}': 'Qaytariladigan hisob: {account}',
+  'Cancel the refund request': "Qaytarish so'rovini bekor qilish",
+  'For example: KB 123-45-6789': 'Masalan: KB 123-45-6789',
+  'For example: KB 123-45-6789, {name}': 'Masalan: KB 123-45-6789, {name}',
+  'For example: the bread was stale': 'Masalan: non eskirgan edi',
+  'Not now': 'Hozir emas',
+  'Paid by coupon: it goes back to your coupons.':
+    "Kupon bilan to'langan: kuponlaringizga qaytadi.",
+  'Refund asked. Waiting for the store.': "Qaytarish so'raldi. Do'kon javobini kutmoqda.",
+  'Send the request': "So'rovni yuborish",
+  'The store agreed to your refund.': "Do'kon pulni qaytarishga rozi bo'ldi.",
+  'The store said no to your refund: {reason}': "Do'kon qaytarishni rad etdi: {reason}",
+  'Why?': 'Nima uchun?',
+  'Your bank and account number for the money back': 'Pul qaytariladigan bank va hisob raqamingiz',
+  'Ask {name} anything: a product, opening hours, your order.':
+    "{name}dan istalgan narsani so'rang: mahsulot, ish vaqti, buyurtmangiz.",
+  'Earlier messages': 'Oldingi xabarlar',
+  Message: 'Xabar',
+  Messages: 'Xabarlar',
+  Seen: "Ko'rildi",
+  Send: 'Yuborish',
+  'Write a message': 'Xabar yozing',
+  'the store': "do'kon",
+  '{n} new messages': '{n} ta yangi xabar',
+  'Ask at the counter to use them.': "Ishlatish uchun kassada so'rang.",
+  'Points earned': "Yig'ilgan ballar",
+  'Points history': 'Ballar tarixi',
+  Refund: 'Qaytarish',
+  'This store does not give new points right now. Ask at the counter to use yours.':
+    "Bu do'kon hozir yangi ball bermaydi. Ballaringizni ishlatish uchun kassada so'rang.",
+  'You get {rate}% back as points when you pay by transfer here.':
+    "Bu yerda o'tkazma bilan to'lasangiz, {rate}% ball sifatida qaytadi.",
+  'Your points': 'Ballaringiz',
+  'Hello, {name}': 'Salom, {name}',
+  'Join a store to write to it.': "Yozish uchun do'konga qo'shiling.",
+  'No barcode? Tap to add.': "Shtrix-kod yo'qmi? Bosib qo'shing.",
+  'No messages yet': "Hali xabar yo'q",
+  Rescan: 'Qayta skanerlash',
+  You: 'Siz',
+  Scanned: 'Skanerlangan',
+  'Type a barcode instead': "Shtrix-kodni qo'lda kiritish",
+  '{n} pack': '{n} ta paket',
 };

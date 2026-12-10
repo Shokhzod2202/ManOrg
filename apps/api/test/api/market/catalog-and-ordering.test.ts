@@ -121,6 +121,9 @@ describe('distributor products (M1)', () => {
     // Another organization with the same code is never matched.
     const other = await store().get('/market/products?codes=RICE-5').expect(200);
     expect(other.body.items).toEqual([]);
+    // Decided 2026-12-10 (owner): a barcode matches too (pictures named with a barcode).
+    const byBarcode = await dist().get('/market/products?codes=8801234567999').expect(200);
+    expect(byBarcode.body.items.map((p: { id: string }) => p.id)).toEqual([riceId]);
     const many = Array.from({ length: 201 }, (_, i) => `C${i}`).join(',');
     await dist().get(`/market/products?codes=${many}`).expect(400);
   });
@@ -286,6 +289,41 @@ describe('ordering from the distributor (M2)', () => {
     const done = await dist().post(`/deliveries/${saved.body.id}/complete`).expect(200);
     expect(done.body.totalValue).toBe(144000);
     expect(done.body.lines[0]).toMatchObject({ unitPrice: 18000, lineValue: 144000 });
+  });
+
+  // Decided 2026-12-10 (owner): smart defaults guess what the store usually orders.
+  it('guesses what the store usually orders, from its own orders only', async () => {
+    const day = (n: number) => addDays(localDate('Asia/Seoul'), n);
+    for (const [n, q] of [
+      [10, 6],
+      [17, 8],
+    ] as const) {
+      await store()
+        .post('/orders')
+        .send({
+          providerId: distId,
+          deliveryDate: day(n),
+          lines: [{ productId: riceId, quantity: q }],
+        })
+        .expect(201);
+    }
+    const res = await store()
+      .get(`/market/suppliers/${distId}/usual?date=${day(24)}`)
+      .expect(200);
+    // Two earlier orders on the same weekday: only those count; median of 6 and 8.
+    expect(res.body).toMatchObject({ basedOn: 2, sameWeekday: true });
+    expect(res.body.items).toEqual([{ productId: riceId, quantity: 7, times: 2 }]);
+    // Orders on or after the day asked about never count (one earlier order is not enough).
+    const early = await store()
+      .get(`/market/suppliers/${distId}/usual?date=${day(10)}`)
+      .expect(200);
+    expect(early.body.items).toEqual([]);
+    // A store without an approved link gets nothing.
+    await api
+      .as(otherStoreAdmin, otherStoreId)
+      .get(`/market/suppliers/${distId}/usual?date=${day(24)}`)
+      .expect(404);
+    await store().get(`/market/suppliers/${distId}/usual?date=soon`).expect(400);
   });
 });
 

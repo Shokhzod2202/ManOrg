@@ -1,5 +1,7 @@
 'use client';
 import { type FormEvent, useState } from 'react';
+import { AiPrompt } from '../../../components/ai-prompt';
+import { EXPENSES_PROMPT } from '../../../lib/ai-prompts';
 import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui';
 import { get, patch, post } from '../../../lib/api';
 import { seoulDate, shortDate, won } from '../../../lib/format';
@@ -75,6 +77,12 @@ export default function Expenses() {
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
         }
+      />
+      <AiPrompt
+        title={t('Let your AI assistant record expenses from receipts')}
+        intro={t('Copy this prompt, then give your assistant photos of your receipts and bills.')}
+        prompt={EXPENSES_PROMPT}
+        testId="ai-expenses"
       />
       <form className="card form" onSubmit={add}>
         <div className="row">

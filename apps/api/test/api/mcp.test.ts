@@ -374,6 +374,46 @@ describe('Read and write connections', () => {
     expect(barcode.body.result.content[0].text).toContain('Basmati rice 5 kg (new)');
   });
 
+  it('refuses a field the tool does not have, instead of dropping it (decided 2026-12-10)', async () => {
+    const res = await call(token, 'create_product', {
+      name: 'Grape molasses',
+      price: 5600,
+      sale_price: 3500,
+    }).expect(200);
+    expect(res.body.result.isError).toBe(true);
+    expect(res.body.result.content[0].text).toContain('sale_price');
+    const products = await store().get('/market/products?q=Grape').expect(200);
+    expect(products.body.items).toEqual([]);
+  });
+
+  it('sets the expiry date and puts a product on sale, then ends the sale', async () => {
+    const created = await call(token, 'create_product', {
+      name: 'Gazoz',
+      price: 850,
+      expiry_date: '2099-01-15',
+    }).expect(200);
+    const product = JSON.parse(created.body.result.content[0].text);
+    expect(product.expiryDate).toBe('2099-01-15');
+    const sale = await call(token, 'set_product_sale', {
+      product_id: product.id,
+      sale_price: 450,
+      until: '2099-01-31',
+    }).expect(200);
+    expect(sale.body.result.isError).toBe(false);
+    const read = await store().get(`/market/products/${product.id}`).expect(200);
+    expect(read.body.sale).toMatchObject({ salePrice: 450, until: '2099-01-31' });
+    const moved = await call(token, 'update_product', {
+      product_id: product.id,
+      version: read.body.version,
+      expiry_date: '2099-01-17',
+    }).expect(200);
+    expect(JSON.parse(moved.body.result.content[0].text).expiryDate).toBe('2099-01-17');
+    const ended = await call(token, 'end_product_sale', { product_id: product.id }).expect(200);
+    expect(ended.body.result.isError).toBe(false);
+    const after = await store().get(`/market/products/${product.id}`).expect(200);
+    expect(after.body.sale).toBeNull();
+  });
+
   it('can never delete, even straight through the API', async () => {
     const products = await store().get('/market/products').expect(200);
     const product = products.body.items[0];

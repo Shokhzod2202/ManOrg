@@ -11,6 +11,8 @@ export interface ClientMe {
   locale: string | null;
   phone: string;
   phoneVerified: boolean;
+  /** Decided 2026-12-10: the sender name the client's bank shows; offered on each transfer. */
+  bankHolderName?: string;
 }
 
 interface SessionValue {

@@ -1504,4 +1504,155 @@ export const ko: Record<string, string> = {
   '{n} shown': '{n}개 표시',
   '{n} units have no bought price, so they are not in the worth.':
     '{n}개는 매입가가 없어서 가치에 들어가지 않아요.',
+  '1 file is left out. Type its product code, or rename it and choose again.':
+    '1개 파일이 빠졌어요. 상품 코드를 입력하거나 이름을 바꿔 다시 선택하세요.',
+  'Could not read the clipboard. Allow pasting, or choose the files instead.':
+    '클립보드를 읽지 못했어요. 붙여넣기를 허용하거나 파일을 선택하세요.',
+  'No picture to paste. Copy a photo first, then tap Paste.':
+    '붙여넣을 사진이 없어요. 먼저 사진을 복사한 뒤 붙여넣기를 누르세요.',
+  'Or copy photos and tap Paste, then type each one’s product code.':
+    '또는 사진을 복사해 붙여넣기를 누르고 각 사진의 상품 코드를 입력하세요.',
+  Paste: '붙여넣기',
+  'Product code for {name}': '{name}의 상품 코드',
+  'Type its product code': '상품 코드를 입력하세요',
+  '{n} files are left out. Type their product codes, or rename them and choose again.':
+    '{n}개 파일이 빠졌어요. 상품 코드를 입력하거나 이름을 바꿔 다시 선택하세요.',
+  'Add all usual ({n})': '평소 주문 모두 담기 ({n})',
+  'Clear what was learned': '학습한 내용 지우기',
+  'Connect an AI assistant →': 'AI 비서 연결하기 →',
+  'Copied ✓': '복사됨 ✓',
+  'Copy prompt': '프롬프트 복사',
+  'Copy this prompt, give your assistant the supplier’s catalog PDF, then upload the ZIP it hands back here.':
+    '이 프롬프트를 복사해 거래처 카탈로그 PDF와 함께 비서에게 주고, 받은 ZIP 파일을 여기에 올리세요.',
+  'Copy this prompt, then give your assistant photos of your receipts and bills.':
+    '이 프롬프트를 복사한 뒤 영수증과 청구서 사진을 비서에게 주세요.',
+  'Copy this prompt, then give your assistant the sales export from your POS back office.':
+    '이 프롬프트를 복사한 뒤 POS 백오피스에서 내려받은 판매 자료를 비서에게 주세요.',
+  'Copy this prompt, then give your assistant the supplier’s price list or catalog.':
+    '이 프롬프트를 복사한 뒤 거래처의 가격표나 카탈로그를 비서에게 주세요.',
+  'Copy this prompt, then give your assistant your order list or a photo of it.':
+    '이 프롬프트를 복사한 뒤 주문 목록이나 그 사진을 비서에게 주세요.',
+  'Copy this prompt, then give your assistant your shelf count, or just ask what to order.':
+    '이 프롬프트를 복사한 뒤 진열대 재고 수량을 주거나, 무엇을 주문할지 물어보세요.',
+  'Forget what the app learned about your choices here? Your orders and data stay.':
+    '여기서 앱이 학습한 선택을 지울까요? 주문과 데이터는 그대로 남습니다.',
+  'From your own last orders to each supplier (the same weekday when you have them). They show in grey on New order.':
+    '각 거래처에 넣은 최근 주문에서 계산합니다(같은 요일 주문이 있으면 그 주문으로). 새 주문 화면에 회색으로 보입니다.',
+  Learning: '학습 중',
+  'Let your AI assistant add products from a price list': 'AI 비서에게 가격표로 상품 등록 맡기기',
+  'Let your AI assistant bring in sales from your POS': 'AI 비서에게 POS 판매 가져오기 맡기기',
+  'Let your AI assistant count in your stock or plan what to order':
+    'AI 비서에게 재고 입력이나 주문 계획 맡기기',
+  'Let your AI assistant make the pictures from a catalog PDF':
+    'AI 비서에게 카탈로그 PDF로 사진 만들기 맡기기',
+  'Let your AI assistant place an order from your list': 'AI 비서에게 목록으로 주문 넣기 맡기기',
+  'Let your AI assistant record expenses from receipts': 'AI 비서에게 영수증으로 지출 기록 맡기기',
+  'Name each photo with its product code (or its barcode if it has no code), like 10040.jpg. A ZIP works too.':
+    '사진 이름을 상품 코드로 정하세요(코드가 없으면 바코드), 예: 10040.jpg. ZIP 파일도 됩니다.',
+  'No AI assistant is connected yet. Connect ChatGPT or Claude so it can work in your store for you.':
+    '아직 연결된 AI 비서가 없습니다. ChatGPT나 Claude를 연결하면 매장 일을 대신 해 줍니다.',
+  'No assistant connected': '연결된 비서 없음',
+  'No suppliers yet. Usual orders appear after a few orders.':
+    '아직 거래처가 없습니다. 몇 번 주문하면 평소 주문이 보입니다.',
+  'Nothing learned yet. Use the app and your usual choices show here.':
+    '아직 학습한 내용이 없습니다. 앱을 쓰면 평소 선택이 여기에 보입니다.',
+  'Paste it into your AI assistant with your file or photo.':
+    '파일이나 사진과 함께 AI 비서에 붙여 넣으세요.',
+  'Prompt for your AI assistant': 'AI 비서용 프롬프트',
+  'Sales report dates': '판매 보고서 기간',
+  'Sales report view': '판매 보고서 보기',
+  'Skip {name}': '{name} 건너뛰기',
+  'Smart Default Data': '스마트 기본값 데이터',
+  'Smart defaults': '스마트 기본값',
+  'Still learning: order a few times and your usual order appears.':
+    '학습 중: 몇 번 주문하면 평소 주문이 나타납니다.',
+  'The app learns what you usually pick here and starts on it, like your usual order in grey. You always see it and can change it before anything is saved.':
+    '앱이 여기서 평소 고르는 것을 학습해 그것으로 시작합니다(예: 평소 주문을 회색으로 표시). 저장하기 전에 항상 보이고 바꿀 수 있습니다.',
+  'To let an assistant change things here, ask an admin to connect it.':
+    '비서가 여기서 내용을 바꾸게 하려면 관리자에게 연결을 요청하세요.',
+  'Type its product code or barcode': '상품 코드나 바코드를 입력하세요',
+  'Use smart defaults': '스마트 기본값 사용',
+  'Use the usual for {name}': '{name} 평소 수량 쓰기',
+  'Usual orders': '평소 주문',
+  'Usual quantity of {name}': '{name} 평소 수량',
+  'Your choices': '내 선택',
+  '{n} products, from your last {orders} orders': '상품 {n}개, 최근 주문 {orders}건 기준',
+  '✨ Grey numbers are what you usually order. ✓ adds one, ✕ skips it.':
+    '✨ 회색 숫자는 평소 주문량입니다. ✓는 담기, ✕는 건너뛰기.',
+  '✨ Opened on what you usually pick. Change it any time.':
+    '✨ 평소 고르는 것으로 열었습니다. 언제든 바꿀 수 있습니다.',
+  'Staff of this store': '이 매장 직원',
+  'This is your own purchase. Ask a colleague to check it.':
+    '본인의 구매입니다. 동료에게 확인을 부탁하세요.',
+  'Approve coupon purchases automatically': '쿠폰 구매 자동 승인',
+  'Could not save the picture. Try again.': '사진을 저장하지 못했습니다. 다시 시도하세요.',
+  'Hidden from clients until it has a picture.': '사진이 생길 때까지 고객에게 보이지 않습니다.',
+  'Items without a barcode (samsa, pastries…) that clients tap to add. Each needs a price. An item without a picture is saved but hidden from clients until it has one.':
+    '바코드가 없는 상품(삼사, 빵 등)으로, 고객이 눌러서 담습니다. 각 상품에는 가격이 필요합니다. 사진이 없는 상품도 저장되지만 사진이 생길 때까지 고객에게 보이지 않습니다.',
+  'Separate from transfers: a coupon is money you hold for the client. Off: staff approve each coupon after seeing the transfer in the bank. On: the coupon is added as soon as the client says it is sent.':
+    '이체와 별도입니다: 쿠폰은 고객을 위해 보관하는 돈입니다. 끔: 직원이 은행에서 이체를 확인한 뒤 쿠폰마다 승인합니다. 켬: 고객이 송금했다고 하면 바로 쿠폰이 추가됩니다.',
+  '1 client': '고객 1명',
+  'Coupon balance': '쿠폰 잔액',
+  'Last bought': '최근 구매',
+  'No client matches.': '일치하는 고객이 없습니다.',
+  Coupon: '쿠폰',
+  'No screenshot (sent before screenshots were required).':
+    '캡처 없음 (캡처가 필수가 되기 전에 보냄).',
+  'Tap to see it full size': '눌러서 크게 보기',
+  'Transfer screenshot': '이체 화면 캡처',
+  'Approve after all': '다시 승인하기',
+  'Approve now': '지금 승인',
+  'Automatic · checked': '자동 · 확인됨',
+  'Automatic · not checked': '자동 · 미확인',
+  'Back to today': '오늘로 돌아가기',
+  'Coupon {value}': '쿠폰 {value}',
+  'Day after': '다음 날',
+  'Day before': '전날',
+  'No transfers were sent on this day.': '이날 보낸 이체가 없습니다.',
+  'Purchase {no}': '구매 {no}',
+  Received: '입금액',
+  'Why? e.g. Rejected by mistake, the money is in the bank':
+    '이유는? 예: 실수로 거절함, 은행에 입금 확인',
+  'sent {time}': '{time} 보냄',
+  '{name} decided at {time}': '{name}님이 {time}에 결정',
+  'Sent from': '보낸 사람',
+  Declined: '거절됨',
+  'No refund requests are waiting.': '기다리는 환불 요청이 없습니다.',
+  'Pay back {amount} to': '{amount} 돌려보낼 곳',
+  'Refund this purchase? The coupon amount goes back to the client.':
+    '이 구매를 환불할까요? 쿠폰 금액은 고객에게 돌아갑니다.',
+  'Refund {amount}? Send the money back yourself to: {account}':
+    '{amount}을 환불할까요? 직접 다음 계좌로 송금해 주세요: {account}',
+  Refunds: '환불',
+  'Why not? The client sees this.': '거절 사유 (고객에게 보입니다)',
+  'asked {time}': '{time} 요청',
+  '{amount} goes back to their coupons.': '{amount}은 쿠폰으로 돌아갑니다.',
+  'All messages': '모든 메시지',
+  'Message {name}': '{name}에게 메시지',
+  Messages: '메시지',
+  'No messages from clients yet. Clients write from the store page in their app.':
+    '아직 고객 메시지가 없습니다. 고객은 앱의 가게 페이지에서 메시지를 보냅니다.',
+  'No messages yet. Write first: the client sees it in their app.':
+    '아직 메시지가 없습니다. 먼저 보내 보세요: 고객이 앱에서 봅니다.',
+  Seen: '읽음',
+  You: '나',
+  'A client asked for a refund.': '고객이 환불을 요청했습니다.',
+  'A client sent a transfer to check.': '고객이 확인할 송금을 보냈습니다.',
+  'New message from {clientName}.': '{clientName}님의 새 메시지.',
+  'A ₩10,000 purchase gives {n} points.': '₩10,000 구매 시 {n}포인트가 적립됩니다.',
+  'Add points': '포인트 추가',
+  'By hand': '직접 조정',
+  'Clients collect points on what they pay by transfer here (coupon money earns none). You use them up for a gift or discount in Clients.':
+    '고객은 이 가게에서 계좌이체로 결제한 금액에 대해 포인트를 적립합니다 (쿠폰 결제는 제외). 포인트는 고객 메뉴에서 선물이나 할인으로 사용 처리합니다.',
+  'Give points on purchases': '구매 시 포인트 적립',
+  Points: '포인트',
+  'Points rate (% of the amount paid)': '적립률 (결제 금액의 %)',
+  Purchase: '구매',
+  'Reason, e.g. free coffee': '사유 (예: 무료 커피)',
+  'Use points': '포인트 사용',
+  'Change logo': '로고 변경',
+  'Remove logo': '로고 삭제',
+  'Upload logo': '로고 올리기',
+  'Your logo, shown round to the stores you supply and to your shoppers.':
+    '공급하는 매장과 고객에게 둥글게 보이는 로고입니다.',
 };

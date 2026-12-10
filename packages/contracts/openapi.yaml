@@ -358,6 +358,104 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /me/habits:
+    get:
+      operationId: listHabits
+      summary: What smart defaults learned about this person in this organization
+      description: >-
+        Decided 2026-12-10 (owner): each person's choices per organization (report view, report
+        range, how long an order should last), how often each value was picked, and the learned
+        value (the most picked, once picked at least twice). Only the person's own.
+      tags: [account]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [key, value, lastValue, counts, uses, updatedAt]
+                      properties:
+                        key: { type: string, enum: [reports.view, reports.range, stock.cover] }
+                        value:
+                          {
+                            type: [string, 'null'],
+                            description: The learned value,
+                            or null while still learning.,
+                          }
+                        lastValue: { type: string }
+                        counts: { type: object, additionalProperties: { type: integer } }
+                        uses: { type: integer }
+                        updatedAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: recordHabit
+      summary: Record one choice for smart defaults
+      tags: [account]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [key, value]
+              properties:
+                key: { type: string, enum: [reports.view, reports.range, stock.cover] }
+                value:
+                  type: string
+                  maxLength: 40
+                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28.'
+      responses:
+        '200':
+          description: Recorded; the learned value now.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [key, value]
+                properties:
+                  key: { type: string }
+                  value: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      operationId: clearHabits
+      summary: Forget everything smart defaults learned about this person here
+      tags: [account]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: Cleared.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cleared]
+                properties:
+                  cleared: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /me/sign-out-everywhere:
     post:
       operationId: signOutEverywhere
@@ -6661,7 +6759,7 @@ paths:
           schema: { type: string, enum: ['true', 'false'] }
         - name: codes
           in: query
-          description: 'Decided 2026-12-08: exact product codes, comma separated (at most 200), to match pictures to products by file name.'
+          description: "Decided 2026-12-08: exact product codes, comma separated (at most 200), to match pictures to products by file name. Decided 2026-12-10: a value also matches a product's barcode."
           schema:
             type: string
             maxLength: 5000
@@ -7757,6 +7855,62 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /market/profile/logo:
+    post:
+      operationId: setMarketLogo
+      summary: Upload this organization's logo
+      description: >-
+        Decided 2026-12-10 (owner): every organization can show a logo. JPEG, PNG or WebP up to
+        5 MB, checked by its content and kept as a 256 px square copy. Stores see their suppliers'
+        logos in a round cutout and clients see their store's logo at the top of the client app.
+        A new upload replaces the old one; files are never deleted. Needs market.profile.manage.
+        Audited (organization.logo).
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: The profile with the new logo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MarketProfile' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413':
+          description: The picture is larger than 5 MB.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      operationId: removeMarketLogo
+      summary: Take this organization's logo off
+      description: The stored file is kept; only the link to it is cleared. Audited.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The profile without a logo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MarketProfile' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /market/directory:
     get:
       operationId: marketDirectory
@@ -7859,6 +8013,10 @@ paths:
                           type: string
                         organization:
                           type: object
+                          properties:
+                            logoUrl:
+                              type: [string, 'null']
+                              description: Decided 2026-12-10 (owner). The supplier's logo, shown round.
                         tier:
                           description: Decided 2026-12-06. The store's price tier at this supplier.
                           type: [object, 'null']
@@ -7878,6 +8036,63 @@ paths:
                                   date: { type: string, format: date }
                                   time: { type: string }
                               open: { type: boolean }
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/suppliers/{id}/usual:
+    get:
+      operationId: marketSupplierUsualOrder
+      summary: What this store usually orders from the supplier, as a guess for the order form
+      description: >-
+        Decided 2026-12-10 (owner): smart defaults. From the store's own last orders to this supplier
+        (at most 8, within 8 weeks, before the date; only the same weekday when there are 2 such orders),
+        each product ordered in at least 2 orders and half of them, with the median quantity in items.
+        A guess only: the form shows it greyed until the person accepts it.
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: date
+          in: query
+          required: true
+          description: The delivery day the guess is for.
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, basedOn, sameWeekday, items]
+                properties:
+                  date: { type: string, format: date }
+                  basedOn:
+                    { type: integer, description: How many past orders the guess comes from. }
+                  sameWeekday: { type: boolean }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [productId, quantity, times]
+                      properties:
+                        productId: { type: string, format: uuid }
+                        quantity: { type: integer, description: Items (not boxes). }
+                        times: { type: integer, description: In how many of those orders it was. }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -10529,6 +10744,10 @@ paths:
               properties:
                 name:
                   type: string
+                bankHolderName:
+                  type: string
+                  maxLength: 60
+                  description: The sender name the client's bank shows (2026-12-10); empty clears it.
                 phone:
                   type: string
       responses:
@@ -10548,10 +10767,51 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /client/me/start-shopping:
+    post:
+      operationId: startClientShopping
+      summary: A store or bakery account starts shopping with its own sign-in
+      description: >-
+        Decided 2026-12-10 (owner): an existing account (signed in, so the password is proven) adds a
+        client profile with its mobile number and can then use the client app with the same email and
+        password. Its store powers do not change. Audited (client.start_shopping). Calling it again
+        changes nothing.
+      tags:
+        - client
+      x-tenant-scoped: false
+      x-tenant-actor: client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [phone]
+              properties:
+                phone:
+                  type: string
+                  description: A Korean mobile number.
+      responses:
+        '200':
+          description: The client account now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientMe'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /client/stores:
     get:
       operationId: listClientStores
       summary: The client’s stores, newest visit first (CL-3)
+      description: >-
+        Decided 2026-12-10 (owner): each store carries `logoUrl`, a signed link to its logo (or
+        null), shown at the very top of the client app.
       tags:
         - client
       x-tenant-scoped: false
@@ -10571,6 +10831,8 @@ paths:
                     items:
                       type: object
                       additionalProperties: true
+                      properties:
+                        logoUrl: { type: [string, 'null'] }
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -10581,6 +10843,9 @@ paths:
     get:
       operationId: getClientStore
       summary: 'A store’s page: menu, new products, app sales, coupon offers, bank account, coupon balance'
+      description: >-
+        Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's
+        points at this store and the last 20 changes.
       tags:
         - client
       x-tenant-scoped: false
@@ -10902,6 +11167,178 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/Unprocessable'
+  /client/chats:
+    get:
+      operationId: listClientChats
+      summary: The client's conversations with the stores they joined
+      description: >-
+        Decided 2026-12-10 (owner): one conversation per store the client joined (also stores with
+        no messages yet, so the client can start one), newest message first, with the unread
+        count of the store's messages. Only the client's own rows.
+      tags:
+        - client
+      x-tenant-scoped: false
+      x-tenant-actor: client
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - unread
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  unread:
+                    type: integer
+                    description: Unread messages from the other side, in all conversations.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /client/stores/{storeId}/messages:
+    get:
+      operationId: listClientMessages
+      summary: Messages with one store, newest page (oldest first)
+      description: >-
+        Decided 2026-12-10 (owner): 50 messages a page; `before` pages back. Only a store the
+        client joined (404 otherwise). The client sees the store as one sender, not which staff
+        member wrote.
+      tags:
+        - client
+      x-tenant-scoped: false
+      x-tenant-actor: client
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: before
+          in: query
+          required: false
+          description: Messages older than this time (for scrolling back).
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - store
+                  - items
+                  - hasOlder
+                  - theyReadAt
+                properties:
+                  store:
+                    type: object
+                    additionalProperties: true
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChatMessage'
+                  hasOlder:
+                    type: boolean
+                  theyReadAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: sendClientMessage
+      summary: Write to a store
+      description: >-
+        Decided 2026-12-10 (owner): text only, 1 to 1000 characters after trimming; never edited
+        or deleted. Only a store the client joined (404 otherwise). The store's staff are
+        notified.
+      tags:
+        - client
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - body
+              properties:
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+      responses:
+        '201':
+          description: Sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /client/stores/{storeId}/messages/read:
+    post:
+      operationId: readClientMessages
+      summary: Mark the conversation with a store as read
+      description: Decided 2026-12-10 (owner). Clears the client's unread count for this store.
+      tags:
+        - client
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                properties:
+                  ok:
+                    type: boolean
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /client/purchases:
     get:
       operationId: listClientPurchases
@@ -10984,6 +11421,11 @@ paths:
       summary:
         '“I have sent it”: the transfer waits for the store, or is approved at once when the store
         approves automatically (CL-14)'
+      description: >-
+        Multipart: the transfer proof is required (decided 2026-12-10, owner). Without it, or with
+        a file that is not a picture or PDF, the request is refused with 400 (fields.proof) and the
+        purchase stays waiting. The proof is stored privately under the store; the store's staff
+        see it on the transfer they review, and the client sees it on the purchase.
       tags:
         - client
       parameters:
@@ -10993,6 +11435,29 @@ paths:
           schema:
             type: string
             format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - proof
+                - senderName
+              properties:
+                senderName:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                  description: >-
+                    The name the client's bank shows on the transfer, so staff can match it
+                    (2026-12-10). Remembered on the profile and offered next time.
+                proof:
+                  type: string
+                  format: binary
+                  description: >-
+                    Screenshot or receipt of the transfer. JPEG, PNG, WebP or PDF, at most 10 MB;
+                    the type is read from the file's first bytes.
       responses:
         '200':
           description: OK.
@@ -11015,6 +11480,96 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /client/purchases/{id}/refund-request:
+    post:
+      operationId: requestClientRefund
+      summary: Ask the store for a refund of a paid purchase
+      description: >-
+        Decided 2026-12-10 (owner): the client gives a reason and, when part was paid by
+        transfer, the bank and account number to send it back to (400 fields.refundAccount
+        without it). One open request per purchase (409 ALREADY_ASKED); only a paid purchase
+        (409 NOT_REFUNDABLE). The store's admins decide; the purchase shows the request and the
+        answer. Audited; the store's staff are notified.
+      tags:
+        - client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+                refundAccount:
+                  type: string
+                  maxLength: 120
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - purchase
+                properties:
+                  purchase:
+                    $ref: '#/components/schemas/ClientPurchase'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /client/purchases/{id}/refund-request/cancel:
+    post:
+      operationId: cancelClientRefund
+      summary: Take back a refund request the store has not decided
+      description: Decided 2026-12-10 (owner). 404 when there is no open request. Audited.
+      tags:
+        - client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - purchase
+                properties:
+                  purchase:
+                    $ref: '#/components/schemas/ClientPurchase'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /client/purchases/{id}/cancel:
     post:
       operationId: cancelClientPurchase
@@ -11230,6 +11785,11 @@ paths:
     post:
       operationId: sentCouponOrder
       summary: “I have sent it” for a coupon (CL-16)
+      description: >-
+        Multipart: the transfer proof is required (decided 2026-12-10, owner). Without it, or with
+        a file that is not a picture or PDF, the request is refused with 400 (fields.proof) and the
+        coupon stays waiting. The proof is stored privately under the store; the store's staff
+        see it on the transfer they review.
       tags:
         - client
       parameters:
@@ -11239,6 +11799,29 @@ paths:
           schema:
             type: string
             format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - proof
+                - senderName
+              properties:
+                senderName:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                  description: >-
+                    The name the client's bank shows on the transfer, so staff can match it
+                    (2026-12-10). Remembered on the profile and offered next time.
+                proof:
+                  type: string
+                  format: binary
+                  description: >-
+                    Screenshot or receipt of the transfer. JPEG, PNG, WebP or PDF, at most 10 MB;
+                    the type is read from the file's first bytes.
       responses:
         '200':
           description: OK.
@@ -11324,6 +11907,12 @@ paths:
                     type: integer
                   notChecked:
                     type: integer
+                  refundRequests:
+                    type: integer
+                    description: Refunds clients asked for, waiting for an admin (2026-12-10).
+                  unreadMessages:
+                    type: integer
+                    description: Clients' messages nobody at the store has read yet (2026-12-10).
                   ready:
                     type: boolean
         '401':
@@ -11392,10 +11981,29 @@ paths:
                   maxLength: 60
                 autoApproveTransfers:
                   type: boolean
+                  description: Purchases paid by transfer are marked paid at once. Coupons never follow this switch.
+                autoApproveCoupons:
+                  type: boolean
+                  description: >-
+                    Coupon top-ups are approved when the client says the transfer is sent. Separate
+                    from autoApproveTransfers because a coupon is money the store holds for the
+                    client (decided 2026-12-10). Default off; left out keeps the stored value.
                 passMinutes:
                   type: integer
                   minimum: 5
                   maximum: 240
+                pointsEnabled:
+                  type: boolean
+                  description: >-
+                    Clients collect points on paid purchases at this store (decided 2026-12-10).
+                    Default off; left out keeps the stored value.
+                pointsRate:
+                  type: number
+                  minimum: 0.01
+                  maximum: 20
+                  description: >-
+                    Percent of the part paid by transfer given as points, rounded down; coupon
+                    money earns none because it was already bought. Default 1. Left out keeps it.
       responses:
         '200':
           description: OK.
@@ -11542,7 +12150,11 @@ paths:
           $ref: '#/components/responses/NotFound'
     put:
       operationId: saveCheckoutMenu
-      summary: Set the menu; each item needs a picture and a price (HC-4)
+      summary: Set the menu; each item needs a price (HC-4)
+      description: >-
+        An item without a picture is saved but hidden from clients until the product has a picture
+        (decided 2026-12-10), so a store can set up the menu first and add pictures after. Refused
+        with 400 for an unknown product or one without a sale price.
       tags:
         - checkout
       parameters:
@@ -11873,6 +12485,67 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /checkout/clients/{userId}/points-adjust:
+    post:
+      operationId: adjustPoints
+      summary: Add or take a client's points at this store, with a reason
+      description: >-
+        Decided 2026-12-10 (owner): admins only (checkout.points.adjust). Taking points is how
+        they are used for now (a gift or discount at the counter). The balance may not go below
+        zero this way (422 POINTS_SHORT). Only a client of this store (404). Audited as
+        points.adjust.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - amount
+                - reason
+              properties:
+                amount:
+                  type: integer
+                  description: Positive adds, negative takes; not 0.
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - points
+                properties:
+                  points:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
   /checkout/clients/{userId}/coupon-adjust:
     post:
       operationId: adjustCoupon
@@ -12189,6 +12862,466 @@ paths:
               required:
                 - reason
               properties:
+                reason:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - purchase
+                properties:
+                  purchase:
+                    $ref: '#/components/schemas/StorePurchase'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /checkout/transfers/history:
+    get:
+      operationId: getTransferHistory
+      summary: Every transfer sent on one day, purchases and coupons, with its outcome
+      description: >-
+        Decided 2026-12-10 (owner): Transfers → History. One Seoul day at a time (default today),
+        newest first: waiting, approved (by hand or automatically), rejected with the reason, and
+        refunded, each with who decided and the client's proof. Read by staff who review
+        transfers; only this store's rows.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: day
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}-\d{2}$'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - day
+                  - items
+                  - summary
+                properties:
+                  day:
+                    type: string
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [kind, id, status, amount]
+                      properties:
+                        kind:
+                          type: string
+                          enum: [purchase, coupon]
+                        id:
+                          type: string
+                          format: uuid
+                        status:
+                          type: string
+                        amount:
+                          type: integer
+                      additionalProperties: true
+                  summary:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/purchases/{id}/reapprove:
+    post:
+      operationId: reapproveClientPurchase
+      summary: Approve a transfer that was rejected by mistake; admins, with a reason
+      description: >-
+        Decided 2026-12-10 (owner): a mistaken rejection can be undone. Only a rejected
+        purchase: the coupon part is held again (422 COUPON_SHORT if the balance no longer covers it), then it is paid as on a normal approval, so stock and sales move once. Admins only (checkout.transfers.reapprove), because it moves money. 409
+        NOT_REJECTED for anything not rejected; audited with the old rejection and the reason.
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - purchase
+                properties:
+                  purchase:
+                    $ref: '#/components/schemas/StorePurchase'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /checkout/coupon-orders/{id}/reapprove:
+    post:
+      operationId: reapproveCouponOrder
+      summary: Approve a transfer that was rejected by mistake; admins, with a reason
+      description: >-
+        Decided 2026-12-10 (owner): a mistaken rejection can be undone. Only a rejected
+        coupon: its value is added to the client's balance once. Admins only (checkout.transfers.reapprove), because it moves money. 409
+        NOT_REJECTED for anything not rejected; audited with the old rejection and the reason.
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - order
+                properties:
+                  order:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /checkout/chats:
+    get:
+      operationId: listStoreChats
+      summary: Conversations with clients, newest first
+      description: >-
+        Decided 2026-12-10 (owner): staff who check transfers (checkout.chat) answer clients. Each
+        conversation with the client's name, the last message and the unread count of the
+        client's messages. Only this store's rows.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - unread
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  unread:
+                    type: integer
+                    description: Unread messages from the other side, in all conversations.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/chats/{userId}/messages:
+    get:
+      operationId: listStoreChatMessages
+      summary: Messages with one client
+      description: >-
+        Decided 2026-12-10 (owner): 50 a page, `before` pages back. 404 for someone who never
+        joined this store. Staff see which of them wrote each answer.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: userId
+          in: path
+          required: true
+          description: The client.
+          schema:
+            type: string
+            format: uuid
+        - name: before
+          in: query
+          required: false
+          description: Messages older than this time (for scrolling back).
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - client
+                  - items
+                  - hasOlder
+                  - theyReadAt
+                properties:
+                  client:
+                    type: object
+                    additionalProperties: true
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChatMessage'
+                  hasOlder:
+                    type: boolean
+                  theyReadAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: sendStoreChatMessage
+      summary: Write to a client
+      description: >-
+        Decided 2026-12-10 (owner): text only, 1 to 1000 characters; never edited or deleted. Only
+        to a client of this store (404 otherwise; 409 CLIENT_LEFT when they left). Writing marks
+        the conversation read for the store.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: userId
+          in: path
+          required: true
+          description: The client.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - body
+              properties:
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+      responses:
+        '201':
+          description: Sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /checkout/chats/{userId}/read:
+    post:
+      operationId: readStoreChat
+      summary: Mark a conversation with a client as read
+      description: Decided 2026-12-10 (owner). Clears the store's unread count for this client.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: userId
+          in: path
+          required: true
+          description: The client.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                properties:
+                  ok:
+                    type: boolean
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/refund-requests:
+    get:
+      operationId: listRefundRequests
+      summary: Refunds clients asked for, with their purchase
+      description: >-
+        Decided 2026-12-10 (owner): admins (checkout.refund) see requests by status, pending by
+        default (oldest first), each with the reason, the account to send the transfer part back
+        to, and the purchase. Only this store's rows.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, approved, declined, cancelled]
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - requests
+                properties:
+                  requests:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/refund-requests/{id}/decide:
+    post:
+      operationId: decideRefundRequest
+      summary: Approve (the usual refund) or decline a client's refund request
+      description: >-
+        Decided 2026-12-10 (owner): approve runs the HC-12 refund (stock and coupon back, pass
+        cancelled; the transfer part is sent back by hand to the client's account); decline needs
+        a reason the client sees. Admins only. 409 when already decided. Audited.
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - decision
+              properties:
+                decision:
+                  type: string
+                  enum: [approve, decline]
                 reason:
                   type: string
                   maxLength: 500
@@ -12688,6 +13821,9 @@ components:
           type: string
         phoneVerified:
           type: boolean
+        bankHolderName:
+          type: string
+          description: The sender name the client's bank shows on transfers, offered on the next transfer (2026-12-10).
     ClientProductCard:
       type: object
       required:
@@ -12797,6 +13933,34 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ClientLine'
+    ChatMessage:
+      type: object
+      description: Decided 2026-12-10 (owner) - a text message between a client and a store.
+      required:
+        - id
+        - body
+        - mine
+        - fromClient
+        - senderName
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        body:
+          type: string
+        mine:
+          type: boolean
+          description: Written by the side reading it.
+        fromClient:
+          type: boolean
+        senderName:
+          type: string
+          nullable: true
+          description: The staff member who wrote, shown to staff only; null otherwise.
+        createdAt:
+          type: string
+          format: date-time
     ClientPurchase:
       type: object
       required:
@@ -12810,6 +13974,25 @@ components:
         - transferAmount
         - lines
       properties:
+        points:
+          type: integer
+          description: Points this purchase gave, after any refund (decided 2026-12-10).
+        refundRequest:
+          description: The client's latest refund request and its answer (2026-12-10).
+          nullable: true
+          type: object
+          additionalProperties: true
+        senderName:
+          type: string
+          nullable: true
+          description: The sender name given with "I have sent it" (2026-12-10).
+        proof:
+          description: The transfer proof the client sent (decided 2026-12-10); a short-lived private link.
+          nullable: true
+          type: object
+          properties:
+            url: { type: string }
+            type: { type: string }
         id:
           type: string
           format: uuid
@@ -12888,6 +14071,7 @@ components:
         client:
           type: object
           additionalProperties: true
+          description: 'userId, name, and staff (decided 2026-12-10): the buyer works at this store.'
         status:
           type: string
         total:
@@ -12942,9 +14126,13 @@ components:
           type: string
           format: date-time
           nullable: true
+        ownPass:
+          type: boolean
+          description: 'Decided 2026-12-10: the person checking is the one who bought it (a warning; audited).'
         purchase:
           type: object
           nullable: true
+          description: 'Includes `staff` (decided 2026-12-10): the buyer works at this store.'
     Plan:
       type: object
       required:
@@ -13677,6 +14865,12 @@ components:
           description: Shown to trading partners on Documents (decided 2026-12-08).
         representative: { type: [string, 'null'] }
         invoiceEmail: { type: [string, 'null'], description: Where tax invoices go. }
+        logo:
+          type: boolean
+          description: Decided 2026-12-10 (owner). Whether the organization has a logo.
+        logoUrl:
+          type: [string, 'null']
+          description: A signed link to the logo (256 px square), shown in a round cutout.
         version:
           type: integer
     PartnerChat:
@@ -16602,6 +17796,9 @@ components:
     Preferences:
       type: object
       properties:
+        smartDefaults:
+          type: boolean
+          description: 'Decided 2026-12-10: smart defaults (learned choices and usual order quantities as a grey guess). Default on.'
         showShiftPlan:
           type: boolean
           description: Whether the Shifts page shows planned shifts and their flags (default true; decided 2026-11-28).

@@ -21,8 +21,10 @@ import {
   type UpdateTierInput,
 } from './catalog.schemas';
 import { matchesSearch } from './search-text';
+import { USUAL_LOOKBACK_DAYS, USUAL_MAX_ORDERS, usualQuantities } from './usual-order';
 import { deliveryDays, localNow, type OrderTerms } from './order-terms';
 import { priceForTier, regularPriceForTier, saleAt, tierForBuyer } from './tier-pricing';
+import { smallAvatar } from '../storage/avatar-image';
 import { CONTENT_TYPES, newKey, parseKey, sniffImage } from '../storage/storage-keys';
 import { MAX_PRODUCT_IMAGE_BYTES } from '../products/products.service';
 import { StorageService } from '../storage/storage.service';
@@ -182,7 +184,20 @@ export class CatalogService {
         ...(input.available !== undefined ? { available: input.available } : {}),
         ...(input.halal ? { halalStatus: input.halal } : {}),
         ...(input.category ? { typeId: input.category === 'none' ? null : input.category } : {}),
-        ...(input.codes ? { productCode: { in: input.codes } } : {}),
+        // Decided 2026-12-10 (owner): a code also matches a product's barcode, so pictures named
+        // with a barcode (for products that have no product code) find their product too.
+        ...(input.codes
+          ? {
+              AND: [
+                {
+                  OR: [
+                    { productCode: { in: input.codes } },
+                    { barcodes: { some: { barcode: { in: input.codes } } } },
+                  ],
+                },
+              ],
+            }
+          : {}),
         ...(input.has_barcode !== undefined
           ? { barcodes: input.has_barcode ? { some: {} } : { none: {} } }
           : {}),
@@ -943,6 +958,7 @@ export class CatalogService {
     businessNumber: string | null;
     representative: string | null;
     invoiceEmail: string | null;
+    logoKey: string | null;
     version: number;
   }) {
     return {
@@ -958,13 +974,63 @@ export class CatalogService {
       businessNumber: o.businessNumber,
       representative: o.representative,
       invoiceEmail: o.invoiceEmail,
+      logo: o.logoKey !== null,
       version: o.version,
     };
   }
 
+  /** The profile with a signed link to the logo; the audit row keeps only whether there is one. */
+  private async profileView(o: Parameters<CatalogService['presentProfile']>[0]) {
+    return {
+      ...this.presentProfile(o),
+      logoUrl: o.logoKey ? await this.storage.signedUrl(o.logoKey) : null,
+    };
+  }
+
+  /**
+   * Decided 2026-12-10 (owner): the organization's logo, a JPEG, PNG or WebP up to 5 MB checked by
+   * its content. It is kept as a 256 px square copy (the original when it cannot be read), shown
+   * in a round cutout. A new upload replaces the old one; the old file is kept.
+   */
+  async setLogo(user: AuthUser, org: OrgContext, file: Express.Multer.File | undefined) {
+    if (!file) throw Errors.validation({ file: ['Attach a picture.'] });
+    if (file.size > MAX_PRODUCT_IMAGE_BYTES)
+      throw Errors.validation({ file: ['Use a picture of at most 5 MB.'] });
+    const ext = sniffImage(file.buffer);
+    if (!ext) throw Errors.validation({ file: ['Use a JPEG, PNG or WebP picture.'] });
+    const small = await smallAvatar(file.buffer);
+    const key = newKey(org.organizationId, 'logo', small ? 'webp' : ext);
+    await this.storage.put(key, small ?? file.buffer, CONTENT_TYPES[small ? 'webp' : ext]);
+    return this.changeLogo(user, org, key);
+  }
+
+  removeLogo(user: AuthUser, org: OrgContext) {
+    return this.changeLogo(user, org, null);
+  }
+
+  private changeLogo(user: AuthUser, org: OrgContext, key: string | null) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await tx.organization.findUniqueOrThrow({ where: { id: org.organizationId } });
+      const after = await tx.organization.update({
+        where: { id: org.organizationId },
+        data: { logoKey: key, version: { increment: 1 } },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'organization.logo',
+        entity: 'organization',
+        entityId: org.organizationId,
+        before: { logo: before.logoKey !== null },
+        after: { logo: key !== null },
+      });
+      return this.profileView(after);
+    });
+  }
+
   getProfile(user: AuthUser, org: OrgContext) {
     return this.db.run(dbContext(user, org), async (tx) =>
-      this.presentProfile(
+      this.profileView(
         await tx.organization.findUniqueOrThrow({ where: { id: org.organizationId } }),
       ),
     );
@@ -990,7 +1056,7 @@ export class CatalogService {
         before: this.presentProfile(before),
         after: this.presentProfile(after),
       });
-      return this.presentProfile(after);
+      return this.profileView(after);
     });
   }
 
@@ -1028,6 +1094,7 @@ export class CatalogService {
               address: true,
               timezone: true,
               orderCutoffTime: true,
+              logoKey: true,
             },
           },
         },
@@ -1043,15 +1110,23 @@ export class CatalogService {
         });
         if (t) tiers.set(l.id, { name: t.name, discountPercent: Number(t.discountPercent) });
       }
+      const logos = new Map<string, string>();
+      for (const l of links)
+        if (l.bakery.logoKey) logos.set(l.id, await this.storage.signedUrl(l.bakery.logoKey));
       return {
         items: links.map((l) => {
-          const { timezone, orderCutoffTime, ...organization } = l.bakery;
+          const { timezone, orderCutoffTime, logoKey: _logo, ...organization } = l.bakery;
           const terms = this.presentTerms(l, orderCutoffTime);
           const { today, now } = localNow(timezone);
           return {
             linkId: l.id,
             status: l.status,
-            organization: { ...organization, typeLabel: TYPE_LABEL[l.bakery.type] },
+            organization: {
+              ...organization,
+              typeLabel: TYPE_LABEL[l.bakery.type],
+              // Decided 2026-12-10 (owner): shown in a round cutout in the Suppliers list.
+              logoUrl: logos.get(l.id) ?? null,
+            },
             // Decided 2026-12-06: the store sees its tier, delivery days and cut-offs.
             tier: tiers.get(l.id) ?? null,
             terms,
@@ -1063,6 +1138,61 @@ export class CatalogService {
         }),
         nextCursor: null,
       };
+    });
+  }
+
+  /**
+   * Decided 2026-12-10 (owner): what this store usually orders from this supplier, as a guess for
+   * the order form (see usual-order.ts). Only the store's own orders to this supplier are read.
+   */
+  usualOrder(user: AuthUser, org: OrgContext, supplierId: string, date: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const link = await tx.contractorLink.findFirst({
+        where: {
+          organizationId: supplierId,
+          contractorOrgId: org.organizationId,
+          status: 'approved',
+        },
+        select: { id: true },
+      });
+      if (!link) throw Errors.notFound('Supplier');
+      // Orders are the supplier's rows; read them as the supplier, limited to this store's own.
+      await switchOrganization(tx, supplierId);
+      const from = new Date(`${date}T00:00:00Z`);
+      from.setUTCDate(from.getUTCDate() - USUAL_LOOKBACK_DAYS);
+      const orders = await tx.order.findMany({
+        where: {
+          organizationId: supplierId,
+          contractorOrgId: org.organizationId,
+          status: 'placed',
+          deliveryDate: { gte: from, lt: new Date(`${date}T00:00:00Z`) },
+        },
+        orderBy: { deliveryDate: 'desc' },
+        take: USUAL_MAX_ORDERS,
+        select: { deliveryDate: true, lines: { select: { productId: true, quantity: true } } },
+      });
+      const guess = usualQuantities(
+        orders.map((o) => ({
+          deliveryDate: o.deliveryDate.toISOString().slice(0, 10),
+          lines: o.lines,
+        })),
+        date,
+      );
+      // Only products the store can still order now.
+      const open = new Set(
+        (
+          await tx.product.findMany({
+            where: {
+              organizationId: supplierId,
+              id: { in: guess.items.map((i) => i.productId) },
+              deletedAt: null,
+              hidden: false,
+            },
+            select: { id: true },
+          })
+        ).map((p) => p.id),
+      );
+      return { ...guess, date, items: guess.items.filter((i) => open.has(i.productId)) };
     });
   }
 

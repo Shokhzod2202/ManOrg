@@ -142,6 +142,39 @@ describe('AUTH-1 to AUTH-4: client accounts', () => {
     await cl().get('/checkout/transfers').set('X-Organization-Id', storeId).expect(404);
     await api.as(owner).get('/client/stores').expect(403);
   });
+
+  // Decided 2026-12-10 (owner): a store or bakery account shops with its own sign-in.
+  it('a store account starts shopping after signing in, audited', async () => {
+    await api.http
+      .post('/api/v1/client/me/start-shopping')
+      .send({ phone: '010-8888-1212' })
+      .expect(401);
+    await api.as(owner).post('/client/me/start-shopping').send({}).expect(400);
+    // The client's number is taken.
+    await api
+      .as(owner)
+      .post('/client/me/start-shopping')
+      .send({ phone: '010-5555-6666' })
+      .expect(409);
+    const me = await api
+      .as(owner)
+      .post('/client/me/start-shopping')
+      .send({ phone: '010-8888-1212' })
+      .expect(200);
+    expect(me.body).toMatchObject({ phone: '+821088881212', email: owner.email });
+    // Again: nothing changes.
+    await api
+      .as(owner)
+      .post('/client/me/start-shopping')
+      .send({ phone: '010-8888-3434' })
+      .expect(200);
+    expect((await api.as(owner).get('/client/me').expect(200)).body.phone).toBe('+821088881212');
+    await api.as(owner).get('/client/stores').expect(200);
+    const rows = await auditFor(owner.userId, { organizationId: null, userId: owner.userId });
+    expect(rows.filter((r) => r.action === 'client.start_shopping')).toHaveLength(1);
+    // Store powers stay as they were.
+    await adm().get('/checkout/transfers').expect(200);
+  });
 });
 
 describe('HC-2 to HC-4: setup, join link, menu', () => {
@@ -176,18 +209,21 @@ describe('HC-2 to HC-4: setup, join link, menu', () => {
     await cl().get(`/client/stores/${otherId}`).expect(404);
   });
 
-  it('a menu item needs a picture and a price', async () => {
-    await adm()
-      .put('/checkout/menu')
-      .send({ productIds: [cola] })
-      .expect(400);
+  // Decided 2026-12-10 (owner): a menu item saves without a picture; clients see it once it has one.
+  it('a menu item saves without a picture; clients see only items with a picture', async () => {
     const res = await adm()
+      .put('/checkout/menu')
+      .send({ productIds: [samsa, cola] })
+      .expect(200);
+    expect(res.body.items.map((i: { productId: string }) => i.productId).sort()).toEqual(
+      [samsa, cola].sort(),
+    );
+    const page = (await cl().get(`/client/stores/${storeId}`).expect(200)).body;
+    expect(page.menu.map((m: { productId: string }) => m.productId)).toEqual([samsa]);
+    await adm()
       .put('/checkout/menu')
       .send({ productIds: [samsa] })
       .expect(200);
-    expect(res.body.items).toMatchObject([{ productId: samsa, price: 3000 }]);
-    const page = (await cl().get(`/client/stores/${storeId}`).expect(200)).body;
-    expect(page.menu.map((m: { productId: string }) => m.productId)).toEqual([samsa]);
     expect(page.bank).toMatchObject({ bankName: 'KB국민은행', accountNumber: '123456-01-234567' });
   });
 });
@@ -272,7 +308,11 @@ describe('CL-12 to CL-14, HC-6, HC-11, PASS: pay by transfer, approve, pass', ()
     // Nothing moves before payment.
     expect(await stockOf(cola)).toBe(before);
     expect((await emp().get('/checkout/transfers').expect(200)).body.purchases).toEqual([]);
-    await cl().post(`/client/purchases/${purchaseId}/sent`).expect(200);
+    await cl()
+      .post(`/client/purchases/${purchaseId}/sent`)
+      .field('senderName', 'KIM TEST')
+      .attach('proof', PNG, 'transfer.png')
+      .expect(200);
     const t = (await emp().get('/checkout/transfers').expect(200)).body;
     expect(t.purchases.map((p: { id: string }) => p.id)).toEqual([purchaseId]);
     expect((await emp().get('/checkout/summary').expect(200)).body.waiting).toBe(1);
@@ -335,7 +375,8 @@ describe('CL-12 to CL-14, HC-6, HC-11, PASS: pay by transfer, approve, pass', ()
     expect(ok).toMatchObject({
       valid: true,
       reason: null,
-      purchase: { itemCount: 5, total: 20900 },
+      ownPass: false,
+      purchase: { itemCount: 5, total: 20900, staff: false },
     });
     const again = (await emp().post('/checkout/passes/check').send({ code }).expect(200)).body;
     expect(again).toMatchObject({ valid: false, reason: 'used' });
@@ -361,7 +402,13 @@ describe('CL-12 to CL-14, HC-6, HC-11, PASS: pay by transfer, approve, pass', ()
       .expect(200);
     const id = (await cl().post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200)).body
       .purchase.id;
-    const sent = (await cl().post(`/client/purchases/${id}/sent`).expect(200)).body.purchase;
+    const sent = (
+      await cl()
+        .post(`/client/purchases/${id}/sent`)
+        .field('senderName', 'KIM TEST')
+        .attach('proof', PNG, 'transfer.png')
+        .expect(200)
+    ).body.purchase;
     // Automatic approval: paid at once, "not checked" for staff.
     expect(sent.status).toBe('paid');
     const t = (await emp().get('/checkout/transfers').expect(200)).body;
@@ -431,7 +478,11 @@ describe('CL-15 to CL-17, HC-9, HC-13: coupons', () => {
     const order = (
       await cl().post(`/client/stores/${storeId}/coupon-orders`).send({ offerId }).expect(201)
     ).body.order;
-    await cl().post(`/client/coupon-orders/${order.id}/sent`).expect(200);
+    await cl()
+      .post(`/client/coupon-orders/${order.id}/sent`)
+      .field('senderName', 'KIM TEST')
+      .attach('proof', PNG, 'transfer.png')
+      .expect(200);
     let c = (await cl().get('/client/coupons').expect(200)).body;
     expect(c.balances.reduce((s: number, b: { balance: number }) => s + b.balance, 0)).toBe(0);
     await emp()
@@ -478,7 +529,11 @@ describe('CL-15 to CL-17, HC-9, HC-13: coupons', () => {
     });
     let c = (await cl().get('/client/coupons').expect(200)).body;
     expect(c.balances[0].balance).toBe(0);
-    await cl().post(`/client/purchases/${mixed.id}/sent`).expect(200);
+    await cl()
+      .post(`/client/purchases/${mixed.id}/sent`)
+      .field('senderName', 'KIM TEST')
+      .attach('proof', PNG, 'transfer.png')
+      .expect(200);
     await emp()
       .post(`/checkout/purchases/${mixed.id}/review`)
       .send({ decision: 'reject', reason: 'No transfer arrived' })
@@ -555,7 +610,11 @@ describe('CL-15 to CL-17, HC-9, HC-13: coupons', () => {
     const order = (
       await cl().post(`/client/stores/${storeId}/coupon-orders`).send({ offerId }).expect(201)
     ).body.order;
-    await cl().post(`/client/coupon-orders/${order.id}/sent`).expect(200);
+    await cl()
+      .post(`/client/coupon-orders/${order.id}/sent`)
+      .field('senderName', 'KIM TEST')
+      .attach('proof', PNG, 'transfer.png')
+      .expect(200);
     await emp()
       .post(`/checkout/coupon-orders/${order.id}/review`)
       .send({ decision: 'approve' })
@@ -577,5 +636,603 @@ describe('CL-15 to CL-17, HC-9, HC-13: coupons', () => {
       .patch(`/checkout/coupon-groups/${g.id}`)
       .send({ storeIds: [storeId, store2Id, otherId] })
       .expect(403);
+  });
+});
+
+describe('staff shopping at their own store (decided 2026-12-10)', () => {
+  // Decided 2026-12-10 (owner): staff may shop at their own store; it is marked and a self-check warns.
+  it('marks a purchase by the store’s own staff and warns when they check their own pass', async () => {
+    const me = () => api.as(staff);
+    await me().post('/client/me/start-shopping').send({ phone: '010-7777-1212' }).expect(200);
+    await me().post(`/client/join/${storeId}/${token}`).send({}).expect(200);
+    await me()
+      .post(`/client/stores/${storeId}/basket/lines`)
+      .send({ productId: samsa })
+      .expect(201);
+    await adm()
+      .put('/checkout/settings')
+      .send({
+        bankName: 'KB국민은행',
+        accountNumber: '123456-01-234567',
+        accountHolder: 'Halal Mart',
+        autoApproveTransfers: true,
+      })
+      .expect(200);
+    const id = (await me().post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200)).body
+      .purchase.id;
+    await me()
+      .post(`/client/purchases/${id}/sent`)
+      .field('senderName', 'KIM TEST')
+      .attach('proof', PNG, 'transfer.png')
+      .expect(200);
+    const listed = (await adm().get(`/checkout/purchases/${id}`).expect(200)).body.purchase;
+    expect(listed.client).toMatchObject({ userId: staff.userId, staff: true });
+    const code = (await me().post(`/client/purchases/${id}/pass`).expect(200)).body.code;
+    const own = (await emp().post('/checkout/passes/check').send({ code }).expect(200)).body;
+    expect(own).toMatchObject({ valid: true, ownPass: true, purchase: { staff: true } });
+    const audit = await auditFor(id, { organizationId: storeId, userId: owner.userId });
+    expect(audit.find((r) => r.action === 'purchase_pass.check')?.after).toMatchObject({
+      staff: true,
+      ownPass: true,
+    });
+    await adm()
+      .put('/checkout/settings')
+      .send({
+        bankName: 'KB국민은행',
+        accountNumber: '123456-01-234567',
+        accountHolder: 'Halal Mart',
+        autoApproveTransfers: false,
+      })
+      .expect(200);
+  });
+});
+
+describe('coupon approval has its own switch (decided 2026-12-10)', () => {
+  // Decided 2026-12-10 (owner): coupons are money held for the client, so they never follow the
+  // transfer switch; a store turns on automatic coupon approval separately.
+  const base = {
+    bankName: 'KB국민은행',
+    accountNumber: '123456-01-234567',
+    accountHolder: 'Halal Mart',
+  };
+  const buy = async (offerId: string) => {
+    const order = (
+      await cl(client2)
+        .post(`/client/stores/${storeId}/coupon-orders`)
+        .send({ offerId })
+        .expect(201)
+    ).body.order;
+    return (
+      await cl(client2)
+        .post(`/client/coupon-orders/${order.id}/sent`)
+        .field('senderName', 'KIM TEST')
+        .attach('proof', PNG, 'transfer.png')
+        .expect(200)
+    ).body.order;
+  };
+
+  it('transfers on leaves coupons for review; coupons on approves them; left out keeps it', async () => {
+    const offerId = (
+      await adm().post('/checkout/coupon-offers').send({ price: 5000, value: 5500 }).expect(201)
+    ).body.offer.id;
+    let s = (
+      await adm()
+        .put('/checkout/settings')
+        .send({ ...base, autoApproveTransfers: true })
+        .expect(200)
+    ).body.settings;
+    expect(s).toMatchObject({ autoApproveTransfers: true, autoApproveCoupons: false });
+    expect((await buy(offerId)).status).toBe('pending_payment');
+
+    s = (
+      await adm()
+        .put('/checkout/settings')
+        .send({ ...base, autoApproveTransfers: false, autoApproveCoupons: true })
+        .expect(200)
+    ).body.settings;
+    expect(s).toMatchObject({ autoApproveTransfers: false, autoApproveCoupons: true });
+    // Left out: the stored value stays.
+    s = (
+      await adm()
+        .put('/checkout/settings')
+        .send({ ...base, autoApproveTransfers: false })
+        .expect(200)
+    ).body.settings;
+    expect(s.autoApproveCoupons).toBe(true);
+    const auto = await buy(offerId);
+    expect(auto.status).toBe('approved');
+    const audit = await auditFor(auto.id, { organizationId: storeId, userId: owner.userId });
+    expect(audit.map((r) => r.action)).toContain('coupon_order.auto_approve');
+    await emp()
+      .put('/checkout/settings')
+      .send({ ...base, autoApproveTransfers: false, autoApproveCoupons: false })
+      .expect(403);
+    await adm()
+      .put('/checkout/settings')
+      .send({ ...base, autoApproveTransfers: false, autoApproveCoupons: 'yes' })
+      .expect(400);
+    await adm()
+      .put('/checkout/settings')
+      .send({ ...base, autoApproveTransfers: false, autoApproveCoupons: false })
+      .expect(200);
+  });
+});
+
+describe('transfer proof is required (decided 2026-12-10)', () => {
+  // Decided 2026-12-10 (owner): no transfer is marked sent without a screenshot or receipt.
+  it('refuses "I have sent it" without a proof or with a file that is not a picture or PDF', async () => {
+    await cl(client2)
+      .post(`/client/stores/${storeId}/basket/lines`)
+      .send({ productId: samsa })
+      .expect(201);
+    const id = (await cl(client2).post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200))
+      .body.purchase.id;
+    const none = await cl(client2)
+      .post(`/client/purchases/${id}/sent`)
+      .field('senderName', 'KIM TEST')
+      .expect(400);
+    expect(none.body.error.fields.proof).toBeDefined();
+    await cl(client2)
+      .post(`/client/purchases/${id}/sent`)
+      .field('senderName', 'KIM TEST')
+      .attach('proof', Buffer.from('GIF89a not a proof'), 'x.gif')
+      .expect(400);
+    // Still waiting: nothing was marked sent.
+    const still = (await cl(client2).get(`/client/purchases/${id}`).expect(200)).body.purchase;
+    expect(still).toMatchObject({ status: 'pending_payment', sentAt: null, proof: null });
+    // Another client cannot send it, even with a proof.
+    await cl()
+      .post(`/client/purchases/${id}/sent`)
+      .field('senderName', 'KIM TEST')
+      .attach('proof', PNG, 'transfer.png')
+      .expect(404);
+
+    const sent = (
+      await cl(client2)
+        .post(`/client/purchases/${id}/sent`)
+        .field('senderName', 'KIM TEST')
+        .attach('proof', PNG, 'transfer.png')
+        .expect(200)
+    ).body.purchase;
+    expect(sent.proof).toMatchObject({ type: 'image/png' });
+    // Staff see the proof on the transfer they review; another store cannot read it.
+    const t = (await emp().get('/checkout/transfers').expect(200)).body;
+    const row = t.purchases.find((p: { id: string }) => p.id === id);
+    expect(row.proof.url).toMatch(/files\/[0-9a-f-]{36}\.transfer\./);
+    const u = new URL(row.proof.url, 'http://x');
+    await api.http.get(u.pathname + u.search).expect(200);
+    await api.as(otherAdmin, otherId).get(`/checkout/purchases/${id}`).expect(404);
+    const audit = await auditFor(id, { organizationId: storeId, userId: owner.userId });
+    expect(audit.find((r) => r.action === 'client_purchase.sent')?.after).toMatchObject({
+      proof: expect.stringContaining('.transfer.'),
+    });
+    await emp()
+      .post(`/checkout/purchases/${id}/review`)
+      .send({ decision: 'reject', reason: 'test' });
+  });
+
+  it('a coupon transfer needs its proof too; a PDF receipt is accepted', async () => {
+    const offerId = (
+      await adm().post('/checkout/coupon-offers').send({ price: 7000, value: 7700 }).expect(201)
+    ).body.offer.id;
+    const order = (
+      await cl(client2)
+        .post(`/client/stores/${storeId}/coupon-orders`)
+        .send({ offerId })
+        .expect(201)
+    ).body.order;
+    await cl(client2)
+      .post(`/client/coupon-orders/${order.id}/sent`)
+      .field('senderName', 'KIM TEST')
+      .expect(400);
+    await cl(client2)
+      .post(`/client/coupon-orders/${order.id}/sent`)
+      .field('senderName', 'KIM TEST')
+      .attach('proof', Buffer.from('%PDF-1.4\n%receipt'), 'receipt.pdf')
+      .expect(200);
+    const t = (await emp().get('/checkout/transfers').expect(200)).body;
+    const o = t.couponOrders.find((x: { id: string }) => x.id === order.id);
+    expect(o.proof).toMatchObject({ type: 'application/pdf' });
+    await emp()
+      .post(`/checkout/coupon-orders/${order.id}/review`)
+      .send({ decision: 'reject', reason: 'test' })
+      .expect(200);
+  });
+});
+
+describe('transfer history and approving a rejected transfer (decided 2026-12-10)', () => {
+  type Item = { kind: string; id: string; status: string; amount: number; proof: unknown };
+  const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+  const bal = async () =>
+    (await cl(client2).get('/client/coupons').expect(200)).body.balances.reduce(
+      (s: number, b: { balance: number }) => s + b.balance,
+      0,
+    );
+
+  it('lists a day of transfers with their outcome; staff read, other stores do not see them', async () => {
+    const h = (await emp().get('/checkout/transfers/history').expect(200)).body;
+    expect(h.day).toBe(today());
+    const rejected = h.items.filter((i: Item) => i.status === 'rejected');
+    expect(new Set(rejected.map((i: Item) => i.kind))).toEqual(new Set(['coupon', 'purchase']));
+    expect(h.summary.rejected).toBe(rejected.length);
+    expect(h.items.every((i: Item) => 'proof' in i)).toBe(true);
+    const other = (
+      await api
+        .as(otherAdmin, otherId)
+        .get(`/checkout/transfers/history?day=${today()}`)
+        .expect(200)
+    ).body;
+    expect(other.items).toEqual([]);
+    const empty = (await emp().get('/checkout/transfers/history?day=2020-01-01').expect(200)).body;
+    expect(empty.items).toEqual([]);
+    await emp().get('/checkout/transfers/history?day=yesterday').expect(400);
+  });
+
+  it('admins approve a rejected transfer again, with a reason, once', async () => {
+    const h = (await emp().get('/checkout/transfers/history').expect(200)).body;
+    const p = h.items.find((i: Item) => i.kind === 'purchase' && i.status === 'rejected');
+    const c = h.items.find((i: Item) => i.kind === 'coupon' && i.status === 'rejected');
+    await emp().post(`/checkout/purchases/${p.id}/reapprove`).send({ reason: 'x' }).expect(403);
+    await adm().post(`/checkout/purchases/${p.id}/reapprove`).send({}).expect(400);
+    await api
+      .as(otherAdmin, otherId)
+      .post(`/checkout/purchases/${p.id}/reapprove`)
+      .send({ reason: 'x' })
+      .expect(404);
+    const paid = (
+      await adm()
+        .post(`/checkout/purchases/${p.id}/reapprove`)
+        .send({ reason: 'Rejected by mistake; money is in the bank' })
+        .expect(200)
+    ).body.purchase;
+    expect(paid.status).toBe('paid');
+    await adm().post(`/checkout/purchases/${p.id}/reapprove`).send({ reason: 'again' }).expect(409);
+    const audit = await auditFor(p.id, { organizationId: storeId, userId: owner.userId });
+    expect(audit.find((r) => r.action === 'client_purchase.reapprove')?.after).toMatchObject({
+      status: 'paid',
+      reason: 'Rejected by mistake; money is in the bank',
+    });
+
+    const before = await bal();
+    const order = (
+      await adm()
+        .post(`/checkout/coupon-orders/${c.id}/reapprove`)
+        .send({ reason: 'Found it in the bank' })
+        .expect(200)
+    ).body.order;
+    expect(order.status).toBe('approved');
+    expect(await bal()).toBe(before + 7700);
+    await adm()
+      .post(`/checkout/coupon-orders/${c.id}/reapprove`)
+      .send({ reason: 'again' })
+      .expect(409);
+    const after = (await emp().get('/checkout/transfers/history').expect(200)).body;
+    expect(after.items.find((i: Item) => i.id === p.id).status).toBe('paid');
+  });
+});
+
+describe('the sender name on a transfer (decided 2026-12-10)', () => {
+  it('is required, shown to staff, and offered next time', async () => {
+    await cl(client2)
+      .post(`/client/stores/${storeId}/basket/lines`)
+      .send({ productId: samsa })
+      .expect(201);
+    const id = (await cl(client2).post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200))
+      .body.purchase.id;
+    const res = await cl(client2)
+      .post(`/client/purchases/${id}/sent`)
+      .attach('proof', PNG, 'transfer.png')
+      .expect(400);
+    expect(res.body.error.fields.senderName).toBeDefined();
+    await cl(client2)
+      .post(`/client/purchases/${id}/sent`)
+      .field('senderName', 'x'.repeat(61))
+      .attach('proof', PNG, 'transfer.png')
+      .expect(400);
+    const sent = (
+      await cl(client2)
+        .post(`/client/purchases/${id}/sent`)
+        .field('senderName', '  BEKZOD T  ')
+        .attach('proof', PNG, 'transfer.png')
+        .expect(200)
+    ).body.purchase;
+    expect(sent.senderName).toBe('BEKZOD T');
+    expect((await cl(client2).get('/client/me').expect(200)).body.bankHolderName).toBe('BEKZOD T');
+    const t = (await emp().get('/checkout/transfers').expect(200)).body;
+    expect(t.purchases.find((p: { id: string }) => p.id === id).senderName).toBe('BEKZOD T');
+    const h = (await emp().get('/checkout/transfers/history').expect(200)).body;
+    expect(h.items.find((i: { id: string }) => i.id === id).senderName).toBe('BEKZOD T');
+    // The client can change the remembered name in Settings.
+    const me = (
+      await cl(client2).patch('/client/me').send({ bankHolderName: 'TOSHEV BEKZOD' }).expect(200)
+    ).body;
+    expect(me.bankHolderName).toBe('TOSHEV BEKZOD');
+    await emp().post(`/checkout/purchases/${id}/review`).send({ decision: 'approve' }).expect(200);
+  });
+});
+
+describe('refund requests from clients (decided 2026-12-10)', () => {
+  type P = { id: string; status: string; transferAmount: number };
+  it('a client asks; admins decline with a reason or approve; the client can ask again', async () => {
+    const mine: P[] = (await cl(client2).get('/client/purchases').expect(200)).body.purchases;
+    const paid = mine.find((p) => p.status === 'paid' && p.transferAmount > 0)!;
+    expect(paid).toBeDefined();
+    const ask = (body: object, who = cl(client2)) =>
+      who.post(`/client/purchases/${paid.id}/refund-request`).send(body);
+    await ask({}).expect(400);
+    const noAccount = await ask({ reason: 'Bread was stale' }).expect(400);
+    expect(noAccount.body.error.fields.refundAccount).toBeDefined();
+    await ask({ reason: 'x', refundAccount: 'KB 1' }, cl()).expect(404);
+    const asked = (
+      await ask({ reason: 'Bread was stale', refundAccount: '하나은행 748-911-282616' }).expect(200)
+    ).body.purchase;
+    expect(asked.refundRequest).toMatchObject({ status: 'pending', reason: 'Bread was stale' });
+    await ask({ reason: 'again', refundAccount: 'KB 1' }).expect(409);
+
+    await emp().get('/checkout/refund-requests').expect(403);
+    const list = (await adm().get('/checkout/refund-requests').expect(200)).body.requests;
+    const r = list.find((x: { purchase: { id: string } }) => x.purchase.id === paid.id);
+    expect(r).toMatchObject({ refundAccount: '하나은행 748-911-282616', status: 'pending' });
+    const other = (await api.as(otherAdmin, otherId).get('/checkout/refund-requests').expect(200))
+      .body.requests;
+    expect(other).toEqual([]);
+    await api
+      .as(otherAdmin, otherId)
+      .post(`/checkout/refund-requests/${r.id}/decide`)
+      .send({ decision: 'approve' })
+      .expect(404);
+    expect((await adm().get('/checkout/summary').expect(200)).body.refundRequests).toBeGreaterThan(
+      0,
+    );
+
+    await adm()
+      .post(`/checkout/refund-requests/${r.id}/decide`)
+      .send({ decision: 'decline' })
+      .expect(400);
+    await emp()
+      .post(`/checkout/refund-requests/${r.id}/decide`)
+      .send({ decision: 'decline', reason: 'x' })
+      .expect(403);
+    await adm()
+      .post(`/checkout/refund-requests/${r.id}/decide`)
+      .send({ decision: 'decline', reason: 'Eaten already' })
+      .expect(200);
+    let seen = (await cl(client2).get(`/client/purchases/${paid.id}`).expect(200)).body.purchase;
+    expect(seen.refundRequest).toMatchObject({
+      status: 'declined',
+      declineReason: 'Eaten already',
+    });
+    expect(seen.status).toBe('paid');
+    await adm()
+      .post(`/checkout/refund-requests/${r.id}/decide`)
+      .send({ decision: 'approve' })
+      .expect(409);
+
+    // Asks again, takes it back, asks once more; this time it is approved.
+    await ask({ reason: 'Please', refundAccount: 'KB 1' }).expect(200);
+    await cl(client2).post(`/client/purchases/${paid.id}/refund-request/cancel`).expect(200);
+    await cl(client2).post(`/client/purchases/${paid.id}/refund-request/cancel`).expect(404);
+    await ask({ reason: 'Please, really', refundAccount: 'KB 1' }).expect(200);
+    const r2 = (await adm().get('/checkout/refund-requests').expect(200)).body.requests.find(
+      (x: { purchase: { id: string } }) => x.purchase.id === paid.id,
+    );
+    const done = (
+      await adm()
+        .post(`/checkout/refund-requests/${r2.id}/decide`)
+        .send({ decision: 'approve' })
+        .expect(200)
+    ).body.purchase;
+    expect(done.status).toBe('refunded');
+    seen = (await cl(client2).get(`/client/purchases/${paid.id}`).expect(200)).body.purchase;
+    expect(seen.refundRequest.status).toBe('approved');
+    const audit = await auditFor(r2.id, { organizationId: storeId, userId: owner.userId });
+    expect(audit.map((a) => a.action)).toEqual(
+      expect.arrayContaining(['refund_request.create', 'refund_request.approve']),
+    );
+    // A refunded purchase cannot be asked again.
+    await ask({ reason: 'more', refundAccount: 'KB 1' }).expect(409);
+  });
+});
+
+describe('chat between clients and stores (decided 2026-12-10)', () => {
+  it('a client and staff write, read and see unread counts; nobody else can', async () => {
+    // Validation and who may write.
+    await cl().post(`/client/stores/${storeId}/messages`).send({}).expect(400);
+    await cl()
+      .post(`/client/stores/${storeId}/messages`)
+      .send({ body: 'x'.repeat(1001) })
+      .expect(400);
+    const unknown = '00000000-0000-4000-8000-000000000000';
+    await cl().post(`/client/stores/${unknown}/messages`).send({ body: 'Hi' }).expect(404);
+    await cl(client2).get(`/client/stores/${otherId}/messages`).expect(404);
+
+    const sent = (
+      await cl()
+        .post(`/client/stores/${storeId}/messages`)
+        .send({ body: '  Do you have fresh lavash today?  ' })
+        .expect(201)
+    ).body;
+    expect(sent).toMatchObject({ body: 'Do you have fresh lavash today?', mine: true });
+
+    // Staff see it, unread, in the summary and the list.
+    expect((await emp().get('/checkout/summary').expect(200)).body.unreadMessages).toBeGreaterThan(
+      0,
+    );
+    const chats = (await emp().get('/checkout/chats').expect(200)).body;
+    const c = chats.items.find((x: { userId: string }) => x.userId === client.userId);
+    expect(c).toMatchObject({ clientName: 'Dilnoza', unread: 1 });
+    expect(c.last.mine).toBe(false);
+
+    // Another store sees nothing and cannot write to this client.
+    const other = api.as(otherAdmin, otherId);
+    expect((await other.get('/checkout/chats').expect(200)).body.items).toEqual([]);
+    await other.get(`/checkout/chats/${client.userId}/messages`).expect(404);
+    await other
+      .post(`/checkout/chats/${client.userId}/messages`)
+      .send({ body: 'Hello' })
+      .expect(404);
+
+    // Staff answer; the client sees it unread, then reads it.
+    const thread = (await emp().get(`/checkout/chats/${client.userId}/messages`).expect(200)).body;
+    expect(thread.client).toMatchObject({ name: 'Dilnoza', left: false });
+    expect(thread.items.map((m: { body: string }) => m.body)).toEqual([
+      'Do you have fresh lavash today?',
+    ]);
+    await emp().post(`/checkout/chats/${client.userId}/read`).expect(200);
+    expect(
+      (await emp().get('/checkout/chats').expect(200)).body.items.find(
+        (x: { userId: string }) => x.userId === client.userId,
+      ).unread,
+    ).toBe(0);
+    const reply = (
+      await emp()
+        .post(`/checkout/chats/${client.userId}/messages`)
+        .send({ body: 'Yes, until 6 pm.' })
+        .expect(201)
+    ).body;
+    expect(reply).toMatchObject({ mine: true, fromClient: false, senderName: staff.name });
+
+    let mine = (await cl().get('/client/chats').expect(200)).body;
+    expect(mine.items.find((x: { storeId: string }) => x.storeId === storeId).unread).toBe(1);
+    const seen = (await cl().get(`/client/stores/${storeId}/messages`).expect(200)).body;
+    expect(seen.items.map((m: { body: string; mine: boolean }) => [m.body, m.mine])).toEqual([
+      ['Do you have fresh lavash today?', true],
+      ['Yes, until 6 pm.', false],
+    ]);
+    // The client sees "the store", not which staff member wrote.
+    expect(seen.items[1].senderName).toBeNull();
+    await cl().post(`/client/stores/${storeId}/messages/read`).expect(200);
+    mine = (await cl().get('/client/chats').expect(200)).body;
+    expect(mine.unread).toBe(0);
+
+    // Another client sees only their own conversation.
+    const theirs = (await cl(client2).get(`/client/stores/${storeId}/messages`).expect(200)).body;
+    expect(theirs.items).toEqual([]);
+
+    // Staff cannot write to someone who is not a client of the store.
+    await emp()
+      .post(`/checkout/chats/${otherAdmin.userId}/messages`)
+      .send({ body: 'Hi' })
+      .expect(404);
+  });
+});
+
+describe('points on purchases (decided 2026-12-10)', () => {
+  it('a store turns points on; a paid purchase earns them, a refund takes them back', async () => {
+    const current = (await adm().get('/checkout/settings').expect(200)).body.settings;
+    const base = {
+      bankName: current.bankName,
+      accountNumber: current.accountNumber,
+      accountHolder: current.accountHolder,
+      autoApproveTransfers: false,
+      autoApproveCoupons: false,
+      passMinutes: current.passMinutes,
+    };
+    expect(current).toMatchObject({ pointsEnabled: false, pointsRate: 1 });
+    await adm()
+      .put('/checkout/settings')
+      .send({ ...base, pointsEnabled: true, pointsRate: 50 })
+      .expect(400);
+    await emp()
+      .put('/checkout/settings')
+      .send({ ...base, pointsEnabled: true, pointsRate: 5 })
+      .expect(403);
+    const on = (
+      await adm()
+        .put('/checkout/settings')
+        .send({ ...base, pointsEnabled: true, pointsRate: 5 })
+        .expect(200)
+    ).body.settings;
+    expect(on).toMatchObject({ pointsEnabled: true, pointsRate: 5 });
+
+    const startPoints = (await cl(client2).get(`/client/stores/${storeId}`).expect(200)).body.points
+      .balance;
+    await cl(client2)
+      .post(`/client/stores/${storeId}/basket/lines`)
+      .send({ productId: samsa })
+      .expect(201);
+    const id = (await cl(client2).post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200))
+      .body.purchase.id;
+    await cl(client2)
+      .post(`/client/purchases/${id}/sent`)
+      .field('senderName', 'KIM TEST')
+      .attach('proof', PNG, 'transfer.png')
+      .expect(200);
+    const paid = (
+      await emp().post(`/checkout/purchases/${id}/review`).send({ decision: 'approve' }).expect(200)
+    ).body.purchase;
+    const earned = Math.floor((paid.transferAmount * 5) / 100);
+    expect(earned).toBeGreaterThan(0);
+    const seen = (await cl(client2).get(`/client/purchases/${id}`).expect(200)).body.purchase;
+    expect(seen.points).toBe(earned);
+    const page = (await cl(client2).get(`/client/stores/${storeId}`).expect(200)).body.points;
+    expect(page).toMatchObject({ enabled: true, rate: 5, balance: startPoints + earned });
+    expect(page.history[0]).toMatchObject({ kind: 'earn', amount: earned });
+
+    // Admins add or take points with a reason; not below zero; staff and other stores cannot.
+    const who = client2.userId;
+    await emp()
+      .post(`/checkout/clients/${who}/points-adjust`)
+      .send({ amount: -1, reason: 'Used' })
+      .expect(403);
+    await adm()
+      .post(`/checkout/clients/${who}/points-adjust`)
+      .send({ amount: 0, reason: 'x' })
+      .expect(400);
+    await adm().post(`/checkout/clients/${who}/points-adjust`).send({ amount: 5 }).expect(400);
+    await api
+      .as(otherAdmin, otherId)
+      .post(`/checkout/clients/${who}/points-adjust`)
+      .send({ amount: 5, reason: 'x' })
+      .expect(404);
+    const short = await adm()
+      .post(`/checkout/clients/${who}/points-adjust`)
+      .send({ amount: -(startPoints + earned + 1), reason: 'Too many' })
+      .expect(422);
+    expect(short.body.error.code).toBe('POINTS_SHORT');
+    const used = (
+      await adm()
+        .post(`/checkout/clients/${who}/points-adjust`)
+        .send({ amount: -1, reason: 'Free tea' })
+        .expect(200)
+    ).body;
+    expect(used.points).toBe(startPoints + earned - 1);
+    const detail = (await adm().get(`/checkout/clients/${who}`).expect(200)).body;
+    expect(detail.client.points).toBe(startPoints + earned - 1);
+    expect(detail.pointHistory[0]).toMatchObject({
+      kind: 'adjust',
+      amount: -1,
+      reason: 'Free tea',
+    });
+
+    // A refund takes back what the purchase earned.
+    await adm().post(`/checkout/purchases/${id}/refund`).send({ reason: 'Stale' }).expect(200);
+    const after = (await cl(client2).get(`/client/purchases/${id}`).expect(200)).body.purchase;
+    expect(after.points).toBe(0);
+    expect(
+      (await cl(client2).get(`/client/stores/${storeId}`).expect(200)).body.points.balance,
+    ).toBe(startPoints - 1);
+
+    // Turned off: a new purchase earns nothing.
+    await adm()
+      .put('/checkout/settings')
+      .send({ ...base, pointsEnabled: false })
+      .expect(200);
+  });
+});
+
+describe('weighed packs are separate lines (decided 2026-12-10)', () => {
+  it('the same scale label scanned twice makes two lines; a pack can go but not be multiplied', async () => {
+    const add = () =>
+      cl(client2).post(`/client/stores/${storeId}/basket/lines`).send({ code: LABEL }).expect(201);
+    await add();
+    const b = (await add()).body.basket;
+    const packs = b.lines.filter((l: { scaleLabel: string | null }) => l.scaleLabel === LABEL);
+    expect(packs).toHaveLength(2);
+    expect(packs.map((l: { quantity: number }) => l.quantity)).toEqual([1, 1]);
+    const path = (id: string) => `/client/stores/${storeId}/basket/lines/${id}`;
+    const plus = await cl(client2).patch(path(packs[0].id)).send({ quantity: 2 }).expect(400);
+    expect(plus.body.error.fields.quantity).toBeDefined();
+    for (const l of packs) await cl(client2).delete(path(l.id)).expect(200);
   });
 });

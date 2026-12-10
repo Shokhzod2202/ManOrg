@@ -2,10 +2,12 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
+import { AppBar } from '../../components/app-bar';
 import { Icon, type IconName } from '../../components/icons';
 import { t, tabLabel } from '../../lib/i18n';
 import { mark } from '../../lib/mark';
 import { useSession } from '../../lib/session';
+import { useUnread } from '../../lib/unread';
 
 /** MANUAL C3: the bottom tabs. Scan sits in the middle, big, as in the store app. */
 const TABS: { href: string; label: string; icon: IconName }[] = [
@@ -20,6 +22,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const { me, ready } = useSession();
   const router = useRouter();
   const path = usePathname();
+  const unread = useUnread(path);
 
   useEffect(() => {
     if (ready && !me) router.replace(`/signin?next=${encodeURIComponent(path)}`);
@@ -32,7 +35,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     (href === '/app/scan' && path === '/app/basket');
   return (
     <>
-      <main className="client">{children}</main>
+      <main className="client">
+        {/* Decided 2026-12-10 (owner): the top bar on the main tabs; detail screens keep Back. */}
+        {TABS.some((tab) => tab.href === path) ? <AppBar path={path} /> : null}
+        {children}
+      </main>
       <nav className="tabbar client-tabs" aria-label={t('Main')}>
         {TABS.map((tab) => (
           <Link
@@ -47,7 +54,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 <Icon name="scan" size={24} />
               </span>
             ) : (
-              <Icon name={tab.icon} size={24} />
+              <span className="tab-icon">
+                <Icon name={tab.icon} size={24} />
+                {tab.href === '/app/stores' && unread.total > 0 ? (
+                  <span className="tab-dot" data-testid="tab-unread">
+                    {unread.total}
+                  </span>
+                ) : null}
+              </span>
             )}
             <span className="tab-label">{tabLabel(tab.label)}</span>
           </Link>

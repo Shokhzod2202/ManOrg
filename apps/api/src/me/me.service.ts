@@ -259,6 +259,7 @@ function readPreferences(stored: unknown): {
   showShiftPlan: boolean;
   lastOrganizationId: string | null;
   supplierOrder: Record<string, string[]>;
+  smartDefaults: boolean;
 } {
   const p = (stored ?? {}) as {
     ordersView?: unknown;
@@ -267,6 +268,7 @@ function readPreferences(stored: unknown): {
     showShiftPlan?: unknown;
     lastOrganizationId?: unknown;
     supplierOrder?: unknown;
+    smartDefaults?: unknown;
   };
   return {
     ordersView:
@@ -285,6 +287,8 @@ function readPreferences(stored: unknown): {
     // Decided 2026-12-07: each person's order of suppliers, per organization; set by
     // PUT /me/supplier-order only.
     supplierOrder: readSupplierOrder(p.supplierOrder),
+    // Decided 2026-12-10 (owner): smart defaults are on until the person turns them off.
+    smartDefaults: p.smartDefaults !== false,
   };
 }
 

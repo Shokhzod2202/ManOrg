@@ -181,6 +181,7 @@ describe('preferences (decided 2026-11-13)', () => {
       showShiftPlan: true,
       lastOrganizationId: null,
       supplierOrder: {},
+      smartDefaults: true,
     });
     await api
       .as(fresh)
@@ -194,6 +195,7 @@ describe('preferences (decided 2026-11-13)', () => {
       showShiftPlan: true,
       lastOrganizationId: null,
       supplierOrder: {},
+      smartDefaults: true,
     });
     await api
       .as(fresh)

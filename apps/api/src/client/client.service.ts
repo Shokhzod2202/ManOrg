@@ -11,6 +11,7 @@ import {
   lockClient,
   markPaid,
   newPassToken,
+  pointsAt,
   receiptNo,
   releaseHold,
   settingsFor,
@@ -22,8 +23,15 @@ import { type Tx } from '../database/prisma-client';
 import { Prisma } from '../generated/prisma/client';
 import { parseScaleBarcode, scaleItemBarcodes } from '../market/scale-barcode';
 import { NotificationsService } from '../notifications/notifications.service';
+import { CONTENT_TYPES, type FileExt, newKey, sniffProof } from '../storage/storage-keys';
 import { StorageService } from '../storage/storage.service';
-import { type AddLineInput, type SignUpInput, type UpdateMeInput } from './client.schemas';
+import {
+  type AddLineInput,
+  type RefundRequestInput,
+  type SignUpInput,
+  type StartShoppingInput,
+  type UpdateMeInput,
+} from './client.schemas';
 
 const TOKEN = /^[A-Za-z0-9_-]{16,64}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -101,6 +109,41 @@ export class ClientService {
     });
   }
 
+  /**
+   * Decided 2026-12-10 (owner): a signed-in account without a client profile (a store or bakery
+   * account) starts shopping: the client profile is added with its mobile number. Signing in
+   * proved the password, so nobody can add shopping to another person's account. Audited.
+   * Calling it again changes nothing.
+   */
+  async startShopping(userId: string, input: StartShoppingInput) {
+    await this.db.run({ organizationId: null, userId }, async (tx) => {
+      const existing = await tx.clientProfile.findUnique({ where: { userId } });
+      if (existing) return;
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: { deletedAt: true },
+      });
+      if (!user || user.deletedAt) throw Errors.unauthenticated();
+      try {
+        await tx.clientProfile.create({ data: { userId, phone: input.phone } });
+      } catch (e) {
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+          throw Errors.conflict('PHONE_TAKEN', 'An account with this phone number already exists.');
+        }
+        throw e;
+      }
+      await this.audit.record(tx, {
+        organizationId: null,
+        actor: userActor(userId),
+        action: 'client.start_shopping',
+        entity: 'user',
+        entityId: userId,
+        after: { phone: input.phone },
+      });
+    });
+    return this.me(userId);
+  }
+
   me(userId: string) {
     return this.db.run({ organizationId: null, userId }, async (tx) => {
       const profile = await this.profile(tx, userId);
@@ -112,6 +155,7 @@ export class ClientService {
         ...user,
         phone: profile.phone,
         phoneVerified: profile.phoneVerifiedAt !== null,
+        bankHolderName: profile.bankHolderName,
       };
     });
   }
@@ -143,14 +187,24 @@ export class ClientService {
           throw e;
         }
       }
+      if (input.bankHolderName !== undefined && input.bankHolderName !== profile.bankHolderName) {
+        await tx.clientProfile.update({
+          where: { userId },
+          data: { bankHolderName: input.bankHolderName },
+        });
+      }
       await this.audit.record(tx, {
         organizationId: null,
         actor: userActor(userId),
         action: 'client.update',
         entity: 'user',
         entityId: userId,
-        before: { name: user.name, phone: profile.phone },
-        after: { name: input.name ?? user.name, phone: input.phone ?? profile.phone },
+        before: { name: user.name, phone: profile.phone, bankHolderName: profile.bankHolderName },
+        after: {
+          name: input.name ?? user.name,
+          phone: input.phone ?? profile.phone,
+          bankHolderName: input.bankHolderName ?? profile.bankHolderName,
+        },
       });
     });
     return this.me(userId);
@@ -222,8 +276,10 @@ export class ClientService {
       });
       const orgs = await tx.organization.findMany({
         where: { id: { in: rows.map((r) => r.organizationId) } },
-        select: { id: true, name: true, address: true },
+        select: { id: true, name: true, address: true, logoKey: true },
       });
+      const logos = new Map<string, string>();
+      for (const o of orgs) if (o.logoKey) logos.set(o.id, await this.storage.signedUrl(o.logoKey));
       const baskets = await tx.clientPurchase.findMany({
         where: { userId, status: 'open' },
         select: { organizationId: true, itemCount: true },
@@ -235,6 +291,8 @@ export class ClientService {
             id: r.organizationId,
             name: o?.name ?? '',
             address: o?.address ?? null,
+            // Decided 2026-12-10 (owner): shown at the very top of the client app.
+            logoUrl: logos.get(r.organizationId) ?? null,
             joinedAt: r.joinedAt,
             lastVisitAt: r.lastVisitAt,
             basketCount: baskets.find((b) => b.organizationId === r.organizationId)?.itemCount ?? 0,
@@ -315,9 +373,27 @@ export class ClientService {
       const card = (id: string) => cards.get(id);
       const appIds = [...new Set(app.map((a) => a.productId))];
       const { balance, groupId } = await balanceAt(tx, userId, storeId);
+      // Decided 2026-12-10 (owner): points collected at this store, when the store gives them.
+      const pointRows = await tx.pointLedger.findMany({
+        where: { userId, organizationId: storeId },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+        select: { id: true, amount: true, kind: true, reason: true, createdAt: true },
+      });
+      const pointBalance = await pointsAt(tx, userId, storeId);
       return {
         store: org,
-        menu: menu.map((m) => card(m.productId)).filter(isPriced),
+        points: {
+          enabled: settings.pointsEnabled,
+          rate: settings.pointsRateBp / 100,
+          balance: pointBalance,
+          history: pointRows,
+        },
+        // Decided 2026-12-10 (owner): a menu item shows once it has a picture.
+        menu: menu
+          .map((m) => card(m.productId))
+          .filter(isPriced)
+          .filter((c) => c.imageUrl),
         newProducts: fresh.map((n) => card(n.productId)).filter(isPriced),
         appSales: appIds
           .map((id) => card(id))
@@ -405,9 +481,13 @@ export class ClientService {
         source = p.source;
       }
       const basket = (await this.openBasket(tx, userId, storeId, true))!;
-      const same = await tx.clientPurchaseLine.findFirst({
-        where: { purchaseId: basket.id, productId, scaleLabel: scale?.label ?? null },
-      });
+      // Decided 2026-12-10 (owner): each weighed pack is its own line, even with the same label,
+      // because every pack has its own weight and price. Only items sold by the piece merge.
+      const same = scale
+        ? null
+        : await tx.clientPurchaseLine.findFirst({
+            where: { purchaseId: basket.id, productId, scaleLabel: null },
+          });
       if (same) {
         await tx.clientPurchaseLine.update({
           where: { id: same.id },
@@ -445,6 +525,12 @@ export class ClientService {
         ? await tx.clientPurchaseLine.findFirst({ where: { id: lineId, purchaseId: basket.id } })
         : null;
       if (!basket || !line) throw Errors.notFound('Line');
+      // Decided 2026-12-10 (owner): a weighed pack cannot be multiplied; scan the next pack.
+      if (line.scaleLabel && quantity > line.quantity) {
+        throw Errors.validation({
+          quantity: ['A weighed item cannot be added with +. Scan the next pack instead.'],
+        });
+      }
       await tx.clientPurchaseLine.update({ where: { id: line.id }, data: { quantity } });
       await this.recount(tx, basket.id);
       return { basket: await this.presentBasket(tx, basket.id) };
@@ -596,16 +682,32 @@ export class ClientService {
     }));
   }
 
-  /** CL-14: "I have sent it". With automatic approval on, the purchase is paid at once. */
-  sent(userId: string, id: string) {
-    return this.inPurchase(userId, id, async (tx, p) => {
+  /**
+   * CL-14: "I have sent it". With automatic approval on, the purchase is paid at once.
+   * Decided 2026-12-10 (owner): only with a screenshot or receipt of the transfer.
+   */
+  async sent(
+    userId: string,
+    id: string,
+    file: Express.Multer.File | undefined,
+    senderName: string,
+  ) {
+    const proof = checkProof(file);
+    const out = await this.inPurchase(userId, id, async (tx, p) => {
       if (p.status !== 'pending_payment' || p.sentAt) {
         throw Errors.conflict('NOT_WAITING', 'This purchase is not waiting for your transfer.');
       }
       const now = new Date();
+      const key = await this.saveProof(p.organizationId, proof);
       await tx.clientPurchase.update({
         where: { id },
-        data: { sentAt: now, version: { increment: 1 } },
+        data: {
+          sentAt: now,
+          proofKey: key,
+          proofType: proof.type,
+          senderName,
+          version: { increment: 1 },
+        },
       });
       const settings = await settingsFor(tx, p.organizationId);
       await this.audit.record(tx, {
@@ -615,7 +717,7 @@ export class ClientService {
         entity: 'client_purchase',
         entityId: id,
         before: { sentAt: null },
-        after: { sentAt: now, transferAmount: p.transferAmount },
+        after: { sentAt: now, transferAmount: p.transferAmount, proof: key, senderName },
       });
       if (settings.autoApproveTransfers) {
         await markPaid(tx, p, userId, { autoApproved: true });
@@ -634,6 +736,77 @@ export class ClientService {
           amount: p.transferAmount,
         });
       }
+      return { purchase: await this.presentPurchase(tx, id) };
+    });
+    await this.rememberSender(userId, senderName);
+    return out;
+  }
+
+  /**
+   * Decided 2026-12-10 (owner): the client asks for a refund of a paid purchase, with a reason
+   * and, when part was paid by transfer, the account to send it back to. One open request per
+   * purchase; the store's admins decide.
+   */
+  requestRefund(userId: string, id: string, input: RefundRequestInput) {
+    return this.inPurchase(userId, id, async (tx, p) => {
+      if (p.status !== 'paid' && p.status !== 'checked') {
+        throw Errors.conflict('NOT_REFUNDABLE', 'Only a paid purchase can be refunded.');
+      }
+      if (p.transferAmount > 0 && !input.refundAccount) {
+        throw Errors.validation({
+          refundAccount: ['Type the bank and account number to send the money back to.'],
+        });
+      }
+      const open = await tx.refundRequest.findFirst({
+        where: { purchaseId: id, status: 'pending' },
+        select: { id: true },
+      });
+      if (open) throw Errors.conflict('ALREADY_ASKED', 'You already asked for this refund.');
+      const r = await tx.refundRequest.create({
+        data: {
+          organizationId: p.organizationId,
+          userId,
+          purchaseId: id,
+          reason: input.reason,
+          refundAccount: p.transferAmount > 0 ? (input.refundAccount ?? null) : null,
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: p.organizationId,
+        actor: userActor(userId),
+        action: 'refund_request.create',
+        entity: 'refund_request',
+        entityId: r.id,
+        after: { purchaseId: id, reason: input.reason, refundAccount: r.refundAccount },
+      });
+      await this.notifyStaff(tx, p.organizationId, 'checkout.refund_request', {
+        refundRequestId: r.id,
+        purchaseId: id,
+      });
+      return { purchase: await this.presentPurchase(tx, id) };
+    });
+  }
+
+  /** The client takes back a refund request the store has not decided yet. */
+  cancelRefund(userId: string, id: string) {
+    return this.inPurchase(userId, id, async (tx) => {
+      const r = await tx.refundRequest.findFirst({
+        where: { purchaseId: id, userId, status: 'pending' },
+      });
+      if (!r) throw Errors.notFound('Refund request');
+      await tx.refundRequest.update({
+        where: { id: r.id },
+        data: { status: 'cancelled', version: { increment: 1 } },
+      });
+      await this.audit.record(tx, {
+        organizationId: r.organizationId,
+        actor: userActor(userId),
+        action: 'refund_request.cancel',
+        entity: 'refund_request',
+        entityId: r.id,
+        before: { status: 'pending' },
+        after: { status: 'cancelled' },
+      });
       return { purchase: await this.presentPurchase(tx, id) };
     });
   }
@@ -891,15 +1064,29 @@ export class ClientService {
     });
   }
 
-  couponSent(userId: string, id: string) {
-    return this.inCouponOrder(userId, id, async (tx, o) => {
+  /** Decided 2026-12-10 (owner): a coupon transfer is marked sent only with its proof. */
+  async couponSent(
+    userId: string,
+    id: string,
+    file: Express.Multer.File | undefined,
+    senderName: string,
+  ) {
+    const proof = checkProof(file);
+    const out = await this.inCouponOrder(userId, id, async (tx, o) => {
       if (o.status !== 'pending_payment' || o.sentAt) {
         throw Errors.conflict('NOT_WAITING', 'This coupon is not waiting for your transfer.');
       }
       const now = new Date();
+      const key = await this.saveProof(o.organizationId, proof);
       await tx.couponOrder.update({
         where: { id },
-        data: { sentAt: now, version: { increment: 1 } },
+        data: {
+          sentAt: now,
+          proofKey: key,
+          proofType: proof.type,
+          senderName,
+          version: { increment: 1 },
+        },
       });
       await this.audit.record(tx, {
         organizationId: o.organizationId,
@@ -908,10 +1095,11 @@ export class ClientService {
         entity: 'coupon_order',
         entityId: id,
         before: { sentAt: null },
-        after: { sentAt: now },
+        after: { sentAt: now, proof: key, senderName },
       });
       const settings = await settingsFor(tx, o.organizationId);
-      if (settings.autoApproveTransfers) {
+      // Decided 2026-12-10 (owner): coupons have their own switch.
+      if (settings.autoApproveCoupons) {
         await approveCouponOrder(tx, o, userId, null, true);
         await this.audit.record(tx, {
           organizationId: o.organizationId,
@@ -933,6 +1121,18 @@ export class ClientService {
         order: { id, price: row.price, value: row.value, status: row.status, sentAt: row.sentAt },
       };
     });
+    await this.rememberSender(userId, senderName);
+    return out;
+  }
+
+  /** Smart default (2026-12-10): the sender name used last is offered next time. */
+  private async rememberSender(userId: string, senderName: string) {
+    await this.db.run({ organizationId: null, userId }, (tx) =>
+      tx.clientProfile.updateMany({
+        where: { userId, NOT: { bankHolderName: senderName } },
+        data: { bankHolderName: senderName },
+      }),
+    );
   }
 
   couponCancel(userId: string, id: string) {
@@ -988,6 +1188,13 @@ export class ClientService {
   }
 
   /** Finds the client's own purchase, then runs in its store's context. */
+  /** Stores a checked transfer proof under the store's name and returns its key. */
+  private async saveProof(storeId: string, proof: { buffer: Buffer; ext: FileExt; type: string }) {
+    const key = newKey(storeId, 'transfer', proof.ext);
+    await this.storage.put(key, proof.buffer, proof.type);
+    return key;
+  }
+
   private async inPurchase<T>(
     userId: string,
     id: string,
@@ -1091,7 +1298,14 @@ export class ClientService {
   private async shownToClients(tx: Tx, storeId: string, productId: string) {
     const now = new Date();
     const [m, n, a] = await Promise.all([
-      tx.menuItem.count({ where: { organizationId: storeId, productId, removedAt: null } }),
+      tx.menuItem.count({
+        where: {
+          organizationId: storeId,
+          productId,
+          removedAt: null,
+          product: { imageUrl: { not: '' } },
+        },
+      }),
       tx.newProduct.count({
         where: {
           organizationId: storeId,
@@ -1220,6 +1434,14 @@ export class ClientService {
   /** A purchase as the client sees it (CL-18): works in the client's or the store's context. */
   private async presentPurchase(tx: Tx, id: string) {
     const p = await tx.clientPurchase.findUniqueOrThrow({ where: { id } });
+    const refund = await tx.refundRequest.findFirst({
+      where: { purchaseId: id },
+      orderBy: { createdAt: 'desc' },
+    });
+    const earned = await tx.pointLedger.aggregate({
+      where: { purchaseId: id },
+      _sum: { amount: true },
+    });
     const [lines, org, pass, settings] = await Promise.all([
       tx.clientPurchaseLine.findMany({
         where: { purchaseId: id },
@@ -1254,6 +1476,25 @@ export class ClientService {
       refundedAt: p.refundedAt,
       refundReason: p.refundReason,
       cancelledAt: p.cancelledAt,
+      senderName: p.senderName,
+      /** Decided 2026-12-10 (owner): points this purchase gave (after any refund). */
+      points: earned._sum.amount ?? 0,
+      // Decided 2026-12-10 (owner): the client's refund request and how it was decided.
+      refundRequest: refund
+        ? {
+            id: refund.id,
+            status: refund.status,
+            reason: refund.reason,
+            refundAccount: refund.refundAccount,
+            declineReason: refund.declineReason,
+            createdAt: refund.createdAt,
+            decidedAt: refund.decidedAt,
+          }
+        : null,
+      // Decided 2026-12-10 (owner): the client sees their own proof as sent.
+      proof: p.proofKey
+        ? { url: await this.storage.signedUrl(p.proofKey), type: p.proofType ?? 'image/jpeg' }
+        : null,
       lines: lines.map((l) => ({ ...l, lineTotal: l.quantity * l.unitPrice })),
       pass: pass ? { usedAt: pass.usedAt, expiresAt: pass.expiresAt } : null,
       bank: settings,
@@ -1355,4 +1596,24 @@ export async function approveCouponOrder(
     actorId,
     couponOrderId: o.id,
   });
+}
+
+/** Decided 2026-12-10 (owner): transfer proofs: a picture (JPEG, PNG, WebP) or a PDF, 10 MB. */
+export const MAX_TRANSFER_PROOF_BYTES = 10 * 1024 * 1024;
+
+/** Checks the uploaded proof by its first bytes (the declared type is ignored). */
+export function checkProof(file: Express.Multer.File | undefined) {
+  if (!file?.buffer?.length) {
+    throw Errors.validation({
+      proof: ['Add a screenshot of the transfer from your bank app.'],
+    });
+  }
+  if (file.size > MAX_TRANSFER_PROOF_BYTES) {
+    throw Errors.validation({ proof: ['Use a file of at most 10 MB.'] });
+  }
+  const ext = sniffProof(file.buffer);
+  if (!ext || ext === 'mp4' || ext === 'webm' || ext === 'mov') {
+    throw Errors.validation({ proof: ['Use a picture (JPEG, PNG, WebP) or a PDF.'] });
+  }
+  return { buffer: file.buffer, ext, type: CONTENT_TYPES[ext] };
 }

@@ -19,6 +19,8 @@ export const updateMeSchema = z
         productSort: z.enum(['custom', 'name', 'type']).optional(),
         /** Decided 2026-11-28: show or hide planned shifts on the Shifts page. */
         showShiftPlan: z.boolean().optional(),
+        /** Decided 2026-12-10: smart defaults (learned choices and usual orders), on by default. */
+        smartDefaults: z.boolean().optional(),
       })
       .optional(),
   })
