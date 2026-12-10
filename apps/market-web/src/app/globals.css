@@ -4594,3 +4594,42 @@ a.inbox-row .grow b {
 .order-row .grow > .muted {
   display: block;
 }
+
+/* Today: pop-up offering to connect Telegram. */
+.tg-prompt-wrap {
+  align-items: center;
+  padding: 16px;
+}
+.tg-prompt {
+  border-radius: 24px;
+  gap: 12px;
+  padding: 18px 20px 22px;
+  max-width: 420px;
+  text-align: center;
+}
+.tg-prompt-icon {
+  font-size: 2.4rem;
+  line-height: 1;
+}
+.tg-prompt-title {
+  font-size: 1.2rem;
+}
+.tg-prompt .tg-qr {
+  align-items: center;
+}
+.tg-prompt .grab {
+  display: none;
+}
+@media (max-width: 640px) {
+  .tg-prompt-wrap {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .tg-prompt {
+    border-radius: 28px 28px 0 0;
+    max-width: none;
+  }
+  .tg-prompt .grab {
+    display: block;
+  }
+}

@@ -8,6 +8,7 @@ import { Icon } from '../../components/icons';
 import { SalesCard } from '../../components/sales-report';
 import { SellerToday } from '../../components/today-grid';
 import { TodayInbox } from '../../components/today-inbox';
+import { TelegramPrompt } from '../../components/telegram-prompt';
 import { Loaded } from '../../components/ui';
 import { get } from '../../lib/api';
 import { count, seoulDate, shortDate, won } from '../../lib/format';
@@ -248,6 +249,7 @@ export default function Today() {
         <TodayInbox />
       </div>
       <Announcements />
+      <TelegramPrompt />
       {admin ? <AdminToday seller={org.organization.type === 'distributor'} /> : <EmployeeToday />}
     </div>
   );

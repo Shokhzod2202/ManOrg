@@ -2121,4 +2121,10 @@ export const uz: Record<string, string> = {
     'Yetkazib beruvchi buyurtmangiz uchun yetkazish vaqtini belgiladi.',
   New: 'Yangi',
   Processing: 'Ishlanmoqda',
+  'Get new orders, deliveries and payments in Telegram, even when this app is closed.':
+    'Ilova yopiq boʻlsa ham yangi buyurtmalar, yetkazishlar va toʻlovlar haqida Telegramda xabar oling.',
+  'Not now': 'Hozir emas',
+  'Telegram is connected': 'Telegram ulandi',
+  'Your notices now also come to Telegram. Choose which in Settings.':
+    'Endi xabarlar Telegramga ham keladi. Qaysilarini Sozlamalarda tanlang.',
 };

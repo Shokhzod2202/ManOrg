@@ -847,6 +847,34 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   });
   await d.waitForSelector('[data-testid=job-driver][aria-pressed=true]');
   await shot(d, '51-dist-work-roles');
+  // Decided 2026-12-11 (owner): no Telegram yet → a pop-up on Today offers to connect it.
+  // This server has no store bot, so the status is stubbed as available and not connected.
+  await d.route('**/api/v1/me/telegram/store', (r) =>
+    r.request().method() === 'GET'
+      ? r.fulfill({
+          json: {
+            available: true,
+            connected: false,
+            username: null,
+            botUsername: 'Haydar_store_bot',
+          },
+        })
+      : r.continue(),
+  );
+  await d.setViewportSize({ width: 390, height: 844 });
+  await d.goto(`${BASE}/app`);
+  await d.waitForSelector('[data-testid=telegram-prompt]', { timeout: 90000 });
+  await d.screenshot({ path: `${OUT}/52-telegram-prompt-phone.png` });
+  await d.setViewportSize({ width: 1280, height: 860 });
+  await d.screenshot({ path: `${OUT}/52b-telegram-prompt.png` });
+  await d.click('[data-testid=telegram-prompt-later]');
+  await d.waitForSelector('[data-testid=telegram-prompt]', { state: 'detached' });
+  await d.reload();
+  await d.waitForSelector('h1:has-text("Today")');
+  await d.waitForTimeout(1500);
+  if (await d.locator('[data-testid=telegram-prompt]').count())
+    throw new Error('Telegram pop-up came back after Not now');
+  await d.unroute('**/api/v1/me/telegram/store');
   await ctxV.close();
   console.log('OK', errors);
   await browser.close();

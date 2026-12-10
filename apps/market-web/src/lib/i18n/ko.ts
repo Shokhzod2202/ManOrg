@@ -2082,4 +2082,10 @@ export const ko: Record<string, string> = {
   'Your supplier set a delivery time for your order.': '공급업체가 주문의 배송 시간을 정했습니다.',
   New: '새 주문',
   Processing: '처리 중',
+  'Get new orders, deliveries and payments in Telegram, even when this app is closed.':
+    '앱을 닫아 두어도 새 주문, 배송, 결제 알림을 텔레그램으로 받으세요.',
+  'Not now': '나중에',
+  'Telegram is connected': '텔레그램이 연결되었습니다',
+  'Your notices now also come to Telegram. Choose which in Settings.':
+    '이제 알림이 텔레그램으로도 옵니다. 받을 알림은 설정에서 고르세요.',
 };
