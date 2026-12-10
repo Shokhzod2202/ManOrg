@@ -8,6 +8,7 @@ import { Icon } from './icons';
 import { withBase } from '../lib/base-path';
 import { useTruckCount } from '../lib/truck';
 import { t } from '../lib/i18n';
+import { NOTICE_EVENT } from '../lib/notices';
 
 /*
  * Decided 2026-12-06 (owner): the store app's top navigation and logo area look and work like the
@@ -139,9 +140,12 @@ function useUnread(): number {
         .catch(() => undefined);
     void load();
     const timer = window.setInterval(load, 60_000);
+    // A fresh notice (the banner) counts at once.
+    window.addEventListener(NOTICE_EVENT, load);
     return () => {
       live = false;
       window.clearInterval(timer);
+      window.removeEventListener(NOTICE_EVENT, load);
     };
   }, [path]);
   return n;

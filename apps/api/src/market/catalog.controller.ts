@@ -31,6 +31,8 @@ import {
   createTierSchema,
   type DirectoryInput,
   directorySchema,
+  type RenameInput,
+  renameSchema,
   type ListMarketProductsInput,
   listMarketProductsSchema,
   priceSchema,
@@ -306,6 +308,24 @@ export class CatalogController {
     @ZodBody(updateProfileSchema) body: UpdateProfileInput,
   ) {
     return this.catalog.updateProfile(user, org, version, body);
+  }
+
+  /** Decided 2026-12-10 (owner, ORG-2): rename the organization; earlier names are kept. */
+  @Put('profile/name')
+  @RequireOrg('market.profile.manage')
+  rename(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @IfMatchVersion() version: number,
+    @ZodBody(renameSchema) body: RenameInput,
+  ) {
+    return this.catalog.rename(user, org, version, body);
+  }
+
+  @Get('profile/name-history')
+  @RequireOrg('market.profile.manage')
+  nameHistory(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.catalog.nameHistory(user, org);
   }
 
   /** Decided 2026-12-10 (owner): the organization's logo, shown round to partners and clients. */

@@ -4,6 +4,7 @@ import { Welcome } from '../../../components/welcome';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ProductTile } from '../../../components/cards';
 import { Scanner } from '../../../components/scanner';
+import { TelegramPrompt } from '../../../components/telegram';
 import { ErrorNote, Loaded } from '../../../components/ui';
 import { ApiError, get, post } from '../../../lib/api';
 import { count, won } from '../../../lib/format';
@@ -19,6 +20,11 @@ import { useLoad } from '../../../lib/use-load';
 export default function Scan() {
   const stores = useLoad(() => get<{ stores: StoreRow[] }>('/client/stores'));
   const [storeId, setStoreId] = useState<string | null>(null);
+  // Just joined a store (?telegram=1): offer Telegram updates once.
+  const [justJoined, setJustJoined] = useState(false);
+  useEffect(() => {
+    setJustJoined(new URLSearchParams(window.location.search).get('telegram') === '1');
+  }, []);
 
   // Decided 2026-12-10 (owner): the store is switched in the top bar.
   useEffect(() => {
@@ -44,7 +50,12 @@ export default function Scan() {
         'You have not joined a store yet. Scan the QR poster at a store’s door, or open the link the store sent you.',
       )}
     >
-      {() => (storeId ? <InStore key={storeId} storeId={storeId} /> : null)}
+      {() => (
+        <>
+          {justJoined ? <TelegramPrompt /> : null}
+          {storeId ? <InStore key={storeId} storeId={storeId} /> : null}
+        </>
+      )}
     </Loaded>
   );
 }

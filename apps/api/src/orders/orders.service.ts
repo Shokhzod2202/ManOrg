@@ -1,4 +1,5 @@
 import { sellUnitProblem } from '../market/sell-unit';
+import { countPromotedOrder } from '../market/promotions.service';
 import { isSeller } from '../common/org-types';
 import { dayProblem, localNow } from '../market/order-terms';
 import { priceForTier, tierForBuyer } from '../market/tier-pricing';
@@ -156,6 +157,8 @@ export class OrdersService {
         entityId: order.id,
         after: { deliveryDate: input.deliveryDate, lines: input.lines },
       });
+      // PRM-6: lines from a promotion the store sees count as ordered from it.
+      await countPromotedOrder(tx, provider.id, org.organizationId, input.lines);
       await this.notifyProvider(tx, provider.id, 'order.placed', {
         orderId: order.id,
         deliveryDate: input.deliveryDate,

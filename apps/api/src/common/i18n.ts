@@ -12,6 +12,8 @@ const KO: Record<string, string> = {
   '{item}: {quantity} expire on {date} ({days} days left)':
     '{item}: {quantity}개가 {date}에 만료됩니다 ({days}일 남음)',
   '{item}: {quantity} expired on {date}': '{item}: {quantity}개가 {date}에 만료되었습니다',
+  'Delivery from {supplier} ({date}) needs items chosen to go into stock: {items}':
+    '{supplier}의 배송({date})을 재고에 넣으려면 품목을 선택하세요: {items}',
   'New task: <b>{title}</b>\nDue {due}': '새 업무: <b>{title}</b>\n마감 {due}',
   'New task: <b>{title}</b>': '새 업무: <b>{title}</b>',
   'Task done with a photo: <b>{title}</b>': '사진과 함께 완료된 업무: <b>{title}</b>',
@@ -148,6 +150,41 @@ const KO: Record<string, string> = {
   'Not in the product list, not ordered: {names}': '상품 목록에 없어 주문하지 않음: {names}',
   'Or just write your order here as usual: I read it and reply with Confirm.':
     '또는 평소처럼 여기에 주문을 쓰세요. 읽고 확인 버튼으로 답합니다.',
+  'A client sent a transfer of <b>{amount} won</b> to check.':
+    '고객이 확인할 <b>{amount}원</b> 송금을 보냈습니다.',
+  'A client asked for a refund.': '고객이 환불을 요청했습니다.',
+  'New message from {name}: {preview}': '{name}님의 새 메시지: {preview}',
+  'Your transfer of <b>{amount} won</b> was approved. Your pass is ready, and you earned {points} points.':
+    '<b>{amount}원</b> 송금이 승인되었습니다. 이용권이 준비되었고 {points}포인트가 적립되었습니다.',
+  'Your transfer of <b>{amount} won</b> was approved. Your pass is ready.':
+    '<b>{amount}원</b> 송금이 승인되었습니다. 이용권이 준비되었습니다.',
+  'Your transfer of <b>{amount} won</b> was not approved: {reason}':
+    '<b>{amount}원</b> 송금이 승인되지 않았습니다: {reason}',
+  'Your transfer of <b>{amount} won</b> was not approved.':
+    '<b>{amount}원</b> 송금이 승인되지 않았습니다.',
+  'Your coupon of <b>{value} won</b> is ready to use.':
+    '<b>{value}원</b> 쿠폰을 사용할 수 있습니다.',
+  'Your coupon payment of <b>{amount} won</b> was not approved: {reason}':
+    '<b>{amount}원</b> 쿠폰 결제가 승인되지 않았습니다: {reason}',
+  'Your coupon payment of <b>{amount} won</b> was not approved.':
+    '<b>{amount}원</b> 쿠폰 결제가 승인되지 않았습니다.',
+  'Your refund was approved.': '환불이 승인되었습니다.',
+  'Your refund was not approved: {reason}': '환불이 승인되지 않았습니다: {reason}',
+  'Your refund was not approved.': '환불이 승인되지 않았습니다.',
+  'New message from the store: {preview}': '매장의 새 메시지: {preview}',
+  'You got <b>{points} points</b>. You now have {balance}.':
+    '<b>{points}포인트</b>가 적립되었습니다. 현재 {balance}포인트입니다.',
+  'This bot sends your Haydar notifications.\n\nTo connect, open <b>Settings</b> in the Haydar app and press <b>Connect Telegram</b>.\nSend /stop to stop the messages.':
+    '이 봇은 Haydar 알림을 보냅니다.\n\n연결하려면 Haydar 앱에서 <b>설정</b>을 열고 <b>텔레그램 연결</b>을 누르세요.\n메시지를 멈추려면 /stop 을 보내세요.',
+  'This link has expired. Press <b>Connect Telegram</b> in the Haydar app again.':
+    '이 링크는 만료되었습니다. Haydar 앱에서 <b>텔레그램 연결</b>을 다시 누르세요.',
+  'Connected to Haydar as <b>{name}</b>. Your notifications will arrive here.\nSend /stop to stop them.':
+    '<b>{name}</b>(으)로 Haydar에 연결되었습니다. 알림이 여기로 옵니다.\n멈추려면 /stop 을 보내세요.',
+  'This link was already used.': '이 링크는 이미 사용되었습니다.',
+  'Stopped. Connect again from Settings in the Haydar app.':
+    '중지되었습니다. Haydar 앱의 설정에서 다시 연결하세요.',
+  'Disconnected from Haydar. You will not get messages here any more.':
+    'Haydar 연결이 해제되었습니다. 더 이상 여기로 메시지가 오지 않습니다.',
 };
 
 const UZ: Record<string, string> = {
@@ -157,6 +194,8 @@ const UZ: Record<string, string> = {
   '{item}: {quantity} expire on {date} ({days} days left)':
     '{item}: {quantity} dona {date} kuni muddati tugaydi ({days} kun qoldi)',
   '{item}: {quantity} expired on {date}': '{item}: {quantity} donaning muddati {date} kuni tugadi',
+  'Delivery from {supplier} ({date}) needs items chosen to go into stock: {items}':
+    "{supplier} yetkazmasini ({date}) omborga qo'shish uchun mahsulotlarni tanlang: {items}",
   'New task: <b>{title}</b>\nDue {due}': 'Yangi vazifa: <b>{title}</b>\nMuddat {due}',
   'New task: <b>{title}</b>': 'Yangi vazifa: <b>{title}</b>',
   'Task done with a photo: <b>{title}</b>': 'Vazifa surat bilan bajarildi: <b>{title}</b>',
@@ -303,6 +342,41 @@ const UZ: Record<string, string> = {
     'Mahsulotlar roʻyxatida yoʻq, buyurtma qilinmadi: {names}',
   'Or just write your order here as usual: I read it and reply with Confirm.':
     'Yoki buyurtmangizni bu yerga odatdagidek yozing: men uni oʻqib, Tasdiqlash tugmasi bilan javob beraman.',
+  'A client sent a transfer of <b>{amount} won</b> to check.':
+    'Mijoz tekshirish uchun <b>{amount} von</b> oʻtkazma yubordi.',
+  'A client asked for a refund.': 'Mijoz pulni qaytarishni soʻradi.',
+  'New message from {name}: {preview}': '{name}dan yangi xabar: {preview}',
+  'Your transfer of <b>{amount} won</b> was approved. Your pass is ready, and you earned {points} points.':
+    '<b>{amount} von</b> oʻtkazmangiz tasdiqlandi. Chiptangiz tayyor, {points} ball oldingiz.',
+  'Your transfer of <b>{amount} won</b> was approved. Your pass is ready.':
+    '<b>{amount} von</b> oʻtkazmangiz tasdiqlandi. Chiptangiz tayyor.',
+  'Your transfer of <b>{amount} won</b> was not approved: {reason}':
+    '<b>{amount} von</b> oʻtkazmangiz tasdiqlanmadi: {reason}',
+  'Your transfer of <b>{amount} won</b> was not approved.':
+    '<b>{amount} von</b> oʻtkazmangiz tasdiqlanmadi.',
+  'Your coupon of <b>{value} won</b> is ready to use.':
+    '<b>{value} von</b> kuponingizdan foydalanish mumkin.',
+  'Your coupon payment of <b>{amount} won</b> was not approved: {reason}':
+    '<b>{amount} von</b> kupon toʻlovingiz tasdiqlanmadi: {reason}',
+  'Your coupon payment of <b>{amount} won</b> was not approved.':
+    '<b>{amount} von</b> kupon toʻlovingiz tasdiqlanmadi.',
+  'Your refund was approved.': 'Pulni qaytarish tasdiqlandi.',
+  'Your refund was not approved: {reason}': 'Pulni qaytarish tasdiqlanmadi: {reason}',
+  'Your refund was not approved.': 'Pulni qaytarish tasdiqlanmadi.',
+  'New message from the store: {preview}': 'Doʻkondan yangi xabar: {preview}',
+  'You got <b>{points} points</b>. You now have {balance}.':
+    '<b>{points} ball</b> oldingiz. Endi sizda {balance} ball bor.',
+  'This bot sends your Haydar notifications.\n\nTo connect, open <b>Settings</b> in the Haydar app and press <b>Connect Telegram</b>.\nSend /stop to stop the messages.':
+    'Bu bot Haydar bildirishnomalaringizni yuboradi.\n\nUlash uchun Haydar ilovasida <b>Sozlamalar</b>ni oching va <b>Telegramni ulash</b>ni bosing.\nXabarlarni toʻxtatish uchun /stop yuboring.',
+  'This link has expired. Press <b>Connect Telegram</b> in the Haydar app again.':
+    'Bu havolaning muddati tugagan. Haydar ilovasida <b>Telegramni ulash</b>ni qayta bosing.',
+  'Connected to Haydar as <b>{name}</b>. Your notifications will arrive here.\nSend /stop to stop them.':
+    'Haydarga <b>{name}</b> sifatida ulandingiz. Bildirishnomalar shu yerga keladi.\nToʻxtatish uchun /stop yuboring.',
+  'This link was already used.': 'Bu havola allaqachon ishlatilgan.',
+  'Stopped. Connect again from Settings in the Haydar app.':
+    'Toʻxtatildi. Haydar ilovasidagi Sozlamalardan qayta ulang.',
+  'Disconnected from Haydar. You will not get messages here any more.':
+    'Haydardan uzildi. Bu yerga boshqa xabar kelmaydi.',
 };
 
 export const SERVER_TEXT: Record<Exclude<Locale, 'en'>, Record<string, string>> = {

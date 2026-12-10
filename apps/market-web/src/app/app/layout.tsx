@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useMemo } from 'react';
 import { Icon } from '../../components/icons';
+import { NoticeBanner } from '../../components/notice-banner';
 import {
   BackButton,
   BellButton,
@@ -46,7 +47,7 @@ function useTypingFlag() {
 }
 
 export default function AppLayout({ children }: { children: ReactNode }) {
-  const { me, ready, org, orgs, signOut } = useSession();
+  const { me, ready, org, orgs } = useSession();
   const path = usePathname();
   const router = useRouter();
   const type = org?.organization.type;
@@ -116,6 +117,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="shell">
+      {/* Decided 2026-12-11 (owner): fresh notices drop down from the top. */}
+      <NoticeBanner />
       <aside className="side" aria-label={t('Main')}>
         <div className="brand-row side-brand">
           <Brand sub={org.organization.name} />
@@ -152,16 +155,15 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </nav>
         <div className="foot">
           <BellButton side />
-          <span className="muted">{me.name}</span>
-          <button
-            className="link"
-            onClick={async () => {
-              await signOut();
-              router.replace('/');
-            }}
+          {/* Decided 2026-12-10 (owner, SET-1, SET-4): Settings here; Sign out is inside it. */}
+          <Link
+            href="/app/settings"
+            className={`side-settings${best === undefined && isUnder(path, '/app/settings') ? ' on' : ''}`}
+            data-testid="side-settings"
           >
-            {t('Sign out')}
-          </button>
+            <Icon name="gear" />
+            <span className="grow">{me.name}</span>
+          </Link>
         </div>
       </aside>
       <div className="main-col">

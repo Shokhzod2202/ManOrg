@@ -5,7 +5,7 @@ import { Errors } from '../common/errors';
 import { type AuthUser, dbContext, type OrgContext, orgCan } from '../common/request-context';
 import { addDays, localDate } from '../common/time';
 import { DatabaseService } from '../database/database.service';
-import { switchOrganization, type Tx } from '../database/prisma-client';
+import { type Tx } from '../database/prisma-client';
 import { type HalalStatus, type PackUnit, type Prisma } from '../generated/prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
@@ -15,11 +15,19 @@ import {
   type ExpiringQuery,
   type MovementsQuery,
   type ReceiveDeliveryInput,
+  type TakeOutDeliveryInput,
   type ReceiveInput,
   type StockOutInput,
   type StockQuery,
 } from './inventory.schemas';
-import { addStock, defaultLocation, resolveLocation, takeStock } from './stock-ledger';
+import {
+  addStock,
+  defaultLocation,
+  deliveryInStock,
+  resolveLocation,
+  takeStock,
+} from './stock-ledger';
+import { supplierMatches } from './auto-receive';
 import { parseSaleTime } from './sale-time';
 import { matchesSearch } from './search-text';
 import { parseScaleBarcode, scaleItemBarcodes } from './scale-barcode';
@@ -258,74 +266,9 @@ export class InventoryService {
     return d;
   }
 
-  /**
-   * Decided 2026-12-09 (owner): a supplier's product and a store's item are the same when they
-   * share a barcode, whatever their names or codes; a match chosen by hand is remembered too.
-   * Reads the supplier's products (name, pack, barcodes) and finds this store's match for each.
-   */
-  private async matches(tx: Tx, org: OrgContext, supplierId: string, supplierProductIds: string[]) {
-    await switchOrganization(tx, supplierId);
-    const theirs = await tx.product.findMany({
-      where: { organizationId: supplierId, id: { in: supplierProductIds } },
-      select: {
-        id: true,
-        name: true,
-        packQuantity: true,
-        packUnit: true,
-        halalStatus: true,
-        barcodes: { select: { barcode: true, unitsPerScan: true }, orderBy: { createdAt: 'asc' } },
-      },
-    });
-    await switchOrganization(tx, org.organizationId);
-    const codes = theirs.flatMap((p) => p.barcodes.map((b) => b.barcode));
-    const [ours, maps] = await Promise.all([
-      tx.productBarcode.findMany({
-        where: {
-          organizationId: org.organizationId,
-          barcode: { in: codes },
-          product: { deletedAt: null },
-        },
-        select: { barcode: true, product: { select: { id: true, name: true } } },
-      }),
-      tx.supplierProductMap.findMany({
-        where: {
-          organizationId: org.organizationId,
-          supplierProductId: { in: supplierProductIds },
-        },
-        select: { supplierProductId: true, productId: true },
-      }),
-    ]);
-    const names = new Map(
-      (
-        await tx.product.findMany({
-          where: {
-            organizationId: org.organizationId,
-            deletedAt: null,
-            id: { in: maps.map((m) => m.productId) },
-          },
-          select: { id: true, name: true },
-        })
-      ).map((p) => [p.id, p]),
-    );
-    const byBarcode = new Map(ours.map((b) => [b.barcode, b.product]));
-    const remembered = new Map(
-      maps.flatMap((m) => {
-        const p = names.get(m.productId);
-        return p ? [[m.supplierProductId, p] as const] : [];
-      }),
-    );
-    return new Map(
-      theirs.map((p) => {
-        const hit = p.barcodes.map((b) => byBarcode.get(b.barcode)).find((x) => x);
-        const known = remembered.get(p.id);
-        const match = hit
-          ? { id: hit.id, name: hit.name, by: 'barcode' as const }
-          : known
-            ? { id: known.id, name: known.name, by: 'remembered' as const }
-            : null;
-        return [p.id, { supplier: p, match }];
-      }),
-    );
+  /** Each supplier product's match among this store's items (see supplierMatches). */
+  private matches(tx: Tx, org: OrgContext, supplierId: string, supplierProductIds: string[]) {
+    return supplierMatches(tx, org.organizationId, supplierId, supplierProductIds);
   }
 
   /** What each line of a delivery will become in this store's stock, before taking it in. */
@@ -338,13 +281,11 @@ export class InventoryService {
         d.organizationId,
         d.lines.map((l) => l.productId),
       );
-      const already = await tx.stockMovement.findFirst({
-        where: { organizationId: org.organizationId, refType: 'delivery', refId: d.id },
-        select: { id: true },
-      });
+      const inStock = await deliveryInStock(tx, org.organizationId, d.id);
       return {
-        received: !!already,
+        received: inStock.size > 0,
         canCreate: orgCan(org, 'market.products.manage'),
+        takeOut: await this.takeOutPlan(tx, org, d, inStock, found),
         lines: d.lines
           .filter((l) => l.deliveredQuantity > 0)
           .map((l) => {
@@ -375,11 +316,9 @@ export class InventoryService {
   ) {
     return this.db.run(dbContext(user, org), async (tx) => {
       const d = await this.deliveryToReceive(tx, org, deliveryId);
-      const already = await tx.stockMovement.findFirst({
-        where: { organizationId: org.organizationId, refType: 'delivery', refId: d.id },
-        select: { id: true },
-      });
-      if (already) throw Errors.conflict('ALREADY_RECEIVED', 'This delivery is already in stock.');
+      // Decided 2026-12-10 (owner): taken in again once all of it was taken out for a correction.
+      if ((await deliveryInStock(tx, org.organizationId, d.id)).size)
+        throw Errors.conflict('ALREADY_RECEIVED', 'This delivery is already in stock.');
       const byProduct = new Map(input.lines.map((l) => [l.supplierProductId, l]));
       const ownIds = input.lines.flatMap((l) => (l.productId ? [l.productId] : []));
       if (ownIds.length) await this.assertProducts(tx, org, ownIds);
@@ -467,6 +406,114 @@ export class InventoryService {
         });
       }
       return { received: plan.length, created };
+    });
+  }
+
+  /**
+   * Decided 2026-12-10 (owner): once the store has asked for a correction of a delivery it took
+   * into stock (whatever the supplier decides), it can take that delivery's items out again.
+   * The suggestion: after an approved correction, what was taken in beyond the corrected
+   * quantities; otherwise everything this delivery put in. Every figure can be changed.
+   */
+  private async takeOutPlan(
+    tx: Tx,
+    org: OrgContext,
+    d: { id: string; lines: { productId: string; deliveredQuantity: number }[] },
+    inStock: Map<string, number>,
+    found: Awaited<ReturnType<typeof supplierMatches>>,
+  ) {
+    const asked = await tx.deliveryChangeRequest.findFirst({
+      where: { deliveryId: d.id, contractorOrgId: org.organizationId },
+      orderBy: { createdAt: 'desc' },
+      select: { status: true },
+    });
+    if (!asked || !inStock.size) return null;
+    // The corrected quantity of each store item, through the same matches as taking it in.
+    const expected = new Map<string, number>();
+    for (const l of d.lines) {
+      const own = found.get(l.productId)?.match?.id;
+      if (own) expected.set(own, (expected.get(own) ?? 0) + l.deliveredQuantity);
+    }
+    const products = await tx.product.findMany({
+      where: { organizationId: org.organizationId, id: { in: [...inStock.keys()] } },
+      select: { id: true, name: true },
+    });
+    const names = new Map(products.map((p) => [p.id, p.name]));
+    return {
+      correction: asked.status,
+      lines: [...inStock].map(([productId, quantity]) => ({
+        productId,
+        productName: names.get(productId) ?? '',
+        inStock: quantity,
+        suggested:
+          asked.status === 'approved'
+            ? Math.max(0, quantity - (expected.get(productId) ?? 0))
+            : quantity,
+      })),
+    };
+  }
+
+  /** Takes a delivery's items out of stock again after asking for its correction (audited). */
+  takeOutDelivery(
+    user: AuthUser,
+    org: OrgContext,
+    deliveryId: string,
+    input: TakeOutDeliveryInput,
+  ) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const d = await this.deliveryToReceive(tx, org, deliveryId);
+      const asked = await tx.deliveryChangeRequest.findFirst({
+        where: { deliveryId: d.id, contractorOrgId: org.organizationId },
+        select: { id: true },
+      });
+      if (!asked)
+        throw Errors.unprocessable(
+          'CORRECTION_NEEDED',
+          'Ask for a correction of this delivery first, then take its items out.',
+        );
+      const inStock = await deliveryInStock(tx, org.organizationId, d.id);
+      if (!inStock.size)
+        throw Errors.conflict('NOT_IN_STOCK', 'Nothing from this delivery is in stock.');
+      const errors: Record<string, string[]> = {};
+      input.lines.forEach((l, i) => {
+        const max = inStock.get(l.productId) ?? 0;
+        if (l.quantity > max)
+          errors[`lines.${i}.quantity`] = [
+            max
+              ? `At most ${max}: that is what this delivery put in stock.`
+              : 'This delivery put none of this item in stock.',
+          ];
+      });
+      if (Object.keys(errors).length) throw Errors.validation(errors);
+      const lines = input.lines.filter((l) => l.quantity > 0);
+      if (!lines.length) throw Errors.validation({ lines: ['Enter how many to take out.'] });
+      const reason = input.reason?.trim() || 'Delivery correction';
+      for (const l of lines) {
+        await takeStock(tx, {
+          organizationId: org.organizationId,
+          productId: l.productId,
+          quantity: l.quantity,
+          kind: 'adjust',
+          actorId: user.userId,
+          reason,
+          refType: 'delivery',
+          refId: d.id,
+        });
+      }
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'stock.delivery_take_out',
+        entity: 'delivery',
+        entityId: d.id,
+        before: Object.fromEntries(inStock),
+        after: {
+          takenOut: Object.fromEntries(lines.map((l) => [l.productId, l.quantity])),
+          reason,
+        },
+      });
+      const left = await deliveryInStock(tx, org.organizationId, d.id);
+      return { takenOut: lines.length, stillInStock: left.size > 0 };
     });
   }
 
@@ -1085,19 +1132,34 @@ export class InventoryService {
   settings(user: AuthUser, org: OrgContext) {
     return this.db.run(dbContext(user, org), async (tx) => {
       const o = await tx.organization.findUniqueOrThrow({ where: { id: org.organizationId } });
-      return { expiryAlertDays: o.expiryAlertDays };
+      return {
+        expiryAlertDays: o.expiryAlertDays,
+        autoReceiveDeliveries: o.autoReceiveDeliveries,
+      };
     });
   }
 
-  updateSettings(user: AuthUser, org: OrgContext, days: number[]) {
+  /** Expiry alert days and, decided 2026-12-11 (owner), whether accepted deliveries go into stock. */
+  updateSettings(
+    user: AuthUser,
+    org: OrgContext,
+    input: { expiryAlertDays?: number[]; autoReceiveDeliveries?: boolean },
+  ) {
     return this.db.run(dbContext(user, org), async (tx) => {
       const before = await tx.organization.findUniqueOrThrow({
         where: { id: org.organizationId },
       });
-      const sorted = [...days].sort((a, b) => b - a);
+      const sorted = input.expiryAlertDays
+        ? [...input.expiryAlertDays].sort((a, b) => b - a)
+        : before.expiryAlertDays;
+      const auto = input.autoReceiveDeliveries ?? before.autoReceiveDeliveries;
       await tx.organization.update({
         where: { id: org.organizationId },
-        data: { expiryAlertDays: sorted, version: { increment: 1 } },
+        data: {
+          expiryAlertDays: sorted,
+          autoReceiveDeliveries: auto,
+          version: { increment: 1 },
+        },
       });
       await this.audit.record(tx, {
         organizationId: org.organizationId,
@@ -1105,10 +1167,13 @@ export class InventoryService {
         action: 'stock.settings',
         entity: 'organization',
         entityId: org.organizationId,
-        before: { expiryAlertDays: before.expiryAlertDays },
-        after: { expiryAlertDays: sorted },
+        before: {
+          expiryAlertDays: before.expiryAlertDays,
+          autoReceiveDeliveries: before.autoReceiveDeliveries,
+        },
+        after: { expiryAlertDays: sorted, autoReceiveDeliveries: auto },
       });
-      return { expiryAlertDays: sorted };
+      return { expiryAlertDays: sorted, autoReceiveDeliveries: auto };
     });
   }
 

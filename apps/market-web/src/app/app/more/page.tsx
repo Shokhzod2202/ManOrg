@@ -5,14 +5,24 @@ import { navFor } from '../../../lib/nav';
 import { useSession } from '../../../lib/session';
 import { t } from '../../../lib/i18n';
 
-/** Everything that is not a tab, grouped by job (decided 2026-12-06, store plan). */
+/**
+ * Everything that is not a tab, grouped by job (decided 2026-12-06, store plan). Decided
+ * 2026-12-10 (owner, SET-4): Sign out is in Settings → Account, not here.
+ */
 export default function More() {
-  const { org, me, signOut } = useSession();
+  const { org } = useSession();
   if (!org) return null;
   const nav = navFor(org.organization.type, org.role);
   return (
     <div className="stack">
       <h1 className="sr-only">{t('More')}</h1>
+      {/* Decided 2026-12-10 (owner, SET-1): Settings is the gear at the top, under the bell. */}
+      <div className="more-top">
+        <Link href="/app/settings" className="gear-btn" data-testid="settings-gear">
+          <Icon name="gear" />
+          <span>{t('Settings')}</span>
+        </Link>
+      </div>
       {nav.groups.map((g) => (
         <section key={g.name} className="stack" style={{ gap: 10 }}>
           <h2 className="group-name">{t(g.name)}</h2>
@@ -43,17 +53,6 @@ export default function More() {
           </div>
         </section>
       ))}
-      <div className="list">
-        <div className="list-row">
-          <span className="grow">
-            <b>{me?.name}</b>
-            <span className="muted small">{me?.email}</span>
-          </span>
-          <button className="link" onClick={() => void signOut()}>
-            {t('Sign out')}
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

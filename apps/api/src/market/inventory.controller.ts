@@ -23,6 +23,8 @@ import {
   movementsQuerySchema,
   type ReceiveDeliveryInput,
   receiveDeliverySchema,
+  type TakeOutDeliveryInput,
+  takeOutDeliverySchema,
   type ReceiveInput,
   receiveSchema,
   reviewCountSchema,
@@ -31,6 +33,7 @@ import {
   type StockQuery,
   stockQuerySchema,
   stockSettingsSchema,
+  type StockSettingsInput,
   updateLocationSchema,
 } from './inventory.schemas';
 import { InventoryService } from './inventory.service';
@@ -128,6 +131,19 @@ export class InventoryController {
     return this.inventory.receiveDelivery(user, org, deliveryId, body);
   }
 
+  /** Decided 2026-12-10 (owner): take a delivery's items out again after asking to correct it. */
+  @Post('receive-delivery/:deliveryId/take-out')
+  @HttpCode(200)
+  @RequireOrg('market.stock.move')
+  takeOutDelivery(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('deliveryId', new ParseUUIDPipe()) deliveryId: string,
+    @ZodBody(takeOutDeliverySchema) body: TakeOutDeliveryInput,
+  ) {
+    return this.inventory.takeOutDelivery(user, org, deliveryId, body);
+  }
+
   @Post('out')
   @HttpCode(200)
   @RequireOrg('market.stock.move')
@@ -214,8 +230,8 @@ export class InventoryController {
   updateSettings(
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,
-    @ZodBody(stockSettingsSchema) body: { expiryAlertDays: number[] },
+    @ZodBody(stockSettingsSchema) body: StockSettingsInput,
   ) {
-    return this.inventory.updateSettings(user, org, body.expiryAlertDays);
+    return this.inventory.updateSettings(user, org, body);
   }
 }

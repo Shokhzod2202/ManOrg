@@ -1,6 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
+import { TelegramCard } from '../../../components/telegram';
 import { ErrorNote, FieldError, Loaded } from '../../../components/ui';
 import { del, get, patch } from '../../../lib/api';
 import { LanguagePicker, t } from '../../../lib/i18n';
@@ -84,6 +85,7 @@ export default function Settings() {
         <span>{t('Language')}</span>
         <LanguagePicker onChange={setLanguage} />
       </div>
+      <TelegramCard />
       <section className="stack">
         <h2>{t('Your stores')}</h2>
         <Loaded

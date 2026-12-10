@@ -27,6 +27,11 @@ let token: string;
 const adm = () => api.as(owner, storeId);
 const emp = () => api.as(staff, storeId);
 const cl = (s: Session = client) => api.as(s);
+/** What the store told a client (decided 2026-12-10: clients hear back, also on the store bot). */
+const clientNotices = (s: Session, type: string) =>
+  asOwner({ organizationId: storeId, userId: s.userId }, (tx) =>
+    tx.notification.findMany({ where: { userId: s.userId, organizationId: storeId, type } }),
+  );
 const LABEL = '2000070119006'; // item 0007, 11,900 won
 
 async function signUp(name: string, phone: string): Promise<Session> {
@@ -332,6 +337,10 @@ describe('CL-12 to CL-14, HC-6, HC-11, PASS: pay by transfer, approve, pass', ()
       .expect(200);
     expect(ok.body.purchase.status).toBe('paid');
     expect(await stockOf(cola)).toBe(before - 2);
+    const told = await clientNotices(client, 'client.transfer_approved');
+    expect(told.map((n) => n.payload)).toContainEqual(
+      expect.objectContaining({ purchaseId, amount: 20900 }),
+    );
     const moves = await asOwner({ organizationId: storeId, userId: owner.userId }, (tx) =>
       tx.stockMovement.findMany({ where: { refType: 'client_purchase', refId: purchaseId } }),
     );
@@ -997,6 +1006,9 @@ describe('refund requests from clients (decided 2026-12-10)', () => {
       .post(`/checkout/refund-requests/${r.id}/decide`)
       .send({ decision: 'decline', reason: 'Eaten already' })
       .expect(200);
+    expect(
+      (await clientNotices(client2, 'client.refund_decided')).map((n) => n.payload),
+    ).toContainEqual(expect.objectContaining({ approved: false, reason: 'Eaten already' }));
     let seen = (await cl(client2).get(`/client/purchases/${paid.id}`).expect(200)).body.purchase;
     expect(seen.refundRequest).toMatchObject({
       status: 'declined',

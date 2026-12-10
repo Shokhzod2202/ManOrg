@@ -36,6 +36,7 @@ describe('scheduled jobs on Redis (BullMQ)', () => {
     expect(names).toEqual([
       'announcements-send',
       'bot-retention',
+      'habits-purge',
       'ingredient-reminders',
       'punch-flags',
       'push-send',

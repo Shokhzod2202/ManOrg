@@ -14,6 +14,7 @@ import { HealthController } from './health/health.controller';
 import { ProductsController } from './products/products.controller';
 import { ProductsService } from './products/products.service';
 import { NotificationsModule } from './notifications/notifications.module';
+import { ActionsModule } from './actions/actions.module';
 import { TelegramModule } from './telegram/telegram.module';
 import { JobsModule } from './jobs/jobs.module';
 import { DevicesModule } from './devices/devices.module';
@@ -74,6 +75,7 @@ import { AnnouncementsModule } from './announcements/announcements.module';
     ShiftsModule,
     OutputModule,
     NotificationsModule,
+    ActionsModule,
     TelegramModule,
     JobsModule,
     DevicesModule,

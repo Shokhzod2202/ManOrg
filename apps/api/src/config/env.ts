@@ -13,6 +13,10 @@ const KNOWN_SECRETS = new Set([
 
 const DEV_DATABASE_MARKERS = ['manorg_app_dev', 'manorg_owner_dev', 'postgres_dev', 'Password123!'];
 
+/** Compose passes an unset `${VAR:-}` as an empty string: for the store bot that means unset. */
+const unsetIfEmpty = <T extends z.ZodTypeAny>(t: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), t);
+
 const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -84,6 +88,22 @@ const schema = z
     TELEGRAM_INIT_DATA_MAX_AGE_SECONDS: z.coerce.number().int().positive().max(86_400).default(900),
     TELEGRAM_API_BASE: z.string().default('https://api.telegram.org'),
     /**
+     * Decided 2026-12-10 (Shokhzod): a second bot, @Haydar_store_bot, sends store, distributor and
+     * client notices. Optional: without a token everything stays on the bakery bot. The token and
+     * webhook secret are secrets; set both (or the token alone with TELEGRAM_POLLING=true).
+     */
+    TELEGRAM_STORE_BOT_TOKEN: unsetIfEmpty(z.string().optional()),
+    TELEGRAM_STORE_BOT_USERNAME: unsetIfEmpty(z.string().default('Haydar_store_bot')),
+    TELEGRAM_STORE_WEBHOOK_SECRET: unsetIfEmpty(z.string().min(16).optional()),
+    /**
+     * `true`: a store notice for someone not connected to the store bot goes to their bakery-bot
+     * chat instead (to bridge the move). Off by default: it waits, and is skipped after a day.
+     */
+    STORE_NOTICES_FALLBACK_TO_BAKERY_BOT: unsetIfEmpty(z.enum(['true', 'false']).default('false')),
+    /** The store app (stores and distributors) and the client app, for the store bot's buttons. */
+    STORE_APP_URL: unsetIfEmpty(z.string().default('https://haydar.store/store')),
+    CLIENT_APP_URL: unsetIfEmpty(z.string().default('https://haydar.store/client')),
+    /**
      * Decided 2026-11-29: email (password reset links). An SMTP URL such as
      * smtps://user:password@smtp.example.com:465. Not set: emails are written to the API log.
      */
@@ -106,6 +126,20 @@ const schema = z
         message: 'must be an IANA time zone',
       });
     }
+    // The store bot's settings come together: a secret without a token, or a token that can
+    // receive nothing (no secret for a webhook and no polling), is a mistake.
+    if (data.TELEGRAM_STORE_WEBHOOK_SECRET && !data.TELEGRAM_STORE_BOT_TOKEN)
+      ctx.addIssue({ code: 'custom', path: ['TELEGRAM_STORE_BOT_TOKEN'], message: 'required' });
+    if (
+      data.TELEGRAM_STORE_BOT_TOKEN &&
+      !data.TELEGRAM_STORE_WEBHOOK_SECRET &&
+      data.TELEGRAM_POLLING !== 'true'
+    )
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TELEGRAM_STORE_WEBHOOK_SECRET'],
+        message: 'required',
+      });
     if (data.NODE_ENV !== 'production') return;
 
     const weakSecret = (name: string, value: string) => {
@@ -235,6 +269,12 @@ export function parseEnv(source: NodeJS.ProcessEnv): Env {
 export function env(): Env {
   if (!cached) cached = parseEnv(process.env);
   return cached;
+}
+
+/** For tests: checks a set of variables without starting the app. */
+export function envIssues(vars: Record<string, string | undefined>): string[] {
+  const parsed = schema.safeParse(vars);
+  return parsed.success ? [] : parsed.error.issues.map((i) => i.path.join('.'));
 }
 
 /** Tests change process.env between app instances. */

@@ -117,8 +117,62 @@ export const TOOLS: Tool[] = [
     scope: 'catalog',
     call: (a) => ({ method: 'GET', path: `/market/barcodes/${encodeURIComponent(a.barcode)}` }),
   }),
+  tool({
+    name: 'add_product_barcode',
+    title: 'Add a barcode to a product',
+    description:
+      'Adds a barcode to one of the organization’s products (bakery or distributor). Stores take deliveries into stock at their item with the same barcode. A barcode can be on only one product; removing one is done in the app.',
+    input: z.object({
+      product_id: id('product'),
+      barcode: z
+        .string()
+        .min(4)
+        .max(64)
+        .describe('The barcode as printed (EAN-13, UPC or own code), digits and letters only.'),
+      units_per_scan: z
+        .number()
+        .int()
+        .min(1)
+        .max(10000)
+        .optional()
+        .describe(
+          'How many units one scan counts as: 1 for a single item (the default), 12 for a box of 12.',
+        ),
+    }),
+    write: true,
+    scope: 'catalog',
+    types: [...SELLERS, ...STORES],
+    call: (a) => ({
+      method: 'POST',
+      path: `/market/products/${a.product_id}/barcodes`,
+      body: { barcode: a.barcode, unitsPerScan: a.units_per_scan ?? 1 },
+    }),
+  }),
 
   // Stock
+  tool({
+    name: 'set_stock_settings',
+    title: 'Stock settings: expiry alerts and automatic stock-in',
+    description:
+      'auto_receive_deliveries true: deliveries this store accepts go into its stock by themselves, at its items with the same barcodes (or the items matched last time); if a line has no match, nothing is taken in and the admins are asked to choose. expiry_alert_days: days before expiry that admins are alerted, at most 5. Send either or both.',
+    input: z.object({
+      auto_receive_deliveries: z.boolean().optional(),
+      expiry_alert_days: z.array(z.number().int().min(0).max(365)).max(5).optional(),
+    }),
+    write: true,
+    scope: 'inventory',
+    types: ['distributor', 'contractor'],
+    call: (a) => ({
+      method: 'PUT',
+      path: '/market/stock/settings',
+      body: {
+        ...(a.auto_receive_deliveries !== undefined
+          ? { autoReceiveDeliveries: a.auto_receive_deliveries }
+          : {}),
+        ...(a.expiry_alert_days !== undefined ? { expiryAlertDays: a.expiry_alert_days } : {}),
+      },
+    }),
+  }),
   tool({
     name: 'stock_levels',
     title: 'Stock on hand',
@@ -486,6 +540,165 @@ export const TOOLS: Tool[] = [
     write: true,
     scope: 'catalog',
     call: (a) => ({ method: 'POST', path: `/market/products/${a.product_id}/sale/end` }),
+  }),
+  tool({
+    name: 'get_catalog_link',
+    title: 'Get the public catalog link',
+    description:
+      'The public catalog link that works now (path /c/<token>, relative to the store app), whether it shows prices, and its views, link requests and orders in the last 30 days. link is null when it is off.',
+    input: z.object({}),
+    write: false,
+    scope: 'catalog',
+    types: ['distributor', 'provider'],
+    call: () => ({ method: 'GET', path: '/market/catalog-link' }),
+  }),
+  tool({
+    name: 'set_catalog_link',
+    title: 'Turn the public catalog link on, off or new',
+    description:
+      'action on: keeps the working link or makes one. new: makes a new link; the old one stops working. off: turns the link off (nothing is deleted). show_prices or hide_prices: whether anyone with the link sees prices.',
+    input: z.object({ action: z.enum(['on', 'off', 'new', 'show_prices', 'hide_prices']) }),
+    write: true,
+    scope: 'catalog',
+    types: ['distributor', 'provider'],
+    call: (a) =>
+      a.action === 'show_prices' || a.action === 'hide_prices'
+        ? {
+            method: 'PATCH',
+            path: '/market/catalog-link',
+            body: { showPrices: a.action === 'show_prices' },
+          }
+        : {
+            method: 'POST',
+            path: a.action === 'new' ? '/market/catalog-link' : `/market/catalog-link/${a.action}`,
+          },
+  }),
+  tool({
+    name: 'list_promotions',
+    title: 'List promotions and store groups',
+    description:
+      'Promotions newest first: title, note, products in order, audience (all_stores, public_visitors, group and tier ids), start and end days, state (scheduled, running, paused, ended), results (stores that saw it, items added, boxes ordered) and version. Also the store groups (with their store ids) and price tiers, for audiences.',
+    input: z.object({}),
+    write: false,
+    scope: 'catalog',
+    types: SELLERS,
+    call: () => ({ method: 'GET', path: '/market/promotions' }),
+  }),
+  tool({
+    name: 'create_promotion',
+    title: 'Create a promotion',
+    description:
+      "Promotes products to chosen stores: they show first in those stores' catalog between the start and end days (Seoul, both included). It never changes a price. Give at least one audience: all_stores, public_visitors (the public catalog page), group_ids or tier_ids (from list_promotions). Up to 20 products from your own catalog.",
+    input: z.object({
+      title: z.string().min(1).max(80),
+      note: z.string().max(200).optional().describe('A short line shown to the store.'),
+      product_ids: z.array(id('product')).min(1).max(20),
+      all_stores: z.boolean().optional(),
+      public_visitors: z.boolean().optional(),
+      group_ids: z.array(id('store group')).max(50).optional(),
+      tier_ids: z.array(id('price tier')).max(50).optional(),
+      starts_on: date,
+      ends_on: date,
+    }),
+    write: true,
+    scope: 'catalog',
+    types: SELLERS,
+    call: (a) => ({
+      method: 'POST',
+      path: '/market/promotions',
+      body: {
+        title: a.title,
+        note: a.note ?? null,
+        productIds: a.product_ids,
+        audience: {
+          allStores: a.all_stores ?? false,
+          publicVisitors: a.public_visitors ?? false,
+          groupIds: a.group_ids ?? [],
+          tierIds: a.tier_ids ?? [],
+        },
+        startsOn: a.starts_on,
+        endsOn: a.ends_on,
+      },
+    }),
+  }),
+  tool({
+    name: 'update_promotion',
+    title: 'Change, pause or resume a promotion',
+    description:
+      'Changes only the fields given. status paused hides it; active shows it again. Products replace the list (in order). An audience, when given, is the whole audience. Ended promotions cannot change.',
+    input: z.object({
+      promotion_id: id('promotion'),
+      version,
+      title: z.string().min(1).max(80).optional(),
+      note: z.string().max(200).optional(),
+      product_ids: z.array(id('product')).min(1).max(20).optional(),
+      audience: z
+        .object({
+          all_stores: z.boolean().optional(),
+          public_visitors: z.boolean().optional(),
+          group_ids: z.array(id('store group')).max(50).optional(),
+          tier_ids: z.array(id('price tier')).max(50).optional(),
+        })
+        .strict()
+        .optional(),
+      starts_on: date.optional(),
+      ends_on: date.optional(),
+      status: z.enum(['active', 'paused']).optional(),
+    }),
+    write: true,
+    scope: 'catalog',
+    types: SELLERS,
+    call: (a) => ({
+      method: 'PATCH',
+      path: `/market/promotions/${a.promotion_id}`,
+      ifMatch: a.version,
+      body: {
+        ...(a.title !== undefined ? { title: a.title } : {}),
+        ...(a.note !== undefined ? { note: a.note } : {}),
+        ...(a.product_ids ? { productIds: a.product_ids } : {}),
+        ...(a.audience
+          ? {
+              audience: {
+                allStores: a.audience.all_stores ?? false,
+                publicVisitors: a.audience.public_visitors ?? false,
+                groupIds: a.audience.group_ids ?? [],
+                tierIds: a.audience.tier_ids ?? [],
+              },
+            }
+          : {}),
+        ...(a.starts_on ? { startsOn: a.starts_on } : {}),
+        ...(a.ends_on ? { endsOn: a.ends_on } : {}),
+        ...(a.status ? { status: a.status } : {}),
+      },
+    }),
+  }),
+  tool({
+    name: 'end_promotion',
+    title: 'End a promotion now',
+    description: 'Ends it now. Nothing is deleted: it stays in the list with its results.',
+    input: z.object({ promotion_id: id('promotion') }),
+    write: true,
+    scope: 'catalog',
+    types: SELLERS,
+    call: (a) => ({ method: 'POST', path: `/market/promotions/${a.promotion_id}/end` }),
+  }),
+  tool({
+    name: 'set_store_groups',
+    title: 'Put stores in a store group',
+    description:
+      'Sets exactly which of your stores are in the group with this name (made when new). Stores not listed are taken out of it; nothing is deleted. Store ids are the organization ids from list_customers. Stores never see group names.',
+    input: z.object({
+      name: z.string().min(1).max(60),
+      store_ids: z.array(id('store')).max(1000),
+    }),
+    write: true,
+    scope: 'catalog',
+    types: SELLERS,
+    call: (a) => ({
+      method: 'PUT',
+      path: '/market/store-groups/by-name',
+      body: { name: a.name, storeIds: a.store_ids },
+    }),
   }),
   tool({
     name: 'receive_stock',

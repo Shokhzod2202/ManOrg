@@ -79,10 +79,12 @@ describe('owners', () => {
     await api
       .as(second, orgId)
       .post(`/members/${(await memberOf(worker.userId)).id}/owner`)
+      .send({ password: 'Password123!' })
       .expect(403);
     const res = await api
       .as(owner, orgId)
       .post(`/members/${(await memberOf(second.userId)).id}/owner`)
+      .send({ password: 'Password123!' })
       .expect(200);
     expect(res.body).toMatchObject({ owner: true, role: 'admin' });
     expect(await memberOf(owner.userId)).toMatchObject({ owner: true });
@@ -93,6 +95,7 @@ describe('owners', () => {
     const made = await api
       .as(second, orgId)
       .post(`/members/${(await memberOf(worker.userId)).id}/owner`)
+      .send({ password: 'Password123!' })
       .expect(200);
     expect(made.body).toMatchObject({ owner: true, role: 'admin' });
     const audit = await auditFor((await memberOf(second.userId)).id, {

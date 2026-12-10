@@ -449,6 +449,41 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     await tx.saleImport.create({
       data: { ...org, key: 'pos-2026-12-01', actorId: admin!.id, lineCount: 1 },
     });
+    // Decided 2026-12-10 (ORG-2): an earlier name of the organization.
+    await tx.organizationNameHistory.create({
+      data: { ...org, oldName: 'Old name', newName: 'New name', changedById: admin!.id },
+    });
+    // Decided 2026-12-10 (CAT-1, CAT-9): a public catalog link and one view of it.
+    const catalogLink = await tx.catalogLink.create({
+      data: { ...org, token: `catalog-${org.organizationId}`, createdById: admin!.id },
+    });
+    await tx.catalogLinkEvent.create({ data: { ...org, linkId: catalogLink.id, kind: 'view' } });
+    // Decided 2026-12-10 (PRM-1 to PRM-6): a store group with a member, and a promotion.
+    const storeGroup = await tx.storeGroup.create({
+      data: { ...org, name: 'Fixture group', createdById: admin!.id },
+    });
+    await tx.storeGroupMember.create({
+      data: {
+        ...org,
+        groupId: storeGroup.id,
+        storeOrgId: org.organizationId,
+        addedById: admin!.id,
+      },
+    });
+    const promotion = await tx.promotion.create({
+      data: {
+        ...org,
+        title: 'Fixture promotion',
+        startsAt: new Date(),
+        endsAt: new Date(Date.now() + 86_400_000),
+        allStores: true,
+        createdById: admin!.id,
+      },
+    });
+    await tx.promotionProduct.create({
+      data: { ...org, promotionId: promotion.id, productId: product.id },
+    });
+    await tx.promotionEvent.create({ data: { ...org, promotionId: promotion.id, kind: 'seen' } });
     // Decided 2026-12-10: a habit smart defaults learned.
     await tx.userHabit.create({
       data: {

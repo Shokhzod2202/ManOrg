@@ -609,3 +609,9 @@ button.menu-card:active {
   font-weight: 600;
   font-size: 0.85rem;
 }
+
+/* Telegram connect: the QR code for a computer, centred with its hint. */
+.stack.center {
+  align-items: center;
+  text-align: center;
+}

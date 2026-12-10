@@ -17,6 +17,7 @@ import {
   type ListMarketProductsInput,
   type SaleInput,
   type UpdateMarketProductInput,
+  type RenameInput,
   type UpdateProfileInput,
   type UpdateTierInput,
 } from './catalog.schemas';
@@ -24,6 +25,7 @@ import { matchesSearch } from './search-text';
 import { USUAL_LOOKBACK_DAYS, USUAL_MAX_ORDERS, usualQuantities } from './usual-order';
 import { deliveryDays, localNow, type OrderTerms } from './order-terms';
 import { priceForTier, regularPriceForTier, saleAt, tierForBuyer } from './tier-pricing';
+import { promotionsFor, viewerAt } from './promotions.service';
 import { smallAvatar } from '../storage/avatar-image';
 import { CONTENT_TYPES, newKey, parseKey, sniffImage } from '../storage/storage-keys';
 import { MAX_PRODUCT_IMAGE_BYTES } from '../products/products.service';
@@ -89,6 +91,7 @@ export class CatalogService {
       shelfLifeDays: p.shelfLifeDays,
       expiryDate: p.expiryDate?.toISOString().slice(0, 10) ?? null,
       imageKey: p.imageUrl || null,
+      moreImageKeys: p.moreImageKeys,
       type: p.type,
       anchorPrice: p.prices[0]?.unitPrice ?? null,
       barcodes: p.barcodes.map((b) => ({
@@ -109,6 +112,7 @@ export class CatalogService {
     return {
       ...this.present(p),
       imageUrl: p.imageUrl ? await this.storage.signedUrl(p.imageUrl) : null,
+      moreImageUrls: await this.moreImageUrls(p.moreImageKeys),
       sale: sale ? { salePrice: sale.price, until: lastSaleDay(sale.endsAt) } : null,
     };
   }
@@ -123,6 +127,15 @@ export class CatalogService {
     const key = newKey(org.organizationId, 'product', ext);
     await this.storage.put(key, file.buffer, CONTENT_TYPES[ext]);
     return { imageKey: key, imageUrl: await this.storage.signedUrl(key) };
+  }
+
+  /** Links to a product's other pictures (decided 2026-12-10). */
+  moreImageUrls(keys: string[]): Promise<string[]> {
+    return Promise.all(keys.map((k) => this.storage.signedUrl(k)));
+  }
+
+  private async assertImages(org: OrgContext, keys: string[]) {
+    for (const k of keys) await this.assertImage(org, k);
   }
 
   /** The picture must be one uploaded for this organization's products (POST /product-images). */
@@ -366,6 +379,7 @@ export class CatalogService {
       }
       if (input.typeId) await this.assertType(tx, org, input.typeId);
       if (input.imageKey) await this.assertImage(org, input.imageKey);
+      await this.assertImages(org, input.moreImageKeys);
       const created = await tx.product.create({
         data: {
           organizationId: org.organizationId,
@@ -383,6 +397,7 @@ export class CatalogService {
           shelfLifeDays: input.shelfLifeDays ?? null,
           expiryDate: dateOnly(input.expiryDate) ?? null,
           imageUrl: input.imageKey ?? '',
+          moreImageKeys: input.moreImageKeys,
           typeId: input.typeId ?? null,
         },
       });
@@ -439,6 +454,8 @@ export class CatalogService {
       if (input.productCode) await this.assertCodeFree(tx, org, input.productCode, id);
       if (input.typeId) await this.assertType(tx, org, input.typeId);
       if (input.imageKey) await this.assertImage(org, input.imageKey);
+      if (input.moreImageKeys) await this.assertImages(org, input.moreImageKeys);
+      if (input.barcode !== undefined) await this.setOnlyBarcode(tx, org, before, input.barcode);
       const result = await tx.product.updateMany({
         where: { id, organizationId: org.organizationId, version },
         data: {
@@ -458,6 +475,7 @@ export class CatalogService {
           ...(input.shelfLifeDays !== undefined ? { shelfLifeDays: input.shelfLifeDays } : {}),
           ...(input.expiryDate !== undefined ? { expiryDate: dateOnly(input.expiryDate) } : {}),
           ...(input.imageKey !== undefined ? { imageUrl: input.imageKey ?? '' } : {}),
+          ...(input.moreImageKeys !== undefined ? { moreImageKeys: input.moreImageKeys } : {}),
           ...(input.typeId !== undefined ? { typeId: input.typeId } : {}),
           version: { increment: 1 },
         },
@@ -475,6 +493,32 @@ export class CatalogService {
       });
       return this.view(tx, after);
     });
+  }
+
+  /**
+   * Decided 2026-12-10 (owner): one barcode per product, set in the edit form. The product's
+   * barcodes become just this one (null: none); another product's barcode is refused. The change
+   * shows in the product.update audit row (barcodes before and after).
+   */
+  private async setOnlyBarcode(
+    tx: Tx,
+    org: OrgContext,
+    product: { id: string; barcodes: { id: string; barcode: string }[] },
+    barcode: string | null,
+  ) {
+    const keep = product.barcodes.find((b) => b.barcode === barcode);
+    if (barcode && !keep) await this.assertBarcodeFree(tx, org, barcode);
+    await tx.productBarcode.deleteMany({
+      where: {
+        organizationId: org.organizationId,
+        productId: product.id,
+        ...(keep ? { id: { not: keep.id } } : {}),
+      },
+    });
+    if (barcode && !keep)
+      await tx.productBarcode.create({
+        data: { organizationId: org.organizationId, productId: product.id, barcode },
+      });
   }
 
   setAnchorPrice(user: AuthUser, org: OrgContext, id: string, unitPrice: number) {
@@ -1060,6 +1104,64 @@ export class CatalogService {
     });
   }
 
+  /**
+   * Decided 2026-12-10 (owner, ORG-2): owners and admins rename the organization. Trading
+   * partners read the name from the organization, so they see the new one at once. The old name
+   * is kept in organization_name_history. A person only: the AI assistant cannot rename.
+   */
+  rename(user: AuthUser, org: OrgContext, version: number, input: RenameInput) {
+    if (user.viaBot) throw Errors.forbidden('Only a person can rename the organization.');
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await tx.organization.findUniqueOrThrow({ where: { id: org.organizationId } });
+      if (before.name === input.name) return this.profileView(before);
+      const result = await tx.organization.updateMany({
+        where: { id: org.organizationId, version },
+        data: { name: input.name, version: { increment: 1 } },
+      });
+      if (result.count === 0) throw Errors.versionConflict();
+      await tx.organizationNameHistory.create({
+        data: {
+          organizationId: org.organizationId,
+          oldName: before.name,
+          newName: input.name,
+          changedById: user.userId,
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'organization.rename',
+        entity: 'organization',
+        entityId: org.organizationId,
+        before: { name: before.name },
+        after: { name: input.name },
+      });
+      return this.profileView(
+        await tx.organization.findUniqueOrThrow({ where: { id: org.organizationId } }),
+      );
+    });
+  }
+
+  /** Earlier names, newest first, with who changed them. */
+  nameHistory(user: AuthUser, org: OrgContext) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const rows = await tx.organizationNameHistory.findMany({
+        where: { organizationId: org.organizationId },
+        orderBy: { changedAt: 'desc' },
+        take: 50,
+        include: { changedBy: { select: { name: true } } },
+      });
+      return {
+        items: rows.map((r) => ({
+          oldName: r.oldName,
+          newName: r.newName,
+          changedBy: r.changedBy.name,
+          changedAt: r.changedAt,
+        })),
+      };
+    });
+  }
+
   /** Distributors that chose to be listed; any signed-in person can browse them. */
   directory(user: AuthUser, input: DirectoryInput) {
     return this.db.run({ organizationId: null, userId: user.userId }, async (tx) => {
@@ -1219,6 +1321,13 @@ export class CatalogService {
       );
       await switchOrganization(tx, supplierId);
       const tier = await tierForBuyer(tx, supplierId, org.organizationId);
+      // PRM-3: promotions for this store come first; a "seen" is counted when the list opens.
+      const promotions = await promotionsFor(
+        tx,
+        supplierId,
+        await viewerAt(tx, supplierId, org.organizationId),
+        !q,
+      );
       const now = new Date();
       const rows = await tx.product.findMany({
         where: {
@@ -1259,6 +1368,7 @@ export class CatalogService {
           available: base.available,
           barcodes: base.barcodes.map((b) => b.barcode),
           imageUrl: p.imageUrl ? await this.storage.signedUrl(p.imageUrl) : null,
+          moreImageUrls: await this.moreImageUrls(p.moreImageKeys),
           anchorPrice: anchor,
           // Decided 2026-12-08: the price before the sale, shown struck through beside it.
           regularPrice: await regularPriceForTier(tx, tier, p.id, anchor, now),
@@ -1267,7 +1377,7 @@ export class CatalogService {
           starred: stars.has(p.id),
         });
       }
-      return { items, nextCursor: null };
+      return { items, promotions, nextCursor: null };
     });
   }
 }

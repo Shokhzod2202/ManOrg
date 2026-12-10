@@ -36,7 +36,7 @@ function Join() {
         source: fromQr ? 'qr' : 'link',
       });
       rememberStore(storeId);
-      router.push('/app/scan');
+      router.push('/app/scan?telegram=1');
     });
 
   return (

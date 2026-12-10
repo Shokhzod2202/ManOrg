@@ -4,7 +4,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { won } from '../../../components/orders/value';
 import { Empty, ErrorBox, Icon, Loading, PageHead } from '../../../components/ui';
 import Link from 'next/link';
-import { api, type ApiError, get, patch, post, put, type Schemas } from '../../../lib/api';
+import { api, type ApiError, del, get, patch, post, put, type Schemas } from '../../../lib/api';
 import { groupByType, SortPicker, sortProducts, useProductSort } from '../../../lib/product-sort';
 import { refreshApi, useApi } from '../../../lib/use-api';
 import { useDragOrder } from '../../../lib/use-drag-order';
@@ -253,6 +253,9 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
     product?.batchYield != null ? String(product.batchYield) : '',
   );
   const [typeId, setTypeId] = useState(product?.type?.id ?? '');
+  // Decided 2026-12-11 (owner): barcodes, so stores take this product into stock at their item.
+  const [codes, setCodes] = useState<string[]>(product?.barcodes.map((b) => b.barcode) ?? []);
+  const [code, setCode] = useState('');
   const [err, setErr] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   // A new key empties the picture field after a product is added.
@@ -303,13 +306,28 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
         typeId: typeId || null,
       };
       const newPrice = price.trim() ? Math.round(Number(price)) : null;
+      // A barcode typed but not yet added with + counts too.
+      const wanted = [...new Set([...codes, ...(code.trim() ? [code.trim()] : [])])];
+      let id: string;
       if (product) {
+        id = product.id;
         await patch(`/products/${product.id}`, body, { ifMatch: product.version });
         // F-001 FIN-1: a new price applies from now on; past deliveries keep theirs.
         if (newPrice !== null && newPrice !== product.unitPrice)
           await put(`/products/${product.id}/price`, { unitPrice: newPrice });
       } else
-        await post('/products', { ...body, ...(newPrice !== null ? { unitPrice: newPrice } : {}) });
+        id = (
+          await post<Product>('/products', {
+            ...body,
+            ...(newPrice !== null ? { unitPrice: newPrice } : {}),
+          })
+        ).id;
+      const had = product?.barcodes ?? [];
+      for (const b of had)
+        if (!wanted.includes(b.barcode)) await del(`/market/products/${id}/barcodes/${b.id}`);
+      for (const c of wanted)
+        if (!had.some((b) => b.barcode === c))
+          await post(`/market/products/${id}/barcodes`, { barcode: c });
       // Decided 2026-11-30: a clear message; a new product's form stays open and empty for the
       // next one (Close closes it).
       toast.ok(product ? t('Product saved') : t('Product added'), name.trim());
@@ -317,6 +335,8 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
       setPrice('');
       setBatchYield('');
       setTypeId('');
+      setCodes([]);
+      setCode('');
       setFile(null);
       setFileKey((k) => k + 1);
       setUses(new Set());
@@ -466,6 +486,59 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
             <span className="muted small">{t('Add ingredients first.')}</span>
           ) : null}
         </div>
+      </div>
+      <div className="field">
+        <span>{t('Barcodes (optional)')}</span>
+        {codes.length ? (
+          <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+            {codes.map((c) => (
+              <span key={c} className="pill" data-testid="product-barcode">
+                {c}{' '}
+                <button
+                  type="button"
+                  className="link-btn"
+                  aria-label={t('Remove barcode {code}', { code: c })}
+                  onClick={() => setCodes(codes.filter((x) => x !== c))}
+                >
+                  ✕
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : null}
+        <div className="row" style={{ gap: 6 }}>
+          <input
+            value={code}
+            inputMode="numeric"
+            maxLength={64}
+            placeholder={t('Type or scan the barcode')}
+            onChange={(e) => setCode(e.target.value.replace(/\s/g, ''))}
+            onKeyDown={(e) => {
+              // A scanner types the code and presses Enter: add it, do not save the form.
+              if (e.key === 'Enter' && code.trim()) {
+                e.preventDefault();
+                if (!codes.includes(code.trim())) setCodes([...codes, code.trim()]);
+                setCode('');
+              }
+            }}
+            aria-label={t('Barcode')}
+            data-testid="product-barcode-input"
+          />
+          <button
+            type="button"
+            className="btn ghost small-btn"
+            disabled={!code.trim()}
+            onClick={() => {
+              if (!codes.includes(code.trim())) setCodes([...codes, code.trim()]);
+              setCode('');
+            }}
+          >
+            {t('Add')}
+          </button>
+        </div>
+        <span className="muted small">
+          {t('Stores that buy from you put deliveries into stock by this barcode.')}
+        </span>
       </div>
       <label className="field">
         {product ? t('New picture (optional)') : t('Picture (optional, JPEG or PNG)')}
@@ -716,6 +789,16 @@ function ProductRow({
                     {t('Add how many one batch makes (Edit) to see the cost per piece.')}
                   </span>
                 ) : null}
+              </dd>
+              <dt>{t('Barcodes')}</dt>
+              <dd>
+                {p.barcodes.length ? (
+                  p.barcodes.map((b) => b.barcode).join(', ')
+                ) : (
+                  <span className="muted">
+                    {t('None yet. Stores match deliveries by barcode.')}
+                  </span>
+                )}
               </dd>
               <dt>{t('Minutes per 10')}</dt>
               <dd>{p.minutesPer10}</dd>

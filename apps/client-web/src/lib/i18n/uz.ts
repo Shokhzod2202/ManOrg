@@ -325,4 +325,17 @@ export const uz: Record<string, string> = {
   Scanned: 'Skanerlangan',
   'Type a barcode instead': "Shtrix-kodni qo'lda kiritish",
   '{n} pack': '{n} ta paket',
+  'Connect Telegram': 'Telegramni ulash',
+  Connected: 'Ulangan',
+  Disconnect: 'Uzish',
+  'Get a message when your transfer is approved, the store replies, or you get points.':
+    'Oʻtkazmangiz tasdiqlanganda, doʻkon javob berganda yoki ball olganingizda xabar oling.',
+  'Get updates in Telegram': 'Yangiliklarni Telegramda oling',
+  'QR code to connect Telegram': 'Telegramni ulash uchun QR kod',
+  'Scan this with your phone camera. Telegram opens @{bot}; press Start.':
+    'Buni telefon kamerasi bilan skanerlang. Telegram @{bot} ni ochadi; Start ni bosing.',
+  'Telegram opens @{bot}. Press Start there and come back.':
+    'Telegram @{bot} ni ochadi. U yerda Start ni bosing va qayting.',
+  Telegram: 'Telegram',
+  'Waiting for Telegram…': 'Telegram kutilmoqda…',
 };

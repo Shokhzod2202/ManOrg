@@ -47,3 +47,9 @@ export type HandOverInput = z.infer<typeof handOverSchema>;
 export type ListMembersInput = z.infer<typeof listMembersSchema>;
 export type CreateMemberInput = z.infer<typeof createMemberSchema>;
 export type UpdateMemberInput = z.infer<typeof updateMemberSchema>;
+
+/** Decided 2026-12-10 (owner, ORG-8): ownership changes ask for the owner's password again. */
+export const passwordCheckSchema = z.strictObject({
+  password: z.string().min(1, 'Enter your password.').max(200),
+});
+export type PasswordCheckInput = z.infer<typeof passwordCheckSchema>;

@@ -1,13 +1,14 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { del, get, post } from './api';
+import { get, post } from './api';
 import { useSession } from './session';
 
 /**
  * Decided 2026-12-10 (owner): smart defaults. The app learns each person's choices per
  * organization (which report they open, how long an order should last…) and opens on the one
  * they pick most, once they picked it at least twice. Every learned default shows on screen and
- * changes with one tap; Settings → Smart defaults lists what was learned, turns it off and clears it.
+ * changes with one tap; Settings → Smart defaults lists what was learned and turns it off.
+ * Decided 2026-12-10 (owner, SDD-1 to SDD-7): deleting is hard to reach and undoable for 30 days.
  */
 export type HabitKey = 'reports.view' | 'reports.range' | 'stock.cover';
 
@@ -37,10 +38,14 @@ export function forgetHabits() {
   cache = null;
 }
 
-export const clearHabits = async () => {
-  await del<{ cleared: number }>('/me/habits');
-  forgetHabits();
-};
+/** A learned choice waiting in Recently deleted (SDD-5), with the day it goes for good. */
+export interface DeletedHabit {
+  key: HabitKey;
+  counts: Record<string, number>;
+  uses: number;
+  deletedAt: string;
+  removeAfter: string;
+}
 
 /** Whether smart defaults are on for this person (on unless they turned them off). */
 export function useSmartDefaults(): boolean {

@@ -9,7 +9,8 @@ import { type INestApplication } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Api, createTestApp, type Session } from '../helpers/app';
+import { Api, auditFor, createTestApp, type Session } from '../helpers/app';
+import { seoulDay } from '../../src/mcp/tools';
 import { asOwner, disconnectDatabases, resetDatabase } from '../helpers/db';
 
 let app: INestApplication;
@@ -553,5 +554,145 @@ describe('bringing sales in from the POS (decided 2026-12-10)', () => {
     expect(status.summary).toMatchObject({ neverStocked: true, out: 1 });
     expect(status.items).toHaveLength(1);
     expect(status.items[0].suggest).toBeGreaterThan(0);
+  });
+});
+
+describe('public catalog link tools (CAT-10, decided 2026-12-10)', () => {
+  it('a distributor’s assistant reads and turns the link on, off and new; audited', async () => {
+    const distId = await api.createOrganization(owner, 'Wholesale', 'distributor');
+    const dist = () => api.as(owner, distId);
+    const key = (
+      await dist().post('/agent-keys').send({ name: 'Catalog bot', access: 'write' }).expect(201)
+    ).body.key as string;
+    const read = (await call(key, 'get_catalog_link').expect(200)).body.result;
+    expect(JSON.parse(read.content[0].text)).toMatchObject({ link: null });
+    const on = JSON.parse(
+      (await call(key, 'set_catalog_link', { action: 'on' }).expect(200)).body.result.content[0]
+        .text,
+    );
+    expect(on.link.path).toMatch(/^\/c\/[A-Za-z0-9_-]{38}$/);
+    const again = JSON.parse(
+      (await call(key, 'set_catalog_link', { action: 'on' }).expect(200)).body.result.content[0]
+        .text,
+    );
+    expect(again.link.token).toBe(on.link.token);
+    await call(key, 'set_catalog_link', { action: 'hide_prices' }).expect(200);
+    expect((await dist().get('/market/catalog-link').expect(200)).body.link.showPrices).toBe(false);
+    const renewed = JSON.parse(
+      (await call(key, 'set_catalog_link', { action: 'new' }).expect(200)).body.result.content[0]
+        .text,
+    );
+    expect(renewed.link.token).not.toBe(on.link.token);
+    expect(renewed.link.showPrices).toBe(false);
+    await call(key, 'set_catalog_link', { action: 'off' }).expect(200);
+    expect((await dist().get('/market/catalog-link').expect(200)).body.link).toBeNull();
+    const bad = await call(key, 'set_catalog_link', { action: 'delete' }).expect(200);
+    expect(bad.body.result.isError).toBe(true);
+    // A store's assistant does not get these tools.
+    const storeKey = (
+      await store().post('/agent-keys').send({ name: 'Store bot', access: 'write' }).expect(201)
+    ).body.key as string;
+    expect(await toolNames(storeKey)).not.toContain('set_catalog_link');
+    const audit = await auditFor(renewed.link.id, { organizationId: distId, userId: owner.userId });
+    expect(audit.map((a) => a.actorType)).toContain('bot');
+  });
+});
+
+describe('promotion tools (PRM-7, decided 2026-12-10)', () => {
+  it('an assistant groups stores, creates, pauses and ends a promotion; audited as the bot', async () => {
+    const distId = await api.createOrganization(owner, 'Promo Wholesale', 'distributor');
+    const dist = () => api.as(owner, distId);
+    const key = (
+      await dist().post('/agent-keys').send({ name: 'Promo bot', access: 'write' }).expect(201)
+    ).body.key as string;
+    const product = (
+      await dist().post('/market/products').send({ name: 'Dates', anchorPrice: 9000 }).expect(201)
+    ).body.id as string;
+    const text = (r: { body: { result: { content: { text: string }[] } } }) =>
+      JSON.parse(r.body.result.content[0]!.text);
+    const grouped = text(
+      await call(key, 'set_store_groups', { name: 'Halal marts', store_ids: [] }).expect(200),
+    );
+    expect(grouped.groups).toEqual([
+      expect.objectContaining({ name: 'Halal marts', storeIds: [] }),
+    ]);
+    const made = text(
+      await call(key, 'create_promotion', {
+        title: 'New dates',
+        product_ids: [product],
+        group_ids: [grouped.groups[0].id],
+        starts_on: seoulDay(),
+        ends_on: seoulDay(3),
+      }).expect(200),
+    );
+    expect(made.promotion).toMatchObject({ title: 'New dates', state: 'running' });
+    const paused = text(
+      await call(key, 'update_promotion', {
+        promotion_id: made.promotion.id,
+        version: made.promotion.version,
+        status: 'paused',
+      }).expect(200),
+    );
+    expect(paused.promotion.state).toBe('paused');
+    const stale = await call(key, 'update_promotion', {
+      promotion_id: made.promotion.id,
+      version: made.promotion.version,
+      title: 'Old',
+    }).expect(200);
+    expect(stale.body.result.isError).toBe(true);
+    const nobody = await call(key, 'create_promotion', {
+      title: 'Nobody',
+      product_ids: [product],
+      starts_on: seoulDay(),
+      ends_on: seoulDay(),
+    }).expect(200);
+    expect(nobody.body.result.isError).toBe(true);
+    await call(key, 'end_promotion', { promotion_id: made.promotion.id }).expect(200);
+    const list = text(await call(key, 'list_promotions').expect(200));
+    expect(list.items[0]).toMatchObject({ id: made.promotion.id, state: 'ended' });
+    const audit = await auditFor(made.promotion.id, {
+      organizationId: distId,
+      userId: owner.userId,
+    });
+    expect(audit.map((a) => a.action)).toEqual([
+      'promotion.create',
+      'promotion.pause',
+      'promotion.end',
+    ]);
+    expect(audit.every((a) => a.actorType === 'bot')).toBe(true);
+    // A store's assistant has none of these.
+    const storeKey = (
+      await store()
+        .post('/agent-keys')
+        .send({ name: 'Store promo bot', access: 'write' })
+        .expect(201)
+    ).body.key as string;
+    expect(await toolNames(storeKey)).not.toContain('create_promotion');
+  });
+});
+
+describe('barcode and stock-in tools (decided 2026-12-11)', () => {
+  it('a bakery’s assistant adds a barcode; a store’s turns on automatic stock-in', async () => {
+    const bakeryId = await api.createOrganization(owner, 'Barcode Bakery', 'provider');
+    const bakery = () => api.as(owner, bakeryId);
+    const key = (
+      await bakery().post('/agent-keys').send({ name: 'Bakery bot', access: 'write' }).expect(201)
+    ).body.key as string;
+    const product = (
+      await bakery().post('/products').send({ name: 'Somsa', minutesPer10: 20 }).expect(201)
+    ).body.id as string;
+    await call(key, 'add_product_barcode', {
+      product_id: product,
+      barcode: '8809990001112',
+    }).expect(200);
+    const p = await bakery().get(`/products/${product}`).expect(200);
+    expect(p.body.barcodes).toEqual([expect.objectContaining({ barcode: '8809990001112' })]);
+    expect(await toolNames(key)).not.toContain('set_stock_settings');
+    const storeKey = (
+      await store().post('/agent-keys').send({ name: 'Stock bot', access: 'write' }).expect(201)
+    ).body.key as string;
+    await call(storeKey, 'set_stock_settings', { auto_receive_deliveries: true }).expect(200);
+    const s = await store().get('/market/stock/settings').expect(200);
+    expect(s.body.autoReceiveDeliveries).toBe(true);
   });
 });

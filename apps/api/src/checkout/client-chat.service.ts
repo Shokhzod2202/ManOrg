@@ -6,6 +6,7 @@ import { DatabaseService } from '../database/database.service';
 import type { Tx } from '../database/prisma-client';
 import { NotificationsService } from '../notifications/notifications.service';
 import type { ChatMessageInput, ChatPageQuery } from './checkout.schemas';
+import { notifyClient } from './core';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAGE = 50;
@@ -199,6 +200,9 @@ export class ClientChatService {
         user.userId,
         input.body,
       );
+      await notifyClient(tx, org.organizationId, clientId, 'client.chat_message', {
+        preview: input.body.slice(0, 120),
+      });
       const [item] = await this.present(tx, [row], false);
       return item;
     });

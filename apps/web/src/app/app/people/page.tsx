@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { confirmAction } from '../../../components/confirm';
 import { MoreMenu } from '../../../components/menu';
@@ -562,6 +563,7 @@ function MemberActions({
   owners: number;
   run: (fn: () => Promise<unknown>) => Promise<void>;
 }) {
+  const router = useRouter();
   const name = m.displayName || m.user.name;
   const items = self
     ? m.owner && owners > 1
@@ -585,16 +587,10 @@ function MemberActions({
           ? [
               {
                 label: t('Make owner'),
-                onSelect: async () => {
-                  if (
-                    await confirmAction(t('Make {name} an owner too?', { name }), {
-                      detail: t(
-                        'Owners change who is an admin and the bot permissions. You stay an owner. You can undo this for 3 days.',
-                      ),
-                      confirmLabel: t('Make owner'),
-                    })
-                  )
-                    void run(() => post(`/members/${m.id}/owner`));
+                // Decided 2026-12-10 (owner, ORG-8): ownership asks for the password again,
+                // under Organization management.
+                onSelect: () => {
+                  router.push('/app/organization#admins');
                 },
               },
             ]

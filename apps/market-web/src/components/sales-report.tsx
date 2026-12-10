@@ -38,14 +38,14 @@ const AGAINST: Record<Period, string> = {
   month: mark('the same days last month'),
 };
 
-function reducedMotion() {
+export function reducedMotion() {
   return (
     typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 }
 
 /** A number that counts up to its value (eased), at once when motion is reduced. */
-function useCountUp(value: number, ms = 1100) {
+export function useCountUp(value: number, ms = 1100) {
   const [shown, setShown] = useState(() => (reducedMotion() ? value : 0));
   useEffect(() => {
     if (reducedMotion()) {
@@ -70,40 +70,115 @@ const dayLabel = (iso: string, month: boolean) =>
     new Date(`${iso}T00:00:00Z`),
   );
 
-/** The days as 3D bars that rise one after another; the last (today) is highlighted. */
-function Bars3D({ r }: { r: SalesReport }) {
+/**
+ * The days as 3D bars that rise one after another; the last (today) is highlighted.
+ * Decided 2026-12-11 (owner): tapping a bar picks that day and shows what sold on it.
+ */
+function Bars3D({
+  r,
+  picked,
+  onPick,
+}: {
+  r: SalesReport;
+  picked: string | null;
+  onPick: (date: string | null) => void;
+}) {
   const month = r.period === 'month';
   const max = Math.max(1, ...r.days.map((d) => d.total));
   const last = r.days.length - 1;
+  const lit = picked ? r.days.findIndex((d) => d.date === picked) : last;
   return (
-    <div
-      className={`s3d${month ? ' s3d-month' : ''}`}
-      role="img"
-      aria-label={r.days.map((d) => `${dayLabel(d.date, month)} ${won(d.total)}`).join(', ')}
-    >
+    <div className={`s3d${month ? ' s3d-month' : ''}`} role="group" aria-label={t('Sales by day')}>
       <div className="s3d-stage">
         {r.days.map((d, i) => (
-          <div
+          <button
+            type="button"
             key={d.date}
             className="s3d-col"
             style={{ '--h': `${(d.total / max) * 100}%`, '--i': i } as CSSProperties}
+            aria-pressed={picked === d.date}
+            aria-label={`${longDay(d.date)} · ${won(d.total)}`}
+            onClick={() => onPick(picked === d.date ? null : d.date)}
+            data-testid={`sales-day-${d.date}`}
           >
-            {i === last && d.total > 0 ? <span className="s3d-tip">{won(d.total)}</span> : null}
+            {i === lit && d.total > 0 ? <span className="s3d-tip">{won(d.total)}</span> : null}
             <div
-              className={`s3d-bar${i === last ? ' now' : ''}${d.total ? '' : ' zero'}`}
+              className={`s3d-bar${i === lit ? ' now' : ''}${d.total ? '' : ' zero'}`}
               title={`${dayLabel(d.date, month)} · ${won(d.total)}`}
             />
-          </div>
+          </button>
         ))}
       </div>
       <div className="s3d-floor" />
       <div className="s3d-labels">
         {r.days.map((d, i) => (
-          <span key={d.date} className={i === last ? 'now' : ''}>
-            {!month || i === last || (i + 1) % 5 === 0 || i === 0 ? dayLabel(d.date, month) : ''}
+          <span key={d.date} className={i === lit ? 'now' : ''}>
+            {!month || i === lit || i === last || (i + 1) % 5 === 0 || i === 0
+              ? dayLabel(d.date, month)
+              : ''}
           </span>
         ))}
       </div>
+    </div>
+  );
+}
+
+const longDay = (iso: string) =>
+  new Intl.DateTimeFormat(intl(), { weekday: 'short', day: 'numeric', month: 'short' }).format(
+    new Date(`${iso}T00:00:00Z`),
+  );
+
+interface DayRow {
+  key: string;
+  label: string;
+  total: number;
+  units: number;
+}
+
+/** One picked day: its total, items sold and best sellers, and the full report for that day. */
+function DayDetail({ date, onClose }: { date: string; onClose: () => void }) {
+  const day = useLoad(
+    () =>
+      get<{ total: number; units: number; rows: DayRow[] }>(
+        `/market/sales/breakdown?by=product&from=${date}&to=${date}`,
+      ),
+    [date],
+  );
+  return (
+    <div className="sales-day card-inset stack" data-testid="sales-day">
+      <div className="row between">
+        <b>{longDay(date)}</b>
+        <button type="button" className="ghost small" onClick={onClose} aria-label={t('Close')}>
+          ✕
+        </button>
+      </div>
+      <Loaded state={day}>
+        {(d) => (
+          <>
+            <div className="row between">
+              <span className="sales-day-total">{won(d.total)}</span>
+              <span className="muted small">{t('{n} sold', { n: d.units.toLocaleString() })}</span>
+            </div>
+            {d.rows.length ? (
+              <div className="stack" style={{ gap: 4 }}>
+                {d.rows.slice(0, 5).map((p) => (
+                  <div key={p.key} className="row between small">
+                    <span className="ellipsis">
+                      {p.label} <span className="muted">× {p.units.toLocaleString()}</span>
+                    </span>
+                    <b>{won(p.total)}</b>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <span className="muted small">{t('Nothing sold on this day.')}</span>
+            )}
+          </>
+        )}
+      </Loaded>
+      <Link href={`/app/reports?by=hour&from=${date}&to=${date}`} data-testid="sales-day-report">
+        {t('This day by hour and product →')}
+      </Link>
     </div>
   );
 }
@@ -152,6 +227,7 @@ function Report({ r }: { r: SalesReport }) {
   const change = prev > 0 ? Math.round(((r.total - prev) / prev) * 100) : null;
   const against = t(AGAINST[r.period]);
   const top = r.products[0]?.total || 1;
+  const [picked, setPicked] = useState<string | null>(null);
   return (
     <div className="stack sales-body">
       <div className="sales-hero">
@@ -165,7 +241,8 @@ function Report({ r }: { r: SalesReport }) {
           </span>
         ) : null}
       </div>
-      <Bars3D r={r} />
+      <Bars3D r={r} picked={picked} onPick={setPicked} />
+      {picked ? <DayDetail date={picked} onClose={() => setPicked(null)} /> : null}
       {r.costedTotal > 0 ? (
         <MoneyBar
           label={t('Profit')}

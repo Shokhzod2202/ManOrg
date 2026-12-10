@@ -20,6 +20,11 @@ import {
 export const MAX_PRODUCT_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const include = {
+  // Decided 2026-12-11 (owner): a bakery's barcodes, so stores match its deliveries to their items.
+  barcodes: {
+    select: { id: true, barcode: true, unitsPerScan: true },
+    orderBy: { createdAt: 'asc' as const },
+  },
   ingredients: {
     include: {
       ingredient: {
@@ -507,6 +512,7 @@ export class ProductsService {
       type: row.type,
       sortOrder: row.sortOrder,
       batchYield: row.batchYield,
+      barcodes: row.barcodes,
       ingredients: row.ingredients.map((i, n) => ({
         id: i.ingredient.id,
         name: i.ingredient.name,

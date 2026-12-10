@@ -8,6 +8,7 @@ import { useSession } from '../lib/session';
 import { useAction } from '../lib/use-load';
 import { Icon } from './icons';
 import { Scanner } from './scanner';
+import { TelegramPrompt } from './telegram';
 
 /** The store and token in a join link or QR poster (full address, path, or with /client). */
 export function joinTarget(text: string): { storeId: string; token: string } | null {
@@ -129,6 +130,8 @@ export function Welcome() {
           </div>
         ) : null}
       </section>
+
+      <TelegramPrompt />
 
       <section className="card stack">
         <h2 style={{ margin: 0 }}>{t('Make it yours')}</h2>

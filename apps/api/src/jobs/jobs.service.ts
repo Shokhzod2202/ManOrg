@@ -6,6 +6,7 @@ import { ShiftsService } from '../shifts/shifts.service';
 import { type ConnectionOptions, Queue, Worker } from 'bullmq';
 import { env } from '../config/env';
 import { InventoryService } from '../market/inventory.service';
+import { HabitsService } from '../me/habits.service';
 import { AnnouncementsService } from '../announcements/announcements.service';
 import { IngredientOrdersService } from '../tasks/ingredient-orders.service';
 import { RecurringTasksService } from '../tasks/recurring-tasks.service';
@@ -33,6 +34,8 @@ const SCHEDULE = {
   'stock-expiry': 60 * 60_000,
   /** Store platform M5: announcements with push or Telegram go out when they start. */
   'announcements-send': 5 * 60_000,
+  /** SDD-6 (decided 2026-12-10): learned data deleted more than 30 days ago is removed. */
+  'habits-purge': 24 * 60 * 60_000,
 } as const;
 export type JobName = keyof typeof SCHEDULE;
 
@@ -81,6 +84,8 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
       return this.moduleRef.get(AnnouncementsService, { strict: false }).sendDue();
     if (name === 'stock-expiry')
       return this.moduleRef.get(InventoryService, { strict: false }).sendExpiryAlerts();
+    if (name === 'habits-purge')
+      return this.moduleRef.get(HabitsService, { strict: false }).purge();
     if (name === 'bot-retention')
       return this.moduleRef.get(BotService, { strict: false }).removeOld();
     // Decided 2026-12-03: delivery posts to connected groups go out with the private messages.

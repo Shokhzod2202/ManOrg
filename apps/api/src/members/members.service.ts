@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
+import { verifyPassword } from '../auth/password';
 import { Errors } from '../common/errors';
 import {
   activeMembers,
@@ -293,9 +294,11 @@ export class MembersService {
    * Decided 2026-11-27: ownership is shared. An owner makes another active member an owner too
    * (an employee becomes an admin as well) and stays an owner.
    */
-  shareOwnership(user: AuthUser, org: OrgContext, id: string) {
+  shareOwnership(user: AuthUser, org: OrgContext, id: string, password: string) {
     ownerOnly(user, org);
     return this.db.run(dbContext(user, org), async (tx) => {
+      // Decided 2026-12-10 (owner, ORG-8): ownership changes need the owner's password again.
+      await confirmPassword(tx, user.userId, password);
       const target = await tx.membership.findFirst({
         where: { id, organizationId: org.organizationId, status: 'active' },
       });
@@ -320,6 +323,57 @@ export class MembersService {
         entityId: id,
         before: { owner: false, role: target.role },
         after: { owner: true, role: 'admin' },
+      });
+      return this.presentOne(tx, id);
+    });
+  }
+
+  /**
+   * Decided 2026-12-10 (owner, ORG-8): Transfer ownership in one step. The other member becomes
+   * an owner (and admin), then the caller stops being one and stays an admin. Needs the caller's
+   * password. There is always at least one owner, because the new one is made first.
+   */
+  transferOwnership(user: AuthUser, org: OrgContext, id: string, password: string) {
+    ownerOnly(user, org);
+    if (id === org.membershipId)
+      throw Errors.validation({ memberId: ['Choose someone else to hand ownership to.'] });
+    return this.db.run(dbContext(user, org), async (tx) => {
+      await confirmPassword(tx, user.userId, password);
+      const target = await tx.membership.findFirst({
+        where: { id, organizationId: org.organizationId, status: 'active' },
+      });
+      if (!target) throw Errors.notFound('Member');
+      if (!target.owner)
+        await tx.membership.update({
+          where: { id },
+          data: {
+            owner: true,
+            role: 'admin',
+            ownerGrantedById: null,
+            ownerGrantedAt: null,
+            ownerPreviousRole: null,
+            version: { increment: 1 },
+          },
+        });
+      await tx.membership.update({
+        where: { id: org.membershipId },
+        data: {
+          owner: false,
+          role: 'admin',
+          ownerGrantedById: null,
+          ownerGrantedAt: null,
+          ownerPreviousRole: null,
+          version: { increment: 1 },
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'membership.owner_transfer',
+        entity: 'membership',
+        entityId: id,
+        before: { owner: target.owner, role: target.role, from: org.membershipId },
+        after: { owner: true, role: 'admin', previousOwnerNowAdmin: org.membershipId },
       });
       return this.presentOne(tx, id);
     });
@@ -640,6 +694,17 @@ function undoExpired() {
 }
 
 /** Decided 2026-11-26: only owners change who is an admin. The bot never does. */
+/** The signed-in person's password, checked again before an ownership change. */
+async function confirmPassword(tx: Tx, userId: string, password: string): Promise<void> {
+  const me = await tx.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
+  if (!me?.passwordHash)
+    throw Errors.validation({
+      password: ['Set a password in Settings → Account first, then try again.'],
+    });
+  if (!(await verifyPassword(me.passwordHash, password)))
+    throw Errors.validation({ password: ['Your password is incorrect.'] });
+}
+
 function ownerOnly(user: AuthUser, org: OrgContext): void {
   if (!org.owner || user.viaBot) {
     throw Errors.forbidden('Only an owner can do this.');
