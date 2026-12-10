@@ -1634,4 +1634,13 @@ export const uz: Record<string, string> = {
   'Sign-in and security': 'Kirish va xavfsizlik',
   'Sign out of this device.': 'Bu qurilmadan chiqish.',
   'Sign out of this device?': 'Bu qurilmadan chiqasizmi?',
+  'Barcodes (optional)': 'Shtrix-kodlar (ixtiyoriy)',
+  'Remove barcode {code}': '{code} shtrix-kodini olib tashlash',
+  'Type or scan the barcode': 'Shtrix-kodni yozing yoki skanerlang',
+  Barcode: 'Shtrix-kod',
+  'Stores that buy from you put deliveries into stock by this barcode.':
+    "Sizdan oladigan do'konlar yetkazmani shu shtrix-kod bo'yicha omborga qo'shadi.",
+  Barcodes: 'Shtrix-kodlar',
+  'None yet. Stores match deliveries by barcode.':
+    "Hali yo'q. Do'konlar yetkazmani shtrix-kod bo'yicha moslaydi.",
 };

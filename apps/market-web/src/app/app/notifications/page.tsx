@@ -58,6 +58,7 @@ const TEXT: Record<string, string> = {
   // Decided 2026-12-11 (owner): stock notices said "stock.expiring" and opened Today.
   'stock.expiring': mark('{item} expires on {expiresOn}.'),
   'stock.expired': mark('{item} has expired ({expiresOn}).'),
+  'stock.receive_needed': mark('A delivery from {supplier} needs items chosen to go into stock.'),
   'stock.count_submitted': mark('A stock count is waiting for your approval.'),
   'stock.count_approved': mark('Your stock count was approved.'),
   'stock.count_rejected': mark('Your stock count was not approved.'),
@@ -87,6 +88,7 @@ function textOf(n: Notice, member: boolean): string {
     partnerName: String(n.payload.partnerName ?? ''),
     clientName: String(n.payload.clientName ?? ''),
     item: String(n.payload.item ?? ''),
+    supplier: String(n.payload.supplier ?? ''),
     expiresOn: typeof n.payload.expiresOn === 'string' ? shortDate(n.payload.expiresOn) : '',
   });
 }
@@ -119,6 +121,8 @@ function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: boolean)
   }
   // Expiring stock opens the Expiring list; a count waiting opens Approve.
   if (area === 'stock') {
+    // Decided 2026-12-11 (owner): the delivery is taken in from Invoices.
+    if (n.type === 'stock.receive_needed') return '/app/invoices';
     return n.type === 'stock.count_submitted'
       ? '/app/inventory?view=approve'
       : n.type === 'stock.count_approved' || n.type === 'stock.count_rejected'

@@ -1605,4 +1605,13 @@ export const ko: Record<string, string> = {
   'Sign-in and security': '로그인 및 보안',
   'Sign out of this device.': '이 기기에서 로그아웃해요.',
   'Sign out of this device?': '이 기기에서 로그아웃할까요?',
+  'Barcodes (optional)': '바코드 (선택)',
+  'Remove barcode {code}': '바코드 {code} 빼기',
+  'Type or scan the barcode': '바코드를 입력하거나 스캔하세요',
+  Barcode: '바코드',
+  'Stores that buy from you put deliveries into stock by this barcode.':
+    '거래 매장은 이 바코드로 배송품을 재고에 넣습니다.',
+  Barcodes: '바코드',
+  'None yet. Stores match deliveries by barcode.':
+    '아직 없습니다. 매장은 바코드로 배송품을 맞춥니다.',
 };

@@ -5,7 +5,7 @@ import { Errors } from '../common/errors';
 import { type AuthUser, dbContext, type OrgContext, orgCan } from '../common/request-context';
 import { addDays, localDate } from '../common/time';
 import { DatabaseService } from '../database/database.service';
-import { switchOrganization, type Tx } from '../database/prisma-client';
+import { type Tx } from '../database/prisma-client';
 import { type HalalStatus, type PackUnit, type Prisma } from '../generated/prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
@@ -20,6 +20,7 @@ import {
   type StockQuery,
 } from './inventory.schemas';
 import { addStock, defaultLocation, resolveLocation, takeStock } from './stock-ledger';
+import { supplierMatches } from './auto-receive';
 import { parseSaleTime } from './sale-time';
 import { matchesSearch } from './search-text';
 import { parseScaleBarcode, scaleItemBarcodes } from './scale-barcode';
@@ -258,74 +259,9 @@ export class InventoryService {
     return d;
   }
 
-  /**
-   * Decided 2026-12-09 (owner): a supplier's product and a store's item are the same when they
-   * share a barcode, whatever their names or codes; a match chosen by hand is remembered too.
-   * Reads the supplier's products (name, pack, barcodes) and finds this store's match for each.
-   */
-  private async matches(tx: Tx, org: OrgContext, supplierId: string, supplierProductIds: string[]) {
-    await switchOrganization(tx, supplierId);
-    const theirs = await tx.product.findMany({
-      where: { organizationId: supplierId, id: { in: supplierProductIds } },
-      select: {
-        id: true,
-        name: true,
-        packQuantity: true,
-        packUnit: true,
-        halalStatus: true,
-        barcodes: { select: { barcode: true, unitsPerScan: true }, orderBy: { createdAt: 'asc' } },
-      },
-    });
-    await switchOrganization(tx, org.organizationId);
-    const codes = theirs.flatMap((p) => p.barcodes.map((b) => b.barcode));
-    const [ours, maps] = await Promise.all([
-      tx.productBarcode.findMany({
-        where: {
-          organizationId: org.organizationId,
-          barcode: { in: codes },
-          product: { deletedAt: null },
-        },
-        select: { barcode: true, product: { select: { id: true, name: true } } },
-      }),
-      tx.supplierProductMap.findMany({
-        where: {
-          organizationId: org.organizationId,
-          supplierProductId: { in: supplierProductIds },
-        },
-        select: { supplierProductId: true, productId: true },
-      }),
-    ]);
-    const names = new Map(
-      (
-        await tx.product.findMany({
-          where: {
-            organizationId: org.organizationId,
-            deletedAt: null,
-            id: { in: maps.map((m) => m.productId) },
-          },
-          select: { id: true, name: true },
-        })
-      ).map((p) => [p.id, p]),
-    );
-    const byBarcode = new Map(ours.map((b) => [b.barcode, b.product]));
-    const remembered = new Map(
-      maps.flatMap((m) => {
-        const p = names.get(m.productId);
-        return p ? [[m.supplierProductId, p] as const] : [];
-      }),
-    );
-    return new Map(
-      theirs.map((p) => {
-        const hit = p.barcodes.map((b) => byBarcode.get(b.barcode)).find((x) => x);
-        const known = remembered.get(p.id);
-        const match = hit
-          ? { id: hit.id, name: hit.name, by: 'barcode' as const }
-          : known
-            ? { id: known.id, name: known.name, by: 'remembered' as const }
-            : null;
-        return [p.id, { supplier: p, match }];
-      }),
-    );
+  /** Each supplier product's match among this store's items (see supplierMatches). */
+  private matches(tx: Tx, org: OrgContext, supplierId: string, supplierProductIds: string[]) {
+    return supplierMatches(tx, org.organizationId, supplierId, supplierProductIds);
   }
 
   /** What each line of a delivery will become in this store's stock, before taking it in. */
@@ -1085,19 +1021,34 @@ export class InventoryService {
   settings(user: AuthUser, org: OrgContext) {
     return this.db.run(dbContext(user, org), async (tx) => {
       const o = await tx.organization.findUniqueOrThrow({ where: { id: org.organizationId } });
-      return { expiryAlertDays: o.expiryAlertDays };
+      return {
+        expiryAlertDays: o.expiryAlertDays,
+        autoReceiveDeliveries: o.autoReceiveDeliveries,
+      };
     });
   }
 
-  updateSettings(user: AuthUser, org: OrgContext, days: number[]) {
+  /** Expiry alert days and, decided 2026-12-11 (owner), whether accepted deliveries go into stock. */
+  updateSettings(
+    user: AuthUser,
+    org: OrgContext,
+    input: { expiryAlertDays?: number[]; autoReceiveDeliveries?: boolean },
+  ) {
     return this.db.run(dbContext(user, org), async (tx) => {
       const before = await tx.organization.findUniqueOrThrow({
         where: { id: org.organizationId },
       });
-      const sorted = [...days].sort((a, b) => b - a);
+      const sorted = input.expiryAlertDays
+        ? [...input.expiryAlertDays].sort((a, b) => b - a)
+        : before.expiryAlertDays;
+      const auto = input.autoReceiveDeliveries ?? before.autoReceiveDeliveries;
       await tx.organization.update({
         where: { id: org.organizationId },
-        data: { expiryAlertDays: sorted, version: { increment: 1 } },
+        data: {
+          expiryAlertDays: sorted,
+          autoReceiveDeliveries: auto,
+          version: { increment: 1 },
+        },
       });
       await this.audit.record(tx, {
         organizationId: org.organizationId,
@@ -1105,10 +1056,13 @@ export class InventoryService {
         action: 'stock.settings',
         entity: 'organization',
         entityId: org.organizationId,
-        before: { expiryAlertDays: before.expiryAlertDays },
-        after: { expiryAlertDays: sorted },
+        before: {
+          expiryAlertDays: before.expiryAlertDays,
+          autoReceiveDeliveries: before.autoReceiveDeliveries,
+        },
+        after: { expiryAlertDays: sorted, autoReceiveDeliveries: auto },
       });
-      return { expiryAlertDays: sorted };
+      return { expiryAlertDays: sorted, autoReceiveDeliveries: auto };
     });
   }
 

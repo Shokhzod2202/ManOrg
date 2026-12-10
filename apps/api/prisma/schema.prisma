@@ -311,6 +311,8 @@ model Organization {
   logoKey                String?          @map("logo_key")
   /// Store platform M3: days before expiry that stock alerts go out (e.g. 7, 3 and 1).
   expiryAlertDays        Int[]            @default([7, 3, 1]) @map("expiry_alert_days")
+  /// Decided 2026-12-11 (owner): deliveries this store accepts go into stock by themselves.
+  autoReceiveDeliveries  Boolean          @default(false) @map("auto_receive_deliveries")
   /// Store platform M5: set by the system admin; a suspended organization's members are refused.
   suspendedAt            DateTime?        @map("suspended_at") @db.Timestamptz(3)
   createdById            String           @map("created_by") @db.Uuid

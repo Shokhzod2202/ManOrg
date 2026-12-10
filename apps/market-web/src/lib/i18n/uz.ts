@@ -1857,4 +1857,10 @@ export const uz: Record<string, string> = {
   'Your stock count was not approved.': "Ombor sanog'ingiz tasdiqlanmadi.",
   '{item} expires on {expiresOn}.': '{item} muddati {expiresOn} da tugaydi.',
   '{item} has expired ({expiresOn}).': "{item} muddati o'tgan ({expiresOn}).",
+  'A delivery from {supplier} needs items chosen to go into stock.':
+    "{supplier} yetkazmasini omborga qo'shish uchun mahsulotlarni tanlash kerak.",
+  'Each item goes to your item with the same barcode, or the one you chose last time. If one has no match, nothing goes in and you are asked to choose.':
+    "Har bir mahsulot shtrix-kodi bir xil mahsulotingizga yoki oxirgi marta tanlaganingizga qo'shiladi. Mosi bo'lmasa, hech narsa qo'shilmaydi va tanlash so'raladi.",
+  'Put accepted deliveries into stock automatically':
+    "Qabul qilingan yetkazmalarni avtomatik omborga qo'shish",
 };

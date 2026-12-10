@@ -5656,7 +5656,9 @@ paths:
     post:
       operationId: confirmDelivery
       summary: 'The contractor confirms a completed delivery (DEL-5)'
-      description: 'A confirmed delivery is locked.'
+      description: >-
+        A confirmed delivery is locked. Decided 2026-12-11 (owner): if the store turned on
+        autoReceiveDeliveries, the delivery goes into its stock now (see updateStockSettings).
       tags: [deliveries]
       parameters:
         - $ref: '#/components/parameters/IdPath'
@@ -7462,6 +7464,9 @@ paths:
     post:
       operationId: addMarketBarcode
       summary: Add a barcode to a product (M1)
+      description: >-
+        Bakeries use it too (decided 2026-12-11, owner): a store takes a delivery into stock at its
+        item with the same barcode. A barcode is unique within the organization (409 BARCODE_TAKEN).
       tags:
         - market
       parameters:
@@ -10456,7 +10461,7 @@ paths:
   /market/stock/settings:
     get:
       operationId: getStockSettings
-      summary: Expiry alert days (M3)
+      summary: Expiry alert days and automatic stock-in of deliveries (M3)
       tags:
         - market
       x-tenant-scoped: true
@@ -10471,11 +10476,15 @@ paths:
                 type: object
                 required:
                   - expiryAlertDays
+                  - autoReceiveDeliveries
                 properties:
                   expiryAlertDays:
                     type: array
                     items:
                       type: integer
+                  autoReceiveDeliveries:
+                    type: boolean
+                    description: Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner).
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -10484,9 +10493,16 @@ paths:
           $ref: '#/components/responses/NotFound'
     put:
       operationId: updateStockSettings
-      summary: Set the days before expiry that alerts go out (M3)
+      summary: Set expiry alert days and automatic stock-in of deliveries (M3)
+      description: >-
+        Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery
+        this store accepts (or that its seller needs no acceptance for) goes into stock at the items
+        with the same barcodes, or the items matched last time, at the delivered quantities. If any
+        line has no match nothing is taken in and the store's admins are told to choose
+        (stock.receive_needed). Off by default: the store opts in. Admins only; audited.
       tags:
         - market
+      x-tenant-scoped: true
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
       requestBody:
@@ -10496,8 +10512,7 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required:
-                - expiryAlertDays
+              minProperties: 1
               properties:
                 expiryAlertDays:
                   type: array
@@ -10506,6 +10521,8 @@ paths:
                     type: integer
                     minimum: 0
                     maximum: 365
+                autoReceiveDeliveries:
+                  type: boolean
       responses:
         '200':
           description: OK.
@@ -10515,11 +10532,15 @@ paths:
                 type: object
                 required:
                   - expiryAlertDays
+                  - autoReceiveDeliveries
                 properties:
                   expiryAlertDays:
                     type: array
                     items:
                       type: integer
+                  autoReceiveDeliveries:
+                    type: boolean
+                    description: Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner).
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
@@ -16802,6 +16823,7 @@ components:
           type,
           sortOrder,
           ingredients,
+          barcodes,
           version,
           createdAt,
         ]
@@ -16843,6 +16865,19 @@ components:
         batchYield:
           type: [integer, 'null']
           description: How many pieces one batch makes (decided 2026-12-01).
+        barcodes:
+          type: array
+          description: >-
+            Decided 2026-12-11 (owner): the bakery's barcodes for this product, added and removed
+            with addMarketBarcode and removeMarketBarcode. Stores match deliveries to their own
+            items by these.
+          items:
+            type: object
+            required: [id, barcode, unitsPerScan]
+            properties:
+              id: { type: string, format: uuid }
+              barcode: { type: string }
+              unitsPerScan: { type: integer }
         cost:
           type: object
           description: Admins only (prices.manage). What one batch costs at today's ingredient prices.

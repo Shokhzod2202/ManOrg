@@ -3266,7 +3266,7 @@ export interface paths {
         put?: never;
         /**
          * The contractor confirms a completed delivery (DEL-5)
-         * @description A confirmed delivery is locked.
+         * @description A confirmed delivery is locked. Decided 2026-12-11 (owner): if the store turned on autoReceiveDeliveries, the delivery goes into its stock now (see updateStockSettings).
          */
         post: operations["confirmDelivery"];
         delete?: never;
@@ -4180,7 +4180,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add a barcode to a product (M1) */
+        /**
+         * Add a barcode to a product (M1)
+         * @description Bakeries use it too (decided 2026-12-11, owner): a store takes a delivery into stock at its item with the same barcode. A barcode is unique within the organization (409 BARCODE_TAKEN).
+         */
         post: operations["addMarketBarcode"];
         delete?: never;
         options?: never;
@@ -5109,9 +5112,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Expiry alert days (M3) */
+        /** Expiry alert days and automatic stock-in of deliveries (M3) */
         get: operations["getStockSettings"];
-        /** Set the days before expiry that alerts go out (M3) */
+        /**
+         * Set expiry alert days and automatic stock-in of deliveries (M3)
+         * @description Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited.
+         */
         put: operations["updateStockSettings"];
         post?: never;
         delete?: never;
@@ -7689,6 +7695,13 @@ export interface components {
             }[];
             /** @description How many pieces one batch makes (decided 2026-12-01). */
             batchYield?: number | null;
+            /** @description Decided 2026-12-11 (owner): the bakery's barcodes for this product, added and removed with addMarketBarcode and removeMarketBarcode. Stores match deliveries to their own items by these. */
+            barcodes: {
+                /** Format: uuid */
+                id: string;
+                barcode: string;
+                unitsPerScan: number;
+            }[];
             /** @description Admins only (prices.manage). What one batch costs at today's ingredient prices. */
             cost?: {
                 perBatch: number | null;
@@ -20529,6 +20542,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         expiryAlertDays: number[];
+                        /** @description Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner). */
+                        autoReceiveDeliveries: boolean;
                     };
                 };
             };
@@ -20550,7 +20565,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    expiryAlertDays: number[];
+                    expiryAlertDays?: number[];
+                    autoReceiveDeliveries?: boolean;
                 };
             };
         };
@@ -20563,6 +20579,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         expiryAlertDays: number[];
+                        /** @description Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner). */
+                        autoReceiveDeliveries: boolean;
                     };
                 };
             };

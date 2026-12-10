@@ -43,6 +43,15 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     '{item}: {quantity} expired on {date}',
     { item: p.item, quantity: p.quantity, date: p.expiresOn },
   ],
+  // Decided 2026-12-11 (owner): an accepted delivery waits for items to be chosen.
+  'stock.receive_needed': (p) => [
+    'Delivery from {supplier} ({date}) needs items chosen to go into stock: {items}',
+    {
+      supplier: p.supplier,
+      date: p.deliveryDate,
+      items: Array.isArray(p.items) ? p.items.join(', ') : '',
+    },
+  ],
   // Store platform M5: the system admin's notice or ad; the admin's words are not translated.
   announcement: (p) => ['<b>{title}</b>\n{body}', { title: p.title, body: p.body }],
   // Decided 2026-11-30: a task still open after its day.

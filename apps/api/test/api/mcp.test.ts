@@ -670,3 +670,29 @@ describe('promotion tools (PRM-7, decided 2026-12-10)', () => {
     expect(await toolNames(storeKey)).not.toContain('create_promotion');
   });
 });
+
+describe('barcode and stock-in tools (decided 2026-12-11)', () => {
+  it('a bakery’s assistant adds a barcode; a store’s turns on automatic stock-in', async () => {
+    const bakeryId = await api.createOrganization(owner, 'Barcode Bakery', 'provider');
+    const bakery = () => api.as(owner, bakeryId);
+    const key = (
+      await bakery().post('/agent-keys').send({ name: 'Bakery bot', access: 'write' }).expect(201)
+    ).body.key as string;
+    const product = (
+      await bakery().post('/products').send({ name: 'Somsa', minutesPer10: 20 }).expect(201)
+    ).body.id as string;
+    await call(key, 'add_product_barcode', {
+      product_id: product,
+      barcode: '8809990001112',
+    }).expect(200);
+    const p = await bakery().get(`/products/${product}`).expect(200);
+    expect(p.body.barcodes).toEqual([expect.objectContaining({ barcode: '8809990001112' })]);
+    expect(await toolNames(key)).not.toContain('set_stock_settings');
+    const storeKey = (
+      await store().post('/agent-keys').send({ name: 'Stock bot', access: 'write' }).expect(201)
+    ).body.key as string;
+    await call(storeKey, 'set_stock_settings', { auto_receive_deliveries: true }).expect(200);
+    const s = await store().get('/market/stock/settings').expect(200);
+    expect(s.body.autoReceiveDeliveries).toBe(true);
+  });
+});

@@ -1825,4 +1825,9 @@ export const ko: Record<string, string> = {
   'Your stock count was not approved.': '재고 조사가 승인되지 않았습니다.',
   '{item} expires on {expiresOn}.': '{item} 유통기한 {expiresOn}.',
   '{item} has expired ({expiresOn}).': '{item} 유통기한이 지났습니다 ({expiresOn}).',
+  'A delivery from {supplier} needs items chosen to go into stock.':
+    '{supplier}의 배송을 재고에 넣으려면 품목을 선택해야 합니다.',
+  'Each item goes to your item with the same barcode, or the one you chose last time. If one has no match, nothing goes in and you are asked to choose.':
+    '각 품목은 바코드가 같은 내 품목, 또는 지난번에 고른 품목으로 들어갑니다. 맞는 품목이 없으면 아무것도 넣지 않고 선택을 요청합니다.',
+  'Put accepted deliveries into stock automatically': '수락한 배송을 자동으로 재고에 넣기',
 };

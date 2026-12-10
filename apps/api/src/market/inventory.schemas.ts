@@ -141,12 +141,21 @@ export const expiringQuerySchema = z.object({
   days: z.coerce.number().int().min(0).max(365).default(7),
 });
 
-export const stockSettingsSchema = z.strictObject({
-  expiryAlertDays: z
-    .array(z.number().int().min(0).max(365))
-    .max(5)
-    .refine((d) => new Set(d).size === d.length, 'List each day once.'),
-});
+export const stockSettingsSchema = z
+  .strictObject({
+    expiryAlertDays: z
+      .array(z.number().int().min(0).max(365))
+      .max(5)
+      .refine((d) => new Set(d).size === d.length, 'List each day once.')
+      .optional(),
+    /** Decided 2026-12-11 (owner): deliveries this store accepts go into stock by themselves. */
+    autoReceiveDeliveries: z.boolean().optional(),
+  })
+  .refine(
+    (v) => v.expiryAlertDays !== undefined || v.autoReceiveDeliveries !== undefined,
+    'Send at least one setting.',
+  );
+export type StockSettingsInput = z.infer<typeof stockSettingsSchema>;
 
 export type StockQuery = z.infer<typeof stockQuerySchema>;
 export type ReceiveInput = z.infer<typeof receiveSchema>;

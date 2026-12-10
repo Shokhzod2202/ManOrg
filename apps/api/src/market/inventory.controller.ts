@@ -31,6 +31,7 @@ import {
   type StockQuery,
   stockQuerySchema,
   stockSettingsSchema,
+  type StockSettingsInput,
   updateLocationSchema,
 } from './inventory.schemas';
 import { InventoryService } from './inventory.service';
@@ -214,8 +215,8 @@ export class InventoryController {
   updateSettings(
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,
-    @ZodBody(stockSettingsSchema) body: { expiryAlertDays: number[] },
+    @ZodBody(stockSettingsSchema) body: StockSettingsInput,
   ) {
-    return this.inventory.updateSettings(user, org, body.expiryAlertDays);
+    return this.inventory.updateSettings(user, org, body);
   }
 }

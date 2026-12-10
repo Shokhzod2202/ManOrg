@@ -117,8 +117,62 @@ export const TOOLS: Tool[] = [
     scope: 'catalog',
     call: (a) => ({ method: 'GET', path: `/market/barcodes/${encodeURIComponent(a.barcode)}` }),
   }),
+  tool({
+    name: 'add_product_barcode',
+    title: 'Add a barcode to a product',
+    description:
+      'Adds a barcode to one of the organization’s products (bakery or distributor). Stores take deliveries into stock at their item with the same barcode. A barcode can be on only one product; removing one is done in the app.',
+    input: z.object({
+      product_id: id('product'),
+      barcode: z
+        .string()
+        .min(4)
+        .max(64)
+        .describe('The barcode as printed (EAN-13, UPC or own code), digits and letters only.'),
+      units_per_scan: z
+        .number()
+        .int()
+        .min(1)
+        .max(10000)
+        .optional()
+        .describe(
+          'How many units one scan counts as: 1 for a single item (the default), 12 for a box of 12.',
+        ),
+    }),
+    write: true,
+    scope: 'catalog',
+    types: [...SELLERS, ...STORES],
+    call: (a) => ({
+      method: 'POST',
+      path: `/market/products/${a.product_id}/barcodes`,
+      body: { barcode: a.barcode, unitsPerScan: a.units_per_scan ?? 1 },
+    }),
+  }),
 
   // Stock
+  tool({
+    name: 'set_stock_settings',
+    title: 'Stock settings: expiry alerts and automatic stock-in',
+    description:
+      'auto_receive_deliveries true: deliveries this store accepts go into its stock by themselves, at its items with the same barcodes (or the items matched last time); if a line has no match, nothing is taken in and the admins are asked to choose. expiry_alert_days: days before expiry that admins are alerted, at most 5. Send either or both.',
+    input: z.object({
+      auto_receive_deliveries: z.boolean().optional(),
+      expiry_alert_days: z.array(z.number().int().min(0).max(365)).max(5).optional(),
+    }),
+    write: true,
+    scope: 'inventory',
+    types: ['distributor', 'contractor'],
+    call: (a) => ({
+      method: 'PUT',
+      path: '/market/stock/settings',
+      body: {
+        ...(a.auto_receive_deliveries !== undefined
+          ? { autoReceiveDeliveries: a.auto_receive_deliveries }
+          : {}),
+        ...(a.expiry_alert_days !== undefined ? { expiryAlertDays: a.expiry_alert_days } : {}),
+      },
+    }),
+  }),
   tool({
     name: 'stock_levels',
     title: 'Stock on hand',

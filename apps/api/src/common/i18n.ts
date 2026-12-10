@@ -12,6 +12,8 @@ const KO: Record<string, string> = {
   '{item}: {quantity} expire on {date} ({days} days left)':
     '{item}: {quantity}개가 {date}에 만료됩니다 ({days}일 남음)',
   '{item}: {quantity} expired on {date}': '{item}: {quantity}개가 {date}에 만료되었습니다',
+  'Delivery from {supplier} ({date}) needs items chosen to go into stock: {items}':
+    '{supplier}의 배송({date})을 재고에 넣으려면 품목을 선택하세요: {items}',
   'New task: <b>{title}</b>\nDue {due}': '새 업무: <b>{title}</b>\n마감 {due}',
   'New task: <b>{title}</b>': '새 업무: <b>{title}</b>',
   'Task done with a photo: <b>{title}</b>': '사진과 함께 완료된 업무: <b>{title}</b>',
@@ -157,6 +159,8 @@ const UZ: Record<string, string> = {
   '{item}: {quantity} expire on {date} ({days} days left)':
     '{item}: {quantity} dona {date} kuni muddati tugaydi ({days} kun qoldi)',
   '{item}: {quantity} expired on {date}': '{item}: {quantity} donaning muddati {date} kuni tugadi',
+  'Delivery from {supplier} ({date}) needs items chosen to go into stock: {items}':
+    "{supplier} yetkazmasini ({date}) omborga qo'shish uchun mahsulotlarni tanlang: {items}",
   'New task: <b>{title}</b>\nDue {due}': 'Yangi vazifa: <b>{title}</b>\nMuddat {due}',
   'New task: <b>{title}</b>': 'Yangi vazifa: <b>{title}</b>',
   'Task done with a photo: <b>{title}</b>': 'Vazifa surat bilan bajarildi: <b>{title}</b>',

@@ -9,6 +9,7 @@ import { hhmmToTime, localDate, timeToHhmm, zonedToUtc } from '../common/time';
 import { DatabaseService } from '../database/database.service';
 import { inClosedPeriod, priceDelivery } from '../finance/pricing';
 import { shipDelivery } from '../market/stock-ledger';
+import { autoReceiveDelivery } from '../market/auto-receive';
 import { switchOrganization, type Tx } from '../database/prisma-client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { queueDeliveryPosts } from '../telegram/group-posts';
@@ -325,6 +326,18 @@ export class DeliveriesService {
       before: { status: 'completed' },
       after: { status: 'confirmed', at: now, reason: 'store_approval_off' },
     });
+    await this.stockIn(tx, user, d.id, org.organizationId);
+  }
+
+  /** Decided 2026-12-11 (owner): a confirmed delivery goes into the store's stock if it asked. */
+  private stockIn(tx: Tx, user: AuthUser, deliveryId: string, backTo: string) {
+    return autoReceiveDelivery(
+      tx,
+      { audit: this.audit, notifications: this.notifications },
+      deliveryId,
+      actorFor(user),
+      backTo,
+    );
   }
 
   /** DEL-5: the contractor admin approves a completed delivery. */
@@ -338,6 +351,8 @@ export class DeliveriesService {
       'delivery.confirm',
       async (tx, d) => {
         await queueDeliveryPosts(tx, 'delivery.confirmed', await this.present(tx, d.id, false));
+        // The transaction is in the seller's organization here (for its audit entry).
+        await this.stockIn(tx, user, d.id, d.organizationId);
       },
     );
   }
@@ -545,6 +560,8 @@ export class DeliveriesService {
           version: { increment: 1 },
         },
       });
+      // Decided 2026-12-11 (owner): agreed numbers can go into the store's stock (once).
+      if (approve && next === 'confirmed') await this.stockIn(tx, user, id, d.organizationId);
       await this.audit.record(tx, {
         organizationId: d.organizationId,
         actor: actorFor(user),
@@ -625,7 +642,7 @@ export class DeliveriesService {
     action: string,
     after: (
       tx: Tx,
-      d: { id: string; contractorOrgId: string; deliveryDate: Date },
+      d: { id: string; organizationId: string; contractorOrgId: string; deliveryDate: Date },
     ) => Promise<void>,
   ) {
     return this.db.run(dbContext(user, org), async (tx) => {
