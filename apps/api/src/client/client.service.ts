@@ -276,8 +276,10 @@ export class ClientService {
       });
       const orgs = await tx.organization.findMany({
         where: { id: { in: rows.map((r) => r.organizationId) } },
-        select: { id: true, name: true, address: true },
+        select: { id: true, name: true, address: true, logoKey: true },
       });
+      const logos = new Map<string, string>();
+      for (const o of orgs) if (o.logoKey) logos.set(o.id, await this.storage.signedUrl(o.logoKey));
       const baskets = await tx.clientPurchase.findMany({
         where: { userId, status: 'open' },
         select: { organizationId: true, itemCount: true },
@@ -289,6 +291,8 @@ export class ClientService {
             id: r.organizationId,
             name: o?.name ?? '',
             address: o?.address ?? null,
+            // Decided 2026-12-10 (owner): shown at the very top of the client app.
+            logoUrl: logos.get(r.organizationId) ?? null,
             joinedAt: r.joinedAt,
             lastVisitAt: r.lastVisitAt,
             basketCount: baskets.find((b) => b.organizationId === r.organizationId)?.itemCount ?? 0,
@@ -477,9 +481,13 @@ export class ClientService {
         source = p.source;
       }
       const basket = (await this.openBasket(tx, userId, storeId, true))!;
-      const same = await tx.clientPurchaseLine.findFirst({
-        where: { purchaseId: basket.id, productId, scaleLabel: scale?.label ?? null },
-      });
+      // Decided 2026-12-10 (owner): each weighed pack is its own line, even with the same label,
+      // because every pack has its own weight and price. Only items sold by the piece merge.
+      const same = scale
+        ? null
+        : await tx.clientPurchaseLine.findFirst({
+            where: { purchaseId: basket.id, productId, scaleLabel: null },
+          });
       if (same) {
         await tx.clientPurchaseLine.update({
           where: { id: same.id },
@@ -517,6 +525,12 @@ export class ClientService {
         ? await tx.clientPurchaseLine.findFirst({ where: { id: lineId, purchaseId: basket.id } })
         : null;
       if (!basket || !line) throw Errors.notFound('Line');
+      // Decided 2026-12-10 (owner): a weighed pack cannot be multiplied; scan the next pack.
+      if (line.scaleLabel && quantity > line.quantity) {
+        throw Errors.validation({
+          quantity: ['A weighed item cannot be added with +. Scan the next pack instead.'],
+        });
+      }
       await tx.clientPurchaseLine.update({ where: { id: line.id }, data: { quantity } });
       await this.recount(tx, basket.id);
       return { basket: await this.presentBasket(tx, basket.id) };

@@ -1650,4 +1650,9 @@ export const ko: Record<string, string> = {
   Purchase: '구매',
   'Reason, e.g. free coffee': '사유 (예: 무료 커피)',
   'Use points': '포인트 사용',
+  'Change logo': '로고 변경',
+  'Remove logo': '로고 삭제',
+  'Upload logo': '로고 올리기',
+  'Your logo, shown round to the stores you supply and to your shoppers.':
+    '공급하는 매장과 고객에게 둥글게 보이는 로고입니다.',
 };

@@ -6,6 +6,8 @@ export interface StoreRow {
   joinedAt: string;
   lastVisitAt: string | null;
   basketCount: number;
+  /** Decided 2026-12-10 (owner): the store's logo, shown at the very top of the app. */
+  logoUrl?: string | null;
 }
 
 export interface Card {

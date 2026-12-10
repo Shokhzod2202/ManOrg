@@ -11,7 +11,8 @@ import type { StoreRow } from '../lib/types';
 import { useUnread } from '../lib/unread';
 
 /**
- * Decided 2026-12-10 (owner): the client app's top bar on the main tabs. The Haydar Stores logo,
+ * Decided 2026-12-10 (owner): the client app's top bar on the main tabs. The store's own logo
+ * (round) when it uploaded one, else the Haydar Stores logo;
  * the store being shopped (tap to switch when there are several) with a greeting by name, and
  * two icons: messages (unread count) and the basket (items in it). With no store yet it shows
  * the client's name.
@@ -47,13 +48,24 @@ export function AppBar({ path }: { path: string }) {
 
   return (
     <header className="app-bar" data-testid="app-bar">
-      <img
-        className="app-bar-logo"
-        src={`${BASE_PATH}/store-logo.png`}
-        alt="Haydar Stores"
-        width={26}
-        height={42}
-      />
+      {store?.logoUrl ? (
+        <img
+          className="app-bar-store-logo"
+          src={store.logoUrl}
+          alt={store.name}
+          width={40}
+          height={40}
+          data-testid="store-logo"
+        />
+      ) : (
+        <img
+          className="app-bar-logo"
+          src={`${BASE_PATH}/store-logo.png`}
+          alt="Haydar Stores"
+          width={26}
+          height={42}
+        />
+      )}
       <div className="app-bar-title">
         <span className="app-bar-hello">
           {firstName ? t('Hello, {name}', { name: firstName }) : 'Haydar Stores'}

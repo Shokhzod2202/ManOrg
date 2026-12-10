@@ -37,7 +37,17 @@ export default function Stores() {
                 className="list-row"
                 data-testid="store-row"
               >
-                <Icon name="store" />
+                {s.logoUrl ? (
+                  <img
+                    src={s.logoUrl}
+                    alt=""
+                    width={36}
+                    height={36}
+                    className="app-bar-store-logo"
+                  />
+                ) : (
+                  <Icon name="store" />
+                )}
                 <span className="grow">
                   <strong>{s.name}</strong>
                   {s.address ? <span className="muted small"> · {s.address}</span> : null}

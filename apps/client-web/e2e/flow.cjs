@@ -55,6 +55,8 @@ async function setUpStore() {
     'samsa.png',
   );
   const { imageKey } = await call('POST', '/market/product-images', { token, org, form });
+  // Decided 2026-12-10 (owner): the store's logo shows round at the top of the client app.
+  await call('POST', '/market/profile/logo', { token, org, form });
   await product({ name: 'Cola 500 ml', anchorPrice: 2000, barcodes: [{ barcode: COLA }] });
   await product({ name: 'Beef leg', barcodes: [{ barcode: '0007' }] });
   const samsa = await product({ name: 'Samsa', anchorPrice: 3000, imageKey });
@@ -105,6 +107,9 @@ async function setUpStore() {
   await c.waitForSelector('[data-testid=menu]');
 
   const typeCode = async (page, code) => {
+    // The client app hides the typed barcode behind a link while the camera can be used.
+    const open = page.locator('[data-testid=type-code]');
+    if (await open.count()) await open.click();
     const box = page.locator('input[aria-label=Barcode]');
     await box.fill(code);
     await box.press('Enter');
@@ -121,6 +126,10 @@ async function setUpStore() {
   // Not sold in the app: said plainly, nothing added.
   await typeCode(c, '8800000000999');
   await c.waitForSelector('[data-testid=scan-note]:has-text("counter")');
+  // The store's logo is at the top; what was scanned is listed in the small window, newest first.
+  await c.waitForSelector('[data-testid=store-logo]');
+  if ((await c.locator('[data-testid=scanned-row]').count()) !== 3)
+    throw new Error('the scanned window should list 3 lines');
   await shot(c, '03-scan');
 
   await c.click('[data-testid=go-pay]');

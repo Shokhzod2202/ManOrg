@@ -308,6 +308,27 @@ export class CatalogController {
     return this.catalog.updateProfile(user, org, version, body);
   }
 
+  /** Decided 2026-12-10 (owner): the organization's logo, shown round to partners and clients. */
+  @Post('profile/logo')
+  @HttpCode(200)
+  @RequireOrg('market.profile.manage')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_PRODUCT_IMAGE_BYTES, files: 1 } }),
+  )
+  setLogo(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
+    return this.catalog.setLogo(user, org, file);
+  }
+
+  @Delete('profile/logo')
+  @RequireOrg('market.profile.manage')
+  removeLogo(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.catalog.removeLogo(user, org);
+  }
+
   @Get('directory')
   directory(@CurrentUser() user: AuthUser, @ZodQuery(directorySchema) query: DirectoryInput) {
     return this.catalog.directory(user, query);

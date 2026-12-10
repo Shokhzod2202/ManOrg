@@ -1680,4 +1680,9 @@ export const uz: Record<string, string> = {
   Purchase: 'Xarid',
   'Reason, e.g. free coffee': 'Sabab, masalan: bepul kofe',
   'Use points': 'Ballarni ishlatish',
+  'Change logo': "Logotipni o'zgartirish",
+  'Remove logo': 'Logotipni olib tashlash',
+  'Upload logo': 'Logotip yuklash',
+  'Your logo, shown round to the stores you supply and to your shoppers.':
+    "Logotipingiz siz ta'minlaydigan do'konlarga va xaridorlaringizga dumaloq ko'rinadi.",
 };

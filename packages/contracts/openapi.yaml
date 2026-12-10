@@ -7855,6 +7855,62 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /market/profile/logo:
+    post:
+      operationId: setMarketLogo
+      summary: Upload this organization's logo
+      description: >-
+        Decided 2026-12-10 (owner): every organization can show a logo. JPEG, PNG or WebP up to
+        5 MB, checked by its content and kept as a 256 px square copy. Stores see their suppliers'
+        logos in a round cutout and clients see their store's logo at the top of the client app.
+        A new upload replaces the old one; files are never deleted. Needs market.profile.manage.
+        Audited (organization.logo).
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: The profile with the new logo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MarketProfile' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413':
+          description: The picture is larger than 5 MB.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      operationId: removeMarketLogo
+      summary: Take this organization's logo off
+      description: The stored file is kept; only the link to it is cleared. Audited.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The profile without a logo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MarketProfile' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /market/directory:
     get:
       operationId: marketDirectory
@@ -7957,6 +8013,10 @@ paths:
                           type: string
                         organization:
                           type: object
+                          properties:
+                            logoUrl:
+                              type: [string, 'null']
+                              description: Decided 2026-12-10 (owner). The supplier's logo, shown round.
                         tier:
                           description: Decided 2026-12-06. The store's price tier at this supplier.
                           type: [object, 'null']
@@ -10749,6 +10809,9 @@ paths:
     get:
       operationId: listClientStores
       summary: The client’s stores, newest visit first (CL-3)
+      description: >-
+        Decided 2026-12-10 (owner): each store carries `logoUrl`, a signed link to its logo (or
+        null), shown at the very top of the client app.
       tags:
         - client
       x-tenant-scoped: false
@@ -10768,6 +10831,8 @@ paths:
                     items:
                       type: object
                       additionalProperties: true
+                      properties:
+                        logoUrl: { type: [string, 'null'] }
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -14800,6 +14865,12 @@ components:
           description: Shown to trading partners on Documents (decided 2026-12-08).
         representative: { type: [string, 'null'] }
         invoiceEmail: { type: [string, 'null'], description: Where tax invoices go. }
+        logo:
+          type: boolean
+          description: Decided 2026-12-10 (owner). Whether the organization has a logo.
+        logoUrl:
+          type: [string, 'null']
+          description: A signed link to the logo (256 px square), shown in a round cutout.
         version:
           type: integer
     PartnerChat:

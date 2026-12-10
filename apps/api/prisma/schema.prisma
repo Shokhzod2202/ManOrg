@@ -305,6 +305,8 @@ model Organization {
   businessNumber         String?          @map("business_number")
   representative         String?          @map("representative")
   invoiceEmail           String?          @map("invoice_email")
+  /// Decided 2026-12-10 (owner): the organization's logo (storage key, kind "logo").
+  logoKey                String?          @map("logo_key")
   /// Store platform M3: days before expiry that stock alerts go out (e.g. 7, 3 and 1).
   expiryAlertDays        Int[]            @default([7, 3, 1]) @map("expiry_alert_days")
   /// Store platform M5: set by the system admin; a suspended organization's members are refused.

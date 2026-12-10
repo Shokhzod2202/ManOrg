@@ -4293,6 +4293,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/profile/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload this organization's logo
+         * @description Decided 2026-12-10 (owner): every organization can show a logo. JPEG, PNG or WebP up to 5 MB, checked by its content and kept as a 256 px square copy. Stores see their suppliers' logos in a round cutout and clients see their store's logo at the top of the client app. A new upload replaces the old one; files are never deleted. Needs market.profile.manage. Audited (organization.logo).
+         */
+        post: operations["setMarketLogo"];
+        /**
+         * Take this organization's logo off
+         * @description The stored file is kept; only the link to it is cleared. Audited.
+         */
+        delete: operations["removeMarketLogo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/directory": {
         parameters: {
             query?: never;
@@ -5067,7 +5091,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The client’s stores, newest visit first (CL-3) */
+        /**
+         * The client’s stores, newest visit first (CL-3)
+         * @description Decided 2026-12-10 (owner): each store carries `logoUrl`, a signed link to its logo (or null), shown at the very top of the client app.
+         */
         get: operations["listClientStores"];
         put?: never;
         post?: never;
@@ -6511,6 +6538,10 @@ export interface components {
             representative?: string | null;
             /** @description Where tax invoices go. */
             invoiceEmail?: string | null;
+            /** @description Decided 2026-12-10 (owner). Whether the organization has a logo. */
+            logo?: boolean;
+            /** @description A signed link to the logo (256 px square), shown in a round cutout. */
+            logoUrl?: string | null;
             version: number;
         };
         PartnerChat: {
@@ -17830,6 +17861,75 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    setMarketLogo: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The profile with the new logo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketProfile"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The picture is larger than 5 MB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeMarketLogo: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The profile without a logo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketProfile"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     marketDirectory: {
         parameters: {
             query?: {
@@ -17891,7 +17991,10 @@ export interface operations {
                             /** Format: uuid */
                             linkId: string;
                             status: string;
-                            organization: Record<string, never>;
+                            organization: {
+                                /** @description Decided 2026-12-10 (owner). The supplier's logo, shown round. */
+                                logoUrl?: string | null;
+                            };
                             /** @description Decided 2026-12-06. The store's price tier at this supplier. */
                             tier?: Record<string, never> | null;
                             terms?: components["schemas"]["MarketOrderTerms"];
@@ -20050,9 +20153,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        stores: {
+                        stores: ({
+                            logoUrl?: string | null;
+                        } & {
                             [key: string]: unknown;
-                        }[];
+                        })[];
                     };
                 };
             };

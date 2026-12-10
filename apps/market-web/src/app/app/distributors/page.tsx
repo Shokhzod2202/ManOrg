@@ -95,9 +95,20 @@ export default function Suppliers() {
                     : t(s.organization.typeLabel);
                 const body = (
                   <>
-                    <span className="ico">
-                      <Icon name={s.organization.type === 'distributor' ? 'truck' : 'store'} />
-                    </span>
+                    {s.organization.logoUrl ? (
+                      <img
+                        src={s.organization.logoUrl}
+                        alt=""
+                        width={40}
+                        height={40}
+                        className="avatar"
+                        data-testid="supplier-logo"
+                      />
+                    ) : (
+                      <span className="ico">
+                        <Icon name={s.organization.type === 'distributor' ? 'truck' : 'store'} />
+                      </span>
+                    )}
                     <span className="grow">
                       <b>{s.organization.name}</b>
                       <span className="muted small">{sub}</span>

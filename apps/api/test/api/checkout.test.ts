@@ -1220,3 +1220,19 @@ describe('points on purchases (decided 2026-12-10)', () => {
       .expect(200);
   });
 });
+
+describe('weighed packs are separate lines (decided 2026-12-10)', () => {
+  it('the same scale label scanned twice makes two lines; a pack can go but not be multiplied', async () => {
+    const add = () =>
+      cl(client2).post(`/client/stores/${storeId}/basket/lines`).send({ code: LABEL }).expect(201);
+    await add();
+    const b = (await add()).body.basket;
+    const packs = b.lines.filter((l: { scaleLabel: string | null }) => l.scaleLabel === LABEL);
+    expect(packs).toHaveLength(2);
+    expect(packs.map((l: { quantity: number }) => l.quantity)).toEqual([1, 1]);
+    const path = (id: string) => `/client/stores/${storeId}/basket/lines/${id}`;
+    const plus = await cl(client2).patch(path(packs[0].id)).send({ quantity: 2 }).expect(400);
+    expect(plus.body.error.fields.quantity).toBeDefined();
+    for (const l of packs) await cl(client2).delete(path(l.id)).expect(200);
+  });
+});

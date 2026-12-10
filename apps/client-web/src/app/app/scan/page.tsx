@@ -6,7 +6,7 @@ import { ProductTile } from '../../../components/cards';
 import { Scanner } from '../../../components/scanner';
 import { ErrorNote, Loaded } from '../../../components/ui';
 import { ApiError, get, post } from '../../../lib/api';
-import { won } from '../../../lib/format';
+import { count, won } from '../../../lib/format';
 import { t } from '../../../lib/i18n';
 import { lastStore, refreshBar, STORE_EVENT } from '../../../lib/store-choice';
 import type { Basket, Card, StorePage, StoreRow } from '../../../lib/types';
@@ -106,6 +106,7 @@ function InStore({ storeId }: { storeId: string }) {
         </div>
       ) : null}
       <ErrorNote error={basket.error} />
+      {b && b.lines.length ? <ScannedList basket={b} storeId={storeId} /> : null}
       <Loaded state={page}>
         {(p) => (
           <>
@@ -138,22 +139,45 @@ function InStore({ storeId }: { storeId: string }) {
         )}
       </Loaded>
       {b && b.itemCount > 0 ? (
-        <div className="total-bar">
-          <div>
-            <div className="muted small">{t('Basket')}</div>
-            <div className="big" data-testid="basket-total">
-              {won(b.total)}
-            </div>
-          </div>
-          <Link className="btn" href={`/app/basket?store=${storeId}`} data-testid="go-pay">
-            {t('Review and pay')}
-          </Link>
-        </div>
+        <Link className="pay-bar" href={`/app/basket?store=${storeId}`} data-testid="go-pay">
+          <span>
+            <span className="muted small">{count(b.itemCount, 'item')}</span>
+            <b data-testid="basket-total">{won(b.total)}</b>
+          </span>
+          <span className="pay-bar-go">{t('Review and pay')} →</span>
+        </Link>
       ) : (
         <p className="muted small">
           {t('Scan the barcode of anything you pick up; the price is shown before you pay.')}
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * Decided 2026-12-10 (owner): what was scanned, newest first, in a small window under the camera
+ * that scrolls by itself; the menu keeps the room below. Weighed packs are one line each.
+ */
+function ScannedList({ basket: b, storeId }: { basket: Basket; storeId: string }) {
+  const lines = [...b.lines].reverse();
+  return (
+    <section className="scanned" data-testid="scanned">
+      <Link href={`/app/basket?store=${storeId}`} className="scanned-head">
+        <b>{t('Scanned')}</b>
+        <span className="muted small">
+          {count(b.itemCount, 'item')} · {won(b.total)}
+        </span>
+      </Link>
+      <div className="scanned-list">
+        {lines.map((l) => (
+          <div key={l.id} className="scanned-row" data-testid="scanned-row">
+            <span className="scanned-name">{l.name}</span>
+            <span className="scanned-qty">{l.scaleLabel ? t('weighed') : `× ${l.quantity}`}</span>
+            <b>{won(l.lineTotal)}</b>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

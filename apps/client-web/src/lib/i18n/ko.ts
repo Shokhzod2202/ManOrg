@@ -320,4 +320,7 @@ export const ko: Record<string, string> = {
   'No messages yet': '아직 메시지가 없습니다',
   Rescan: '다시 스캔',
   You: '나',
+  Scanned: '스캔한 상품',
+  'Type a barcode instead': '바코드 직접 입력',
+  '{n} pack': '{n}팩',
 };

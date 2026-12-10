@@ -12,6 +12,7 @@ import {
   isIos,
   isRepeat,
   loadReader,
+  trustedAtOnce,
   type Reader,
 } from '../lib/barcode';
 import { scanned, setSoundOn, soundOn, wakeSound, wakeSoundOnNextTap } from '../lib/feedback';
@@ -46,8 +47,8 @@ type CamState = 'idle' | 'starting' | 'on' | 'denied' | 'none' | 'error';
 
 /** Every this many reads, the whole picture is read too (turned as well). */
 const WIDE_EVERY = 4;
-/** Shortest time between two reads (about 15 a second). */
-const READ_EVERY_MS = 66;
+/** Shortest time between two reads (about 25 a second; a slow read simply waits for itself). */
+const READ_EVERY_MS = 40;
 
 /** How to allow the camera, for the phone and the way the app was opened. */
 /**
@@ -214,7 +215,7 @@ function Camera({
         w: f.width,
         h: f.height,
       });
-    const k = fitScale(box, wide ? 960 : 720);
+    const k = fitScale(box, wide ? 960 : 640);
     const c = (canvas.current ??= document.createElement('canvas'));
     const w = Math.round(box.w * k);
     const h = Math.round(box.h * k);
@@ -322,7 +323,7 @@ function Camera({
           const c = grab(v, wide);
           const code = c ? await read(c, wide) : null;
           const now = Date.now();
-          const sure = code !== null && confirmed(seen.current, code, now);
+          const sure = code !== null && (trustedAtOnce(code) || confirmed(seen.current, code, now));
           seen.current = code ? { code, at: now } : seen.current;
           if (code && sure && id === run.current && !isRepeat(last.current, code, now)) {
             last.current = { code, at: now };
@@ -530,6 +531,7 @@ export function Scanner({
   const [typed, setTyped] = useState('');
   const [native, setNative] = useState(false);
   const [camera, setCamera] = useState(false);
+  const [typing, setTyping] = useState(false);
 
   useEffect(() => {
     setNative(Boolean(window.HaydarNative?.scanner && window.ReactNativeWebView));
@@ -612,37 +614,50 @@ export function Scanner({
           <Icon name="camera" size={30} /> {t('Scan with the camera')}
         </button>
       ) : null}
-      {/* Not a form: the scanner sits inside other forms. Enter (or a USB scanner) finds the code. */}
-      <div className="row">
-        <input
-          value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter') return;
-            e.preventDefault();
-            find();
-          }}
-          placeholder={live && camera ? t('Or type a barcode') : t('Scan or type a barcode')}
-          inputMode="numeric"
-          enterKeyHint="search"
-          aria-label={t('Barcode')}
-          style={{ flex: 1, minWidth: 0 }}
-        />
-        <button type="button" className="ghost" onClick={find}>
-          {t('Find')}
+      {/* Decided 2026-12-10 (owner): on Scan the typed barcode is one tap away, to leave room. */}
+      {live && camera && !native && !typing ? (
+        <button
+          type="button"
+          className="link small type-code"
+          onClick={() => setTyping(true)}
+          data-testid="type-code"
+        >
+          {t('Type a barcode instead')}
         </button>
-        {showButton ? (
-          <button
-            type="button"
-            className="icon-btn cam-open"
-            aria-label={t('Scan with the camera')}
-            onClick={openCamera}
-            data-testid="scan-camera"
-          >
-            <Icon name="camera" size={22} />
+      ) : null}
+      {/* Not a form: the scanner sits inside other forms. Enter (or a USB scanner) finds the code. */}
+      {live && camera && !native && !typing ? null : (
+        <div className="row">
+          <input
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              find();
+            }}
+            placeholder={live && camera ? t('Or type a barcode') : t('Scan or type a barcode')}
+            inputMode="numeric"
+            enterKeyHint="search"
+            aria-label={t('Barcode')}
+            style={{ flex: 1, minWidth: 0 }}
+          />
+          <button type="button" className="ghost" onClick={find}>
+            {t('Find')}
           </button>
-        ) : null}
-      </div>
+          {showButton ? (
+            <button
+              type="button"
+              className="icon-btn cam-open"
+              aria-label={t('Scan with the camera')}
+              onClick={openCamera}
+              data-testid="scan-camera"
+            >
+              <Icon name="camera" size={22} />
+            </button>
+          ) : null}
+        </div>
+      )}
       {sheetView}
     </div>
   );

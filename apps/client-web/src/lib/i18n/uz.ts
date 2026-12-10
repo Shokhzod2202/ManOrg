@@ -322,4 +322,7 @@ export const uz: Record<string, string> = {
   'No messages yet': "Hali xabar yo'q",
   Rescan: 'Qayta skanerlash',
   You: 'Siz',
+  Scanned: 'Skanerlangan',
+  'Type a barcode instead': "Shtrix-kodni qo'lda kiritish",
+  '{n} pack': '{n} ta paket',
 };
