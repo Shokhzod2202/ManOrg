@@ -2,6 +2,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { Qr } from '../../../components/qr';
+import { TextChat } from '../../../components/text-chat';
 import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui';
 import { ApiError, get, patch, post, put } from '../../../lib/api';
 import { shrinkPicture } from '../../../lib/picture-files';
@@ -71,9 +72,18 @@ interface CouponOrder {
 }
 
 type Tab =
-  'transfers' | 'purchases' | 'refunds' | 'clients' | 'setup' | 'menu' | 'prices' | 'coupons';
+  | 'transfers'
+  | 'messages'
+  | 'purchases'
+  | 'refunds'
+  | 'clients'
+  | 'setup'
+  | 'menu'
+  | 'prices'
+  | 'coupons';
 const TABS: { id: Tab; label: string; admin: boolean }[] = [
   { id: 'transfers', label: mark('Transfers'), admin: false },
+  { id: 'messages', label: mark('Messages'), admin: false },
   { id: 'purchases', label: mark('Purchases'), admin: false },
   { id: 'refunds', label: mark('Refunds'), admin: true },
   { id: 'clients', label: mark('Clients'), admin: true },
@@ -122,9 +132,13 @@ function Checkout() {
   const tab: Tab = tabs.some((x) => x.id === asked) ? asked! : 'transfers';
   const summary = useLoad(
     () =>
-      get<{ waiting: number; notChecked: number; ready: boolean; refundRequests?: number }>(
-        '/checkout/summary',
-      ),
+      get<{
+        waiting: number;
+        notChecked: number;
+        ready: boolean;
+        refundRequests?: number;
+        unreadMessages?: number;
+      }>('/checkout/summary'),
     [tab],
   );
   const go = (id: Tab) => router.replace(`/app/checkout?tab=${id}`, { scroll: false });
@@ -158,6 +172,9 @@ function Checkout() {
             {x.id === 'transfers' && summary.data?.waiting ? (
               <span className="badge-count">{summary.data.waiting}</span>
             ) : null}
+            {x.id === 'messages' && summary.data?.unreadMessages ? (
+              <span className="badge-count">{summary.data.unreadMessages}</span>
+            ) : null}
             {x.id === 'refunds' && summary.data?.refundRequests ? (
               <span className="badge-count">{summary.data.refundRequests}</span>
             ) : null}
@@ -167,6 +184,7 @@ function Checkout() {
       {tab === 'transfers' ? (
         <TransfersTab admin={admin} onChange={() => void summary.reload()} />
       ) : null}
+      {tab === 'messages' ? <Messages onRead={() => void summary.reload()} /> : null}
       {tab === 'purchases' ? <Purchases admin={admin} /> : null}
       {tab === 'refunds' ? <RefundRequests onChange={() => void summary.reload()} /> : null}
       {tab === 'clients' ? <Clients /> : null}
@@ -224,6 +242,91 @@ function ProofView({ proof }: { proof?: Proof | null }) {
 }
 
 /** Decided 2026-12-10 (owner): Transfers has "To check" and a day-by-day History. */
+// ---------------------------------------------------------------------------------------------
+// Messages with clients (decided 2026-12-10)
+// ---------------------------------------------------------------------------------------------
+
+interface ChatRow {
+  userId: string;
+  clientName: string;
+  unread: number;
+  last: { body: string; mine: boolean; createdAt: string };
+}
+
+/**
+ * Decided 2026-12-10 (owner): staff who check transfers answer clients' messages. The list shows
+ * every conversation, newest first, with unread counts; tap one to read and answer. A store can
+ * also start one from a client's details (Clients).
+ */
+function Messages({ onRead }: { onRead: () => void }) {
+  const params = useSearchParams();
+  const router = useRouter();
+  const open = params.get('client');
+  const state = useLoad(() => get<{ items: ChatRow[] }>('/checkout/chats'), [open]);
+  const reload = state.reload;
+  useEffect(() => {
+    if (open) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') void reload();
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [open, reload]);
+  const go = (client: string | null) =>
+    router.replace(`/app/checkout?tab=messages${client ? `&client=${client}` : ''}`, {
+      scroll: false,
+    });
+  if (open) {
+    const name =
+      state.data?.items.find((c) => c.userId === open)?.clientName ?? params.get('name') ?? '';
+    return (
+      <div className="stack">
+        <button type="button" className="link small" onClick={() => go(null)}>
+          ‹ {t('All messages')}
+        </button>
+        <h2 style={{ margin: 0 }}>{name}</h2>
+        <TextChat
+          url={`/checkout/chats/${open}/messages`}
+          readUrl={`/checkout/chats/${open}/read`}
+          otherName={name}
+          onRead={onRead}
+          empty={t('No messages yet. Write first: the client sees it in their app.')}
+        />
+      </div>
+    );
+  }
+  return (
+    <Loaded
+      state={state}
+      isEmpty={(d) => !d.items.length}
+      empty={t('No messages from clients yet. Clients write from the store page in their app.')}
+    >
+      {(d) => (
+        <div className="list" data-testid="chat-list">
+          {d.items.map((c) => (
+            <button
+              key={c.userId}
+              type="button"
+              className="list-row as-button"
+              onClick={() => go(c.userId)}
+              data-testid="chat-row"
+            >
+              <span className="grow" style={{ minWidth: 0, textAlign: 'left' }}>
+                <b>{c.clientName}</b>
+                <span className="muted small chat-preview">
+                  {c.last.mine ? `${t('You')}: ` : ''}
+                  {c.last.body}
+                </span>
+              </span>
+              <span className="muted small">{time(c.last.createdAt)}</span>
+              {c.unread ? <span className="badge-count">{c.unread}</span> : null}
+            </button>
+          ))}
+        </div>
+      )}
+    </Loaded>
+  );
+}
+
 // ---------------------------------------------------------------------------------------------
 // Refund requests from clients (decided 2026-12-10)
 // ---------------------------------------------------------------------------------------------
@@ -1128,7 +1231,11 @@ function Clients() {
                     </span>
                   </div>
                   {open === c.userId ? (
-                    <ClientDetail userId={c.userId} onChanged={() => void state.reload()} />
+                    <ClientDetail
+                      userId={c.userId}
+                      name={c.name}
+                      onChanged={() => void state.reload()}
+                    />
                   ) : null}
                 </div>
               ))}
@@ -1140,7 +1247,16 @@ function Clients() {
   );
 }
 
-function ClientDetail({ userId, onChanged }: { userId: string; onChanged: () => void }) {
+function ClientDetail({
+  userId,
+  name,
+  onChanged,
+}: {
+  userId: string;
+  name: string;
+  onChanged: () => void;
+}) {
+  const router = useRouter();
   const state = useLoad(
     () =>
       get<{
@@ -1175,6 +1291,18 @@ function ClientDetail({ userId, onChanged }: { userId: string; onChanged: () => 
     <Loaded state={state}>
       {(d) => (
         <div className="stack">
+          <button
+            type="button"
+            className="ghost"
+            onClick={() =>
+              router.push(
+                `/app/checkout?tab=messages&client=${userId}&name=${encodeURIComponent(name)}`,
+              )
+            }
+            data-testid="message-client"
+          >
+            {t('Message {name}', { name })}
+          </button>
           <form className="co-adjust" onSubmit={save}>
             <b className="small">{t('Change coupon balance')}</b>
             <input

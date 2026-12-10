@@ -213,6 +213,23 @@ async function setUpStore() {
   await c.reload();
   await c.waitForSelector('[data-testid=purchase-status][data-status=refunded]');
   await shot(c, '11d-refunded');
+
+  // --- The client writes to the store; staff answer (decided 2026-12-10) ----------------------
+  await c.goto(`${CLIENT}/app/stores/${store.org}`);
+  await c.click('[data-testid=store-chat]');
+  await c.fill('[data-testid=chat-input]', 'Is there fresh samsa tomorrow?');
+  await c.click('[data-testid=chat-send]');
+  await c.waitForSelector('[data-testid=message]:has-text("fresh samsa")');
+  await s.goto(`${STORE}/app/checkout?tab=messages`);
+  await s.waitForSelector('[data-testid=chat-row]:has-text("fresh samsa")');
+  await shot(s, '11e-store-messages');
+  await s.click('[data-testid=chat-row]');
+  await s.fill('[data-testid=chat-input]', 'Yes, from 9 am.');
+  await s.click('[data-testid=chat-send]');
+  await s.waitForSelector('[data-testid=message]:has-text("from 9 am")');
+  await shot(s, '11f-store-chat');
+  await c.waitForSelector('[data-testid=message]:has-text("from 9 am")', { timeout: 15_000 });
+  await shot(c, '11g-client-chat');
   await c.click('[data-testid=tab-purchases]');
   await c.waitForSelector('[data-testid=purchase-row]');
   await c.click('[data-testid=tab-coupons]');

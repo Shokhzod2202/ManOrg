@@ -9,6 +9,7 @@ import { DatabaseService } from '../database/database.service';
 import { switchOrganization, switchUser, type Tx } from '../database/prisma-client';
 import { endOfSeoulDay } from '../market/catalog.service';
 import { StorageService } from '../storage/storage.service';
+import { storeUnreadMessages } from './client-chat.service';
 import {
   type AppPriceInput,
   type HistoryQuery,
@@ -126,6 +127,7 @@ export class CheckoutService {
         waiting: p + c,
         notChecked: np + nc,
         refundRequests: rr,
+        unreadMessages: await storeUnreadMessages(tx, id),
         ready: hasBankAccount(settings),
       };
     });

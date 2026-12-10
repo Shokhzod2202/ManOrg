@@ -297,4 +297,14 @@ export const uz: Record<string, string> = {
   'The store said no to your refund: {reason}': "Do'kon qaytarishni rad etdi: {reason}",
   'Why?': 'Nima uchun?',
   'Your bank and account number for the money back': 'Pul qaytariladigan bank va hisob raqamingiz',
+  'Ask {name} anything: a product, opening hours, your order.':
+    "{name}dan istalgan narsani so'rang: mahsulot, ish vaqti, buyurtmangiz.",
+  'Earlier messages': 'Oldingi xabarlar',
+  Message: 'Xabar',
+  Messages: 'Xabarlar',
+  Seen: "Ko'rildi",
+  Send: 'Yuborish',
+  'Write a message': 'Xabar yozing',
+  'the store': "do'kon",
+  '{n} new messages': '{n} ta yangi xabar',
 };

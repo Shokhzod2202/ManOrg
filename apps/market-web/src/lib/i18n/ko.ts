@@ -1627,4 +1627,16 @@ export const ko: Record<string, string> = {
   'Why not? The client sees this.': '거절 사유 (고객에게 보입니다)',
   'asked {time}': '{time} 요청',
   '{amount} goes back to their coupons.': '{amount}은 쿠폰으로 돌아갑니다.',
+  'All messages': '모든 메시지',
+  'Message {name}': '{name}에게 메시지',
+  Messages: '메시지',
+  'No messages from clients yet. Clients write from the store page in their app.':
+    '아직 고객 메시지가 없습니다. 고객은 앱의 가게 페이지에서 메시지를 보냅니다.',
+  'No messages yet. Write first: the client sees it in their app.':
+    '아직 메시지가 없습니다. 먼저 보내 보세요: 고객이 앱에서 봅니다.',
+  Seen: '읽음',
+  You: '나',
+  'A client asked for a refund.': '고객이 환불을 요청했습니다.',
+  'A client sent a transfer to check.': '고객이 확인할 송금을 보냈습니다.',
+  'New message from {clientName}.': '{clientName}님의 새 메시지.',
 };

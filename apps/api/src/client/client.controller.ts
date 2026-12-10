@@ -34,6 +34,13 @@ import {
   type UpdateMeInput,
   updateMeSchema,
 } from './client.schemas';
+import {
+  type ChatMessageInput,
+  chatMessageSchema,
+  type ChatPageQuery,
+  chatPageSchema,
+} from '../checkout/checkout.schemas';
+import { ClientChatService } from '../checkout/client-chat.service';
 import { ClientService, MAX_TRANSFER_PROOF_BYTES } from './client.service';
 
 const uuid = new ParseUUIDPipe();
@@ -70,7 +77,40 @@ export class ClientJoinPreviewController {
  */
 @Controller('client')
 export class ClientController {
-  constructor(private readonly clients: ClientService) {}
+  constructor(
+    private readonly clients: ClientService,
+    private readonly chat: ClientChatService,
+  ) {}
+
+  /** Decided 2026-12-10 (owner): the client's conversations with their stores. */
+  @Get('chats')
+  chats(@CurrentUser() user: AuthUser) {
+    return this.chat.clientChats(user.userId);
+  }
+
+  @Get('stores/:storeId/messages')
+  messages(
+    @CurrentUser() user: AuthUser,
+    @Param('storeId', uuid) storeId: string,
+    @ZodQuery(chatPageSchema) q: ChatPageQuery,
+  ) {
+    return this.chat.clientMessages(user.userId, storeId, q);
+  }
+
+  @Post('stores/:storeId/messages')
+  sendMessage(
+    @CurrentUser() user: AuthUser,
+    @Param('storeId', uuid) storeId: string,
+    @ZodBody(chatMessageSchema) body: ChatMessageInput,
+  ) {
+    return this.chat.clientSend(user.userId, storeId, body);
+  }
+
+  @Post('stores/:storeId/messages/read')
+  @HttpCode(200)
+  readMessages(@CurrentUser() user: AuthUser, @Param('storeId', uuid) storeId: string) {
+    return this.chat.clientRead(user.userId, storeId);
+  }
 
   @Get('me')
   me(@CurrentUser() user: AuthUser) {

@@ -8,11 +8,13 @@ import { BASE_PATH } from '../../../lib/base';
 import { count } from '../../../lib/format';
 import { t } from '../../../lib/i18n';
 import type { StoreRow } from '../../../lib/types';
+import { useUnread } from '../../../lib/unread';
 import { useLoad } from '../../../lib/use-load';
 
 /** MANUAL C3: the stores this client joined, last visited first. */
 export default function Stores() {
   const state = useLoad(() => get<{ stores: StoreRow[] }>('/client/stores'));
+  const unread = useUnread();
   // Decided 2026-12-10 (owner): no store yet → a welcome, not an empty list.
   if (state.data && state.data.stores.length === 0) return <Welcome />;
   return (
@@ -44,6 +46,11 @@ export default function Stores() {
                 <span className="grow">
                   <strong>{s.name}</strong>
                   {s.address ? <span className="muted small"> · {s.address}</span> : null}
+                  {unread.of(s.id) > 0 ? (
+                    <span className="pill ok" data-testid="store-unread">
+                      {t('{n} new messages', { n: unread.of(s.id) })}
+                    </span>
+                  ) : null}
                   {s.basketCount > 0 ? (
                     <span className="pill warn">{count(s.basketCount, 'item')}</span>
                   ) : null}

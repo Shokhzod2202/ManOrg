@@ -9,6 +9,7 @@ import { won } from '../../../../lib/format';
 import { t } from '../../../../lib/i18n';
 import { rememberStore } from '../../../../lib/store-choice';
 import type { StorePage } from '../../../../lib/types';
+import { useUnread } from '../../../../lib/unread';
 import { useLoad } from '../../../../lib/use-load';
 
 /** MANUAL C3: one store, with its app-only prices, new products and coupon balance (value first). */
@@ -16,6 +17,7 @@ export default function Store() {
   const { storeId } = useParams<{ storeId: string }>();
   const router = useRouter();
   const state = useLoad(() => get<StorePage>(`/client/stores/${storeId}`), [storeId]);
+  const unread = useUnread();
   const shop = () => {
     rememberStore(storeId);
     router.push('/app/scan');
@@ -31,9 +33,22 @@ export default function Store() {
             <h1>{p.store.name}</h1>
           </header>
           {p.store.address ? <p className="muted small">{p.store.address}</p> : null}
-          <button onClick={shop} data-testid="shop-here">
-            {t('Shop here')}
-          </button>
+          <div className="row" style={{ gap: 8 }}>
+            <button onClick={shop} data-testid="shop-here" style={{ flex: 1 }}>
+              {t('Shop here')}
+            </button>
+            <Link
+              href={`/app/stores/${storeId}/chat`}
+              className="btn ghost"
+              data-testid="store-chat"
+            >
+              <Icon name="chat" size={20} />
+              {t('Message')}
+              {unread.of(storeId) > 0 ? (
+                <span className="badge-count">{unread.of(storeId)}</span>
+              ) : null}
+            </Link>
+          </div>
           <div className="card row between">
             <span>{t('Coupon balance')}</span>
             <strong data-testid="store-coupon-balance">{won(p.coupon.balance)}</strong>

@@ -1657,4 +1657,16 @@ export const uz: Record<string, string> = {
   'Why not? The client sees this.': "Nega yo'q? Mijoz buni ko'radi.",
   'asked {time}': "{time} so'ragan",
   '{amount} goes back to their coupons.': '{amount} kuponlariga qaytadi.',
+  'All messages': 'Barcha xabarlar',
+  'Message {name}': '{name}ga xabar',
+  Messages: 'Xabarlar',
+  'No messages from clients yet. Clients write from the store page in their app.':
+    "Mijozlardan hali xabar yo'q. Mijozlar ilovadagi do'kon sahifasidan yozadi.",
+  'No messages yet. Write first: the client sees it in their app.':
+    "Hali xabar yo'q. Birinchi bo'lib yozing: mijoz uni ilovada ko'radi.",
+  Seen: "Ko'rildi",
+  You: 'Siz',
+  'A client asked for a refund.': "Mijoz pulni qaytarishni so'radi.",
+  'A client sent a transfer to check.': "Mijoz tekshirish uchun o'tkazma yubordi.",
+  'New message from {clientName}.': '{clientName}dan yangi xabar.',
 };

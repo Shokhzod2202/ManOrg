@@ -111,6 +111,7 @@ Checked on the server (CLAUDE.md rule 2). New permissions in `apps/api/src/permi
 | `checkout.coupons.adjust`                                                | –      | –              | ✓                                  |
 | `checkout.refund`                                                        | –      | –              | ✓                                  |
 | `checkout.transfers.reapprove` (approve a rejected transfer, 2026-12-10) | –      | –              | ✓                                  |
+| `checkout.chat` (messages with clients, 2026-12-10)                      | –      | ✓              | ✓                                  |
 | `checkout.coupon_groups.manage`                                          | –      | –              | owners of every store in the group |
 
 A client is not a `Membership`. Client endpoints run with the client's own user id and the chosen store; they can read only that store's public catalog (menu, prices, pictures) and their own rows.
@@ -182,6 +183,7 @@ Store (`/checkout/...`, signed-in staff, `@RequireOrg`):
 - `GET /checkout/purchases`, `POST /checkout/purchases/{id}/refund`
 - `GET /checkout/refund-requests?status=`, `POST /checkout/refund-requests/{id}/decide` (decided 2026-12-10)
 - Client: `POST /client/purchases/{id}/refund-request`, `POST /client/purchases/{id}/refund-request/cancel`
+- Messages (decided 2026-12-10): `GET /checkout/chats`, `GET|POST /checkout/chats/{userId}/messages`, `POST /checkout/chats/{userId}/read`; client: `GET /client/chats`, `GET|POST /client/stores/{storeId}/messages`, `POST /client/stores/{storeId}/messages/read`
 - `GET|POST /checkout/coupon-offers`, `POST /checkout/clients/{userId}/coupon-adjust`
 - `GET|POST /checkout/coupon-groups`, `PATCH /checkout/coupon-groups/{id}` (owners of every store in it)
 - `POST /checkout/passes/check` `{ token }` → `{ valid, reason?, itemCount, total, paidAt, client }`

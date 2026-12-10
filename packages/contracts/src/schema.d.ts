@@ -5181,6 +5181,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/client/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The client's conversations with the stores they joined
+         * @description Decided 2026-12-10 (owner): one conversation per store the client joined (also stores with no messages yet, so the client can start one), newest message first, with the unread count of the store's messages. Only the client's own rows.
+         */
+        get: operations["listClientChats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/stores/{storeId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Messages with one store, newest page (oldest first)
+         * @description Decided 2026-12-10 (owner): 50 messages a page; `before` pages back. Only a store the client joined (404 otherwise). The client sees the store as one sender, not which staff member wrote.
+         */
+        get: operations["listClientMessages"];
+        put?: never;
+        /**
+         * Write to a store
+         * @description Decided 2026-12-10 (owner): text only, 1 to 1000 characters after trimming; never edited or deleted. Only a store the client joined (404 otherwise). The store's staff are notified.
+         */
+        post: operations["sendClientMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/stores/{storeId}/messages/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark the conversation with a store as read
+         * @description Decided 2026-12-10 (owner). Clears the client's unread count for this store.
+         */
+        post: operations["readClientMessages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/client/purchases": {
         parameters: {
             query?: never;
@@ -5771,6 +5835,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkout/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conversations with clients, newest first
+         * @description Decided 2026-12-10 (owner): staff who check transfers (checkout.chat) answer clients. Each conversation with the client's name, the last message and the unread count of the client's messages. Only this store's rows.
+         */
+        get: operations["listStoreChats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/chats/{userId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Messages with one client
+         * @description Decided 2026-12-10 (owner): 50 a page, `before` pages back. 404 for someone who never joined this store. Staff see which of them wrote each answer.
+         */
+        get: operations["listStoreChatMessages"];
+        put?: never;
+        /**
+         * Write to a client
+         * @description Decided 2026-12-10 (owner): text only, 1 to 1000 characters; never edited or deleted. Only to a client of this store (404 otherwise; 409 CLIENT_LEFT when they left). Writing marks the conversation read for the store.
+         */
+        post: operations["sendStoreChatMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/chats/{userId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a conversation with a client as read
+         * @description Decided 2026-12-10 (owner). Clears the store's unread count for this client.
+         */
+        post: operations["readStoreChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkout/refund-requests": {
         parameters: {
             query?: never;
@@ -5970,6 +6098,19 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string | null;
             lines: components["schemas"]["ClientLine"][];
+        };
+        /** @description Decided 2026-12-10 (owner) - a text message between a client and a store. */
+        ChatMessage: {
+            /** Format: uuid */
+            id: string;
+            body: string;
+            /** @description Written by the side reading it. */
+            mine: boolean;
+            fromClient: boolean;
+            /** @description The staff member who wrote, shown to staff only; null otherwise. */
+            senderName: string | null;
+            /** Format: date-time */
+            createdAt: string;
         };
         ClientPurchase: {
             /** @description The client's latest refund request and its answer (2026-12-10). */
@@ -20143,6 +20284,130 @@ export interface operations {
             422: components["responses"]["Unprocessable"];
         };
     };
+    listClientChats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            [key: string]: unknown;
+                        }[];
+                        /** @description Unread messages from the other side, in all conversations. */
+                        unread: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listClientMessages: {
+        parameters: {
+            query?: {
+                /** @description Messages older than this time (for scrolling back). */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        store: {
+                            [key: string]: unknown;
+                        };
+                        items: components["schemas"]["ChatMessage"][];
+                        hasOlder: boolean;
+                        /** Format: date-time */
+                        theyReadAt: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    sendClientMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessage"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    readClientMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     listClientPurchases: {
         parameters: {
             query?: {
@@ -20566,6 +20831,8 @@ export interface operations {
                         notChecked: number;
                         /** @description Refunds clients asked for, waiting for an admin (2026-12-10). */
                         refundRequests?: number;
+                        /** @description Clients' messages nobody at the store has read yet (2026-12-10). */
+                        unreadMessages?: number;
                         ready: boolean;
                     };
                 };
@@ -21452,6 +21719,147 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listStoreChats: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            [key: string]: unknown;
+                        }[];
+                        /** @description Unread messages from the other side, in all conversations. */
+                        unread: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listStoreChatMessages: {
+        parameters: {
+            query?: {
+                /** @description Messages older than this time (for scrolling back). */
+                before?: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                /** @description The client. */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        client: {
+                            [key: string]: unknown;
+                        };
+                        items: components["schemas"]["ChatMessage"][];
+                        hasOlder: boolean;
+                        /** Format: date-time */
+                        theyReadAt: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    sendStoreChatMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                /** @description The client. */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessage"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    readStoreChat: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                /** @description The client. */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listRefundRequests: {

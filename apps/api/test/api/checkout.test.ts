@@ -1033,3 +1033,86 @@ describe('refund requests from clients (decided 2026-12-10)', () => {
     await ask({ reason: 'more', refundAccount: 'KB 1' }).expect(409);
   });
 });
+
+describe('chat between clients and stores (decided 2026-12-10)', () => {
+  it('a client and staff write, read and see unread counts; nobody else can', async () => {
+    // Validation and who may write.
+    await cl().post(`/client/stores/${storeId}/messages`).send({}).expect(400);
+    await cl()
+      .post(`/client/stores/${storeId}/messages`)
+      .send({ body: 'x'.repeat(1001) })
+      .expect(400);
+    const unknown = '00000000-0000-4000-8000-000000000000';
+    await cl().post(`/client/stores/${unknown}/messages`).send({ body: 'Hi' }).expect(404);
+    await cl(client2).get(`/client/stores/${otherId}/messages`).expect(404);
+
+    const sent = (
+      await cl()
+        .post(`/client/stores/${storeId}/messages`)
+        .send({ body: '  Do you have fresh lavash today?  ' })
+        .expect(201)
+    ).body;
+    expect(sent).toMatchObject({ body: 'Do you have fresh lavash today?', mine: true });
+
+    // Staff see it, unread, in the summary and the list.
+    expect((await emp().get('/checkout/summary').expect(200)).body.unreadMessages).toBeGreaterThan(
+      0,
+    );
+    const chats = (await emp().get('/checkout/chats').expect(200)).body;
+    const c = chats.items.find((x: { userId: string }) => x.userId === client.userId);
+    expect(c).toMatchObject({ clientName: 'Dilnoza', unread: 1 });
+    expect(c.last.mine).toBe(false);
+
+    // Another store sees nothing and cannot write to this client.
+    const other = api.as(otherAdmin, otherId);
+    expect((await other.get('/checkout/chats').expect(200)).body.items).toEqual([]);
+    await other.get(`/checkout/chats/${client.userId}/messages`).expect(404);
+    await other
+      .post(`/checkout/chats/${client.userId}/messages`)
+      .send({ body: 'Hello' })
+      .expect(404);
+
+    // Staff answer; the client sees it unread, then reads it.
+    const thread = (await emp().get(`/checkout/chats/${client.userId}/messages`).expect(200)).body;
+    expect(thread.client).toMatchObject({ name: 'Dilnoza', left: false });
+    expect(thread.items.map((m: { body: string }) => m.body)).toEqual([
+      'Do you have fresh lavash today?',
+    ]);
+    await emp().post(`/checkout/chats/${client.userId}/read`).expect(200);
+    expect(
+      (await emp().get('/checkout/chats').expect(200)).body.items.find(
+        (x: { userId: string }) => x.userId === client.userId,
+      ).unread,
+    ).toBe(0);
+    const reply = (
+      await emp()
+        .post(`/checkout/chats/${client.userId}/messages`)
+        .send({ body: 'Yes, until 6 pm.' })
+        .expect(201)
+    ).body;
+    expect(reply).toMatchObject({ mine: true, fromClient: false, senderName: staff.name });
+
+    let mine = (await cl().get('/client/chats').expect(200)).body;
+    expect(mine.items.find((x: { storeId: string }) => x.storeId === storeId).unread).toBe(1);
+    const seen = (await cl().get(`/client/stores/${storeId}/messages`).expect(200)).body;
+    expect(seen.items.map((m: { body: string; mine: boolean }) => [m.body, m.mine])).toEqual([
+      ['Do you have fresh lavash today?', true],
+      ['Yes, until 6 pm.', false],
+    ]);
+    // The client sees "the store", not which staff member wrote.
+    expect(seen.items[1].senderName).toBeNull();
+    await cl().post(`/client/stores/${storeId}/messages/read`).expect(200);
+    mine = (await cl().get('/client/chats').expect(200)).body;
+    expect(mine.unread).toBe(0);
+
+    // Another client sees only their own conversation.
+    const theirs = (await cl(client2).get(`/client/stores/${storeId}/messages`).expect(200)).body;
+    expect(theirs.items).toEqual([]);
+
+    // Staff cannot write to someone who is not a client of the store.
+    await emp()
+      .post(`/checkout/chats/${otherAdmin.userId}/messages`)
+      .send({ body: 'Hi' })
+      .expect(404);
+  });
+});

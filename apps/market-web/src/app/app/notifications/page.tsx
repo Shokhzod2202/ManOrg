@@ -49,6 +49,10 @@ const TEXT: Record<string, string> = {
   'punch.change_decided': mark('Your shift correction was decided.'),
   'punch.flagged': mark('A shift needs a look.'),
   'chat.message': mark('New message from {partnerName}.'),
+  // Decided 2026-12-10 (owner): Handheld checkout notices.
+  'checkout.transfer': mark('A client sent a transfer to check.'),
+  'checkout.refund_request': mark('A client asked for a refund.'),
+  'checkout.chat_message': mark('New message from {clientName}.'),
   'partner.details.request': mark('{partnerName} asked to change their business details.'),
   'partner.details.decided': mark('{partnerName} answered your change of business details.'),
 };
@@ -71,7 +75,10 @@ function textOf(n: Notice, member: boolean): string {
       ? t('A supplier approved your store.')
       : t('A supplier did not approve your store.');
   }
-  return t(TEXT[n.type] ?? n.type, { partnerName: String(n.payload.partnerName ?? '') });
+  return t(TEXT[n.type] ?? n.type, {
+    partnerName: String(n.payload.partnerName ?? ''),
+    clientName: String(n.payload.clientName ?? ''),
+  });
 }
 
 /** Where a notice is acted on in this app; bakery-side notices open the Bakery app. */
@@ -90,6 +97,15 @@ function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: boolean)
     return seller
       ? `/app/customers/${partner}?tab=${tab}`
       : `/app/distributors/${partner}?tab=${tab}`;
+  }
+  // Decided 2026-12-10 (owner): checkout notices open the matching Handheld checkout tab.
+  if (area === 'checkout') {
+    if (n.type === 'checkout.chat_message' && typeof n.payload.userId === 'string') {
+      return `/app/checkout?tab=messages&client=${n.payload.userId}`;
+    }
+    return n.type === 'checkout.refund_request'
+      ? '/app/checkout?tab=refunds'
+      : '/app/checkout?tab=transfers';
   }
   const pages: Record<string, string> = {
     task: '/app/tasks',
@@ -178,7 +194,8 @@ export default function Notifications() {
                   </span>
                   <span className="grow">
                     <b>{textOf(n, Boolean(orgOf(n.organizationId)))}</b>
-                    {n.type === 'chat.message' && typeof n.payload.preview === 'string' ? (
+                    {(n.type === 'chat.message' || n.type === 'checkout.chat_message') &&
+                    typeof n.payload.preview === 'string' ? (
                       <span className="small">{n.payload.preview}</span>
                     ) : null}
                     {extra ? <span className="small">{extra}</span> : null}

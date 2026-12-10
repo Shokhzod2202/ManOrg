@@ -2849,3 +2849,44 @@ model RefundRequest {
   @@index([userId])
   @@map("refund_requests")
 }
+
+/// Decided 2026-12-10 (owner): one conversation between a client and a store, with how far each
+/// side has read it.
+model ClientChat {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  lastMessageAt  DateTime? @map("last_message_at") @db.Timestamptz(3)
+  lastPreview    String    @default("") @map("last_preview")
+  lastFromClient Boolean   @default(false) @map("last_from_client")
+  clientReadAt   DateTime? @map("client_read_at") @db.Timestamptz(3)
+  storeReadAt    DateTime? @map("store_read_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  messages ClientMessage[]
+
+  @@unique([organizationId, userId])
+  @@index([organizationId, lastMessageAt])
+  @@index([userId])
+  @@map("client_chats")
+}
+
+/// Decided 2026-12-10 (owner): a text message between a client and a store; never edited or
+/// deleted. from_client tells which side wrote it; sender_id is the client or the staff member.
+model ClientMessage {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  chatId         String   @map("chat_id") @db.Uuid
+  fromClient     Boolean  @map("from_client")
+  senderId       String   @map("sender_id") @db.Uuid
+  body           String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  chat ClientChat @relation(fields: [chatId], references: [id], onDelete: Restrict)
+
+  @@index([chatId, createdAt])
+  @@index([organizationId])
+  @@map("client_messages")
+}

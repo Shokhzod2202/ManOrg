@@ -115,3 +115,15 @@ export const refundDecisionSchema = z
     path: ['reason'],
   });
 export type RefundDecisionInput = z.infer<typeof refundDecisionSchema>;
+
+/** Decided 2026-12-10 (owner): a text message between a client and a store. */
+export const chatMessageSchema = z.strictObject({
+  body: z.string().trim().min(1, 'Write a message.').max(1000),
+});
+export type ChatMessageInput = z.infer<typeof chatMessageSchema>;
+
+export const chatPageSchema = z.strictObject({
+  /** Messages older than this time, for scrolling back. */
+  before: z.iso.datetime({ offset: true }).optional(),
+});
+export type ChatPageQuery = z.infer<typeof chatPageSchema>;

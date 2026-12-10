@@ -3026,3 +3026,10 @@ button.co-tab.on {
 .sender-line b {
   letter-spacing: 0.02em;
 }
+/* Decided 2026-12-10 (owner): the last message under a client's name in Messages. */
+.chat-preview {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

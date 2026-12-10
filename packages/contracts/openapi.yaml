@@ -11099,6 +11099,174 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/Unprocessable'
+  /client/chats:
+    get:
+      operationId: listClientChats
+      summary: The client's conversations with the stores they joined
+      description: >-
+        Decided 2026-12-10 (owner): one conversation per store the client joined (also stores with
+        no messages yet, so the client can start one), newest message first, with the unread
+        count of the store's messages. Only the client's own rows.
+      tags:
+        - client
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - unread
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  unread:
+                    type: integer
+                    description: Unread messages from the other side, in all conversations.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /client/stores/{storeId}/messages:
+    get:
+      operationId: listClientMessages
+      summary: Messages with one store, newest page (oldest first)
+      description: >-
+        Decided 2026-12-10 (owner): 50 messages a page; `before` pages back. Only a store the
+        client joined (404 otherwise). The client sees the store as one sender, not which staff
+        member wrote.
+      tags:
+        - client
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: before
+          in: query
+          required: false
+          description: Messages older than this time (for scrolling back).
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - store
+                  - items
+                  - hasOlder
+                  - theyReadAt
+                properties:
+                  store:
+                    type: object
+                    additionalProperties: true
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChatMessage'
+                  hasOlder:
+                    type: boolean
+                  theyReadAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: sendClientMessage
+      summary: Write to a store
+      description: >-
+        Decided 2026-12-10 (owner): text only, 1 to 1000 characters after trimming; never edited
+        or deleted. Only a store the client joined (404 otherwise). The store's staff are
+        notified.
+      tags:
+        - client
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - body
+              properties:
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+      responses:
+        '201':
+          description: Sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /client/stores/{storeId}/messages/read:
+    post:
+      operationId: readClientMessages
+      summary: Mark the conversation with a store as read
+      description: Decided 2026-12-10 (owner). Clears the client's unread count for this store.
+      tags:
+        - client
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                properties:
+                  ok:
+                    type: boolean
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /client/purchases:
     get:
       operationId: listClientPurchases
@@ -11670,6 +11838,9 @@ paths:
                   refundRequests:
                     type: integer
                     description: Refunds clients asked for, waiting for an admin (2026-12-10).
+                  unreadMessages:
+                    type: integer
+                    description: Clients' messages nobody at the store has read yet (2026-12-10).
                   ready:
                     type: boolean
         '401':
@@ -12745,6 +12916,193 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /checkout/chats:
+    get:
+      operationId: listStoreChats
+      summary: Conversations with clients, newest first
+      description: >-
+        Decided 2026-12-10 (owner): staff who check transfers (checkout.chat) answer clients. Each
+        conversation with the client's name, the last message and the unread count of the
+        client's messages. Only this store's rows.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - unread
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  unread:
+                    type: integer
+                    description: Unread messages from the other side, in all conversations.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/chats/{userId}/messages:
+    get:
+      operationId: listStoreChatMessages
+      summary: Messages with one client
+      description: >-
+        Decided 2026-12-10 (owner): 50 a page, `before` pages back. 404 for someone who never
+        joined this store. Staff see which of them wrote each answer.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: userId
+          in: path
+          required: true
+          description: The client.
+          schema:
+            type: string
+            format: uuid
+        - name: before
+          in: query
+          required: false
+          description: Messages older than this time (for scrolling back).
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - client
+                  - items
+                  - hasOlder
+                  - theyReadAt
+                properties:
+                  client:
+                    type: object
+                    additionalProperties: true
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChatMessage'
+                  hasOlder:
+                    type: boolean
+                  theyReadAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: sendStoreChatMessage
+      summary: Write to a client
+      description: >-
+        Decided 2026-12-10 (owner): text only, 1 to 1000 characters; never edited or deleted. Only
+        to a client of this store (404 otherwise; 409 CLIENT_LEFT when they left). Writing marks
+        the conversation read for the store.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: userId
+          in: path
+          required: true
+          description: The client.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - body
+              properties:
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+      responses:
+        '201':
+          description: Sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /checkout/chats/{userId}/read:
+    post:
+      operationId: readStoreChat
+      summary: Mark a conversation with a client as read
+      description: Decided 2026-12-10 (owner). Clears the store's unread count for this client.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: userId
+          in: path
+          required: true
+          description: The client.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                properties:
+                  ok:
+                    type: boolean
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /checkout/refund-requests:
     get:
       operationId: listRefundRequests
@@ -13430,6 +13788,34 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ClientLine'
+    ChatMessage:
+      type: object
+      description: Decided 2026-12-10 (owner) - a text message between a client and a store.
+      required:
+        - id
+        - body
+        - mine
+        - fromClient
+        - senderName
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        body:
+          type: string
+        mine:
+          type: boolean
+          description: Written by the side reading it.
+        fromClient:
+          type: boolean
+        senderName:
+          type: string
+          nullable: true
+          description: The staff member who wrote, shown to staff only; null otherwise.
+        createdAt:
+          type: string
+          format: date-time
     ClientPurchase:
       type: object
       required:

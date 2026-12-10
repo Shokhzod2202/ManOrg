@@ -10,6 +10,10 @@ import { ZodBody, ZodQuery } from '../common/zod';
 import {
   adjustSchema,
   type AppPriceInput,
+  type ChatMessageInput,
+  chatMessageSchema,
+  type ChatPageQuery,
+  chatPageSchema,
   appPriceSchema,
   groupPatchSchema,
   groupSchema,
@@ -34,6 +38,7 @@ import {
   settingsSchema,
 } from './checkout.schemas';
 import { CheckoutService } from './checkout.service';
+import { ClientChatService } from './client-chat.service';
 
 const uuid = new ParseUUIDPipe();
 
@@ -43,7 +48,10 @@ const uuid = new ParseUUIDPipe();
  */
 @Controller('checkout')
 export class CheckoutController {
-  constructor(private readonly checkout: CheckoutService) {}
+  constructor(
+    private readonly checkout: CheckoutService,
+    private readonly chat: ClientChatService,
+  ) {}
 
   @Get('summary')
   @RequireOrg('checkout.transfers.review')
@@ -188,6 +196,46 @@ export class CheckoutController {
   @RequireOrg('checkout.transfers.review')
   transfers(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
     return this.checkout.transfers(user, org);
+  }
+
+  /** Decided 2026-12-10 (owner): conversations with clients, newest first. */
+  @Get('chats')
+  @RequireOrg('checkout.chat')
+  chats(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.chat.storeChats(user, org);
+  }
+
+  @Get('chats/:userId/messages')
+  @RequireOrg('checkout.chat')
+  chatMessages(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('userId', uuid) userId: string,
+    @ZodQuery(chatPageSchema) q: ChatPageQuery,
+  ) {
+    return this.chat.storeMessages(user, org, userId, q);
+  }
+
+  @Post('chats/:userId/messages')
+  @RequireOrg('checkout.chat')
+  chatSend(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('userId', uuid) userId: string,
+    @ZodBody(chatMessageSchema) body: ChatMessageInput,
+  ) {
+    return this.chat.storeSend(user, org, userId, body);
+  }
+
+  @Post('chats/:userId/read')
+  @HttpCode(200)
+  @RequireOrg('checkout.chat')
+  chatRead(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('userId', uuid) userId: string,
+  ) {
+    return this.chat.storeRead(user, org, userId);
   }
 
   /** Decided 2026-12-10 (owner): refunds clients asked for. */

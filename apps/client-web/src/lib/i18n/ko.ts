@@ -295,4 +295,14 @@ export const ko: Record<string, string> = {
   'The store said no to your refund: {reason}': '가게가 환불을 거절했어요: {reason}',
   'Why?': '이유',
   'Your bank and account number for the money back': '환불받을 은행과 계좌번호',
+  'Ask {name} anything: a product, opening hours, your order.':
+    '{name}에 무엇이든 물어보세요: 상품, 영업시간, 주문.',
+  'Earlier messages': '이전 메시지',
+  Message: '메시지',
+  Messages: '메시지',
+  Seen: '읽음',
+  Send: '보내기',
+  'Write a message': '메시지 입력',
+  'the store': '가게',
+  '{n} new messages': '새 메시지 {n}개',
 };
