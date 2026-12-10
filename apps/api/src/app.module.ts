@@ -41,6 +41,8 @@ import { MeController } from './me/me.controller';
 import { SettingsController } from './organizations/settings.controller';
 import { SettingsService } from './organizations/settings.service';
 import { MeService } from './me/me.service';
+import { HabitsController } from './me/habits.controller';
+import { HabitsService } from './me/habits.service';
 import { MembersController } from './members/members.controller';
 import { MembersService } from './members/members.service';
 import { OrganizationsController } from './organizations/organizations.controller';
@@ -85,6 +87,7 @@ import { AnnouncementsModule } from './announcements/announcements.module';
   controllers: [
     HealthController,
     MeController,
+    HabitsController,
     OrganizationsController,
     ApplicationsController,
     MembersController,
@@ -100,6 +103,7 @@ import { AnnouncementsModule } from './announcements/announcements.module';
     MoreBotTools,
     { provide: LLM_PROVIDER, useFactory: () => createLlmProvider(env()) },
     MeService,
+    HabitsService,
     OrganizationsService,
     ApplicationsService,
     MembersService,

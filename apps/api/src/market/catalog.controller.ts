@@ -37,6 +37,7 @@ import {
   type SaleInput,
   saleSchema,
   searchSchema,
+  usualOrderQuery,
   setCustomerTierSchema,
   customerTermsSchema,
   type CustomerTermsInput,
@@ -327,5 +328,17 @@ export class CatalogController {
     @ZodQuery(searchSchema) query: { q: string },
   ) {
     return this.catalog.supplierCatalog(user, org, id, query.q);
+  }
+
+  /** Decided 2026-12-10 (owner): what this store usually orders from the supplier (a guess). */
+  @Get('suppliers/:id/usual')
+  @RequireOrg('market.catalog.browse')
+  usualOrder(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodQuery(usualOrderQuery) query: { date: string },
+  ) {
+    return this.catalog.usualOrder(user, org, id, query.date);
   }
 }

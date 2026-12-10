@@ -358,6 +358,104 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /me/habits:
+    get:
+      operationId: listHabits
+      summary: What smart defaults learned about this person in this organization
+      description: >-
+        Decided 2026-12-10 (owner): each person's choices per organization (report view, report
+        range, how long an order should last), how often each value was picked, and the learned
+        value (the most picked, once picked at least twice). Only the person's own.
+      tags: [account]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [key, value, lastValue, counts, uses, updatedAt]
+                      properties:
+                        key: { type: string, enum: [reports.view, reports.range, stock.cover] }
+                        value:
+                          {
+                            type: [string, 'null'],
+                            description: The learned value,
+                            or null while still learning.,
+                          }
+                        lastValue: { type: string }
+                        counts: { type: object, additionalProperties: { type: integer } }
+                        uses: { type: integer }
+                        updatedAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: recordHabit
+      summary: Record one choice for smart defaults
+      tags: [account]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [key, value]
+              properties:
+                key: { type: string, enum: [reports.view, reports.range, stock.cover] }
+                value:
+                  type: string
+                  maxLength: 40
+                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28.'
+      responses:
+        '200':
+          description: Recorded; the learned value now.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [key, value]
+                properties:
+                  key: { type: string }
+                  value: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      operationId: clearHabits
+      summary: Forget everything smart defaults learned about this person here
+      tags: [account]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: Cleared.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cleared]
+                properties:
+                  cleared: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /me/sign-out-everywhere:
     post:
       operationId: signOutEverywhere
@@ -6661,7 +6759,7 @@ paths:
           schema: { type: string, enum: ['true', 'false'] }
         - name: codes
           in: query
-          description: 'Decided 2026-12-08: exact product codes, comma separated (at most 200), to match pictures to products by file name.'
+          description: "Decided 2026-12-08: exact product codes, comma separated (at most 200), to match pictures to products by file name. Decided 2026-12-10: a value also matches a product's barcode."
           schema:
             type: string
             maxLength: 5000
@@ -7878,6 +7976,63 @@ paths:
                                   date: { type: string, format: date }
                                   time: { type: string }
                               open: { type: boolean }
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/suppliers/{id}/usual:
+    get:
+      operationId: marketSupplierUsualOrder
+      summary: What this store usually orders from the supplier, as a guess for the order form
+      description: >-
+        Decided 2026-12-10 (owner): smart defaults. From the store's own last orders to this supplier
+        (at most 8, within 8 weeks, before the date; only the same weekday when there are 2 such orders),
+        each product ordered in at least 2 orders and half of them, with the median quantity in items.
+        A guess only: the form shows it greyed until the person accepts it.
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: date
+          in: query
+          required: true
+          description: The delivery day the guess is for.
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, basedOn, sameWeekday, items]
+                properties:
+                  date: { type: string, format: date }
+                  basedOn:
+                    { type: integer, description: How many past orders the guess comes from. }
+                  sameWeekday: { type: boolean }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [productId, quantity, times]
+                      properties:
+                        productId: { type: string, format: uuid }
+                        quantity: { type: integer, description: Items (not boxes). }
+                        times: { type: integer, description: In how many of those orders it was. }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -16602,6 +16757,9 @@ components:
     Preferences:
       type: object
       properties:
+        smartDefaults:
+          type: boolean
+          description: 'Decided 2026-12-10: smart defaults (learned choices and usual order quantities as a grey guess). Default on.'
         showShiftPlan:
           type: boolean
           description: Whether the Shifts page shows planned shifts and their flags (default true; decided 2026-11-28).

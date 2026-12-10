@@ -1,5 +1,7 @@
 'use client';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { AiPrompt } from '../../../components/ai-prompt';
+import { PRODUCTS_PROMPT } from '../../../lib/ai-prompts';
 import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui';
 import { del, get, patch, post, put } from '../../../lib/api';
 import { count, seoulDate, won } from '../../../lib/format';
@@ -979,6 +981,16 @@ export default function Products() {
           ) : null
         }
       />
+      {admin && (
+        <AiPrompt
+          title={t('Let your AI assistant add products from a price list')}
+          intro={t(
+            'Copy this prompt, then give your assistant the supplier’s price list or catalog.',
+          )}
+          prompt={PRODUCTS_PROMPT}
+          testId="ai-products"
+        />
+      )}
       {managing && cats.data ? <CategoryManager cats={cats.data} onChanged={addCategory} /> : null}
       {pictures ? (
         <BulkPictures onDone={() => void state.reload()} onClose={() => setPictures(false)} />

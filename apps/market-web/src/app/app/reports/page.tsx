@@ -1,10 +1,13 @@
 'use client';
 import { type CSSProperties, useState } from 'react';
+import { AiPrompt } from '../../../components/ai-prompt';
+import { SALES_PROMPT } from '../../../lib/ai-prompts';
 import { Loaded, PageHead } from '../../../components/ui';
 import { get } from '../../../lib/api';
 import { seoulDate, won } from '../../../lib/format';
 import { intl, mark, t } from '../../../lib/i18n';
 import { useLoad } from '../../../lib/use-load';
+import { useHabit } from '../../../lib/habits';
 
 type By = 'day' | 'hour' | 'month' | 'product';
 interface Sum {
@@ -37,6 +40,9 @@ const VIEWS: [By, string][] = [
   ['product', mark('By product')],
 ];
 type Preset = '7' | '30' | 'month' | '12m' | 'custom';
+type Range = Exclude<Preset, 'custom'>;
+const BYS: readonly By[] = ['day', 'hour', 'month', 'product'];
+const RANGES: readonly Range[] = ['7', '30', 'month', '12m'];
 const PRESETS: [Preset, string][] = [
   ['7', mark('7 days')],
   ['30', mark('30 days')],
@@ -96,8 +102,15 @@ function tick(by: By, key: string, i: number, n: number): string {
  * one product or all. Sales brought in from the POS count on the day and hour they happened.
  */
 export default function Reports() {
-  const [by, setBy] = useState<By>('day');
-  const [preset, setPreset] = useState<Preset>('30');
+  // Decided 2026-12-10 (owner): smart defaults open on the view and dates this person usually picks.
+  const [by, setBy, byLearned] = useHabit<By>('reports.view', 'day', BYS);
+  const [usualRange, setRange, rangeLearned] = useHabit<Range>('reports.range', '30', RANGES);
+  const [customOn, setCustomOn] = useState(false);
+  const preset: Preset = customOn ? 'custom' : usualRange;
+  const setPreset = (p: Preset, record = true) => {
+    setCustomOn(p === 'custom');
+    if (p !== 'custom') setRange(p, record);
+  };
   const [custom, setCustom] = useState(() => rangeOf('30'));
   const [product, setProduct] = useState<{ id: string; name: string } | null>(null);
   const range = preset === 'custom' ? custom : rangeOf(preset);
@@ -112,8 +125,8 @@ export default function Reports() {
     setBy(v);
     // Smart default: months need more than a month to compare.
     if (v === 'month' && (preset === '7' || preset === '30' || preset === 'month'))
-      setPreset('12m');
-    if (v !== 'month' && preset === '12m') setPreset('30');
+      setPreset('12m', false);
+    if (v !== 'month' && preset === '12m') setPreset('30', false);
   };
 
   return (
@@ -123,6 +136,14 @@ export default function Reports() {
         sub={t(
           'What sold, when, in money and units. Sales brought in from the POS count on the day and hour they happened.',
         )}
+      />
+      <AiPrompt
+        title={t('Let your AI assistant bring in sales from your POS')}
+        intro={t(
+          'Copy this prompt, then give your assistant the sales export from your POS back office.',
+        )}
+        prompt={SALES_PROMPT}
+        testId="ai-sales"
       />
       <div className="seg" role="tablist" aria-label={t('Report')}>
         {VIEWS.map(([v, l]) => (
@@ -155,6 +176,11 @@ export default function Reports() {
           </button>
         ))}
       </div>
+      {byLearned || rangeLearned ? (
+        <span className="muted small" data-testid="smart-default-note">
+          {t('✨ Opened on what you usually pick. Change it any time.')}
+        </span>
+      ) : null}
       {preset === 'custom' ? (
         <div className="row">
           <label style={{ flex: 1 }}>

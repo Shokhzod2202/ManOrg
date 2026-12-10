@@ -8,6 +8,7 @@ import {
   WhoWorksShiftsSection,
 } from '../../../components/settings-sections';
 import { LookSection } from '../../../components/look';
+import { SmartDefaultsSection } from '../../../components/smart-defaults';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, patch } from '../../../lib/api';
 import { useSession } from '../../../lib/session';
@@ -151,6 +152,7 @@ export default function Settings() {
       <PageHead title={t('Settings')} />
       <AccountSection />
       <LookSection />
+      <SmartDefaultsSection />
       <TelegramSection />
       {admin ? (
         <>

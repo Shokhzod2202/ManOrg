@@ -235,6 +235,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/habits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What smart defaults learned about this person in this organization
+         * @description Decided 2026-12-10 (owner): each person's choices per organization (report view, report range, how long an order should last), how often each value was picked, and the learned value (the most picked, once picked at least twice). Only the person's own.
+         */
+        get: operations["listHabits"];
+        put?: never;
+        /** Record one choice for smart defaults */
+        post: operations["recordHabit"];
+        /** Forget everything smart defaults learned about this person here */
+        delete: operations["clearHabits"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/sign-out-everywhere": {
         parameters: {
             query?: never;
@@ -4305,6 +4327,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/suppliers/{id}/usual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What this store usually orders from the supplier, as a guess for the order form
+         * @description Decided 2026-12-10 (owner): smart defaults. From the store's own last orders to this supplier (at most 8, within 8 weeks, before the date; only the same weekday when there are 2 such orders), each product ordered in at least 2 orders and half of them, with the median quantity in items. A guess only: the form shows it greyed until the person accepts it.
+         */
+        get: operations["marketSupplierUsualOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/suppliers/{id}/catalog": {
         parameters: {
             query?: never;
@@ -8265,6 +8307,8 @@ export interface components {
             name: string;
         };
         Preferences: {
+            /** @description Decided 2026-12-10: smart defaults (learned choices and usual order quantities as a grey guess). Default on. */
+            smartDefaults?: boolean;
             /** @description Whether the Shifts page shows planned shifts and their flags (default true; decided 2026-11-28). */
             showShiftPlan?: boolean;
             /**
@@ -8818,6 +8862,113 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listHabits: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** @enum {string} */
+                            key: "reports.view" | "reports.range" | "stock.cover";
+                            /** @description The learned value */
+                            value: string | null;
+                            lastValue: string;
+                            counts: {
+                                [key: string]: number;
+                            };
+                            uses: number;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    recordHabit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    key: "reports.view" | "reports.range" | "stock.cover";
+                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28. */
+                    value: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Recorded; the learned value now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        key: string;
+                        value: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    clearHabits: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cleared. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cleared: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -16281,7 +16432,7 @@ export interface operations {
                 on_sale?: "true" | "false";
                 /** @description Decided 2026-12-09: products with (true) or without (false) a barcode. */
                 has_barcode?: "true" | "false";
-                /** @description Decided 2026-12-08: exact product codes, comma separated (at most 200), to match pictures to products by file name. */
+                /** @description Decided 2026-12-08: exact product codes, comma separated (at most 200), to match pictures to products by file name. Decided 2026-12-10: a value also matches a product's barcode. */
                 codes?: string;
                 limit?: number;
                 cursor?: string;
@@ -17407,6 +17558,52 @@ export interface operations {
                     };
                 };
             };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    marketSupplierUsualOrder: {
+        parameters: {
+            query: {
+                /** @description The delivery day the guess is for. */
+                date: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        /** @description How many past orders the guess comes from. */
+                        basedOn: number;
+                        sameWeekday: boolean;
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            /** @description Items (not boxes). */
+                            quantity: number;
+                            /** @description In how many of those orders it was. */
+                            times: number;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

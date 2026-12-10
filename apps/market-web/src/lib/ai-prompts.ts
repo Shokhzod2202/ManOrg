@@ -1,0 +1,73 @@
+/**
+ * Decided 2026-12-10 (owner): ready prompts for the person's own AI assistant, one per screen
+ * where an assistant can do the long part of the job. Each names only tools the HAYDAR connector
+ * really has, with their real inputs, and says what to hand back when the assistant is not
+ * connected. Written in English; the card adds "Answer me in <language>".
+ */
+
+/** Products → Upload pictures. Checked against the upload: JPEG/PNG/WebP up to 5 MB each. */
+export const PICTURES_PROMPT = `Attached is a supplier product-catalog PDF. Make one product picture per product for my store app.
+
+1. Take each product photo out of the PDF and match it to its product code by its position on the page (the code printed under or next to the photo). If a product has no product code, use its barcode instead.
+2. Skip decoration graphics: "SALE" stamps, "FROZEN PRODUCT" badges, logos and other icons that are not product photos.
+3. Remove any transparency and put the product on a pure white background (#FFFFFF). Do not crop off, stretch or redraw any part of the product.
+4. Make each picture square, 800 × 800 px, with the product centred and its longer side filling about 88% of the picture (about 704 px), with white margins around it.
+5. Save each picture as JPEG, quality 90, under 5 MB. Name it with the product code only, e.g. 10011.jpg; use the barcode only when the product has no code, e.g. 8801234567890.jpg. No spaces, words or extra numbers in the name.
+6. Check every product code in the PDF: each product has exactly one picture, no picture is used for two products, and no code is guessed or made up. List the products you could not find a photo for.
+7. Make one contact sheet image showing every picture with its file name under it, so I can check them at a glance.
+8. Put all pictures in one ZIP file, at the top level (no folders), and give it to me. I upload the ZIP in Products → Upload pictures, which matches each file to its product by the name.
+
+If you are connected to HAYDAR, first call list_products to get my product codes and barcodes and use them to check every file name. The connector cannot upload pictures, so always hand me the ZIP.`;
+
+/** Products → new products from a supplier's price list. */
+export const PRODUCTS_PROMPT = `Attached is a supplier's price list or catalog (PDF, photo or spreadsheet). Add its products to my store's product list in HAYDAR.
+
+1. Call whoami, then list_products, so you know what I already have. Never add a product twice: a product counts as the same when its product code or one of its barcodes matches.
+2. For each new product call create_product with: name (as printed, in the original language), product_code (the supplier's code, if printed), barcodes (only real 8 to 14 digit barcodes from the list), price (my selling price in won, whole number, only if the list gives one), pack_quantity and pack_unit (g, kg, pc, L or mL, e.g. 500 and g for "500g").
+3. Do not guess prices or barcodes. Leave a field out when the list does not show it.
+4. Add at most 50 products, then show me what you added and what you skipped (with the reason) before going on.
+
+If you are not connected to HAYDAR, give me a table with the columns name, product code, barcode, price, pack quantity, pack unit instead.`;
+
+/** Reports → bring POS sales in. */
+export const SALES_PROMPT = `Attached is a sales export from my POS (back office). Record these sales in HAYDAR on the days and hours they really happened.
+
+1. Call whoami, then list_products, to match each POS item to my product by barcode first, then product code, then exact name. List the items you cannot match and leave them out; never guess.
+2. Call record_stock_out with kind "sale" and, for each line: the product (barcode, product_code or product_id), quantity in items, and unit_price as charged in won.
+3. Give sold_at for when the sale happened: "YYYY-MM-DD HH:MM" in Seoul time when the export has the hour, or just YYYY-MM-DD for a daily total.
+4. Give one import_key per day of sales, e.g. "pos-2026-12-01". Sending the same key again does nothing, so a repeat never counts sales twice. At most 1000 lines per call.
+5. When done, tell me the totals per day you recorded, so I can compare them with the POS.
+
+If sales went in on the wrong day before, find them with list_sale_entries and move them with move_sales_to_date (with a reason). Never record the same day twice under different keys.`;
+
+/** Stock → first count and what to order. */
+export const STOCK_PROMPT = `Help me with my store's stock in HAYDAR.
+
+A. Starting stock (attached: my shelf count as a list, spreadsheet or photos)
+1. Call whoami and list_products. Match each counted item by barcode, then product code, then exact name; list the ones you cannot match.
+2. Call stock_levels to see what HAYDAR has now. For each product, the difference is my count minus what HAYDAR has.
+3. For products HAYDAR has at 0 or below, call receive_stock with the counted quantity. For others, call adjust_stock with the difference (not 0) and the reason "Shelf count YYYY-MM-DD".
+4. Show me the list of changes before you make them, and wait for my OK.
+
+B. What to order
+1. Call stock_status with only "to_order" (cover 14 days unless I say otherwise).
+2. Group the suggestions by supplier and show each with how many are left, how many days that lasts, and the suggested quantity in boxes when it has a box size.`;
+
+/** Expenses → from receipts. */
+export const EXPENSES_PROMPT = `Attached are photos of receipts and bills. Record each one as an expense in HAYDAR.
+
+1. Call whoami first, then expenses_report for this month so you do not record a receipt twice.
+2. For each receipt call record_expense with: spent_on (the date on the receipt, YYYY-MM-DD), amount (the total paid in won, whole number), category (one short word such as Rent, Utilities, Supplies, Repairs, Transport, Food), paid_to (the shop or company name) and description (what was bought, short).
+3. Do not guess an amount or date you cannot read; list those receipts for me instead.
+4. When done, show me a table of what you recorded with the total.
+
+If you are not connected to HAYDAR, give me that table (date, category, amount, paid to, description) instead.`;
+
+/** New order → from a written list. */
+export const ORDER_PROMPT = `Attached is my order list (a note, a photo or a message). Place it as an order in HAYDAR.
+
+1. Call whoami, then list_suppliers to find the supplier I name (ask me if I did not name one).
+2. Call supplier_catalog with that supplier_id and match each line by product code, barcode or name. Ask me about any line you cannot match or that matches more than one product.
+3. Quantities are in items (not boxes) unless the list says boxes; then multiply by the box size shown in the catalog.
+4. Show me the order (product, quantity, price) and the delivery date, and wait for my OK.
+5. Then call place_order with supplier_id, delivery_date (YYYY-MM-DD) and the lines (product_id and quantity).`;

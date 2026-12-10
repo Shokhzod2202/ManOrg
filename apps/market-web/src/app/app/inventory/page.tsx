@@ -1,5 +1,7 @@
 'use client';
 import { type FormEvent, memo, useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { AiPrompt } from '../../../components/ai-prompt';
+import { STOCK_PROMPT } from '../../../lib/ai-prompts';
 import { Icon } from '../../../components/icons';
 import { Scanner } from '../../../components/scanner';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
@@ -10,6 +12,7 @@ import { useAction, useLoad } from '../../../lib/use-load';
 import { scaleItemBarcodes } from '../../../lib/scale-barcode';
 import { mark, t } from '../../../lib/i18n';
 import { matchesSearch } from '../../../lib/search';
+import { useHabit } from '../../../lib/habits';
 import {
   keeps,
   paceLine,
@@ -19,6 +22,8 @@ import {
   type StockStatus,
   ToOrder,
 } from '../../../components/stock-status';
+
+const COVER_PICKS = ['7', '14', '28'] as const;
 
 interface StockRow {
   productId: string;
@@ -872,7 +877,10 @@ export default function Inventory() {
   // the forgiving rules of lib/search.ts (any apostrophe, spaces, word order).
   const stock = useLoad(() => get<{ items: StockRow[] }>('/market/stock'), []);
   const [filter, setFilter] = useState<StockFilter>('all');
-  const [cover, setCover] = useState(14);
+  // Decided 2026-12-10 (owner): smart defaults remember how long this person's orders should last.
+  const [coverPick, setCoverPick] = useHabit<'7' | '14' | '28'>('stock.cover', '14', COVER_PICKS);
+  const cover = Number(coverPick);
+  const setCover = (n: number) => setCoverPick(String(n) as '7' | '14' | '28');
   const status = useLoad(() => get<StockStatus>(`/market/stock/status?cover=${cover}`), [cover]);
   const info = useMemo(
     () => new Map((status.data?.items ?? []).map((i) => [i.productId, i])),
@@ -933,6 +941,16 @@ export default function Inventory() {
           ) : null
         }
       />
+      {view === 'stock' && (
+        <AiPrompt
+          title={t('Let your AI assistant count in your stock or plan what to order')}
+          intro={t(
+            'Copy this prompt, then give your assistant your shelf count, or just ask what to order.',
+          )}
+          prompt={STOCK_PROMPT}
+          testId="ai-stock"
+        />
+      )}
       <div className="seg" role="tablist">
         {views.map(([v, label]) => (
           <button

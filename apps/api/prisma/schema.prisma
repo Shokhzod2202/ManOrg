@@ -227,6 +227,7 @@ model User {
   platformAccesses     PlatformAccessLog[]   @relation("platformAccessAdmin")
   platformAccessed     PlatformAccessLog[]   @relation("platformAccessTarget")
   agentConnections     AgentConnection[]
+  habits               UserHabit[]
 
   @@map("users")
 }
@@ -380,6 +381,7 @@ model Organization {
   stockLots                  StockLot[]
   stockMovements             StockMovement[]
   saleImports                SaleImport[]
+  userHabits                 UserHabit[]
   supplierProductMaps        SupplierProductMap[]
   operationManuals           OperationManual[]
   expenses                   Expense[]
@@ -2249,6 +2251,27 @@ model SaleImport {
 
   @@unique([organizationId, key])
   @@map("sale_imports")
+}
+
+/// Decided 2026-12-10 (owner): smart defaults learn each person's habits per organization, such as
+/// the report view they open or how long an order should last. `counts` is how often each value was
+/// picked; the person can see and clear it in Settings → Smart defaults.
+model UserHabit {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  key            String
+  counts         Json     @default("{}")
+  lastValue      String   @map("last_value")
+  uses           Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, userId, key])
+  @@map("user_habits")
 }
 
 /// A stock count someone submitted. lines holds { productId, counted, system } where system is

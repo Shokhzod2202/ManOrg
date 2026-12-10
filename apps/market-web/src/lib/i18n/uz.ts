@@ -1544,4 +1544,71 @@ export const uz: Record<string, string> = {
   'Type its product code': 'Mahsulot kodini yozing',
   '{n} files are left out. Type their product codes, or rename them and choose again.':
     '{n} ta fayl chiqarib qoldirildi. Mahsulot kodlarini yozing yoki nomlarini oʻzgartirib qayta tanlang.',
+  'Add all usual ({n})': 'Odatdagilarni qo‘shish ({n})',
+  'Clear what was learned': 'O‘rganilganlarni o‘chirish',
+  'Connect an AI assistant →': 'AI yordamchini ulash →',
+  'Copied ✓': 'Nusxalandi ✓',
+  'Copy prompt': 'Promptni nusxalash',
+  'Copy this prompt, give your assistant the supplier’s catalog PDF, then upload the ZIP it hands back here.':
+    'Bu promptni nusxalab, yordamchiga yetkazib beruvchi katalogi PDF faylini bering, so‘ng qaytargan ZIP faylni shu yerga yuklang.',
+  'Copy this prompt, then give your assistant photos of your receipts and bills.':
+    'Bu promptni nusxalab, yordamchiga cheklar va hisoblar suratlarini bering.',
+  'Copy this prompt, then give your assistant the sales export from your POS back office.':
+    'Bu promptni nusxalab, yordamchiga POS back office’dan yuklangan sotuv faylini bering.',
+  'Copy this prompt, then give your assistant the supplier’s price list or catalog.':
+    'Bu promptni nusxalab, yordamchiga yetkazib beruvchining narxlar ro‘yxati yoki katalogini bering.',
+  'Copy this prompt, then give your assistant your order list or a photo of it.':
+    'Bu promptni nusxalab, yordamchiga buyurtma ro‘yxatingizni yoki uning suratini bering.',
+  'Copy this prompt, then give your assistant your shelf count, or just ask what to order.':
+    'Bu promptni nusxalab, yordamchiga javondagi sanoqni bering yoki nima buyurtma qilishni so‘rang.',
+  'Forget what the app learned about your choices here? Your orders and data stay.':
+    'Ilova bu yerda tanlovlaringizdan o‘rganganlarini unutsinmi? Buyurtmalar va ma’lumotlar qoladi.',
+  'From your own last orders to each supplier (the same weekday when you have them). They show in grey on New order.':
+    'Har bir yetkazib beruvchiga bergan oxirgi buyurtmalaringizdan (bo‘lsa, hafta kuni bir xil bo‘lganlaridan). Yangi buyurtmada kulrang ko‘rinadi.',
+  Learning: 'O‘rganmoqda',
+  'Let your AI assistant add products from a price list':
+    'Narxlar ro‘yxatidan mahsulotlarni AI yordamchi qo‘shsin',
+  'Let your AI assistant bring in sales from your POS': 'POS sotuvlarini AI yordamchi olib kirsin',
+  'Let your AI assistant count in your stock or plan what to order':
+    'Zaxirani kiritish yoki buyurtmani AI yordamchi rejalashtirsin',
+  'Let your AI assistant make the pictures from a catalog PDF':
+    'Katalog PDF’dan rasmlarni AI yordamchi tayyorlasin',
+  'Let your AI assistant place an order from your list':
+    'Ro‘yxatingizdan buyurtmani AI yordamchi bersin',
+  'Let your AI assistant record expenses from receipts':
+    'Cheklardan xarajatlarni AI yordamchi yozsin',
+  'Name each photo with its product code (or its barcode if it has no code), like 10040.jpg. A ZIP works too.':
+    'Har bir suratni mahsulot kodi bilan nomlang (kodi bo‘lmasa, shtrix-kodi bilan), masalan 10040.jpg. ZIP ham bo‘ladi.',
+  'No AI assistant is connected yet. Connect ChatGPT or Claude so it can work in your store for you.':
+    'Hali AI yordamchi ulanmagan. ChatGPT yoki Claude’ni ulang, do‘koningizda siz uchun ishlaydi.',
+  'No assistant connected': 'Yordamchi ulanmagan',
+  'No suppliers yet. Usual orders appear after a few orders.':
+    'Hali yetkazib beruvchilar yo‘q. Bir necha buyurtmadan keyin odatdagi buyurtma ko‘rinadi.',
+  'Nothing learned yet. Use the app and your usual choices show here.':
+    'Hali hech narsa o‘rganilmagan. Ilovadan foydalaning, odatiy tanlovlaringiz shu yerda ko‘rinadi.',
+  'Paste it into your AI assistant with your file or photo.':
+    'Uni faylingiz yoki suratingiz bilan AI yordamchiga joylang.',
+  'Prompt for your AI assistant': 'AI yordamchi uchun prompt',
+  'Sales report dates': 'Sotuv hisoboti sanalari',
+  'Sales report view': 'Sotuv hisoboti ko‘rinishi',
+  'Skip {name}': '{name} — o‘tkazib yuborish',
+  'Smart Default Data': 'Aqlli standartlar ma’lumotlari',
+  'Smart defaults': 'Aqlli standartlar',
+  'Still learning: order a few times and your usual order appears.':
+    'O‘rganmoqda: bir necha marta buyurtma bering, odatdagi buyurtma paydo bo‘ladi.',
+  'The app learns what you usually pick here and starts on it, like your usual order in grey. You always see it and can change it before anything is saved.':
+    'Ilova bu yerda odatda nimani tanlashingizni o‘rganib, shundan boshlaydi (masalan, odatdagi buyurtma kulrang). Saqlashdan oldin doim ko‘rinadi va o‘zgartirish mumkin.',
+  'To let an assistant change things here, ask an admin to connect it.':
+    'Yordamchi bu yerda o‘zgartirishlar kiritishi uchun administratordan uni ulashni so‘rang.',
+  'Type its product code or barcode': 'Mahsulot kodi yoki shtrix-kodini yozing',
+  'Use smart defaults': 'Aqlli standartlardan foydalanish',
+  'Use the usual for {name}': '{name} uchun odatdagi miqdor',
+  'Usual orders': 'Odatdagi buyurtmalar',
+  'Usual quantity of {name}': '{name} odatdagi miqdori',
+  'Your choices': 'Tanlovlaringiz',
+  '{n} products, from your last {orders} orders': '{n} ta mahsulot, oxirgi {orders} ta buyurtmadan',
+  '✨ Grey numbers are what you usually order. ✓ adds one, ✕ skips it.':
+    '✨ Kulrang raqamlar — odatda buyurtma qiladiganingiz. ✓ qo‘shadi, ✕ o‘tkazib yuboradi.',
+  '✨ Opened on what you usually pick. Change it any time.':
+    '✨ Odatda tanlaganingiz bilan ochildi. Istalgan payt o‘zgartiring.',
 };

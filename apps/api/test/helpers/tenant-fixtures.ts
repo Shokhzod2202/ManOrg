@@ -449,6 +449,17 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     await tx.saleImport.create({
       data: { ...org, key: 'pos-2026-12-01', actorId: admin!.id, lineCount: 1 },
     });
+    // Decided 2026-12-10: a habit smart defaults learned.
+    await tx.userHabit.create({
+      data: {
+        ...org,
+        userId: admin!.id,
+        key: 'stock.cover',
+        counts: { '7': 1 },
+        lastValue: '7',
+        uses: 1,
+      },
+    });
     // Decided 2026-12-06: stock counts waiting for an admin.
     await tx.stockCount.create({
       data: {

@@ -21,6 +21,7 @@ import {
   type UpdateTierInput,
 } from './catalog.schemas';
 import { matchesSearch } from './search-text';
+import { USUAL_LOOKBACK_DAYS, USUAL_MAX_ORDERS, usualQuantities } from './usual-order';
 import { deliveryDays, localNow, type OrderTerms } from './order-terms';
 import { priceForTier, regularPriceForTier, saleAt, tierForBuyer } from './tier-pricing';
 import { CONTENT_TYPES, newKey, parseKey, sniffImage } from '../storage/storage-keys';
@@ -182,7 +183,20 @@ export class CatalogService {
         ...(input.available !== undefined ? { available: input.available } : {}),
         ...(input.halal ? { halalStatus: input.halal } : {}),
         ...(input.category ? { typeId: input.category === 'none' ? null : input.category } : {}),
-        ...(input.codes ? { productCode: { in: input.codes } } : {}),
+        // Decided 2026-12-10 (owner): a code also matches a product's barcode, so pictures named
+        // with a barcode (for products that have no product code) find their product too.
+        ...(input.codes
+          ? {
+              AND: [
+                {
+                  OR: [
+                    { productCode: { in: input.codes } },
+                    { barcodes: { some: { barcode: { in: input.codes } } } },
+                  ],
+                },
+              ],
+            }
+          : {}),
         ...(input.has_barcode !== undefined
           ? { barcodes: input.has_barcode ? { some: {} } : { none: {} } }
           : {}),
@@ -1063,6 +1077,61 @@ export class CatalogService {
         }),
         nextCursor: null,
       };
+    });
+  }
+
+  /**
+   * Decided 2026-12-10 (owner): what this store usually orders from this supplier, as a guess for
+   * the order form (see usual-order.ts). Only the store's own orders to this supplier are read.
+   */
+  usualOrder(user: AuthUser, org: OrgContext, supplierId: string, date: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const link = await tx.contractorLink.findFirst({
+        where: {
+          organizationId: supplierId,
+          contractorOrgId: org.organizationId,
+          status: 'approved',
+        },
+        select: { id: true },
+      });
+      if (!link) throw Errors.notFound('Supplier');
+      // Orders are the supplier's rows; read them as the supplier, limited to this store's own.
+      await switchOrganization(tx, supplierId);
+      const from = new Date(`${date}T00:00:00Z`);
+      from.setUTCDate(from.getUTCDate() - USUAL_LOOKBACK_DAYS);
+      const orders = await tx.order.findMany({
+        where: {
+          organizationId: supplierId,
+          contractorOrgId: org.organizationId,
+          status: 'placed',
+          deliveryDate: { gte: from, lt: new Date(`${date}T00:00:00Z`) },
+        },
+        orderBy: { deliveryDate: 'desc' },
+        take: USUAL_MAX_ORDERS,
+        select: { deliveryDate: true, lines: { select: { productId: true, quantity: true } } },
+      });
+      const guess = usualQuantities(
+        orders.map((o) => ({
+          deliveryDate: o.deliveryDate.toISOString().slice(0, 10),
+          lines: o.lines,
+        })),
+        date,
+      );
+      // Only products the store can still order now.
+      const open = new Set(
+        (
+          await tx.product.findMany({
+            where: {
+              organizationId: supplierId,
+              id: { in: guess.items.map((i) => i.productId) },
+              deletedAt: null,
+              hidden: false,
+            },
+            select: { id: true },
+          })
+        ).map((p) => p.id),
+      );
+      return { ...guess, date, items: guess.items.filter((i) => open.has(i.productId)) };
     });
   }
 

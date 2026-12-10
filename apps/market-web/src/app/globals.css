@@ -2723,3 +2723,70 @@ button.stock-tile.on {
   border-bottom: 1px solid var(--line);
   font-weight: 600;
 }
+
+/* Decided 2026-12-10 (owner): a ready prompt for the person's AI assistant. */
+.ai-prompt {
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+}
+.ai-prompt summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.ai-prompt-text {
+  width: 100%;
+  max-height: 11rem;
+  overflow: auto;
+  resize: vertical;
+  font:
+    0.8rem/1.4 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  background: var(--grey-soft);
+  border-radius: 8px;
+}
+
+/* Decided 2026-12-10 (owner): smart defaults on the order form. The usual quantity is a grey
+   guess; ✓ makes it real (bold, with a short glow), ✕ sets 0. */
+.stepper.guess input::placeholder {
+  color: var(--muted);
+  opacity: 0.75;
+  font-weight: 400;
+}
+.stepper .guess-no {
+  color: var(--red);
+}
+.stepper .guess-yes {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+.stepper.glow input {
+  font-weight: 800;
+  animation: usual-glow 1.6s ease-out;
+}
+@keyframes usual-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(31, 138, 76, 0.6);
+    background: rgba(31, 138, 76, 0.18);
+  }
+  60% {
+    box-shadow: 0 0 0 8px rgba(31, 138, 76, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(31, 138, 76, 0);
+    background: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stepper.glow input {
+    animation: none;
+  }
+}
+/* A real quantity reads bold; an empty box or a grey guess does not. */
+.stepper input:not(:placeholder-shown) {
+  font-weight: 700;
+}

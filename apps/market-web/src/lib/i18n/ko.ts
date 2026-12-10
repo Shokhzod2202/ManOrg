@@ -1517,4 +1517,68 @@ export const ko: Record<string, string> = {
   'Type its product code': '상품 코드를 입력하세요',
   '{n} files are left out. Type their product codes, or rename them and choose again.':
     '{n}개 파일이 빠졌어요. 상품 코드를 입력하거나 이름을 바꿔 다시 선택하세요.',
+  'Add all usual ({n})': '평소 주문 모두 담기 ({n})',
+  'Clear what was learned': '학습한 내용 지우기',
+  'Connect an AI assistant →': 'AI 비서 연결하기 →',
+  'Copied ✓': '복사됨 ✓',
+  'Copy prompt': '프롬프트 복사',
+  'Copy this prompt, give your assistant the supplier’s catalog PDF, then upload the ZIP it hands back here.':
+    '이 프롬프트를 복사해 거래처 카탈로그 PDF와 함께 비서에게 주고, 받은 ZIP 파일을 여기에 올리세요.',
+  'Copy this prompt, then give your assistant photos of your receipts and bills.':
+    '이 프롬프트를 복사한 뒤 영수증과 청구서 사진을 비서에게 주세요.',
+  'Copy this prompt, then give your assistant the sales export from your POS back office.':
+    '이 프롬프트를 복사한 뒤 POS 백오피스에서 내려받은 판매 자료를 비서에게 주세요.',
+  'Copy this prompt, then give your assistant the supplier’s price list or catalog.':
+    '이 프롬프트를 복사한 뒤 거래처의 가격표나 카탈로그를 비서에게 주세요.',
+  'Copy this prompt, then give your assistant your order list or a photo of it.':
+    '이 프롬프트를 복사한 뒤 주문 목록이나 그 사진을 비서에게 주세요.',
+  'Copy this prompt, then give your assistant your shelf count, or just ask what to order.':
+    '이 프롬프트를 복사한 뒤 진열대 재고 수량을 주거나, 무엇을 주문할지 물어보세요.',
+  'Forget what the app learned about your choices here? Your orders and data stay.':
+    '여기서 앱이 학습한 선택을 지울까요? 주문과 데이터는 그대로 남습니다.',
+  'From your own last orders to each supplier (the same weekday when you have them). They show in grey on New order.':
+    '각 거래처에 넣은 최근 주문에서 계산합니다(같은 요일 주문이 있으면 그 주문으로). 새 주문 화면에 회색으로 보입니다.',
+  Learning: '학습 중',
+  'Let your AI assistant add products from a price list': 'AI 비서에게 가격표로 상품 등록 맡기기',
+  'Let your AI assistant bring in sales from your POS': 'AI 비서에게 POS 판매 가져오기 맡기기',
+  'Let your AI assistant count in your stock or plan what to order':
+    'AI 비서에게 재고 입력이나 주문 계획 맡기기',
+  'Let your AI assistant make the pictures from a catalog PDF':
+    'AI 비서에게 카탈로그 PDF로 사진 만들기 맡기기',
+  'Let your AI assistant place an order from your list': 'AI 비서에게 목록으로 주문 넣기 맡기기',
+  'Let your AI assistant record expenses from receipts': 'AI 비서에게 영수증으로 지출 기록 맡기기',
+  'Name each photo with its product code (or its barcode if it has no code), like 10040.jpg. A ZIP works too.':
+    '사진 이름을 상품 코드로 정하세요(코드가 없으면 바코드), 예: 10040.jpg. ZIP 파일도 됩니다.',
+  'No AI assistant is connected yet. Connect ChatGPT or Claude so it can work in your store for you.':
+    '아직 연결된 AI 비서가 없습니다. ChatGPT나 Claude를 연결하면 매장 일을 대신 해 줍니다.',
+  'No assistant connected': '연결된 비서 없음',
+  'No suppliers yet. Usual orders appear after a few orders.':
+    '아직 거래처가 없습니다. 몇 번 주문하면 평소 주문이 보입니다.',
+  'Nothing learned yet. Use the app and your usual choices show here.':
+    '아직 학습한 내용이 없습니다. 앱을 쓰면 평소 선택이 여기에 보입니다.',
+  'Paste it into your AI assistant with your file or photo.':
+    '파일이나 사진과 함께 AI 비서에 붙여 넣으세요.',
+  'Prompt for your AI assistant': 'AI 비서용 프롬프트',
+  'Sales report dates': '판매 보고서 기간',
+  'Sales report view': '판매 보고서 보기',
+  'Skip {name}': '{name} 건너뛰기',
+  'Smart Default Data': '스마트 기본값 데이터',
+  'Smart defaults': '스마트 기본값',
+  'Still learning: order a few times and your usual order appears.':
+    '학습 중: 몇 번 주문하면 평소 주문이 나타납니다.',
+  'The app learns what you usually pick here and starts on it, like your usual order in grey. You always see it and can change it before anything is saved.':
+    '앱이 여기서 평소 고르는 것을 학습해 그것으로 시작합니다(예: 평소 주문을 회색으로 표시). 저장하기 전에 항상 보이고 바꿀 수 있습니다.',
+  'To let an assistant change things here, ask an admin to connect it.':
+    '비서가 여기서 내용을 바꾸게 하려면 관리자에게 연결을 요청하세요.',
+  'Type its product code or barcode': '상품 코드나 바코드를 입력하세요',
+  'Use smart defaults': '스마트 기본값 사용',
+  'Use the usual for {name}': '{name} 평소 수량 쓰기',
+  'Usual orders': '평소 주문',
+  'Usual quantity of {name}': '{name} 평소 수량',
+  'Your choices': '내 선택',
+  '{n} products, from your last {orders} orders': '상품 {n}개, 최근 주문 {orders}건 기준',
+  '✨ Grey numbers are what you usually order. ✓ adds one, ✕ skips it.':
+    '✨ 회색 숫자는 평소 주문량입니다. ✓는 담기, ✕는 건너뛰기.',
+  '✨ Opened on what you usually pick. Change it any time.':
+    '✨ 평소 고르는 것으로 열었습니다. 언제든 바꿀 수 있습니다.',
 };

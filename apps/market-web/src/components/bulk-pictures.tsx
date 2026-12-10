@@ -1,5 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AiPrompt } from './ai-prompt';
+import { PICTURES_PROMPT } from '../lib/ai-prompts';
 import { ApiError, get, patch, post } from '../lib/api';
 import { t } from '../lib/i18n';
 import {
@@ -20,6 +22,7 @@ export interface PictureProduct {
   productCode: string | null;
   imageUrl: string | null;
   version: number;
+  barcodes?: { barcode: string }[];
 }
 
 const MAX_BYTES = MAX_PICTURE_BYTES;
@@ -36,7 +39,7 @@ type Row = PictureFile & {
   error?: string;
 };
 
-/** Products for the codes, in chunks the list endpoint accepts. */
+/** Products for the codes (product codes or barcodes), in chunks the list endpoint accepts. */
 async function productsFor(codes: string[]): Promise<Map<string, PictureProduct>> {
   const found = new Map<string, PictureProduct>();
   for (let i = 0; i < codes.length; i += 100) {
@@ -44,7 +47,12 @@ async function productsFor(codes: string[]): Promise<Map<string, PictureProduct>
     const page = await get<{ items: PictureProduct[] }>(
       `/market/products?limit=100&codes=${encodeURIComponent(chunk.join(','))}`,
     );
-    for (const p of page.items) if (p.productCode) found.set(p.productCode, p);
+    for (const p of page.items) {
+      // Decided 2026-12-10 (owner): a photo may be named with a barcode when the product has no
+      // product code; the product code wins when both are on the list.
+      for (const b of p.barcodes ?? []) if (!found.has(b.barcode)) found.set(b.barcode, p);
+      if (p.productCode) found.set(p.productCode, p);
+    }
   }
   return found;
 }
@@ -255,9 +263,20 @@ export function BulkPictures({
     <div className="card stack" data-testid="bulk-pictures">
       <h3 style={{ margin: 0 }}>{t('Upload pictures')}</h3>
       <span className="muted small">
-        {t('Name each photo with its product code, like 10040.jpg. A ZIP works too.')}{' '}
+        {t(
+          'Name each photo with its product code (or its barcode if it has no code), like 10040.jpg. A ZIP works too.',
+        )}{' '}
         {t('Or copy photos and tap Paste, then type each one’s product code.')}
       </span>
+      <AiPrompt
+        title={t('Let your AI assistant make the pictures from a catalog PDF')}
+        intro={t(
+          'Copy this prompt, give your assistant the supplier’s catalog PDF, then upload the ZIP it hands back here.',
+        )}
+        prompt={PICTURES_PROMPT}
+        testId="ai-pictures"
+        open
+      />
       <div className="row">
         <label className="btn ghost" style={{ display: 'inline-flex' }}>
           {reading ? t('Reading…') : rows ? t('Choose other files') : t('Choose ZIP or photos')}
@@ -332,7 +351,7 @@ export function BulkPictures({
                     <span className="small bad-text">
                       {r.problem === 'no_product'
                         ? r.name.startsWith('pasted-') && r.code === r.name.replace(/\.[^.]+$/, '')
-                          ? t('Type its product code')
+                          ? t('Type its product code or barcode')
                           : t('No product with code {code}', { code: r.code })
                         : r.problem === 'too_big'
                           ? t('Over 5 MB. Use a smaller picture.')
