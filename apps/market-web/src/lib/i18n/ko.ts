@@ -1685,4 +1685,38 @@ export const ko: Record<string, string> = {
   'Sign-in and security': '로그인 및 보안',
   'Sign out of this device.': '이 기기에서 로그아웃해요.',
   'Sign out of this device?': '이 기기에서 로그아웃할까요?',
+  'Delete learned data…': '학습된 데이터 삭제…',
+  'Delete {n} learned choices now?': '학습된 선택 {n}개를 지금 삭제할까요?',
+  Delete: '삭제',
+  'Everything learned here ({n} choices, {picks} picks)':
+    '여기서 학습된 모든 것 (선택 {n}개, 선택 횟수 {picks}회)',
+  'Forget this choice. You can restore it for 30 days.':
+    '이 선택을 잊습니다. 30일 동안 복원할 수 있습니다.',
+  Forget: '잊기',
+  'I understand': '이해했습니다',
+  'Manage learned data': '학습된 데이터 관리',
+  'Not used or learned again while here. Restore brings them back as they were; after the date shown they are removed for good.':
+    '여기 있는 동안에는 사용되거나 다시 학습되지 않습니다. 복원하면 그대로 돌아오고, 표시된 날짜 이후에는 영구 삭제됩니다.',
+  'Recently deleted': '최근 삭제됨',
+  'Removed for good on {date}': '{date}에 영구 삭제',
+  'Restore all': '모두 복원',
+  'Screens open on their normal start again.': '화면이 다시 기본 상태로 열립니다.',
+  'Step {n} of 4': '4단계 중 {n}단계',
+  'To fix one wrong guess, use Forget next to it. Turning smart defaults off stops using all of them.':
+    "잘못된 추측 하나는 옆의 '잊기'로 고치세요. 스마트 기본값을 끄면 모두 사용하지 않습니다.",
+  'Type DELETE to confirm': '확인하려면 DELETE를 입력하세요',
+  'What happens': '이렇게 됩니다',
+  'What should be deleted?': '무엇을 삭제할까요?',
+  'You can restore them until {date}. After that they are removed for good.':
+    '{date}까지 복원할 수 있습니다. 그 후에는 영구 삭제됩니다.',
+  'You can restore them until {date}.': '{date}까지 복원할 수 있습니다.',
+  'Your orders, sales and usual orders are not changed.':
+    '주문, 판매, 평소 주문은 바뀌지 않습니다.',
+  '{n} choices ({picks} picks) stop being used and learned at once.':
+    '선택 {n}개(선택 횟수 {picks}회)는 즉시 사용과 학습이 중단됩니다.',
+  '{n} choices moved to Recently deleted. You can restore them until {date}.':
+    '선택 {n}개가 최근 삭제됨으로 이동했습니다. {date}까지 복원할 수 있습니다.',
+  '{picks} picks': '{picks}회 선택',
+  'Only want it to stop? Turning smart defaults off is enough; nothing is deleted.':
+    '멈추기만 원하나요? 스마트 기본값을 끄면 충분합니다. 아무것도 삭제되지 않습니다.',
 };

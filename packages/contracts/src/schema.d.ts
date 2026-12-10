@@ -250,8 +250,92 @@ export interface paths {
         put?: never;
         /** Record one choice for smart defaults */
         post: operations["recordHabit"];
-        /** Forget everything smart defaults learned about this person here */
+        /**
+         * Old one-tap clear; no longer deletes anything
+         * @deprecated
+         * @description Decided 2026-12-10 (owner, SDD-4): deleting learned data takes DELETE and the password (POST /me/habits/delete). This old call is kept so an older screen gets a clear 400, not a 404; it changes nothing.
+         */
         delete: operations["clearHabits"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/habits/forget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forget one learned choice (a wrong guess)
+         * @description Decided 2026-12-10 (owner, SDD-2): forgetting one choice stays one tap. It goes to Recently deleted, stops being used and learned at once, and can be restored for 30 days. Audited as habits.forget.
+         */
+        post: operations["forgetHabit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/habits/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete learned data, with DELETE and the password
+         * @description Decided 2026-12-10 (owner, SDD-3, SDD-4): deleting one kind of choice or everything takes the word DELETE and the person's password, checked on the server; an AI assistant cannot do it. Items go to Recently deleted for 30 days, then a daily job removes them for good. Audited as habits.delete.
+         */
+        post: operations["deleteHabits"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/habits/deleted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recently deleted learned data, with the day each is removed for good
+         * @description Decided 2026-12-10 (owner, SDD-5): only the person's own items in this organization.
+         */
+        get: operations["listDeletedHabits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/habits/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore recently deleted learned data
+         * @description Decided 2026-12-10 (owner, SDD-5): brings one choice or all of them back as they were. 404 when nothing of the person's is waiting. Audited as habits.restore.
+         */
+        post: operations["restoreHabits"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -9399,17 +9483,161 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Cleared. */
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    forgetHabit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    key: "reports.view" | "reports.range" | "stock.cover";
+                };
+            };
+        };
+        responses: {
+            /** @description Moved to Recently deleted. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        cleared: number;
+                        deleted: number;
+                        /** Format: date-time */
+                        removeAfter: string;
                     };
                 };
             };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteHabits: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    scope: "all" | "reports.view" | "reports.range" | "stock.cover";
+                    /** @enum {string} */
+                    confirm: "DELETE";
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Moved to Recently deleted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deleted: number;
+                        /** Format: date-time */
+                        removeAfter: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listDeletedHabits: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** @enum {string} */
+                            key: "reports.view" | "reports.range" | "stock.cover";
+                            counts: {
+                                [key: string]: number;
+                            };
+                            uses: number;
+                            /** Format: date-time */
+                            deletedAt: string;
+                            /** Format: date-time */
+                            removeAfter: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    restoreHabits: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    scope: "all" | "reports.view" | "reports.range" | "stock.cover";
+                };
+            };
+        };
+        responses: {
+            /** @description Restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        restored: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

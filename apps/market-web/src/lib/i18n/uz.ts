@@ -1716,4 +1716,38 @@ export const uz: Record<string, string> = {
   'Sign-in and security': 'Kirish va xavfsizlik',
   'Sign out of this device.': 'Bu qurilmadan chiqish.',
   'Sign out of this device?': 'Bu qurilmadan chiqasizmi?',
+  'Delete learned data…': "O'rganilgan ma'lumotlarni o'chirish…",
+  'Delete {n} learned choices now?': "{n} ta o'rganilgan tanlov hozir o'chirilsinmi?",
+  Delete: "O'chirish",
+  'Everything learned here ({n} choices, {picks} picks)':
+    "Bu yerda o'rganilgan hammasi ({n} ta tanlov, {picks} marta tanlangan)",
+  'Forget this choice. You can restore it for 30 days.':
+    'Bu tanlovni unutish. 30 kun ichida tiklash mumkin.',
+  Forget: 'Unutish',
+  'I understand': 'Tushundim',
+  'Manage learned data': "O'rganilgan ma'lumotlarni boshqarish",
+  'Not used or learned again while here. Restore brings them back as they were; after the date shown they are removed for good.':
+    "Bu yerda turganida ishlatilmaydi va qayta o'rganilmaydi. Tiklash ularni avvalgidek qaytaradi; ko'rsatilgan sanadan keyin butunlay o'chiriladi.",
+  'Recently deleted': "Yaqinda o'chirilganlar",
+  'Removed for good on {date}': "{date} kuni butunlay o'chiriladi",
+  'Restore all': 'Hammasini tiklash',
+  'Screens open on their normal start again.': 'Ekranlar yana odatiy holatda ochiladi.',
+  'Step {n} of 4': '{n}-qadam (4 tadan)',
+  'To fix one wrong guess, use Forget next to it. Turning smart defaults off stops using all of them.':
+    "Bitta noto'g'ri taxminni tuzatish uchun yonidagi 'Unutish'ni bosing. Aqlli standartlarni o'chirsangiz, hammasi ishlatilmaydi.",
+  'Type DELETE to confirm': 'Tasdiqlash uchun DELETE deb yozing',
+  'What happens': "Nima bo'ladi",
+  'What should be deleted?': "Nima o'chirilsin?",
+  'You can restore them until {date}. After that they are removed for good.':
+    "{date} gacha tiklash mumkin. Shundan keyin butunlay o'chiriladi.",
+  'You can restore them until {date}.': '{date} gacha tiklash mumkin.',
+  'Your orders, sales and usual orders are not changed.':
+    "Buyurtmalar, sotuvlar va odatiy buyurtmalar o'zgarmaydi.",
+  '{n} choices ({picks} picks) stop being used and learned at once.':
+    "{n} ta tanlov ({picks} marta tanlangan) darhol ishlatilmaydi va o'rganilmaydi.",
+  '{n} choices moved to Recently deleted. You can restore them until {date}.':
+    "{n} ta tanlov Yaqinda o'chirilganlarga o'tkazildi. {date} gacha tiklash mumkin.",
+  '{picks} picks': '{picks} marta tanlangan',
+  'Only want it to stop? Turning smart defaults off is enough; nothing is deleted.':
+    "Faqat to'xtatmoqchimisiz? Aqlli standartlarni o'chirish kifoya; hech narsa o'chirilmaydi.",
 };

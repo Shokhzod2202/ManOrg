@@ -410,6 +410,64 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   if (await s.locator('[data-testid=employee-access]').count())
     throw new Error('organization sections still in Settings');
   await shot(s, '23-store-settings');
+  // Decided 2026-12-10 (SDD-1 to SDD-7): Forget is one tap; deleting everything is deep, takes
+  // four steps with DELETE and the password, and can be restored for 30 days.
+  {
+    const login = await fetch(`${BASE}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: `sam${stamp}@test.local`, password: 'Password123!' }),
+    }).then((r) => r.json());
+    const me = await fetch(`${BASE}/api/v1/me`, {
+      headers: { authorization: `Bearer ${login.tokens.accessToken}` },
+    }).then((r) => r.json());
+    const storeOrg = me.memberships.find((m) => m.organization.name === 'Itaewon Halal Mart')
+      .organization.id;
+    for (const [key, value] of [
+      ['reports.view', 'hour'],
+      ['reports.view', 'hour'],
+      ['stock.cover', '14'],
+    ])
+      await fetch(`${BASE}/api/v1/me/habits`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${login.tokens.accessToken}`,
+          'x-organization-id': storeOrg,
+        },
+        body: JSON.stringify({ key, value }),
+      });
+    await s.reload();
+    await s.click('[data-testid=smart-data-open]');
+    await s.waitForSelector('[data-testid=smart-habits] >> text=Sales report view');
+    if (await s.locator('[data-testid=smart-clear]').count()) throw new Error('one-tap clear');
+    await s.click('[data-testid=smart-forget-stock\\.cover]');
+    await s.waitForSelector('[data-testid=smart-deleted] >> text=Order enough for');
+    await s.click('[data-testid=smart-restore-stock\\.cover]');
+    await s.waitForSelector('[data-testid=smart-habits] >> text=Order enough for');
+    await s.click('[data-testid=smart-manage] summary');
+    await s.click('[data-testid=smart-delete-start]');
+    await s.waitForSelector('[data-testid=smart-delete] >> text=Step 1 of 4');
+    await s.click('[data-testid=smart-delete-next]');
+    if (await s.locator('[data-testid=smart-delete-next]').isEnabled())
+      throw new Error('continued without ticking I understand');
+    await s.check('[data-testid=smart-delete-understand]');
+    await s.click('[data-testid=smart-delete-next]');
+    await s.fill('[data-testid=smart-delete-word]', 'DELETE');
+    await s.fill('[data-testid=smart-delete-password]', 'wrong-password');
+    await s.click('[data-testid=smart-delete-next]');
+    await s.click('[data-testid=smart-delete-confirm]');
+    await s.waitForSelector('[data-testid=smart-delete] >> text=incorrect');
+    await s.fill('[data-testid=smart-delete-password]', 'Password123!');
+    await s.click('[data-testid=smart-delete-next]');
+    await shot(s, '23a-smart-delete-final');
+    await s.click('[data-testid=smart-delete-confirm]');
+    await s.waitForSelector('[data-testid=smart-delete-done]');
+    await s.waitForSelector('[data-testid=smart-deleted] >> text=Sales report view');
+    await shot(s, '23a-smart-recently-deleted');
+    await s.click('[data-testid=smart-restore-all]');
+    await s.waitForSelector('[data-testid=smart-habits] >> text=Sales report view');
+  }
   await s.click('aside nav >> text=Organization management');
   await s.waitForSelector('[data-testid=org-name]');
   await s.waitForSelector('[data-testid=admins] >> text=Sam Store');

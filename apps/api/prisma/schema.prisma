@@ -2261,15 +2261,17 @@ model SaleImport {
 /// the report view they open or how long an order should last. `counts` is how often each value was
 /// picked; the person can see and clear it in Settings → Smart defaults.
 model UserHabit {
-  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String   @map("organization_id") @db.Uuid
-  userId         String   @map("user_id") @db.Uuid
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
   key            String
-  counts         Json     @default("{}")
-  lastValue      String   @map("last_value")
-  uses           Int      @default(0)
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  counts         Json      @default("{}")
+  lastValue      String    @map("last_value")
+  uses           Int       @default(0)
+  /// Decided 2026-12-10 (owner, SDD-5): in Recently deleted; removed for good 30 days later.
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
