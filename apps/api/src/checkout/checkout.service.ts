@@ -13,6 +13,8 @@ import {
   type AppPriceInput,
   type HistoryQuery,
   type PurchasesQuery,
+  type RefundDecisionInput,
+  type RefundRequestsQuery,
   type ReviewInput,
   type SettingsInput,
 } from './checkout.schemas';
@@ -99,7 +101,7 @@ export class CheckoutService {
   summary(user: AuthUser, org: OrgContext) {
     return this.run(user, org, async (tx) => {
       const id = org.organizationId;
-      const [p, c, np, nc] = await Promise.all([
+      const [p, c, np, nc, rr] = await Promise.all([
         tx.clientPurchase.count({
           where: { organizationId: id, status: 'pending_payment', sentAt: { not: null } },
         }),
@@ -117,9 +119,15 @@ export class CheckoutService {
         tx.couponOrder.count({
           where: { organizationId: id, autoApproved: true, transferCheckedAt: null },
         }),
+        tx.refundRequest.count({ where: { organizationId: id, status: 'pending' } }),
       ]);
       const settings = await settingsFor(tx, id);
-      return { waiting: p + c, notChecked: np + nc, ready: hasBankAccount(settings) };
+      return {
+        waiting: p + c,
+        notChecked: np + nc,
+        refundRequests: rr,
+        ready: hasBankAccount(settings),
+      };
     });
   }
 
@@ -965,6 +973,16 @@ export class CheckoutService {
       });
       if (!p) throw Errors.notFound('Purchase');
       await refundPurchase(tx, p, user.userId, reason);
+      // A refund the client asked for is answered by this one too.
+      await tx.refundRequest.updateMany({
+        where: { purchaseId: id, status: 'pending' },
+        data: {
+          status: 'approved',
+          decidedById: user.userId,
+          decidedAt: new Date(),
+          version: { increment: 1 },
+        },
+      });
       await this.audit.record(tx, {
         organizationId: org.organizationId,
         actor: actorFor(user),
@@ -980,6 +998,101 @@ export class CheckoutService {
         },
       });
       return { purchase: await this.presentPurchase(tx, id) };
+    });
+  }
+
+  /** Decided 2026-12-10 (owner): refunds clients asked for, with their purchase. */
+  refundRequests(user: AuthUser, org: OrgContext, q: RefundRequestsQuery) {
+    return this.run(user, org, async (tx) => {
+      const rows = await tx.refundRequest.findMany({
+        where: { organizationId: org.organizationId, status: q.status },
+        orderBy: { createdAt: q.status === 'pending' ? 'asc' : 'desc' },
+        take: 200,
+      });
+      const names = await this.names(
+        tx,
+        rows.map((r) => r.decidedById).filter((x): x is string => !!x),
+      );
+      const out = [];
+      for (const r of rows) {
+        out.push({
+          id: r.id,
+          status: r.status,
+          reason: r.reason,
+          refundAccount: r.refundAccount,
+          declineReason: r.declineReason,
+          createdAt: r.createdAt,
+          decidedAt: r.decidedAt,
+          decidedBy: r.decidedById ? (names.get(r.decidedById) ?? null) : null,
+          purchase: await this.presentPurchase(tx, r.purchaseId),
+        });
+      }
+      return { requests: out };
+    });
+  }
+
+  /**
+   * Decided 2026-12-10 (owner): admins approve a client's refund request (the usual refund: stock
+   * and coupon back, pass cancelled; the transfer part is sent back by hand to the account the
+   * client gave) or decline it with a reason the client sees.
+   */
+  decideRefund(user: AuthUser, org: OrgContext, id: string, input: RefundDecisionInput) {
+    return this.run(user, org, async (tx) => {
+      const r = await tx.refundRequest.findFirst({
+        where: { id, organizationId: org.organizationId },
+      });
+      if (!r) throw Errors.notFound('Refund request');
+      if (r.status !== 'pending') {
+        throw Errors.conflict('ALREADY_DECIDED', 'This refund request was decided.');
+      }
+      const now = new Date();
+      if (input.decision === 'approve') {
+        const p = await tx.clientPurchase.findUniqueOrThrow({ where: { id: r.purchaseId } });
+        const why = input.reason ?? `Client asked: ${r.reason}`;
+        await refundPurchase(tx, p, user.userId, why);
+        await this.audit.record(tx, {
+          organizationId: org.organizationId,
+          actor: actorFor(user),
+          action: 'client_purchase.refund',
+          entity: 'client_purchase',
+          entityId: p.id,
+          before: { status: p.status },
+          after: {
+            status: 'refunded',
+            reason: why,
+            couponReturned: p.couponAmount,
+            transferToPayBack: p.transferAmount,
+            refundAccount: r.refundAccount,
+            refundRequestId: r.id,
+          },
+        });
+      }
+      const done = await tx.refundRequest.updateMany({
+        where: { id, status: 'pending' },
+        data: {
+          status: input.decision === 'approve' ? 'approved' : 'declined',
+          decidedById: user.userId,
+          decidedAt: now,
+          declineReason: input.decision === 'decline' ? input.reason! : null,
+          version: { increment: 1 },
+        },
+      });
+      if (done.count !== 1) {
+        throw Errors.conflict('ALREADY_DECIDED', 'This refund request was decided.');
+      }
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: `refund_request.${input.decision}`,
+        entity: 'refund_request',
+        entityId: id,
+        before: { status: 'pending' },
+        after: {
+          status: input.decision === 'approve' ? 'approved' : 'declined',
+          reason: input.reason ?? null,
+        },
+      });
+      return { purchase: await this.presentPurchase(tx, r.purchaseId) };
     });
   }
 

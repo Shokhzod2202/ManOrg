@@ -70,10 +70,12 @@ interface CouponOrder {
   client?: { userId: string; name: string };
 }
 
-type Tab = 'transfers' | 'purchases' | 'clients' | 'setup' | 'menu' | 'prices' | 'coupons';
+type Tab =
+  'transfers' | 'purchases' | 'refunds' | 'clients' | 'setup' | 'menu' | 'prices' | 'coupons';
 const TABS: { id: Tab; label: string; admin: boolean }[] = [
   { id: 'transfers', label: mark('Transfers'), admin: false },
   { id: 'purchases', label: mark('Purchases'), admin: false },
+  { id: 'refunds', label: mark('Refunds'), admin: true },
   { id: 'clients', label: mark('Clients'), admin: true },
   { id: 'setup', label: mark('Setup'), admin: true },
   { id: 'menu', label: mark('Menu'), admin: true },
@@ -119,7 +121,10 @@ function Checkout() {
   const asked = params.get('tab') as Tab | null;
   const tab: Tab = tabs.some((x) => x.id === asked) ? asked! : 'transfers';
   const summary = useLoad(
-    () => get<{ waiting: number; notChecked: number; ready: boolean }>('/checkout/summary'),
+    () =>
+      get<{ waiting: number; notChecked: number; ready: boolean; refundRequests?: number }>(
+        '/checkout/summary',
+      ),
     [tab],
   );
   const go = (id: Tab) => router.replace(`/app/checkout?tab=${id}`, { scroll: false });
@@ -153,6 +158,9 @@ function Checkout() {
             {x.id === 'transfers' && summary.data?.waiting ? (
               <span className="badge-count">{summary.data.waiting}</span>
             ) : null}
+            {x.id === 'refunds' && summary.data?.refundRequests ? (
+              <span className="badge-count">{summary.data.refundRequests}</span>
+            ) : null}
           </button>
         ))}
       </div>
@@ -160,6 +168,7 @@ function Checkout() {
         <TransfersTab admin={admin} onChange={() => void summary.reload()} />
       ) : null}
       {tab === 'purchases' ? <Purchases admin={admin} /> : null}
+      {tab === 'refunds' ? <RefundRequests onChange={() => void summary.reload()} /> : null}
       {tab === 'clients' ? <Clients /> : null}
       {tab === 'setup' ? <Setup onSaved={() => void summary.reload()} /> : null}
       {tab === 'menu' ? <Menu /> : null}
@@ -173,10 +182,6 @@ function Checkout() {
 // HC-6: transfers to approve
 // ---------------------------------------------------------------------------------------------
 
-/**
- * Decided 2026-12-10 (owner): the transfer proof next to the amount, so staff compare it with
- * the bank app before approving. Tap to see it full size.
- */
 /** Decided 2026-12-10 (owner): the sender name the client's bank shows, to find in the bank app. */
 function SenderLine({ name }: { name?: string | null }) {
   if (!name) return null;
@@ -188,6 +193,10 @@ function SenderLine({ name }: { name?: string | null }) {
   );
 }
 
+/**
+ * Decided 2026-12-10 (owner): the transfer proof next to the amount, so staff compare it with
+ * the bank app before approving. Tap to see it full size.
+ */
 function ProofView({ proof }: { proof?: Proof | null }) {
   if (!proof) {
     return (
@@ -215,6 +224,194 @@ function ProofView({ proof }: { proof?: Proof | null }) {
 }
 
 /** Decided 2026-12-10 (owner): Transfers has "To check" and a day-by-day History. */
+// ---------------------------------------------------------------------------------------------
+// Refund requests from clients (decided 2026-12-10)
+// ---------------------------------------------------------------------------------------------
+
+interface RefundRequest {
+  id: string;
+  status: 'pending' | 'approved' | 'declined' | 'cancelled';
+  reason: string;
+  refundAccount: string | null;
+  declineReason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  decidedBy: string | null;
+  purchase: Purchase;
+}
+
+const REFUND_FILTERS = [
+  { id: 'pending', label: mark('Waiting') },
+  { id: 'approved', label: mark('Approved') },
+  { id: 'declined', label: mark('Declined') },
+  { id: 'cancelled', label: mark('Cancelled') },
+] as const;
+
+/**
+ * Decided 2026-12-10 (owner): admins see what clients asked to have refunded, with the purchase,
+ * and approve (the usual refund) or decline with a reason the client sees.
+ */
+function RefundRequests({ onChange }: { onChange: () => void }) {
+  const [status, setStatus] = useState<(typeof REFUND_FILTERS)[number]['id']>('pending');
+  const state = useLoad(
+    () => get<{ requests: RefundRequest[] }>(`/checkout/refund-requests?status=${status}`),
+    [status],
+  );
+  const act = useAction();
+  const [declining, setDeclining] = useState<string | null>(null);
+  const [why, setWhy] = useState('');
+  const decide = async (r: RefundRequest, decision: 'approve' | 'decline') => {
+    if (
+      decision === 'approve' &&
+      !window.confirm(
+        r.purchase.transferAmount > 0
+          ? t('Refund {amount}? Send the money back yourself to: {account}', {
+              amount: won(r.purchase.transferAmount),
+              account: r.refundAccount ?? '',
+            })
+          : t('Refund this purchase? The coupon amount goes back to the client.'),
+      )
+    ) {
+      return;
+    }
+    const ok = await act.run(() =>
+      post(`/checkout/refund-requests/${r.id}/decide`, {
+        decision,
+        ...(decision === 'decline' ? { reason: why.trim() } : {}),
+      }),
+    );
+    if (ok) {
+      setDeclining(null);
+      setWhy('');
+      await state.reload();
+      onChange();
+    }
+  };
+  return (
+    <div className="stack">
+      <div className="seg" role="tablist">
+        {REFUND_FILTERS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            role="tab"
+            aria-selected={status === f.id}
+            className={status === f.id ? 'on' : ''}
+            onClick={() => setStatus(f.id)}
+            data-testid={`refund-filter-${f.id}`}
+          >
+            {t(f.label)}
+          </button>
+        ))}
+      </div>
+      <ErrorNote error={act.error} />
+      <Loaded
+        state={state}
+        isEmpty={(d) => !d.requests.length}
+        empty={status === 'pending' ? t('No refund requests are waiting.') : t('Nothing here yet.')}
+      >
+        {(d) => (
+          <div className="stack">
+            {d.requests.map((r) => (
+              <div key={r.id} className="card stack" data-testid="refund-request">
+                <div className="row between">
+                  <div style={{ minWidth: 0 }}>
+                    <b>{r.purchase.client.name}</b>
+                    <div className="muted small">
+                      {t('Purchase {no}', { no: r.purchase.receiptNo })} ·{' '}
+                      {t('asked {time}', { time: time(r.createdAt) })}
+                    </div>
+                  </div>
+                  <b style={{ fontSize: 18 }}>{won(r.purchase.total)}</b>
+                </div>
+                <div className="notice">“{r.reason}”</div>
+                <div className="muted small">
+                  {r.purchase.lines
+                    .map((l) => (l.scaleLabel ? l.name : `${l.name} × ${l.quantity}`))
+                    .join(', ')}
+                </div>
+                {r.purchase.transferAmount > 0 ? (
+                  <div className="sender-line">
+                    <span className="muted small">
+                      {t('Pay back {amount} to', { amount: won(r.purchase.transferAmount) })}
+                    </span>
+                    <b>{r.refundAccount ?? '—'}</b>
+                  </div>
+                ) : null}
+                {r.purchase.couponAmount > 0 ? (
+                  <span className="muted small">
+                    {t('{amount} goes back to their coupons.', {
+                      amount: won(r.purchase.couponAmount),
+                    })}
+                  </span>
+                ) : null}
+                {r.status !== 'pending' ? (
+                  <span className="muted small">
+                    {r.decidedBy
+                      ? t('{name} decided at {time}', {
+                          name: r.decidedBy,
+                          time: time(r.decidedAt),
+                        })
+                      : time(r.decidedAt)}
+                    {r.declineReason ? ` · “${r.declineReason}”` : ''}
+                  </span>
+                ) : declining === r.id ? (
+                  <form
+                    className="stack"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void decide(r, 'decline');
+                    }}
+                  >
+                    <input
+                      value={why}
+                      maxLength={300}
+                      autoFocus
+                      placeholder={t('Why not? The client sees this.')}
+                      onChange={(e) => setWhy(e.target.value)}
+                      data-testid="refund-decline-reason"
+                    />
+                    <div className="row">
+                      <button type="submit" disabled={act.busy || !why.trim()}>
+                        {t('Decline')}
+                      </button>
+                      <button type="button" className="ghost" onClick={() => setDeclining(null)}>
+                        {t('Back')}
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="row">
+                    <button
+                      type="button"
+                      disabled={act.busy}
+                      onClick={() => void decide(r, 'approve')}
+                      data-testid="refund-approve"
+                    >
+                      {t('Refund')}
+                    </button>
+                    <button
+                      type="button"
+                      className="ghost"
+                      onClick={() => {
+                        setDeclining(r.id);
+                        setWhy('');
+                      }}
+                      data-testid="refund-decline"
+                    >
+                      {t('Decline')}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </Loaded>
+    </div>
+  );
+}
+
 function TransfersTab({ admin, onChange }: { admin: boolean; onChange: () => void }) {
   const [view, setView] = useState<'check' | 'history'>('check');
   return (

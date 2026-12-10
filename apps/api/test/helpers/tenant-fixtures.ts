@@ -514,6 +514,10 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         priceSource: 'app',
       },
     });
+    // Decided 2026-12-10: a refund a client asked for.
+    await tx.refundRequest.create({
+      data: { ...mine, purchaseId: purchase.id, reason: 'Stale', refundAccount: 'KB 1' },
+    });
     await tx.purchasePass.create({
       data: {
         ...mine,

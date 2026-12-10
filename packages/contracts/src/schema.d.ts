@@ -5235,6 +5235,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/client/purchases/{id}/refund-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the store for a refund of a paid purchase
+         * @description Decided 2026-12-10 (owner): the client gives a reason and, when part was paid by transfer, the bank and account number to send it back to (400 fields.refundAccount without it). One open request per purchase (409 ALREADY_ASKED); only a paid purchase (409 NOT_REFUNDABLE). The store's admins decide; the purchase shows the request and the answer. Audited; the store's staff are notified.
+         */
+        post: operations["requestClientRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/purchases/{id}/refund-request/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take back a refund request the store has not decided
+         * @description Decided 2026-12-10 (owner). 404 when there is no open request. Audited.
+         */
+        post: operations["cancelClientRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/client/purchases/{id}/cancel": {
         parameters: {
             query?: never;
@@ -5731,6 +5771,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkout/refund-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Refunds clients asked for, with their purchase
+         * @description Decided 2026-12-10 (owner): admins (checkout.refund) see requests by status, pending by default (oldest first), each with the reason, the account to send the transfer part back to, and the purchase. Only this store's rows.
+         */
+        get: operations["listRefundRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/refund-requests/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve (the usual refund) or decline a client's refund request
+         * @description Decided 2026-12-10 (owner): approve runs the HC-12 refund (stock and coupon back, pass cancelled; the transfer part is sent back by hand to the client's account); decline needs a reason the client sees. Admins only. 409 when already decided. Audited.
+         */
+        post: operations["decideRefundRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkout/coupon-offers": {
         parameters: {
             query?: never;
@@ -5892,6 +5972,10 @@ export interface components {
             lines: components["schemas"]["ClientLine"][];
         };
         ClientPurchase: {
+            /** @description The client's latest refund request and its answer (2026-12-10). */
+            refundRequest?: {
+                [key: string]: unknown;
+            } | null;
             /** @description The sender name given with "I have sent it" (2026-12-10). */
             senderName?: string | null;
             /** @description The transfer proof the client sent (decided 2026-12-10); a short-lived private link. */
@@ -20156,6 +20240,69 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    requestClientRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                    refundAccount?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        purchase: components["schemas"]["ClientPurchase"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    cancelClientRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        purchase: components["schemas"]["ClientPurchase"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     cancelClientPurchase: {
         parameters: {
             query?: never;
@@ -20417,6 +20564,8 @@ export interface operations {
                     "application/json": {
                         waiting: number;
                         notChecked: number;
+                        /** @description Refunds clients asked for, waiting for an admin (2026-12-10). */
+                        refundRequests?: number;
                         ready: boolean;
                     };
                 };
@@ -21295,6 +21444,79 @@ export interface operations {
                         order: {
                             [key: string]: unknown;
                         };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listRefundRequests: {
+        parameters: {
+            query?: {
+                status?: "pending" | "approved" | "declined" | "cancelled";
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        requests: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    decideRefundRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    decision: "approve" | "decline";
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        purchase: components["schemas"]["StorePurchase"];
                     };
                 };
             };

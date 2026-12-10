@@ -23,6 +23,10 @@ import {
   type PurchasesQuery,
   purchasesQuerySchema,
   reapproveSchema,
+  type RefundDecisionInput,
+  refundDecisionSchema,
+  type RefundRequestsQuery,
+  refundRequestsQuerySchema,
   refundSchema,
   type ReviewInput,
   reviewSchema,
@@ -184,6 +188,29 @@ export class CheckoutController {
   @RequireOrg('checkout.transfers.review')
   transfers(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
     return this.checkout.transfers(user, org);
+  }
+
+  /** Decided 2026-12-10 (owner): refunds clients asked for. */
+  @Get('refund-requests')
+  @RequireOrg('checkout.refund')
+  refundRequests(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(refundRequestsQuerySchema) q: RefundRequestsQuery,
+  ) {
+    return this.checkout.refundRequests(user, org, q);
+  }
+
+  @Post('refund-requests/:id/decide')
+  @HttpCode(200)
+  @RequireOrg('checkout.refund')
+  decideRefund(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(refundDecisionSchema) body: RefundDecisionInput,
+  ) {
+    return this.checkout.decideRefund(user, org, id, body);
   }
 
   /** Decided 2026-12-10 (owner): Transfers → History, one day at a time. */

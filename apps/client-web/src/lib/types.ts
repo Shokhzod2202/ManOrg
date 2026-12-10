@@ -80,6 +80,18 @@ export interface Purchase {
   bank: Bank | null;
   /** Decided 2026-12-10: the transfer proof the client sent; a short-lived private link. */
   proof?: { url: string; type: string } | null;
+  /** Decided 2026-12-10: the client's latest refund request on this purchase, if any. */
+  refundRequest?: RefundRequest | null;
+}
+
+export interface RefundRequest {
+  id: string;
+  status: 'pending' | 'approved' | 'declined' | 'cancelled';
+  reason: string;
+  refundAccount: string | null;
+  declineReason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
 }
 
 export interface Coupons {

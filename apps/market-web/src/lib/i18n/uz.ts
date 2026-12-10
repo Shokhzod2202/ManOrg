@@ -1646,4 +1646,15 @@ export const uz: Record<string, string> = {
   'sent {time}': '{time} da yuborilgan',
   '{name} decided at {time}': '{name} {time} da qaror qildi',
   'Sent from': 'Yuboruvchi',
+  Declined: 'Rad etilgan',
+  'No refund requests are waiting.': "Kutilayotgan qaytarish so'rovlari yo'q.",
+  'Pay back {amount} to': '{amount} qaytariladigan joy',
+  'Refund this purchase? The coupon amount goes back to the client.':
+    'Bu xaridni qaytarasizmi? Kupon summasi mijozga qaytadi.',
+  'Refund {amount}? Send the money back yourself to: {account}':
+    "{amount} qaytarilsinmi? Pulni o'zingiz shu hisobga yuboring: {account}",
+  Refunds: 'Qaytarishlar',
+  'Why not? The client sees this.': "Nega yo'q? Mijoz buni ko'radi.",
+  'asked {time}': "{time} so'ragan",
+  '{amount} goes back to their coupons.': '{amount} kuponlariga qaytadi.',
 };

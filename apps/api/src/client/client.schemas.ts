@@ -69,3 +69,13 @@ export const purchasesQuerySchema = z.strictObject({
 /** Decided 2026-12-10 (owner): "I have sent it" carries the sender name with the proof file. */
 export const sentSchema = z.strictObject({ senderName });
 export type SentInput = z.infer<typeof sentSchema>;
+
+/**
+ * Decided 2026-12-10 (owner): a client asks for a refund. The account the transfer part goes back
+ * to is required when part of the purchase was paid by transfer (checked in the service).
+ */
+export const refundRequestSchema = z.strictObject({
+  reason: z.string().trim().min(1, 'Say why you want a refund.').max(500),
+  refundAccount: z.string().trim().max(120).optional(),
+});
+export type RefundRequestInput = z.infer<typeof refundRequestSchema>;

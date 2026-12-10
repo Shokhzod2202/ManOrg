@@ -2665,9 +2665,10 @@ model ClientPurchase {
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  lines        ClientPurchaseLine[]
-  passes       PurchasePass[]
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  lines          ClientPurchaseLine[]
+  passes         PurchasePass[]
+  refundRequests RefundRequest[]
 
   @@index([organizationId, status, createdAt])
   @@index([userId, createdAt])
@@ -2821,4 +2822,30 @@ model CouponLedger {
   @@index([userId, couponGroupId])
   @@index([organizationId, userId])
   @@map("coupon_ledger")
+}
+
+/// Decided 2026-12-10 (owner): a client asks for a refund of a paid purchase. Admins approve it
+/// (the usual refund, HC-12) or decline it with a reason. One pending request per purchase.
+/// Statuses: pending, approved, declined, cancelled.
+model RefundRequest {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  purchaseId     String    @map("purchase_id") @db.Uuid
+  reason         String
+  /// Where the transfer part goes back, as the client typed it (bank and number).
+  refundAccount  String?   @map("refund_account")
+  status         String    @default("pending")
+  decidedById    String?   @map("decided_by") @db.Uuid
+  decidedAt      DateTime? @map("decided_at") @db.Timestamptz(3)
+  declineReason  String?   @map("decline_reason")
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  purchase ClientPurchase @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, status, createdAt])
+  @@index([userId])
+  @@map("refund_requests")
 }

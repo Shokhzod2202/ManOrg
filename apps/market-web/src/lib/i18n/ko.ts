@@ -1616,4 +1616,15 @@ export const ko: Record<string, string> = {
   'sent {time}': '{time} 보냄',
   '{name} decided at {time}': '{name}님이 {time}에 결정',
   'Sent from': '보낸 사람',
+  Declined: '거절됨',
+  'No refund requests are waiting.': '기다리는 환불 요청이 없습니다.',
+  'Pay back {amount} to': '{amount} 돌려보낼 곳',
+  'Refund this purchase? The coupon amount goes back to the client.':
+    '이 구매를 환불할까요? 쿠폰 금액은 고객에게 돌아갑니다.',
+  'Refund {amount}? Send the money back yourself to: {account}':
+    '{amount}을 환불할까요? 직접 다음 계좌로 송금해 주세요: {account}',
+  Refunds: '환불',
+  'Why not? The client sees this.': '거절 사유 (고객에게 보입니다)',
+  'asked {time}': '{time} 요청',
+  '{amount} goes back to their coupons.': '{amount}은 쿠폰으로 돌아갑니다.',
 };

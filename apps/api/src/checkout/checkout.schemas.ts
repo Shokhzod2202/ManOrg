@@ -98,3 +98,20 @@ export type HistoryQuery = z.infer<typeof historyQuerySchema>;
 
 /** Decided 2026-12-10 (owner): approve a transfer rejected by mistake; admins, with a reason. */
 export const reapproveSchema = z.strictObject({ reason: z.string().trim().min(1).max(300) });
+
+/** Decided 2026-12-10 (owner): the refund requests to look at (pending by default). */
+export const refundRequestsQuerySchema = z.strictObject({
+  status: z.enum(['pending', 'approved', 'declined', 'cancelled']).default('pending'),
+});
+export type RefundRequestsQuery = z.infer<typeof refundRequestsQuerySchema>;
+
+export const refundDecisionSchema = z
+  .strictObject({
+    decision: z.enum(['approve', 'decline']),
+    reason: z.string().trim().min(1).max(500).optional(),
+  })
+  .refine((v) => v.decision !== 'decline' || !!v.reason, {
+    message: 'Tell the client why.',
+    path: ['reason'],
+  });
+export type RefundDecisionInput = z.infer<typeof refundDecisionSchema>;

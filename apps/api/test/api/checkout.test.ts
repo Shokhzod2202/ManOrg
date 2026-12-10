@@ -950,3 +950,86 @@ describe('the sender name on a transfer (decided 2026-12-10)', () => {
     await emp().post(`/checkout/purchases/${id}/review`).send({ decision: 'approve' }).expect(200);
   });
 });
+
+describe('refund requests from clients (decided 2026-12-10)', () => {
+  type P = { id: string; status: string; transferAmount: number };
+  it('a client asks; admins decline with a reason or approve; the client can ask again', async () => {
+    const mine: P[] = (await cl(client2).get('/client/purchases').expect(200)).body.purchases;
+    const paid = mine.find((p) => p.status === 'paid' && p.transferAmount > 0)!;
+    expect(paid).toBeDefined();
+    const ask = (body: object, who = cl(client2)) =>
+      who.post(`/client/purchases/${paid.id}/refund-request`).send(body);
+    await ask({}).expect(400);
+    const noAccount = await ask({ reason: 'Bread was stale' }).expect(400);
+    expect(noAccount.body.error.fields.refundAccount).toBeDefined();
+    await ask({ reason: 'x', refundAccount: 'KB 1' }, cl()).expect(404);
+    const asked = (
+      await ask({ reason: 'Bread was stale', refundAccount: '하나은행 748-911-282616' }).expect(200)
+    ).body.purchase;
+    expect(asked.refundRequest).toMatchObject({ status: 'pending', reason: 'Bread was stale' });
+    await ask({ reason: 'again', refundAccount: 'KB 1' }).expect(409);
+
+    await emp().get('/checkout/refund-requests').expect(403);
+    const list = (await adm().get('/checkout/refund-requests').expect(200)).body.requests;
+    const r = list.find((x: { purchase: { id: string } }) => x.purchase.id === paid.id);
+    expect(r).toMatchObject({ refundAccount: '하나은행 748-911-282616', status: 'pending' });
+    const other = (await api.as(otherAdmin, otherId).get('/checkout/refund-requests').expect(200))
+      .body.requests;
+    expect(other).toEqual([]);
+    await api
+      .as(otherAdmin, otherId)
+      .post(`/checkout/refund-requests/${r.id}/decide`)
+      .send({ decision: 'approve' })
+      .expect(404);
+    expect((await adm().get('/checkout/summary').expect(200)).body.refundRequests).toBeGreaterThan(
+      0,
+    );
+
+    await adm()
+      .post(`/checkout/refund-requests/${r.id}/decide`)
+      .send({ decision: 'decline' })
+      .expect(400);
+    await emp()
+      .post(`/checkout/refund-requests/${r.id}/decide`)
+      .send({ decision: 'decline', reason: 'x' })
+      .expect(403);
+    await adm()
+      .post(`/checkout/refund-requests/${r.id}/decide`)
+      .send({ decision: 'decline', reason: 'Eaten already' })
+      .expect(200);
+    let seen = (await cl(client2).get(`/client/purchases/${paid.id}`).expect(200)).body.purchase;
+    expect(seen.refundRequest).toMatchObject({
+      status: 'declined',
+      declineReason: 'Eaten already',
+    });
+    expect(seen.status).toBe('paid');
+    await adm()
+      .post(`/checkout/refund-requests/${r.id}/decide`)
+      .send({ decision: 'approve' })
+      .expect(409);
+
+    // Asks again, takes it back, asks once more; this time it is approved.
+    await ask({ reason: 'Please', refundAccount: 'KB 1' }).expect(200);
+    await cl(client2).post(`/client/purchases/${paid.id}/refund-request/cancel`).expect(200);
+    await cl(client2).post(`/client/purchases/${paid.id}/refund-request/cancel`).expect(404);
+    await ask({ reason: 'Please, really', refundAccount: 'KB 1' }).expect(200);
+    const r2 = (await adm().get('/checkout/refund-requests').expect(200)).body.requests.find(
+      (x: { purchase: { id: string } }) => x.purchase.id === paid.id,
+    );
+    const done = (
+      await adm()
+        .post(`/checkout/refund-requests/${r2.id}/decide`)
+        .send({ decision: 'approve' })
+        .expect(200)
+    ).body.purchase;
+    expect(done.status).toBe('refunded');
+    seen = (await cl(client2).get(`/client/purchases/${paid.id}`).expect(200)).body.purchase;
+    expect(seen.refundRequest.status).toBe('approved');
+    const audit = await auditFor(r2.id, { organizationId: storeId, userId: owner.userId });
+    expect(audit.map((a) => a.action)).toEqual(
+      expect.arrayContaining(['refund_request.create', 'refund_request.approve']),
+    );
+    // A refunded purchase cannot be asked again.
+    await ask({ reason: 'more', refundAccount: 'KB 1' }).expect(409);
+  });
+});

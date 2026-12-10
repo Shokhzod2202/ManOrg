@@ -194,6 +194,25 @@ async function setUpStore() {
   // The pass closes by itself and the purchase reads Checked.
   await c.waitForSelector('[data-testid=checked-note]', { timeout: 15_000 });
   await shot(c, '11-checked');
+
+  // --- The client asks for a refund; an admin approves it (decided 2026-12-10) -----------------
+  await c.click('[data-testid=refund-ask]');
+  await c.fill('[data-testid=refund-reason]', 'The cola was flat');
+  await c.fill('[data-testid=refund-account]', 'KB 123-45-6789 AZIZ CLIENT');
+  await shot(c, '11b-refund-ask');
+  await c.click('[data-testid=refund-send]');
+  await c.waitForSelector('[data-testid=refund-cancel]');
+  s.on('dialog', (d) => void d.accept());
+  await s.goto(`${STORE}/app/checkout?tab=refunds`);
+  await s.waitForSelector('[data-testid=refund-request]:has-text("The cola was flat")');
+  if (!(await s.textContent('[data-testid=refund-request]')).includes('KB 123-45-6789'))
+    throw new Error('staff do not see the refund account');
+  await shot(s, '11c-store-refunds');
+  await s.click('[data-testid=refund-approve]');
+  await s.waitForSelector('[data-testid=refund-request]', { state: 'detached' });
+  await c.reload();
+  await c.waitForSelector('[data-testid=purchase-status][data-status=refunded]');
+  await shot(c, '11d-refunded');
   await c.click('[data-testid=tab-purchases]');
   await c.waitForSelector('[data-testid=purchase-row]');
   await c.click('[data-testid=tab-coupons]');

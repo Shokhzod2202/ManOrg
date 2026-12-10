@@ -23,6 +23,8 @@ import {
   lineQuantitySchema,
   paySchema,
   purchasesQuerySchema,
+  type RefundRequestInput,
+  refundRequestSchema,
   type SentInput,
   sentSchema,
   type SignUpInput,
@@ -198,6 +200,23 @@ export class ClientController {
   @HttpCode(200)
   cancel(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
     return this.clients.cancel(user.userId, id);
+  }
+
+  /** Decided 2026-12-10 (owner): ask the store for a refund of a paid purchase. */
+  @Post('purchases/:id/refund-request')
+  @HttpCode(200)
+  requestRefund(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @ZodBody(refundRequestSchema) body: RefundRequestInput,
+  ) {
+    return this.clients.requestRefund(user.userId, id, body);
+  }
+
+  @Post('purchases/:id/refund-request/cancel')
+  @HttpCode(200)
+  cancelRefund(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
+    return this.clients.cancelRefund(user.userId, id);
   }
 
   @Post('purchases/:id/again')

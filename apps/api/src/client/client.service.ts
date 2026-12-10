@@ -26,6 +26,7 @@ import { CONTENT_TYPES, type FileExt, newKey, sniffProof } from '../storage/stor
 import { StorageService } from '../storage/storage.service';
 import {
   type AddLineInput,
+  type RefundRequestInput,
   type SignUpInput,
   type StartShoppingInput,
   type UpdateMeInput,
@@ -712,6 +713,75 @@ export class ClientService {
     return out;
   }
 
+  /**
+   * Decided 2026-12-10 (owner): the client asks for a refund of a paid purchase, with a reason
+   * and, when part was paid by transfer, the account to send it back to. One open request per
+   * purchase; the store's admins decide.
+   */
+  requestRefund(userId: string, id: string, input: RefundRequestInput) {
+    return this.inPurchase(userId, id, async (tx, p) => {
+      if (p.status !== 'paid' && p.status !== 'checked') {
+        throw Errors.conflict('NOT_REFUNDABLE', 'Only a paid purchase can be refunded.');
+      }
+      if (p.transferAmount > 0 && !input.refundAccount) {
+        throw Errors.validation({
+          refundAccount: ['Type the bank and account number to send the money back to.'],
+        });
+      }
+      const open = await tx.refundRequest.findFirst({
+        where: { purchaseId: id, status: 'pending' },
+        select: { id: true },
+      });
+      if (open) throw Errors.conflict('ALREADY_ASKED', 'You already asked for this refund.');
+      const r = await tx.refundRequest.create({
+        data: {
+          organizationId: p.organizationId,
+          userId,
+          purchaseId: id,
+          reason: input.reason,
+          refundAccount: p.transferAmount > 0 ? (input.refundAccount ?? null) : null,
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: p.organizationId,
+        actor: userActor(userId),
+        action: 'refund_request.create',
+        entity: 'refund_request',
+        entityId: r.id,
+        after: { purchaseId: id, reason: input.reason, refundAccount: r.refundAccount },
+      });
+      await this.notifyStaff(tx, p.organizationId, 'checkout.refund_request', {
+        refundRequestId: r.id,
+        purchaseId: id,
+      });
+      return { purchase: await this.presentPurchase(tx, id) };
+    });
+  }
+
+  /** The client takes back a refund request the store has not decided yet. */
+  cancelRefund(userId: string, id: string) {
+    return this.inPurchase(userId, id, async (tx) => {
+      const r = await tx.refundRequest.findFirst({
+        where: { purchaseId: id, userId, status: 'pending' },
+      });
+      if (!r) throw Errors.notFound('Refund request');
+      await tx.refundRequest.update({
+        where: { id: r.id },
+        data: { status: 'cancelled', version: { increment: 1 } },
+      });
+      await this.audit.record(tx, {
+        organizationId: r.organizationId,
+        actor: userActor(userId),
+        action: 'refund_request.cancel',
+        entity: 'refund_request',
+        entityId: r.id,
+        before: { status: 'pending' },
+        after: { status: 'cancelled' },
+      });
+      return { purchase: await this.presentPurchase(tx, id) };
+    });
+  }
+
   /** The client gives up before the transfer is sent; a held coupon part comes back. */
   cancel(userId: string, id: string) {
     return this.inPurchase(userId, id, async (tx, p) => {
@@ -1335,6 +1405,10 @@ export class ClientService {
   /** A purchase as the client sees it (CL-18): works in the client's or the store's context. */
   private async presentPurchase(tx: Tx, id: string) {
     const p = await tx.clientPurchase.findUniqueOrThrow({ where: { id } });
+    const refund = await tx.refundRequest.findFirst({
+      where: { purchaseId: id },
+      orderBy: { createdAt: 'desc' },
+    });
     const [lines, org, pass, settings] = await Promise.all([
       tx.clientPurchaseLine.findMany({
         where: { purchaseId: id },
@@ -1370,6 +1444,18 @@ export class ClientService {
       refundReason: p.refundReason,
       cancelledAt: p.cancelledAt,
       senderName: p.senderName,
+      // Decided 2026-12-10 (owner): the client's refund request and how it was decided.
+      refundRequest: refund
+        ? {
+            id: refund.id,
+            status: refund.status,
+            reason: refund.reason,
+            refundAccount: refund.refundAccount,
+            declineReason: refund.declineReason,
+            createdAt: refund.createdAt,
+            decidedAt: refund.decidedAt,
+          }
+        : null,
       // Decided 2026-12-10 (owner): the client sees their own proof as sent.
       proof: p.proofKey
         ? { url: await this.storage.signedUrl(p.proofKey), type: p.proofType ?? 'image/jpeg' }
