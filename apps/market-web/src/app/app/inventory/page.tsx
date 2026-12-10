@@ -1,5 +1,13 @@
 'use client';
-import { type FormEvent, memo, useCallback, useDeferredValue, useMemo, useState } from 'react';
+import {
+  type FormEvent,
+  memo,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { AiPrompt } from '../../../components/ai-prompt';
 import { STOCK_PROMPT } from '../../../lib/ai-prompts';
 import { Icon } from '../../../components/icons';
@@ -870,6 +878,11 @@ export default function Inventory() {
   const admin = org?.role === 'admin';
   const seller = org?.organization.type === 'distributor';
   const [view, setView] = useState<View>('stock');
+  // A notice opens a view directly: /app/inventory?view=expiring (decided 2026-12-11, owner).
+  useEffect(() => {
+    const v = new URLSearchParams(window.location.search).get('view');
+    if (v === 'expiring' || v === 'count' || v === 'approve') setView(v);
+  }, []);
   const [moving, setMoving] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState('');

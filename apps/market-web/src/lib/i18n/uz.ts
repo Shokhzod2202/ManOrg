@@ -1848,4 +1848,13 @@ export const uz: Record<string, string> = {
   'Starts later': 'Keyinroq boshlanadi',
   Paused: "To'xtatilgan",
   Ended: 'Tugagan',
+  'A stock count is waiting for your approval.': "Ombor sanog'i tasdiqlashingizni kutmoqda.",
+  'Nothing sold on this day.': 'Bu kuni hech narsa sotilmagan.',
+  'Sales by day': 'Kunlik savdo',
+  'This day by hour and product →': "Bu kun soat va mahsulot bo'yicha →",
+  'Your order was confirmed.': 'Buyurtmangiz tasdiqlandi.',
+  'Your stock count was approved.': "Ombor sanog'ingiz tasdiqlandi.",
+  'Your stock count was not approved.': "Ombor sanog'ingiz tasdiqlanmadi.",
+  '{item} expires on {expiresOn}.': '{item} muddati {expiresOn} da tugaydi.',
+  '{item} has expired ({expiresOn}).': "{item} muddati o'tgan ({expiresOn}).",
 };

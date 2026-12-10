@@ -1,5 +1,5 @@
 'use client';
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import { AiPrompt } from '../../../components/ai-prompt';
 import { SALES_PROMPT } from '../../../lib/ai-prompts';
 import { Loaded, PageHead } from '../../../components/ui';
@@ -113,6 +113,21 @@ export default function Reports() {
   };
   const [custom, setCustom] = useState(() => rangeOf('30'));
   const [product, setProduct] = useState<{ id: string; name: string } | null>(null);
+  // Decided 2026-12-11 (owner): a day tapped on Today opens here with ?by=hour&from=&to=; a
+  // link is not a pick, so it is not learned.
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const v = p.get('by');
+    if (v && (BYS as readonly string[]).includes(v)) setBy(v as By, false);
+    const from = p.get('from');
+    const to = p.get('to');
+    const day = /^\d{4}-\d{2}-\d{2}$/;
+    if (from && to && day.test(from) && day.test(to) && from <= to) {
+      setCustom({ from, to });
+      setCustomOn(true);
+    }
+    // Once, on opening.
+  }, []);
   const range = preset === 'custom' ? custom : rangeOf(preset);
   const query = new URLSearchParams({ by, from: range.from, to: range.to });
   if (product) query.set('productId', product.id);

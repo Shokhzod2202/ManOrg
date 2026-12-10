@@ -1816,4 +1816,13 @@ export const ko: Record<string, string> = {
   'Starts later': '나중에 시작',
   Paused: '일시 중지됨',
   Ended: '종료됨',
+  'A stock count is waiting for your approval.': '재고 조사가 승인을 기다리고 있습니다.',
+  'Nothing sold on this day.': '이날은 판매가 없습니다.',
+  'Sales by day': '일별 매출',
+  'This day by hour and product →': '이날 시간별·상품별 보기 →',
+  'Your order was confirmed.': '주문이 확인되었습니다.',
+  'Your stock count was approved.': '재고 조사가 승인되었습니다.',
+  'Your stock count was not approved.': '재고 조사가 승인되지 않았습니다.',
+  '{item} expires on {expiresOn}.': '{item} 유통기한 {expiresOn}.',
+  '{item} has expired ({expiresOn}).': '{item} 유통기한이 지났습니다 ({expiresOn}).',
 };

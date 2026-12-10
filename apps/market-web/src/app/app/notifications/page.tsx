@@ -7,6 +7,7 @@ import { BAKERY_APP_URL, useSession } from '../../../lib/session';
 import { useLoad } from '../../../lib/use-load';
 import { intl, mark, t } from '../../../lib/i18n';
 import { localDate } from '../../../lib/dates';
+import { shortDate } from '../../../lib/format';
 
 interface Notice {
   id: string;
@@ -54,6 +55,13 @@ const TEXT: Record<string, string> = {
   'checkout.refund_request': mark('A client asked for a refund.'),
   'checkout.chat_message': mark('New message from {clientName}.'),
   'partner.details.request': mark('{partnerName} asked to change their business details.'),
+  // Decided 2026-12-11 (owner): stock notices said "stock.expiring" and opened Today.
+  'stock.expiring': mark('{item} expires on {expiresOn}.'),
+  'stock.expired': mark('{item} has expired ({expiresOn}).'),
+  'stock.count_submitted': mark('A stock count is waiting for your approval.'),
+  'stock.count_approved': mark('Your stock count was approved.'),
+  'stock.count_rejected': mark('Your stock count was not approved.'),
+  'order.confirmed': mark('Your order was confirmed.'),
   'partner.details.decided': mark('{partnerName} answered your change of business details.'),
 };
 
@@ -78,6 +86,8 @@ function textOf(n: Notice, member: boolean): string {
   return t(TEXT[n.type] ?? n.type, {
     partnerName: String(n.payload.partnerName ?? ''),
     clientName: String(n.payload.clientName ?? ''),
+    item: String(n.payload.item ?? ''),
+    expiresOn: typeof n.payload.expiresOn === 'string' ? shortDate(n.payload.expiresOn) : '',
   });
 }
 
@@ -106,6 +116,14 @@ function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: boolean)
     return n.type === 'checkout.refund_request'
       ? '/app/checkout?tab=refunds'
       : '/app/checkout?tab=transfers';
+  }
+  // Expiring stock opens the Expiring list; a count waiting opens Approve.
+  if (area === 'stock') {
+    return n.type === 'stock.count_submitted'
+      ? '/app/inventory?view=approve'
+      : n.type === 'stock.count_approved' || n.type === 'stock.count_rejected'
+        ? '/app/inventory'
+        : '/app/inventory?view=expiring';
   }
   const pages: Record<string, string> = {
     task: '/app/tasks',
