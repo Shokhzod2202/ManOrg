@@ -136,7 +136,7 @@ function Checkout() {
             type="button"
             role="tab"
             aria-selected={tab === x.id}
-            className={tab === x.id ? '' : 'ghost'}
+            className={tab === x.id ? 'co-tab on' : 'co-tab'}
             onClick={() => go(x.id)}
             data-testid={`co-tab-${x.id}`}
           >
@@ -538,6 +538,22 @@ interface ClientRow {
   couponBalance: number;
 }
 
+const initials = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('') || '?';
+
+/** +821058119669 → 010-5811-9669 (Korean mobile); anything else as stored. */
+function phoneText(phone: string) {
+  const local = phone.replace(/^\+82/, '0').replace(/\D/g, '');
+  return /^01\d{9}$/.test(local)
+    ? `${local.slice(0, 3)}-${local.slice(3, 7)}-${local.slice(7)}`
+    : phone.replace(/^\+82/, '0');
+}
+
 function Clients() {
   const state = useLoad(() => get<{ clients: ClientRow[] }>('/checkout/clients'));
   const [q, setQ] = useState('');
@@ -565,35 +581,52 @@ function Clients() {
           );
           return (
             <div className="stack">
-              <span className="muted small">{t('{n} clients', { n: d.clients.length })}</span>
+              <span className="muted small">
+                {d.clients.length === 1 ? t('1 client') : t('{n} clients', { n: d.clients.length })}
+              </span>
+              {rows.length ? null : <div className="empty">{t('No client matches.')}</div>}
               {rows.map((c) => (
-                <div key={c.userId} className="card stack" data-testid="client-row">
+                <div key={c.userId} className="card co-client" data-testid="client-row">
                   <button
                     type="button"
-                    className="plain row between"
-                    style={{ textAlign: 'left', width: '100%' }}
+                    className="plain co-client-head"
+                    aria-expanded={open === c.userId}
                     onClick={() => setOpen(open === c.userId ? null : c.userId)}
                   >
-                    <span>
-                      <b>{c.name}</b>{' '}
-                      {c.left ? <span className="pill grey">{t('Left')}</span> : null}
-                      <br />
+                    <span className="avatar co-avatar" aria-hidden>
+                      {initials(c.name)}
+                    </span>
+                    <span className="grow">
+                      <span className="co-client-name">
+                        <b>{c.name}</b>
+                        {c.left ? <span className="pill grey">{t('Left')}</span> : null}
+                      </span>
                       <span className="muted small">
-                        {c.phone ? c.phone.replace('+82', '0') : ''} ·{' '}
+                        {c.phone ? phoneText(c.phone) : ''}
+                        {c.phone ? ' · ' : ''}
                         {t('joined {date}', { date: shortDate(c.joinedAt) })}
-                        {c.lastPurchaseAt
-                          ? ` · ${t('last bought {date}', { date: shortDate(c.lastPurchaseAt) })}`
-                          : ''}
                       </span>
                     </span>
-                    <span style={{ textAlign: 'right' }}>
-                      <b>{won(c.totalSpent)}</b>
-                      <br />
-                      <span className="muted small">
-                        {t('Coupon {n}', { n: won(c.couponBalance) })}
-                      </span>
+                    <span className="co-chevron" aria-hidden>
+                      ›
                     </span>
                   </button>
+                  <div className="co-client-stats">
+                    <span>
+                      <span className="muted small">{t('Spent')}</span>
+                      <b>{won(c.totalSpent)}</b>
+                    </span>
+                    <span>
+                      <span className="muted small">{t('Coupon')}</span>
+                      <b className={c.couponBalance > 0 ? 'co-coupon' : ''}>
+                        {won(c.couponBalance)}
+                      </b>
+                    </span>
+                    <span>
+                      <span className="muted small">{t('Last bought')}</span>
+                      <b>{c.lastPurchaseAt ? shortDate(c.lastPurchaseAt) : '—'}</b>
+                    </span>
+                  </div>
                   {open === c.userId ? (
                     <ClientDetail userId={c.userId} onChanged={() => void state.reload()} />
                   ) : null}
@@ -642,25 +675,25 @@ function ClientDetail({ userId, onChanged }: { userId: string; onChanged: () => 
     <Loaded state={state}>
       {(d) => (
         <div className="stack">
-          <form className="row wrap" onSubmit={save}>
+          <form className="co-adjust" onSubmit={save}>
+            <b className="small">{t('Change coupon balance')}</b>
             <input
-              type="number"
+              type="text"
               inputMode="numeric"
+              pattern="-?[0-9]+"
               required
               placeholder={t('+5000 or -5000')}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              style={{ width: 130 }}
             />
             <input
               required
               placeholder={t('Reason')}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              style={{ flex: 1, minWidth: 140 }}
             />
             <button className="ghost" disabled={act.busy}>
-              {t('Change coupon balance')}
+              {t('Save')}
             </button>
           </form>
           <ErrorNote error={act.error} />
@@ -781,40 +814,42 @@ function Setup({ onSaved }: { onSaved: () => void }) {
                   onChange={(e) => setF({ ...f, accountHolder: e.target.value })}
                 />
               </label>
-              <label className="row">
-                <input
-                  type="checkbox"
-                  checked={f.autoApproveTransfers}
-                  onChange={(e) => setF({ ...f, autoApproveTransfers: e.target.checked })}
-                />
-                <span>
-                  {t('Approve transfers automatically')}
-                  <br />
-                  <span className="muted small">
-                    {t(
-                      'Off: staff approve each transfer after seeing it in the bank. On: the client gets the QR code at once, and each transfer waits to be ticked off as checked.',
-                    )}
+              <div className="co-switches">
+                <label className="switch-row">
+                  <span>
+                    {t('Approve transfers automatically')}
+                    <span className="muted small co-switch-sub">
+                      {t(
+                        'Off: staff approve each transfer after seeing it in the bank. On: the client gets the QR code at once, and each transfer waits to be ticked off as checked.',
+                      )}
+                    </span>
                   </span>
-                </span>
-              </label>
-              {/* Decided 2026-12-10 (owner): coupons have their own switch, off by default. */}
-              <label className="row">
-                <input
-                  type="checkbox"
-                  checked={f.autoApproveCoupons}
-                  onChange={(e) => setF({ ...f, autoApproveCoupons: e.target.checked })}
-                  data-testid="auto-approve-coupons"
-                />
-                <span>
-                  {t('Approve coupon purchases automatically')}
-                  <br />
-                  <span className="muted small">
-                    {t(
-                      'Separate from transfers: a coupon is money you hold for the client. Off: staff approve each coupon after seeing the transfer in the bank. On: the coupon is added as soon as the client says it is sent.',
-                    )}
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={f.autoApproveTransfers}
+                    onChange={(e) => setF({ ...f, autoApproveTransfers: e.target.checked })}
+                  />
+                </label>
+                {/* Decided 2026-12-10 (owner): coupons have their own switch, off by default. */}
+                <label className="switch-row">
+                  <span>
+                    {t('Approve coupon purchases automatically')}
+                    <span className="muted small co-switch-sub">
+                      {t(
+                        'Separate from transfers: a coupon is money you hold for the client. Off: staff approve each coupon after seeing the transfer in the bank. On: the coupon is added as soon as the client says it is sent.',
+                      )}
+                    </span>
                   </span>
-                </span>
-              </label>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={f.autoApproveCoupons}
+                    onChange={(e) => setF({ ...f, autoApproveCoupons: e.target.checked })}
+                    data-testid="auto-approve-coupons"
+                  />
+                </label>
+              </div>
               <label>
                 {t('QR code works for (minutes)')}
                 <input

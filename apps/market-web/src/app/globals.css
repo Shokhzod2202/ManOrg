@@ -2824,3 +2824,131 @@ button.stock-tile.on {
   font-size: 1.3rem;
   color: var(--muted, #777);
 }
+
+/* Decided 2026-12-10 (owner): Handheld checkout made for the phone, in the haydar.store look. */
+button.plain {
+  background: none;
+  color: inherit;
+  border-radius: 0;
+  padding: 0;
+  font-weight: inherit;
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+}
+button.plain:hover {
+  background: none;
+}
+.co-tabs {
+  margin: 0 -16px;
+  padding: 2px 16px 6px;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.co-tabs::-webkit-scrollbar {
+  display: none;
+}
+button.co-tab {
+  flex: none;
+  min-height: 38px;
+  padding: 0.4rem 0.95rem;
+  font-size: 0.92rem;
+  background: var(--card);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  scroll-snap-align: start;
+}
+button.co-tab:hover {
+  background: var(--hover);
+}
+button.co-tab.on {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.co-client {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.co-client-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.co-client-head .grow {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.co-client-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.co-client-name b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.co-avatar {
+  width: 44px;
+  height: 44px;
+  font-size: 0.95rem;
+}
+.co-chevron {
+  color: var(--muted);
+  font-size: 1.5rem;
+  line-height: 1;
+  transition: transform 0.15s;
+}
+[aria-expanded='true'] > .co-chevron {
+  transform: rotate(90deg);
+}
+.co-client-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  background: var(--paper);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.co-client-stats > span {
+  display: grid;
+  min-width: 0;
+}
+.co-client-stats b {
+  font-size: 0.98rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.co-coupon {
+  color: var(--ok);
+}
+.co-switches {
+  background: var(--paper);
+  border-radius: 14px;
+  padding: 2px 14px;
+}
+.co-switch-sub {
+  display: block;
+  font-weight: 400;
+  margin-top: 2px;
+}
+.co-tabs {
+  scroll-padding-inline: 16px;
+}
+.co-adjust {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.co-adjust > b,
+.co-adjust > button {
+  grid-column: 1 / -1;
+}
+.co-switches .switch-row input[type='checkbox']:not(:checked) {
+  background: #c9d0dc;
+}

@@ -1591,4 +1591,9 @@ export const ko: Record<string, string> = {
     '바코드가 없는 상품(삼사, 빵 등)으로, 고객이 눌러서 담습니다. 각 상품에는 가격이 필요합니다. 사진이 없는 상품도 저장되지만 사진이 생길 때까지 고객에게 보이지 않습니다.',
   'Separate from transfers: a coupon is money you hold for the client. Off: staff approve each coupon after seeing the transfer in the bank. On: the coupon is added as soon as the client says it is sent.':
     '이체와 별도입니다: 쿠폰은 고객을 위해 보관하는 돈입니다. 끔: 직원이 은행에서 이체를 확인한 뒤 쿠폰마다 승인합니다. 켬: 고객이 송금했다고 하면 바로 쿠폰이 추가됩니다.',
+  '1 client': '고객 1명',
+  'Coupon balance': '쿠폰 잔액',
+  'Last bought': '최근 구매',
+  'No client matches.': '일치하는 고객이 없습니다.',
+  Coupon: '쿠폰',
 };

@@ -1621,4 +1621,9 @@ export const uz: Record<string, string> = {
     'Shtrix-kodi yo‘q mahsulotlar (somsa, pishiriqlar…), mijozlar bosib qo‘shadi. Har biriga narx kerak. Rasmsiz mahsulot saqlanadi, lekin rasmi qo‘shilmaguncha mijozlarga ko‘rinmaydi.',
   'Separate from transfers: a coupon is money you hold for the client. Off: staff approve each coupon after seeing the transfer in the bank. On: the coupon is added as soon as the client says it is sent.':
     'O‘tkazmalardan alohida: kupon — mijoz uchun saqlanadigan pul. O‘chiq: xodimlar bankda o‘tkazmani ko‘rgach har bir kuponni tasdiqlaydi. Yoqiq: mijoz pul yuborganini aytishi bilan kupon qo‘shiladi.',
+  '1 client': '1 ta mijoz',
+  'Coupon balance': 'Kupon qoldig‘i',
+  'Last bought': 'Oxirgi xarid',
+  'No client matches.': 'Mos mijoz topilmadi.',
+  Coupon: 'Kupon',
 };
