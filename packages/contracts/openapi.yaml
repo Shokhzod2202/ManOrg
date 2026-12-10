@@ -10778,6 +10778,9 @@ paths:
     get:
       operationId: getClientStore
       summary: 'A store’s page: menu, new products, app sales, coupon offers, bank account, coupon balance'
+      description: >-
+        Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's
+        points at this store and the last 20 changes.
       tags:
         - client
       x-tenant-scoped: false
@@ -11109,6 +11112,8 @@ paths:
         count of the store's messages. Only the client's own rows.
       tags:
         - client
+      x-tenant-scoped: false
+      x-tenant-actor: client
       responses:
         '200':
           description: OK.
@@ -11142,6 +11147,8 @@ paths:
         member wrote.
       tags:
         - client
+      x-tenant-scoped: false
+      x-tenant-actor: client
       parameters:
         - name: storeId
           in: path
@@ -11920,6 +11927,18 @@ paths:
                   type: integer
                   minimum: 5
                   maximum: 240
+                pointsEnabled:
+                  type: boolean
+                  description: >-
+                    Clients collect points on paid purchases at this store (decided 2026-12-10).
+                    Default off; left out keeps the stored value.
+                pointsRate:
+                  type: number
+                  minimum: 0.01
+                  maximum: 20
+                  description: >-
+                    Percent of the part paid by transfer given as points, rounded down; coupon
+                    money earns none because it was already bought. Default 1. Left out keeps it.
       responses:
         '200':
           description: OK.
@@ -12401,6 +12420,67 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /checkout/clients/{userId}/points-adjust:
+    post:
+      operationId: adjustPoints
+      summary: Add or take a client's points at this store, with a reason
+      description: >-
+        Decided 2026-12-10 (owner): admins only (checkout.points.adjust). Taking points is how
+        they are used for now (a gift or discount at the counter). The balance may not go below
+        zero this way (422 POINTS_SHORT). Only a client of this store (404). Audited as
+        points.adjust.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - amount
+                - reason
+              properties:
+                amount:
+                  type: integer
+                  description: Positive adds, negative takes; not 0.
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - points
+                properties:
+                  points:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
   /checkout/clients/{userId}/coupon-adjust:
     post:
       operationId: adjustCoupon
@@ -13829,6 +13909,9 @@ components:
         - transferAmount
         - lines
       properties:
+        points:
+          type: integer
+          description: Points this purchase gave, after any refund (decided 2026-12-10).
         refundRequest:
           description: The client's latest refund request and its answer (2026-12-10).
           nullable: true

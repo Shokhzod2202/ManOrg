@@ -11,6 +11,7 @@ import {
   lockClient,
   markPaid,
   newPassToken,
+  pointsAt,
   receiptNo,
   releaseHold,
   settingsFor,
@@ -368,8 +369,22 @@ export class ClientService {
       const card = (id: string) => cards.get(id);
       const appIds = [...new Set(app.map((a) => a.productId))];
       const { balance, groupId } = await balanceAt(tx, userId, storeId);
+      // Decided 2026-12-10 (owner): points collected at this store, when the store gives them.
+      const pointRows = await tx.pointLedger.findMany({
+        where: { userId, organizationId: storeId },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+        select: { id: true, amount: true, kind: true, reason: true, createdAt: true },
+      });
+      const pointBalance = await pointsAt(tx, userId, storeId);
       return {
         store: org,
+        points: {
+          enabled: settings.pointsEnabled,
+          rate: settings.pointsRateBp / 100,
+          balance: pointBalance,
+          history: pointRows,
+        },
         // Decided 2026-12-10 (owner): a menu item shows once it has a picture.
         menu: menu
           .map((m) => card(m.productId))
@@ -1409,6 +1424,10 @@ export class ClientService {
       where: { purchaseId: id },
       orderBy: { createdAt: 'desc' },
     });
+    const earned = await tx.pointLedger.aggregate({
+      where: { purchaseId: id },
+      _sum: { amount: true },
+    });
     const [lines, org, pass, settings] = await Promise.all([
       tx.clientPurchaseLine.findMany({
         where: { purchaseId: id },
@@ -1444,6 +1463,8 @@ export class ClientService {
       refundReason: p.refundReason,
       cancelledAt: p.cancelledAt,
       senderName: p.senderName,
+      /** Decided 2026-12-10 (owner): points this purchase gave (after any refund). */
+      points: earned._sum.amount ?? 0,
       // Decided 2026-12-10 (owner): the client's refund request and how it was decided.
       refundRequest: refund
         ? {

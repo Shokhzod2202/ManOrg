@@ -81,6 +81,8 @@ export async function settingsFor(tx: Tx, organizationId: string) {
       autoApproveCoupons: false,
       passMinutes: 30,
       basketHours: 12,
+      pointsEnabled: false,
+      pointsRateBp: 100,
       version: 0,
     }
   );
@@ -205,6 +207,7 @@ export async function markPaid(
     where: { purchaseId: p.id },
     select: { productId: true, quantity: true, unitPrice: true },
   });
+  await earnPoints(tx, p, actorId);
   for (const l of lines) {
     await takeStock(tx, {
       organizationId: p.organizationId,
@@ -306,6 +309,62 @@ export async function refundPurchase(
     where: { purchaseId: p.id, usedAt: null, cancelledAt: null },
     data: { cancelledAt: now },
   });
+  await reversePoints(tx, p, actorId, reason);
+}
+
+/**
+ * Decided 2026-12-10 (owner): points for a paid purchase, when the store has them on: the rate of
+ * the part paid by transfer, rounded down (coupon money was already bought, so it earns none).
+ * Written once per purchase.
+ */
+export function pointsFor(transferAmount: number, rateBp: number): number {
+  return Math.floor((transferAmount * rateBp) / 10_000);
+}
+
+async function earnPoints(tx: Tx, p: PurchaseRow, actorId: string): Promise<void> {
+  const s = await settingsFor(tx, p.organizationId);
+  if (!s.pointsEnabled) return;
+  const amount = pointsFor(p.transferAmount, s.pointsRateBp);
+  if (amount <= 0) return;
+  await tx.pointLedger.create({
+    data: {
+      organizationId: p.organizationId,
+      userId: p.userId,
+      amount,
+      kind: 'earn',
+      purchaseId: p.id,
+      actorId,
+    },
+  });
+}
+
+/** A refund takes back the points that purchase earned (the balance may go below zero). */
+async function reversePoints(tx: Tx, p: PurchaseRow, actorId: string, reason: string) {
+  const earned = await tx.pointLedger.findFirst({
+    where: { purchaseId: p.id, kind: 'earn' },
+    select: { amount: true },
+  });
+  if (!earned) return;
+  await tx.pointLedger.create({
+    data: {
+      organizationId: p.organizationId,
+      userId: p.userId,
+      amount: -earned.amount,
+      kind: 'reverse',
+      purchaseId: p.id,
+      actorId,
+      reason,
+    },
+  });
+}
+
+/** A client's points at one store. */
+export async function pointsAt(tx: Tx, userId: string, organizationId: string) {
+  const sum = await tx.pointLedger.aggregate({
+    where: { userId, organizationId },
+    _sum: { amount: true },
+  });
+  return sum._sum.amount ?? 0;
 }
 
 /** PASS-2: `HP1.` and 32 random bytes; only the SHA-256 of the token is stored. */

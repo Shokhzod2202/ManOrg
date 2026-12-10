@@ -518,6 +518,10 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     await tx.refundRequest.create({
       data: { ...mine, purchaseId: purchase.id, reason: 'Stale', refundAccount: 'KB 1' },
     });
+    // Decided 2026-12-10: points the purchase earned.
+    await tx.pointLedger.create({
+      data: { ...mine, amount: 8, kind: 'earn', purchaseId: purchase.id, actorId: admin!.id },
+    });
     // Decided 2026-12-10: a conversation between the client and the store.
     const chat = await tx.clientChat.create({
       data: { ...mine, lastMessageAt: new Date('2026-11-02T00:00:00Z'), lastPreview: 'Hi' },

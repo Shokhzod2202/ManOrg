@@ -1639,4 +1639,15 @@ export const ko: Record<string, string> = {
   'A client asked for a refund.': '고객이 환불을 요청했습니다.',
   'A client sent a transfer to check.': '고객이 확인할 송금을 보냈습니다.',
   'New message from {clientName}.': '{clientName}님의 새 메시지.',
+  'A ₩10,000 purchase gives {n} points.': '₩10,000 구매 시 {n}포인트가 적립됩니다.',
+  'Add points': '포인트 추가',
+  'By hand': '직접 조정',
+  'Clients collect points on what they pay by transfer here (coupon money earns none). You use them up for a gift or discount in Clients.':
+    '고객은 이 가게에서 계좌이체로 결제한 금액에 대해 포인트를 적립합니다 (쿠폰 결제는 제외). 포인트는 고객 메뉴에서 선물이나 할인으로 사용 처리합니다.',
+  'Give points on purchases': '구매 시 포인트 적립',
+  Points: '포인트',
+  'Points rate (% of the amount paid)': '적립률 (결제 금액의 %)',
+  Purchase: '구매',
+  'Reason, e.g. free coffee': '사유 (예: 무료 커피)',
+  'Use points': '포인트 사용',
 };

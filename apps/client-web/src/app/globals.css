@@ -2627,3 +2627,7 @@ html[data-typing] .order-pill {
 .client .chat-list {
   min-height: calc(100dvh - 300px);
 }
+/* Decided 2026-12-10 (owner): points a purchase gave, on the receipt. */
+.points-plus {
+  color: var(--green);
+}

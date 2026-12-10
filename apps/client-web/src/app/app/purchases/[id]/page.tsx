@@ -438,6 +438,12 @@ function Receipt({ purchase: p }: { purchase: Purchase }) {
           <span>{won(p.transferAmount)}</span>
         </div>
       ) : null}
+      {p.points ? (
+        <div className="row between small" data-testid="receipt-points">
+          <span>{t('Points earned')}</span>
+          <strong className="points-plus">+{p.points.toLocaleString(intl())}</strong>
+        </div>
+      ) : null}
       {p.paidAt ? (
         <div className="muted small">{t('Paid {when}', { when: when(p.paidAt) })}</div>
       ) : null}

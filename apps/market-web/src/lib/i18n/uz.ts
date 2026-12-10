@@ -1669,4 +1669,15 @@ export const uz: Record<string, string> = {
   'A client asked for a refund.': "Mijoz pulni qaytarishni so'radi.",
   'A client sent a transfer to check.': "Mijoz tekshirish uchun o'tkazma yubordi.",
   'New message from {clientName}.': '{clientName}dan yangi xabar.',
+  'A ₩10,000 purchase gives {n} points.': '₩10,000 lik xarid {n} ball beradi.',
+  'Add points': "Ball qo'shish",
+  'By hand': "Qo'lda",
+  'Clients collect points on what they pay by transfer here (coupon money earns none). You use them up for a gift or discount in Clients.':
+    "Mijozlar bu yerda o'tkazma bilan to'lagan summasi uchun ball yig'adi (kupon puli ball bermaydi). Ballarni Mijozlar bo'limida sovg'a yoki chegirma sifatida ishlatasiz.",
+  'Give points on purchases': 'Xaridlar uchun ball berish',
+  Points: 'Ballar',
+  'Points rate (% of the amount paid)': "Ball stavkasi (to'langan summaning %)",
+  Purchase: 'Xarid',
+  'Reason, e.g. free coffee': 'Sabab, masalan: bepul kofe',
+  'Use points': 'Ballarni ishlatish',
 };

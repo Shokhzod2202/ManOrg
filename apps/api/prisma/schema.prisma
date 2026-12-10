@@ -2566,6 +2566,10 @@ model CheckoutSettings {
   autoApproveCoupons   Boolean  @default(false) @map("auto_approve_coupons")
   passMinutes          Int      @default(30) @map("pass_minutes")
   basketHours          Int      @default(12) @map("basket_hours")
+  /// Decided 2026-12-10 (owner): clients collect points on purchases at this store.
+  pointsEnabled        Boolean  @default(false) @map("points_enabled")
+  /// Points per won paid, in hundredths of a percent (100 = 1%, 1 to 2000).
+  pointsRateBp         Int      @default(100) @map("points_rate_bp")
   version              Int      @default(1)
   createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -2889,4 +2893,22 @@ model ClientMessage {
   @@index([chatId, createdAt])
   @@index([organizationId])
   @@map("client_messages")
+}
+
+/// Decided 2026-12-10 (owner): a client's points at one store, append-only. Kinds: earn (a paid
+/// purchase), reverse (its refund), adjust (an admin, with a reason; also how points are used).
+model PointLedger {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  amount         Int
+  kind           String
+  purchaseId     String?  @map("purchase_id") @db.Uuid
+  actorId        String   @map("actor_id") @db.Uuid
+  reason         String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([organizationId, userId])
+  @@index([userId])
+  @@map("point_ledger")
 }

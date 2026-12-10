@@ -6,7 +6,7 @@ import { Icon } from '../../../../components/icons';
 import { Loaded } from '../../../../components/ui';
 import { get } from '../../../../lib/api';
 import { won } from '../../../../lib/format';
-import { t } from '../../../../lib/i18n';
+import { intl, t } from '../../../../lib/i18n';
 import { rememberStore } from '../../../../lib/store-choice';
 import type { StorePage } from '../../../../lib/types';
 import { useUnread } from '../../../../lib/unread';
@@ -53,6 +53,55 @@ export default function Store() {
             <span>{t('Coupon balance')}</span>
             <strong data-testid="store-coupon-balance">{won(p.coupon.balance)}</strong>
           </div>
+          {p.points && (p.points.enabled || p.points.balance !== 0) ? (
+            <section className="card stack" data-testid="store-points">
+              <div className="row between">
+                <span>{t('Your points')}</span>
+                <strong data-testid="store-points-balance">
+                  {p.points.balance.toLocaleString(intl())}
+                </strong>
+              </div>
+              {p.points.enabled ? (
+                <span className="muted small">
+                  {t('You get {rate}% back as points when you pay by transfer here.', {
+                    rate: p.points.rate,
+                  })}{' '}
+                  {t('Ask at the counter to use them.')}
+                </span>
+              ) : (
+                <span className="muted small">
+                  {t(
+                    'This store does not give new points right now. Ask at the counter to use yours.',
+                  )}
+                </span>
+              )}
+              {p.points.history.length ? (
+                <details>
+                  <summary className="small">{t('Points history')}</summary>
+                  <div className="stack" style={{ gap: 4, marginTop: 8 }}>
+                    {p.points.history.map((h) => (
+                      <div key={h.id} className="row between small">
+                        <span className="muted">
+                          {new Date(h.createdAt).toLocaleDateString(intl(), {
+                            day: 'numeric',
+                            month: 'short',
+                            timeZone: 'Asia/Seoul',
+                          })}{' '}
+                          ·{' '}
+                          {h.kind === 'earn'
+                            ? t('Purchase')
+                            : h.kind === 'reverse'
+                              ? t('Refund')
+                              : (h.reason ?? '')}
+                        </span>
+                        <b>{h.amount > 0 ? `+${h.amount}` : h.amount}</b>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              ) : null}
+            </section>
+          ) : null}
           {p.appSales.length ? (
             <section className="stack">
               <h2>{t('App-only prices')}</h2>

@@ -13,6 +13,7 @@ import { storeUnreadMessages } from './client-chat.service';
 import {
   type AppPriceInput,
   type HistoryQuery,
+  type PointsAdjustInput,
   type PurchasesQuery,
   type RefundDecisionInput,
   type RefundRequestsQuery,
@@ -28,6 +29,7 @@ import {
   lockClient,
   markPaid,
   passToken,
+  pointsAt,
   receiptNo,
   refundPurchase,
   releaseHold,
@@ -76,6 +78,10 @@ export class CheckoutService {
           ? { autoApproveCoupons: input.autoApproveCoupons }
           : {}),
         passMinutes: input.passMinutes,
+        ...(input.pointsEnabled !== undefined ? { pointsEnabled: input.pointsEnabled } : {}),
+        ...(input.pointsRate !== undefined
+          ? { pointsRateBp: Math.round(input.pointsRate * 100) }
+          : {}),
       };
       const row = before
         ? await tx.checkoutSettings.update({
@@ -559,7 +565,14 @@ export class CheckoutService {
           joinedAt: sc.joinedAt,
           left: sc.leftAt !== null,
           couponBalance: balance,
+          points: await pointsAt(tx, clientId, org.organizationId),
         },
+        pointHistory: await tx.pointLedger.findMany({
+          where: { userId: clientId, organizationId: org.organizationId },
+          orderBy: { createdAt: 'desc' },
+          take: 100,
+          select: { id: true, amount: true, kind: true, reason: true, createdAt: true },
+        }),
         purchases: list,
         couponOrders: orders.map(presentOrder),
         couponHistory: ledger.map((l) => ({
@@ -1186,6 +1199,42 @@ export class CheckoutService {
     });
   }
 
+  /**
+   * Decided 2026-12-10 (owner): an admin adds or takes a client's points at this store, with a
+   * reason; taking them is how points are used for now (a gift or discount at the counter). The
+   * balance may not go below zero this way. Audited.
+   */
+  adjustPoints(user: AuthUser, org: OrgContext, clientId: string, input: PointsAdjustInput) {
+    return this.run(user, org, async (tx) => {
+      await this.storeClient(tx, org.organizationId, clientId);
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`points:${org.organizationId}:${clientId}`}))`;
+      const before = await pointsAt(tx, clientId, org.organizationId);
+      if (before + input.amount < 0) {
+        throw Errors.unprocessable('POINTS_SHORT', 'The client does not have that many points.');
+      }
+      const row = await tx.pointLedger.create({
+        data: {
+          organizationId: org.organizationId,
+          userId: clientId,
+          amount: input.amount,
+          kind: 'adjust',
+          actorId: user.userId,
+          reason: input.reason,
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'points.adjust',
+        entity: 'point_ledger',
+        entityId: row.id,
+        before: { balance: before },
+        after: { balance: before + input.amount, amount: input.amount, reason: input.reason },
+      });
+      return { points: before + input.amount };
+    });
+  }
+
   /** Stores the caller owns (for making a coupon group). */
   ownedStores(user: AuthUser) {
     return this.db.run({ organizationId: null, userId: user.userId }, async (tx) => {
@@ -1630,9 +1679,14 @@ function present(s: {
   autoApproveTransfers: boolean;
   autoApproveCoupons: boolean;
   passMinutes: number;
+  pointsEnabled: boolean;
+  pointsRateBp: number;
   version: number;
 }) {
   return {
+    pointsEnabled: s.pointsEnabled,
+    /** Percent of the transfer part given as points. */
+    pointsRate: s.pointsRateBp / 100,
     bankName: s.bankName,
     accountNumber: s.accountNumber,
     accountHolder: s.accountHolder,

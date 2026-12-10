@@ -305,4 +305,13 @@ export const ko: Record<string, string> = {
   'Write a message': '메시지 입력',
   'the store': '가게',
   '{n} new messages': '새 메시지 {n}개',
+  'Ask at the counter to use them.': '사용하려면 계산대에 말씀해 주세요.',
+  'Points earned': '적립 포인트',
+  'Points history': '포인트 내역',
+  Refund: '환불',
+  'This store does not give new points right now. Ask at the counter to use yours.':
+    '이 가게는 지금 새 포인트를 적립하지 않습니다. 보유 포인트는 계산대에서 사용할 수 있어요.',
+  'You get {rate}% back as points when you pay by transfer here.':
+    '이 가게에서 계좌이체로 결제하면 {rate}%가 포인트로 적립됩니다.',
+  'Your points': '내 포인트',
 };

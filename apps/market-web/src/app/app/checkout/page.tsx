@@ -1247,6 +1247,107 @@ function Clients() {
   );
 }
 
+const POINT_KIND: Record<string, string> = {
+  earn: mark('Purchase'),
+  reverse: mark('Refund'),
+  adjust: mark('By hand'),
+};
+
+/**
+ * Decided 2026-12-10 (owner): a client's points at this store. Admins add or take them with a
+ * reason; taking them is how points are used (a gift or discount at the counter).
+ */
+function ClientPoints({
+  userId,
+  points,
+  history,
+  onChanged,
+}: {
+  userId: string;
+  points: number;
+  history: { id: string; amount: number; kind: string; reason: string | null; createdAt: string }[];
+  onChanged: () => void;
+}) {
+  const act = useAction();
+  const [amount, setAmount] = useState('');
+  const [reason, setReason] = useState('');
+  const save = async (sign: 1 | -1) => {
+    const n = Math.abs(Math.trunc(Number(amount)));
+    if (!n || !reason.trim()) return;
+    const ok = await act.run(() =>
+      post(`/checkout/clients/${userId}/points-adjust`, {
+        amount: sign * n,
+        reason: reason.trim(),
+      }),
+    );
+    if (ok) {
+      setAmount('');
+      setReason('');
+      onChanged();
+    }
+  };
+  return (
+    <div className="card stack" data-testid="client-points">
+      <div className="row between">
+        <b>{t('Points')}</b>
+        <b style={{ fontSize: 18 }} data-testid="client-points-balance">
+          {points.toLocaleString(intl())}
+        </b>
+      </div>
+      <div className="co-adjust">
+        <input
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]+"
+          placeholder={t('Points')}
+          value={amount}
+          onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ''))}
+          data-testid="points-amount"
+        />
+        <input
+          placeholder={t('Reason, e.g. free coffee')}
+          value={reason}
+          maxLength={300}
+          onChange={(e) => setReason(e.target.value)}
+          data-testid="points-reason"
+        />
+        <div className="row" style={{ gap: 8 }}>
+          <button
+            type="button"
+            disabled={act.busy || !amount || !reason.trim()}
+            onClick={() => void save(-1)}
+            data-testid="points-use"
+          >
+            {t('Use points')}
+          </button>
+          <button
+            type="button"
+            className="ghost"
+            disabled={act.busy || !amount || !reason.trim()}
+            onClick={() => void save(1)}
+          >
+            {t('Add points')}
+          </button>
+        </div>
+      </div>
+      <ErrorNote error={act.error} />
+      {history.length ? (
+        <div className="stack" style={{ gap: 4 }}>
+          {history.slice(0, 10).map((h) => (
+            <div key={h.id} className="row between small">
+              <span className="muted">
+                {shortDate(h.createdAt)} · {t(POINT_KIND[h.kind] ?? h.kind)}
+                {h.reason ? ` · ${h.reason}` : ''}
+              </span>
+              <b>{h.amount > 0 ? `+${h.amount}` : h.amount}</b>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function ClientDetail({
   userId,
   name,
@@ -1260,7 +1361,14 @@ function ClientDetail({
   const state = useLoad(
     () =>
       get<{
-        client: { couponBalance: number };
+        client: { couponBalance: number; points?: number };
+        pointHistory?: {
+          id: string;
+          amount: number;
+          kind: string;
+          reason: string | null;
+          createdAt: string;
+        }[];
         purchases: Purchase[];
         couponHistory: {
           id: string;
@@ -1303,6 +1411,12 @@ function ClientDetail({
           >
             {t('Message {name}', { name })}
           </button>
+          <ClientPoints
+            userId={userId}
+            points={d.client.points ?? 0}
+            history={d.pointHistory ?? []}
+            onChanged={() => void state.reload()}
+          />
           <form className="co-adjust" onSubmit={save}>
             <b className="small">{t('Change coupon balance')}</b>
             <input
@@ -1371,6 +1485,8 @@ interface Settings {
   autoApproveTransfers: boolean;
   autoApproveCoupons: boolean;
   passMinutes: number;
+  pointsEnabled: boolean;
+  pointsRate: number;
   ready: boolean;
 }
 
@@ -1394,6 +1510,8 @@ function Setup({ onSaved }: { onSaved: () => void }) {
         autoApproveTransfers: f.autoApproveTransfers,
         autoApproveCoupons: f.autoApproveCoupons,
         passMinutes: f.passMinutes,
+        pointsEnabled: f.pointsEnabled,
+        pointsRate: f.pointsRate,
       }),
     );
     if (ok) {
@@ -1477,6 +1595,44 @@ function Setup({ onSaved }: { onSaved: () => void }) {
                     data-testid="auto-approve-coupons"
                   />
                 </label>
+                {/* Decided 2026-12-10 (owner): points on purchases, off until the store turns them on. */}
+                <label className="switch-row">
+                  <span>
+                    {t('Give points on purchases')}
+                    <span className="muted small co-switch-sub">
+                      {t(
+                        'Clients collect points on what they pay by transfer here (coupon money earns none). You use them up for a gift or discount in Clients.',
+                      )}
+                    </span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={f.pointsEnabled}
+                    onChange={(e) => setF({ ...f, pointsEnabled: e.target.checked })}
+                    data-testid="points-enabled"
+                  />
+                </label>
+                {f.pointsEnabled ? (
+                  <label>
+                    {t('Points rate (% of the amount paid)')}
+                    <input
+                      type="number"
+                      min={0.01}
+                      max={20}
+                      step={0.01}
+                      value={f.pointsRate}
+                      onChange={(e) => setF({ ...f, pointsRate: Number(e.target.value) })}
+                      style={{ width: 100 }}
+                      data-testid="points-rate"
+                    />
+                    <span className="muted small">
+                      {t('A ₩10,000 purchase gives {n} points.', {
+                        n: Math.floor((10_000 * Math.round(f.pointsRate * 100)) / 10_000),
+                      })}
+                    </span>
+                  </label>
+                ) : null}
               </div>
               <label>
                 {t('QR code works for (minutes)')}

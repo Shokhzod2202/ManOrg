@@ -16,6 +16,10 @@ export const settingsSchema = z.strictObject({
   /** Decided 2026-12-10 (owner): coupons have their own switch; left out keeps it as it is. */
   autoApproveCoupons: z.boolean().optional(),
   passMinutes: z.number().int().min(5).max(240).default(30),
+  /** Decided 2026-12-10 (owner): points on purchases; left out keeps them as they are. */
+  pointsEnabled: z.boolean().optional(),
+  /** Percent of the transfer part given as points, 0.01 to 20. */
+  pointsRate: z.number().min(0.01).max(20).optional(),
 });
 export type SettingsInput = z.infer<typeof settingsSchema>;
 
@@ -127,3 +131,15 @@ export const chatPageSchema = z.strictObject({
   before: z.iso.datetime({ offset: true }).optional(),
 });
 export type ChatPageQuery = z.infer<typeof chatPageSchema>;
+
+/** Decided 2026-12-10 (owner): an admin adds or takes points (taking is how points are used). */
+export const pointsAdjustSchema = z.strictObject({
+  amount: z
+    .number()
+    .int()
+    .min(-10_000_000)
+    .max(10_000_000)
+    .refine((n) => n !== 0, 'Use a number other than 0.'),
+  reason: z.string().trim().min(1, 'Give a reason.').max(300),
+});
+export type PointsAdjustInput = z.infer<typeof pointsAdjustSchema>;

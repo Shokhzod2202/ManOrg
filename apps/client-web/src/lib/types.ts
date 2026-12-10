@@ -33,6 +33,19 @@ export interface StorePage {
   couponOffers: { id: string; price: number; value: number }[];
   bank: Bank | null;
   coupon: { balance: number; couponGroupId: string | null };
+  /** Decided 2026-12-10 (owner): points collected at this store. */
+  points?: {
+    enabled: boolean;
+    rate: number;
+    balance: number;
+    history: {
+      id: string;
+      amount: number;
+      kind: string;
+      reason: string | null;
+      createdAt: string;
+    }[];
+  };
 }
 
 export interface Line {
@@ -82,6 +95,8 @@ export interface Purchase {
   proof?: { url: string; type: string } | null;
   /** Decided 2026-12-10: the client's latest refund request on this purchase, if any. */
   refundRequest?: RefundRequest | null;
+  /** Decided 2026-12-10 (owner): points this purchase gave, after any refund. */
+  points?: number;
 }
 
 export interface RefundRequest {

@@ -24,6 +24,8 @@ import {
   offerPatchSchema,
   offerSchema,
   passCheckSchema,
+  type PointsAdjustInput,
+  pointsAdjustSchema,
   type PurchasesQuery,
   purchasesQuerySchema,
   reapproveSchema,
@@ -190,6 +192,19 @@ export class CheckoutController {
     @ZodBody(adjustSchema) body: { amount: number; reason: string },
   ) {
     return this.checkout.adjust(user, org, userId, body.amount, body.reason);
+  }
+
+  /** Decided 2026-12-10 (owner): add or take a client's points, with a reason. */
+  @Post('clients/:userId/points-adjust')
+  @HttpCode(200)
+  @RequireOrg('checkout.points.adjust')
+  adjustPoints(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('userId', uuid) userId: string,
+    @ZodBody(pointsAdjustSchema) body: PointsAdjustInput,
+  ) {
+    return this.checkout.adjustPoints(user, org, userId, body);
   }
 
   @Get('transfers')

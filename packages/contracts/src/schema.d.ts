@@ -5084,7 +5084,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A store’s page: menu, new products, app sales, coupon offers, bank account, coupon balance */
+        /**
+         * A store’s page: menu, new products, app sales, coupon offers, bank account, coupon balance
+         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes.
+         */
         get: operations["getClientStore"];
         put?: never;
         post?: never;
@@ -5656,6 +5659,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkout/clients/{userId}/points-adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add or take a client's points at this store, with a reason
+         * @description Decided 2026-12-10 (owner): admins only (checkout.points.adjust). Taking points is how they are used for now (a gift or discount at the counter). The balance may not go below zero this way (422 POINTS_SHORT). Only a client of this store (404). Audited as points.adjust.
+         */
+        post: operations["adjustPoints"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkout/clients/{userId}/coupon-adjust": {
         parameters: {
             query?: never;
@@ -6113,6 +6136,8 @@ export interface components {
             createdAt: string;
         };
         ClientPurchase: {
+            /** @description Points this purchase gave, after any refund (decided 2026-12-10). */
+            points?: number;
             /** @description The client's latest refund request and its answer (2026-12-10). */
             refundRequest?: {
                 [key: string]: unknown;
@@ -20893,6 +20918,10 @@ export interface operations {
                     /** @description Coupon top-ups are approved when the client says the transfer is sent. Separate from autoApproveTransfers because a coupon is money the store holds for the client (decided 2026-12-10). Default off; left out keeps the stored value. */
                     autoApproveCoupons?: boolean;
                     passMinutes?: number;
+                    /** @description Clients collect points on paid purchases at this store (decided 2026-12-10). Default off; left out keeps the stored value. */
+                    pointsEnabled?: boolean;
+                    /** @description Percent of the part paid by transfer given as points, rounded down; coupon money earns none because it was already bought. Default 1. Left out keeps it. */
+                    pointsRate?: number;
                 };
             };
         };
@@ -21337,6 +21366,46 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    adjustPoints: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Positive adds, negative takes; not 0. */
+                    amount: number;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        points: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     adjustCoupon: {

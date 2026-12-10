@@ -307,4 +307,13 @@ export const uz: Record<string, string> = {
   'Write a message': 'Xabar yozing',
   'the store': "do'kon",
   '{n} new messages': '{n} ta yangi xabar',
+  'Ask at the counter to use them.': "Ishlatish uchun kassada so'rang.",
+  'Points earned': "Yig'ilgan ballar",
+  'Points history': 'Ballar tarixi',
+  Refund: 'Qaytarish',
+  'This store does not give new points right now. Ask at the counter to use yours.':
+    "Bu do'kon hozir yangi ball bermaydi. Ballaringizni ishlatish uchun kassada so'rang.",
+  'You get {rate}% back as points when you pay by transfer here.':
+    "Bu yerda o'tkazma bilan to'lasangiz, {rate}% ball sifatida qaytadi.",
+  'Your points': 'Ballaringiz',
 };

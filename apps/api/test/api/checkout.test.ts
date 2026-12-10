@@ -1116,3 +1116,107 @@ describe('chat between clients and stores (decided 2026-12-10)', () => {
       .expect(404);
   });
 });
+
+describe('points on purchases (decided 2026-12-10)', () => {
+  it('a store turns points on; a paid purchase earns them, a refund takes them back', async () => {
+    const current = (await adm().get('/checkout/settings').expect(200)).body.settings;
+    const base = {
+      bankName: current.bankName,
+      accountNumber: current.accountNumber,
+      accountHolder: current.accountHolder,
+      autoApproveTransfers: false,
+      autoApproveCoupons: false,
+      passMinutes: current.passMinutes,
+    };
+    expect(current).toMatchObject({ pointsEnabled: false, pointsRate: 1 });
+    await adm()
+      .put('/checkout/settings')
+      .send({ ...base, pointsEnabled: true, pointsRate: 50 })
+      .expect(400);
+    await emp()
+      .put('/checkout/settings')
+      .send({ ...base, pointsEnabled: true, pointsRate: 5 })
+      .expect(403);
+    const on = (
+      await adm()
+        .put('/checkout/settings')
+        .send({ ...base, pointsEnabled: true, pointsRate: 5 })
+        .expect(200)
+    ).body.settings;
+    expect(on).toMatchObject({ pointsEnabled: true, pointsRate: 5 });
+
+    const startPoints = (await cl(client2).get(`/client/stores/${storeId}`).expect(200)).body.points
+      .balance;
+    await cl(client2)
+      .post(`/client/stores/${storeId}/basket/lines`)
+      .send({ productId: samsa })
+      .expect(201);
+    const id = (await cl(client2).post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200))
+      .body.purchase.id;
+    await cl(client2)
+      .post(`/client/purchases/${id}/sent`)
+      .field('senderName', 'KIM TEST')
+      .attach('proof', PNG, 'transfer.png')
+      .expect(200);
+    const paid = (
+      await emp().post(`/checkout/purchases/${id}/review`).send({ decision: 'approve' }).expect(200)
+    ).body.purchase;
+    const earned = Math.floor((paid.transferAmount * 5) / 100);
+    expect(earned).toBeGreaterThan(0);
+    const seen = (await cl(client2).get(`/client/purchases/${id}`).expect(200)).body.purchase;
+    expect(seen.points).toBe(earned);
+    const page = (await cl(client2).get(`/client/stores/${storeId}`).expect(200)).body.points;
+    expect(page).toMatchObject({ enabled: true, rate: 5, balance: startPoints + earned });
+    expect(page.history[0]).toMatchObject({ kind: 'earn', amount: earned });
+
+    // Admins add or take points with a reason; not below zero; staff and other stores cannot.
+    const who = client2.userId;
+    await emp()
+      .post(`/checkout/clients/${who}/points-adjust`)
+      .send({ amount: -1, reason: 'Used' })
+      .expect(403);
+    await adm()
+      .post(`/checkout/clients/${who}/points-adjust`)
+      .send({ amount: 0, reason: 'x' })
+      .expect(400);
+    await adm().post(`/checkout/clients/${who}/points-adjust`).send({ amount: 5 }).expect(400);
+    await api
+      .as(otherAdmin, otherId)
+      .post(`/checkout/clients/${who}/points-adjust`)
+      .send({ amount: 5, reason: 'x' })
+      .expect(404);
+    const short = await adm()
+      .post(`/checkout/clients/${who}/points-adjust`)
+      .send({ amount: -(startPoints + earned + 1), reason: 'Too many' })
+      .expect(422);
+    expect(short.body.error.code).toBe('POINTS_SHORT');
+    const used = (
+      await adm()
+        .post(`/checkout/clients/${who}/points-adjust`)
+        .send({ amount: -1, reason: 'Free tea' })
+        .expect(200)
+    ).body;
+    expect(used.points).toBe(startPoints + earned - 1);
+    const detail = (await adm().get(`/checkout/clients/${who}`).expect(200)).body;
+    expect(detail.client.points).toBe(startPoints + earned - 1);
+    expect(detail.pointHistory[0]).toMatchObject({
+      kind: 'adjust',
+      amount: -1,
+      reason: 'Free tea',
+    });
+
+    // A refund takes back what the purchase earned.
+    await adm().post(`/checkout/purchases/${id}/refund`).send({ reason: 'Stale' }).expect(200);
+    const after = (await cl(client2).get(`/client/purchases/${id}`).expect(200)).body.purchase;
+    expect(after.points).toBe(0);
+    expect(
+      (await cl(client2).get(`/client/stores/${storeId}`).expect(200)).body.points.balance,
+    ).toBe(startPoints - 1);
+
+    // Turned off: a new purchase earns nothing.
+    await adm()
+      .put('/checkout/settings')
+      .send({ ...base, pointsEnabled: false })
+      .expect(200);
+  });
+});
