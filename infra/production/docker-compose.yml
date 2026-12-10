@@ -354,6 +354,29 @@ services:
       timeout: 5s
       retries: 30
       start_period: 20s
+  # haydar.store/client (client-web, Handheld Checkout). Not a proxy dependency.
+  client-path:
+    <<: *logging
+    image: shohona-prod-client-path:local
+    build:
+      context: ../..
+      dockerfile: infra/production/Dockerfile.client
+      target: client-path
+      args:
+        CLIENT_BASE_PATH: /client
+        API_ORIGIN: http://api:3001
+    environment:
+      NODE_ENV: production
+      CLIENT_BASE_PATH: /client
+      API_ORIGIN: http://api:3001
+    mem_limit: 256m
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3200/client').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
   proxy:
     <<: *logging
     image: nginx:1.27-alpine
