@@ -2019,4 +2019,35 @@ export const ko: Record<string, string> = {
   'reminds {n} days after an unpaid delivery': '미결제 배송 {n}일 후 알림',
   '{store} owes nothing now.': '{store}의 미결제 금액이 없어요.',
   '{store} was already reminded today.': '{store}에는 오늘 이미 알림을 보냈어요.',
+  'Ask stores to order': '매장에 주문 요청',
+  'Ask stores to order, and confirm trusted stores at once.':
+    '매장에 주문을 요청하고, 믿을 수 있는 매장은 바로 확정해요.',
+  'Confirm orders at once': '주문 바로 확정',
+  'Confirmed at once up to {amount}': '{amount}까지 바로 확정',
+  'Delivery days': '배송 요일',
+  'Every order is confirmed at once': '모든 주문을 바로 확정',
+  'Filled from your usual order. Change anything, then save.':
+    '평소 주문으로 채웠어요. 필요한 만큼 바꾼 뒤 저장하세요.',
+  'For stores you trust: their orders are confirmed when placed, up to the amount you set. Bigger orders wait for you.':
+    '믿을 수 있는 매장의 주문은 정한 금액까지 바로 확정돼요. 더 큰 주문은 직접 확인해요.',
+  'Last made ready for {date}': '마지막 준비: {date}',
+  'No distributors yet. Standing orders work with distributors.':
+    '아직 도매처가 없어요. 정기 주문은 도매처와 함께 써요.',
+  'No products yet. Start from your usual order.': '아직 상품이 없어요. 평소 주문으로 시작하세요.',
+  'On the last day to order, stores without an order get a message. Their usual order is ready to check and confirm.':
+    '주문 마감일에 아직 주문하지 않은 매장에 메시지를 보내요. 평소 주문이 준비되어 확인 후 확정할 수 있어요.',
+  'Order automation': '주문 자동화',
+  'Repeat this order': '이 주문 반복',
+  'Send order reminders': '주문 알림 보내기',
+  'Standing orders': '정기 주문',
+  'The same order every week. We get it ready for you to check and place.':
+    '매주 같은 주문을 준비해 드려요. 확인하고 주문하세요.',
+  'Time to order: your usual order is ready to check.':
+    '주문할 시간이에요. 평소 주문을 확인하세요.',
+  'Up to (won, empty for any amount)': '최대 금액 (원, 비우면 제한 없음)',
+  'Use my usual order': '평소 주문 사용',
+  'You confirm each order': '주문마다 직접 확정',
+  'Your standing order is ready to check and place.':
+    '정기 주문이 준비됐어요. 확인하고 주문하세요.',
+  'not available now': '지금 주문 불가',
 };

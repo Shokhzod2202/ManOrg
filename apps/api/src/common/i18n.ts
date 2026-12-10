@@ -61,6 +61,10 @@ const KO: Record<string, string> = {
     '<b>{seller}</b>의 결제 요청: {date} 배송 금액은 <b>{amount}원</b>입니다. 총 <b>{due}원</b>을 결제해야 합니다.',
   'Reminder from <b>{seller}</b>: you owe <b>{due} won</b>. Pay and confirm it in Payments.':
     '<b>{seller}</b> 결제 알림: <b>{due}원</b>이 남아 있습니다. 결제 후 결제 메뉴에서 확인해 주세요.',
+  'Time to order from <b>{seller}</b> for {date}. Orders close at {time}; your usual order is ready to check.':
+    '<b>{seller}</b>에 {date} 주문할 시간이에요. 주문 마감은 {time}이고, 평소 주문을 확인할 수 있어요.',
+  'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.':
+    '<b>{seller}</b> {date} 정기 주문이 준비됐어요. {time} 전에 확인하고 주문하세요.',
   'A store confirmed a payment of <b>{amount} won</b>. Review it in Finance.':
     '매장이 <b>{amount}원</b> 입금을 확인했습니다. 정산에서 검토하세요.',
   'Your payment of <b>{amount} won</b> was approved.': '<b>{amount}원</b> 입금이 승인되었습니다.',
@@ -255,6 +259,10 @@ const UZ: Record<string, string> = {
     '<b>{seller}</b> toʻlov soʻramoqda: {date} yetkazmasi <b>{amount} von</b>. Jami <b>{due} von</b> qarzingiz bor.',
   'Reminder from <b>{seller}</b>: you owe <b>{due} won</b>. Pay and confirm it in Payments.':
     '<b>{seller}</b>dan eslatma: <b>{due} von</b> qarzingiz bor. Toʻlang va Toʻlovlar boʻlimida tasdiqlang.',
+  'Time to order from <b>{seller}</b> for {date}. Orders close at {time}; your usual order is ready to check.':
+    '<b>{seller}</b>dan {date} uchun buyurtma berish vaqti. Buyurtmalar soat {time} da yopiladi; odatiy buyurtmangiz tekshirishga tayyor.',
+  'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.':
+    '<b>{seller}</b>dan {date} uchun doimiy buyurtmangiz tayyor. Uni tekshirib, soat {time} dan oldin bering.',
   'A store confirmed a payment of <b>{amount} won</b>. Review it in Finance.':
     'Doʻkon <b>{amount} von</b> toʻlovni tasdiqladi. Uni Moliya boʻlimida koʻrib chiqing.',
   'Your payment of <b>{amount} won</b> was approved.':

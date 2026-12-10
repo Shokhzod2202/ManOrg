@@ -146,6 +146,14 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
   'order.placed': () => ['A store placed an order.'],
   'order.edited': () => ['Your order was changed by the bakery.'],
   'order.confirmed': () => ['Your supplier confirmed your order.'],
+  'order.prompt': (p) => [
+    'Time to order from <b>{seller}</b> for {date}. Orders close at {time}; your usual order is ready to check.',
+    { seller: p.sellerName, date: p.deliveryDate, time: p.orderBy },
+  ],
+  'order.standing_due': (p) => [
+    'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.',
+    { seller: p.sellerName, date: p.deliveryDate, time: p.orderBy },
+  ],
   'stock.count_submitted': () => ['A stock count is waiting for your approval.'],
   'stock.count_approved': () => ['Your stock count was approved.'],
   'stock.count_rejected': () => ['Your stock count was rejected. Please count again.'],

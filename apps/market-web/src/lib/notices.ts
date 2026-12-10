@@ -62,6 +62,8 @@ export const TEXT: Record<string, string> = {
   'stock.count_approved': mark('Your stock count was approved.'),
   'stock.count_rejected': mark('Your stock count was not approved.'),
   'order.confirmed': mark('Your order was confirmed.'),
+  'order.prompt': mark('Time to order: your usual order is ready to check.'),
+  'order.standing_due': mark('Your standing order is ready to check and place.'),
   'partner.details.decided': mark('{partnerName} answered your change of business details.'),
 };
 
@@ -127,6 +129,14 @@ export function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: b
       : n.type === 'stock.count_approved' || n.type === 'stock.count_rejected'
         ? '/app/inventory'
         : '/app/inventory?view=expiring';
+  }
+  // Decided 2026-12-10 (owner): an order prompt opens the order screen for that supplier, with the
+  // usual quantities as guesses; a standing order opens its saved order for review.
+  if ((n.type === 'order.prompt' || n.type === 'order.standing_due') && !seller) {
+    const sup = typeof n.payload.sellerId === 'string' ? n.payload.sellerId : '';
+    return n.type === 'order.prompt'
+      ? `/app/order?supplier=${sup}`
+      : `/app/order?supplier=${sup}&review=1`;
   }
   const pages: Record<string, string> = {
     task: '/app/tasks',

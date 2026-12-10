@@ -5288,6 +5288,170 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /order-automation:
+    get:
+      operationId: getOrderAutomation
+      summary: Order prompts and auto-confirm (distributor)
+      description: >-
+        Decided 2026-12-10 (owner): the distributor's order prompt (on the last day to order for
+        a delivery day, at `time` in its time zone, each store without an order for that day is
+        asked to order, with its usual order ready to check), and per store whether its orders are
+        confirmed at once (`autoConfirm`, up to `autoConfirmMax` won; null is any value) and the
+        delivery day it was last asked about. Distributors only (403 for others), admins only.
+      tags: [orders]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderAutomation' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /order-automation/prompt:
+    put:
+      operationId: saveOrderPrompt
+      summary: Switch order prompts on or off and set their time
+      description: >-
+        Decided 2026-12-10 (owner): a store is asked once per delivery day, never when it already
+        ordered for that day. Needs the current `version` (0 before the first save); audited.
+      tags: [orders]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, enabled, time]
+              properties:
+                version: { type: integer, minimum: 0 }
+                enabled: { type: boolean }
+                time: { type: string, pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderAutomation' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /order-automation/stores/{id}:
+    put:
+      operationId: setStoreAutoConfirm
+      summary: Confirm a trusted store's orders at once
+      description: >-
+        Decided 2026-12-10 (owner): when on, an order the store places is confirmed at once if its
+        value at the store's prices is at most `autoConfirmMax` won (null: any value); a bigger one
+        waits for a person as before. The confirmation is audited as `order.auto_confirm` and the
+        store is told. Switching it is audited.
+      tags: [orders]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [autoConfirm, autoConfirmMax]
+              properties:
+                autoConfirm: { type: boolean }
+                autoConfirmMax: { type: [integer, 'null'], minimum: 0 }
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderAutomation' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /standing-orders:
+    get:
+      operationId: listStandingOrders
+      summary: The store's standing orders, one per distributor
+      description: >-
+        Decided 2026-12-10 (owner): every distributor the store buys from, with the days it
+        delivers and the store's standing order (empty with `version: 0` when none). From the day
+        before the last day to order for a matching delivery day, it becomes a saved order (truck)
+        for the person who set it up, who is asked to confirm it. It is never placed on its own,
+        and a saved order already open for that supplier is left as it is. Store admins only.
+      tags: [orders]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StandingOrders' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /standing-orders/{supplierId}:
+    put:
+      operationId: saveStandingOrder
+      summary: Save the standing order from one distributor
+      description: >-
+        Decided 2026-12-10 (owner): weekdays are delivery days (0 = Sunday) the distributor
+        delivers on; lines are its own visible products. On needs at least one day and one line.
+        Needs the current `version` (0 before the first save); audited.
+      tags: [orders]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - { name: supplierId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, enabled, weekdays, lines]
+              properties:
+                version: { type: integer, minimum: 0 }
+                enabled: { type: boolean }
+                weekdays:
+                  type: array
+                  maxItems: 7
+                  items: { type: integer, minimum: 0, maximum: 6 }
+                lines:
+                  type: array
+                  maxItems: 300
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [productId, quantity]
+                    properties:
+                      productId: { type: string, format: uuid }
+                      quantity: { type: integer, minimum: 1, maximum: 100000 }
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StandingOrders' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /payment-requests/settings:
     get:
       operationId: getPaymentRequestSettings
@@ -15359,6 +15523,64 @@ components:
           type: array
           maxItems: 50
           items: { type: string, format: uuid }
+    OrderAutomation:
+      type: object
+      required: [prompt, stores]
+      properties:
+        prompt:
+          type: object
+          required: [version, enabled, time]
+          properties:
+            version: { type: integer }
+            enabled: { type: boolean }
+            time: { type: string }
+        stores:
+          type: array
+          items:
+            type: object
+            required: [contractor, autoConfirm, autoConfirmMax, promptedFor]
+            properties:
+              contractor:
+                type: object
+                required: [id, name]
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+              autoConfirm: { type: boolean }
+              autoConfirmMax: { type: [integer, 'null'] }
+              promptedFor: { type: [string, 'null'], format: date }
+    StandingOrders:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              [supplier, deliveryWeekdays, enabled, weekdays, lines, version, lastDraftedFor]
+            properties:
+              supplier:
+                type: object
+                required: [id, name]
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+              deliveryWeekdays: { type: array, items: { type: integer } }
+              enabled: { type: boolean }
+              weekdays: { type: array, items: { type: integer } }
+              lines:
+                type: array
+                items:
+                  type: object
+                  required: [productId, name, quantity, available]
+                  properties:
+                    productId: { type: string, format: uuid }
+                    name: { type: string }
+                    quantity: { type: integer }
+                    available: { type: boolean }
+              version: { type: integer }
+              lastDraftedFor: { type: [string, 'null'], format: date }
     PaymentRequestRule:
       type: object
       required: [afterDelivery, reminder, weekday, time, days]

@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
@@ -196,6 +197,16 @@ function SellerOrders() {
           </div>
         }
       />
+      <Link className="card row between" href="/app/orders/automation" data-testid="oa-open">
+        <span>
+          <strong>{t('Order automation')}</strong>
+          <br />
+          <span className="muted small">
+            {t('Ask stores to order, and confirm trusted stores at once.')}
+          </span>
+        </span>
+        <span aria-hidden>›</span>
+      </Link>
       <CorrectionsWaiting key={`c${bump}`} onChanged={changed} />
       <ChangesWaiting key={`w${bump}`} seller onChanged={changed} />
       <Loaded

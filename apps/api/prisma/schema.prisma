@@ -346,6 +346,9 @@ model Organization {
   telegramChatPosts           TelegramChatPost[]
   paymentRequestSettings      PaymentRequestSetting[]    @relation("PaymentRequestSeller")
   paymentRequestStoreSettings PaymentRequestSetting[]    @relation("PaymentRequestStore")
+  orderPromptSetting          OrderPromptSetting?
+  standingOrders              StandingOrder[]            @relation("StandingOrderStore")
+  standingOrdersAsSupplier    StandingOrder[]            @relation("StandingOrderSupplier")
   notificationSetting         NotificationSetting?
   telegramCatalogSchedule     TelegramCatalogSchedule?
   agentKeys                   AgentKey[]
@@ -487,6 +490,12 @@ model ContractorLink {
   storeApproval     Boolean    @default(false) @map("store_approval")
   /// Decided 2026-12-10: the day the store was last reminded to pay (once a day at most).
   paymentRemindedOn DateTime?  @map("payment_reminded_on") @db.Date
+  /// Decided 2026-12-10 (owner): the seller confirms this store's orders at once, up to
+  /// autoConfirmMax won (empty: any value).
+  autoConfirm       Boolean    @default(false) @map("auto_confirm")
+  autoConfirmMax    Int?       @map("auto_confirm_max")
+  /// Decided 2026-12-10: the delivery day the store was last asked to order.
+  orderPromptedFor  DateTime?  @map("order_prompted_for") @db.Date
   /// Decided 2026-12-08 (owner): the buyer's business details as the seller accepted them
   /// (partner_detail_changes); empty means the buyer's own current details.
   buyerDetails      Json?      @map("buyer_details")
@@ -2063,6 +2072,47 @@ model PaymentRequestSetting {
   contractor   Organization? @relation("PaymentRequestStore", fields: [contractorOrgId], references: [id], onDelete: Restrict)
 
   @@map("payment_request_settings")
+}
+
+/// Decided 2026-12-10 (owner): when a distributor asks its stores to order.
+model OrderPromptSetting {
+  organizationId String   @id @map("organization_id") @db.Uuid
+  enabled        Boolean  @default(false)
+  /// HH:MM in the organization's time zone, on the last day to order.
+  time           String   @default("09:00")
+  version        Int      @default(1)
+  updatedById    String?  @map("updated_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@map("order_prompt_settings")
+}
+
+/// Decided 2026-12-10 (owner): a store's repeating order from one supplier, made into a draft to
+/// confirm; never placed on its own.
+model StandingOrder {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  supplierOrgId  String    @map("supplier_org_id") @db.Uuid
+  enabled        Boolean   @default(true)
+  /// Delivery weekdays, 0 = Sunday.
+  weekdays       Int[]     @default([]) @db.SmallInt
+  /// [{ productId, quantity }]
+  lines          Json      @default("[]")
+  lastDraftedFor DateTime? @map("last_drafted_for") @db.Date
+  createdById    String    @map("created_by") @db.Uuid
+  version        Int       @default(1)
+  updatedById    String?   @map("updated_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation("StandingOrderStore", fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier     Organization @relation("StandingOrderSupplier", fields: [supplierOrgId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, supplierOrgId])
+  @@map("standing_orders")
 }
 
 /// Decided 2026-12-03: a delivery post waiting to be sent to a connected group or topic.

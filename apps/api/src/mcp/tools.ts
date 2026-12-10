@@ -961,6 +961,49 @@ export const TOOLS: Tool[] = [
     }),
   }),
   tool({
+    name: 'list_standing_orders',
+    title: 'Standing orders (store)',
+    description:
+      'Each distributor this store buys from, with its delivery weekdays and the store’s standing order: on or off, the delivery weekdays it repeats on, and its lines. A standing order becomes a saved order to confirm before each matching delivery day; it is never placed on its own.',
+    input: z.object({}),
+    write: false,
+    scope: 'orders',
+    types: STORES,
+    call: () => ({ method: 'GET', path: '/standing-orders' }),
+  }),
+  tool({
+    name: 'set_standing_order',
+    title: 'Set a standing order (store)',
+    description:
+      'Saves the store’s repeating order from one distributor: the delivery weekdays (0 = Sunday, only days the distributor delivers) and the products with quantities. Read list_standing_orders first and pass the version shown there (0 when there is none). enabled false keeps it but stops it.',
+    input: z.object({
+      supplier_id: id('distributor organization'),
+      version: z
+        .number()
+        .int()
+        .min(0)
+        .describe('The version from list_standing_orders (0 if none).'),
+      enabled: z.boolean(),
+      weekdays: z.array(z.number().int().min(0).max(6)).max(7),
+      lines: z
+        .array(z.object({ product_id: id('product'), quantity: z.number().int().min(1) }))
+        .max(300),
+    }),
+    write: true,
+    scope: 'orders',
+    types: STORES,
+    call: (a) => ({
+      method: 'PUT',
+      path: `/standing-orders/${a.supplier_id}`,
+      body: {
+        version: a.version,
+        enabled: a.enabled,
+        weekdays: a.weekdays,
+        lines: a.lines.map((l) => ({ productId: l.product_id, quantity: l.quantity })),
+      },
+    }),
+  }),
+  tool({
     name: 'request_order_change',
     title: 'Ask to change an order',
     description:

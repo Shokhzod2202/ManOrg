@@ -462,6 +462,10 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     await tx.notificationSetting.create({ data: { ...org, rules: {} } });
     await tx.telegramCatalogSchedule.create({ data: { ...org, enabled: false } });
     await tx.paymentRequestSetting.create({ data: { ...org, afterDelivery: false } });
+    await tx.orderPromptSetting.create({ data: { ...org, enabled: false } });
+    await tx.standingOrder.create({
+      data: { ...org, supplierOrgId: org.organizationId, createdById: admin!.id, enabled: false },
+    });
     // Decided 2026-12-10 (PRM-1 to PRM-6): a store group with a member, and a promotion.
     const storeGroup = await tx.storeGroup.create({
       data: { ...org, name: 'Fixture group', createdById: admin!.id },

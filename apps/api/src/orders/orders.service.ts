@@ -163,6 +163,7 @@ export class OrdersService {
         orderId: order.id,
         deliveryDate: input.deliveryDate,
       });
+      await this.autoConfirm(tx, user, provider, org.organizationId, order.id, input.lines);
       return this.present(tx, order.id);
     });
   }
@@ -728,6 +729,8 @@ export class OrdersService {
         cutoffDaysBefore: true,
         cutoffTime: true,
         minOrderValue: true,
+        autoConfirm: true,
+        autoConfirmMax: true,
       },
     });
     if (!link) throw Errors.notFound('Provider');
@@ -761,19 +764,70 @@ export class OrdersService {
     if (problem) throw Errors.validation({ deliveryDate: [problem] });
     const min = provider.link.minOrderValue;
     if (!min) return;
-    const tier = await tierForBuyer(tx, provider.id, buyerId);
-    const at = new Date();
-    let total = 0;
-    for (const l of lines) {
-      const anchor = await unitPriceAt(tx, l.productId, at);
-      total += ((await priceForTier(tx, tier, l.productId, anchor, at)) ?? 0) * l.quantity;
-    }
+    const total = await this.orderValue(tx, provider.id, buyerId, lines);
     if (total < min)
       throw Errors.validation({
         lines: [
           `The smallest order is ₩${min.toLocaleString('ko-KR')}; this one is ₩${total.toLocaleString('ko-KR')}.`,
         ],
       });
+  }
+
+  /** The order's value at the store's prices now (tier price, else the anchor price). */
+  private async orderValue(
+    tx: Tx,
+    providerId: string,
+    buyerId: string,
+    lines: { productId: string; quantity: number }[],
+  ): Promise<number> {
+    const tier = await tierForBuyer(tx, providerId, buyerId);
+    const at = new Date();
+    let total = 0;
+    for (const l of lines) {
+      const anchor = await unitPriceAt(tx, l.productId, at);
+      total += ((await priceForTier(tx, tier, l.productId, anchor, at)) ?? 0) * l.quantity;
+    }
+    return total;
+  }
+
+  /**
+   * Decided 2026-12-10 (owner): a distributor confirms a trusted store's order at once when the
+   * store is switched to auto-confirm and the order is within its limit (no limit: any value).
+   * Audited as its own step, so the log shows nobody checked it; the store is told as usual.
+   */
+  private async autoConfirm(
+    tx: Tx,
+    user: AuthUser,
+    provider: Awaited<ReturnType<OrdersService['enterProvider']>>,
+    buyerId: string,
+    orderId: string,
+    lines: { productId: string; quantity: number }[],
+  ) {
+    if (provider.type !== 'distributor' || !provider.link.autoConfirm) return;
+    const value = await this.orderValue(tx, provider.id, buyerId, lines);
+    const max = provider.link.autoConfirmMax;
+    if (max !== null && value > max) return;
+    const at = new Date();
+    await tx.order.update({
+      where: { id: orderId },
+      data: { confirmedAt: at, version: { increment: 1 } },
+    });
+    await this.audit.record(tx, {
+      organizationId: provider.id,
+      actor: actorFor(user),
+      action: 'order.auto_confirm',
+      entity: 'order',
+      entityId: orderId,
+      before: { confirmedAt: null },
+      after: { confirmedAt: at, reason: 'auto_confirm', value, max },
+    });
+    await this.notifications.notify(tx, {
+      organizationId: provider.id,
+      userIds: await this.contractorAdmins(tx, buyerId),
+      audienceOrgId: buyerId,
+      type: 'order.confirmed',
+      payload: { orderId, auto: true },
+    });
   }
 
   /**

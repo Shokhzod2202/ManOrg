@@ -2056,4 +2056,36 @@ export const uz: Record<string, string> = {
   'reminds {n} days after an unpaid delivery': 'toʻlanmagan yetkazmadan {n} kun keyin eslatadi',
   '{store} owes nothing now.': '{store}ning hozir qarzi yoʻq.',
   '{store} was already reminded today.': '{store}ga bugun allaqachon eslatilgan.',
+  'Ask stores to order': 'Doʻkonlardan buyurtma soʻrash',
+  'Ask stores to order, and confirm trusted stores at once.':
+    'Doʻkonlardan buyurtma soʻrang, ishonchli doʻkonlarnikini darhol tasdiqlang.',
+  'Confirm orders at once': 'Buyurtmalarni darhol tasdiqlash',
+  'Confirmed at once up to {amount}': '{amount}gacha darhol tasdiqlanadi',
+  'Delivery days': 'Yetkazish kunlari',
+  'Every order is confirmed at once': 'Har bir buyurtma darhol tasdiqlanadi',
+  'Filled from your usual order. Change anything, then save.':
+    'Odatiy buyurtmangizdan toʻldirildi. Kerakini oʻzgartirib, saqlang.',
+  'For stores you trust: their orders are confirmed when placed, up to the amount you set. Bigger orders wait for you.':
+    'Ishonchli doʻkonlar uchun: buyurtmalari siz belgilagan summagacha darhol tasdiqlanadi. Kattaroqlari sizni kutadi.',
+  'Last made ready for {date}': 'Oxirgi marta {date} uchun tayyorlandi',
+  'No distributors yet. Standing orders work with distributors.':
+    'Hali distribyutorlar yoʻq. Doimiy buyurtmalar distribyutorlar bilan ishlaydi.',
+  'No products yet. Start from your usual order.':
+    'Hali mahsulotlar yoʻq. Odatiy buyurtmangizdan boshlang.',
+  'On the last day to order, stores without an order get a message. Their usual order is ready to check and confirm.':
+    'Buyurtmaning oxirgi kunida buyurtma bermagan doʻkonlarga xabar boradi. Odatiy buyurtmasi tekshirib tasdiqlashga tayyor.',
+  'Order automation': 'Buyurtmalarni avtomatlashtirish',
+  'Repeat this order': 'Bu buyurtmani takrorlash',
+  'Send order reminders': 'Buyurtma eslatmalarini yuborish',
+  'Standing orders': 'Doimiy buyurtmalar',
+  'The same order every week. We get it ready for you to check and place.':
+    'Har hafta bir xil buyurtma. Biz tayyorlaymiz, siz tekshirib berasiz.',
+  'Time to order: your usual order is ready to check.':
+    'Buyurtma vaqti: odatiy buyurtmangiz tekshirishga tayyor.',
+  'Up to (won, empty for any amount)': 'Gacha (von, boʻsh boʻlsa istalgan summa)',
+  'Use my usual order': 'Odatiy buyurtmamni ishlatish',
+  'You confirm each order': 'Har bir buyurtmani oʻzingiz tasdiqlaysiz',
+  'Your standing order is ready to check and place.':
+    'Doimiy buyurtmangiz tayyor. Tekshirib, bering.',
+  'not available now': 'hozir mavjud emas',
 };

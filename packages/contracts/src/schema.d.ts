@@ -2920,6 +2920,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/order-automation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Order prompts and auto-confirm (distributor)
+         * @description Decided 2026-12-10 (owner): the distributor's order prompt (on the last day to order for a delivery day, at `time` in its time zone, each store without an order for that day is asked to order, with its usual order ready to check), and per store whether its orders are confirmed at once (`autoConfirm`, up to `autoConfirmMax` won; null is any value) and the delivery day it was last asked about. Distributors only (403 for others), admins only.
+         */
+        get: operations["getOrderAutomation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order-automation/prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch order prompts on or off and set their time
+         * @description Decided 2026-12-10 (owner): a store is asked once per delivery day, never when it already ordered for that day. Needs the current `version` (0 before the first save); audited.
+         */
+        put: operations["saveOrderPrompt"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order-automation/stores/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Confirm a trusted store's orders at once
+         * @description Decided 2026-12-10 (owner): when on, an order the store places is confirmed at once if its value at the store's prices is at most `autoConfirmMax` won (null: any value); a bigger one waits for a person as before. The confirmation is audited as `order.auto_confirm` and the store is told. Switching it is audited.
+         */
+        put: operations["setStoreAutoConfirm"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/standing-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's standing orders, one per distributor
+         * @description Decided 2026-12-10 (owner): every distributor the store buys from, with the days it delivers and the store's standing order (empty with `version: 0` when none). From the day before the last day to order for a matching delivery day, it becomes a saved order (truck) for the person who set it up, who is asked to confirm it. It is never placed on its own, and a saved order already open for that supplier is left as it is. Store admins only.
+         */
+        get: operations["listStandingOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/standing-orders/{supplierId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the standing order from one distributor
+         * @description Decided 2026-12-10 (owner): weekdays are delivery days (0 = Sunday) the distributor delivers on; lines are its own visible products. On needs at least one day and one line. Needs the current `version` (0 before the first save); audited.
+         */
+        put: operations["saveStandingOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/payment-requests/settings": {
         parameters: {
             query?: never;
@@ -6751,6 +6851,46 @@ export interface components {
             admin: components["schemas"]["NotificationChannels"];
             employee: components["schemas"]["NotificationChannels"];
             people?: string[];
+        };
+        OrderAutomation: {
+            prompt: {
+                version: number;
+                enabled: boolean;
+                time: string;
+            };
+            stores: {
+                contractor: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                };
+                autoConfirm: boolean;
+                autoConfirmMax: number | null;
+                /** Format: date */
+                promptedFor: string | null;
+            }[];
+        };
+        StandingOrders: {
+            items: {
+                supplier: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                };
+                deliveryWeekdays: number[];
+                enabled: boolean;
+                weekdays: number[];
+                lines: {
+                    /** Format: uuid */
+                    productId: string;
+                    name: string;
+                    quantity: number;
+                    available: boolean;
+                }[];
+                version: number;
+                /** Format: date */
+                lastDraftedFor: string | null;
+            }[];
         };
         PaymentRequestRule: {
             afterDelivery: boolean;
@@ -15835,6 +15975,173 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getOrderAutomation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderAutomation"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveOrderPrompt: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    enabled: boolean;
+                    time: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderAutomation"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    setStoreAutoConfirm: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    autoConfirm: boolean;
+                    autoConfirmMax: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderAutomation"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listStandingOrders: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandingOrders"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveStandingOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                supplierId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    enabled: boolean;
+                    weekdays: number[];
+                    lines: {
+                        /** Format: uuid */
+                        productId: string;
+                        quantity: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandingOrders"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     getPaymentRequestSettings: {
