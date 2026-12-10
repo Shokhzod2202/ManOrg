@@ -5430,7 +5430,10 @@ export interface paths {
         };
         /** The client menu in order (HC-4) */
         get: operations["getCheckoutMenu"];
-        /** Set the menu; each item needs a picture and a price (HC-4) */
+        /**
+         * Set the menu; each item needs a price (HC-4)
+         * @description An item without a picture is saved but hidden from clients until the product has a picture (decided 2026-12-10), so a store can set up the menu first and add pictures after. Refused with 400 for an unknown product or one without a sale price.
+         */
         put: operations["saveCheckoutMenu"];
         post?: never;
         delete?: never;
@@ -20368,7 +20371,10 @@ export interface operations {
                     bankName: string;
                     accountNumber: string;
                     accountHolder: string;
+                    /** @description Purchases paid by transfer are marked paid at once. Coupons never follow this switch. */
                     autoApproveTransfers: boolean;
+                    /** @description Coupon top-ups are approved when the client says the transfer is sent. Separate from autoApproveTransfers because a coupon is money the store holds for the client (decided 2026-12-10). Default off; left out keeps the stored value. */
+                    autoApproveCoupons?: boolean;
                     passMinutes?: number;
                 };
             };

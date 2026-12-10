@@ -1584,4 +1584,11 @@ export const ko: Record<string, string> = {
   'Staff of this store': '이 매장 직원',
   'This is your own purchase. Ask a colleague to check it.':
     '본인의 구매입니다. 동료에게 확인을 부탁하세요.',
+  'Approve coupon purchases automatically': '쿠폰 구매 자동 승인',
+  'Could not save the picture. Try again.': '사진을 저장하지 못했습니다. 다시 시도하세요.',
+  'Hidden from clients until it has a picture.': '사진이 생길 때까지 고객에게 보이지 않습니다.',
+  'Items without a barcode (samsa, pastries…) that clients tap to add. Each needs a price. An item without a picture is saved but hidden from clients until it has one.':
+    '바코드가 없는 상품(삼사, 빵 등)으로, 고객이 눌러서 담습니다. 각 상품에는 가격이 필요합니다. 사진이 없는 상품도 저장되지만 사진이 생길 때까지 고객에게 보이지 않습니다.',
+  'Separate from transfers: a coupon is money you hold for the client. Off: staff approve each coupon after seeing the transfer in the bank. On: the coupon is added as soon as the client says it is sent.':
+    '이체와 별도입니다: 쿠폰은 고객을 위해 보관하는 돈입니다. 끔: 직원이 은행에서 이체를 확인한 뒤 쿠폰마다 승인합니다. 켬: 고객이 송금했다고 하면 바로 쿠폰이 추가됩니다.',
 };

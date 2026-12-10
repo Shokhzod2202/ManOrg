@@ -13,6 +13,8 @@ export const settingsSchema = z.strictObject({
     .regex(/^[0-9- ]*$/, 'Use digits and dashes only.'),
   accountHolder: z.string().trim().max(60),
   autoApproveTransfers: z.boolean(),
+  /** Decided 2026-12-10 (owner): coupons have their own switch; left out keeps it as it is. */
+  autoApproveCoupons: z.boolean().optional(),
   passMinutes: z.number().int().min(5).max(240).default(30),
 });
 export type SettingsInput = z.infer<typeof settingsSchema>;

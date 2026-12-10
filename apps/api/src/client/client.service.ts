@@ -357,7 +357,11 @@ export class ClientService {
       const { balance, groupId } = await balanceAt(tx, userId, storeId);
       return {
         store: org,
-        menu: menu.map((m) => card(m.productId)).filter(isPriced),
+        // Decided 2026-12-10 (owner): a menu item shows once it has a picture.
+        menu: menu
+          .map((m) => card(m.productId))
+          .filter(isPriced)
+          .filter((c) => c.imageUrl),
         newProducts: fresh.map((n) => card(n.productId)).filter(isPriced),
         appSales: appIds
           .map((id) => card(id))
@@ -951,7 +955,8 @@ export class ClientService {
         after: { sentAt: now },
       });
       const settings = await settingsFor(tx, o.organizationId);
-      if (settings.autoApproveTransfers) {
+      // Decided 2026-12-10 (owner): coupons have their own switch.
+      if (settings.autoApproveCoupons) {
         await approveCouponOrder(tx, o, userId, null, true);
         await this.audit.record(tx, {
           organizationId: o.organizationId,
@@ -1131,7 +1136,14 @@ export class ClientService {
   private async shownToClients(tx: Tx, storeId: string, productId: string) {
     const now = new Date();
     const [m, n, a] = await Promise.all([
-      tx.menuItem.count({ where: { organizationId: storeId, productId, removedAt: null } }),
+      tx.menuItem.count({
+        where: {
+          organizationId: storeId,
+          productId,
+          removedAt: null,
+          product: { imageUrl: { not: '' } },
+        },
+      }),
       tx.newProduct.count({
         where: {
           organizationId: storeId,

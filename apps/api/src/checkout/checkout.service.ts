@@ -68,6 +68,9 @@ export class CheckoutService {
         accountNumber: input.accountNumber,
         accountHolder: input.accountHolder,
         autoApproveTransfers: input.autoApproveTransfers,
+        ...(input.autoApproveCoupons !== undefined
+          ? { autoApproveCoupons: input.autoApproveCoupons }
+          : {}),
         passMinutes: input.passMinutes,
       };
       const row = before
@@ -217,20 +220,22 @@ export class CheckoutService {
     });
   }
 
-  /** The menu in this order; a menu item needs a picture and a price. */
+  /**
+   * The menu in this order; a menu item needs a price. Decided 2026-12-10 (owner): a picture is no
+   * longer needed to save; clients see the item once it has one.
+   */
   saveMenu(user: AuthUser, org: OrgContext, productIds: string[]) {
     return this.run(user, org, async (tx) => {
       const ids = [...new Set(productIds)];
       const products = await tx.product.findMany({
         where: { id: { in: ids }, organizationId: org.organizationId, deletedAt: null },
-        select: { id: true, imageUrl: true },
+        select: { id: true },
       });
       const prices = await clientPrices(tx, org.organizationId, ids);
       const problems: Record<string, string[]> = {};
       ids.forEach((id, i) => {
         const p = products.find((x) => x.id === id);
         if (!p) problems[`productIds.${i}`] = ['Unknown product.'];
-        else if (!p.imageUrl) problems[`productIds.${i}`] = ['Add a picture first.'];
         else if (!prices.get(id)) problems[`productIds.${i}`] = ['Set a price first.'];
       });
       if (Object.keys(problems).length) throw Errors.validation(problems);
@@ -1322,6 +1327,7 @@ function present(s: {
   accountNumber: string;
   accountHolder: string;
   autoApproveTransfers: boolean;
+  autoApproveCoupons: boolean;
   passMinutes: number;
   version: number;
 }) {
@@ -1330,6 +1336,7 @@ function present(s: {
     accountNumber: s.accountNumber,
     accountHolder: s.accountHolder,
     autoApproveTransfers: s.autoApproveTransfers,
+    autoApproveCoupons: s.autoApproveCoupons,
     passMinutes: s.passMinutes,
     ready: hasBankAccount(s),
     version: s.version,

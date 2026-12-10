@@ -209,18 +209,21 @@ describe('HC-2 to HC-4: setup, join link, menu', () => {
     await cl().get(`/client/stores/${otherId}`).expect(404);
   });
 
-  it('a menu item needs a picture and a price', async () => {
-    await adm()
-      .put('/checkout/menu')
-      .send({ productIds: [cola] })
-      .expect(400);
+  // Decided 2026-12-10 (owner): a menu item saves without a picture; clients see it once it has one.
+  it('a menu item saves without a picture; clients see only items with a picture', async () => {
     const res = await adm()
+      .put('/checkout/menu')
+      .send({ productIds: [samsa, cola] })
+      .expect(200);
+    expect(res.body.items.map((i: { productId: string }) => i.productId).sort()).toEqual(
+      [samsa, cola].sort(),
+    );
+    const page = (await cl().get(`/client/stores/${storeId}`).expect(200)).body;
+    expect(page.menu.map((m: { productId: string }) => m.productId)).toEqual([samsa]);
+    await adm()
       .put('/checkout/menu')
       .send({ productIds: [samsa] })
       .expect(200);
-    expect(res.body.items).toMatchObject([{ productId: samsa, price: 3000 }]);
-    const page = (await cl().get(`/client/stores/${storeId}`).expect(200)).body;
-    expect(page.menu.map((m: { productId: string }) => m.productId)).toEqual([samsa]);
     expect(page.bank).toMatchObject({ bankName: 'KB국민은행', accountNumber: '123456-01-234567' });
   });
 });
@@ -654,6 +657,72 @@ describe('staff shopping at their own store (decided 2026-12-10)', () => {
         accountHolder: 'Halal Mart',
         autoApproveTransfers: false,
       })
+      .expect(200);
+  });
+});
+
+describe('coupon approval has its own switch (decided 2026-12-10)', () => {
+  // Decided 2026-12-10 (owner): coupons are money held for the client, so they never follow the
+  // transfer switch; a store turns on automatic coupon approval separately.
+  const base = {
+    bankName: 'KB국민은행',
+    accountNumber: '123456-01-234567',
+    accountHolder: 'Halal Mart',
+  };
+  const buy = async (offerId: string) => {
+    const order = (
+      await cl(client2)
+        .post(`/client/stores/${storeId}/coupon-orders`)
+        .send({ offerId })
+        .expect(201)
+    ).body.order;
+    return (await cl(client2).post(`/client/coupon-orders/${order.id}/sent`).expect(200)).body
+      .order;
+  };
+
+  it('transfers on leaves coupons for review; coupons on approves them; left out keeps it', async () => {
+    const offerId = (
+      await adm().post('/checkout/coupon-offers').send({ price: 5000, value: 5500 }).expect(201)
+    ).body.offer.id;
+    let s = (
+      await adm()
+        .put('/checkout/settings')
+        .send({ ...base, autoApproveTransfers: true })
+        .expect(200)
+    ).body.settings;
+    expect(s).toMatchObject({ autoApproveTransfers: true, autoApproveCoupons: false });
+    expect((await buy(offerId)).status).toBe('pending_payment');
+
+    s = (
+      await adm()
+        .put('/checkout/settings')
+        .send({ ...base, autoApproveTransfers: false, autoApproveCoupons: true })
+        .expect(200)
+    ).body.settings;
+    expect(s).toMatchObject({ autoApproveTransfers: false, autoApproveCoupons: true });
+    // Left out: the stored value stays.
+    s = (
+      await adm()
+        .put('/checkout/settings')
+        .send({ ...base, autoApproveTransfers: false })
+        .expect(200)
+    ).body.settings;
+    expect(s.autoApproveCoupons).toBe(true);
+    const auto = await buy(offerId);
+    expect(auto.status).toBe('approved');
+    const audit = await auditFor(auto.id, { organizationId: storeId, userId: owner.userId });
+    expect(audit.map((r) => r.action)).toContain('coupon_order.auto_approve');
+    await emp()
+      .put('/checkout/settings')
+      .send({ ...base, autoApproveTransfers: false, autoApproveCoupons: false })
+      .expect(403);
+    await adm()
+      .put('/checkout/settings')
+      .send({ ...base, autoApproveTransfers: false, autoApproveCoupons: 'yes' })
+      .expect(400);
+    await adm()
+      .put('/checkout/settings')
+      .send({ ...base, autoApproveTransfers: false, autoApproveCoupons: false })
       .expect(200);
   });
 });

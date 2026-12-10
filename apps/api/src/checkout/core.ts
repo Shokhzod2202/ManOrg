@@ -78,6 +78,7 @@ export async function settingsFor(tx: Tx, organizationId: string) {
       accountNumber: '',
       accountHolder: '',
       autoApproveTransfers: false,
+      autoApproveCoupons: false,
       passMinutes: 30,
       basketHours: 12,
       version: 0,

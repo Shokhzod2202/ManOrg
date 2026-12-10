@@ -3,7 +3,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { Qr } from '../../../components/qr';
 import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui';
-import { get, patch, post, put } from '../../../lib/api';
+import { ApiError, get, patch, post, put } from '../../../lib/api';
+import { shrinkPicture } from '../../../lib/picture-files';
 import { seoulDate, shortDate, won } from '../../../lib/format';
 import { intl, mark, t } from '../../../lib/i18n';
 import { CLIENT_APP_URL } from '../../../lib/links';
@@ -707,6 +708,7 @@ interface Settings {
   accountNumber: string;
   accountHolder: string;
   autoApproveTransfers: boolean;
+  autoApproveCoupons: boolean;
   passMinutes: number;
   ready: boolean;
 }
@@ -729,6 +731,7 @@ function Setup({ onSaved }: { onSaved: () => void }) {
         accountNumber: f.accountNumber,
         accountHolder: f.accountHolder,
         autoApproveTransfers: f.autoApproveTransfers,
+        autoApproveCoupons: f.autoApproveCoupons,
         passMinutes: f.passMinutes,
       }),
     );
@@ -790,6 +793,24 @@ function Setup({ onSaved }: { onSaved: () => void }) {
                   <span className="muted small">
                     {t(
                       'Off: staff approve each transfer after seeing it in the bank. On: the client gets the QR code at once, and each transfer waits to be ticked off as checked.',
+                    )}
+                  </span>
+                </span>
+              </label>
+              {/* Decided 2026-12-10 (owner): coupons have their own switch, off by default. */}
+              <label className="row">
+                <input
+                  type="checkbox"
+                  checked={f.autoApproveCoupons}
+                  onChange={(e) => setF({ ...f, autoApproveCoupons: e.target.checked })}
+                  data-testid="auto-approve-coupons"
+                />
+                <span>
+                  {t('Approve coupon purchases automatically')}
+                  <br />
+                  <span className="muted small">
+                    {t(
+                      'Separate from transfers: a coupon is money you hold for the client. Off: staff approve each coupon after seeing the transfer in the bank. On: the coupon is added as soon as the client says it is sent.',
                     )}
                   </span>
                 </span>
@@ -992,6 +1013,74 @@ function ProductSearch({ onPick, hint }: { onPick: (p: ProductHit) => void; hint
   );
 }
 
+/**
+ * Decided 2026-12-10 (owner): add or change an item's picture right in Menu setup. The picture is
+ * saved on the product at once (same upload as Products); the menu itself still needs Save.
+ */
+function MenuPicture({ item, onChange }: { item: Card; onChange: (url: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const upload = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const pic = await shrinkPicture({ name: file.name || 'picture.jpg', blob: file });
+      const form = new FormData();
+      form.set('file', pic.blob, pic.name);
+      const img = await post<{ imageKey: string }>('/market/product-images', form);
+      const send = async () => {
+        const now = await get<{ version: number }>(`/market/products/${item.productId}`);
+        return patch<{ imageUrl: string | null }>(
+          `/market/products/${item.productId}`,
+          { imageKey: img.imageKey },
+          { ifMatch: now.version },
+        );
+      };
+      let saved;
+      try {
+        saved = await send();
+      } catch (e) {
+        // Someone changed the product meanwhile: read it again; the picture is the only change.
+        if (!(e instanceof ApiError) || e.status !== 409) throw e;
+        saved = await send();
+      }
+      if (saved.imageUrl) onChange(saved.imageUrl);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : t('Could not save the picture. Try again.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <label
+      className="menu-pic"
+      title={item.imageUrl ? t('Change picture') : t('Add picture')}
+      data-testid="menu-picture"
+    >
+      {item.imageUrl ? (
+        <img src={item.imageUrl} alt="" width={40} height={40} />
+      ) : (
+        <span className="menu-pic-add">{busy ? '…' : '+'}</span>
+      )}
+      <span className="small">
+        {busy ? t('Saving…') : item.imageUrl ? t('Change') : t('Add picture')}
+      </span>
+      <input
+        type="file"
+        accept="image/*"
+        hidden
+        disabled={busy}
+        onChange={(e) => {
+          void upload(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
+      {error ? <span className="field-error">{error}</span> : null}
+    </label>
+  );
+}
+
 function Menu() {
   const state = useLoad(() => get<{ items: Card[] }>('/checkout/menu'));
   const [items, setItems] = useState<Card[] | null>(null);
@@ -1022,7 +1111,7 @@ function Menu() {
     <div className="stack">
       <p className="muted small">
         {t(
-          'Items without a barcode (samsa, pastries…) that clients tap to add. Each needs a picture and a price.',
+          'Items without a barcode (samsa, pastries…) that clients tap to add. Each needs a price. An item without a picture is saved but hidden from clients until it has one.',
         )}
       </p>
       <ProductSearch
@@ -1041,21 +1130,25 @@ function Menu() {
             <div className="list" style={{ padding: 0 }} data-testid="menu-list">
               {list.map((x, i) => (
                 <div key={x.productId} className="list-row">
-                  {x.imageUrl ? (
-                    <img
-                      src={x.imageUrl}
-                      alt=""
-                      width={40}
-                      height={40}
-                      style={{ borderRadius: 8, objectFit: 'cover' }}
-                    />
-                  ) : (
-                    <span className="pill bad small">{t('No picture')}</span>
-                  )}
+                  <MenuPicture
+                    item={x}
+                    onChange={(imageUrl) =>
+                      setItems((cur) =>
+                        (cur ?? []).map((y) =>
+                          y.productId === x.productId ? { ...y, imageUrl } : y,
+                        ),
+                      )
+                    }
+                  />
                   <span className="grow">
                     {x.name}
                     <br />
                     <span className="muted small">{x.price ? won(x.price) : t('No price')}</span>
+                    {x.imageUrl ? null : (
+                      <span className="muted small" style={{ display: 'block' }}>
+                        {t('Hidden from clients until it has a picture.')}
+                      </span>
+                    )}
                     {problem(i) ? <span className="field-error">{problem(i)}</span> : null}
                   </span>
                   <button

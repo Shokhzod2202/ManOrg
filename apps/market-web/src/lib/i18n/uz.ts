@@ -1614,4 +1614,11 @@ export const uz: Record<string, string> = {
   'Staff of this store': 'Shu do‘kon xodimi',
   'This is your own purchase. Ask a colleague to check it.':
     'Bu o‘zingizning xaridingiz. Tekshirishni hamkasbingizdan so‘rang.',
+  'Approve coupon purchases automatically': 'Kupon xaridlarini avtomatik tasdiqlash',
+  'Could not save the picture. Try again.': 'Rasmni saqlab bo‘lmadi. Qayta urinib ko‘ring.',
+  'Hidden from clients until it has a picture.': 'Rasmi qo‘shilmaguncha mijozlarga ko‘rinmaydi.',
+  'Items without a barcode (samsa, pastries…) that clients tap to add. Each needs a price. An item without a picture is saved but hidden from clients until it has one.':
+    'Shtrix-kodi yo‘q mahsulotlar (somsa, pishiriqlar…), mijozlar bosib qo‘shadi. Har biriga narx kerak. Rasmsiz mahsulot saqlanadi, lekin rasmi qo‘shilmaguncha mijozlarga ko‘rinmaydi.',
+  'Separate from transfers: a coupon is money you hold for the client. Off: staff approve each coupon after seeing the transfer in the bank. On: the coupon is added as soon as the client says it is sent.':
+    'O‘tkazmalardan alohida: kupon — mijoz uchun saqlanadigan pul. O‘chiq: xodimlar bankda o‘tkazmani ko‘rgach har bir kuponni tasdiqlaydi. Yoqiq: mijoz pul yuborganini aytishi bilan kupon qo‘shiladi.',
 };

@@ -2559,6 +2559,9 @@ model CheckoutSettings {
   accountNumber        String   @default("") @map("account_number")
   accountHolder        String   @default("") @map("account_holder")
   autoApproveTransfers Boolean  @default(false) @map("auto_approve_transfers")
+  /// Decided 2026-12-10 (owner): coupons bought by transfer are approved automatically only with
+  /// this, separate from purchases (coupons are money held for the client).
+  autoApproveCoupons   Boolean  @default(false) @map("auto_approve_coupons")
   passMinutes          Int      @default(30) @map("pass_minutes")
   basketHours          Int      @default(12) @map("basket_hours")
   version              Int      @default(1)
