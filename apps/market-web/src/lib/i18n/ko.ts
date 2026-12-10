@@ -1615,9 +1615,5 @@ export const ko: Record<string, string> = {
     '이유는? 예: 실수로 거절함, 은행에 입금 확인',
   'sent {time}': '{time} 보냄',
   '{name} decided at {time}': '{name}님이 {time}에 결정',
-  'To check': '확인할 것',
-  History: '기록',
-  Waiting: '대기',
-  Approved: '승인됨',
-  Rejected: '거절됨',
+  'Sent from': '보낸 사람',
 };

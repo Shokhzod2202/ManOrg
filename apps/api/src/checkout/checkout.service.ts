@@ -607,8 +607,11 @@ export class CheckoutService {
         for (const r of rows) out.push(await this.presentPurchase(tx, r.id));
         return out;
       };
-      const withName = async (o: Parameters<typeof presentOrder>[0] & ProofRow) => ({
+      const withName = async (
+        o: Parameters<typeof presentOrder>[0] & ProofRow & { senderName: string | null },
+      ) => ({
         ...presentOrder(o),
+        senderName: o.senderName,
         proof: await this.proof(o),
         client: { userId: o.userId, name: names.get(o.userId) ?? '' },
       });
@@ -795,6 +798,7 @@ export class CheckoutService {
             rejectReason: p.rejectReason,
             autoApproved: p.autoApproved,
             transferCheckedAt: p.transferCheckedAt,
+            senderName: p.senderName,
             proof: await this.proof(p),
           })),
         )),
@@ -813,6 +817,7 @@ export class CheckoutService {
             rejectReason: o.rejectReason,
             autoApproved: o.autoApproved,
             transferCheckedAt: o.transferCheckedAt,
+            senderName: o.senderName,
             proof: await this.proof(o),
           })),
         )),
@@ -1491,6 +1496,7 @@ export class CheckoutService {
       refundReason: p.refundReason,
       cancelledAt: p.cancelledAt,
       pass: pass ? { usedAt: pass.usedAt, usedBy: usedBy ?? null } : null,
+      senderName: p.senderName,
       proof: await this.proof(p),
       lines: lines.map((l) => ({ ...l, lineTotal: l.quantity * l.unitPrice })),
     };

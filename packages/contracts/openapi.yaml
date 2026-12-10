@@ -10684,6 +10684,10 @@ paths:
               properties:
                 name:
                   type: string
+                bankHolderName:
+                  type: string
+                  maxLength: 60
+                  description: The sender name the client's bank shows (2026-12-10); empty clears it.
                 phone:
                   type: string
       responses:
@@ -11199,7 +11203,15 @@ paths:
               type: object
               required:
                 - proof
+                - senderName
               properties:
+                senderName:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                  description: >-
+                    The name the client's bank shows on the transfer, so staff can match it
+                    (2026-12-10). Remembered on the profile and offered next time.
                 proof:
                   type: string
                   format: binary
@@ -11465,7 +11477,15 @@ paths:
               type: object
               required:
                 - proof
+                - senderName
               properties:
+                senderName:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                  description: >-
+                    The name the client's bank shows on the transfer, so staff can match it
+                    (2026-12-10). Remembered on the profile and offered next time.
                 proof:
                   type: string
                   format: binary
@@ -13106,6 +13126,9 @@ components:
           type: string
         phoneVerified:
           type: boolean
+        bankHolderName:
+          type: string
+          description: The sender name the client's bank shows on transfers, offered on the next transfer (2026-12-10).
     ClientProductCard:
       type: object
       required:
@@ -13228,6 +13251,10 @@ components:
         - transferAmount
         - lines
       properties:
+        senderName:
+          type: string
+          nullable: true
+          description: The sender name given with "I have sent it" (2026-12-10).
         proof:
           description: The transfer proof the client sent (decided 2026-12-10); a short-lived private link.
           nullable: true

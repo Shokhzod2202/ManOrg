@@ -153,6 +153,7 @@ export class ClientService {
         ...user,
         phone: profile.phone,
         phoneVerified: profile.phoneVerifiedAt !== null,
+        bankHolderName: profile.bankHolderName,
       };
     });
   }
@@ -184,14 +185,24 @@ export class ClientService {
           throw e;
         }
       }
+      if (input.bankHolderName !== undefined && input.bankHolderName !== profile.bankHolderName) {
+        await tx.clientProfile.update({
+          where: { userId },
+          data: { bankHolderName: input.bankHolderName },
+        });
+      }
       await this.audit.record(tx, {
         organizationId: null,
         actor: userActor(userId),
         action: 'client.update',
         entity: 'user',
         entityId: userId,
-        before: { name: user.name, phone: profile.phone },
-        after: { name: input.name ?? user.name, phone: input.phone ?? profile.phone },
+        before: { name: user.name, phone: profile.phone, bankHolderName: profile.bankHolderName },
+        after: {
+          name: input.name ?? user.name,
+          phone: input.phone ?? profile.phone,
+          bankHolderName: input.bankHolderName ?? profile.bankHolderName,
+        },
       });
     });
     return this.me(userId);
@@ -645,9 +656,14 @@ export class ClientService {
    * CL-14: "I have sent it". With automatic approval on, the purchase is paid at once.
    * Decided 2026-12-10 (owner): only with a screenshot or receipt of the transfer.
    */
-  sent(userId: string, id: string, file: Express.Multer.File | undefined) {
+  async sent(
+    userId: string,
+    id: string,
+    file: Express.Multer.File | undefined,
+    senderName: string,
+  ) {
     const proof = checkProof(file);
-    return this.inPurchase(userId, id, async (tx, p) => {
+    const out = await this.inPurchase(userId, id, async (tx, p) => {
       if (p.status !== 'pending_payment' || p.sentAt) {
         throw Errors.conflict('NOT_WAITING', 'This purchase is not waiting for your transfer.');
       }
@@ -655,7 +671,13 @@ export class ClientService {
       const key = await this.saveProof(p.organizationId, proof);
       await tx.clientPurchase.update({
         where: { id },
-        data: { sentAt: now, proofKey: key, proofType: proof.type, version: { increment: 1 } },
+        data: {
+          sentAt: now,
+          proofKey: key,
+          proofType: proof.type,
+          senderName,
+          version: { increment: 1 },
+        },
       });
       const settings = await settingsFor(tx, p.organizationId);
       await this.audit.record(tx, {
@@ -665,7 +687,7 @@ export class ClientService {
         entity: 'client_purchase',
         entityId: id,
         before: { sentAt: null },
-        after: { sentAt: now, transferAmount: p.transferAmount, proof: key },
+        after: { sentAt: now, transferAmount: p.transferAmount, proof: key, senderName },
       });
       if (settings.autoApproveTransfers) {
         await markPaid(tx, p, userId, { autoApproved: true });
@@ -686,6 +708,8 @@ export class ClientService {
       }
       return { purchase: await this.presentPurchase(tx, id) };
     });
+    await this.rememberSender(userId, senderName);
+    return out;
   }
 
   /** The client gives up before the transfer is sent; a held coupon part comes back. */
@@ -942,9 +966,14 @@ export class ClientService {
   }
 
   /** Decided 2026-12-10 (owner): a coupon transfer is marked sent only with its proof. */
-  couponSent(userId: string, id: string, file: Express.Multer.File | undefined) {
+  async couponSent(
+    userId: string,
+    id: string,
+    file: Express.Multer.File | undefined,
+    senderName: string,
+  ) {
     const proof = checkProof(file);
-    return this.inCouponOrder(userId, id, async (tx, o) => {
+    const out = await this.inCouponOrder(userId, id, async (tx, o) => {
       if (o.status !== 'pending_payment' || o.sentAt) {
         throw Errors.conflict('NOT_WAITING', 'This coupon is not waiting for your transfer.');
       }
@@ -952,7 +981,13 @@ export class ClientService {
       const key = await this.saveProof(o.organizationId, proof);
       await tx.couponOrder.update({
         where: { id },
-        data: { sentAt: now, proofKey: key, proofType: proof.type, version: { increment: 1 } },
+        data: {
+          sentAt: now,
+          proofKey: key,
+          proofType: proof.type,
+          senderName,
+          version: { increment: 1 },
+        },
       });
       await this.audit.record(tx, {
         organizationId: o.organizationId,
@@ -961,7 +996,7 @@ export class ClientService {
         entity: 'coupon_order',
         entityId: id,
         before: { sentAt: null },
-        after: { sentAt: now, proof: key },
+        after: { sentAt: now, proof: key, senderName },
       });
       const settings = await settingsFor(tx, o.organizationId);
       // Decided 2026-12-10 (owner): coupons have their own switch.
@@ -987,6 +1022,18 @@ export class ClientService {
         order: { id, price: row.price, value: row.value, status: row.status, sentAt: row.sentAt },
       };
     });
+    await this.rememberSender(userId, senderName);
+    return out;
+  }
+
+  /** Smart default (2026-12-10): the sender name used last is offered next time. */
+  private async rememberSender(userId: string, senderName: string) {
+    await this.db.run({ organizationId: null, userId }, (tx) =>
+      tx.clientProfile.updateMany({
+        where: { userId, NOT: { bankHolderName: senderName } },
+        data: { bankHolderName: senderName },
+      }),
+    );
   }
 
   couponCancel(userId: string, id: string) {
@@ -1322,6 +1369,7 @@ export class ClientService {
       refundedAt: p.refundedAt,
       refundReason: p.refundReason,
       cancelledAt: p.cancelledAt,
+      senderName: p.senderName,
       // Decided 2026-12-10 (owner): the client sees their own proof as sent.
       proof: p.proofKey
         ? { url: await this.storage.signedUrl(p.proofKey), type: p.proofType ?? 'image/jpeg' }

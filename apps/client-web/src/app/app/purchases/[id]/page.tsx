@@ -3,7 +3,13 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { CopyButton } from '../../../../components/copy';
-import { type ProofFile, proofForm, TransferProof } from '../../../../components/transfer-proof';
+import {
+  type ProofFile,
+  proofForm,
+  SenderName,
+  TransferProof,
+} from '../../../../components/transfer-proof';
+import { useSession } from '../../../../lib/session';
 import { Icon } from '../../../../components/icons';
 import { PassScreen } from '../../../../components/pass';
 import { ErrorNote, Loaded } from '../../../../components/ui';
@@ -54,11 +60,23 @@ export default function PurchaseScreen() {
   }, [p, pass]);
 
   const [proof, setProof] = useState<ProofFile | null>(null);
+  const { me, reloadMe } = useSession();
+  const remembered = me?.bankHolderName ?? '';
+  const [sender, setSender] = useState(remembered);
+  useEffect(() => {
+    if (remembered && !sender) setSender(remembered);
+  }, [remembered, sender]);
   // Decided 2026-12-10 (owner): sent only with the screenshot or receipt of the transfer.
   const sent = () =>
     act.run(async () => {
-      if (!proof) return;
-      setData(await post<{ purchase: Purchase }>(`/client/purchases/${id}/sent`, proofForm(proof)));
+      if (!proof || !sender.trim()) return;
+      setData(
+        await post<{ purchase: Purchase }>(
+          `/client/purchases/${id}/sent`,
+          proofForm(proof, sender),
+        ),
+      );
+      void reloadMe();
     });
   const cancel = () =>
     act.run(async () =>
@@ -136,6 +154,14 @@ export default function PurchaseScreen() {
                   </p>
                 ) : null}
                 {purchase.bank ? (
+                  <SenderName
+                    value={sender}
+                    onChange={setSender}
+                    remembered={remembered}
+                    disabled={act.busy}
+                  />
+                ) : null}
+                {purchase.bank ? (
                   <TransferProof
                     value={proof}
                     onChange={setProof}
@@ -146,7 +172,7 @@ export default function PurchaseScreen() {
                 <ErrorNote error={act.error} />
                 <button
                   onClick={() => void sent()}
-                  disabled={act.busy || !proof || !purchase.bank}
+                  disabled={act.busy || !proof || !sender.trim() || !purchase.bank}
                   data-testid="sent"
                 >
                   {t('I have sent it')}

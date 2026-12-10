@@ -23,6 +23,8 @@ import {
   lineQuantitySchema,
   paySchema,
   purchasesQuerySchema,
+  type SentInput,
+  sentSchema,
   type SignUpInput,
   signUpSchema,
   type StartShoppingInput,
@@ -187,8 +189,9 @@ export class ClientController {
     @CurrentUser() user: AuthUser,
     @Param('id', uuid) id: string,
     @UploadedFile() proof: Express.Multer.File | undefined,
+    @ZodBody(sentSchema) body: SentInput,
   ) {
-    return this.clients.sent(user.userId, id, proof);
+    return this.clients.sent(user.userId, id, proof, body.senderName);
   }
 
   @Post('purchases/:id/cancel')
@@ -233,8 +236,9 @@ export class ClientController {
     @CurrentUser() user: AuthUser,
     @Param('id', uuid) id: string,
     @UploadedFile() proof: Express.Multer.File | undefined,
+    @ZodBody(sentSchema) body: SentInput,
   ) {
-    return this.clients.couponSent(user.userId, id, proof);
+    return this.clients.couponSent(user.userId, id, proof, body.senderName);
   }
 
   @Post('coupon-orders/:id/cancel')

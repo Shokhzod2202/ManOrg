@@ -273,4 +273,13 @@ export const uz: Record<string, string> = {
   'Use a file of at most 10 MB.': 'Hajmi 10 MB dan oshmaydigan fayl tanlang.',
   'Use a screenshot (picture) or a PDF receipt.':
     'Skrinshot (rasm) yoki PDF kvitansiyadan foydalaning.',
+  'As your bank shows it to the store, so staff can match your transfers.':
+    'Bankingiz do‘konga ko‘rsatadigan ism — xodimlar o‘tkazmangizni topishi uchun.',
+  'As your bank shows it to the store. We remember it for next time.':
+    'Bankingiz do‘konga ko‘rsatadigan ism. Keyingi safar uchun eslab qolamiz.',
+  'From your last transfer. Change it if your bank shows another name.':
+    'Oxirgi o‘tkazmangizdan. Bank boshqa ism ko‘rsatsa, o‘zgartiring.',
+  'Name on your transfer': 'O‘tkazmadagi ism',
+  'Name on your transfers': 'O‘tkazmalardagi ism',
+  'e.g. KIM MINJUN': 'masalan: KIM MINJUN',
 };

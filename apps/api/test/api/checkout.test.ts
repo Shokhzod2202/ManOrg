@@ -310,6 +310,7 @@ describe('CL-12 to CL-14, HC-6, HC-11, PASS: pay by transfer, approve, pass', ()
     expect((await emp().get('/checkout/transfers').expect(200)).body.purchases).toEqual([]);
     await cl()
       .post(`/client/purchases/${purchaseId}/sent`)
+      .field('senderName', 'KIM TEST')
       .attach('proof', PNG, 'transfer.png')
       .expect(200);
     const t = (await emp().get('/checkout/transfers').expect(200)).body;
@@ -404,6 +405,7 @@ describe('CL-12 to CL-14, HC-6, HC-11, PASS: pay by transfer, approve, pass', ()
     const sent = (
       await cl()
         .post(`/client/purchases/${id}/sent`)
+        .field('senderName', 'KIM TEST')
         .attach('proof', PNG, 'transfer.png')
         .expect(200)
     ).body.purchase;
@@ -478,6 +480,7 @@ describe('CL-15 to CL-17, HC-9, HC-13: coupons', () => {
     ).body.order;
     await cl()
       .post(`/client/coupon-orders/${order.id}/sent`)
+      .field('senderName', 'KIM TEST')
       .attach('proof', PNG, 'transfer.png')
       .expect(200);
     let c = (await cl().get('/client/coupons').expect(200)).body;
@@ -528,6 +531,7 @@ describe('CL-15 to CL-17, HC-9, HC-13: coupons', () => {
     expect(c.balances[0].balance).toBe(0);
     await cl()
       .post(`/client/purchases/${mixed.id}/sent`)
+      .field('senderName', 'KIM TEST')
       .attach('proof', PNG, 'transfer.png')
       .expect(200);
     await emp()
@@ -608,6 +612,7 @@ describe('CL-15 to CL-17, HC-9, HC-13: coupons', () => {
     ).body.order;
     await cl()
       .post(`/client/coupon-orders/${order.id}/sent`)
+      .field('senderName', 'KIM TEST')
       .attach('proof', PNG, 'transfer.png')
       .expect(200);
     await emp()
@@ -657,6 +662,7 @@ describe('staff shopping at their own store (decided 2026-12-10)', () => {
       .purchase.id;
     await me()
       .post(`/client/purchases/${id}/sent`)
+      .field('senderName', 'KIM TEST')
       .attach('proof', PNG, 'transfer.png')
       .expect(200);
     const listed = (await adm().get(`/checkout/purchases/${id}`).expect(200)).body.purchase;
@@ -699,6 +705,7 @@ describe('coupon approval has its own switch (decided 2026-12-10)', () => {
     return (
       await cl(client2)
         .post(`/client/coupon-orders/${order.id}/sent`)
+        .field('senderName', 'KIM TEST')
         .attach('proof', PNG, 'transfer.png')
         .expect(200)
     ).body.order;
@@ -760,10 +767,14 @@ describe('transfer proof is required (decided 2026-12-10)', () => {
       .expect(201);
     const id = (await cl(client2).post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200))
       .body.purchase.id;
-    const none = await cl(client2).post(`/client/purchases/${id}/sent`).expect(400);
+    const none = await cl(client2)
+      .post(`/client/purchases/${id}/sent`)
+      .field('senderName', 'KIM TEST')
+      .expect(400);
     expect(none.body.error.fields.proof).toBeDefined();
     await cl(client2)
       .post(`/client/purchases/${id}/sent`)
+      .field('senderName', 'KIM TEST')
       .attach('proof', Buffer.from('GIF89a not a proof'), 'x.gif')
       .expect(400);
     // Still waiting: nothing was marked sent.
@@ -772,12 +783,14 @@ describe('transfer proof is required (decided 2026-12-10)', () => {
     // Another client cannot send it, even with a proof.
     await cl()
       .post(`/client/purchases/${id}/sent`)
+      .field('senderName', 'KIM TEST')
       .attach('proof', PNG, 'transfer.png')
       .expect(404);
 
     const sent = (
       await cl(client2)
         .post(`/client/purchases/${id}/sent`)
+        .field('senderName', 'KIM TEST')
         .attach('proof', PNG, 'transfer.png')
         .expect(200)
     ).body.purchase;
@@ -808,9 +821,13 @@ describe('transfer proof is required (decided 2026-12-10)', () => {
         .send({ offerId })
         .expect(201)
     ).body.order;
-    await cl(client2).post(`/client/coupon-orders/${order.id}/sent`).expect(400);
     await cl(client2)
       .post(`/client/coupon-orders/${order.id}/sent`)
+      .field('senderName', 'KIM TEST')
+      .expect(400);
+    await cl(client2)
+      .post(`/client/coupon-orders/${order.id}/sent`)
+      .field('senderName', 'KIM TEST')
       .attach('proof', Buffer.from('%PDF-1.4\n%receipt'), 'receipt.pdf')
       .expect(200);
     const t = (await emp().get('/checkout/transfers').expect(200)).body;
@@ -891,5 +908,45 @@ describe('transfer history and approving a rejected transfer (decided 2026-12-10
       .expect(409);
     const after = (await emp().get('/checkout/transfers/history').expect(200)).body;
     expect(after.items.find((i: Item) => i.id === p.id).status).toBe('paid');
+  });
+});
+
+describe('the sender name on a transfer (decided 2026-12-10)', () => {
+  it('is required, shown to staff, and offered next time', async () => {
+    await cl(client2)
+      .post(`/client/stores/${storeId}/basket/lines`)
+      .send({ productId: samsa })
+      .expect(201);
+    const id = (await cl(client2).post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200))
+      .body.purchase.id;
+    const res = await cl(client2)
+      .post(`/client/purchases/${id}/sent`)
+      .attach('proof', PNG, 'transfer.png')
+      .expect(400);
+    expect(res.body.error.fields.senderName).toBeDefined();
+    await cl(client2)
+      .post(`/client/purchases/${id}/sent`)
+      .field('senderName', 'x'.repeat(61))
+      .attach('proof', PNG, 'transfer.png')
+      .expect(400);
+    const sent = (
+      await cl(client2)
+        .post(`/client/purchases/${id}/sent`)
+        .field('senderName', '  BEKZOD T  ')
+        .attach('proof', PNG, 'transfer.png')
+        .expect(200)
+    ).body.purchase;
+    expect(sent.senderName).toBe('BEKZOD T');
+    expect((await cl(client2).get('/client/me').expect(200)).body.bankHolderName).toBe('BEKZOD T');
+    const t = (await emp().get('/checkout/transfers').expect(200)).body;
+    expect(t.purchases.find((p: { id: string }) => p.id === id).senderName).toBe('BEKZOD T');
+    const h = (await emp().get('/checkout/transfers/history').expect(200)).body;
+    expect(h.items.find((i: { id: string }) => i.id === id).senderName).toBe('BEKZOD T');
+    // The client can change the remembered name in Settings.
+    const me = (
+      await cl(client2).patch('/client/me').send({ bankHolderName: 'TOSHEV BEKZOD' }).expect(200)
+    ).body;
+    expect(me.bankHolderName).toBe('TOSHEV BEKZOD');
+    await emp().post(`/checkout/purchases/${id}/review`).send({ decision: 'approve' }).expect(200);
   });
 });

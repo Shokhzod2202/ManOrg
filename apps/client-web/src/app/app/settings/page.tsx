@@ -14,6 +14,7 @@ export default function Settings() {
   const router = useRouter();
   const [name, setName] = useState(me?.name ?? '');
   const [phone, setPhone] = useState(me?.phone ?? '');
+  const [holder, setHolder] = useState(me?.bankHolderName ?? '');
   const [saved, setSaved] = useState(false);
   const act = useAction();
   const stores = useLoad(() => get<{ stores: StoreRow[] }>('/client/stores'));
@@ -23,7 +24,7 @@ export default function Settings() {
     e.preventDefault();
     setSaved(false);
     await act.run(async () => {
-      await patch('/client/me', { name: name.trim(), phone });
+      await patch('/client/me', { name: name.trim(), phone, bankHolderName: holder.trim() });
       const m = await reloadMe();
       if (m) setPhone(m.phone);
       setSaved(true);
@@ -56,6 +57,19 @@ export default function Settings() {
             {me.phoneVerified
               ? t('Confirmed')
               : t('Not confirmed yet (text-message codes come soon).')}
+          </span>
+        </label>
+        <label>
+          {t('Name on your transfers')}
+          <input
+            value={holder}
+            maxLength={60}
+            placeholder={t('e.g. KIM MINJUN')}
+            onChange={(e) => setHolder(e.target.value)}
+          />
+          <FieldError fields={act.fields} name="bankHolderName" />
+          <span className="muted small">
+            {t('As your bank shows it to the store, so staff can match your transfers.')}
           </span>
         </label>
         <label>

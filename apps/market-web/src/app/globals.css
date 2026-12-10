@@ -3015,3 +3015,14 @@ button.co-tab.on {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.sender-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--green-soft);
+}
+.sender-line b {
+  letter-spacing: 0.02em;
+}

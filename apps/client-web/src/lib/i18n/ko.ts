@@ -272,4 +272,13 @@ export const ko: Record<string, string> = {
   'Transfer screenshot': '이체 화면 캡처',
   'Use a file of at most 10 MB.': '10MB 이하의 파일을 사용하세요.',
   'Use a screenshot (picture) or a PDF receipt.': '화면 캡처(사진)나 PDF 영수증을 사용하세요.',
+  'As your bank shows it to the store, so staff can match your transfers.':
+    '은행에서 매장에 표시되는 이름으로, 직원이 이체를 확인할 수 있습니다.',
+  'As your bank shows it to the store. We remember it for next time.':
+    '은행에서 매장에 표시되는 이름입니다. 다음을 위해 기억해 둡니다.',
+  'From your last transfer. Change it if your bank shows another name.':
+    '지난 이체에서 가져왔습니다. 은행에 다른 이름이 표시되면 바꾸세요.',
+  'Name on your transfer': '이체 보내는 사람 이름',
+  'Name on your transfers': '이체 보내는 사람 이름',
+  'e.g. KIM MINJUN': '예: 김민준',
 };

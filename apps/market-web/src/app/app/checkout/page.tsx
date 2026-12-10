@@ -49,6 +49,7 @@ interface Purchase {
   refundReason: string | null;
   pass: { usedAt: string | null; usedBy: string | null } | null;
   proof?: Proof | null;
+  senderName?: string | null;
   lines: Line[];
 }
 /** Decided 2026-12-10 (owner): the client's transfer screenshot or receipt. */
@@ -65,6 +66,7 @@ interface CouponOrder {
   sentAt: string | null;
   autoApproved: boolean;
   proof?: Proof | null;
+  senderName?: string | null;
   client?: { userId: string; name: string };
 }
 
@@ -175,6 +177,17 @@ function Checkout() {
  * Decided 2026-12-10 (owner): the transfer proof next to the amount, so staff compare it with
  * the bank app before approving. Tap to see it full size.
  */
+/** Decided 2026-12-10 (owner): the sender name the client's bank shows, to find in the bank app. */
+function SenderLine({ name }: { name?: string | null }) {
+  if (!name) return null;
+  return (
+    <div className="sender-line" data-testid="sender-line">
+      <span className="muted small">{t('Sent from')}</span>
+      <b>{name}</b>
+    </div>
+  );
+}
+
 function ProofView({ proof }: { proof?: Proof | null }) {
   if (!proof) {
     return (
@@ -251,6 +264,7 @@ interface HistoryItem {
   autoApproved: boolean;
   transferCheckedAt: string | null;
   proof: Proof | null;
+  senderName?: string | null;
 }
 
 /** YYYY-MM-DD plus n days, read as a calendar date. */
@@ -392,6 +406,7 @@ function TransferHistory({ admin, onChange }: { admin: boolean; onChange: () => 
                     {i.rejectReason ? ` · “${i.rejectReason}”` : ''}
                   </span>
                 ) : null}
+                <SenderLine name={i.senderName} />
                 <ProofView proof={i.proof} />
                 {admin && i.status === 'rejected' ? (
                   open === i.id ? (
@@ -560,6 +575,7 @@ function Transfers({ onChange }: { onChange: () => void }) {
                   })}
                 </span>
               ) : null}
+              <SenderLine name={p.senderName} />
               <ProofView proof={p.proof} />
               <LinesList lines={p.lines} />
               {decide('purchases', p.id)}
@@ -579,6 +595,7 @@ function Transfers({ onChange }: { onChange: () => void }) {
                 </div>
                 <b style={{ fontSize: 20 }}>{won(o.price)}</b>
               </div>
+              <SenderLine name={o.senderName} />
               <ProofView proof={o.proof} />
               {decide('coupon-orders', o.id)}
             </div>
@@ -738,6 +755,7 @@ function Purchases({ admin }: { admin: boolean }) {
                 </button>
                 {open === p.id ? (
                   <div className="stack">
+                    {p.transferAmount ? <SenderLine name={p.senderName} /> : null}
                     {p.transferAmount ? <ProofView proof={p.proof} /> : null}
                     <LinesList lines={p.lines} />
                     <div className="muted small stack" style={{ gap: 2 }}>

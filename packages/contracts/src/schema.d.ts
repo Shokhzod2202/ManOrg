@@ -5847,6 +5847,8 @@ export interface components {
             locale?: string;
             phone: string;
             phoneVerified: boolean;
+            /** @description The sender name the client's bank shows on transfers, offered on the next transfer (2026-12-10). */
+            bankHolderName?: string;
         };
         ClientProductCard: {
             /** Format: uuid */
@@ -5890,6 +5892,8 @@ export interface components {
             lines: components["schemas"]["ClientLine"][];
         };
         ClientPurchase: {
+            /** @description The sender name given with "I have sent it" (2026-12-10). */
+            senderName?: string | null;
             /** @description The transfer proof the client sent (decided 2026-12-10); a short-lived private link. */
             proof?: {
                 url?: string;
@@ -19727,6 +19731,8 @@ export interface operations {
             content: {
                 "application/json": {
                     name?: string;
+                    /** @description The sender name the client's bank shows (2026-12-10); empty clears it. */
+                    bankHolderName?: string;
                     phone?: string;
                 };
             };
@@ -20121,6 +20127,8 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": {
+                    /** @description The name the client's bank shows on the transfer, so staff can match it (2026-12-10). Remembered on the profile and offered next time. */
+                    senderName: string;
                     /**
                      * Format: binary
                      * @description Screenshot or receipt of the transfer. JPEG, PNG, WebP or PDF, at most 10 MB; the type is read from the file's first bytes.
@@ -20326,6 +20334,8 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": {
+                    /** @description The name the client's bank shows on the transfer, so staff can match it (2026-12-10). Remembered on the profile and offered next time. */
+                    senderName: string;
                     /**
                      * Format: binary
                      * @description Screenshot or receipt of the transfer. JPEG, PNG, WebP or PDF, at most 10 MB; the type is read from the file's first bytes.

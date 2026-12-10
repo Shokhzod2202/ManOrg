@@ -352,3 +352,8 @@ button.menu-card:active {
 .proof-chosen button {
   flex: none;
 }
+.sender-name {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}

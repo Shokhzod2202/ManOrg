@@ -137,6 +137,7 @@ async function setUpStore() {
   // Decided 2026-12-10 (owner): "I have sent it" waits for a screenshot of the transfer.
   if (!(await c.isDisabled('[data-testid=sent]')))
     throw new Error('"I have sent it" works without a screenshot');
+  await c.fill('[data-testid=sender-name]', 'AZIZ CLIENT');
   await c.setInputFiles('[data-testid=proof-input]', {
     name: 'transfer.png',
     mimeType: 'image/png',
@@ -162,6 +163,8 @@ async function setUpStore() {
   await s.waitForURL('**/app**');
   await s.goto(`${STORE}/app/checkout`);
   await s.waitForSelector('[data-testid=transfer-row] [data-testid=transfer-proof]');
+  if (!(await s.textContent('[data-testid=transfer-row]')).includes('AZIZ CLIENT'))
+    throw new Error('staff do not see the sender name');
   await shot(s, '07-store-transfers');
   await s.click('[data-testid=approve-transfer]');
   await s.waitForSelector('[data-testid=transfer-row]', { state: 'detached' });

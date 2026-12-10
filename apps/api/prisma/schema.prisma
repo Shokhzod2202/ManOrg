@@ -2508,6 +2508,8 @@ model ClientProfile {
   /// +82 form, e.g. +821012345678.
   phone           String    @unique
   phoneVerifiedAt DateTime? @map("phone_verified_at") @db.Timestamptz(3)
+  /// Decided 2026-12-10 (owner): the name the client's bank shows on transfers; last one used.
+  bankHolderName  String    @default("") @map("bank_holder_name")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -2657,6 +2659,8 @@ model ClientPurchase {
   /// Decided 2026-12-10 (owner): the transfer screenshot or receipt; required to mark it sent.
   proofKey          String?   @map("proof_key")
   proofType         String?   @map("proof_type")
+  /// Decided 2026-12-10 (owner): the sender name on the transfer, as the client's bank shows it.
+  senderName        String?   @map("sender_name")
   version           Int       @default(1)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -2785,6 +2789,8 @@ model CouponOrder {
   /// Decided 2026-12-10 (owner): the transfer screenshot or receipt; required to mark it sent.
   proofKey          String?   @map("proof_key")
   proofType         String?   @map("proof_type")
+  /// Decided 2026-12-10 (owner): the sender name on the transfer, as the client's bank shows it.
+  senderName        String?   @map("sender_name")
   version           Int       @default(1)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)

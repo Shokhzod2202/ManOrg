@@ -1645,9 +1645,5 @@ export const uz: Record<string, string> = {
     'Nega? Masalan: xato rad etilgan, pul bankda bor',
   'sent {time}': '{time} da yuborilgan',
   '{name} decided at {time}': '{name} {time} da qaror qildi',
-  'To check': 'Tekshirish',
-  History: 'Tarix',
-  Waiting: 'Kutilmoqda',
-  Approved: 'Tasdiqlangan',
-  Rejected: 'Rad etilgan',
+  'Sent from': 'Yuboruvchi',
 };

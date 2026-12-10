@@ -16,11 +16,48 @@ export interface ProofFile {
 export const MAX_PROOF_BYTES = 10 * 1024 * 1024;
 const OK_TYPES = /^(image\/(jpeg|png|webp)|application\/pdf)$/;
 
-/** The form field for an upload: the proof under its own name. */
-export function proofForm(p: ProofFile): FormData {
+/** The multipart body for "I have sent it": the sender name and the proof file. */
+export function proofForm(p: ProofFile, senderName: string): FormData {
   const form = new FormData();
+  form.set('senderName', senderName.trim());
   form.set('proof', p.blob, p.name);
   return form;
+}
+
+/**
+ * Decided 2026-12-10 (owner): the name the client's bank shows on the transfer, so staff can find
+ * it in the bank app. Opens on the name used last (a smart default) and says so.
+ */
+export function SenderName({
+  value,
+  onChange,
+  remembered,
+  disabled,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  remembered: string;
+  disabled?: boolean;
+}) {
+  return (
+    <label className="sender-name">
+      <span>{t('Name on your transfer')}</span>
+      <input
+        value={value}
+        maxLength={60}
+        autoComplete="name"
+        placeholder={t('e.g. KIM MINJUN')}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+        data-testid="sender-name"
+      />
+      <span className="muted small">
+        {remembered && value === remembered
+          ? t('From your last transfer. Change it if your bank shows another name.')
+          : t('As your bank shows it to the store. We remember it for next time.')}
+      </span>
+    </label>
+  );
 }
 
 /** Pictures over 3 MB or in another format (HEIC) become a JPEG of at most 2000 px a side. */
