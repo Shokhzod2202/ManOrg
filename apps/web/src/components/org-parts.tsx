@@ -2,6 +2,7 @@
 
 import { type FormEvent, useRef, useState } from 'react';
 import { confirmAction } from './confirm';
+import { MoreMenu } from './menu';
 import { Avatar, Empty, ErrorBox, Loading, PasswordInput } from './ui';
 import { api, type ApiError, del, patch, post, put } from '../lib/api';
 import { useSession } from '../lib/session';
@@ -455,34 +456,38 @@ export function Admins() {
               </span>
             </span>
             {isOwner && !self && !m.owner ? (
-              <span className="row wrap" style={{ gap: 6 }}>
-                <button
-                  className="btn ghost"
-                  disabled={r.busy}
-                  onClick={async () => {
-                    const ok = await r.run(() =>
-                      patch(
-                        `/members/${m.id}`,
-                        { role: m.role === 'admin' ? 'employee' : 'admin' },
-                        { ifMatch: m.version },
-                      ),
-                    );
-                    if (ok !== undefined) void members.reload();
-                  }}
-                >
-                  {m.role === 'admin' ? t('Remove admin') : t('Make admin')}
-                </button>
-                <button className="btn ghost" onClick={() => setHanding({ m, transfer: false })}>
-                  {t('Make owner')}
-                </button>
-                <button
-                  className="btn ghost"
-                  data-testid="transfer-owner"
-                  onClick={() => setHanding({ m, transfer: true })}
-                >
-                  {t('Transfer ownership')}
-                </button>
-              </span>
+              // Decided 2026-12-10 (owner): owner actions sit behind ⋯ so nobody is made an owner
+              // by accident; the password confirm below still follows.
+              <MoreMenu
+                label={t('Actions for {name}', { name: m.user.name })}
+                items={[
+                  {
+                    label: m.role === 'admin' ? t('Remove admin') : t('Make admin'),
+                    onSelect: () =>
+                      void r
+                        .run(() =>
+                          patch(
+                            `/members/${m.id}`,
+                            { role: m.role === 'admin' ? 'employee' : 'admin' },
+                            { ifMatch: m.version },
+                          ),
+                        )
+                        .then((ok) => {
+                          if (ok !== undefined) void members.reload();
+                        }),
+                  },
+                  {
+                    label: t('Make owner'),
+                    danger: true,
+                    onSelect: () => setHanding({ m, transfer: false }),
+                  },
+                  {
+                    label: t('Transfer ownership'),
+                    danger: true,
+                    onSelect: () => setHanding({ m, transfer: true }),
+                  },
+                ]}
+              />
             ) : null}
           </div>
         );

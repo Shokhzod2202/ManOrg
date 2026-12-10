@@ -6658,6 +6658,134 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /orders/{id}/process:
+    post:
+      operationId: processOrder
+      summary: Start processing an order (distributor)
+      description: >-
+        Decided 2026-12-10 (owner): the Process button. The order leaves New orders for Open
+        orders, where it is processed on its own page. Doing it again changes nothing. Audited as
+        `order.process`. Distributors' admins only.
+      tags: [orders]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /orders/{id}/handling:
+    patch:
+      operationId: setOrderHandling
+      summary: Expected delivery time, driver and loader for one order
+      description: >-
+        Decided 2026-12-10 (owner): `expectedTime` (HH:MM, the distributor's time zone; null goes
+        back to the store's usual time) is shown to the store, whose admins are told when it
+        changes. `driverId` and `loaderId` name active members of the distributor (null clears);
+        each newly chosen person is told. Starts processing when not started. Needs the order's
+        `version`; audited as `order.handling` with old and new values.
+      tags: [orders]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version]
+              properties:
+                version: { type: integer, minimum: 1 }
+                expectedTime: { type: [string, 'null'], pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }
+                driverId: { type: [string, 'null'], format: uuid }
+                loaderId: { type: [string, 'null'], format: uuid }
+      responses:
+        '200':
+          description: The order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /orders/{id}/pick-list:
+    get:
+      operationId: orderPickList
+      summary: What to take from the warehouse for one order
+      description: >-
+        Decided 2026-12-10 (owner): each line's product code, name, amount and, for products sold
+        in boxes, whole boxes and loose items, in the distributor's product order.
+      tags: [orders]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orderId, deliveryDate, items]
+                properties:
+                  orderId: { type: string, format: uuid }
+                  deliveryDate: { type: string, format: date }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [productId, code, name, quantity, caseQuantity, boxes, loose]
+                      properties:
+                        productId: { type: string, format: uuid }
+                        code: { type: [string, 'null'] }
+                        name: { type: string }
+                        quantity: { type: integer }
+                        caseQuantity: { type: [integer, 'null'] }
+                        boxes: { type: [integer, 'null'] }
+                        loose: { type: [integer, 'null'] }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /orders/{id}/invoice.pdf:
+    get:
+      operationId: orderInvoicePdf
+      summary: One order as an A4 PDF invoice estimate (distributor)
+      description: >-
+        Decided 2026-12-10 (owner): the ordered amounts at the store's prices today, marked as an
+        estimate. Once delivered, the delivery's invoice (financeInvoicePdf) is the real one.
+      tags: [orders]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - name: lang
+          in: query
+          required: false
+          schema: { type: string, enum: [en, ko, uz], default: en }
+      responses:
+        '200':
+          description: The estimate, as a download named ORD-YYYYMMDD-XXXX.pdf.
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /members/{id}:
     patch:
       operationId: updateMember
@@ -19338,6 +19466,32 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ApproxTime'
             - type: 'null'
+        processingAt:
+          type: [string, 'null']
+          format: date-time
+          description: 'Decided 2026-12-10: processing started (New orders → Open orders).'
+        expectedTime:
+          type: [string, 'null']
+          description: 'Decided 2026-12-10: expected delivery time (HH:MM); null uses approxTime.'
+        driver:
+          description: The driver, for the distributor's own people only.
+          oneOf:
+            - $ref: '#/components/schemas/PersonRef'
+            - type: 'null'
+        loader:
+          description: The loader, for the distributor's own people only.
+          oneOf:
+            - $ref: '#/components/schemas/PersonRef'
+            - type: 'null'
+        delivery:
+          description: The delivery for this store and day, once there is one.
+          oneOf:
+            - type: object
+              required: [id, status]
+              properties:
+                id: { type: string, format: uuid }
+                status: { type: string }
+            - type: 'null'
         version: { type: integer }
         value:
           description: >-
@@ -19847,6 +20001,10 @@ components:
         worksShifts:
           type: boolean
           description: Has a punch card and shows in shift lists (always true for employees).
+        workRoles:
+          type: array
+          items: { type: string, enum: [driver, loader, picker] }
+          description: 'Decided 2026-12-10 (owner): what the person does here, for choosing who handles an order.'
         removedAt:
           type: [string, 'null']
           format: date-time
@@ -19901,6 +20059,11 @@ components:
           type: [string, 'null']
           maxLength: 100
           description: The name shown for the person inside this organization; empty or null clears it. Any admin may set it.
+        workRoles:
+          type: array
+          maxItems: 3
+          items: { type: string, enum: [driver, loader, picker] }
+          description: 'Decided 2026-12-10 (owner): driver, loader, picker. Audited as membership.work_roles.'
         title:
           type: [string, 'null']
           maxLength: 60

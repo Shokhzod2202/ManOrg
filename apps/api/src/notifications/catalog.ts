@@ -55,6 +55,21 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
   },
   { type: 'order.prompt', group: 'orders', audience: 'admins', employees: true, orgs: STORE },
   { type: 'order.standing_due', group: 'orders', audience: 'admins', employees: true, orgs: STORE },
+  {
+    type: 'order.expected_time',
+    group: 'orders',
+    audience: 'admins',
+    employees: true,
+    orgs: STORE,
+  },
+  // Decided 2026-12-10 (owner): the driver or loader chosen for an order.
+  {
+    type: 'order.assigned',
+    group: 'orders',
+    audience: 'person',
+    employees: true,
+    orgs: ['distributor'],
+  },
   // Deliveries
   {
     type: 'delivery.completed',

@@ -1643,4 +1643,5 @@ export const uz: Record<string, string> = {
   Barcodes: 'Shtrix-kodlar',
   'None yet. Stores match deliveries by barcode.':
     "Hali yo'q. Do'konlar yetkazmani shtrix-kod bo'yicha moslaydi.",
+  'Actions for {name}': '{name} uchun amallar',
 };

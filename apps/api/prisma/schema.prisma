@@ -450,6 +450,8 @@ model Membership {
   ownerGrantedById  String?          @map("owner_granted_by") @db.Uuid
   ownerGrantedAt    DateTime?        @map("owner_granted_at") @db.Timestamptz(3)
   ownerPreviousRole MembershipRole?  @map("owner_previous_role")
+  /// Decided 2026-12-10 (owner): driver, loader, picker: for choosing who handles an order.
+  workRoles         String[]         @default([]) @map("work_roles")
   version           Int              @default(1)
   createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1021,6 +1023,13 @@ model Order {
   /// quantities changed. Bakery orders leave these empty.
   confirmedAt     DateTime?   @map("confirmed_at") @db.Timestamptz(3)
   confirmedById   String?     @map("confirmed_by") @db.Uuid
+  /// Decided 2026-12-10 (owner): processing started (New orders → Open orders), the expected
+  /// delivery time (HH:MM; empty: the store's usual time), and the driver and loader.
+  processingAt    DateTime?   @map("processing_at") @db.Timestamptz(3)
+  processingById  String?     @map("processing_by") @db.Uuid
+  expectedTime    String?     @map("expected_time")
+  driverId        String?     @map("driver_id") @db.Uuid
+  loaderId        String?     @map("loader_id") @db.Uuid
   sellerNote      String?     @map("seller_note")
   version         Int         @default(1)
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)

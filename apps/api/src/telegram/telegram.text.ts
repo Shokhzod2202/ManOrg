@@ -146,6 +146,16 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
   'order.placed': () => ['A store placed an order.'],
   'order.edited': () => ['Your order was changed by the bakery.'],
   'order.confirmed': () => ['Your supplier confirmed your order.'],
+  'order.assigned': (p) => [
+    p.job === 'loader'
+      ? 'You are the loader for <b>{store}</b>, delivery {date}.'
+      : 'You are the driver for <b>{store}</b>, delivery {date}.',
+    { store: p.storeName, date: p.deliveryDate },
+  ],
+  'order.expected_time': (p) => [
+    'Your order for {date} is expected at <b>{time}</b>.',
+    { date: p.deliveryDate, time: p.time },
+  ],
   'order.prompt': (p) => [
     'Time to order from <b>{seller}</b> for {date}. Orders close at {time}; your usual order is ready to check.',
     { seller: p.sellerName, date: p.deliveryDate, time: p.orderBy },

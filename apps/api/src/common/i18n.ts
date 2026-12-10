@@ -65,6 +65,12 @@ const KO: Record<string, string> = {
     '<b>{seller}</b>에 {date} 주문할 시간이에요. 주문 마감은 {time}이고, 평소 주문을 확인할 수 있어요.',
   'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.':
     '<b>{seller}</b> {date} 정기 주문이 준비됐어요. {time} 전에 확인하고 주문하세요.',
+  'You are the driver for <b>{store}</b>, delivery {date}.':
+    '<b>{store}</b> {date} 배송의 운전 담당입니다.',
+  'You are the loader for <b>{store}</b>, delivery {date}.':
+    '<b>{store}</b> {date} 배송의 상차 담당입니다.',
+  'Your order for {date} is expected at <b>{time}</b>.':
+    '{date} 주문은 <b>{time}</b>에 도착할 예정입니다.',
   'A store confirmed a payment of <b>{amount} won</b>. Review it in Finance.':
     '매장이 <b>{amount}원</b> 입금을 확인했습니다. 정산에서 검토하세요.',
   'Your payment of <b>{amount} won</b> was approved.': '<b>{amount}원</b> 입금이 승인되었습니다.',
@@ -263,6 +269,12 @@ const UZ: Record<string, string> = {
     '<b>{seller}</b>dan {date} uchun buyurtma berish vaqti. Buyurtmalar soat {time} da yopiladi; odatiy buyurtmangiz tekshirishga tayyor.',
   'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.':
     '<b>{seller}</b>dan {date} uchun doimiy buyurtmangiz tayyor. Uni tekshirib, soat {time} dan oldin bering.',
+  'You are the driver for <b>{store}</b>, delivery {date}.':
+    'Siz <b>{store}</b> uchun {date} yetkazmasining haydovchisisiz.',
+  'You are the loader for <b>{store}</b>, delivery {date}.':
+    'Siz <b>{store}</b> uchun {date} yetkazmasining yuk ortuvchisisiz.',
+  'Your order for {date} is expected at <b>{time}</b>.':
+    '{date} buyurtmangiz soat <b>{time}</b> da yetib kelishi kutilmoqda.',
   'A store confirmed a payment of <b>{amount} won</b>. Review it in Finance.':
     'Doʻkon <b>{amount} von</b> toʻlovni tasdiqladi. Uni Moliya boʻlimida koʻrib chiqing.',
   'Your payment of <b>{amount} won</b> was approved.':

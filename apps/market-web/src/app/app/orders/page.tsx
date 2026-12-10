@@ -1,160 +1,24 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
-import { get, post, put } from '../../../lib/api';
+import { get, post } from '../../../lib/api';
 import { seoulDate, shortDate, won } from '../../../lib/format';
-import { Correction, CorrectionsWaiting } from '../../../components/delivery-changes';
+import { CorrectionsWaiting } from '../../../components/delivery-changes';
 import { ChangeHistory, ChangesWaiting } from '../../../components/order-changes';
+import { delivered, type Order, stage } from '../../../components/order-process';
+
 import { useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
 import { t } from '../../../lib/i18n';
 
-interface Order {
-  id: string;
-  provider: { id: string; name: string };
-  contractor: { id: string; name: string };
-  deliveryDate: string;
-  status: 'placed' | 'cancelled';
-  lines: { productId: string; productName: string; quantity: number }[];
-  value?: { kind: 'estimate' | 'actual'; amount: number } | null;
-  confirmedAt?: string | null;
-  sellerNote?: string | null;
-  openChangeRequestIds?: string[];
-  version: number;
-}
-interface Delivery {
-  id: string | null;
-  provider: { id: string; name: string };
-  contractor: { id: string; name: string };
-  deliveryDate: string;
-  status: string;
-  lines: { productId: string; productName: string; deliveredQuantity: number }[];
-  totalValue?: number | null;
-}
-
-/** A distributor records delivered quantities and completes the delivery (DEL-1, store M3). */
-function Deliver({ o, onDone }: { o: Order; onDone: () => void }) {
-  const [qty, setQty] = useState(
-    Object.fromEntries(o.lines.map((l) => [l.productId, String(l.quantity)])),
-  );
-  const act = useAction();
-  async function save() {
-    const ok = await act.run(async () => {
-      const d = await put<Delivery>(`/deliveries/${o.contractor.id}/${o.deliveryDate}`, {
-        lines: o.lines.map((l) => ({
-          productId: l.productId,
-          deliveredQuantity: Number(qty[l.productId] ?? 0),
-        })),
-      });
-      return post(`/deliveries/${d.id}/complete`);
-    });
-    if (ok !== undefined) onDone();
-  }
-  return (
-    <div className="stack">
-      <table>
-        <tbody>
-          {o.lines.map((l) => (
-            <tr key={l.productId}>
-              <td>{l.productName}</td>
-              <td className="muted small">{t('ordered {quantity}', { quantity: l.quantity })}</td>
-              <td className="num">
-                <input
-                  value={qty[l.productId] ?? ''}
-                  onChange={(e) => setQty({ ...qty, [l.productId]: e.target.value })}
-                  style={{ width: 90 }}
-                  aria-label={`Delivered ${l.productName}`}
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <ErrorNote error={act.error} />
-      <div className="row">
-        <button onClick={() => void save()} disabled={act.busy}>
-          {t('Save and complete delivery')}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Decided 2026-12-06 (store plan): the distributor checks an order against stock, lowers a
- * quantity with a reason if short, and confirms. The store sees the note.
- */
-function Confirm({ o, onDone }: { o: Order; onDone: () => void }) {
-  const [qty, setQty] = useState(
-    Object.fromEntries(o.lines.map((l) => [l.productId, String(l.quantity)])),
-  );
-  const [note, setNote] = useState('');
-  const act = useAction();
-  const changed = o.lines.some((l) => Number(qty[l.productId]) !== l.quantity);
-  async function save() {
-    const ok = await act.run(async () => {
-      if (changed)
-        await put(
-          `/orders/${o.id}/lines`,
-          {
-            lines: o.lines
-              .map((l) => ({ productId: l.productId, quantity: Number(qty[l.productId] ?? 0) }))
-              .filter((l) => l.quantity > 0),
-          },
-          { ifMatch: o.version },
-        );
-      return post(`/orders/${o.id}/confirm`, note.trim() ? { note: note.trim() } : {});
-    });
-    if (ok !== undefined) onDone();
-  }
-  return (
-    <div className="stack" data-testid="confirm-order">
-      <div className="list" style={{ padding: 0 }}>
-        {o.lines.map((l) => (
-          <div key={l.productId} className="list-row">
-            <span className="grow">
-              <b>{l.productName}</b>
-              <span className="muted small">{t('{quantity} asked', { quantity: l.quantity })}</span>
-            </span>
-            <input
-              type="number"
-              min={0}
-              inputMode="numeric"
-              aria-label={`Confirmed ${l.productName}`}
-              value={qty[l.productId] ?? ''}
-              onChange={(e) => setQty({ ...qty, [l.productId]: e.target.value })}
-              style={{ width: 80, textAlign: 'center' }}
-            />
-          </div>
-        ))}
-      </div>
-      {changed ? (
-        <label>
-          {t('Reason for the store')}
-          <input
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder={t('e.g. lamb short this week')}
-            required
-          />
-        </label>
-      ) : null}
-      <ErrorNote error={act.error} />
-      <button onClick={() => void save()} disabled={act.busy || (changed && !note.trim())}>
-        {t('Confirm order')}
-      </button>
-    </div>
-  );
-}
-
-/** Sent, Confirmed, Delivered: where an order is (decided 2026-12-06, store plan). */
-function stage(o: Order, delivered: boolean): [string, string] {
-  if (o.status === 'cancelled') return ['Cancelled', 'grey'];
-  if (delivered) return ['Delivered', 'ok'];
-  if (o.confirmedAt) return ['Confirmed', ''];
-  return ['Sent', 'warn'];
+const addDays = (iso: string, n: number) =>
+  new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+/** Monday of the week holding `iso`. */
+function monday(iso: string): string {
+  const wd = new Date(`${iso}T00:00:00Z`).getUTCDay();
+  return addDays(iso, wd === 0 ? -6 : 1 - wd);
 }
 
 export default function Orders() {
@@ -168,139 +32,217 @@ export default function Orders() {
   return org?.organization.type === 'distributor' ? <SellerOrders /> : null;
 }
 
-/** A distributor's orders from its stores, by delivery date. */
+/**
+ * Decided 2026-12-10 (owner): a distributor's work list. New orders (not yet processed) sit at the
+ * very top with Process, then open orders being processed, then what is waiting on stores, and at
+ * the bottom the week's order history by store, moved with a week shifter.
+ */
 function SellerOrders() {
-  const seller = true;
-  const [from, setFrom] = useState(seoulDate(-7));
-  const [to, setTo] = useState(seoulDate(14));
-  const orders = useLoad(
-    () => get<{ items: Order[] }>(`/orders?from=${from}&to=${to}`),
-    [from, to],
+  const router = useRouter();
+  const today = seoulDate();
+  // Every order not yet delivered, whatever its day, so nothing new is ever off screen.
+  const open = useLoad(() =>
+    get<{ items: Order[] }>(`/orders?from=${addDays(today, -21)}&to=${addDays(today, 41)}`),
   );
-  const [delivering, setDelivering] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState<string | null>(null);
+  const [week, setWeek] = useState(monday(today));
+  const history = useLoad(
+    () => get<{ items: Order[] }>(`/orders?from=${week}&to=${addDays(week, 6)}`),
+    [week],
+  );
   const [bump, setBump] = useState(0);
   const changed = () => {
     setBump((n) => n + 1);
-    void orders.reload();
+    void open.reload();
+    void history.reload();
   };
+  const act = useAction();
+  const process = (o: Order) =>
+    act.run(async () => {
+      await post(`/orders/${o.id}/process`);
+      router.push(`/app/orders/${o.id}`);
+    });
+
+  const waiting = (open.data?.items ?? []).filter((o) => o.status === 'placed' && !delivered(o));
+  const fresh = waiting.filter((o) => !o.processingAt);
+  const working = waiting.filter((o) => o.processingAt);
+  const byStore = useMemo(() => {
+    const done = (history.data?.items ?? []).filter(
+      (o) => o.status === 'cancelled' || delivered(o),
+    );
+    const m = new Map<string, Order[]>();
+    for (const o of done) m.set(o.contractor.name, [...(m.get(o.contractor.name) ?? []), o]);
+    return [...m].sort((a, b) => a[0].localeCompare(b[0]));
+  }, [history.data]);
+  const thisWeek = week === monday(today);
 
   return (
     <div className="stack">
       <PageHead
         title={t('Orders')}
         actions={
-          <div className="row">
-            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-            <span>{t('to')}</span>
-            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-          </div>
+          <Link href="/app/orders/automation" className="small" data-testid="oa-open">
+            {t('Order automation')}
+          </Link>
         }
       />
-      <Link className="card row between" href="/app/orders/automation" data-testid="oa-open">
-        <span>
-          <strong>{t('Order automation')}</strong>
-          <br />
-          <span className="muted small">
-            {t('Ask stores to order, and confirm trusted stores at once.')}
-          </span>
-        </span>
-        <span aria-hidden>›</span>
-      </Link>
-      <CorrectionsWaiting key={`c${bump}`} onChanged={changed} />
-      <ChangesWaiting key={`w${bump}`} seller onChanged={changed} />
-      <Loaded
-        state={orders}
-        isEmpty={(d) => !d.items.length}
-        empty={t('No orders in these dates.')}
-      >
-        {(d) => (
-          <div className="stack">
-            {d.items.map((o) => {
-              const delivered = o.value?.kind === 'actual';
-              const [label, tone] = stage(o, delivered);
-              const open = o.status === 'placed' && !delivered;
-              return (
-                <section key={o.id} className="card stack" data-testid="order">
-                  <div className="row between">
-                    <div>
-                      <b>{seller ? o.contractor.name : o.provider.name}</b>
-                      <div className="muted small">
+      <ErrorNote error={act.error} />
+
+      <section className="card stack" data-testid="new-orders">
+        <div className="row between">
+          <h2 style={{ margin: 0 }}>{t('New orders')}</h2>
+          {fresh.length ? <span className="pill warn">{fresh.length}</span> : null}
+        </div>
+        <Loaded state={open}>
+          {() =>
+            fresh.length ? (
+              <div className="list">
+                {fresh.map((o) => (
+                  <div key={o.id} className="list-row order-row" data-testid="new-order">
+                    <span className="grow">
+                      <b>{o.contractor.name}</b>
+                      <span className="muted small">
                         {t('Delivery {deliveryDate}', { deliveryDate: shortDate(o.deliveryDate) })}
-                      </div>
-                    </div>
-                    <span className="row" style={{ gap: 6 }}>
-                      {o.openChangeRequestIds?.length ? (
-                        <span className="pill warn">{t('Change waiting')}</span>
-                      ) : null}
-                      <span className={`pill ${tone}`}>{label}</span>
-                    </span>
-                  </div>
-                  <div className="small">
-                    {o.lines.map((l) => `${l.productName} × ${l.quantity}`).join(', ')}
-                  </div>
-                  {o.sellerNote ? (
-                    <div className="notice small">
-                      <b>{seller ? t('Your note') : t('From the supplier')}:</b> {o.sellerNote}
-                    </div>
-                  ) : null}
-                  {o.value ? (
-                    <div className="row between small">
-                      <span className="muted">
-                        {o.value.kind === 'estimate' ? t('Estimate') : t('Delivered value')}
+                        {' · '}
+                        {o.lines.length === 1
+                          ? t('1 product')
+                          : t('{n} products', { n: o.lines.length })}
+                        {o.value ? ` · ${won(o.value.amount)}` : ''}
                       </span>
-                      <b>{won(o.value.amount)}</b>
-                    </div>
+                    </span>
+                    <button
+                      type="button"
+                      className="small-btn"
+                      disabled={act.busy}
+                      onClick={() => void process(o)}
+                      data-testid="process-order"
+                    >
+                      {t('Process')}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="muted small" style={{ margin: 0 }}>
+                {t('No new orders. New ones appear here first.')}
+              </p>
+            )
+          }
+        </Loaded>
+      </section>
+
+      {working.length ? (
+        <section className="card stack" data-testid="open-orders">
+          <h2 style={{ margin: 0 }}>{t('Open orders')}</h2>
+          <div className="list">
+            {working.map((o) => {
+              const [label, tone] = stage(o);
+              return (
+                <Link
+                  key={o.id}
+                  href={`/app/orders/${o.id}`}
+                  className="list-row order-row"
+                  data-testid="open-order"
+                >
+                  <span className="grow">
+                    <b>{o.contractor.name}</b>
+                    <span className="muted small">
+                      {t('Delivery {deliveryDate}', { deliveryDate: shortDate(o.deliveryDate) })}
+                      {o.expectedTime ? ` · ${o.expectedTime}` : ''}
+                      {o.driver ? ` · ${o.driver.name}` : ''}
+                    </span>
+                  </span>
+                  {o.openChangeRequestIds?.length ? (
+                    <span className="pill warn">{t('Change waiting')}</span>
                   ) : null}
-                  {seller && open ? (
-                    <div className="row">
-                      {!o.confirmedAt ? (
-                        <button
-                          className={confirming === o.id ? '' : 'ghost'}
-                          onClick={() => setConfirming(confirming === o.id ? null : o.id)}
-                        >
-                          {t('Check and confirm')}
-                        </button>
-                      ) : null}
-                      <button
-                        className="ghost"
-                        onClick={() => setDelivering(delivering === o.id ? null : o.id)}
-                      >
-                        {t('Record delivery')}
-                      </button>
-                    </div>
-                  ) : null}
-                  {seller && delivered && o.status === 'placed' ? (
-                    <Correction
-                      date={o.deliveryDate}
-                      match={(d) => d.contractor.id === o.contractor.id}
-                      onChanged={changed}
-                    />
-                  ) : null}
-                  {confirming === o.id ? (
-                    <Confirm
-                      o={o}
-                      onDone={() => {
-                        setConfirming(null);
-                        void orders.reload();
-                      }}
-                    />
-                  ) : null}
-                  {delivering === o.id ? (
-                    <Deliver
-                      o={o}
-                      onDone={() => {
-                        setDelivering(null);
-                        void orders.reload();
-                      }}
-                    />
-                  ) : null}
-                </section>
+                  <span className={`pill ${tone}`}>{label}</span>
+                  <span aria-hidden>›</span>
+                </Link>
               );
             })}
           </div>
-        )}
-      </Loaded>
+        </section>
+      ) : null}
+
+      <CorrectionsWaiting key={`c${bump}`} onChanged={changed} />
+      <ChangesWaiting key={`w${bump}`} seller onChanged={changed} />
+
+      <section className="card stack" data-testid="order-history">
+        <h2 style={{ margin: 0 }}>{t('Order history')}</h2>
+        <div className="week-shift" role="group" aria-label={t('Week')}>
+          <button
+            type="button"
+            className="ghost small-btn"
+            aria-label={t('Previous week')}
+            onClick={() => setWeek(addDays(week, -7))}
+          >
+            ‹
+          </button>
+          <span className="week-label" data-testid="week-label">
+            {thisWeek ? t('This week') : `${shortDate(week)} – ${shortDate(addDays(week, 6))}`}
+          </span>
+          <button
+            type="button"
+            className="ghost small-btn"
+            aria-label={t('Next week')}
+            onClick={() => setWeek(addDays(week, 7))}
+          >
+            ›
+          </button>
+        </div>
+        {!thisWeek ? (
+          <button type="button" className="ghost small-btn" onClick={() => setWeek(monday(today))}>
+            {t('Back to this week')}
+          </button>
+        ) : null}
+        <Loaded state={history}>
+          {() =>
+            byStore.length ? (
+              <div className="stack">
+                {byStore.map(([store, list]) => (
+                  <details key={store} className="history-store">
+                    <summary>
+                      <b>{store}</b>
+                      <span className="muted small">
+                        {' '}
+                        · {list.length === 1 ? t('1 order') : t('{n} orders', { n: list.length })}
+                        {' · '}
+                        {won(list.reduce((n, o) => n + (o.value?.amount ?? 0), 0))}
+                      </span>
+                    </summary>
+                    <div className="list">
+                      {list.map((o) => {
+                        const [label, tone] = stage(o);
+                        return (
+                          <Link
+                            key={o.id}
+                            href={`/app/orders/${o.id}`}
+                            className="list-row order-row"
+                          >
+                            <span className="grow">
+                              {shortDate(o.deliveryDate)}
+                              <span className="muted small">
+                                {o.lines.length === 1
+                                  ? t('1 product')
+                                  : t('{n} products', { n: o.lines.length })}
+                                {o.value ? ` · ${won(o.value.amount)}` : ''}
+                              </span>
+                            </span>
+                            <span className={`pill ${tone}`}>{label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            ) : (
+              <p className="muted small" style={{ margin: 0 }}>
+                {t('No delivered orders in this week.')}
+              </p>
+            )
+          }
+        </Loaded>
+      </section>
       <ChangeHistory key={`h${bump}`} seller onChanged={changed} />
     </div>
   );

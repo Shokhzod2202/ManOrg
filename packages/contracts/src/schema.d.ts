@@ -3805,6 +3805,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{id}/process": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start processing an order (distributor)
+         * @description Decided 2026-12-10 (owner): the Process button. The order leaves New orders for Open orders, where it is processed on its own page. Doing it again changes nothing. Audited as `order.process`. Distributors' admins only.
+         */
+        post: operations["processOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}/handling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Expected delivery time, driver and loader for one order
+         * @description Decided 2026-12-10 (owner): `expectedTime` (HH:MM, the distributor's time zone; null goes back to the store's usual time) is shown to the store, whose admins are told when it changes. `driverId` and `loaderId` name active members of the distributor (null clears); each newly chosen person is told. Starts processing when not started. Needs the order's `version`; audited as `order.handling` with old and new values.
+         */
+        patch: operations["setOrderHandling"];
+        trace?: never;
+    };
+    "/orders/{id}/pick-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What to take from the warehouse for one order
+         * @description Decided 2026-12-10 (owner): each line's product code, name, amount and, for products sold in boxes, whole boxes and loose items, in the distributor's product order.
+         */
+        get: operations["orderPickList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}/invoice.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One order as an A4 PDF invoice estimate (distributor)
+         * @description Decided 2026-12-10 (owner): the ordered amounts at the store's prices today, marked as an estimate. Once delivered, the delivery's invoice (financeInvoicePdf) is the real one.
+         */
+        get: operations["orderInvoicePdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/members/{id}": {
         parameters: {
             query?: never;
@@ -9332,6 +9412,23 @@ export interface components {
             sellerNote?: string | null;
             /** @description The standing approximate delivery time for this contractor (DTM-4). */
             approxTime?: components["schemas"]["ApproxTime"] | null;
+            /**
+             * Format: date-time
+             * @description Decided 2026-12-10: processing started (New orders → Open orders).
+             */
+            processingAt?: string | null;
+            /** @description Decided 2026-12-10: expected delivery time (HH:MM); null uses approxTime. */
+            expectedTime?: string | null;
+            /** @description The driver, for the distributor's own people only. */
+            driver?: components["schemas"]["PersonRef"] | null;
+            /** @description The loader, for the distributor's own people only. */
+            loader?: components["schemas"]["PersonRef"] | null;
+            /** @description The delivery for this store and day, once there is one. */
+            delivery?: {
+                /** Format: uuid */
+                id: string;
+                status: string;
+            } | null;
             version: number;
             /** @description Decided 2026-11-30: what the order is worth. Only in the provider's order list, for people who may see finance; null for a cancelled order. */
             value?: components["schemas"]["OrderValue"] | null;
@@ -9686,6 +9783,8 @@ export interface components {
             owner: boolean;
             /** @description Has a punch card and shows in shift lists (always true for employees). */
             worksShifts: boolean;
+            /** @description Decided 2026-12-10 (owner): what the person does here, for choosing who handles an order. */
+            workRoles?: ("driver" | "loader" | "picker")[];
             /**
              * Format: date-time
              * @description When the person was removed (decided 2026-11-28). The removal can be undone for 3 days (decided 2026-11-30).
@@ -9730,6 +9829,8 @@ export interface components {
             worksShifts?: boolean;
             /** @description The name shown for the person inside this organization; empty or null clears it. Any admin may set it. */
             displayName?: string | null;
+            /** @description Decided 2026-12-10 (owner): driver, loader, picker. Audited as membership.work_roles. */
+            workRoles?: ("driver" | "loader" | "picker")[];
             /** @description The person's title here; empty or null clears it. Any admin may set it. */
             title?: string | null;
             /** @constant */
@@ -17554,6 +17655,151 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+        };
+    };
+    processOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setOrderHandling: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    expectedTime?: string | null;
+                    /** Format: uuid */
+                    driverId?: string | null;
+                    /** Format: uuid */
+                    loaderId?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    orderPickList: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        orderId: string;
+                        /** Format: date */
+                        deliveryDate: string;
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            code: string | null;
+                            name: string;
+                            quantity: number;
+                            caseQuantity: number | null;
+                            boxes: number | null;
+                            loose: number | null;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    orderInvoicePdf: {
+        parameters: {
+            query?: {
+                lang?: "en" | "ko" | "uz";
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The estimate, as a download named ORD-YYYYMMDD-XXXX.pdf. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     updateMember: {

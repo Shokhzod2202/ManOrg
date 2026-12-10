@@ -1614,4 +1614,5 @@ export const ko: Record<string, string> = {
   Barcodes: '바코드',
   'None yet. Stores match deliveries by barcode.':
     '아직 없습니다. 매장은 바코드로 배송품을 맞춥니다.',
+  'Actions for {name}': '{name}에 대한 작업',
 };

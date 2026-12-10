@@ -1065,6 +1065,57 @@ export const TOOLS: Tool[] = [
     }),
   }),
   tool({
+    name: 'process_order',
+    title: 'Start processing an order (distributor)',
+    description:
+      'Moves a store’s new order to Open orders (being processed). Safe to repeat: the first time counts.',
+    input: z.object({ order_id: id('order') }),
+    write: true,
+    scope: 'orders',
+    types: ['distributor'],
+    call: (a) => ({ method: 'POST', path: `/orders/${a.order_id}/process` }),
+  }),
+  tool({
+    name: 'set_order_handling',
+    title: 'Set expected time, driver and loader (distributor)',
+    description:
+      'Sets an order’s expected delivery time (HH:MM, null clears it) and its driver and loader (user ids of active members, null clears). Read the order first and pass its version.',
+    input: z.object({
+      order_id: id('order'),
+      version: z.number().int().min(1),
+      expected_time: z
+        .string()
+        .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+        .nullable()
+        .optional(),
+      driver_id: z.uuid().nullable().optional(),
+      loader_id: z.uuid().nullable().optional(),
+    }),
+    write: true,
+    scope: 'orders',
+    types: ['distributor'],
+    call: (a) => ({
+      method: 'PATCH',
+      path: `/orders/${a.order_id}/handling`,
+      body: {
+        version: a.version,
+        ...(a.expected_time !== undefined ? { expectedTime: a.expected_time } : {}),
+        ...(a.driver_id !== undefined ? { driverId: a.driver_id } : {}),
+        ...(a.loader_id !== undefined ? { loaderId: a.loader_id } : {}),
+      },
+    }),
+  }),
+  tool({
+    name: 'order_pick_list',
+    title: 'Pick list for an order (distributor)',
+    description: 'Product codes and amounts to pick for one order, with boxes and loose units.',
+    input: z.object({ order_id: id('order') }),
+    write: false,
+    scope: 'orders',
+    types: ['distributor'],
+    call: (a) => ({ method: 'GET', path: `/orders/${a.order_id}/pick-list` }),
+  }),
+  tool({
     name: 'confirm_delivery',
     title: 'Approve a delivery (store)',
     description: 'A store approves a completed delivery it received.',

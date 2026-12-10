@@ -1026,6 +1026,25 @@ export class OrdersService {
       o.lines.map((l) => l.productId),
     );
     o.lines = byProductOrder(o.lines, rank);
+    const delivery = await tx.delivery.findFirst({
+      where: {
+        organizationId: o.organizationId,
+        contractorOrgId: o.contractorOrgId,
+        deliveryDate: o.deliveryDate,
+      },
+      select: { id: true, status: true },
+    });
+    // Only the seller's own people see who drives and loads (RLS hides them from the store).
+    const staffIds = [o.driverId, o.loaderId].filter((x): x is string => !!x);
+    const staff = staffIds.length
+      ? await tx.membership.findMany({
+          where: { organizationId: o.organizationId, userId: { in: staffIds } },
+          select: { userId: true, displayName: true, user: { select: { name: true } } },
+        })
+      : [];
+    const people = new Map(
+      staff.map((m) => [m.userId, { id: m.userId, name: m.displayName || m.user.name }]),
+    );
     return {
       id: o.id,
       provider: o.bakery,
@@ -1046,6 +1065,12 @@ export class OrdersService {
         link?.approxStart && link.approxEnd
           ? { start: timeToHhmm(link.approxStart), end: timeToHhmm(link.approxEnd) }
           : null,
+      // Decided 2026-12-10 (owner): processing on the order's own page.
+      processingAt: o.processingAt,
+      expectedTime: o.expectedTime,
+      driver: people.get(o.driverId ?? '') ?? null,
+      loader: people.get(o.loaderId ?? '') ?? null,
+      delivery: delivery ? { id: delivery.id, status: delivery.status } : null,
       version: o.version,
     };
   }

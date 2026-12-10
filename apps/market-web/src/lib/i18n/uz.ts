@@ -2088,4 +2088,37 @@ export const uz: Record<string, string> = {
   'Your standing order is ready to check and place.':
     'Doimiy buyurtmangiz tayyor. Tekshirib, bering.',
   'not available now': 'hozir mavjud emas',
+  '1 order': '1 ta buyurtma',
+  '1 product': '1 ta mahsulot',
+  'Actions for {name}': '{name} uchun amallar',
+  'Back to this week': 'Shu haftaga qaytish',
+  Code: 'Kod',
+  Driver: 'Haydovchi',
+  'Empty uses this store’s usual time, {start}–{end}.':
+    'Boʻsh qolsa, doʻkonning odatiy vaqti {start}–{end} ishlatiladi.',
+  'Expected delivery time': 'Kutilayotgan yetkazish vaqti',
+  'Invoice (estimate)': 'Hisob-faktura (taxminiy)',
+  Loader: 'Yuk ortuvchi',
+  'Mark drivers and loaders in People to see them first.':
+    'Haydovchi va yuk ortuvchilarni Xodimlar boʻlimida belgilang, ular birinchi chiqadi.',
+  'More actions': 'Boshqa amallar',
+  'New orders': 'Yangi buyurtmalar',
+  'Next week': 'Keyingi hafta',
+  'No delivered orders in this week.': 'Bu haftada yetkazilgan buyurtma yoʻq.',
+  'No new orders. New ones appear here first.':
+    'Yangi buyurtma yoʻq. Yangilari birinchi boʻlib shu yerda chiqadi.',
+  'Nobody yet': 'Hali hech kim',
+  'Order history': 'Buyurtmalar tarixi',
+  'Pick list': 'Yigʻish roʻyxati',
+  Picker: 'Yigʻuvchi',
+  'Previous week': 'Oldingi hafta',
+  Process: 'Ishlash',
+  Sent: 'Yuborildi',
+  'This week': 'Shu hafta',
+  Week: 'Hafta',
+  'You were given a delivery job.': 'Sizga yetkazish ishi berildi.',
+  'Your supplier set a delivery time for your order.':
+    'Yetkazib beruvchi buyurtmangiz uchun yetkazish vaqtini belgiladi.',
+  New: 'Yangi',
+  Processing: 'Ishlanmoqda',
 };

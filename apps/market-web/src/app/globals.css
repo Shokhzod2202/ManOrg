@@ -2721,7 +2721,7 @@ button.stock-tile {
   align-content: center;
   text-align: left;
   scroll-snap-align: start;
-  background: var(--card, #fff);
+  background: var(--card);
   color: var(--ink);
   border: 1.5px solid var(--line);
   border-radius: 14px;
@@ -3102,7 +3102,7 @@ button.co-tab.on {
   gap: 6px;
   padding: 8px 12px;
   border-radius: 999px;
-  background: var(--card, #fff);
+  background: var(--card);
   border: 1px solid var(--line);
   color: inherit;
   text-decoration: none;
@@ -3149,7 +3149,7 @@ ul.plain {
 .catalog-logo {
   border-radius: 12px;
   object-fit: contain;
-  background: var(--card, #fff);
+  background: var(--card);
   flex-shrink: 0;
 }
 .catalog-grid {
@@ -4497,4 +4497,100 @@ a.inbox-row .grow b {
   font-size: 0.82rem;
   word-break: break-all;
   user-select: all;
+}
+
+/* Decided 2026-12-10 (owner): the ⋯ menu for actions that must not be pressed by accident. */
+.more-menu {
+  position: relative;
+  flex: none;
+}
+.more-btn {
+  min-height: 36px;
+  min-width: 40px;
+  padding: 0 0.6rem;
+  font-size: 1.2rem;
+  line-height: 1;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.more-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+}
+.more-list button {
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 40px;
+  padding: 0.4rem 0.75rem;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+.more-list button:hover {
+  background: var(--hover);
+}
+.more-list button.danger {
+  color: var(--red);
+}
+.more-list hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 4px 0;
+}
+
+/* People: work roles (driver, loader, picker) per employee. */
+.job-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.job-chips .chip-btn {
+  min-height: 32px;
+  min-width: 0;
+  font-size: 0.85rem;
+  padding: 0.2rem 0.6rem;
+}
+
+/* Orders: week shifter above the order history. */
+.week-shift {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.week-shift .week-label {
+  flex: 1;
+  text-align: center;
+  font-weight: 600;
+}
+.week-shift button {
+  min-width: 44px;
+}
+.history-store {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.history-store summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.order-row .grow > .muted {
+  display: block;
 }

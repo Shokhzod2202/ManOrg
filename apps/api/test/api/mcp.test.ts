@@ -296,6 +296,10 @@ describe('Read connections', () => {
     // A store has no customers or seller tools.
     expect(names).not.toContain('list_customers');
     expect(names).not.toContain('confirm_order');
+    // Decided 2026-12-10 (owner): order processing tools are for distributors only.
+    expect(names).not.toContain('process_order');
+    expect(names).not.toContain('set_order_handling');
+    expect(names).not.toContain('order_pick_list');
   });
 
   it('run read tools through the API', async () => {
@@ -694,5 +698,22 @@ describe('barcode and stock-in tools (decided 2026-12-11)', () => {
     await call(storeKey, 'set_stock_settings', { auto_receive_deliveries: true }).expect(200);
     const s = await store().get('/market/stock/settings').expect(200);
     expect(s.body.autoReceiveDeliveries).toBe(true);
+  });
+});
+
+describe('order processing tools (decided 2026-12-10)', () => {
+  it('a distributor’s assistant sees process, handling and pick-list tools', async () => {
+    const distId = await api.createOrganization(owner, 'Processing Wholesale', 'distributor');
+    const key = (
+      await api
+        .as(owner, distId)
+        .post('/agent-keys')
+        .send({ name: 'Orders bot', access: 'write' })
+        .expect(201)
+    ).body.key as string;
+    const names = await toolNames(key);
+    expect(names).toEqual(
+      expect.arrayContaining(['process_order', 'set_order_handling', 'order_pick_list']),
+    );
   });
 });
