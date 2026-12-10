@@ -1719,4 +1719,51 @@ export const ko: Record<string, string> = {
   '{picks} picks': '{picks}회 선택',
   'Only want it to stop? Turning smart defaults off is enough; nothing is deleted.':
     '멈추기만 원하나요? 스마트 기본값을 끄면 충분합니다. 아무것도 삭제되지 않습니다.',
+  'Add a box': '한 박스 담기',
+  'Anyone with the link sees your products, without an account. To order, a store signs in or creates an account, and you accept new stores as usual. Stock, costs, other stores and price tiers never show.':
+    '링크가 있으면 누구나 계정 없이 상품을 볼 수 있습니다. 주문하려면 매장이 로그인하거나 계정을 만들고, 새 매장은 평소처럼 승인합니다. 재고, 원가, 다른 매장, 가격 등급은 절대 보이지 않습니다.',
+  'Catalog link': '카탈로그 링크',
+  'Continue as {name}': '{name}(으)로 계속',
+  'Create catalog link': '카탈로그 링크 만들기',
+  'Everyone sees your list price per item and per box, and sales.':
+    '누구나 개당·박스당 정가와 할인을 볼 수 있습니다.',
+  'Last 30 days': '최근 30일',
+  Less: '줄이기',
+  'No products yet.': '아직 상품이 없습니다.',
+  'Not available now': '지금은 주문 불가',
+  'Nothing is ordered yet: you check the order and send it.':
+    '아직 주문되지 않았습니다. 주문을 확인하고 보내세요.',
+  'Nothing matches. Try another word.': '일치하는 항목이 없습니다. 다른 단어로 찾아보세요.',
+  'Only a store’s admin can order. You can still look, or send this link to your store’s admin.':
+    '매장 관리자만 주문할 수 있습니다. 둘러볼 수는 있으며, 이 링크를 매장 관리자에게 보낼 수 있습니다.',
+  'Our wholesale catalog': '도매 카탈로그',
+  'Print QR code': 'QR 코드 인쇄',
+  'QR code for the catalog link': '카탈로그 링크 QR 코드',
+  'Scan to see our catalog': '스캔하여 카탈로그 보기',
+  'Search by name or code': '이름 또는 코드로 검색',
+  'Share catalog': '카탈로그 공유',
+  'Show prices to the public': '모두에게 가격 표시',
+  'Sign in to see your price.': '로그인하면 내 가격을 볼 수 있습니다.',
+  'This catalog is for stores. Create your store to order.':
+    '이 카탈로그는 매장용입니다. 주문하려면 매장을 만드세요.',
+  'This catalog link does not work': '이 카탈로그 링크는 작동하지 않습니다',
+  'To order, sign in or create a store account.': '주문하려면 로그인하거나 매장 계정을 만드세요.',
+  'Turn the catalog link off? Anyone opening it is told it was turned off.':
+    '카탈로그 링크를 끌까요? 링크를 여는 사람에게 꺼졌다고 안내됩니다.',
+  'Visitors see “Sign in to see your price”.':
+    "방문자에게는 '로그인하면 내 가격을 볼 수 있습니다'가 보입니다.",
+  'Wholesale catalog': '도매 카탈로그',
+  'You come back here with your basket.': '장바구니를 그대로 가지고 이곳으로 돌아옵니다.',
+  'Your basket is saved. When they accept, it opens in New order at your price, for you to check and send.':
+    '장바구니가 저장되었습니다. 승인되면 내 가격으로 새 주문에 열리며, 확인 후 보내면 됩니다.',
+  box: '박스',
+  boxes: '박스',
+  'per box of {n}': '{n}개입 박스당',
+  'per item': '개당',
+  '{n} orders': '주문 {n}건',
+  '{n} products in your basket': '장바구니에 상품 {n}개',
+  '{n} stores asked to buy': '매장 {n}곳이 거래 요청',
+  '{n} views': '조회 {n}회',
+  '{price} per box of {n}': '{n}개입 박스당 {price}',
+  '1 product in your basket': '장바구니에 상품 1개',
 };

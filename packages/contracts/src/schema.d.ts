@@ -4357,6 +4357,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/catalog-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The public catalog link that works now, and what it brought (seller admins)
+         * @description Decided 2026-12-10 (owner, CAT-1, CAT-9). One link works at a time. last30Days counts page views, link requests and orders that started on a catalog link.
+         */
+        get: operations["getCatalogLink"];
+        put?: never;
+        /**
+         * Make a new public catalog link; the old one stops working (seller admins)
+         * @description Decided 2026-12-10 (CAT-1). Keeps the price switch. Audited catalog_link.create.
+         */
+        post: operations["createCatalogLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Show or hide prices on the public catalog (seller admins)
+         * @description Decided 2026-12-10 (CAT-3): prices are shown by default; off shows "Sign in to see your price". Audited catalog_link.update. 404 when no link works.
+         */
+        patch: operations["updateCatalogLink"];
+        trace?: never;
+    };
+    "/market/catalog-link/on": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep the working catalog link, or make one when there is none (seller admins)
+         * @description Decided 2026-12-10 (CAT-10), for the AI assistant's set_catalog_link on.
+         */
+        post: operations["catalogLinkOn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/catalog-link/off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn the public catalog link off (seller admins)
+         * @description Decided 2026-12-10 (CAT-1, CAT-10): a POST, not a delete, so the AI assistant can do it without delete tools; nothing is deleted. Stores already connected stay. The old link opens a page that says it was turned off. Audited catalog_link.revoke. 404 when off already.
+         */
+        post: operations["catalogLinkOff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/catalog/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A distributor's public catalog (no account)
+         * @description Decided 2026-12-10 (owner, CAT-2, CAT-3, CAT-7, CAT-8). Read-only and rate-limited per network address. The token carries the organization id; the server reads the link inside that organization with row-level security on. Visible products only, with the anchor price per item and per box and a running sale, unless prices are hidden (then null). No stock, costs, other stores or tier names. index is false unless the distributor is listed in the directory (noindex). A view is counted when opened without search or filter. 404 for a wrong, old or turned-off link.
+         */
+        get: operations["publicCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/catalog/{token}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A store admin orders from a public catalog link
+         * @description Decided 2026-12-10 (owner, CAT-4, CAT-5, CAT-6). X-Organization-Id is the store; only its admins (orders.place). The basket becomes the store's saved order for the distributor (source catalog_link); nothing is ordered until the store places it, priced again at its tier. Accepted already: status approved, and New order opens with it. Otherwise a link request (source catalog_link) is sent once and the saved order shows when the distributor accepts. Hidden or removed products are dropped; none left is a 400.
+         */
+        post: operations["orderFromCatalogLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/store-join/{sellerId}/{token}": {
         parameters: {
             query?: never;
@@ -7731,6 +7839,18 @@ export interface components {
             addToGroupUrl: string;
             /** Format: date-time */
             expiresAt: string;
+        };
+        /** @description Decided 2026-12-10 (CAT-1). path is relative to the store app (/c/<token>). */
+        CatalogLink: {
+            /** Format: uuid */
+            id: string;
+            token: string;
+            path: string;
+            showPrices: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastUsedAt: string | null;
         };
         /** @description Decided 2026-12-07. A seller's join link for stores. */
         StoreJoinLink: {
@@ -18105,6 +18225,287 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getCatalogLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link, or null, and the counts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link: components["schemas"]["CatalogLink"] | null;
+                        last30Days: {
+                            views: number;
+                            requests: number;
+                            orders: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createCatalogLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new link. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link: components["schemas"]["CatalogLink"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateCatalogLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    showPrices: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link: components["schemas"]["CatalogLink"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    catalogLinkOn: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The working link (made now when there was none). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link: components["schemas"]["CatalogLink"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    catalogLinkOff: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Turned off. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    publicCatalog: {
+        parameters: {
+            query?: {
+                q?: string;
+                /** @description A category id. */
+                type?: string;
+                /** @description 1 for the page's own link-card fetch (CAT-7); not counted as a view. */
+                preview?: "1";
+            };
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The distributor and its products. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        supplier: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            typeLabel: string;
+                            description: string | null;
+                            address: string | null;
+                            phone: string | null;
+                            logoUrl: string | null;
+                        };
+                        showPrices: boolean;
+                        index: boolean;
+                        categories: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            productCode?: string | null;
+                            packQuantity?: number | null;
+                            packUnit?: string | null;
+                            caseQuantity: number | null;
+                            /** @enum {string} */
+                            sellUnit: "box" | "item" | "both";
+                            halalStatus?: string | null;
+                            available: boolean;
+                            type?: {
+                                /** Format: uuid */
+                                id?: string;
+                                name?: string;
+                            } | null;
+                            imageUrl?: string | null;
+                            price: number | null;
+                            boxPrice: number | null;
+                            sale: {
+                                salePrice: number;
+                                boxSalePrice: number | null;
+                                /** Format: date */
+                                until: string | null;
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    orderFromCatalogLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lines: {
+                        /** Format: uuid */
+                        productId: string;
+                        /** @description In items. */
+                        quantity: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Saved for the store. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "pending" | "approved";
+                        /** @description A new link request was sent. */
+                        requested: boolean;
+                        supplier: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        };
+                        /** Format: uuid */
+                        draftId: string;
+                        lines: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

@@ -229,6 +229,7 @@ model User {
   agentConnections     AgentConnection[]
   habits               UserHabit[]
   orgNameChanges       OrganizationNameHistory[] @relation("orgNameChanges")
+  catalogLinksMade     CatalogLink[]             @relation("catalogLinksMade")
 
   @@map("users")
 }
@@ -328,6 +329,8 @@ model Organization {
   salaryAdvances             SalaryAdvance[]
   hourlyRates                HourlyRate[]
   wallLinks                  WallLink[]
+  catalogLinks               CatalogLink[]
+  catalogLinkEvents          CatalogLinkEvent[]
   storeJoinLinks             StoreJoinLink[]
   telegramChatLinks          TelegramChatLink[]
   telegramChatCodes          TelegramChatCode[]
@@ -457,6 +460,8 @@ model ContractorLink {
   approxEnd        DateTime?  @map("approx_end") @db.Time(0)
   /// Store platform M1: the seller's price tier for this buyer; empty means the anchor price.
   priceTierId      String?    @map("price_tier_id") @db.Uuid
+  /// CAT-5: where the request came from ('catalog_link', …); empty for older ones.
+  source           String?
   /// Store plan (decided 2026-12-06): weekdays the seller delivers to this buyer (0 = Sunday);
   /// empty means any day. Orders close `cutoff_days_before` days before delivery at `cutoff_time`
   /// (empty: the seller's order_cutoff_time). Used for distributors; bakeries keep their rules.
@@ -1610,6 +1615,48 @@ model StoreJoinLink {
   @@map("store_join_links")
 }
 
+/// Decided 2026-12-10 (owner, CAT-1 to CAT-10): a distributor's public catalog link. Anyone with
+/// the link sees the visible products; a store signs in to order. One link works at a time. The
+/// token carries the organization id, so the server reads it inside that organization (RLS).
+model CatalogLink {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  token          String    @unique
+  /// CAT-3: prices shown to anyone with the link (on by default).
+  showPrices     Boolean   @default(true) @map("show_prices")
+  createdById    String    @map("created_by") @db.Uuid
+  lastUsedAt     DateTime? @map("last_used_at") @db.Timestamptz(3)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedById    String?   @map("revoked_by") @db.Uuid
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  createdBy    User               @relation("catalogLinksMade", fields: [createdById], references: [id], onDelete: Restrict)
+  events       CatalogLinkEvent[]
+
+  @@index([organizationId])
+  @@map("catalog_links")
+}
+
+/// CAT-9: what a catalog link brought: views, link requests and orders. Append-only.
+model CatalogLinkEvent {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  linkId         String   @map("link_id") @db.Uuid
+  /// 'view', 'request' or 'order'.
+  kind           String
+  storeOrgId     String?  @map("store_org_id") @db.Uuid
+  at             DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  link         CatalogLink  @relation(fields: [linkId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, at])
+  @@map("catalog_link_events")
+}
+
 /// Decided 2026-11-29: API keys the owner gives outside bots (Grok and others). A key acts in one
 /// organization as the bot, for the owner who made it; "read" keys may only read, "write" keys
 /// may also add and change, and no key deletes. Only a hash of the key is stored.
@@ -2491,6 +2538,8 @@ model OrderDraft {
   closedAt       DateTime? @map("closed_at") @db.Timestamptz(3)
   /// 'discarded' or 'placed'.
   closedReason   String?   @map("closed_reason")
+  /// CAT-5: 'catalog_link' when made from a public catalog link; empty for the store's own.
+  source         String?
   version        Int       @default(1)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)

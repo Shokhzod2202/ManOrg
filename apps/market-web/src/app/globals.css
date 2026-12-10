@@ -3083,3 +3083,42 @@ ul.plain {
   display: grid;
   gap: 4px;
 }
+
+/* Decided 2026-12-10 (CAT-2): the public catalog page, phone first. */
+.public-catalog {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px 16px 140px;
+}
+.catalog-logo {
+  border-radius: 12px;
+  object-fit: contain;
+  background: var(--card, #fff);
+  flex-shrink: 0;
+}
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+.catalog-grid > * {
+  min-width: 0;
+}
+.public-catalog .chips {
+  gap: 6px;
+}
+.public-catalog .stepper {
+  gap: 10px;
+  align-items: center;
+}
+.catalog-bar {
+  position: sticky;
+  bottom: 12px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+  z-index: 5;
+}
+@media (max-width: 640px) {
+  .catalog-grid {
+    grid-template-columns: 1fr;
+  }
+}

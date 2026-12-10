@@ -9,7 +9,7 @@ import { type INestApplication } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Api, createTestApp, type Session } from '../helpers/app';
+import { Api, auditFor, createTestApp, type Session } from '../helpers/app';
 import { asOwner, disconnectDatabases, resetDatabase } from '../helpers/db';
 
 let app: INestApplication;
@@ -553,5 +553,46 @@ describe('bringing sales in from the POS (decided 2026-12-10)', () => {
     expect(status.summary).toMatchObject({ neverStocked: true, out: 1 });
     expect(status.items).toHaveLength(1);
     expect(status.items[0].suggest).toBeGreaterThan(0);
+  });
+});
+
+describe('public catalog link tools (CAT-10, decided 2026-12-10)', () => {
+  it('a distributor’s assistant reads and turns the link on, off and new; audited', async () => {
+    const distId = await api.createOrganization(owner, 'Wholesale', 'distributor');
+    const dist = () => api.as(owner, distId);
+    const key = (
+      await dist().post('/agent-keys').send({ name: 'Catalog bot', access: 'write' }).expect(201)
+    ).body.key as string;
+    const read = (await call(key, 'get_catalog_link').expect(200)).body.result;
+    expect(JSON.parse(read.content[0].text)).toMatchObject({ link: null });
+    const on = JSON.parse(
+      (await call(key, 'set_catalog_link', { action: 'on' }).expect(200)).body.result.content[0]
+        .text,
+    );
+    expect(on.link.path).toMatch(/^\/c\/[A-Za-z0-9_-]{38}$/);
+    const again = JSON.parse(
+      (await call(key, 'set_catalog_link', { action: 'on' }).expect(200)).body.result.content[0]
+        .text,
+    );
+    expect(again.link.token).toBe(on.link.token);
+    await call(key, 'set_catalog_link', { action: 'hide_prices' }).expect(200);
+    expect((await dist().get('/market/catalog-link').expect(200)).body.link.showPrices).toBe(false);
+    const renewed = JSON.parse(
+      (await call(key, 'set_catalog_link', { action: 'new' }).expect(200)).body.result.content[0]
+        .text,
+    );
+    expect(renewed.link.token).not.toBe(on.link.token);
+    expect(renewed.link.showPrices).toBe(false);
+    await call(key, 'set_catalog_link', { action: 'off' }).expect(200);
+    expect((await dist().get('/market/catalog-link').expect(200)).body.link).toBeNull();
+    const bad = await call(key, 'set_catalog_link', { action: 'delete' }).expect(200);
+    expect(bad.body.result.isError).toBe(true);
+    // A store's assistant does not get these tools.
+    const storeKey = (
+      await store().post('/agent-keys').send({ name: 'Store bot', access: 'write' }).expect(201)
+    ).body.key as string;
+    expect(await toolNames(storeKey)).not.toContain('set_catalog_link');
+    const audit = await auditFor(renewed.link.id, { organizationId: distId, userId: owner.userId });
+    expect(audit.map((a) => a.actorType)).toContain('bot');
   });
 });

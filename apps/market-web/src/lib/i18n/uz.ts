@@ -1750,4 +1750,52 @@ export const uz: Record<string, string> = {
   '{picks} picks': '{picks} marta tanlangan',
   'Only want it to stop? Turning smart defaults off is enough; nothing is deleted.':
     "Faqat to'xtatmoqchimisiz? Aqlli standartlarni o'chirish kifoya; hech narsa o'chirilmaydi.",
+  'Add a box': "Bir quti qo'shish",
+  'Anyone with the link sees your products, without an account. To order, a store signs in or creates an account, and you accept new stores as usual. Stock, costs, other stores and price tiers never show.':
+    "Havolasi bor har kim mahsulotlaringizni hisobsiz ko'radi. Buyurtma berish uchun do'kon kiradi yoki hisob ochadi, yangi do'konlarni odatdagidek qabul qilasiz. Qoldiq, tannarx, boshqa do'konlar va narx darajalari hech qachon ko'rinmaydi.",
+  'Catalog link': 'Katalog havolasi',
+  'Continue as {name}': '{name} sifatida davom etish',
+  'Create catalog link': 'Katalog havolasini yaratish',
+  'Everyone sees your list price per item and per box, and sales.':
+    "Hamma dona va quti narxini hamda chegirmalarni ko'radi.",
+  'Last 30 days': "So'nggi 30 kun",
+  Less: 'Kamroq',
+  'No products yet.': "Hali mahsulot yo'q.",
+  'Not available now': 'Hozir mavjud emas',
+  'Nothing is ordered yet: you check the order and send it.':
+    "Hali hech narsa buyurtma qilinmadi: buyurtmani tekshirib, o'zingiz yuborasiz.",
+  'Nothing matches. Try another word.': "Hech narsa topilmadi. Boshqa so'z bilan qidiring.",
+  'Only a store’s admin can order. You can still look, or send this link to your store’s admin.':
+    "Faqat do'kon administratori buyurtma bera oladi. Ko'rishingiz mumkin yoki havolani administratoringizga yuboring.",
+  'Our wholesale catalog': 'Ulgurji katalogimiz',
+  'Print QR code': 'QR kodni chop etish',
+  'QR code for the catalog link': 'Katalog havolasi uchun QR kod',
+  'Scan to see our catalog': "Katalogni ko'rish uchun skanerlang",
+  'Search by name or code': "Nomi yoki kodi bo'yicha qidirish",
+  'Share catalog': 'Katalogni ulashish',
+  'Show prices to the public': "Narxlarni hammaga ko'rsatish",
+  'Sign in to see your price.': "Narxingizni ko'rish uchun kiring.",
+  'This catalog is for stores. Create your store to order.':
+    "Bu katalog do'konlar uchun. Buyurtma berish uchun do'koningizni yarating.",
+  'This catalog link does not work': 'Bu katalog havolasi ishlamaydi',
+  'To order, sign in or create a store account.':
+    "Buyurtma berish uchun kiring yoki do'kon hisobini oching.",
+  'Turn the catalog link off? Anyone opening it is told it was turned off.':
+    "Katalog havolasi o'chirilsinmi? Uni ochganlarga o'chirilgani aytiladi.",
+  'Visitors see “Sign in to see your price”.':
+    "Tashrif buyuruvchilar “Narxingizni ko'rish uchun kiring” yozuvini ko'radi.",
+  'Wholesale catalog': 'Ulgurji katalog',
+  'You come back here with your basket.': 'Savatingiz bilan shu yerga qaytasiz.',
+  'Your basket is saved. When they accept, it opens in New order at your price, for you to check and send.':
+    'Savatingiz saqlandi. Qabul qilishganda u sizning narxingizda Yangi buyurtmada ochiladi, tekshirib yuborasiz.',
+  box: 'quti',
+  boxes: 'quti',
+  'per box of {n}': '{n} donalik quti uchun',
+  'per item': 'dona uchun',
+  '{n} orders': '{n} ta buyurtma',
+  '{n} products in your basket': 'Savatda {n} ta mahsulot',
+  '{n} stores asked to buy': "{n} ta do'kon xarid qilishni so'radi",
+  '{n} views': "{n} marta ko'rildi",
+  '{price} per box of {n}': '{n} donalik quti {price}',
+  '1 product in your basket': 'Savatda 1 ta mahsulot',
 };

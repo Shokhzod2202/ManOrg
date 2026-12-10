@@ -8,6 +8,7 @@ import { count, seoulDate, won } from '../../../lib/format';
 import { DateField } from '../../../components/date-field';
 import { ProductCard } from '../../../components/product-card';
 import { BulkPictures } from '../../../components/bulk-pictures';
+import { ShareCatalog } from '../../../components/share-catalog';
 import { useSession } from '../../../lib/session';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
 import { barcodeToSave, parseScaleBarcode } from '../../../lib/scale-barcode';
@@ -883,6 +884,8 @@ export default function Products() {
   const [adding, setAdding] = useState(false);
   const [managing, setManaging] = useState(false);
   const [pictures, setPictures] = useState(false);
+  /** CAT-1: Catalog → Share catalog (distributor admins). */
+  const [sharing, setSharing] = useState(false);
   // From the Scan tab (an unknown barcode): open New product with that barcode filled in.
   const [scanned, setScanned] = useState('');
   useEffect(() => {
@@ -977,6 +980,15 @@ export default function Products() {
               >
                 {pictures ? t('Close') : t('Pictures')}
               </button>
+              {seller ? (
+                <button
+                  className="ghost"
+                  onClick={() => setSharing(!sharing)}
+                  data-testid="share-catalog-open"
+                >
+                  {sharing ? t('Close') : t('Share catalog')}
+                </button>
+              ) : null}
             </span>
           ) : null
         }
@@ -991,6 +1003,7 @@ export default function Products() {
           testId="ai-products"
         />
       )}
+      {sharing && seller ? <ShareCatalog /> : null}
       {managing && cats.data ? <CategoryManager cats={cats.data} onChanged={addCategory} /> : null}
       {pictures ? (
         <BulkPictures onDone={() => void state.reload()} onClose={() => setPictures(false)} />

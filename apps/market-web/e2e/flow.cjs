@@ -363,6 +363,8 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.click('aside nav >> text=Stores');
   await d.waitForLoadState('networkidle');
   await d.click('.list-row:has-text("Itaewon Halal Mart")');
+  // The store's page compiles on first use in dev; give it time.
+  await d.waitForSelector('a:has-text("Chat")', { timeout: 90_000 });
   await d.click('a:has-text("Chat")');
   await d.waitForSelector('[data-testid=message] >> text=Can you bring chickpeas on Friday?');
   await d.fill('[data-testid=chat] textarea', 'Yes, 20 bags are ready.');
@@ -664,6 +666,48 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await o.waitForSelector('[data-testid=connected] >> text=Sent.');
   await d.reload();
   await d.waitForSelector('[data-testid=request]:has-text("Hannam Halal Shop")');
+  // Decided 2026-12-10 (CAT-1 to CAT-9): the public catalog link. Anyone looks without an
+  // account; ordering asks to sign in or sign up and comes back with the basket.
+  await d.goto(`${BASE}/app/products`);
+  await d.click('[data-testid=share-catalog-open]');
+  await d.click('[data-testid=catalog-create]');
+  await d.waitForSelector('[data-testid=catalog-url]');
+  const catalogUrl = await d.inputValue('[data-testid=catalog-url]');
+  await shot(d, '40-share-catalog');
+  const ctxV = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const v = await ctxV.newPage();
+  v.on('pageerror', (e) => errors.push('visitor: ' + e.message));
+  await v.goto(catalogUrl);
+  await v.waitForSelector('[data-testid=public-catalog] >> text=Basmati rice 5 kg');
+  await v.waitForSelector(`h1:has-text("${DIST}")`);
+  // CAT-7: a link card for chats; indexed only because this distributor is in the directory.
+  const robots = await v.getAttribute('meta[name=robots]', 'content');
+  if (robots !== 'index, follow') throw new Error(`listed distributor robots: ${robots}`);
+  if (!(await v.getAttribute('meta[property="og:title"]', 'content'))?.includes(DIST))
+    throw new Error('no link card title');
+  await v.click('[data-testid=catalog-items] button:has-text("Add")');
+  await shot(v, '41-public-catalog');
+  await v.click('[data-testid=catalog-order]');
+  await v.waitForSelector('[data-testid=catalog-sign-in]');
+  await v.click('[data-testid=catalog-signup]');
+  await v.fill('label:has-text("Your name") input', 'Mapo Owner');
+  await v.fill('input[type=email]', `mapo${stamp}@test.local`);
+  await v.fill('input[type=password]', 'Password123!');
+  await v.fill('label:has-text("Store name") input', 'Mapo Mart');
+  await v.click('button:has-text("Create account")');
+  await v.waitForSelector('[data-testid=catalog-sent]');
+  await shot(v, '42-catalog-request-sent');
+  // A store already accepted continues on New order with the basket.
+  await s.goto(catalogUrl);
+  await s.waitForSelector('[data-testid=public-catalog] >> text=Basmati rice 5 kg');
+  await s.click('[data-testid=catalog-items] button:has-text("Add")');
+  await s.click('[data-testid=catalog-order]');
+  await s.click('[data-testid=catalog-continue]');
+  await s.waitForURL('**/app/distributors/**');
+  await d.goto(`${BASE}/app/products`);
+  await d.click('[data-testid=share-catalog-open]');
+  await d.waitForSelector('[data-testid=catalog-stats] >> text=1 stores asked to buy');
+  await ctxV.close();
   console.log('OK', errors);
   await browser.close();
 })().catch((e) => {

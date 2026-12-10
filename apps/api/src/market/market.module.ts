@@ -5,6 +5,8 @@ import { InventoryController } from './inventory.controller';
 import { InventoryService } from './inventory.service';
 import { JoinLinksController } from './join-links.controller';
 import { JoinLinksService } from './join-links.service';
+import { CatalogLinksController } from './catalog-links.controller';
+import { CatalogLinksService } from './catalog-links.service';
 import { OrderDraftsController } from './order-drafts.controller';
 import { OrderDraftsService } from './order-drafts.service';
 import { PartnersController } from './partners.controller';
@@ -22,6 +24,7 @@ import { WorkplaceService } from './workplace.service';
     InventoryController,
     WorkplaceController,
     JoinLinksController,
+    CatalogLinksController,
     PartnersController,
     OrderDraftsController,
     SalesController,
@@ -31,6 +34,7 @@ import { WorkplaceService } from './workplace.service';
     InventoryService,
     WorkplaceService,
     JoinLinksService,
+    CatalogLinksService,
     PartnersService,
     OrderDraftsService,
     SalesService,

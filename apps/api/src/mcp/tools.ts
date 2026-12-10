@@ -488,6 +488,38 @@ export const TOOLS: Tool[] = [
     call: (a) => ({ method: 'POST', path: `/market/products/${a.product_id}/sale/end` }),
   }),
   tool({
+    name: 'get_catalog_link',
+    title: 'Get the public catalog link',
+    description:
+      'The public catalog link that works now (path /c/<token>, relative to the store app), whether it shows prices, and its views, link requests and orders in the last 30 days. link is null when it is off.',
+    input: z.object({}),
+    write: false,
+    scope: 'catalog',
+    types: ['distributor', 'provider'],
+    call: () => ({ method: 'GET', path: '/market/catalog-link' }),
+  }),
+  tool({
+    name: 'set_catalog_link',
+    title: 'Turn the public catalog link on, off or new',
+    description:
+      'action on: keeps the working link or makes one. new: makes a new link; the old one stops working. off: turns the link off (nothing is deleted). show_prices or hide_prices: whether anyone with the link sees prices.',
+    input: z.object({ action: z.enum(['on', 'off', 'new', 'show_prices', 'hide_prices']) }),
+    write: true,
+    scope: 'catalog',
+    types: ['distributor', 'provider'],
+    call: (a) =>
+      a.action === 'show_prices' || a.action === 'hide_prices'
+        ? {
+            method: 'PATCH',
+            path: '/market/catalog-link',
+            body: { showPrices: a.action === 'show_prices' },
+          }
+        : {
+            method: 'POST',
+            path: a.action === 'new' ? '/market/catalog-link' : `/market/catalog-link/${a.action}`,
+          },
+  }),
+  tool({
     name: 'receive_stock',
     title: 'Receive stock',
     description: 'Adds goods into stock, each line with a quantity and an optional expiry date.',

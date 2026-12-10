@@ -453,6 +453,11 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     await tx.organizationNameHistory.create({
       data: { ...org, oldName: 'Old name', newName: 'New name', changedById: admin!.id },
     });
+    // Decided 2026-12-10 (CAT-1, CAT-9): a public catalog link and one view of it.
+    const catalogLink = await tx.catalogLink.create({
+      data: { ...org, token: `catalog-${org.organizationId}`, createdById: admin!.id },
+    });
+    await tx.catalogLinkEvent.create({ data: { ...org, linkId: catalogLink.id, kind: 'view' } });
     // Decided 2026-12-10: a habit smart defaults learned.
     await tx.userHabit.create({
       data: {
