@@ -373,6 +373,10 @@ export const TOOLS: Tool[] = [
         ),
       halal_status: z.enum(['halal', 'not_halal', 'unknown']).optional(),
       shelf_life_days: z.number().int().min(1).max(3650).optional(),
+      expiry_date: date
+        .nullable()
+        .optional()
+        .describe('The expiry date shown in the catalog (YYYY-MM-DD); null clears it.'),
     }),
     write: true,
     scope: 'catalog',
@@ -390,6 +394,7 @@ export const TOOLS: Tool[] = [
         sellUnit: a.sell_unit,
         halalStatus: a.halal_status,
         shelfLifeDays: a.shelf_life_days,
+        expiryDate: a.expiry_date,
       },
     }),
   }),
@@ -425,6 +430,10 @@ export const TOOLS: Tool[] = [
       available: z.boolean().optional().describe('False when out of stock for ordering.'),
       hidden: z.boolean().optional().describe('True hides it from customers.'),
       shelf_life_days: z.number().int().min(1).max(3650).optional(),
+      expiry_date: date
+        .nullable()
+        .optional()
+        .describe('The expiry date shown in the catalog (YYYY-MM-DD); null clears it.'),
     }),
     write: true,
     scope: 'catalog',
@@ -443,8 +452,40 @@ export const TOOLS: Tool[] = [
         available: a.available,
         hidden: a.hidden,
         shelfLifeDays: a.shelf_life_days,
+        expiryDate: a.expiry_date,
       },
     }),
+  }),
+  tool({
+    name: 'set_product_sale',
+    title: 'Put a product on sale',
+    description:
+      'Decided 2026-12-10 (owner): puts a product on sale or changes its sale. Customers see the regular price struck through and sale_price beside it. `until` is the last sale day (YYYY-MM-DD, Seoul); leave it out for no end. Setting it again replaces the sale, so a retry is safe.',
+    input: z.object({
+      product_id: id('product'),
+      sale_price: z
+        .number()
+        .int()
+        .min(0)
+        .describe('The sale price in won, below the regular price.'),
+      until: date.optional().describe('Last day of the sale; leave out for no end.'),
+    }),
+    write: true,
+    scope: 'catalog',
+    call: (a) => ({
+      method: 'PUT',
+      path: `/market/products/${a.product_id}/sale`,
+      body: { salePrice: a.sale_price, until: a.until ?? null },
+    }),
+  }),
+  tool({
+    name: 'end_product_sale',
+    title: 'End a product sale now',
+    description: 'Ends the running sale now. Nothing is deleted: the sale keeps its end time.',
+    input: z.object({ product_id: id('product') }),
+    write: true,
+    scope: 'catalog',
+    call: (a) => ({ method: 'POST', path: `/market/products/${a.product_id}/sale/end` }),
   }),
   tool({
     name: 'receive_stock',

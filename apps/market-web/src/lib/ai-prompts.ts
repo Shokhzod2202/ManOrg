@@ -23,11 +23,12 @@ If you are connected to HAYDAR, first call list_products to get my product codes
 export const PRODUCTS_PROMPT = `Attached is a supplier's price list or catalog (PDF, photo or spreadsheet). Add its products to my store's product list in HAYDAR.
 
 1. Call whoami, then list_products, so you know what I already have. Never add a product twice: a product counts as the same when its product code or one of its barcodes matches.
-2. For each new product call create_product with: name (as printed, in the original language), product_code (the supplier's code, if printed), barcodes (only real 8 to 14 digit barcodes from the list), price (my selling price in won, whole number, only if the list gives one), pack_quantity and pack_unit (g, kg, pc, L or mL, e.g. 500 and g for "500g").
-3. Do not guess prices or barcodes. Leave a field out when the list does not show it.
-4. Add at most 50 products, then show me what you added and what you skipped (with the reason) before going on.
+2. For each new product call create_product with: name (as printed, in the original language), product_code (the supplier's code, if printed), barcodes (only real 8 to 14 digit barcodes from the list), price (my selling price in won, whole number, only if the list gives one), pack_quantity and pack_unit (g, kg, pc, L or mL, e.g. 500 and g for "500g"), and expiry_date (YYYY-MM-DD) only if the list prints one.
+3. When the list shows a sale or discount price, call set_product_sale for that product with sale_price (won, below the regular price) and until (the last sale day, YYYY-MM-DD) if the list gives one. Tools refuse fields they do not have; never report a change a tool refused.
+4. Do not guess prices or barcodes. Leave a field out when the list does not show it.
+5. Add at most 50 products, then show me what you added and what you skipped (with the reason) before going on.
 
-If you are not connected to HAYDAR, give me a table with the columns name, product code, barcode, price, pack quantity, pack unit instead.`;
+If you are not connected to HAYDAR, give me a table with the columns name, product code, barcode, price, sale price, sale until, expiry date, pack quantity, pack unit instead.`;
 
 /** Reports → bring POS sales in. */
 export const SALES_PROMPT = `Attached is a sales export from my POS (back office). Record these sales in HAYDAR on the days and hours they really happened.
