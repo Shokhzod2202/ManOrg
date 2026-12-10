@@ -2028,4 +2028,32 @@ export const uz: Record<string, string> = {
   Topic: 'Mavzu',
   Tue: 'Se',
   Wed: 'Cho',
+  'A supplier asks for payment for a delivery.':
+    'Yetkazib beruvchi yetkazma uchun toʻlov soʻramoqda.',
+  'A supplier reminds you of a payment due.':
+    'Yetkazib beruvchi toʻlanishi kerak boʻlgan summani eslatmoqda.',
+  'Ask for payment after each delivery': 'Har bir yetkazmadan keyin toʻlov soʻrash',
+  'Ask stores to pay': 'Doʻkonlardan toʻlov soʻrash',
+  'Asks after each delivery': 'Har yetkazmadan keyin soʻraydi',
+  'Asks nothing': 'Hech narsa soʻramaydi',
+  'Days after delivery': 'Yetkazmadan keyin kunlar',
+  Default: 'Standart',
+  'Every week': 'Har hafta',
+  'For every store': 'Barcha doʻkonlar uchun',
+  'Last reminded on {date}': 'Oxirgi eslatma: {date}',
+  'No reminders': 'Eslatmasiz',
+  'No stores yet.': 'Hali doʻkonlar yoʻq.',
+  'Nothing is sent yet. We suggest asking after each delivery and a weekly reminder.':
+    'Hozircha hech narsa yuborilmaydi. Har yetkazmadan keyin soʻrash va haftalik eslatmani tavsiya qilamiz.',
+  'Own rule': 'Alohida qoida',
+  'Remind now': 'Hozir eslatish',
+  'Reminder sent to {store}.': '{store}ga eslatma yuborildi.',
+  Reminders: 'Eslatmalar',
+  'Requests after each delivery and reminders, sent to store admins.':
+    'Yetkazmadan keyingi soʻrovlar va eslatmalar doʻkon adminlariga yuboriladi.',
+  'Use the default': 'Standart qoidani ishlatish',
+  'reminds every {day} at {time}': 'har {day} soat {time} da eslatadi',
+  'reminds {n} days after an unpaid delivery': 'toʻlanmagan yetkazmadan {n} kun keyin eslatadi',
+  '{store} owes nothing now.': '{store}ning hozir qarzi yoʻq.',
+  '{store} was already reminded today.': '{store}ga bugun allaqachon eslatilgan.',
 };

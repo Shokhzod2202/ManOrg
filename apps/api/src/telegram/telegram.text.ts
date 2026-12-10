@@ -162,6 +162,14 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     { product: p.product, quantity: p.quantity },
   ],
   'order.change_rejected': (p) => ['Change not accepted: <b>{product}</b>', { product: p.product }],
+  'payment.requested': (p) => [
+    '<b>{seller}</b> asks for payment: the delivery of {date} came to <b>{amount} won</b>. You owe <b>{due} won</b> in total.',
+    { seller: p.sellerName, date: p.deliveryDate, amount: won(p.amount), due: won(p.due) },
+  ],
+  'payment.reminder': (p) => [
+    'Reminder from <b>{seller}</b>: you owe <b>{due} won</b>. Pay and confirm it in Payments.',
+    { seller: p.sellerName, due: won(p.due) },
+  ],
   'payment.submitted': (p) => [
     'A store confirmed a payment of <b>{amount} won</b>. Review it in Finance.',
     { amount: won(p.amount) },

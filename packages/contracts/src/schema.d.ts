@@ -2920,6 +2920,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/payment-requests/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * When stores are asked to pay (distributor)
+         * @description Decided 2026-12-10 (owner): a distributor asks its stores for payment after each confirmed delivery and reminds them on a schedule. The default rule applies to every store without its own (`custom: false`); each store shows the rule that applies, what it owes now (delivered value minus approved and waiting payments) and the day it was last reminded. Before the first save nothing is asked (`afterDelivery: false`, `reminder: off`). Distributors only (403 for others), admins only.
+         */
+        get: operations["getPaymentRequestSettings"];
+        /**
+         * Set the default rule or one store's rule
+         * @description Decided 2026-12-10 (owner): `contractorId: null` sets the default; a store id sets that store's rule, and `custom: false` makes it follow the default again (the row is kept, never deleted). `weekly` reminds on `weekday` (0 = Sunday) after `time`; `days_after` reminds `days` days after a delivery that is still not fully paid. Times are in the distributor's time zone. A store owing nothing is never asked, and a store is reminded at most once a day. Needs the rule's current `version` (0 before its first save); audited.
+         */
+        put: operations["savePaymentRequestSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payment-requests/remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remind a store to pay, now
+         * @description Decided 2026-12-10 (owner): sends the store's admins what they owe now. Not sent when nothing is due (`reason: nothing_due`) or the store was already reminded today, by hand or on schedule (`reason: already_today`). Audited when sent.
+         */
+        post: operations["remindStoreToPay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notification-settings": {
         parameters: {
             query?: never;
@@ -6707,6 +6751,36 @@ export interface components {
             admin: components["schemas"]["NotificationChannels"];
             employee: components["schemas"]["NotificationChannels"];
             people?: string[];
+        };
+        PaymentRequestRule: {
+            afterDelivery: boolean;
+            /** @enum {string} */
+            reminder: "off" | "weekly" | "days_after";
+            /** @description 0 = Sunday. */
+            weekday: number;
+            /** @description HH:MM in the organization's time zone. */
+            time: string;
+            days: number;
+        };
+        PaymentRequestSettings: {
+            default: {
+                version: number;
+                rule: components["schemas"]["PaymentRequestRule"];
+            };
+            stores: {
+                contractor: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                };
+                custom: boolean;
+                version: number;
+                rule: components["schemas"]["PaymentRequestRule"];
+                /** @description Won still owed */
+                due: number;
+                /** Format: date */
+                remindedOn: string | null;
+            }[];
         };
         NotificationSettings: {
             version: number;
@@ -15754,6 +15828,115 @@ export interface operations {
                             since: string;
                             names: string[];
                         }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getPaymentRequestSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRequestSettings"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    savePaymentRequestSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    contractorId: string | null;
+                    version: number;
+                    /** @default true */
+                    custom?: boolean;
+                    afterDelivery: boolean;
+                    /** @enum {string} */
+                    reminder: "off" | "weekly" | "days_after";
+                    weekday: number;
+                    time: string;
+                    days: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved; the settings as now stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRequestSettings"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    remindStoreToPay: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    contractorId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Whether a reminder was sent. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sent: boolean;
+                        /** @enum {string|null} */
+                        reason: "nothing_due" | "already_today" | null;
+                        due: number;
                     };
                 };
             };

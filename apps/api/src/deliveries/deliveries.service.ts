@@ -12,6 +12,7 @@ import { shipDelivery } from '../market/stock-ledger';
 import { autoReceiveDelivery } from '../market/auto-receive';
 import { switchOrganization, type Tx } from '../database/prisma-client';
 import { NotificationsService } from '../notifications/notifications.service';
+import { PaymentRequestsService } from '../finance/payment-requests.service';
 import { queueDeliveryPosts } from '../telegram/group-posts';
 import {
   type ApproxTimeInput,
@@ -34,6 +35,7 @@ export class DeliveriesService {
     private readonly db: DatabaseService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly paymentRequests: PaymentRequestsService,
   ) {}
 
   // ------------------------------------------------------------ contractors and DTM
@@ -330,6 +332,8 @@ export class DeliveriesService {
       after: { status: 'confirmed', at: now, reason: 'store_approval_off' },
     });
     await this.stockIn(tx, user, d.id, org.organizationId);
+    // Decided 2026-12-10 (owner): a distributor may ask for payment once a delivery is confirmed.
+    await this.paymentRequests.afterDelivery(tx, d.id);
   }
 
   /** Decided 2026-12-11 (owner): a confirmed delivery goes into the store's stock if it asked. */
@@ -356,6 +360,7 @@ export class DeliveriesService {
         await queueDeliveryPosts(tx, 'delivery.confirmed', await this.present(tx, d.id, false));
         // The transaction is in the seller's organization here (for its audit entry).
         await this.stockIn(tx, user, d.id, d.organizationId);
+        await this.paymentRequests.afterDelivery(tx, d.id);
       },
     );
   }

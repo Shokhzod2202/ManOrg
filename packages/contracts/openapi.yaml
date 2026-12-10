@@ -5288,6 +5288,110 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /payment-requests/settings:
+    get:
+      operationId: getPaymentRequestSettings
+      summary: When stores are asked to pay (distributor)
+      description: >-
+        Decided 2026-12-10 (owner): a distributor asks its stores for payment after each confirmed
+        delivery and reminds them on a schedule. The default rule applies to every store without
+        its own (`custom: false`); each store shows the rule that applies, what it owes now
+        (delivered value minus approved and waiting payments) and the day it was last reminded.
+        Before the first save nothing is asked (`afterDelivery: false`, `reminder: off`).
+        Distributors only (403 for others), admins only.
+      tags: [finance]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentRequestSettings' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: savePaymentRequestSettings
+      summary: Set the default rule or one store's rule
+      description: >-
+        Decided 2026-12-10 (owner): `contractorId: null` sets the default; a store id sets that
+        store's rule, and `custom: false` makes it follow the default again (the row is kept, never
+        deleted). `weekly` reminds on `weekday` (0 = Sunday) after `time`; `days_after` reminds
+        `days` days after a delivery that is still not fully paid. Times are in the
+        distributor's time zone. A store owing nothing is never asked, and a store is reminded at
+        most once a day. Needs the rule's current `version` (0 before its first save); audited.
+      tags: [finance]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [contractorId, version, afterDelivery, reminder, weekday, time, days]
+              properties:
+                contractorId: { type: [string, 'null'], format: uuid }
+                version: { type: integer, minimum: 0 }
+                custom: { type: boolean, default: true }
+                afterDelivery: { type: boolean }
+                reminder: { type: string, enum: ['off', weekly, days_after] }
+                weekday: { type: integer, minimum: 0, maximum: 6 }
+                time: { type: string, pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }
+                days: { type: integer, minimum: 1, maximum: 60 }
+      responses:
+        '200':
+          description: Saved; the settings as now stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentRequestSettings' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /payment-requests/remind:
+    post:
+      operationId: remindStoreToPay
+      summary: Remind a store to pay, now
+      description: >-
+        Decided 2026-12-10 (owner): sends the store's admins what they owe now. Not sent when
+        nothing is due (`reason: nothing_due`) or the store was already reminded today, by hand or
+        on schedule (`reason: already_today`). Audited when sent.
+      tags: [finance]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [contractorId]
+              properties:
+                contractorId: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Whether a reminder was sent.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sent, reason, due]
+                properties:
+                  sent: { type: boolean }
+                  reason: { type: [string, 'null'], enum: [nothing_due, already_today, null] }
+                  due: { type: integer }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /notification-settings:
     get:
       operationId: getNotificationSettings
@@ -15255,6 +15359,43 @@ components:
           type: array
           maxItems: 50
           items: { type: string, format: uuid }
+    PaymentRequestRule:
+      type: object
+      required: [afterDelivery, reminder, weekday, time, days]
+      properties:
+        afterDelivery: { type: boolean }
+        reminder: { type: string, enum: ['off', weekly, days_after] }
+        weekday: { type: integer, minimum: 0, maximum: 6, description: 0 = Sunday. }
+        time: { type: string, description: "HH:MM in the organization's time zone." }
+        days: { type: integer, minimum: 1, maximum: 60 }
+    PaymentRequestSettings:
+      type: object
+      required: [default, stores]
+      properties:
+        default:
+          type: object
+          required: [version, rule]
+          properties:
+            version: { type: integer }
+            rule: { $ref: '#/components/schemas/PaymentRequestRule' }
+        stores:
+          type: array
+          items:
+            type: object
+            required: [contractor, custom, version, rule, due, remindedOn]
+            properties:
+              contractor:
+                type: object
+                required: [id, name]
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+              custom: { type: boolean }
+              version: { type: integer }
+              rule: { $ref: '#/components/schemas/PaymentRequestRule' }
+              due:
+                { type: integer, description: Won still owed, minus payments waiting for approval. }
+              remindedOn: { type: [string, 'null'], format: date }
     NotificationSettings:
       type: object
       required: [version, types, people]

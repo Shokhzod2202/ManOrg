@@ -360,6 +360,73 @@ export const TOOLS: Tool[] = [
     }),
   }),
   tool({
+    name: 'get_payment_requests',
+    title: 'Payment requests and reminders (distributor)',
+    description:
+      'The default rule and each store’s rule for asking stores to pay: after each confirmed delivery, and reminders (off, weekly on a weekday at a time, or N days after an unpaid delivery), with what each store owes now and the day it was last reminded.',
+    input: z.object({}),
+    write: false,
+    scope: 'finance',
+    types: ['distributor'],
+    call: () => ({ method: 'GET', path: '/payment-requests/settings' }),
+  }),
+  tool({
+    name: 'set_payment_requests',
+    title: 'Set payment requests (distributor)',
+    description:
+      'Sets the default rule (store_id null) or one store’s own rule. custom false makes a store follow the default again. Read get_payment_requests first and pass the version shown there (0 when the rule was never saved).',
+    input: z.object({
+      store_id: id('store organization').nullable(),
+      version: z
+        .number()
+        .int()
+        .min(0)
+        .describe('The version from get_payment_requests (0 if never saved).'),
+      custom: z.boolean().default(true).describe('For a store: false follows the default rule.'),
+      after_delivery: z.boolean().describe('Ask for payment once a delivery is confirmed.'),
+      reminder: z.enum(['off', 'weekly', 'days_after']),
+      weekday: z.number().int().min(0).max(6).default(1).describe('For weekly: 0 = Sunday.'),
+      time: z
+        .string()
+        .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+        .default('10:00')
+        .describe('HH:MM in Asia/Seoul.'),
+      days: z.number().int().min(1).max(60).default(7).describe('For days_after.'),
+    }),
+    write: true,
+    scope: 'finance',
+    types: ['distributor'],
+    call: (a) => ({
+      method: 'PUT',
+      path: '/payment-requests/settings',
+      body: {
+        contractorId: a.store_id,
+        version: a.version,
+        custom: a.custom,
+        afterDelivery: a.after_delivery,
+        reminder: a.reminder,
+        weekday: a.weekday,
+        time: a.time,
+        days: a.days,
+      },
+    }),
+  }),
+  tool({
+    name: 'remind_store_to_pay',
+    title: 'Remind a store to pay (distributor)',
+    description:
+      'Sends the store’s admins a reminder of what they owe now. At most once a day per store (scheduled reminders count); nothing is sent when nothing is due.',
+    input: z.object({ store_id: id('store organization') }),
+    write: true,
+    scope: 'finance',
+    types: ['distributor'],
+    call: (a) => ({
+      method: 'POST',
+      path: '/payment-requests/remind',
+      body: { contractorId: a.store_id },
+    }),
+  }),
+  tool({
     name: 'expenses_report',
     title: 'Expenses',
     description:

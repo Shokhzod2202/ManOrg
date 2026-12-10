@@ -36,6 +36,8 @@ export const TEXT: Record<string, string> = {
   'delivery.approx_time_changed': mark('The delivery time changed.'),
   'delivery.change_approved': mark('Your delivery change was approved.'),
   'delivery.change_rejected': mark('Your delivery change was not approved.'),
+  'payment.requested': mark('A supplier asks for payment for a delivery.'),
+  'payment.reminder': mark('A supplier reminds you of a payment due.'),
   'payment.submitted': mark('A store confirmed a payment.'),
   'payment.approved': mark('Your payment was approved.'),
   'payment.rejected': mark('Your payment was not approved.'),

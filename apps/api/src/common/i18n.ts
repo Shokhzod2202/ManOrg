@@ -57,6 +57,10 @@ const KO: Record<string, string> = {
   'Change accepted: <b>{product}</b> now {quantity}':
     '변경 수락: <b>{product}</b> 이제 {quantity}개',
   'Change not accepted: <b>{product}</b>': '변경 거절: <b>{product}</b>',
+  '<b>{seller}</b> asks for payment: the delivery of {date} came to <b>{amount} won</b>. You owe <b>{due} won</b> in total.':
+    '<b>{seller}</b>의 결제 요청: {date} 배송 금액은 <b>{amount}원</b>입니다. 총 <b>{due}원</b>을 결제해야 합니다.',
+  'Reminder from <b>{seller}</b>: you owe <b>{due} won</b>. Pay and confirm it in Payments.':
+    '<b>{seller}</b> 결제 알림: <b>{due}원</b>이 남아 있습니다. 결제 후 결제 메뉴에서 확인해 주세요.',
   'A store confirmed a payment of <b>{amount} won</b>. Review it in Finance.':
     '매장이 <b>{amount}원</b> 입금을 확인했습니다. 정산에서 검토하세요.',
   'Your payment of <b>{amount} won</b> was approved.': '<b>{amount}원</b> 입금이 승인되었습니다.',
@@ -247,6 +251,10 @@ const UZ: Record<string, string> = {
   'Change accepted: <b>{product}</b> now {quantity}':
     'Oʻzgarish qabul qilindi: <b>{product}</b> endi {quantity}',
   'Change not accepted: <b>{product}</b>': 'Oʻzgarish qabul qilinmadi: <b>{product}</b>',
+  '<b>{seller}</b> asks for payment: the delivery of {date} came to <b>{amount} won</b>. You owe <b>{due} won</b> in total.':
+    '<b>{seller}</b> toʻlov soʻramoqda: {date} yetkazmasi <b>{amount} von</b>. Jami <b>{due} von</b> qarzingiz bor.',
+  'Reminder from <b>{seller}</b>: you owe <b>{due} won</b>. Pay and confirm it in Payments.':
+    '<b>{seller}</b>dan eslatma: <b>{due} von</b> qarzingiz bor. Toʻlang va Toʻlovlar boʻlimida tasdiqlang.',
   'A store confirmed a payment of <b>{amount} won</b>. Review it in Finance.':
     'Doʻkon <b>{amount} von</b> toʻlovni tasdiqladi. Uni Moliya boʻlimida koʻrib chiqing.',
   'Your payment of <b>{amount} won</b> was approved.':

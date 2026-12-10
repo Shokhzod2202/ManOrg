@@ -321,97 +321,99 @@ model Organization {
   createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt              DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  memberships                Membership[]
-  contractorLinksAsBakery    ContractorLink[]           @relation("bakery")
-  contractorLinksAsBuyer     ContractorLink[]           @relation("contractor")
-  shifts                     Shift[]
-  punchEvents                PunchEvent[]
-  punchChangeRequests        PunchChangeRequest[]
-  products                   Product[]
-  productTypes               ProductType[]
-  salaryAdvances             SalaryAdvance[]
-  hourlyRates                HourlyRate[]
-  wallLinks                  WallLink[]
-  catalogLinks               CatalogLink[]
-  catalogLinkEvents          CatalogLinkEvent[]
-  storeGroups                StoreGroup[]
-  storeGroupMembers          StoreGroupMember[]
-  promotions                 Promotion[]
-  promotionProducts          PromotionProduct[]
-  promotionEvents            PromotionEvent[]
-  storeJoinLinks             StoreJoinLink[]
-  telegramChatLinks          TelegramChatLink[]
-  telegramChatCodes          TelegramChatCode[]
-  telegramOrderDrafts        TelegramOrderDraft[]
-  telegramChatPosts          TelegramChatPost[]
-  notificationSetting        NotificationSetting?
-  telegramCatalogSchedule    TelegramCatalogSchedule?
-  agentKeys                  AgentKey[]
-  outputDisputes             OutputDispute[]
-  ingredients                Ingredient[]
-  productIngredients         ProductIngredient[]
-  employeeProducts           EmployeeProduct[]
-  outputEntries              OutputEntry[]
-  dailyLogs                  DailyLog[]
-  tasks                      Task[]
-  taskPhotos                 TaskPhoto[]
-  taskAssignees              TaskAssignee[]
-  taskReactions              TaskReaction[]
-  taskComments               TaskComment[]
-  ordersAsBakery             Order[]                    @relation("orderBakery")
-  ordersAsBuyer              Order[]                    @relation("orderContractor")
-  orderLines                 OrderLine[]
-  deliveriesAsBakery         Delivery[]                 @relation("deliveryBakery")
-  deliveriesAsBuyer          Delivery[]                 @relation("deliveryContractor")
-  deliveryLines              DeliveryLine[]
-  deliveryChangeRequests     DeliveryChangeRequest[]
-  notifications              Notification[]
-  auditLog                   AuditLog[]
-  teams                      Team[]
-  teamMembers                TeamMember[]
-  ingredientResponsibilities IngredientResponsibility[]
-  ingredientOrders           IngredientOrder[]
-  ingredientPrices           IngredientPrice[]
-  orderChangeRequests        OrderChangeRequest[]
-  orderChangeItems           OrderChangeItem[]
-  botConversations           BotConversation[]
-  botUsage                   BotUsage[]
-  ingredientSources          IngredientSource[]
-  recipes                    Recipe[]
-  recipeRuns                 RecipeRun[]
-  platformAccessed           PlatformAccessLog[]
-  productBarcodes            ProductBarcode[]
-  priceTiers                 PriceTier[]
-  productTierPrices          ProductTierPrice[]
-  productSales               ProductSale[]
-  productStars               ProductStar[]
-  orgDocuments               OrgDocument[]
-  nameHistory                OrganizationNameHistory[]
-  chatReads                  PartnerChatRead[]
-  orderDrafts                OrderDraft[]
-  messagesAsSeller           PartnerMessage[]           @relation("messageSeller")
-  messagesAsBuyer            PartnerMessage[]           @relation("messageBuyer")
-  detailChangesAsSeller      PartnerDetailChange[]      @relation("detailSeller")
-  detailChangesAsBuyer       PartnerDetailChange[]      @relation("detailBuyer")
-  stockLocations             StockLocation[]
-  stockCounts                StockCount[]
-  stockLots                  StockLot[]
-  stockMovements             StockMovement[]
-  saleImports                SaleImport[]
-  userHabits                 UserHabit[]
-  supplierProductMaps        SupplierProductMap[]
-  operationManuals           OperationManual[]
-  expenses                   Expense[]
-  subscription               Subscription?
-  oauthCodes                 OAuthCode[]
-  clientJoinLinks            ClientJoinLink[]
-  storeClients               StoreClient[]
-  checkoutSettings           CheckoutSettings?
-  menuItems                  MenuItem[]
-  appPrices                  AppPrice[]
-  newProducts                NewProduct[]
-  clientPurchases            ClientPurchase[]
-  couponOffers               CouponOffer[]
+  memberships                 Membership[]
+  contractorLinksAsBakery     ContractorLink[]           @relation("bakery")
+  contractorLinksAsBuyer      ContractorLink[]           @relation("contractor")
+  shifts                      Shift[]
+  punchEvents                 PunchEvent[]
+  punchChangeRequests         PunchChangeRequest[]
+  products                    Product[]
+  productTypes                ProductType[]
+  salaryAdvances              SalaryAdvance[]
+  hourlyRates                 HourlyRate[]
+  wallLinks                   WallLink[]
+  catalogLinks                CatalogLink[]
+  catalogLinkEvents           CatalogLinkEvent[]
+  storeGroups                 StoreGroup[]
+  storeGroupMembers           StoreGroupMember[]
+  promotions                  Promotion[]
+  promotionProducts           PromotionProduct[]
+  promotionEvents             PromotionEvent[]
+  storeJoinLinks              StoreJoinLink[]
+  telegramChatLinks           TelegramChatLink[]
+  telegramChatCodes           TelegramChatCode[]
+  telegramOrderDrafts         TelegramOrderDraft[]
+  telegramChatPosts           TelegramChatPost[]
+  paymentRequestSettings      PaymentRequestSetting[]    @relation("PaymentRequestSeller")
+  paymentRequestStoreSettings PaymentRequestSetting[]    @relation("PaymentRequestStore")
+  notificationSetting         NotificationSetting?
+  telegramCatalogSchedule     TelegramCatalogSchedule?
+  agentKeys                   AgentKey[]
+  outputDisputes              OutputDispute[]
+  ingredients                 Ingredient[]
+  productIngredients          ProductIngredient[]
+  employeeProducts            EmployeeProduct[]
+  outputEntries               OutputEntry[]
+  dailyLogs                   DailyLog[]
+  tasks                       Task[]
+  taskPhotos                  TaskPhoto[]
+  taskAssignees               TaskAssignee[]
+  taskReactions               TaskReaction[]
+  taskComments                TaskComment[]
+  ordersAsBakery              Order[]                    @relation("orderBakery")
+  ordersAsBuyer               Order[]                    @relation("orderContractor")
+  orderLines                  OrderLine[]
+  deliveriesAsBakery          Delivery[]                 @relation("deliveryBakery")
+  deliveriesAsBuyer           Delivery[]                 @relation("deliveryContractor")
+  deliveryLines               DeliveryLine[]
+  deliveryChangeRequests      DeliveryChangeRequest[]
+  notifications               Notification[]
+  auditLog                    AuditLog[]
+  teams                       Team[]
+  teamMembers                 TeamMember[]
+  ingredientResponsibilities  IngredientResponsibility[]
+  ingredientOrders            IngredientOrder[]
+  ingredientPrices            IngredientPrice[]
+  orderChangeRequests         OrderChangeRequest[]
+  orderChangeItems            OrderChangeItem[]
+  botConversations            BotConversation[]
+  botUsage                    BotUsage[]
+  ingredientSources           IngredientSource[]
+  recipes                     Recipe[]
+  recipeRuns                  RecipeRun[]
+  platformAccessed            PlatformAccessLog[]
+  productBarcodes             ProductBarcode[]
+  priceTiers                  PriceTier[]
+  productTierPrices           ProductTierPrice[]
+  productSales                ProductSale[]
+  productStars                ProductStar[]
+  orgDocuments                OrgDocument[]
+  nameHistory                 OrganizationNameHistory[]
+  chatReads                   PartnerChatRead[]
+  orderDrafts                 OrderDraft[]
+  messagesAsSeller            PartnerMessage[]           @relation("messageSeller")
+  messagesAsBuyer             PartnerMessage[]           @relation("messageBuyer")
+  detailChangesAsSeller       PartnerDetailChange[]      @relation("detailSeller")
+  detailChangesAsBuyer        PartnerDetailChange[]      @relation("detailBuyer")
+  stockLocations              StockLocation[]
+  stockCounts                 StockCount[]
+  stockLots                   StockLot[]
+  stockMovements              StockMovement[]
+  saleImports                 SaleImport[]
+  userHabits                  UserHabit[]
+  supplierProductMaps         SupplierProductMap[]
+  operationManuals            OperationManual[]
+  expenses                    Expense[]
+  subscription                Subscription?
+  oauthCodes                  OAuthCode[]
+  clientJoinLinks             ClientJoinLink[]
+  storeClients                StoreClient[]
+  checkoutSettings            CheckoutSettings?
+  menuItems                   MenuItem[]
+  appPrices                   AppPrice[]
+  newProducts                 NewProduct[]
+  clientPurchases             ClientPurchase[]
+  couponOffers                CouponOffer[]
 
   @@index([name])
   @@map("organizations")
@@ -460,37 +462,39 @@ model Membership {
 /// A contractor organization approved to buy from a bakery (ACC-6).
 /// organization_id is the bakery; the contractor reads the row through contractor_org_id.
 model ContractorLink {
-  id               String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId   String     @map("organization_id") @db.Uuid
-  contractorOrgId  String     @map("contractor_org_id") @db.Uuid
-  status           LinkStatus
-  requestedById    String     @map("requested_by") @db.Uuid
+  id                String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String     @map("organization_id") @db.Uuid
+  contractorOrgId   String     @map("contractor_org_id") @db.Uuid
+  status            LinkStatus
+  requestedById     String     @map("requested_by") @db.Uuid
   /// DTM-1: standing approximate delivery time, every day the contractor has a delivery.
-  approxStart      DateTime?  @map("approx_start") @db.Time(0)
-  approxEnd        DateTime?  @map("approx_end") @db.Time(0)
+  approxStart       DateTime?  @map("approx_start") @db.Time(0)
+  approxEnd         DateTime?  @map("approx_end") @db.Time(0)
   /// Store platform M1: the seller's price tier for this buyer; empty means the anchor price.
-  priceTierId      String?    @map("price_tier_id") @db.Uuid
+  priceTierId       String?    @map("price_tier_id") @db.Uuid
   /// CAT-5: where the request came from ('catalog_link', …); empty for older ones.
-  source           String?
+  source            String?
   /// Store plan (decided 2026-12-06): weekdays the seller delivers to this buyer (0 = Sunday);
   /// empty means any day. Orders close `cutoff_days_before` days before delivery at `cutoff_time`
   /// (empty: the seller's order_cutoff_time). Used for distributors; bakeries keep their rules.
-  deliveryWeekdays Int[]      @default([]) @map("delivery_weekdays") @db.SmallInt
-  cutoffDaysBefore Int        @default(1) @map("cutoff_days_before") @db.SmallInt
-  cutoffTime       String?    @map("cutoff_time")
+  deliveryWeekdays  Int[]      @default([]) @map("delivery_weekdays") @db.SmallInt
+  cutoffDaysBefore  Int        @default(1) @map("cutoff_days_before") @db.SmallInt
+  cutoffTime        String?    @map("cutoff_time")
   /// Smallest order value in whole won at this buyer's prices; empty means no minimum.
-  minOrderValue    Int?       @map("min_order_value")
+  minOrderValue     Int?       @map("min_order_value")
   /// Decided 2026-12-07: the store approves each delivery (DEL-5). Off: a completed delivery is
   /// confirmed at once.
-  storeApproval    Boolean    @default(false) @map("store_approval")
+  storeApproval     Boolean    @default(false) @map("store_approval")
+  /// Decided 2026-12-10: the day the store was last reminded to pay (once a day at most).
+  paymentRemindedOn DateTime?  @map("payment_reminded_on") @db.Date
   /// Decided 2026-12-08 (owner): the buyer's business details as the seller accepted them
   /// (partner_detail_changes); empty means the buyer's own current details.
-  buyerDetails     Json?      @map("buyer_details")
-  decidedById      String?    @map("decided_by") @db.Uuid
-  decidedAt        DateTime?  @map("decided_at") @db.Timestamptz(3)
-  version          Int        @default(1)
-  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  buyerDetails      Json?      @map("buyer_details")
+  decidedById       String?    @map("decided_by") @db.Uuid
+  decidedAt         DateTime?  @map("decided_at") @db.Timestamptz(3)
+  version           Int        @default(1)
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   bakery     Organization @relation("bakery", fields: [organizationId], references: [id], onDelete: Restrict)
   contractor Organization @relation("contractor", fields: [contractorOrgId], references: [id], onDelete: Restrict)
@@ -2033,6 +2037,32 @@ model TelegramCatalogSchedule {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
   @@map("telegram_catalog_schedules")
+}
+
+/// Decided 2026-12-10 (owner): when a distributor asks a store for payment. contractorOrgId null is
+/// the default; a store row overrides it while custom is on.
+model PaymentRequestSetting {
+  id              String   @id @default(uuid()) @db.Uuid
+  organizationId  String   @map("organization_id") @db.Uuid
+  contractorOrgId String?  @map("contractor_org_id") @db.Uuid
+  custom          Boolean  @default(true)
+  afterDelivery   Boolean  @default(true) @map("after_delivery")
+  /// off | weekly | days_after
+  reminder        String   @default("off")
+  /// 0 = Sunday.
+  reminderWeekday Int      @default(1) @map("reminder_weekday") @db.SmallInt
+  /// HH:MM in the organization's time zone.
+  reminderTime    String   @default("10:00") @map("reminder_time")
+  reminderDays    Int      @default(7) @map("reminder_days") @db.SmallInt
+  version         Int      @default(1)
+  updatedById     String?  @map("updated_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization  @relation("PaymentRequestSeller", fields: [organizationId], references: [id], onDelete: Restrict)
+  contractor   Organization? @relation("PaymentRequestStore", fields: [contractorOrgId], references: [id], onDelete: Restrict)
+
+  @@map("payment_request_settings")
 }
 
 /// Decided 2026-12-03: a delivery post waiting to be sent to a connected group or topic.
