@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { AiPrompt } from '../../../components/ai-prompt';
 import { PRODUCTS_PROMPT } from '../../../lib/ai-prompts';
-import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui';
+import { ErrorNote, FieldError, Loaded } from '../../../components/ui';
 import { get, patch, post, put } from '../../../lib/api';
 import { count, seoulDate, won } from '../../../lib/format';
 import { DateField } from '../../../components/date-field';
@@ -732,6 +732,7 @@ function Card({
           testId={`product-${p.name}`}
           number={number}
           warn={p.barcodes.length ? undefined : t('No barcode')}
+          actionsInTags
         >
           <button className="link" onClick={() => setEditing(true)} data-testid="edit-product">
             {t('Edit')}
@@ -967,42 +968,50 @@ export default function Products() {
 
   return (
     <div className="stack">
-      <PageHead
-        title={seller ? t('Products') : t('My products')}
-        actions={
-          admin ? (
-            <span className="row" style={{ gap: 8 }}>
-              <button onClick={() => setAdding(!adding)}>
-                {adding ? t('Close') : t('New product')}
-              </button>
-              <button className="ghost" onClick={() => setManaging(!managing)}>
-                {managing ? t('Close') : t('Categories')}
-              </button>
-              <button
-                className="ghost"
-                onClick={() => setPictures(!pictures)}
-                data-testid="bulk-open"
-              >
-                {pictures ? t('Close') : t('Pictures')}
-              </button>
-              {seller ? (
-                <button
-                  className="ghost"
-                  onClick={() => setSharing(!sharing)}
-                  data-testid="share-catalog-open"
-                >
-                  {sharing ? t('Close') : t('Share catalog')}
-                </button>
-              ) : null}
-              {seller ? (
-                <Link className="btn ghost" href="/app/promotions">
-                  {t('Promotions')}
-                </Link>
-              ) : null}
-            </span>
-          ) : null
-        }
-      />
+      {/* Decided 2026-12-11 (owner): the page is "Catalog & Products", like its menu item, and
+          its tools take one short row, so the products get the height. */}
+      <div className="catalog-head">
+        <h1>{seller ? t('Catalog & Products') : t('My products')}</h1>
+        {admin ? (
+          <button className="small-btn" onClick={() => setAdding(!adding)}>
+            {adding ? t('Close') : `+ ${t('New product')}`}
+          </button>
+        ) : null}
+      </div>
+      {admin ? (
+        <div className="chip-row" role="toolbar" aria-label={t('Catalog tools')}>
+          <button
+            className={`chip${managing ? ' on' : ''}`}
+            aria-pressed={managing}
+            onClick={() => setManaging(!managing)}
+          >
+            {t('Categories')}
+          </button>
+          <button
+            className={`chip${pictures ? ' on' : ''}`}
+            aria-pressed={pictures}
+            onClick={() => setPictures(!pictures)}
+            data-testid="bulk-open"
+          >
+            {t('Pictures')}
+          </button>
+          {seller ? (
+            <button
+              className={`chip${sharing ? ' on' : ''}`}
+              aria-pressed={sharing}
+              onClick={() => setSharing(!sharing)}
+              data-testid="share-catalog-open"
+            >
+              {t('Share catalog')}
+            </button>
+          ) : null}
+          {seller ? (
+            <Link className="chip" href="/app/promotions">
+              {t('Promotions')}
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
       {admin && (
         <AiPrompt
           title={t('Let your AI assistant add products from a price list')}
@@ -1037,19 +1046,23 @@ export default function Products() {
         </div>
       ) : null}
       {cats.data?.noBarcode && status !== 'no_barcode' ? (
-        <div className="notice warn row between wrap" data-testid="no-barcode-notice">
+        <div className="notice warn compact row between" data-testid="no-barcode-notice">
           <span>
-            {t(
-              cats.data.noBarcode === 1
-                ? '1 product has no barcode.'
-                : '{n} products have no barcode.',
-              { n: cats.data.noBarcode },
-            )}{' '}
-            {seller
-              ? t('Stores match your deliveries to their own items by barcode.')
-              : t('Deliveries are matched to your items by barcode.')}
+            <strong>
+              {t(
+                cats.data.noBarcode === 1
+                  ? '1 product has no barcode.'
+                  : '{n} products have no barcode.',
+                { n: cats.data.noBarcode },
+              )}
+            </strong>
+            <small>
+              {seller
+                ? t('Stores match your deliveries to their own items by barcode.')
+                : t('Deliveries are matched to your items by barcode.')}
+            </small>
           </span>
-          <button type="button" className="ghost" onClick={() => setStatus('no_barcode')}>
+          <button type="button" className="small-btn ghost" onClick={() => setStatus('no_barcode')}>
             {t('Show them')}
           </button>
         </div>

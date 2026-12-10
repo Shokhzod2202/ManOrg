@@ -1888,4 +1888,6 @@ export const ko: Record<string, string> = {
   'Stores asking to buy from you': '구매를 요청한 매장',
   'Transfers to check': '확인할 이체',
   '{n} waiting for you': '{n}건 대기 중',
+  'Catalog & Products': '카탈로그와 상품',
+  'Catalog tools': '카탈로그 도구',
 };

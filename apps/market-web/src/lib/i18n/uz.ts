@@ -1921,4 +1921,6 @@ export const uz: Record<string, string> = {
   'Stores asking to buy from you': 'Sizdan xarid qilishni soʻragan doʻkonlar',
   'Transfers to check': 'Tekshiriladigan oʻtkazmalar',
   '{n} waiting for you': '{n} ta sizni kutmoqda',
+  'Catalog & Products': 'Katalog va mahsulotlar',
+  'Catalog tools': 'Katalog vositalari',
 };

@@ -4312,3 +4312,77 @@ a.inbox-row .grow b {
     display: none;
   }
 }
+
+/* Catalog & Products: title with New product, then one short scrolling row of tools
+   (decided 2026-12-11, owner). */
+.catalog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.catalog-head h1 {
+  margin: 0;
+  font-size: clamp(1.15rem, 5.2vw, 1.55rem);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.notice.compact {
+  padding: 8px 12px;
+  gap: 4px 10px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.notice.compact small {
+  display: block;
+  opacity: 0.8;
+  line-height: 1.3;
+}
+.notice.compact .small-btn {
+  flex: none;
+}
+.catalog-head .small-btn {
+  flex: none;
+  white-space: nowrap;
+}
+.chip-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: -4px -16px 0;
+  padding: 0 16px 2px;
+  scrollbar-width: none;
+}
+.chip-row::-webkit-scrollbar {
+  display: none;
+}
+.chip-row .chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--green-deep);
+  font-weight: 600;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.chip-row .chip.on {
+  background: var(--green-soft);
+  border-color: var(--green);
+}
+.product-card-actions.inline {
+  margin: 0 0 0 auto;
+}
+@media (min-width: 720px) {
+  .chip-row {
+    margin: -4px 0 0;
+    padding: 0;
+  }
+}
