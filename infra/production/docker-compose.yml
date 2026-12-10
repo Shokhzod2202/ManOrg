@@ -150,6 +150,13 @@ services:
       TRUST_PROXY: loopback, uniquelocal
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:?set TELEGRAM_BOT_USERNAME}
       TELEGRAM_POLLING: 'false'
+      # Store bot @Haydar_store_bot (PR #30): store, distributor and client notices.
+      TELEGRAM_STORE_BOT_TOKEN: ${TELEGRAM_STORE_BOT_TOKEN:-}
+      TELEGRAM_STORE_BOT_USERNAME: ${TELEGRAM_STORE_BOT_USERNAME:-Haydar_store_bot}
+      TELEGRAM_STORE_WEBHOOK_SECRET: ${TELEGRAM_STORE_WEBHOOK_SECRET:-}
+      STORE_NOTICES_FALLBACK_TO_BAKERY_BOT: ${STORE_NOTICES_FALLBACK_TO_BAKERY_BOT:-false}
+      STORE_APP_URL: ${STORE_APP_URL:-https://haydar.store/store}
+      CLIENT_APP_URL: ${CLIENT_APP_URL:-https://haydar.store/client}
       WEB_APP_URL: ${TELEGRAM_WEBAPP_URL:?set TELEGRAM_WEBAPP_URL}
       PUBLIC_API_URL: ${TELEGRAM_WEBAPP_URL:?set TELEGRAM_WEBAPP_URL}
       # MCP connector (PR #25): the public site for /mcp and the OAuth metadata.
