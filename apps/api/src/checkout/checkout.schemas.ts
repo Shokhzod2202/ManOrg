@@ -91,3 +91,10 @@ export const groupPatchSchema = z
   .refine((v) => v.name !== undefined || v.storeIds !== undefined, 'Send name or storeIds.');
 
 export const passCheckSchema = z.strictObject({ code: z.string().trim().min(1).max(200) });
+
+/** Decided 2026-12-10 (owner): the transfers of one day, newest first (Transfers → History). */
+export const historyQuerySchema = z.strictObject({ day: day.optional() });
+export type HistoryQuery = z.infer<typeof historyQuerySchema>;
+
+/** Decided 2026-12-10 (owner): approve a transfer rejected by mistake; admins, with a reason. */
+export const reapproveSchema = z.strictObject({ reason: z.string().trim().min(1).max(300) });

@@ -110,6 +110,7 @@ Checked on the server (CLAUDE.md rule 2). New permissions in `apps/api/src/permi
 | `checkout.manage` (setup, menu, app prices, new products, offers, links) | –      | –              | ✓                                  |
 | `checkout.coupons.adjust`                                                | –      | –              | ✓                                  |
 | `checkout.refund`                                                        | –      | –              | ✓                                  |
+| `checkout.transfers.reapprove` (approve a rejected transfer, 2026-12-10) | –      | –              | ✓                                  |
 | `checkout.coupon_groups.manage`                                          | –      | –              | owners of every store in the group |
 
 A client is not a `Membership`. Client endpoints run with the client's own user id and the chosen store; they can read only that store's public catalog (menu, prices, pictures) and their own rows.

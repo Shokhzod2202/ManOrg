@@ -2983,3 +2983,35 @@ button.co-tab.on {
 .proof-view > span {
   display: grid;
 }
+/* Decided 2026-12-10 (owner): Transfers → History, a day at a time. */
+.day-nav {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  gap: 8px;
+  align-items: center;
+}
+.day-nav button {
+  padding: 0;
+  font-size: 1.4rem;
+}
+.day-nav input {
+  text-align: center;
+  font-weight: 600;
+}
+.hist-sum {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--card);
+  border-radius: 16px;
+  padding: 10px 12px;
+}
+.hist-sum > span {
+  display: grid;
+  min-width: 0;
+}
+.hist-sum b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -13,6 +13,8 @@ import {
   appPriceSchema,
   groupPatchSchema,
   groupSchema,
+  type HistoryQuery,
+  historyQuerySchema,
   menuSchema,
   newProductSchema,
   offerPatchSchema,
@@ -20,6 +22,7 @@ import {
   passCheckSchema,
   type PurchasesQuery,
   purchasesQuerySchema,
+  reapproveSchema,
   refundSchema,
   type ReviewInput,
   reviewSchema,
@@ -181,6 +184,42 @@ export class CheckoutController {
   @RequireOrg('checkout.transfers.review')
   transfers(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
     return this.checkout.transfers(user, org);
+  }
+
+  /** Decided 2026-12-10 (owner): Transfers → History, one day at a time. */
+  @Get('transfers/history')
+  @RequireOrg('checkout.transfers.review')
+  history(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(historyQuerySchema) q: HistoryQuery,
+  ) {
+    return this.checkout.history(user, org, q);
+  }
+
+  /** Decided 2026-12-10 (owner): approve a transfer rejected by mistake; admins only. */
+  @Post('purchases/:id/reapprove')
+  @HttpCode(200)
+  @RequireOrg('checkout.transfers.reapprove')
+  reapprovePurchase(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(reapproveSchema) body: { reason: string },
+  ) {
+    return this.checkout.reapprovePurchase(user, org, id, body.reason);
+  }
+
+  @Post('coupon-orders/:id/reapprove')
+  @HttpCode(200)
+  @RequireOrg('checkout.transfers.reapprove')
+  reapproveCouponOrder(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(reapproveSchema) body: { reason: string },
+  ) {
+    return this.checkout.reapproveCouponOrder(user, org, id, body.reason);
   }
 
   @Post('purchases/:id/review')

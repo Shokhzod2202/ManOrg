@@ -11,6 +11,7 @@ import { endOfSeoulDay } from '../market/catalog.service';
 import { StorageService } from '../storage/storage.service';
 import {
   type AppPriceInput,
+  type HistoryQuery,
   type PurchasesQuery,
   type ReviewInput,
   type SettingsInput,
@@ -748,6 +749,168 @@ export class CheckoutService {
           reason: input.reason ?? null,
           value: o.value,
         },
+      });
+      const row = await tx.couponOrder.findUniqueOrThrow({ where: { id } });
+      return { order: { ...presentOrder(row), proof: await this.proof(row) } };
+    });
+  }
+
+  /**
+   * Decided 2026-12-10 (owner): every transfer sent on a day (Seoul), purchases and coupons, with
+   * how it was decided and the proof, so staff can look back and find a mistake.
+   */
+  history(user: AuthUser, org: OrgContext, q: HistoryQuery) {
+    const day = q.day ?? localDate(TZ, new Date());
+    const sentAt = { gte: startOfSeoulDay(day), lt: startOfSeoulDay(addDays(day, 1)) };
+    return this.run(user, org, async (tx) => {
+      const [purchases, orders] = await Promise.all([
+        tx.clientPurchase.findMany({
+          where: { organizationId: org.organizationId, transferAmount: { gt: 0 }, sentAt },
+          orderBy: { sentAt: 'desc' },
+          take: 300,
+        }),
+        tx.couponOrder.findMany({
+          where: { organizationId: org.organizationId, sentAt },
+          orderBy: { sentAt: 'desc' },
+          take: 300,
+        }),
+      ]);
+      const names = await this.names(
+        tx,
+        [...purchases, ...orders].flatMap((r) => [r.userId, r.reviewedById ?? '']).filter(Boolean),
+      );
+      const items = [
+        ...(await Promise.all(
+          purchases.map(async (p) => ({
+            kind: 'purchase' as const,
+            id: p.id,
+            receiptNo: receiptNo(p.id),
+            client: { userId: p.userId, name: names.get(p.userId) ?? '' },
+            amount: p.transferAmount,
+            total: p.total,
+            status: p.status,
+            sentAt: p.sentAt,
+            reviewedAt: p.reviewedAt,
+            reviewedBy: p.reviewedById ? (names.get(p.reviewedById) ?? null) : null,
+            rejectReason: p.rejectReason,
+            autoApproved: p.autoApproved,
+            transferCheckedAt: p.transferCheckedAt,
+            proof: await this.proof(p),
+          })),
+        )),
+        ...(await Promise.all(
+          orders.map(async (o) => ({
+            kind: 'coupon' as const,
+            id: o.id,
+            receiptNo: receiptNo(o.id),
+            client: { userId: o.userId, name: names.get(o.userId) ?? '' },
+            amount: o.price,
+            total: o.value,
+            status: o.status,
+            sentAt: o.sentAt,
+            reviewedAt: o.reviewedAt,
+            reviewedBy: o.reviewedById ? (names.get(o.reviewedById) ?? null) : null,
+            rejectReason: o.rejectReason,
+            autoApproved: o.autoApproved,
+            transferCheckedAt: o.transferCheckedAt,
+            proof: await this.proof(o),
+          })),
+        )),
+      ].sort((a, b) => (b.sentAt?.getTime() ?? 0) - (a.sentAt?.getTime() ?? 0));
+      const count = (st: string[]) => items.filter((i) => st.includes(i.status)).length;
+      return {
+        day,
+        items,
+        summary: {
+          waiting: count(['pending_payment']),
+          approved: count(['paid', 'checked', 'approved', 'refunded']),
+          rejected: count(['rejected']),
+          approvedAmount: items
+            .filter((i) => ['paid', 'checked', 'approved', 'refunded'].includes(i.status))
+            .reduce((n, i) => n + i.amount, 0),
+        },
+      };
+    });
+  }
+
+  /**
+   * Decided 2026-12-10 (owner): approve a purchase transfer that was rejected by mistake. Admins
+   * only, with a reason. The coupon part is held again (refused if the balance is now short), then
+   * the purchase is paid as on a normal approval: stock and sales move once.
+   */
+  reapprovePurchase(user: AuthUser, org: OrgContext, id: string, reason: string) {
+    return this.run(user, org, async (tx) => {
+      const p = await tx.clientPurchase.findFirst({
+        where: { id, organizationId: org.organizationId },
+      });
+      if (!p) throw Errors.notFound('Purchase');
+      if (p.status !== 'rejected') {
+        throw Errors.conflict('NOT_REJECTED', 'Only a rejected transfer can be approved again.');
+      }
+      if (p.couponAmount > 0) {
+        await this.asClient(tx, p.userId, user.userId, async () => {
+          await lockClient(tx, p.userId);
+          const b = await balanceAt(tx, p.userId, org.organizationId);
+          if (b.balance < p.couponAmount) {
+            throw Errors.unprocessable(
+              'COUPON_SHORT',
+              'The client no longer has the coupon balance this purchase used.',
+            );
+          }
+        });
+        await writeLedger(tx, {
+          organizationId: p.organizationId,
+          userId: p.userId,
+          couponGroupId: p.couponGroupId,
+          amount: -p.couponAmount,
+          kind: 'hold',
+          actorId: user.userId,
+          purchaseId: p.id,
+        });
+      }
+      const back = await tx.clientPurchase.updateMany({
+        where: { id, status: 'rejected' },
+        data: { status: 'pending_payment', rejectReason: null, version: { increment: 1 } },
+      });
+      if (back.count !== 1) throw Errors.conflict('ALREADY_DECIDED', 'This purchase was decided.');
+      await markPaid(tx, p, user.userId, { reviewedById: user.userId });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'client_purchase.reapprove',
+        entity: 'client_purchase',
+        entityId: id,
+        before: { status: 'rejected', rejectReason: p.rejectReason },
+        after: { status: 'paid', reason, transferAmount: p.transferAmount },
+      });
+      return { purchase: await this.presentPurchase(tx, id) };
+    });
+  }
+
+  /** Decided 2026-12-10 (owner): the same for a coupon: its value is added to the balance once. */
+  reapproveCouponOrder(user: AuthUser, org: OrgContext, id: string, reason: string) {
+    return this.run(user, org, async (tx) => {
+      const o = await tx.couponOrder.findFirst({
+        where: { id, organizationId: org.organizationId },
+      });
+      if (!o) throw Errors.notFound('Coupon order');
+      if (o.status !== 'rejected') {
+        throw Errors.conflict('NOT_REJECTED', 'Only a rejected transfer can be approved again.');
+      }
+      const back = await tx.couponOrder.updateMany({
+        where: { id, status: 'rejected' },
+        data: { status: 'pending_payment', rejectReason: null, version: { increment: 1 } },
+      });
+      if (back.count !== 1) throw Errors.conflict('ALREADY_DECIDED', 'This coupon was decided.');
+      await approveCouponOrder(tx, o, user.userId, user.userId, false);
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'coupon_order.reapprove',
+        entity: 'coupon_order',
+        entityId: id,
+        before: { status: 'rejected', rejectReason: o.rejectReason },
+        after: { status: 'approved', reason, value: o.value },
       });
       const row = await tx.couponOrder.findUniqueOrThrow({ where: { id } });
       return { order: { ...presentOrder(row), proof: await this.proof(row) } };

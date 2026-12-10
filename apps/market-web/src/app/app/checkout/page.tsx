@@ -154,7 +154,9 @@ function Checkout() {
           </button>
         ))}
       </div>
-      {tab === 'transfers' ? <Transfers onChange={() => void summary.reload()} /> : null}
+      {tab === 'transfers' ? (
+        <TransfersTab admin={admin} onChange={() => void summary.reload()} />
+      ) : null}
       {tab === 'purchases' ? <Purchases admin={admin} /> : null}
       {tab === 'clients' ? <Clients /> : null}
       {tab === 'setup' ? <Setup onSaved={() => void summary.reload()} /> : null}
@@ -196,6 +198,249 @@ function ProofView({ proof }: { proof?: Proof | null }) {
         <span className="muted small">{t('Tap to see it full size')}</span>
       </span>
     </a>
+  );
+}
+
+/** Decided 2026-12-10 (owner): Transfers has "To check" and a day-by-day History. */
+function TransfersTab({ admin, onChange }: { admin: boolean; onChange: () => void }) {
+  const [view, setView] = useState<'check' | 'history'>('check');
+  return (
+    <div className="stack">
+      <div className="seg" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === 'check'}
+          className={view === 'check' ? 'on' : ''}
+          onClick={() => setView('check')}
+        >
+          {t('To check')}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === 'history'}
+          className={view === 'history' ? 'on' : ''}
+          onClick={() => setView('history')}
+          data-testid="transfer-history-tab"
+        >
+          {t('History')}
+        </button>
+      </div>
+      {view === 'check' ? (
+        <Transfers onChange={onChange} />
+      ) : (
+        <TransferHistory admin={admin} onChange={onChange} />
+      )}
+    </div>
+  );
+}
+
+interface HistoryItem {
+  kind: 'purchase' | 'coupon';
+  id: string;
+  receiptNo: string;
+  client: { userId: string; name: string };
+  amount: number;
+  total: number;
+  status: string;
+  sentAt: string | null;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
+  rejectReason: string | null;
+  autoApproved: boolean;
+  transferCheckedAt: string | null;
+  proof: Proof | null;
+}
+
+/** YYYY-MM-DD plus n days, read as a calendar date. */
+const shiftDay = (day: string, n: number) => {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+function TransferHistory({ admin, onChange }: { admin: boolean; onChange: () => void }) {
+  const today = seoulDate();
+  const [day, setDay] = useState(today);
+  const [open, setOpen] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  const state = useLoad(
+    () =>
+      get<{
+        day: string;
+        items: HistoryItem[];
+        summary: { waiting: number; approved: number; rejected: number; approvedAmount: number };
+      }>(`/checkout/transfers/history?day=${day}`),
+    [day],
+  );
+  const act = useAction();
+  const reapprove = async (i: HistoryItem) => {
+    const ok = await act.run(() =>
+      post(`/checkout/${i.kind === 'purchase' ? 'purchases' : 'coupon-orders'}/${i.id}/reapprove`, {
+        reason,
+      }),
+    );
+    if (ok) {
+      setOpen(null);
+      setReason('');
+      await state.reload();
+      onChange();
+    }
+  };
+  const statusPill = (i: HistoryItem) => {
+    const cls =
+      i.status === 'rejected' || i.status === 'refunded'
+        ? 'bad'
+        : i.status === 'pending_payment'
+          ? 'grey'
+          : 'ok';
+    return <span className={`pill ${cls}`}>{t(STATUS[i.status] ?? i.status)}</span>;
+  };
+  return (
+    <div className="stack">
+      <div className="day-nav">
+        <button
+          type="button"
+          className="ghost"
+          aria-label={t('Day before')}
+          onClick={() => setDay(shiftDay(day, -1))}
+          data-testid="history-prev"
+        >
+          ‹
+        </button>
+        <input
+          type="date"
+          value={day}
+          max={today}
+          onChange={(e) => e.target.value && setDay(e.target.value)}
+          data-testid="history-day"
+        />
+        <button
+          type="button"
+          className="ghost"
+          aria-label={t('Day after')}
+          disabled={day >= today}
+          onClick={() => setDay(shiftDay(day, 1))}
+          data-testid="history-next"
+        >
+          ›
+        </button>
+      </div>
+      {day !== today ? (
+        <button type="button" className="link small" onClick={() => setDay(today)}>
+          {t('Back to today')}
+        </button>
+      ) : null}
+      <Loaded
+        state={state}
+        isEmpty={(d) => !d.items.length}
+        empty={t('No transfers were sent on this day.')}
+      >
+        {(d) => (
+          <div className="stack">
+            <div className="hist-sum">
+              <span>
+                <b>{d.summary.approved}</b>
+                <span className="muted small">{t('Approved')}</span>
+              </span>
+              <span>
+                <b>{d.summary.rejected}</b>
+                <span className="muted small">{t('Rejected')}</span>
+              </span>
+              <span>
+                <b>{d.summary.waiting}</b>
+                <span className="muted small">{t('Waiting')}</span>
+              </span>
+              <span>
+                <b>{won(d.summary.approvedAmount)}</b>
+                <span className="muted small">{t('Received')}</span>
+              </span>
+            </div>
+            {d.items.map((i) => (
+              <div key={i.id} className="card stack hist-row" data-testid="history-row">
+                <div className="row between">
+                  <div style={{ minWidth: 0 }}>
+                    <b>{i.client.name}</b>
+                    <div className="muted small">
+                      {i.kind === 'purchase'
+                        ? t('Purchase {no}', { no: i.receiptNo })
+                        : t('Coupon {value}', { value: won(i.total) })}{' '}
+                      · {t('sent {time}', { time: time(i.sentAt) })}
+                    </div>
+                  </div>
+                  <b style={{ fontSize: 18 }}>{won(i.amount)}</b>
+                </div>
+                <div className="row wrap" style={{ gap: 6 }}>
+                  {statusPill(i)}
+                  {i.autoApproved ? (
+                    <span className="pill grey">
+                      {i.transferCheckedAt
+                        ? t('Automatic · checked')
+                        : t('Automatic · not checked')}
+                    </span>
+                  ) : null}
+                </div>
+                {i.reviewedBy || i.rejectReason ? (
+                  <span className="muted small">
+                    {i.reviewedBy
+                      ? t('{name} decided at {time}', {
+                          name: i.reviewedBy,
+                          time: time(i.reviewedAt),
+                        })
+                      : ''}
+                    {i.rejectReason ? ` · “${i.rejectReason}”` : ''}
+                  </span>
+                ) : null}
+                <ProofView proof={i.proof} />
+                {admin && i.status === 'rejected' ? (
+                  open === i.id ? (
+                    <form
+                      className="stack"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void reapprove(i);
+                      }}
+                    >
+                      <input
+                        autoFocus
+                        required
+                        maxLength={300}
+                        placeholder={t('Why? e.g. Rejected by mistake, the money is in the bank')}
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        data-testid="reapprove-reason"
+                      />
+                      <div className="row">
+                        <button disabled={act.busy} data-testid="reapprove-confirm">
+                          {t('Approve now')}
+                        </button>
+                        <button type="button" className="ghost" onClick={() => setOpen(null)}>
+                          {t('Back')}
+                        </button>
+                      </div>
+                      <ErrorNote error={act.error} />
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      className="ghost"
+                      onClick={() => {
+                        setOpen(i.id);
+                        setReason('');
+                      }}
+                      data-testid="reapprove"
+                    >
+                      {t('Approve after all')}
+                    </button>
+                  )
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
+      </Loaded>
+    </div>
   );
 }
 

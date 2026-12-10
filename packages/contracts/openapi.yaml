@@ -12458,6 +12458,180 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /checkout/transfers/history:
+    get:
+      operationId: getTransferHistory
+      summary: Every transfer sent on one day, purchases and coupons, with its outcome
+      description: >-
+        Decided 2026-12-10 (owner): Transfers → History. One Seoul day at a time (default today),
+        newest first: waiting, approved (by hand or automatically), rejected with the reason, and
+        refunded, each with who decided and the client's proof. Read by staff who review
+        transfers; only this store's rows.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: day
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}-\d{2}$'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - day
+                  - items
+                  - summary
+                properties:
+                  day:
+                    type: string
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [kind, id, status, amount]
+                      properties:
+                        kind:
+                          type: string
+                          enum: [purchase, coupon]
+                        id:
+                          type: string
+                          format: uuid
+                        status:
+                          type: string
+                        amount:
+                          type: integer
+                      additionalProperties: true
+                  summary:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/purchases/{id}/reapprove:
+    post:
+      operationId: reapproveClientPurchase
+      summary: Approve a transfer that was rejected by mistake; admins, with a reason
+      description: >-
+        Decided 2026-12-10 (owner): a mistaken rejection can be undone. Only a rejected
+        purchase: the coupon part is held again (422 COUPON_SHORT if the balance no longer covers it), then it is paid as on a normal approval, so stock and sales move once. Admins only (checkout.transfers.reapprove), because it moves money. 409
+        NOT_REJECTED for anything not rejected; audited with the old rejection and the reason.
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - purchase
+                properties:
+                  purchase:
+                    $ref: '#/components/schemas/StorePurchase'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /checkout/coupon-orders/{id}/reapprove:
+    post:
+      operationId: reapproveCouponOrder
+      summary: Approve a transfer that was rejected by mistake; admins, with a reason
+      description: >-
+        Decided 2026-12-10 (owner): a mistaken rejection can be undone. Only a rejected
+        coupon: its value is added to the client's balance once. Admins only (checkout.transfers.reapprove), because it moves money. 409
+        NOT_REJECTED for anything not rejected; audited with the old rejection and the reason.
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - order
+                properties:
+                  order:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /checkout/coupon-offers:
     get:
       operationId: listCouponOffers

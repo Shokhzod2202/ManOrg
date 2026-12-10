@@ -822,3 +822,74 @@ describe('transfer proof is required (decided 2026-12-10)', () => {
       .expect(200);
   });
 });
+
+describe('transfer history and approving a rejected transfer (decided 2026-12-10)', () => {
+  type Item = { kind: string; id: string; status: string; amount: number; proof: unknown };
+  const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+  const bal = async () =>
+    (await cl(client2).get('/client/coupons').expect(200)).body.balances.reduce(
+      (s: number, b: { balance: number }) => s + b.balance,
+      0,
+    );
+
+  it('lists a day of transfers with their outcome; staff read, other stores do not see them', async () => {
+    const h = (await emp().get('/checkout/transfers/history').expect(200)).body;
+    expect(h.day).toBe(today());
+    const rejected = h.items.filter((i: Item) => i.status === 'rejected');
+    expect(new Set(rejected.map((i: Item) => i.kind))).toEqual(new Set(['coupon', 'purchase']));
+    expect(h.summary.rejected).toBe(rejected.length);
+    expect(h.items.every((i: Item) => 'proof' in i)).toBe(true);
+    const other = (
+      await api
+        .as(otherAdmin, otherId)
+        .get(`/checkout/transfers/history?day=${today()}`)
+        .expect(200)
+    ).body;
+    expect(other.items).toEqual([]);
+    const empty = (await emp().get('/checkout/transfers/history?day=2020-01-01').expect(200)).body;
+    expect(empty.items).toEqual([]);
+    await emp().get('/checkout/transfers/history?day=yesterday').expect(400);
+  });
+
+  it('admins approve a rejected transfer again, with a reason, once', async () => {
+    const h = (await emp().get('/checkout/transfers/history').expect(200)).body;
+    const p = h.items.find((i: Item) => i.kind === 'purchase' && i.status === 'rejected');
+    const c = h.items.find((i: Item) => i.kind === 'coupon' && i.status === 'rejected');
+    await emp().post(`/checkout/purchases/${p.id}/reapprove`).send({ reason: 'x' }).expect(403);
+    await adm().post(`/checkout/purchases/${p.id}/reapprove`).send({}).expect(400);
+    await api
+      .as(otherAdmin, otherId)
+      .post(`/checkout/purchases/${p.id}/reapprove`)
+      .send({ reason: 'x' })
+      .expect(404);
+    const paid = (
+      await adm()
+        .post(`/checkout/purchases/${p.id}/reapprove`)
+        .send({ reason: 'Rejected by mistake; money is in the bank' })
+        .expect(200)
+    ).body.purchase;
+    expect(paid.status).toBe('paid');
+    await adm().post(`/checkout/purchases/${p.id}/reapprove`).send({ reason: 'again' }).expect(409);
+    const audit = await auditFor(p.id, { organizationId: storeId, userId: owner.userId });
+    expect(audit.find((r) => r.action === 'client_purchase.reapprove')?.after).toMatchObject({
+      status: 'paid',
+      reason: 'Rejected by mistake; money is in the bank',
+    });
+
+    const before = await bal();
+    const order = (
+      await adm()
+        .post(`/checkout/coupon-orders/${c.id}/reapprove`)
+        .send({ reason: 'Found it in the bank' })
+        .expect(200)
+    ).body.order;
+    expect(order.status).toBe('approved');
+    expect(await bal()).toBe(before + 7700);
+    await adm()
+      .post(`/checkout/coupon-orders/${c.id}/reapprove`)
+      .send({ reason: 'again' })
+      .expect(409);
+    const after = (await emp().get('/checkout/transfers/history').expect(200)).body;
+    expect(after.items.find((i: Item) => i.id === p.id).status).toBe('paid');
+  });
+});

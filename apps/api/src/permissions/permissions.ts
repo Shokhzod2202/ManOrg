@@ -166,6 +166,8 @@ const MATRIX = {
   'checkout.manage': { employee: false, org_admin: false, contractor_admin: 'any' },
   'checkout.coupons.adjust': { employee: false, org_admin: false, contractor_admin: 'any' },
   'checkout.refund': { employee: false, org_admin: false, contractor_admin: 'any' },
+  // Decided 2026-12-10 (owner): approving a rejected transfer moves money, so admins only.
+  'checkout.transfers.reapprove': { employee: false, org_admin: false, contractor_admin: 'any' },
   // The service also checks the caller owns every store in the group.
   'checkout.coupon_groups.manage': { employee: false, org_admin: false, contractor_admin: 'any' },
 

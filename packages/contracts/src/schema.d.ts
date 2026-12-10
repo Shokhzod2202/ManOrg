@@ -5671,6 +5671,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkout/transfers/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every transfer sent on one day, purchases and coupons, with its outcome
+         * @description Decided 2026-12-10 (owner): Transfers → History. One Seoul day at a time (default today), newest first: waiting, approved (by hand or automatically), rejected with the reason, and refunded, each with who decided and the client's proof. Read by staff who review transfers; only this store's rows.
+         */
+        get: operations["getTransferHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/purchases/{id}/reapprove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a transfer that was rejected by mistake; admins, with a reason
+         * @description Decided 2026-12-10 (owner): a mistaken rejection can be undone. Only a rejected purchase: the coupon part is held again (422 COUPON_SHORT if the balance no longer covers it), then it is paid as on a normal approval, so stock and sales move once. Admins only (checkout.transfers.reapprove), because it moves money. 409 NOT_REJECTED for anything not rejected; audited with the old rejection and the reason.
+         */
+        post: operations["reapproveClientPurchase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/coupon-orders/{id}/reapprove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a transfer that was rejected by mistake; admins, with a reason
+         * @description Decided 2026-12-10 (owner): a mistaken rejection can be undone. Only a rejected coupon: its value is added to the client's balance once. Admins only (checkout.transfers.reapprove), because it moves money. 409 NOT_REJECTED for anything not rejected; audited with the old rejection and the reason.
+         */
+        post: operations["reapproveCouponOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkout/coupon-offers": {
         parameters: {
             query?: never;
@@ -21102,6 +21162,129 @@ export interface operations {
                 content: {
                     "application/json": {
                         purchase: components["schemas"]["StorePurchase"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getTransferHistory: {
+        parameters: {
+            query?: {
+                day?: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        day: string;
+                        items: ({
+                            /** @enum {string} */
+                            kind: "purchase" | "coupon";
+                            /** Format: uuid */
+                            id: string;
+                            status: string;
+                            amount: number;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                        summary: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    reapproveClientPurchase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        purchase: components["schemas"]["StorePurchase"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    reapproveCouponOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        order: {
+                            [key: string]: unknown;
+                        };
                     };
                 };
             };
