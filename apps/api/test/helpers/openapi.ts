@@ -7,7 +7,8 @@ export interface Operation {
   path: string;
   operationId: string;
   tenantScoped: boolean | undefined;
-  /** Who calls it in the isolation suite when not the admin: `contractor`. */
+  /** Who calls it in the isolation suite when not the admin: `contractor`; `distributor` ops are
+   * checked in their own suites. */
   actor: string | undefined;
   security: unknown[] | undefined;
   parameters: { $ref?: string; name?: string; in?: string }[];

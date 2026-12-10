@@ -3424,6 +3424,7 @@ paths:
   /telegram-groups/catalog-schedule:
     get:
       operationId: getTelegramCatalogSchedule
+      x-tenant-actor: distributor
       x-tenant-scoped: true
       summary: When the catalog is posted to connected chats (distributor admins)
       description: >-
@@ -5299,6 +5300,7 @@ paths:
         confirmed at once (`autoConfirm`, up to `autoConfirmMax` won; null is any value) and the
         delivery day it was last asked about. Distributors only (403 for others), admins only.
       tags: [orders]
+      x-tenant-actor: distributor
       x-tenant-scoped: true
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
@@ -5391,6 +5393,7 @@ paths:
         for the person who set it up, who is asked to confirm it. It is never placed on its own,
         and a saved order already open for that supplier is left as it is. Store admins only.
       tags: [orders]
+      x-tenant-actor: contractor
       x-tenant-scoped: true
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
@@ -5464,6 +5467,7 @@ paths:
         Before the first save nothing is asked (`afterDelivery: false`, `reminder: off`).
         Distributors only (403 for others), admins only.
       tags: [finance]
+      x-tenant-actor: distributor
       x-tenant-scoped: true
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
