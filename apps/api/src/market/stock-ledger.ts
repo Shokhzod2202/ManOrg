@@ -213,3 +213,23 @@ export async function shipDelivery(
     });
   }
 }
+
+/**
+ * Decided 2026-12-10 (owner): what a delivery put into a store's stock and is still counted as
+ * in, per store product: its receipts less what was taken out again for a correction. Empty when
+ * the delivery is not (or no longer) in stock.
+ */
+export async function deliveryInStock(
+  tx: Tx,
+  organizationId: string,
+  deliveryId: string,
+): Promise<Map<string, number>> {
+  const rows = await tx.stockMovement.groupBy({
+    by: ['productId'],
+    where: { organizationId, refType: 'delivery', refId: deliveryId },
+    _sum: { quantity: true },
+  });
+  return new Map(
+    rows.flatMap((r) => ((r._sum.quantity ?? 0) > 0 ? [[r.productId, r._sum.quantity!]] : [])),
+  );
+}

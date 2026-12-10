@@ -186,3 +186,82 @@ describe('automatic stock-in of accepted deliveries (decided 2026-12-11)', () =>
     expect(b.body.autoReceiveDeliveries).toBe(false);
   });
 });
+
+describe('taking a delivery out of stock after asking to correct it (decided 2026-12-10)', () => {
+  it('needs a correction request; suggests the difference once approved; audited; can go in again', async () => {
+    const start = await onHand(shelfId);
+    const d = await deliver(ago(6), [{ productId: w.a.productId, name: 'Alpha Bread', n: 10 }]);
+    await store().post(`/deliveries/${d.id}/confirm`).expect(200);
+    expect(await onHand(shelfId)).toBe(start + 10);
+    const url = `/market/stock/receive-delivery/${d.id}/take-out`;
+    const takeOut = (quantity: number) =>
+      store()
+        .post(url)
+        .send({ lines: [{ productId: shelfId, quantity }] });
+
+    // Not before the store has asked for a correction.
+    expect((await takeOut(3).expect(422)).body.error.code).toBe('CORRECTION_NEEDED');
+    let preview = await store().get(`/market/stock/receive-delivery/${d.id}`).expect(200);
+    expect(preview.body).toMatchObject({ received: true, takeOut: null });
+
+    const asked = await store()
+      .post(`/deliveries/${d.id}/change-requests`)
+      .send({
+        lines: [{ productId: w.a.productId, deliveredQuantity: 7 }],
+        reason: 'Only 7 came',
+      })
+      .expect(201);
+    // Asked but not answered yet: everything this delivery put in is suggested.
+    preview = await store().get(`/market/stock/receive-delivery/${d.id}`).expect(200);
+    expect(preview.body.takeOut).toEqual({
+      correction: 'pending',
+      lines: [{ productId: shelfId, productName: 'Somsa (shelf)', inStock: 10, suggested: 10 }],
+    });
+    // Approved: only what came in beyond the corrected quantity.
+    await bakery()
+      .post(`/deliveries/${d.id}/change-requests/${asked.body.pendingChange.id}/decision`)
+      .send({ decision: 'approve' })
+      .expect(200);
+    preview = await store().get(`/market/stock/receive-delivery/${d.id}`).expect(200);
+    expect(preview.body.takeOut).toMatchObject({
+      correction: 'approved',
+      lines: [{ productId: shelfId, inStock: 10, suggested: 3 }],
+    });
+
+    // Validation, permissions and isolation.
+    await takeOut(11).expect(400);
+    await store()
+      .post(url)
+      .send({ lines: [{ productId: plainId, quantity: 1 }] })
+      .expect(400);
+    await store().post(url).send({ lines: [] }).expect(400);
+    await api
+      .as(w.b.admin, w.b.id)
+      .post(url)
+      .send({ lines: [{ productId: shelfId, quantity: 1 }] })
+      .expect(404);
+    await api.http.post(`/api/v1${url}`).send({}).expect(401);
+
+    const res = await takeOut(3).expect(200);
+    expect(res.body).toEqual({ takenOut: 1, stillInStock: true });
+    expect(await onHand(shelfId)).toBe(start + 7);
+    const audit = await auditFor(d.id, {
+      organizationId: w.contractor.id,
+      userId: w.contractor.admin.userId,
+    });
+    expect(audit.find((a) => a.action === 'stock.delivery_take_out')).toMatchObject({
+      before: { [shelfId]: 10 },
+      after: { takenOut: { [shelfId]: 3 }, reason: 'Delivery correction' },
+    });
+    // Still in stock, so it is not taken in twice.
+    await store().post(`/market/stock/receive-delivery/${d.id}`).send({ lines: [] }).expect(409);
+
+    // All of it out, then in again at the corrected quantity.
+    await takeOut(7).expect(200);
+    expect(await onHand(shelfId)).toBe(start);
+    preview = await store().get(`/market/stock/receive-delivery/${d.id}`).expect(200);
+    expect(preview.body).toMatchObject({ received: false, takeOut: null });
+    await store().post(`/market/stock/receive-delivery/${d.id}`).send({ lines: [] }).expect(200);
+    expect(await onHand(shelfId)).toBe(start + 7);
+  });
+});

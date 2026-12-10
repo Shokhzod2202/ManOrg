@@ -33,6 +33,21 @@ export const receiveSchema = z.strictObject({
     .max(200),
 });
 
+/** Decided 2026-12-10 (owner): a delivery's items taken out of stock again for a correction. */
+export const takeOutDeliverySchema = z.strictObject({
+  lines: z
+    .array(
+      z.strictObject({
+        /** This store's own product, as the delivery put it in stock. */
+        productId: z.uuid(),
+        quantity: z.number().int().min(0).max(1_000_000),
+      }),
+    )
+    .min(1)
+    .max(200),
+  reason: z.string().trim().max(200).optional(),
+});
+
 export const receiveDeliverySchema = z.strictObject({
   locationId: z.uuid().optional(),
   lines: z
@@ -160,6 +175,7 @@ export type StockSettingsInput = z.infer<typeof stockSettingsSchema>;
 export type StockQuery = z.infer<typeof stockQuerySchema>;
 export type ReceiveInput = z.infer<typeof receiveSchema>;
 export type ReceiveDeliveryInput = z.infer<typeof receiveDeliverySchema>;
+export type TakeOutDeliveryInput = z.infer<typeof takeOutDeliverySchema>;
 export type StockOutInput = z.infer<typeof stockOutSchema>;
 export type AdjustInput = z.infer<typeof adjustSchema>;
 export type CountInput = z.infer<typeof countSchema>;

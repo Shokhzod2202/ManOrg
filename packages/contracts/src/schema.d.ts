@@ -5030,6 +5030,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/stock/receive-delivery/{deliveryId}/take-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a delivery's items out of stock again after asking to correct it
+         * @description Decided 2026-12-10 (owner): a store that took a delivery into stock and then asked for its correction (pending, approved or rejected) takes its items out again, per its own item, at most what this delivery still has in stock. Booked as adjust movements on the delivery (reason "Delivery correction" unless given) and audited as stock.delivery_take_out. Once all of it is out, the delivery can be taken into stock again. 422 CORRECTION_NEEDED without a correction request; 409 NOT_IN_STOCK when nothing is in.
+         */
+        post: operations["takeOutDeliveryStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/stock/status": {
         parameters: {
             query?: never;
@@ -20191,10 +20211,23 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description Already taken into stock. */
+                        /** @description In stock: taken in and not all taken out again for a correction (decided 2026-12-10). */
                         received: boolean;
                         /** @description This person may add new items. */
                         canCreate: boolean;
+                        /** @description Decided 2026-12-10 (owner): set once this store asked for a correction of a delivery it has in stock, whatever the supplier decides. suggested is what was taken in beyond the corrected quantities after an approved correction, else all of it. */
+                        takeOut?: null | {
+                            /** @enum {string} */
+                            correction: "pending" | "approved" | "rejected";
+                            lines: {
+                                /** Format: uuid */
+                                productId: string;
+                                productName: string;
+                                /** @description Still in stock from this delivery. */
+                                inStock: number;
+                                suggested: number;
+                            }[];
+                        };
                         lines: {
                             /** Format: uuid */
                             supplierProductId: string;
@@ -20261,6 +20294,54 @@ export interface operations {
                         received: number;
                         /** @description New items added from the supplier's products. */
                         created?: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    takeOutDeliveryStock: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lines: {
+                        /**
+                         * Format: uuid
+                         * @description This store's own item.
+                         */
+                        productId: string;
+                        quantity: number;
+                    }[];
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Taken out. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        takenOut: number;
+                        stillInStock: boolean;
                     };
                 };
             };

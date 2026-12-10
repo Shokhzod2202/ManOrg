@@ -109,7 +109,6 @@ export function InvoiceView({
   storeName: string;
   onReceived?: () => void;
 }) {
-  const [receiving, setReceiving] = useState(false);
   const { org } = useSession();
   const approving = useAction();
   const canApprove = i.status === 'completed' && org?.role === 'admin';
@@ -252,27 +251,144 @@ export function InvoiceView({
           <Icon name="download" size={18} />
           {downloading.busy ? t('Preparing…') : t('Download PDF')}
         </button>
-        {onReceived ? (
+      </div>
+      <ErrorNote error={downloading.error} />
+      {onReceived ? <StockActions key={i.status} i={i} onChanged={onReceived} /> : null}
+    </div>
+  );
+}
+
+interface StockState {
+  received: boolean;
+  takeOut: {
+    correction: 'pending' | 'approved' | 'rejected';
+    lines: { productId: string; productName: string; inStock: number; suggested: number }[];
+  } | null;
+}
+
+/**
+ * The delivery and this store's stock. Not in stock: Take into stock. In stock: a pill, and,
+ * decided 2026-12-10 (owner), once the store asked for a correction (answered or not), Take out
+ * of stock, to take back what did not come. When all of it is out, it can be taken in again.
+ */
+function StockActions({ i, onChanged }: { i: Invoice; onChanged: () => void }) {
+  const state = useLoad(() => get<StockState>(`/market/stock/receive-delivery/${i.id}`), [i.id]);
+  const [open, setOpen] = useState<'in' | 'out' | null>(null);
+  const s = state.data;
+  // Unknown (still loading, or not readable here): the usual button, which explains itself.
+  const canTakeIn = !s || !s.received;
+  const done = () => {
+    setOpen(null);
+    void state.reload();
+    onChanged();
+  };
+  return (
+    <div className="stack no-print" data-testid="stock-actions">
+      <div className="row wrap" style={{ gap: 10, alignItems: 'center' }}>
+        {canTakeIn ? (
           <button
             type="button"
             className="ghost"
-            aria-expanded={receiving}
-            onClick={() => setReceiving(!receiving)}
+            aria-expanded={open === 'in'}
+            onClick={() => setOpen(open === 'in' ? null : 'in')}
           >
             {t('Take into stock')}
           </button>
+        ) : (
+          <span className="pill ok">{t('In stock')}</span>
+        )}
+        {s?.received && s.takeOut ? (
+          <button
+            type="button"
+            className="ghost"
+            aria-expanded={open === 'out'}
+            onClick={() => setOpen(open === 'out' ? null : 'out')}
+            data-testid="take-out-open"
+          >
+            {t('Take out of stock')}
+          </button>
         ) : null}
       </div>
-      <ErrorNote error={downloading.error} />
-      {receiving && onReceived ? (
-        <TakeIntoStock
-          i={i}
-          onDone={() => {
-            setReceiving(false);
-            onReceived();
-          }}
-        />
+      {open === 'in' ? <TakeIntoStock i={i} onDone={done} /> : null}
+      {open === 'out' && s?.takeOut ? (
+        <TakeOutOfStock id={i.id} plan={s.takeOut} onDone={done} />
       ) : null}
+    </div>
+  );
+}
+
+/** How many of each item to take back out; the suggestion is filled in and can be changed. */
+function TakeOutOfStock({
+  id,
+  plan,
+  onDone,
+}: {
+  id: string;
+  plan: NonNullable<StockState['takeOut']>;
+  onDone: () => void;
+}) {
+  const [qty, setQty] = useState(() =>
+    Object.fromEntries(plan.lines.map((l) => [l.productId, String(l.suggested)])),
+  );
+  const act = useAction();
+  const total = plan.lines.reduce((n, l) => n + (Number(qty[l.productId]) || 0), 0);
+  async function save() {
+    if (!window.confirm(t('Take {n} items out of stock?', { n: total }))) return;
+    const ok = await act.run(() =>
+      post(`/market/stock/receive-delivery/${id}/take-out`, {
+        lines: plan.lines.map((l) => ({
+          productId: l.productId,
+          quantity: Number(qty[l.productId]) || 0,
+        })),
+      }),
+    );
+    if (ok) onDone();
+  }
+  return (
+    <div className="stack take-out" data-testid="take-out">
+      <p className="muted small" style={{ margin: 0 }}>
+        {plan.correction === 'approved'
+          ? t(
+              'The correction was approved. Filled in: what came into stock beyond the corrected amounts.',
+            )
+          : plan.correction === 'rejected'
+            ? t(
+                'The supplier did not accept the correction. Take out only what really did not come.',
+              )
+            : t(
+                'Your correction is not answered yet. Take out what did not come; if you take all of it out, you can take the right amounts in again.',
+              )}
+      </p>
+      <div className="list" style={{ padding: 0 }}>
+        {plan.lines.map((l) => (
+          <div key={l.productId} className="receive-line">
+            <b>{l.productName}</b>
+            <div className="row between" style={{ gap: 10, alignItems: 'end' }}>
+              <span className="muted small">
+                {t('In stock from this delivery: {n}', { n: l.inStock })}
+              </span>
+              <label style={{ flex: '0 0 110px' }}>
+                {t('Take out')}
+                <input
+                  value={qty[l.productId]}
+                  onChange={(e) => setQty({ ...qty, [l.productId]: e.target.value })}
+                  inputMode="numeric"
+                  data-testid={`take-out-${l.productName}`}
+                />
+              </label>
+            </div>
+          </div>
+        ))}
+      </div>
+      <ErrorNote error={act.error} />
+      <button
+        type="button"
+        onClick={() => void save()}
+        disabled={act.busy || total <= 0}
+        data-testid="take-out-save"
+      >
+        {act.busy ? t('Saving…') : t('Take out of stock')}
+      </button>
     </div>
   );
 }

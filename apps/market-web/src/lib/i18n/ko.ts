@@ -1848,4 +1848,15 @@ export const ko: Record<string, string> = {
   'Set the price first: enter it above and save.': '먼저 위에 가격을 입력하고 저장하세요.',
   'Shown to stores': '매장에 표시',
   'not on sale': '할인 없음',
+  'In stock from this delivery: {n}': '이 배송분 재고: {n}',
+  'In stock': '재고 반영됨',
+  'Take out of stock': '재고에서 빼기',
+  'Take out': '뺄 수량',
+  'Take {n} items out of stock?': '{n}개를 재고에서 뺄까요?',
+  'The correction was approved. Filled in: what came into stock beyond the corrected amounts.':
+    '수정이 승인되었습니다. 수정된 수량보다 더 들어온 만큼 채워 두었습니다.',
+  'The supplier did not accept the correction. Take out only what really did not come.':
+    '공급처가 수정을 받아들이지 않았습니다. 실제로 오지 않은 만큼만 빼세요.',
+  'Your correction is not answered yet. Take out what did not come; if you take all of it out, you can take the right amounts in again.':
+    '수정 요청에 아직 답이 없습니다. 오지 않은 만큼 빼세요. 전부 빼면 맞는 수량으로 다시 재고에 넣을 수 있습니다.',
 };

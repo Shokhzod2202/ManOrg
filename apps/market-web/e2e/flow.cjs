@@ -518,6 +518,15 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.reload();
   await s.click('[data-testid=invoice-row]');
   await s.waitForSelector('[data-testid=invoice] >> text=₩108,000');
+  // Decided 2026-12-10 (owner): after a correction, what did not come can be taken out of stock.
+  await s.click('[data-testid=take-out-open]');
+  const suggested = await s.inputValue('[data-testid="take-out-Basmati rice 5 kg"]');
+  if (suggested !== '1') throw new Error(`take-out suggested ${suggested}, expected 1`);
+  await shot(s, '23c-store-take-out');
+  s.once('dialog', (dlg) => dlg.accept());
+  await s.click('[data-testid=take-out-save]');
+  await s.waitForSelector('[data-testid=take-out]', { state: 'detached' });
+  await s.waitForSelector('[data-testid=stock-actions] >> text=In stock');
   // The distributor asks back; the store approves on Today.
   await d.click('[data-testid=order] >> button:has-text("Ask for a correction")');
   await d.click('button[aria-label="More Basmati rice 5 kg"]');

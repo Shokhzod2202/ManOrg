@@ -1,7 +1,7 @@
 import { type AuditActor, type AuditService } from '../audit/audit.service';
 import { switchOrganization, type Tx } from '../database/prisma-client';
 import { type NotificationsService } from '../notifications/notifications.service';
-import { addStock, defaultLocation } from './stock-ledger';
+import { addStock, defaultLocation, deliveryInStock } from './stock-ledger';
 
 /**
  * Decided 2026-12-09 (owner): a supplier's product and a store's item are the same when they
@@ -101,11 +101,8 @@ export async function autoReceiveDelivery(
       select: { autoReceiveDeliveries: true },
     });
     if (!store?.autoReceiveDeliveries) return 'off';
-    const already = await tx.stockMovement.findFirst({
-      where: { organizationId: d.contractorOrgId, refType: 'delivery', refId: d.id },
-      select: { id: true },
-    });
-    if (already) return 'already';
+    // In stock already (and not taken out again for a correction): left alone.
+    if ((await deliveryInStock(tx, d.contractorOrgId, d.id)).size) return 'already';
     const lines = d.lines.filter((l) => l.deliveredQuantity > 0);
     if (!lines.length) return 'empty';
     const found = await supplierMatches(

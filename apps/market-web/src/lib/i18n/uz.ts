@@ -1881,4 +1881,15 @@ export const uz: Record<string, string> = {
   'Set the price first: enter it above and save.': 'Avval narxni yuqorida kiriting va saqlang.',
   'Shown to stores': 'Doʻkonlarga koʻrsatiladi',
   'not on sale': 'chegirmada emas',
+  'In stock from this delivery: {n}': 'Shu yetkazishdan omborda: {n}',
+  'In stock': 'Omborda',
+  'Take out of stock': 'Ombordan chiqarish',
+  'Take out': 'Chiqarish',
+  'Take {n} items out of stock?': '{n} ta mahsulot ombordan chiqarilsinmi?',
+  'The correction was approved. Filled in: what came into stock beyond the corrected amounts.':
+    'Tuzatish tasdiqlandi. Tuzatilgan miqdordan ortiq omborga kirgani toʻldirildi.',
+  'The supplier did not accept the correction. Take out only what really did not come.':
+    'Yetkazib beruvchi tuzatishni qabul qilmadi. Faqat haqiqatan kelmaganini chiqaring.',
+  'Your correction is not answered yet. Take out what did not come; if you take all of it out, you can take the right amounts in again.':
+    'Tuzatish soʻrovingizga hali javob yoʻq. Kelmaganini chiqaring; hammasini chiqarsangiz, toʻgʻri miqdorni qaytadan omborga olishingiz mumkin.',
 };
