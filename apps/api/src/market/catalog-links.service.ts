@@ -233,6 +233,7 @@ export class CatalogLinksService {
           available: p.available,
           type: p.type,
           imageUrl: p.imageUrl ? await this.storage.signedUrl(p.imageUrl) : null,
+          moreImageUrls: await Promise.all(p.moreImageKeys.map((k) => this.storage.signedUrl(k))),
           price: anchor,
           boxPrice: anchor !== null && box ? anchor * box : null,
           sale: sale

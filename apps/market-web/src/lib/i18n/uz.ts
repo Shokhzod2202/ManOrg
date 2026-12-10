@@ -1866,4 +1866,19 @@ export const uz: Record<string, string> = {
   'QR code to connect Telegram': 'Telegramni ulash uchun QR kod',
   'Scan this with your phone camera. Telegram opens @{bot}; press Start.':
     'Buni telefon kamerasi bilan skanerlang. Telegram @{bot} ni ochadi; Start ni bosing.',
+  'Also has {codes}. A new barcode here replaces them all.':
+    'Yana {codes} shtrix-kodi bor. Bu yerga yangi shtrix-kod kiritsangiz, hammasi almashtiriladi.',
+  'Available to order': 'Buyurtma uchun mavjud',
+  'Make main': 'Asosiy qilish',
+  'Next picture': 'Keyingi rasm',
+  'Open the pictures of {name}': '{name} rasmlarini ochish',
+  'Optional. Up to 8 pictures of 5 MB each; the main one shows in the catalog.':
+    'Ixtiyoriy. 8 tagacha rasm, har biri 5 MB gacha; asosiysi katalogda koʻrinadi.',
+  'Picture {n}': '{n}-rasm',
+  'Pictures of {name}': '{name} rasmlari',
+  'Previous picture': 'Oldingi rasm',
+  'Prices by tier': 'Daraja boʻyicha narxlar',
+  'Set the price first: enter it above and save.': 'Avval narxni yuqorida kiriting va saqlang.',
+  'Shown to stores': 'Doʻkonlarga koʻrsatiladi',
+  'not on sale': 'chegirmada emas',
 };

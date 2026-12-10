@@ -6891,6 +6891,10 @@ export interface components {
             imageKey?: string | null;
             /** @description Short-lived link to the picture; null when there is none. */
             imageUrl?: string | null;
+            /** @description Decided 2026-12-10 (owner): the other pictures, in order. The catalog shows imageUrl; tapping it shows them all. */
+            moreImageKeys?: string[];
+            /** @description Short-lived links to moreImageKeys, in the same order. */
+            moreImageUrls?: string[];
             sale?: components["schemas"]["ProductSaleNow"];
             type?: {
                 /** Format: uuid */
@@ -6947,6 +6951,8 @@ export interface components {
             expiryDate?: string | null;
             /** @description From POST /product-images; null removes the picture. */
             imageKey?: string | null;
+            /** @description Decided 2026-12-10 (owner): up to 7 more pictures, each from POST /product-images, in order; [] removes them. */
+            moreImageKeys?: string[];
             anchorPrice?: number;
             barcodes?: components["schemas"]["BarcodeInput"][];
         };
@@ -6976,6 +6982,10 @@ export interface components {
             expiryDate?: string | null;
             /** @description From POST /product-images; null removes the picture. */
             imageKey?: string | null;
+            /** @description Decided 2026-12-10 (owner): up to 7 more pictures, each from POST /product-images, in order; [] removes them. */
+            moreImageKeys?: string[];
+            /** @description Decided 2026-12-10 (owner): a product has one barcode, set in its edit form. It replaces all of the product's barcodes (null removes them); 409 BARCODE_TAKEN when another product has it. Audited in the product.update row. */
+            barcode?: string | null;
         };
         PriceTier: {
             /** Format: uuid */
@@ -18861,6 +18871,7 @@ export interface operations {
                                 name?: string;
                             } | null;
                             imageUrl?: string | null;
+                            moreImageUrls?: string[];
                             price: number | null;
                             boxPrice: number | null;
                             sale: {
@@ -19714,6 +19725,7 @@ export interface operations {
                             available: boolean;
                             barcodes?: string[];
                             imageUrl?: string | null;
+                            moreImageUrls?: string[];
                             anchorPrice: number | null;
                             /** @description What this store pays now, the sale price included. */
                             yourPrice: number | null;

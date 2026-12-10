@@ -51,6 +51,8 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.fill('[data-testid=case-quantity]', '4');
   // Decided 2026-12-08 (owner): by the box (the default), by the item, or both.
   await d.selectOption('[data-testid=sell-unit]', 'both');
+  // Decided 2026-12-10 (owner): the certificate is folded away under its heading.
+  await d.click('[data-testid=halal-cert] summary');
   await d.fill('label:has-text("Certificate number") input', 'KMF-2026-118');
   // Decided 2026-12-08 (owner): an expiry date, typed or picked on the calendar.
   const in30 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(
@@ -73,17 +75,34 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await riceCard.locator('text=Product code: RICE-5').waitFor();
   await riceCard.locator('[data-testid=case]:has-text("4 × 5 kg")').waitFor();
   await riceCard.locator('text=Expiry date:').waitFor();
+  // Decided 2026-12-10 (owner): the picture opens large, with a close button.
+  await riceCard.locator('[data-testid=picture-open]').click();
+  await d.waitForSelector('[data-testid=picture-viewer] img');
+  await shot(d, '03a-picture-viewer');
+  await d.click('[data-testid=picture-viewer] .pic-viewer-close');
+  await d.waitForSelector('[data-testid=picture-viewer]', { state: 'detached' });
+  // One Edit button; the editor opens in the card's place and closes back to the card.
+  await riceCard.locator('[data-testid=edit-product]').click();
+  const riceEdit = d.locator('[data-testid="editing-Basmati rice 5 kg"]');
+  if ((await riceEdit.locator('[data-testid=barcode-input]').inputValue()) !== '8801234567890')
+    throw new Error('the barcode is not in the edit form');
+  await shot(d, '03b-product-editor');
+  await riceEdit.locator('[data-testid=close-editor]').click();
+  await riceCard.waitFor();
   // A second product, put on sale (decided 2026-12-08, owner): stores pay the lower price.
   await d.click('button:has-text("New product")');
   await d.fill('label:has-text("Name") input', 'Chickpeas 1 kg');
   await d.fill('label:has-text("Price (₩)") input', '5000');
   await d.click('button:has-text("Save product")');
   const peas = d.locator('[data-testid="product-Chickpeas 1 kg"]');
-  await peas.locator('button:has-text("Put on sale")').click();
+  await peas.locator('[data-testid=edit-product]').click();
+  await d.click('[data-testid="editing-Chickpeas 1 kg"] [data-testid=sale-section] summary');
   await d.waitForSelector('[data-testid=sale-panel] >> text=Usual price ₩5,000');
   await d.fill('label:has-text("Sale price (₩)") input', '4000');
   await d.waitForSelector('[data-testid=sale-panel] >> text=20% off');
   await d.click('[data-testid=sale-panel] >> button:has-text("Put on sale")');
+  await d.waitForSelector('[data-testid=sale-section] >> text=On sale for ₩4,000');
+  await d.click('[data-testid="editing-Chickpeas 1 kg"] [data-testid=close-editor]');
   await peas.locator('.sale-badge').waitFor();
   await shot(d, '03-dist-products');
   // Warehouse stock in

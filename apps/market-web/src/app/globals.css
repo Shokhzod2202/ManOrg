@@ -3195,3 +3195,278 @@ button.s3d-col:focus-visible {
   align-items: center;
   text-align: center;
 }
+
+/* Decided 2026-12-10 (owner): a product's picture opens to show all its pictures. */
+button.product-card-pic-open {
+  position: relative;
+  padding: 0;
+  border: 0;
+  cursor: zoom-in;
+  min-height: 0;
+}
+.product-card-pic-count {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.pic-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 56px 16px 16px;
+  background: rgb(0 0 0 / 0.88);
+}
+.pic-viewer-close {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+  font-size: 1.2rem;
+}
+.pic-viewer-main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 720px);
+  flex: 1;
+  min-height: 0;
+}
+.pic-viewer-main img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.pic-viewer-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.45);
+  color: #fff;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.pic-viewer-nav.prev {
+  left: 4px;
+}
+.pic-viewer-nav.next {
+  right: 4px;
+}
+.pic-viewer-thumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  overflow-x: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pic-viewer-count {
+  color: #fff;
+  font-size: 0.85rem;
+  margin-right: 4px;
+  white-space: nowrap;
+}
+.pic-viewer-thumbs button {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  background: #fff;
+  overflow: hidden;
+  opacity: 0.6;
+}
+.pic-viewer-thumbs button.on {
+  border-color: var(--primary, #2f54eb);
+  opacity: 1;
+}
+.pic-viewer-thumbs img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/*
+ * Decided 2026-12-10 (owner): the product editor opens in the card's place, across the whole
+ * row, as one clean column of fields; pack size and unit share a line; the halal certificate,
+ * the sale and the prices by tier fold away under their headings.
+ */
+.product-editor {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 14px;
+  max-width: 640px;
+  width: 100%;
+  justify-self: center;
+  scroll-margin-top: 90px;
+}
+.pe-head {
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+.pe-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.3;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pe-close {
+  flex: none;
+  white-space: nowrap;
+}
+.product-form {
+  gap: 14px;
+}
+.field-label {
+  font-weight: 600;
+}
+.pe-pics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pe-pic {
+  position: relative;
+  width: 84px;
+  height: 96px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pe-pic.main {
+  border: 2px solid var(--primary, #2f54eb);
+}
+.pe-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.pe-pic-tag,
+.pe-pic-main {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-align: center;
+}
+.pe-pic.main .pe-pic-tag {
+  background: var(--primary, #2f54eb);
+}
+.pe-pic-x {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: 0.72rem;
+  line-height: 1;
+}
+.pe-pic-add {
+  flex-direction: column;
+  gap: 2px;
+  border-style: dashed;
+  color: var(--primary, #2f54eb);
+  cursor: pointer;
+  font-weight: 600;
+  text-align: center;
+}
+.pe-pic-add > span:first-child {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.pe-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.pe-pair > label {
+  min-width: 0;
+}
+.pe-fold {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 12px;
+}
+.pe-fold > summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 600;
+  list-style: none;
+}
+.pe-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.pe-fold > summary::before {
+  content: '▸';
+  display: inline-block;
+  width: 1.1em;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.pe-fold[open] > summary::before {
+  transform: rotate(90deg);
+}
+.pe-fold[open] {
+  padding-bottom: 12px;
+}
+.pe-fold .product-panel {
+  border-top: 0;
+  padding-top: 0;
+}
+.pe-switches {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.pe-actions {
+  gap: 10px;
+}
+.pe-actions > button {
+  flex: 1 1 140px;
+}

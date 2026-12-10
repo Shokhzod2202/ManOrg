@@ -8289,6 +8289,7 @@ paths:
                                 name: { type: string }
                             - type: 'null'
                         imageUrl: { type: [string, 'null'] }
+                        moreImageUrls: { type: array, items: { type: string } }
                         price: { type: [integer, 'null'] }
                         boxPrice: { type: [integer, 'null'] }
                         sale:
@@ -9247,6 +9248,10 @@ paths:
                           type:
                             - string
                             - 'null'
+                        moreImageUrls:
+                          type: array
+                          items:
+                            type: string
                         anchorPrice:
                           type:
                             - integer
@@ -15629,6 +15634,14 @@ components:
             - string
             - 'null'
           description: Short-lived link to the picture; null when there is none.
+        moreImageKeys:
+          type: array
+          items: { type: string }
+          description: 'Decided 2026-12-10 (owner): the other pictures, in order. The catalog shows imageUrl; tapping it shows them all.'
+        moreImageUrls:
+          type: array
+          items: { type: string }
+          description: Short-lived links to moreImageKeys, in the same order.
         sale:
           $ref: '#/components/schemas/ProductSaleNow'
         type:
@@ -15777,6 +15790,11 @@ components:
             - 'null'
           maxLength: 300
           description: From POST /product-images; null removes the picture.
+        moreImageKeys: &idmoreimg
+          type: array
+          maxItems: 7
+          items: { type: string, minLength: 1, maxLength: 300 }
+          description: 'Decided 2026-12-10 (owner): up to 7 more pictures, each from POST /product-images, in order; [] removes them.'
         anchorPrice:
           type: integer
           minimum: 0
@@ -15805,6 +15823,11 @@ components:
         typeId: *id011
         expiryDate: *id012
         imageKey: *id013
+        moreImageKeys: *idmoreimg
+        barcode:
+          type: [string, 'null']
+          pattern: '^[0-9A-Za-z\-.]{4,64}$'
+          description: "Decided 2026-12-10 (owner): a product has one barcode, set in its edit form. It replaces all of the product's barcodes (null removes them); 409 BARCODE_TAKEN when another product has it. Audited in the product.update row."
     PriceTier:
       type: object
       required:

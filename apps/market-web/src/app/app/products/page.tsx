@@ -4,12 +4,13 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { AiPrompt } from '../../../components/ai-prompt';
 import { PRODUCTS_PROMPT } from '../../../lib/ai-prompts';
 import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui';
-import { del, get, patch, post, put } from '../../../lib/api';
+import { get, patch, post, put } from '../../../lib/api';
 import { count, seoulDate, won } from '../../../lib/format';
 import { DateField } from '../../../components/date-field';
 import { ProductCard } from '../../../components/product-card';
 import { BulkPictures } from '../../../components/bulk-pictures';
 import { ShareCatalog } from '../../../components/share-catalog';
+import { Switch } from '../../../components/settings-sections';
 import { useSession } from '../../../lib/session';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
 import { barcodeToSave, parseScaleBarcode } from '../../../lib/scale-barcode';
@@ -32,6 +33,8 @@ export interface Product {
   expiryDate: string | null;
   imageKey: string | null;
   imageUrl: string | null;
+  moreImageKeys: string[];
+  moreImageUrls: string[];
   sale: { salePrice: number; until: string | null } | null;
   anchorPrice: number | null;
   barcodes: { id: string; barcode: string; unitsPerScan: number }[];
@@ -71,55 +74,82 @@ interface TierPrices {
 const num = (v: string) => (v.trim() === '' ? undefined : Number(v));
 const orNull = (v: string) => (v.trim() === '' ? null : v.trim());
 
+/** A picture on the product: its storage key and a link to show it. */
+interface Pic {
+  key: string;
+  url: string;
+}
+const MAX_PICTURES = 8;
+
 /**
- * Decided 2026-12-08 (owner): an optional picture. Chosen from the phone (camera or gallery),
- * uploaded at once, shown before saving, and removable.
+ * Decided 2026-12-08 (owner): optional pictures, chosen from the phone (camera or gallery),
+ * uploaded at once and shown before saving. Decided 2026-12-10 (owner): up to 8; the first is
+ * the one the catalog shows ("Main"), the others are seen when the picture is opened.
  */
-function PicturePicker({
-  url,
-  onChange,
-}: {
-  url: string | null;
-  onChange: (next: { imageKey: string | null; imageUrl: string | null }) => void;
-}) {
+function PicturesField({ pics, onChange }: { pics: Pic[]; onChange: (next: Pic[]) => void }) {
   const act = useAction();
-  async function pick(file: File | undefined) {
-    if (!file) return;
-    const form = new FormData();
-    form.set('file', file);
-    const r = await act.run(() =>
-      post<{ imageKey: string; imageUrl: string }>('/market/product-images', form),
-    );
-    if (r) onChange(r);
+  async function pick(files: FileList | null) {
+    if (!files?.length) return;
+    const added: Pic[] = [];
+    for (const file of Array.from(files).slice(0, MAX_PICTURES - pics.length)) {
+      const form = new FormData();
+      form.set('file', file);
+      const r = await act.run(() =>
+        post<{ imageKey: string; imageUrl: string }>('/market/product-images', form),
+      );
+      if (!r) break;
+      added.push({ key: r.imageKey, url: r.imageUrl });
+    }
+    if (added.length) onChange([...pics, ...added]);
   }
   return (
     <div className="stack" style={{ gap: 6 }} data-testid="picture">
-      <span className="row" style={{ gap: 10, alignItems: 'center' }}>
-        <span className="product-card-pic" style={{ width: 72, height: 80 }}>
-          {url ? <img src={url} alt="" /> : <span className="muted small">{t('None')}</span>}
-        </span>
-        <span className="stack" style={{ gap: 6 }}>
-          <label className="btn ghost small-btn" style={{ display: 'inline-flex' }}>
-            {act.busy ? t('Uploading…') : url ? t('Change picture') : t('Add picture')}
+      <span className="field-label">{t('Pictures')}</span>
+      <div className="pe-pics">
+        {pics.map((p, i) => (
+          <div key={p.key} className={`pe-pic${i === 0 ? ' main' : ''}`}>
+            <img src={p.url} alt="" />
+            {i === 0 ? (
+              <span className="pe-pic-tag">{t('Main')}</span>
+            ) : (
+              <button
+                type="button"
+                className="pe-pic-main"
+                onClick={() => onChange([p, ...pics.filter((x) => x.key !== p.key)])}
+              >
+                {t('Make main')}
+              </button>
+            )}
+            <button
+              type="button"
+              className="pe-pic-x"
+              aria-label={t('Remove picture')}
+              onClick={() => onChange(pics.filter((x) => x.key !== p.key))}
+            >
+              ✕
+            </button>
+          </div>
+        ))}
+        {pics.length < MAX_PICTURES ? (
+          <label className="pe-pic pe-pic-add">
+            <span aria-hidden>＋</span>
+            <span className="small">{act.busy ? t('Uploading…') : t('Add picture')}</span>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
+              multiple
               hidden
-              onChange={(e) => void pick(e.target.files?.[0])}
+              onChange={(e) => {
+                void pick(e.target.files);
+                e.target.value = '';
+              }}
             />
           </label>
-          {url ? (
-            <button
-              type="button"
-              className="link"
-              onClick={() => onChange({ imageKey: null, imageUrl: null })}
-            >
-              {t('Remove picture')}
-            </button>
-          ) : null}
-        </span>
+        ) : null}
+      </div>
+      <span className="muted small">
+        {t('Optional. Up to 8 pictures of 5 MB each; the main one shows in the catalog.')}
       </span>
-      <span className="muted small">{t('Optional. A photo or picture up to 5 MB.')}</span>
       <ErrorNote error={act.error} />
     </div>
   );
@@ -286,17 +316,30 @@ function CategoryManager({ cats, onChanged }: { cats: Categories; onChanged: () 
   );
 }
 
-/** New product, or editing one (name, code, barcode, pack, price, expiry, halal, picture). */
+const BARCODE_HINT = mark(
+  'Optional, but advised: deliveries between suppliers and stores are matched by barcode.',
+);
+
+/**
+ * New product, or editing one. Decided 2026-12-10 (owner): one clean form, in this order:
+ * pictures, name, price, product code, barcode, expiry date, halal (certificate folded away),
+ * then category, pack and box, and whether stores see it. One barcode per product, saved with
+ * the form.
+ */
 function ProductForm({
   product,
+  seller,
   onDone,
+  onCancel,
   barcode = '',
   categories,
   onCategory,
   category = '',
 }: {
   product?: Product;
+  seller: boolean;
   onDone: (p: Product) => void;
+  onCancel?: () => void;
   barcode?: string;
   categories: Category[];
   /** A category was made here; the page adds it to its list. */
@@ -305,6 +348,7 @@ function ProductForm({
   category?: string;
 }) {
   const [typeId, setTypeId] = useState(product ? (product.type?.id ?? '') : category);
+  const firstBarcode = product?.barcodes[0]?.barcode ?? '';
   const [f, setF] = useState({
     name: product?.name ?? '',
     productCode: product?.productCode ?? '',
@@ -316,22 +360,32 @@ function ProductForm({
     halalCertNo: product?.halalCertNo ?? '',
     halalCertUntil: product?.halalCertUntil ?? '',
     expiryDate: product?.expiryDate ?? '',
-    anchorPrice: '',
-    barcode,
+    anchorPrice: product?.anchorPrice != null ? String(product.anchorPrice) : '',
+    barcode: product ? firstBarcode : barcode,
+    hidden: product?.hidden ?? false,
+    available: product?.available ?? true,
   });
-  const [picture, setPicture] = useState<{ imageKey: string | null; imageUrl: string | null }>({
-    imageKey: product?.imageKey ?? null,
-    imageUrl: product?.imageUrl ?? null,
+  const [pics, setPics] = useState<Pic[]>(() => {
+    if (!product) return [];
+    return [
+      ...(product.imageKey && product.imageUrl
+        ? [{ key: product.imageKey, url: product.imageUrl }]
+        : []),
+      ...product.moreImageKeys.map((key, i) => ({ key, url: product.moreImageUrls[i] ?? '' })),
+    ];
   });
   const act = useAction();
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
     setF({ ...f, [k]: e.target.value });
   const expiryPast =
     !!f.expiryDate && f.expiryDate < seoulDate() && f.expiryDate !== product?.expiryDate;
+  const scale = parseScaleBarcode(f.barcode);
+  const otherBarcodes = product?.barcodes.slice(1) ?? [];
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (expiryPast) return;
+    const code = f.barcode.trim() ? barcodeToSave(f.barcode) : null;
     const fields = {
       name: f.name,
       productCode: orNull(f.productCode),
@@ -343,58 +397,144 @@ function ProductForm({
       halalCertNo: orNull(f.halalCertNo),
       halalCertUntil: orNull(f.halalCertUntil),
       expiryDate: orNull(f.expiryDate),
-      imageKey: picture.imageKey,
+      imageKey: pics[0]?.key ?? null,
+      moreImageKeys: pics.slice(1).map((p) => p.key),
       typeId: typeId || null,
+      available: f.available,
+      ...(seller ? { hidden: f.hidden } : {}),
     };
-    const saved = await act.run(() =>
-      product
-        ? patch<Product>(`/market/products/${product.id}`, fields, { ifMatch: product.version })
-        : post<Product>('/market/products', {
-            ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null)),
-            anchorPrice: num(f.anchorPrice),
-            barcodes: f.barcode ? [{ barcode: barcodeToSave(f.barcode) }] : [],
-          }),
-    );
+    const price = num(f.anchorPrice);
+    const saved = await act.run(async () => {
+      if (!product)
+        return post<Product>('/market/products', {
+          ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null)),
+          anchorPrice: price,
+          barcodes: code ? [{ barcode: code }] : [],
+        });
+      // The barcode is sent only when it changed, so a product's older extra barcodes are not
+      // removed by saving something else.
+      const changedCode = code !== (firstBarcode || null);
+      let next = await patch<Product>(
+        `/market/products/${product.id}`,
+        { ...fields, ...(changedCode ? { barcode: code } : {}) },
+        { ifMatch: product.version },
+      );
+      if (price !== undefined && price !== product.anchorPrice)
+        next = await put<Product>(`/market/products/${product.id}/anchor-price`, {
+          unitPrice: price,
+        });
+      return next;
+    });
     if (saved) onDone(saved);
   }
 
   return (
-    <form className={product ? 'form product-panel' : 'card form'} onSubmit={submit}>
-      {product ? null : <h3>{t('New product')}</h3>}
-      <PicturePicker url={picture.imageUrl} onChange={setPicture} />
-      <div className="row">
-        <label>
-          {t('Name')}
-          <input value={f.name} onChange={set('name')} required />
-          <FieldError fields={act.fields} name="name" />
-        </label>
-        <CategoryField
-          value={typeId}
-          categories={categories}
-          onChange={setTypeId}
-          onCreated={onCategory}
+    <form className="form product-form" onSubmit={submit} data-testid="product-form">
+      <PicturesField pics={pics} onChange={setPics} />
+      <label>
+        {t('Name')}
+        <input value={f.name} onChange={set('name')} required />
+        <FieldError fields={act.fields} name="name" />
+      </label>
+      <label>
+        {t('Price (₩)')}
+        <input
+          value={f.anchorPrice}
+          onChange={set('anchorPrice')}
+          inputMode="numeric"
+          data-testid="price-input"
         />
-        <label>
-          {t('Product code')}
-          <input value={f.productCode} onChange={set('productCode')} placeholder={t('SKU-1001')} />
-        </label>
-        {product ? null : (
-          <label>
-            {t('Barcode')}
-            <input value={f.barcode} onChange={set('barcode')} inputMode="numeric" />
-            <span className="muted small">{t(BARCODE_HINT)}</span>
-            <FieldError fields={act.fields} name="barcodes.0.barcode" />
-          </label>
+        <FieldError fields={act.fields} name="anchorPrice" />
+        <FieldError fields={act.fields} name="unitPrice" />
+      </label>
+      <label>
+        {t('Product code')}
+        <input value={f.productCode} onChange={set('productCode')} placeholder={t('SKU-1001')} />
+        <FieldError fields={act.fields} name="productCode" />
+      </label>
+      <label>
+        {t('Barcode')}
+        <input
+          value={f.barcode}
+          onChange={set('barcode')}
+          inputMode="numeric"
+          data-testid="barcode-input"
+        />
+        {scale ? (
+          <span className="muted small" data-testid="scale-hint">
+            {t('Scale label: saves the item code {code}.', { code: scale.itemCode })}
+          </span>
+        ) : (
+          <span className="muted small">{t(BARCODE_HINT)}</span>
         )}
-      </div>
-      <div className="row">
+        {otherBarcodes.length ? (
+          <span className="muted small">
+            {t('Also has {codes}. A new barcode here replaces them all.', {
+              codes: otherBarcodes.map((b) => b.barcode).join(', '),
+            })}
+          </span>
+        ) : null}
+        <FieldError fields={act.fields} name="barcode" />
+        <FieldError fields={act.fields} name="barcodes.0.barcode" />
+      </label>
+      <label>
+        {t('Expiry date')}
+        <DateField
+          label={t('Expiry date')}
+          value={f.expiryDate}
+          min={seoulDate()}
+          onChange={(v) => setF({ ...f, expiryDate: v })}
+        />
+        {expiryPast ? <span className="field-error">{t('This day has passed.')}</span> : null}
+        <FieldError fields={act.fields} name="expiryDate" />
+      </label>
+      <label>
+        {t('Halal')}
+        <select value={f.halalStatus} onChange={set('halalStatus')}>
+          <option value="halal">{t('Halal')}</option>
+          <option value="not_halal">{t('Not halal')}</option>
+          <option value="unknown">{t('Unknown')}</option>
+        </select>
+      </label>
+      <details className="pe-fold" data-testid="halal-cert">
+        <summary>
+          {t('Halal certificate')}
+          <span className="muted small">
+            {f.halalCertNo
+              ? ` · ${f.halalCertNo}${f.halalCertUntil ? ` · ${f.halalCertUntil}` : ''}`
+              : ` · ${t('none')}`}
+          </span>
+        </summary>
+        <div className="stack">
+          <label>
+            {t('Certificate number')}
+            <input value={f.halalCertNo} onChange={set('halalCertNo')} />
+          </label>
+          <label>
+            {t('Certificate valid until')}
+            <DateField
+              label={t('Certificate valid until')}
+              value={f.halalCertUntil}
+              onChange={(v) => setF({ ...f, halalCertUntil: v })}
+            />
+          </label>
+        </div>
+      </details>
+      <CategoryField
+        value={typeId}
+        categories={categories}
+        onChange={setTypeId}
+        onCreated={onCategory}
+      />
+      {/* Decided 2026-12-10 (owner): pack size and unit on one line. */}
+      <div className="pe-pair">
         <label>
           {t('Pack size')}
           <input
             value={f.packQuantity}
             onChange={set('packQuantity')}
             inputMode="decimal"
-            placeholder="5"
+            placeholder="350"
           />
         </label>
         <label>
@@ -406,6 +546,8 @@ function ProductForm({
             ))}
           </select>
         </label>
+      </div>
+      <div className="pe-pair">
         <label>
           {t('Items in one box')}
           <input
@@ -430,57 +572,36 @@ function ProductForm({
             <option value="item">{t('The item only')}</option>
             <option value="both">{t('Box or item (store chooses)')}</option>
           </select>
-          {f.caseQuantity.trim() === '' ? (
-            <span className="muted small">
-              {t('Enter the items in one box to sell by the box.')}
-            </span>
-          ) : null}
           <FieldError fields={act.fields} name="sellUnit" />
         </label>
-        {product ? null : (
-          <label>
-            {t('Price (₩)')}
-            <input value={f.anchorPrice} onChange={set('anchorPrice')} inputMode="numeric" />
-            <FieldError fields={act.fields} name="anchorPrice" />
-          </label>
-        )}
-        <label>
-          {t('Expiry date')}
-          <DateField
-            label={t('Expiry date')}
-            value={f.expiryDate}
-            min={seoulDate()}
-            onChange={(v) => setF({ ...f, expiryDate: v })}
-          />
-          {expiryPast ? <span className="field-error">{t('This day has passed.')}</span> : null}
-          <FieldError fields={act.fields} name="expiryDate" />
-        </label>
       </div>
-      <div className="row">
-        <label>
-          {t('Halal')}
-          <select value={f.halalStatus} onChange={set('halalStatus')}>
-            <option value="halal">{t('Halal')}</option>
-            <option value="not_halal">{t('Not halal')}</option>
-            <option value="unknown">{t('Unknown')}</option>
-          </select>
-        </label>
-        <label>
-          {t('Certificate number')}
-          <input value={f.halalCertNo} onChange={set('halalCertNo')} />
-        </label>
-        <label>
-          {t('Certificate valid until')}
-          <DateField
-            label={t('Certificate valid until')}
-            value={f.halalCertUntil}
-            onChange={(v) => setF({ ...f, halalCertUntil: v })}
+      {f.caseQuantity.trim() === '' ? (
+        <span className="muted small">{t('Enter the items in one box to sell by the box.')}</span>
+      ) : null}
+      <div className="pe-switches">
+        <Switch
+          label={t('Available to order')}
+          checked={f.available}
+          onChange={(on) => setF({ ...f, available: on })}
+        />
+        {seller ? (
+          <Switch
+            label={t('Shown to stores')}
+            checked={!f.hidden}
+            onChange={(on) => setF({ ...f, hidden: !on })}
           />
-        </label>
+        ) : null}
       </div>
       <ErrorNote error={act.error} />
-      <div className="row">
-        <button disabled={act.busy}>{product ? t('Save changes') : t('Save product')}</button>
+      <div className="row pe-actions">
+        <button disabled={act.busy || expiryPast}>
+          {act.busy ? t('Saving…') : product ? t('Save changes') : t('Save product')}
+        </button>
+        {onCancel ? (
+          <button type="button" className="ghost" onClick={onCancel}>
+            {t('Cancel')}
+          </button>
+        ) : null}
       </div>
     </form>
   );
@@ -518,7 +639,9 @@ function SalePanel({ p, onChanged }: { p: Product; onChanged: (p: Product) => vo
   }
   if (p.anchorPrice === null)
     return (
-      <div className="product-panel muted small">{t('Set the price first, under Prices.')}</div>
+      <div className="product-panel muted small">
+        {t('Set the price first: enter it above and save.')}
+      </div>
     );
   return (
     <form className="form product-panel" onSubmit={save} data-testid="sale-panel">
@@ -570,103 +693,12 @@ function SalePanel({ p, onChanged }: { p: Product; onChanged: (p: Product) => vo
   );
 }
 
-type Panel = 'edit' | 'prices' | 'sale' | null;
-
-const BARCODE_HINT = mark(
-  'Optional, but advised: deliveries between suppliers and stores are matched by barcode.',
-);
-
 /**
- * Decided 2026-12-09 (owner): a product's barcodes, added and removed on the product. A barcode is
- * how a supplier's item and a store's item are known to be the same, whatever their names.
+ * Decided 2026-12-10 (owner): a product card has one button, Edit. Edit opens the editor in the
+ * card's place (full width) and Close brings the card back. Everything else lives inside the
+ * editor: the details form (with availability and whether stores see it), and, for a
+ * distributor, the sale and the prices by tier, each folded under its own heading.
  */
-function Barcodes({ p, onChanged }: { p: Product; onChanged: (p: Product) => void }) {
-  const [code, setCode] = useState('');
-  const [per, setPer] = useState('1');
-  const act = useAction();
-  async function add(e: FormEvent) {
-    e.preventDefault();
-    const n = await act.run(() =>
-      post<Product>(`/market/products/${p.id}/barcodes`, {
-        barcode: barcodeToSave(code),
-        unitsPerScan: Number(per) || 1,
-      }),
-    );
-    if (n) {
-      setCode('');
-      setPer('1');
-      onChanged(n);
-    }
-  }
-  return (
-    <form className="form product-panel" onSubmit={add} data-testid="barcodes">
-      <b>{t('Barcodes')}</b>
-      {p.barcodes.length ? (
-        <div className="row wrap" style={{ gap: 8 }}>
-          {p.barcodes.map((b) => (
-            <span key={b.id} className="pill grey barcode-pill">
-              {b.barcode}
-              {b.unitsPerScan > 1 ? ` · ×${b.unitsPerScan}` : ''}
-              <button
-                type="button"
-                className="link"
-                aria-label={t('Remove barcode {code}', { code: b.barcode })}
-                disabled={act.busy}
-                onClick={() =>
-                  void act.run(async () =>
-                    onChanged(await del<Product>(`/market/products/${p.id}/barcodes/${b.id}`)),
-                  )
-                }
-              >
-                ×
-              </button>
-            </span>
-          ))}
-        </div>
-      ) : (
-        <div className="notice warn small">
-          {t('No barcode yet.')} {t(BARCODE_HINT)}
-        </div>
-      )}
-      <div className="row">
-        <label>
-          {t('Add barcode')}
-          <input
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            inputMode="numeric"
-            data-testid="barcode-input"
-          />
-          <FieldError fields={act.fields} name="barcode" />
-          {parseScaleBarcode(code) ? (
-            <span className="muted small" data-testid="scale-hint">
-              {t('Scale label: saves the item code {code}.', {
-                code: parseScaleBarcode(code)!.itemCode,
-              })}
-            </span>
-          ) : null}
-        </label>
-        <label>
-          {t('One scan counts as')}
-          <input
-            value={per}
-            onChange={(e) => setPer(e.target.value)}
-            inputMode="numeric"
-            style={{ maxWidth: 120 }}
-          />
-          <span className="muted small">{t('1 for an item, the box size for a box barcode.')}</span>
-        </label>
-      </div>
-      <ErrorNote error={act.error} />
-      <div className="row">
-        <button className="ghost" disabled={act.busy || !code.trim()}>
-          {t('Add barcode')}
-        </button>
-      </div>
-    </form>
-  );
-}
-
 function Card({
   p,
   seller,
@@ -682,103 +714,75 @@ function Card({
   categories: Category[];
   onCategory: (c: Category) => void;
 }) {
-  const [panel, setPanel] = useState<Panel>(null);
-  const act = useAction();
-  const toggle = (field: 'hidden' | 'available') =>
-    act.run(async () =>
-      onChanged(
-        await patch<Product>(
-          `/market/products/${p.id}`,
-          { [field]: !p[field] },
-          { ifMatch: p.version },
-        ),
-      ),
-    );
-  const open = (next: Panel) => setPanel(panel === next ? null : next);
+  const [editing, setEditing] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   const price = p.sale ? p.sale.salePrice : p.anchorPrice;
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [editing]);
+  const close = () => setEditing(false);
+
+  if (!editing)
+    return (
+      <div ref={box} style={{ minWidth: 0 }}>
+        <ProductCard
+          p={p}
+          price={price}
+          was={p.sale ? p.anchorPrice : null}
+          testId={`product-${p.name}`}
+          number={number}
+          warn={p.barcodes.length ? undefined : t('No barcode')}
+        >
+          <button className="link" onClick={() => setEditing(true)} data-testid="edit-product">
+            {t('Edit')}
+          </button>
+        </ProductCard>
+      </div>
+    );
+
   return (
-    <div className="stack" style={{ gap: 0 }}>
-      <ProductCard
-        p={p}
-        price={price}
-        was={p.sale ? p.anchorPrice : null}
-        testId={`product-${p.name}`}
-        number={number}
-        warn={p.barcodes.length ? undefined : t('No barcode')}
-      >
-        <button className="link" onClick={() => open('edit')}>
-          {t('Edit')}
+    <div ref={box} className="card product-editor" data-testid={`editing-${p.name}`}>
+      <div className="row between pe-head">
+        <h3>
+          <span className="muted">{number}.</span> {p.name}
+        </h3>
+        <button
+          type="button"
+          className="ghost pe-close"
+          onClick={close}
+          aria-label={t('Close')}
+          data-testid="close-editor"
+        >
+          ✕ {t('Close')}
         </button>
-        {seller ? (
-          <>
-            <button className="link" onClick={() => open('prices')}>
-              {t('Prices')}
-            </button>
-            <button className="link" onClick={() => open('sale')}>
-              {p.sale ? t('Sale') : t('Put on sale')}
-            </button>
-            <button className="link" onClick={() => void toggle('hidden')} disabled={act.busy}>
-              {p.hidden ? t('Show') : t('Hide')}
-            </button>
-          </>
-        ) : null}
-        <button className="link" onClick={() => void toggle('available')} disabled={act.busy}>
-          {p.available ? t('Mark unavailable') : t('Mark available')}
-        </button>
-        <ErrorNote error={act.error} />
-      </ProductCard>
-      {panel ? (
-        <div className="card" style={{ marginTop: 6 }}>
-          {panel === 'edit' ? (
-            <>
-              <Barcodes p={p} onChanged={onChanged} />
-              <ProductForm
-                product={p}
-                categories={categories}
-                onCategory={onCategory}
-                onDone={(n) => {
-                  onChanged(n);
-                  setPanel(null);
-                }}
-              />
-            </>
-          ) : null}
-          {panel === 'sale' ? (
-            <SalePanel
-              p={p}
-              onChanged={(n) => {
-                onChanged(n);
-                setPanel(null);
-              }}
-            />
-          ) : null}
-          {panel === 'prices' ? (
-            <div className="product-panel">
-              <form
-                className="row"
-                style={{ marginBottom: '0.6rem' }}
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const v = Number(new FormData(e.currentTarget).get('a'));
-                  const r = await act.run(() =>
-                    put<Product>(`/market/products/${p.id}/anchor-price`, { unitPrice: v }),
-                  );
-                  if (r) onChanged(r);
-                }}
-              >
-                <span className="small">{t('Base price')}</span>
-                <input
-                  name="a"
-                  defaultValue={p.anchorPrice ?? ''}
-                  style={{ width: 140 }}
-                  inputMode="numeric"
-                />
-                <button className="ghost">{t('Save')}</button>
-              </form>
-              <TierPriceEditor product={p} />
-            </div>
-          ) : null}
-        </div>
+      </div>
+      <ProductForm
+        product={p}
+        seller={seller}
+        categories={categories}
+        onCategory={onCategory}
+        onCancel={close}
+        onDone={(n) => {
+          onChanged(n);
+          close();
+        }}
+      />
+      {seller ? (
+        <>
+          <details className="pe-fold pe-section" data-testid="sale-section">
+            <summary>
+              {t('Sale')}
+              <span className="muted small">
+                {p.sale ? ` · ${won(p.sale.salePrice)}` : ` · ${t('not on sale')}`}
+              </span>
+            </summary>
+            <SalePanel p={p} onChanged={onChanged} />
+          </details>
+          <details className="pe-fold pe-section" data-testid="tier-section">
+            <summary>{t('Prices by tier')}</summary>
+            <TierPriceEditor product={p} />
+          </details>
+        </>
       ) : null}
     </div>
   );
@@ -1015,17 +1019,22 @@ export default function Products() {
         <BulkPictures onDone={() => void state.reload()} onClose={() => setPictures(false)} />
       ) : null}
       {adding ? (
-        <ProductForm
-          barcode={scanned}
-          categories={catList}
-          onCategory={addCategory}
-          category={cat === 'none' ? '' : cat}
-          onDone={() => {
-            setAdding(false);
-            void state.reload();
-            void cats.reload();
-          }}
-        />
+        <div className="card product-editor" data-testid="new-product">
+          <h3 className="pe-head">{t('New product')}</h3>
+          <ProductForm
+            barcode={scanned}
+            seller={seller}
+            categories={catList}
+            onCategory={addCategory}
+            category={cat === 'none' ? '' : cat}
+            onCancel={() => setAdding(false)}
+            onDone={() => {
+              setAdding(false);
+              void state.reload();
+              void cats.reload();
+            }}
+          />
+        </div>
       ) : null}
       {cats.data?.noBarcode && status !== 'no_barcode' ? (
         <div className="notice warn row between wrap" data-testid="no-barcode-notice">

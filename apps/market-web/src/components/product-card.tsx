@@ -1,5 +1,6 @@
 'use client';
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
+import { PictureViewer } from './picture-viewer';
 import { HalalPill } from './ui';
 import { Icon } from './icons';
 import { shortDate, won } from '../lib/format';
@@ -17,6 +18,8 @@ export interface CardProduct {
   halalCertUntil?: string | null;
   expiryDate?: string | null;
   imageUrl?: string | null;
+  /** Decided 2026-12-10 (owner): the other pictures, seen when the picture is opened. */
+  moreImageUrls?: string[];
   available?: boolean;
   hidden?: boolean;
   sale?: { salePrice: number; until: string | null } | null;
@@ -62,19 +65,38 @@ export function ProductCard({
       : String(p.caseQuantity)
     : null;
   const onSale = !!p.sale;
+  const [viewing, setViewing] = useState(false);
+  const pictures = p.imageUrl ? [p.imageUrl, ...(p.moreImageUrls ?? [])] : [];
   const struck = was != null && price != null && was > price ? was : null;
   return (
     <article className={`product-card${p.available === false ? ' off' : ''}`} data-testid={testId}>
       <div className="product-card-side">
-        <div className="product-card-pic">
-          {p.imageUrl ? (
+        {p.imageUrl ? (
+          <button
+            type="button"
+            className="product-card-pic product-card-pic-open"
+            onClick={(e) => {
+              e.stopPropagation();
+              setViewing(true);
+            }}
+            aria-label={t('Open the pictures of {name}', { name: p.name })}
+            data-testid="picture-open"
+          >
             <img src={p.imageUrl} alt="" loading="lazy" />
-          ) : (
+            {pictures.length > 1 ? (
+              <span className="product-card-pic-count">+{pictures.length - 1}</span>
+            ) : null}
+          </button>
+        ) : (
+          <div className="product-card-pic">
             <span className="product-card-nopic" aria-hidden>
               <Icon name="stock" size={28} />
             </span>
-          )}
-        </div>
+          </div>
+        )}
+        {viewing ? (
+          <PictureViewer urls={pictures} name={p.name} onClose={() => setViewing(false)} />
+        ) : null}
         {side}
       </div>
       <div className="product-card-body">

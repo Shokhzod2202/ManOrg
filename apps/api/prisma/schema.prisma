@@ -578,6 +578,8 @@ model Product {
   name           String
   /// Defaults to '' since store platform M1: a distributor product needs no picture.
   imageUrl       String      @default("") @map("image_url")
+  /// Decided 2026-12-10 (owner): more pictures, opened from the first; at most 7.
+  moreImageKeys  String[]    @default([]) @map("more_image_keys")
   /// Minutes an employee needs to prepare 10 units. Defaults to 1 (the check needs more than 0);
   /// only producers use it (store platform M1).
   minutesPer10   Int         @default(1) @map("minutes_per_10")

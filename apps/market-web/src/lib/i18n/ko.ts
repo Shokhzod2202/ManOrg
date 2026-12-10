@@ -1833,4 +1833,19 @@ export const ko: Record<string, string> = {
   'QR code to connect Telegram': '텔레그램 연결용 QR 코드',
   'Scan this with your phone camera. Telegram opens @{bot}; press Start.':
     '휴대폰 카메라로 스캔하세요. 텔레그램에서 @{bot}이 열리면 시작을 누르세요.',
+  'Also has {codes}. A new barcode here replaces them all.':
+    '{codes} 바코드도 있습니다. 여기서 새 바코드를 넣으면 모두 바뀝니다.',
+  'Available to order': '주문 가능',
+  'Make main': '대표로',
+  'Next picture': '다음 사진',
+  'Open the pictures of {name}': '{name} 사진 보기',
+  'Optional. Up to 8 pictures of 5 MB each; the main one shows in the catalog.':
+    '선택 사항. 사진은 최대 8장, 각 5MB까지이며 대표 사진이 카탈로그에 보입니다.',
+  'Picture {n}': '사진 {n}',
+  'Pictures of {name}': '{name} 사진',
+  'Previous picture': '이전 사진',
+  'Prices by tier': '등급별 가격',
+  'Set the price first: enter it above and save.': '먼저 위에 가격을 입력하고 저장하세요.',
+  'Shown to stores': '매장에 표시',
+  'not on sale': '할인 없음',
 };

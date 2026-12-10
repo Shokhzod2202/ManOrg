@@ -40,6 +40,7 @@ interface Item {
   expiryDate: string | null;
   halalCertUntil: string | null;
   imageUrl: string | null;
+  moreImageUrls?: string[];
   sale: { salePrice: number; until: string | null } | null;
   starred: boolean;
 }

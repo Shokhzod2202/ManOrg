@@ -24,6 +24,7 @@ interface Item {
   available: boolean;
   type: { id: string; name: string } | null;
   imageUrl: string | null;
+  moreImageUrls?: string[];
   price: number | null;
   boxPrice: number | null;
   sale: { salePrice: number; boxSalePrice: number | null; until: string | null } | null;

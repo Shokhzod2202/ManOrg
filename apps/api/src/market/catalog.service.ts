@@ -91,6 +91,7 @@ export class CatalogService {
       shelfLifeDays: p.shelfLifeDays,
       expiryDate: p.expiryDate?.toISOString().slice(0, 10) ?? null,
       imageKey: p.imageUrl || null,
+      moreImageKeys: p.moreImageKeys,
       type: p.type,
       anchorPrice: p.prices[0]?.unitPrice ?? null,
       barcodes: p.barcodes.map((b) => ({
@@ -111,6 +112,7 @@ export class CatalogService {
     return {
       ...this.present(p),
       imageUrl: p.imageUrl ? await this.storage.signedUrl(p.imageUrl) : null,
+      moreImageUrls: await this.moreImageUrls(p.moreImageKeys),
       sale: sale ? { salePrice: sale.price, until: lastSaleDay(sale.endsAt) } : null,
     };
   }
@@ -125,6 +127,15 @@ export class CatalogService {
     const key = newKey(org.organizationId, 'product', ext);
     await this.storage.put(key, file.buffer, CONTENT_TYPES[ext]);
     return { imageKey: key, imageUrl: await this.storage.signedUrl(key) };
+  }
+
+  /** Links to a product's other pictures (decided 2026-12-10). */
+  moreImageUrls(keys: string[]): Promise<string[]> {
+    return Promise.all(keys.map((k) => this.storage.signedUrl(k)));
+  }
+
+  private async assertImages(org: OrgContext, keys: string[]) {
+    for (const k of keys) await this.assertImage(org, k);
   }
 
   /** The picture must be one uploaded for this organization's products (POST /product-images). */
@@ -368,6 +379,7 @@ export class CatalogService {
       }
       if (input.typeId) await this.assertType(tx, org, input.typeId);
       if (input.imageKey) await this.assertImage(org, input.imageKey);
+      await this.assertImages(org, input.moreImageKeys);
       const created = await tx.product.create({
         data: {
           organizationId: org.organizationId,
@@ -385,6 +397,7 @@ export class CatalogService {
           shelfLifeDays: input.shelfLifeDays ?? null,
           expiryDate: dateOnly(input.expiryDate) ?? null,
           imageUrl: input.imageKey ?? '',
+          moreImageKeys: input.moreImageKeys,
           typeId: input.typeId ?? null,
         },
       });
@@ -441,6 +454,8 @@ export class CatalogService {
       if (input.productCode) await this.assertCodeFree(tx, org, input.productCode, id);
       if (input.typeId) await this.assertType(tx, org, input.typeId);
       if (input.imageKey) await this.assertImage(org, input.imageKey);
+      if (input.moreImageKeys) await this.assertImages(org, input.moreImageKeys);
+      if (input.barcode !== undefined) await this.setOnlyBarcode(tx, org, before, input.barcode);
       const result = await tx.product.updateMany({
         where: { id, organizationId: org.organizationId, version },
         data: {
@@ -460,6 +475,7 @@ export class CatalogService {
           ...(input.shelfLifeDays !== undefined ? { shelfLifeDays: input.shelfLifeDays } : {}),
           ...(input.expiryDate !== undefined ? { expiryDate: dateOnly(input.expiryDate) } : {}),
           ...(input.imageKey !== undefined ? { imageUrl: input.imageKey ?? '' } : {}),
+          ...(input.moreImageKeys !== undefined ? { moreImageKeys: input.moreImageKeys } : {}),
           ...(input.typeId !== undefined ? { typeId: input.typeId } : {}),
           version: { increment: 1 },
         },
@@ -477,6 +493,32 @@ export class CatalogService {
       });
       return this.view(tx, after);
     });
+  }
+
+  /**
+   * Decided 2026-12-10 (owner): one barcode per product, set in the edit form. The product's
+   * barcodes become just this one (null: none); another product's barcode is refused. The change
+   * shows in the product.update audit row (barcodes before and after).
+   */
+  private async setOnlyBarcode(
+    tx: Tx,
+    org: OrgContext,
+    product: { id: string; barcodes: { id: string; barcode: string }[] },
+    barcode: string | null,
+  ) {
+    const keep = product.barcodes.find((b) => b.barcode === barcode);
+    if (barcode && !keep) await this.assertBarcodeFree(tx, org, barcode);
+    await tx.productBarcode.deleteMany({
+      where: {
+        organizationId: org.organizationId,
+        productId: product.id,
+        ...(keep ? { id: { not: keep.id } } : {}),
+      },
+    });
+    if (barcode && !keep)
+      await tx.productBarcode.create({
+        data: { organizationId: org.organizationId, productId: product.id, barcode },
+      });
   }
 
   setAnchorPrice(user: AuthUser, org: OrgContext, id: string, unitPrice: number) {
@@ -1326,6 +1368,7 @@ export class CatalogService {
           available: base.available,
           barcodes: base.barcodes.map((b) => b.barcode),
           imageUrl: p.imageUrl ? await this.storage.signedUrl(p.imageUrl) : null,
+          moreImageUrls: await this.moreImageUrls(p.moreImageKeys),
           anchorPrice: anchor,
           // Decided 2026-12-08: the price before the sale, shown struck through beside it.
           regularPrice: await regularPriceForTier(tx, tier, p.id, anchor, now),
