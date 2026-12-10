@@ -323,4 +323,17 @@ export const ko: Record<string, string> = {
   Scanned: '스캔한 상품',
   'Type a barcode instead': '바코드 직접 입력',
   '{n} pack': '{n}팩',
+  'Connect Telegram': '텔레그램 연결',
+  Connected: '연결됨',
+  Disconnect: '연결 해제',
+  'Get a message when your transfer is approved, the store replies, or you get points.':
+    '송금이 승인되거나, 매장이 답장하거나, 포인트를 받으면 메시지를 받으세요.',
+  'Get updates in Telegram': '텔레그램으로 알림 받기',
+  'QR code to connect Telegram': '텔레그램 연결용 QR 코드',
+  'Scan this with your phone camera. Telegram opens @{bot}; press Start.':
+    '휴대폰 카메라로 스캔하세요. 텔레그램에서 @{bot}이 열리면 시작을 누르세요.',
+  'Telegram opens @{bot}. Press Start there and come back.':
+    '텔레그램에서 @{bot}이 열립니다. 시작을 누르고 돌아오세요.',
+  Telegram: '텔레그램',
+  'Waiting for Telegram…': '텔레그램 기다리는 중…',
 };

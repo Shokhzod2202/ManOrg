@@ -459,6 +459,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/telegram/store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether this account gets store notices from the store bot
+         * @description Decided 2026-12-10 (Shokhzod): a second bot (TELEGRAM_STORE_BOT_TOKEN, @Haydar_store_bot) sends the notices of contractor and distributor organizations and of their clients; the bakery bot keeps everything else. This link is separate from /me/telegram. available is false when the server has no store bot token, and then every notice stays on the bakery bot exactly as before. A store notice for someone without a store link is left unsent (it ages out after a day) unless STORE_NOTICES_FALLBACK_TO_BAKERY_BOT=true sends it on the bakery bot.
+         */
+        get: operations["getTelegramStoreStatus"];
+        put?: never;
+        post?: never;
+        /**
+         * Stop store-bot notices for this account
+         * @description Audited (entity telegram_store_link). Removes only the store-bot link; the bakery-bot link stays. The store bot says goodbye in the person's language.
+         */
+        delete: operations["disconnectTelegramStore"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/telegram/store/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A one-time link that opens the store bot and connects this account
+         * @description The link is t.me/<store bot>?start=<code>, valid for 15 minutes and usable once; only a hash of the code is stored, marked for the store bot, so it does not work on the bakery bot (and the other way round). Phones open it; the store and client apps show it as a QR code on a computer and check the status until connected. 503 TELEGRAM_NOT_CONFIGURED when the server has no store bot token.
+         */
+        post: operations["createTelegramStoreLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram/store-webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Updates from the store bot (private chats only)
+         * @description Called by Telegram only, checked in constant time with the X-Telegram-Bot-Api-Secret-Token header (TELEGRAM_STORE_WEBHOOK_SECRET; the bakery secret is refused). 404 when the store bot is not configured. Decided 2026-12-10: private chats take /start <code> and /stop, anything else gets help with an Open Haydar button; groups, orders and buttons stay on the bakery bot. Replies use the linked account's language, else Telegram's language_code. Set the webhook with allowed_updates ["message"].
+         */
+        post: operations["telegramStoreWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bot": {
         parameters: {
             query?: never;
@@ -10170,6 +10234,7 @@ export interface operations {
                             id?: number;
                             username?: string;
                             first_name?: string;
+                            language_code?: string;
                         };
                     };
                     callback_query?: {
@@ -10183,6 +10248,124 @@ export interface operations {
                             chat: {
                                 id: number;
                             };
+                        };
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Handled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getTelegramStoreStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramStatus"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    disconnectTelegramStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disconnected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createTelegramStoreLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramLink"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description The store bot is not set up on this server. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    telegramStoreWebhook: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Bot-Api-Secret-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    update_id: number;
+                    message?: {
+                        message_id?: number;
+                        text?: string;
+                        chat: {
+                            id: number;
+                            type: string;
+                        };
+                        from?: {
+                            id?: number;
+                            username?: string;
+                            first_name?: string;
+                            language_code?: string;
                         };
                     };
                 };

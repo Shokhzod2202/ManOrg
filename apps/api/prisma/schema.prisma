@@ -219,6 +219,7 @@ model User {
   refreshTokens        RefreshToken[]
   passwordResets       PasswordReset[]
   deviceTokens         DeviceToken[]
+  telegramStoreLink    TelegramStoreLink?
   telegramLink         TelegramLink?
   telegramLinkCodes    TelegramLinkCode[]
   platformAdmin        PlatformAdmin?
@@ -1253,11 +1254,30 @@ model TelegramLinkCode {
   expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
   usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Decided 2026-12-10: which bot the code is for, `bakery` or `store`.
+  bot       String    @default("bakery")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@map("telegram_link_codes")
+}
+
+/// Decided 2026-12-10: the person's private chat with the store bot (@Haydar_store_bot), which
+/// sends store, distributor and client notices. Separate from telegram_links: the chat id is the
+/// same with both bots.
+model TelegramStoreLink {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  chatId    BigInt   @unique @map("chat_id")
+  username  String?
+  linkedAt  DateTime @default(now()) @map("linked_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("telegram_store_links")
 }
 
 /// AI bot conversation of one admin (spec section 10).

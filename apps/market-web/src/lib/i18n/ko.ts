@@ -1830,4 +1830,7 @@ export const ko: Record<string, string> = {
   'Each item goes to your item with the same barcode, or the one you chose last time. If one has no match, nothing goes in and you are asked to choose.':
     '각 품목은 바코드가 같은 내 품목, 또는 지난번에 고른 품목으로 들어갑니다. 맞는 품목이 없으면 아무것도 넣지 않고 선택을 요청합니다.',
   'Put accepted deliveries into stock automatically': '수락한 배송을 자동으로 재고에 넣기',
+  'QR code to connect Telegram': '텔레그램 연결용 QR 코드',
+  'Scan this with your phone camera. Telegram opens @{bot}; press Start.':
+    '휴대폰 카메라로 스캔하세요. 텔레그램에서 @{bot}이 열리면 시작을 누르세요.',
 };

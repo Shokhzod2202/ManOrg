@@ -1863,4 +1863,7 @@ export const uz: Record<string, string> = {
     "Har bir mahsulot shtrix-kodi bir xil mahsulotingizga yoki oxirgi marta tanlaganingizga qo'shiladi. Mosi bo'lmasa, hech narsa qo'shilmaydi va tanlash so'raladi.",
   'Put accepted deliveries into stock automatically':
     "Qabul qilingan yetkazmalarni avtomatik omborga qo'shish",
+  'QR code to connect Telegram': 'Telegramni ulash uchun QR kod',
+  'Scan this with your phone camera. Telegram opens @{bot}; press Start.':
+    'Buni telefon kamerasi bilan skanerlang. Telegram @{bot} ni ochadi; Start ni bosing.',
 };

@@ -35,6 +35,8 @@ import {
   releaseHold,
   settingsFor,
   writeLedger,
+  notifyClient,
+  pointsEarned,
 } from './core';
 
 const TZ = 'Asia/Seoul';
@@ -682,7 +684,17 @@ export class CheckoutService {
         }
         if (input.decision === 'approve') {
           await markPaid(tx, p, user.userId, { reviewedById: user.userId });
+          await notifyClient(tx, p.organizationId, p.userId, 'client.transfer_approved', {
+            purchaseId: p.id,
+            amount: p.transferAmount,
+            points: await pointsEarned(tx, p.id),
+          });
         } else {
+          await notifyClient(tx, p.organizationId, p.userId, 'client.transfer_rejected', {
+            purchaseId: p.id,
+            amount: p.transferAmount,
+            reason: input.reason ?? null,
+          });
           const done = await tx.clientPurchase.updateMany({
             where: { id, status: 'pending_payment' },
             data: {
@@ -745,7 +757,16 @@ export class CheckoutService {
         }
         if (input.decision === 'approve') {
           await approveCouponOrder(tx, o, user.userId, user.userId, false);
+          await notifyClient(tx, o.organizationId, o.userId, 'client.coupon_approved', {
+            couponOrderId: o.id,
+            value: o.value,
+          });
         } else {
+          await notifyClient(tx, o.organizationId, o.userId, 'client.coupon_rejected', {
+            couponOrderId: o.id,
+            amount: o.price,
+            reason: input.reason ?? null,
+          });
           await tx.couponOrder.update({
             where: { id },
             data: {
@@ -902,6 +923,11 @@ export class CheckoutService {
       });
       if (back.count !== 1) throw Errors.conflict('ALREADY_DECIDED', 'This purchase was decided.');
       await markPaid(tx, p, user.userId, { reviewedById: user.userId });
+      await notifyClient(tx, p.organizationId, p.userId, 'client.transfer_approved', {
+        purchaseId: p.id,
+        amount: p.transferAmount,
+        points: await pointsEarned(tx, p.id),
+      });
       await this.audit.record(tx, {
         organizationId: org.organizationId,
         actor: actorFor(user),
@@ -1095,6 +1121,12 @@ export class CheckoutService {
       if (done.count !== 1) {
         throw Errors.conflict('ALREADY_DECIDED', 'This refund request was decided.');
       }
+      await notifyClient(tx, org.organizationId, r.userId, 'client.refund_decided', {
+        refundRequestId: r.id,
+        purchaseId: r.purchaseId,
+        approved: input.decision === 'approve',
+        reason: input.reason ?? null,
+      });
       await this.audit.record(tx, {
         organizationId: org.organizationId,
         actor: actorFor(user),
@@ -1231,6 +1263,12 @@ export class CheckoutService {
         before: { balance: before },
         after: { balance: before + input.amount, amount: input.amount, reason: input.reason },
       });
+      if (input.amount > 0)
+        await notifyClient(tx, org.organizationId, clientId, 'client.points_added', {
+          points: input.amount,
+          balance: before + input.amount,
+          reason: input.reason,
+        });
       return { points: before + input.amount };
     });
   }

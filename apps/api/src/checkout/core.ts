@@ -1,3 +1,4 @@
+import { type Prisma } from '../generated/prisma/client';
 import { createHash, randomBytes } from 'node:crypto';
 import { Errors } from '../common/errors';
 import { type Tx } from '../database/prisma-client';
@@ -397,4 +398,28 @@ export function koreanMobile(input: string): string | null {
   else return null;
   if (!/^010\d{8}$/.test(local)) return null;
   return `+82${local.slice(1)}`;
+}
+
+/**
+ * Decided 2026-12-10 (Shokhzod): a client hears from the store in Telegram (the store bot). The
+ * notice belongs to the store, so it goes out on the store bot; types start with `client.`.
+ */
+export async function notifyClient(
+  tx: Tx,
+  storeId: string,
+  userId: string,
+  type: string,
+  payload: Prisma.InputJsonObject,
+): Promise<void> {
+  // createMany: no row comes back, and staff may not read a client's notifications (RLS).
+  await tx.notification.createMany({ data: [{ organizationId: storeId, userId, type, payload }] });
+}
+
+/** The points a paid purchase earned (0 when points are off). */
+export async function pointsEarned(tx: Tx, purchaseId: string): Promise<number> {
+  const row = await tx.pointLedger.findFirst({
+    where: { purchaseId, kind: 'earn' },
+    select: { amount: true },
+  });
+  return row?.amount ?? 0;
 }

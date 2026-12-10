@@ -43,6 +43,56 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     '{item}: {quantity} expired on {date}',
     { item: p.item, quantity: p.quantity, date: p.expiresOn },
   ],
+  // Decided 2026-12-10 (Shokhzod): Handheld checkout notices to the store's staff (store bot).
+  'checkout.transfer': (p) => [
+    'A client sent a transfer of <b>{amount} won</b> to check.',
+    { amount: won(p.amount) },
+  ],
+  'checkout.refund_request': () => ['A client asked for a refund.'],
+  'checkout.chat_message': (p) => [
+    'New message from {name}: {preview}',
+    { name: p.clientName, preview: p.preview },
+  ],
+  // Decided 2026-12-10 (Shokhzod): what a client hears from the store (store bot).
+  'client.transfer_approved': (p) =>
+    Number(p.points) > 0
+      ? [
+          'Your transfer of <b>{amount} won</b> was approved. Your pass is ready, and you earned {points} points.',
+          { amount: won(p.amount), points: won(p.points) },
+        ]
+      : [
+          'Your transfer of <b>{amount} won</b> was approved. Your pass is ready.',
+          { amount: won(p.amount) },
+        ],
+  'client.transfer_rejected': (p) =>
+    p.reason
+      ? [
+          'Your transfer of <b>{amount} won</b> was not approved: {reason}',
+          { amount: won(p.amount), reason: p.reason },
+        ]
+      : ['Your transfer of <b>{amount} won</b> was not approved.', { amount: won(p.amount) }],
+  'client.coupon_approved': (p) => [
+    'Your coupon of <b>{value} won</b> is ready to use.',
+    { value: won(p.value) },
+  ],
+  'client.coupon_rejected': (p) =>
+    p.reason
+      ? [
+          'Your coupon payment of <b>{amount} won</b> was not approved: {reason}',
+          { amount: won(p.amount), reason: p.reason },
+        ]
+      : ['Your coupon payment of <b>{amount} won</b> was not approved.', { amount: won(p.amount) }],
+  'client.refund_decided': (p) =>
+    p.approved
+      ? ['Your refund was approved.']
+      : p.reason
+        ? ['Your refund was not approved: {reason}', { reason: p.reason }]
+        : ['Your refund was not approved.'],
+  'client.chat_message': (p) => ['New message from the store: {preview}', { preview: p.preview }],
+  'client.points_added': (p) => [
+    'You got <b>{points} points</b>. You now have {balance}.',
+    { points: won(p.points), balance: won(p.balance) },
+  ],
   // Decided 2026-12-11 (owner): an accepted delivery waits for items to be chosen.
   'stock.receive_needed': (p) => [
     'Delivery from {supplier} ({date}) needs items chosen to go into stock: {items}',

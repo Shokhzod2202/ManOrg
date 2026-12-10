@@ -3189,3 +3189,9 @@ button.s3d-col:focus-visible {
   flex: 1 1 auto;
   padding-right: 8px;
 }
+
+/* Telegram connect: the QR code for a computer, centred with its hint. */
+.tg-qr {
+  align-items: center;
+  text-align: center;
+}

@@ -4,7 +4,8 @@
  * organization sections, in the same card layout: account, Telegram, workplace location, what
  * employees may read, and admins who work shifts. Same API, so the server checks everything.
  */
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { Qr } from './qr';
 import { ErrorNote, Loaded } from './ui';
 import { ApiError, del, get, patch, post, put, sessionCall } from '../lib/api';
 import { useSession } from '../lib/session';
@@ -341,31 +342,57 @@ interface TelegramStatus {
   botUsername?: string | null;
 }
 
-/** The same notifications in a Telegram chat (Bakery app: Telegram). */
+/** A phone opens Telegram straight away; a computer shows a QR code to scan with the phone. */
+function onPhone(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+}
+
+/**
+ * The store's notifications in a Telegram chat. Decided 2026-12-10 (Shokhzod): stores and
+ * distributors use the store bot (@Haydar_store_bot), so this connects to /me/telegram/store;
+ * the bakery bot stays in the bakery app. A computer shows the one-time link as a QR code, and
+ * the page checks every few seconds until the chat is connected (for five minutes).
+ */
 export function TelegramSection() {
-  const st = useLoad(() => get<TelegramStatus>('/me/telegram', { org: null }));
+  const st = useLoad(() => get<TelegramStatus>('/me/telegram/store', { org: null }));
   const [err, setErr] = useState<string | null>(null);
   const [waiting, setWaiting] = useState(false);
+  const [qr, setQr] = useState<string | null>(null);
+  const live = useRef(true);
+  useEffect(
+    () => () => {
+      live.current = false;
+    },
+    [],
+  );
 
   async function connect() {
     setErr(null);
+    const phone = onPhone();
     // Open the window first so phone browsers do not block it, then point it at the bot.
-    const win = window.open('', '_blank');
+    const win = phone ? window.open('', '_blank') : null;
     try {
-      const link = await post<{ url: string }>('/me/telegram/link', undefined, { org: null });
-      if (win) win.location.href = link.url;
-      else window.location.href = link.url;
+      const link = await post<{ url: string }>('/me/telegram/store/link', undefined, {
+        org: null,
+      });
+      if (phone) {
+        if (win) win.location.href = link.url;
+        else window.location.href = link.url;
+      } else setQr(link.url);
       setWaiting(true);
-      for (let i = 0; i < 40; i += 1) {
+      for (let i = 0; i < 100 && live.current; i += 1) {
         await new Promise((r) => setTimeout(r, 3000));
-        if ((await get<TelegramStatus>('/me/telegram', { org: null })).connected) break;
+        if ((await get<TelegramStatus>('/me/telegram/store', { org: null })).connected) break;
       }
     } catch (e) {
       win?.close();
       setErr(message(e));
     } finally {
-      setWaiting(false);
-      void st.reload();
+      if (live.current) {
+        setWaiting(false);
+        setQr(null);
+        void st.reload();
+      }
     }
   }
 
@@ -388,7 +415,7 @@ export function TelegramSection() {
                 onClick={async () => {
                   setErr(null);
                   try {
-                    await del('/me/telegram', { org: null });
+                    await del('/me/telegram/store', { org: null });
                   } catch (e) {
                     setErr(message(e));
                   }
@@ -400,14 +427,26 @@ export function TelegramSection() {
             </div>
           ) : (
             <div className="stack">
+              {qr ? (
+                <div className="stack tg-qr">
+                  <Qr text={qr} size={200} label={t('QR code to connect Telegram')} />
+                  <span className="muted small">
+                    {t('Scan this with your phone camera. Telegram opens @{bot}; press Start.', {
+                      bot: d.botUsername ?? '',
+                    })}
+                  </span>
+                </div>
+              ) : null}
               <button onClick={() => void connect()} disabled={waiting}>
                 {waiting ? t('Waiting for Telegram…') : t('Connect Telegram')}
               </button>
-              <span className="muted small">
-                {t('Telegram opens @{botUsername}. Press Start there and come back.', {
-                  botUsername: d.botUsername,
-                })}
-              </span>
+              {!qr ? (
+                <span className="muted small">
+                  {t('Telegram opens @{botUsername}. Press Start there and come back.', {
+                    botUsername: d.botUsername,
+                  })}
+                </span>
+              ) : null}
             </div>
           )
         }
