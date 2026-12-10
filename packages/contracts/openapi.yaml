@@ -5963,21 +5963,70 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
-  /members/{id}/owner:
+  /members/{id}/transfer-ownership:
     post:
-      operationId: addOwner
-      summary: Make a member an owner too
-      description: Owners only. Ownership is shared; the caller stays an owner. An employee also becomes an admin. Audited.
+      operationId: transferOwnership
+      summary: Hand ownership to another member
+      description: >-
+        Decided 2026-12-10 (owner, ORG-8): owners only, with the caller's password again. The member
+        becomes an owner and admin first, then the caller stops being an owner and stays an admin,
+        in one step, so there is always an owner. Not to yourself (400). Audited
+        (membership.owner_transfer).
       tags: [members]
+      x-tenant-scoped: true
       parameters:
         - $ref: '#/components/parameters/IdPath'
         - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [password]
+              properties:
+                password: { type: string, minLength: 1, maxLength: 200 }
       responses:
         '200':
           description: The new owner.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Member' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /members/{id}/owner:
+    post:
+      operationId: addOwner
+      summary: Make a member an owner too
+      description: >-
+        Owners only. Ownership is shared; the caller stays an owner. An employee also becomes an
+        admin. Decided 2026-12-10 (owner, ORG-8): needs the caller's password again (400 with
+        fields.password when missing or wrong). Audited.
+      tags: [members]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [password]
+              properties:
+                password: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '200':
+          description: The new owner.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Member' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -7855,6 +7904,71 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /market/profile/name:
+    put:
+      operationId: renameOrganization
+      summary: Rename this organization
+      description: >-
+        Decided 2026-12-10 (owner, ORG-2): owners and admins (market.profile.manage), a person only
+        (not the AI assistant). Trading partners see the new name at once. The old name is kept in
+        the name history. Send If-Match with the profile version. Audited (organization.rename).
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+      responses:
+        '200':
+          description: The profile with the new name.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MarketProfile' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /market/profile/name-history:
+    get:
+      operationId: organizationNameHistory
+      summary: Earlier names of this organization
+      description: Decided 2026-12-10 (owner, ORG-2). Newest first, at most 50, with who changed each.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [oldName, newName, changedBy, changedAt]
+                      properties:
+                        oldName: { type: string }
+                        newName: { type: string }
+                        changedBy: { type: string }
+                        changedAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /market/profile/logo:
     post:
       operationId: setMarketLogo

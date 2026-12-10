@@ -224,10 +224,11 @@ model User {
   platformAdmin        PlatformAdmin?
   announcementReceipts AnnouncementReceipt[]
   marketingConsents    MarketingConsent[]
-  platformAccesses     PlatformAccessLog[]   @relation("platformAccessAdmin")
-  platformAccessed     PlatformAccessLog[]   @relation("platformAccessTarget")
+  platformAccesses     PlatformAccessLog[]       @relation("platformAccessAdmin")
+  platformAccessed     PlatformAccessLog[]       @relation("platformAccessTarget")
   agentConnections     AgentConnection[]
   habits               UserHabit[]
+  orgNameChanges       OrganizationNameHistory[] @relation("orgNameChanges")
 
   @@map("users")
 }
@@ -372,6 +373,7 @@ model Organization {
   productSales               ProductSale[]
   productStars               ProductStar[]
   orgDocuments               OrgDocument[]
+  nameHistory                OrganizationNameHistory[]
   chatReads                  PartnerChatRead[]
   orderDrafts                OrderDraft[]
   messagesAsSeller           PartnerMessage[]           @relation("messageSeller")
@@ -2913,4 +2915,19 @@ model PointLedger {
   @@index([organizationId, userId])
   @@index([userId])
   @@map("point_ledger")
+}
+
+/// Decided 2026-12-10 (owner, ORG-2): earlier names of an organization. Append-only.
+model OrganizationNameHistory {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  oldName        String       @map("old_name")
+  newName        String       @map("new_name")
+  changedById    String       @map("changed_by") @db.Uuid
+  changedAt      DateTime     @default(now()) @map("changed_at") @db.Timestamptz(3)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  changedBy      User         @relation("orgNameChanges", fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, changedAt])
+  @@map("organization_name_history")
 }

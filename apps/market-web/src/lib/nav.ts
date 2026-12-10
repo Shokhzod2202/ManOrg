@@ -46,7 +46,17 @@ const TODAY: NavItem = { href: '/app', label: mark('Today'), icon: 'today' };
 const ORDERS: NavItem = { href: '/app/orders', label: mark('Orders'), icon: 'orders' };
 const SCAN: NavItem = { href: '/app/scan', label: mark('Scan'), icon: 'scan' };
 const MORE: NavItem = { href: '/app/more', label: mark('More'), icon: 'more' };
-const SETTINGS: NavItem = { href: '/app/settings', label: mark('Settings'), icon: 'gear' };
+/**
+ * Decided 2026-12-10 (owner, SET-1): Settings is opened from the gear at the top of More (and
+ * the sidebar foot), not from the list; it is open to everyone.
+ */
+export const SETTINGS: NavItem = { href: '/app/settings', label: mark('Settings'), icon: 'gear' };
+/** Decided 2026-12-10 (owner, ORG-1): everything about the organization, for its admins. */
+const ORGANIZATION: NavItem = {
+  href: '/app/organization',
+  label: mark('Organization management'),
+  icon: 'store',
+};
 const AI_KEYS: NavItem = { href: '/app/ai-keys', label: mark('AI assistant keys'), icon: 'key' };
 const MANUALS: NavItem = { href: '/app/manuals', label: mark('Operation manuals'), icon: 'book' };
 const STAFF: NavItem = { href: '/app/staff', label: mark('People'), icon: 'users' };
@@ -70,10 +80,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
     if (!admin)
       return {
         tabs: [TODAY, warehouse, SCAN, TASKS, MORE],
-        groups: [
-          { name: mark('Team'), items: [MY_SHIFT, MANUALS] },
-          { name: mark('Account'), items: [SETTINGS] },
-        ],
+        groups: [{ name: mark('Team'), items: [MY_SHIFT, MANUALS] }],
       };
     return {
       tabs: [TODAY, ORDERS, SCAN, warehouse, MORE],
@@ -89,7 +96,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
         },
         { name: mark('Business'), items: [EXPENSES, REPORTS] },
         { name: mark('Team'), items: [TASKS, SHIFTS, STAFF, MANUALS] },
-        { name: mark('Organization'), items: [SETTINGS, AI_KEYS] },
+        { name: mark('Organization'), items: [ORGANIZATION, AI_KEYS] },
       ],
     };
   }
@@ -106,7 +113,6 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
       groups: [
         // Decided 2026-12-09: staff approve clients' transfers and see their purchases.
         { name: mark('Team'), items: [MY_SHIFT, MANUALS, CHECKOUT] },
-        { name: mark('Account'), items: [SETTINGS] },
       ],
     };
   // Decided 2026-12-07 (owner): a store buys through Suppliers (first named Distributors), in its own order, each with its
@@ -141,7 +147,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
         ],
       },
       { name: mark('Team'), items: [TASKS, SHIFTS, STAFF, MANUALS] },
-      { name: mark('Organization'), items: [SETTINGS, AI_KEYS] },
+      { name: mark('Organization'), items: [ORGANIZATION, AI_KEYS] },
     ],
   };
 }
@@ -149,6 +155,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
 /** Every page this person may open, for sending them home from anything else. */
 export function allowedPaths(nav: Nav): string[] {
   return [
+    SETTINGS.href,
     ...nav.tabs.map((i) => i.href),
     ...nav.groups.flatMap((g) => g.items.filter((i) => !i.later).map((i) => i.href)),
   ];

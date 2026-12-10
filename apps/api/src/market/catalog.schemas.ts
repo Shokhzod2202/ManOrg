@@ -176,6 +176,11 @@ export type ListMarketProductsInput = z.infer<typeof listMarketProductsSchema>;
 export type BarcodeInput = z.infer<typeof barcodeSchema>;
 export type CreateTierInput = z.infer<typeof createTierSchema>;
 export type UpdateTierInput = z.infer<typeof updateTierSchema>;
+/** Decided 2026-12-10 (owner, ORG-2): the organization's new name. */
+export const renameSchema = z.strictObject({
+  name: z.string().trim().min(1, 'Enter a name.').max(120, 'Use at most 120 characters.'),
+});
+export type RenameInput = z.infer<typeof renameSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type DirectoryInput = z.infer<typeof directorySchema>;
 

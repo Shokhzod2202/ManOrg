@@ -17,6 +17,7 @@ import {
   type ListMarketProductsInput,
   type SaleInput,
   type UpdateMarketProductInput,
+  type RenameInput,
   type UpdateProfileInput,
   type UpdateTierInput,
 } from './catalog.schemas';
@@ -1057,6 +1058,64 @@ export class CatalogService {
         after: this.presentProfile(after),
       });
       return this.profileView(after);
+    });
+  }
+
+  /**
+   * Decided 2026-12-10 (owner, ORG-2): owners and admins rename the organization. Trading
+   * partners read the name from the organization, so they see the new one at once. The old name
+   * is kept in organization_name_history. A person only: the AI assistant cannot rename.
+   */
+  rename(user: AuthUser, org: OrgContext, version: number, input: RenameInput) {
+    if (user.viaBot) throw Errors.forbidden('Only a person can rename the organization.');
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await tx.organization.findUniqueOrThrow({ where: { id: org.organizationId } });
+      if (before.name === input.name) return this.profileView(before);
+      const result = await tx.organization.updateMany({
+        where: { id: org.organizationId, version },
+        data: { name: input.name, version: { increment: 1 } },
+      });
+      if (result.count === 0) throw Errors.versionConflict();
+      await tx.organizationNameHistory.create({
+        data: {
+          organizationId: org.organizationId,
+          oldName: before.name,
+          newName: input.name,
+          changedById: user.userId,
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'organization.rename',
+        entity: 'organization',
+        entityId: org.organizationId,
+        before: { name: before.name },
+        after: { name: input.name },
+      });
+      return this.profileView(
+        await tx.organization.findUniqueOrThrow({ where: { id: org.organizationId } }),
+      );
+    });
+  }
+
+  /** Earlier names, newest first, with who changed them. */
+  nameHistory(user: AuthUser, org: OrgContext) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const rows = await tx.organizationNameHistory.findMany({
+        where: { organizationId: org.organizationId },
+        orderBy: { changedAt: 'desc' },
+        take: 50,
+        include: { changedBy: { select: { name: true } } },
+      });
+      return {
+        items: rows.map((r) => ({
+          oldName: r.oldName,
+          newName: r.newName,
+          changedBy: r.changedBy.name,
+          changedAt: r.changedAt,
+        })),
+      };
     });
   }
 

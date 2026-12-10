@@ -25,7 +25,8 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.waitForSelector('h1:has-text("Today")');
   await shot(d, '02-dist-home');
   // Profile: list in directory
-  await d.click('aside nav >> text=Settings');
+  // Decided 2026-12-10 (ORG-4): business details are under Organization management.
+  await d.click('aside nav >> text=Organization management');
   await d.waitForSelector('text=List us in the distributor directory');
   await d.check('text=List us in the distributor directory');
   await d.fill('label:has-text("Address") input', 'Itaewon-ro 1, Seoul');
@@ -401,12 +402,21 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.reload();
   await s.waitForSelector('[data-testid=buyer-details] dd:has-text("220-81-12345")');
   // Settings: no plan or ads; the Bakery app's account and store sections
-  await s.click('aside nav >> text=Settings');
+  // Decided 2026-12-10 (SET-1 to SET-4, ORG-1): personal Settings from the sidebar; the store's
+  // own sections under Organization management.
+  await s.click('[data-testid=side-settings]');
   await s.waitForSelector('[data-testid=account] >> text=Change password');
+  await s.waitForSelector('[data-testid=sign-out]');
+  if (await s.locator('[data-testid=employee-access]').count())
+    throw new Error('organization sections still in Settings');
+  await shot(s, '23-store-settings');
+  await s.click('aside nav >> text=Organization management');
+  await s.waitForSelector('[data-testid=org-name]');
+  await s.waitForSelector('[data-testid=admins] >> text=Sam Store');
   await s.waitForSelector('[data-testid=employee-access]');
   await s.waitForSelector('[data-testid=who-works-shifts] >> text=Sam Store');
+  await shot(s, '23b-store-organization');
   if (await s.locator('text=Offers from Haydar').count()) throw new Error('ads card still shown');
-  await shot(s, '23-store-settings');
   // Dist warehouse went down to 43 (7 delivered)
   await d.click('aside nav >> text=Warehouse');
   await d.waitForSelector(

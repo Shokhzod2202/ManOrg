@@ -1558,4 +1558,51 @@ export const ko: Record<string, string> = {
   'Price logged.': '가격을 기록했습니다.',
   '{n} done in the last 24 hours': '지난 24시간 동안 {n}개 완료',
   '{price}/pack': '포장당 {price}',
+  'Organization management': '조직 관리',
+  'Looking for the logo, name or address? They are in':
+    '로고, 이름, 주소를 찾으세요? 여기에 있어요:',
+  'Change name': '이름 변경',
+  'New name': '새 이름',
+  'Stores and suppliers you trade with see the new name at once.':
+    '거래하는 매장과 공급업체에 새 이름이 바로 보여요.',
+  'Your logo, shown round to the stores you supply and to your shoppers.':
+    '공급하는 매장과 고객에게 둥글게 보이는 로고입니다.',
+  'Change logo': '로고 변경',
+  'Upload logo': '로고 올리기',
+  'Remove logo': '로고 삭제',
+  'Earlier names': '이전 이름',
+  '{old} → {new}, by {who} on {date}': '{old} → {new}, {who}, {date}',
+  'Business details': '사업자 정보',
+  'Shown to the stores and suppliers you trade with.': '거래하는 매장과 공급업체에 보여요.',
+  About: '소개',
+  'Stop sharing {title}? Your partners will no longer see it.':
+    '{title} 공유를 멈출까요? 거래처에서 더 이상 볼 수 없어요.',
+  'Your documents': '내 서류',
+  'Add document': '서류 추가',
+  'Every supplier and store you trade with sees these.':
+    '거래하는 모든 공급업체와 매장이 볼 수 있어요.',
+  'Choose a file (PDF or photo)': '파일 선택 (PDF 또는 사진)',
+  'Valid until (optional)': '유효 기간 (선택)',
+  'Share document': '서류 공유',
+  'No documents yet. Add your business registration so partners can check it.':
+    '아직 서류가 없어요. 거래처가 확인할 수 있게 사업자등록증을 추가하세요.',
+  'Valid until {date}': '{date}까지 유효',
+  'Admins and owners': '관리자와 소유자',
+  'Owners make and remove admins. There is always at least one owner.':
+    '소유자가 관리자를 지정하고 해제해요. 소유자는 항상 한 명 이상이에요.',
+  'Only an owner can change who is an admin or owner.':
+    '소유자만 관리자와 소유자를 바꿀 수 있어요.',
+  you: '나',
+  'Remove admin': '관리자 해제',
+  'Make admin': '관리자로 지정',
+  'Transfer ownership': '소유권 넘기기',
+  'Hand ownership to {name}?': '{name} 님에게 소유권을 넘길까요?',
+  '{name} becomes the owner. You stay an admin and can no longer change owners or admins.':
+    '{name} 님이 소유자가 돼요. 나는 관리자로 남고 소유자나 관리자를 더 이상 바꿀 수 없어요.',
+  'Owners can change admins and owners. For 3 days you can undo this from the People page.':
+    '소유자는 관리자와 소유자를 바꿀 수 있어요. 3일 동안 직원 페이지에서 되돌릴 수 있어요.',
+  'Your password': '내 비밀번호',
+  'Sign-in and security': '로그인 및 보안',
+  'Sign out of this device.': '이 기기에서 로그아웃해요.',
+  'Sign out of this device?': '이 기기에서 로그아웃할까요?',
 };

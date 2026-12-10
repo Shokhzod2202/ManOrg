@@ -38,7 +38,11 @@ afterAll(async () => {
 describe('undo making an owner', () => {
   it('lets the owner who did it take it back; the person returns to their role', async () => {
     const m = await memberOf(helper.userId);
-    await api.as(owner, orgId).post(`/members/${m.id}/owner`).expect(200);
+    await api
+      .as(owner, orgId)
+      .post(`/members/${m.id}/owner`)
+      .send({ password: 'Password123!' })
+      .expect(200);
     const made = await memberOf(helper.userId);
     expect(made).toMatchObject({ owner: true, role: 'admin', ownerGrantedBy: owner.userId });
     expect(made.ownerGrantedAt).toEqual(expect.any(String));
@@ -50,7 +54,11 @@ describe('undo making an owner', () => {
 
   it('is only for 3 days, and only for the owner who did it', async () => {
     const m = await memberOf(helper.userId);
-    await api.as(owner, orgId).post(`/members/${m.id}/owner`).expect(200);
+    await api
+      .as(owner, orgId)
+      .post(`/members/${m.id}/owner`)
+      .send({ password: 'Password123!' })
+      .expect(200);
     // The new owner cannot take ownership from the one who made them owner.
     const mine = await memberOf(owner.userId);
     await api.as(helper, orgId).delete(`/members/${mine.id}/owner`).expect(403);

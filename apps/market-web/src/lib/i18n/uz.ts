@@ -1685,4 +1685,35 @@ export const uz: Record<string, string> = {
   'Upload logo': 'Logotip yuklash',
   'Your logo, shown round to the stores you supply and to your shoppers.':
     "Logotipingiz siz ta'minlaydigan do'konlarga va xaridorlaringizga dumaloq ko'rinadi.",
+  'Organization management': 'Tashkilotni boshqarish',
+  'Looking for the logo, name or address? They are in':
+    'Logotip, nom yoki manzilni qidiryapsizmi? Ular bu yerda:',
+  'Change name': 'Nomni oʻzgartirish',
+  'New name': 'Yangi nom',
+  'Stores and suppliers you trade with see the new name at once.':
+    'Siz bilan ishlaydigan doʻkon va yetkazib beruvchilar yangi nomni darhol koʻradi.',
+  'Earlier names': 'Oldingi nomlar',
+  '{old} → {new}, by {who} on {date}': '{old} → {new}, {who}, {date}',
+  'Business details': "Biznes ma'lumotlari",
+  'Shown to the stores and suppliers you trade with.':
+    'Siz bilan ishlaydigan doʻkon va yetkazib beruvchilarga koʻrinadi.',
+  'Admins and owners': 'Adminlar va egalar',
+  'Owners make and remove admins. There is always at least one owner.':
+    'Egalar adminlarni tayinlaydi va olib tashlaydi. Har doim kamida bitta ega boʻladi.',
+  'Only an owner can change who is an admin or owner.':
+    'Admin yoki egani faqat ega oʻzgartira oladi.',
+  you: 'siz',
+  'Remove admin': 'Adminlikdan olish',
+  'Make owner': 'Ega qilish',
+  'Make {name} an owner too?': '{name} ham ega qilinsinmi?',
+  'Transfer ownership': 'Egalikni topshirish',
+  'Hand ownership to {name}?': 'Egalik {name}ga topshirilsinmi?',
+  '{name} becomes the owner. You stay an admin and can no longer change owners or admins.':
+    '{name} ega boʻladi. Siz admin boʻlib qolasiz va egalar yoki adminlarni boshqa oʻzgartira olmaysiz.',
+  'Owners can change admins and owners. For 3 days you can undo this from the People page.':
+    'Egalar adminlar va egalarni oʻzgartira oladi. 3 kun ichida Xodimlar sahifasida bekor qilishingiz mumkin.',
+  'Your password': 'Parolingiz',
+  'Sign-in and security': 'Kirish va xavfsizlik',
+  'Sign out of this device.': 'Bu qurilmadan chiqish.',
+  'Sign out of this device?': 'Bu qurilmadan chiqasizmi?',
 };

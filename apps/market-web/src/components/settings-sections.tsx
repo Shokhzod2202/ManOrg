@@ -295,6 +295,23 @@ export function AccountSection() {
         )
       ) : null}
 
+      {/* Decided 2026-12-10 (owner, SET-4): Sign out lives here, with a confirm step. */}
+      <h3 className="sub-head" data-testid="security">
+        {t('Sign-in and security')}
+      </h3>
+      <div className="row between wrap">
+        <span className="muted small">{t('Sign out of this device.')}</span>
+        <button
+          className="ghost"
+          data-testid="sign-out"
+          onClick={async () => {
+            if (!window.confirm(t('Sign out of this device?'))) return;
+            await s.signOut();
+          }}
+        >
+          {t('Sign out')}
+        </button>
+      </div>
       <div className="row between wrap">
         <span className="muted small">
           {t('Lost a phone, or signed in on a shared computer? End every session.')}

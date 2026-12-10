@@ -449,6 +449,10 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     await tx.saleImport.create({
       data: { ...org, key: 'pos-2026-12-01', actorId: admin!.id, lineCount: 1 },
     });
+    // Decided 2026-12-10 (ORG-2): an earlier name of the organization.
+    await tx.organizationNameHistory.create({
+      data: { ...org, oldName: 'Old name', newName: 'New name', changedById: admin!.id },
+    });
     // Decided 2026-12-10: a habit smart defaults learned.
     await tx.userHabit.create({
       data: {
