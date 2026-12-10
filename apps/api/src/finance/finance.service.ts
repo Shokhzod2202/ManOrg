@@ -1114,6 +1114,7 @@ export class FinanceService {
       userIds: admins.map((a) => a.userId),
       type,
       payload,
+      audienceOrgId: payment.contractorOrgId,
     });
   }
 

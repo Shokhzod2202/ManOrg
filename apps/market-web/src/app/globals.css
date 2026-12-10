@@ -4386,3 +4386,115 @@ a.inbox-row .grow b {
     padding: 0;
   }
 }
+
+/* Settings → Who gets notifications (decided 2026-12-10). */
+.ns-legend {
+  display: flex;
+  gap: 14px;
+}
+.ns-group {
+  padding: 12px 14px;
+}
+.ns-head,
+.ns-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px 84px;
+  align-items: center;
+  gap: 6px;
+}
+.ns-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.ns-head .ns-col {
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-align: center;
+}
+.ns-row {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.ns-label {
+  all: unset;
+  cursor: pointer;
+  min-width: 0;
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+.ns-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  vertical-align: middle;
+}
+.ns-col {
+  text-align: center;
+}
+.ns-pair {
+  display: inline-flex;
+  justify-content: center;
+  gap: 4px;
+}
+.ns-t {
+  width: 38px;
+  height: 34px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 1rem;
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.ns-t.on {
+  filter: none;
+  opacity: 1;
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+.ns-more {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
+}
+.ns-people select {
+  min-height: 34px;
+  border-radius: 999px;
+  padding: 0 12px;
+}
+.ns-save {
+  position: sticky;
+  z-index: 2;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 0 -16px;
+  padding: 10px 16px;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(6px);
+  border-top: 1px solid var(--line);
+}
+
+/* Organization → Telegram groups and channels (decided 2026-12-10). */
+.tg-chat {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.tg-cmd {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--paper);
+  font-size: 0.82rem;
+  word-break: break-all;
+  user-select: all;
+}

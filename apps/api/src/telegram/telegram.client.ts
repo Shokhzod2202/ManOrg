@@ -26,13 +26,14 @@ export class TelegramClient {
     private readonly apiUrl: string,
   ) {}
 
-  async call<T>(method: string, body: object, signal?: AbortSignal): Promise<T> {
+  async call<T>(method: string, body: object | FormData, signal?: AbortSignal): Promise<T> {
     let res: Response;
+    const form = body instanceof FormData;
     try {
       res = await fetch(`${this.apiUrl}/bot${this.token}/${method}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        ...(form ? {} : { headers: { 'Content-Type': 'application/json' } }),
+        body: form ? body : JSON.stringify(body),
         signal,
       });
     } catch (error) {
@@ -83,6 +84,35 @@ export class TelegramClient {
         : {}),
       ...(options.buttons ? { reply_markup: { inline_keyboard: options.buttons } } : {}),
     });
+  }
+
+  /**
+   * Decided 2026-12-10: up to ten pictures in one album, each with its caption, uploaded from
+   * bytes (multipart), so they need no public address.
+   */
+  async sendAlbum(
+    chatId: bigint | number | string,
+    pictures: { bytes: Buffer; type: string; caption: string }[],
+    options: { threadId?: number | null } = {},
+  ): Promise<void> {
+    const form = new FormData();
+    form.set('chat_id', chatId.toString());
+    if (options.threadId) form.set('message_thread_id', String(options.threadId));
+    form.set(
+      'media',
+      JSON.stringify(
+        pictures.map((p, i) => ({
+          type: 'photo',
+          media: `attach://p${i}`,
+          caption: p.caption,
+          parse_mode: 'HTML',
+        })),
+      ),
+    );
+    pictures.forEach((p, i) =>
+      form.set(`p${i}`, new Blob([new Uint8Array(p.bytes)], { type: p.type }), `p${i}`),
+    );
+    await this.call('sendMediaGroup', form);
   }
 
   /** Replaces a message's text and drops its buttons. */

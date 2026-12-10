@@ -10,6 +10,7 @@ import {
   LocationSection,
   WhoWorksShiftsSection,
 } from '../../../components/settings-sections';
+import Link from 'next/link';
 import { MyDocuments } from '../../../components/shared-docs';
 import { Loaded, PageHead } from '../../../components/ui';
 import { get } from '../../../lib/api';
@@ -39,6 +40,26 @@ export default function OrganizationManagement() {
           </>
         )}
       </Loaded>
+      <Link
+        className="card row between"
+        href="/app/organization/notifications"
+        data-testid="ns-open"
+      >
+        <span>
+          <strong>{t('Who gets notifications')}</strong>
+          <span className="muted small"> {t('Admins, employees, app and Telegram')}</span>
+        </span>
+        <span aria-hidden>›</span>
+      </Link>
+      {org.organization.type === 'distributor' ? (
+        <Link className="card row between" href="/app/organization/telegram" data-testid="tg-open">
+          <span>
+            <strong>{t('Telegram groups and channels')}</strong>
+            <span className="muted small"> {t('Delivery messages and catalog posts')}</span>
+          </span>
+          <span aria-hidden>›</span>
+        </Link>
+      ) : null}
       <MyDocuments />
       <AdminsSection />
       {store ? (

@@ -113,6 +113,8 @@ export class DeliveriesService {
           ...(await this.contractorAdmins(tx, contractorId, org.organizationId)),
         ],
         type: 'delivery.approx_time_changed',
+        // The store's rules for its admins; the seller's own people are not members there.
+        audienceOrgId: contractorId,
         payload: { contractorId, start: input.start, end: input.end, byId: user.userId },
       });
       return { contractor: { id: contractorId }, approxTime: input };
@@ -281,6 +283,7 @@ export class DeliveriesService {
         await this.notifications.notify(tx, {
           organizationId: org.organizationId,
           userIds: await this.contractorAdmins(tx, d.contractorOrgId, org.organizationId),
+          audienceOrgId: d.contractorOrgId,
           type: 'delivery.completed',
           payload: { deliveryId: d.id, deliveryDate: isoOf(d.deliveryDate), byId: user.userId },
         });
@@ -439,6 +442,7 @@ export class DeliveriesService {
           side === 'contractor'
             ? await this.notifications.admins(tx, d.organizationId)
             : await this.contractorAdmins(tx, d.contractorOrgId, d.organizationId),
+        ...(side === 'contractor' ? {} : { audienceOrgId: d.contractorOrgId }),
         type: 'delivery.change_requested',
         payload: { deliveryId: d.id, requestId: request.id },
       });
@@ -580,6 +584,7 @@ export class DeliveriesService {
           askedBy === 'contractor'
             ? await this.contractorAdmins(tx, d.contractorOrgId, d.organizationId)
             : await this.notifications.admins(tx, d.organizationId),
+        ...(askedBy === 'contractor' ? { audienceOrgId: d.contractorOrgId } : {}),
         type: approve ? 'delivery.change_approved' : 'delivery.change_rejected',
         payload: { deliveryId: id },
       });

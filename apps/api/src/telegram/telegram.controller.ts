@@ -28,6 +28,19 @@ const updateSchema = z.object({
       from: from.optional(),
     })
     .optional(),
+  // Decided 2026-12-10 (owner): a post in a channel where the store bot is an admin.
+  channel_post: z
+    .object({
+      message_id: z.number().int(),
+      text: z.string().max(4096).optional(),
+      caption: z.string().max(1024).optional(),
+      chat: z.object({
+        id: z.number().int(),
+        type: z.string(),
+        title: z.string().max(256).optional(),
+      }),
+    })
+    .optional(),
   // Decided 2026-12-03: Confirm and Cancel under an order typed in a group.
   callback_query: z
     .object({
@@ -109,7 +122,7 @@ export class TelegramController {
   ): Promise<{ ok: true }> {
     this.telegram.verifyWebhook(secret, 'store');
     await this.telegram.handleUpdate(
-      { update_id: update.update_id, message: update.message },
+      { update_id: update.update_id, message: update.message, channel_post: update.channel_post },
       'store',
     );
     return { ok: true };

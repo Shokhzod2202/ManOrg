@@ -276,6 +276,7 @@ export class OrdersService {
         await this.notifications.notify(tx, {
           organizationId: order.organizationId,
           userIds: await this.contractorAdmins(tx, order.contractorOrgId),
+          audienceOrgId: order.contractorOrgId,
           type: 'order.change_accepted',
           payload: { orderId: order.id, product: '', quantity: 0 },
         });
@@ -519,6 +520,7 @@ export class OrdersService {
       await this.notifications.notify(tx, {
         organizationId: org.organizationId,
         userIds: await this.contractorAdmins(tx, order.contractorOrgId),
+        audienceOrgId: order.contractorOrgId,
         type: 'order.edited',
         payload: { orderId: id, byId: user.userId },
       });
@@ -629,6 +631,7 @@ export class OrdersService {
       await this.notifications.notify(tx, {
         organizationId: org.organizationId,
         userIds: await this.contractorAdmins(tx, order.contractorOrgId),
+        audienceOrgId: order.contractorOrgId,
         type: accept ? 'order.change_accepted' : 'order.change_rejected',
         payload: { orderId: order.id, product: item.productName, quantity: item.toQuantity },
       });
@@ -697,6 +700,7 @@ export class OrdersService {
       await this.notifications.notify(tx, {
         organizationId: org.organizationId,
         userIds: await this.contractorAdmins(tx, order.contractorOrgId),
+        audienceOrgId: order.contractorOrgId,
         type: 'order.change_accepted',
         payload: { orderId: order.id, product: item.productName, quantity: item.toQuantity },
       });
@@ -807,6 +811,7 @@ export class OrdersService {
       await this.notifications.notify(tx, {
         organizationId: org.organizationId,
         userIds: await this.contractorAdmins(tx, order.contractorOrgId),
+        audienceOrgId: order.contractorOrgId,
         type: 'order.confirmed',
         payload: { orderId, byId: user.userId },
       });

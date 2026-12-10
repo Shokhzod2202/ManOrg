@@ -344,6 +344,8 @@ model Organization {
   telegramChatCodes          TelegramChatCode[]
   telegramOrderDrafts        TelegramOrderDraft[]
   telegramChatPosts          TelegramChatPost[]
+  notificationSetting        NotificationSetting?
+  telegramCatalogSchedule    TelegramCatalogSchedule?
   agentKeys                  AgentKey[]
   outputDisputes             OutputDispute[]
   ingredients                Ingredient[]
@@ -1186,6 +1188,8 @@ model Notification {
   readAt         DateTime? @map("read_at") @db.Timestamptz(3)
   /// Set once the Telegram bot has sent it, or skipped it (decided 2026-11-13: Telegram alongside the app).
   telegramSentAt DateTime? @map("telegram_sent_at") @db.Timestamptz(3)
+  /// Decided 2026-12-10: false when the organization switched this type off in the app.
+  inApp          Boolean   @default(true) @map("in_app")
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -1193,6 +1197,22 @@ model Notification {
 
   @@index([userId, readAt])
   @@map("notifications")
+}
+
+/// Decided 2026-12-10 (owner): who gets which notification in this organization. `rules` maps a
+/// notification type to { admin: {app, telegram}, employee: {app, telegram}, people: [userId] };
+/// a type with no rule goes to whoever it always went to.
+model NotificationSetting {
+  organizationId String   @id @map("organization_id") @db.Uuid
+  rules          Json     @default("{}")
+  version        Int      @default(1)
+  updatedById    String?  @map("updated_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@map("notification_settings")
 }
 
 model DeviceToken {
@@ -1934,6 +1954,13 @@ model TelegramChatLink {
   linkedAt         DateTime  @default(now()) @map("linked_at") @db.Timestamptz(3)
   disconnectedAt   DateTime? @map("disconnected_at") @db.Timestamptz(3)
   disconnectedById String?   @map("disconnected_by") @db.Uuid
+  /// Decided 2026-12-10: "bakery" or "store" (distributors use the store bot).
+  bot              String    @default("bakery")
+  /// "group" (a group or topic) or "channel" (posts only).
+  chatKind         String    @default("group") @map("chat_kind")
+  /// The delivery events posted here (decided 2026-12-10: each can be switched off).
+  deliveryEvents   String[]  @default(["delivery.completed", "delivery.confirmed", "delivery.change_requested", "delivery.change_approved", "delivery.change_rejected"]) @map("delivery_events")
+  version          Int       @default(1)
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -1953,6 +1980,7 @@ model TelegramChatCode {
   expiresAt       DateTime  @map("expires_at") @db.Timestamptz(3)
   usedAt          DateTime? @map("used_at") @db.Timestamptz(3)
   createdById     String    @map("created_by") @db.Uuid
+  bot             String    @default("bakery")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
@@ -1987,6 +2015,26 @@ model TelegramOrderDraft {
   @@map("telegram_order_drafts")
 }
 
+/// Decided 2026-12-10 (owner): when the catalog is posted to connected chats (Asia/Seoul time).
+model TelegramCatalogSchedule {
+  organizationId String    @id @map("organization_id") @db.Uuid
+  enabled        Boolean   @default(true)
+  linkIds        String[]  @default([]) @map("link_ids") @db.Uuid
+  /// 0 = Sunday.
+  weekdays       Int[]     @default([]) @db.SmallInt
+  /// HH:MM in the organization's time zone.
+  time           String    @default("09:00")
+  lastRunOn      DateTime? @map("last_run_on") @db.Date
+  version        Int       @default(1)
+  updatedById    String?   @map("updated_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@map("telegram_catalog_schedules")
+}
+
 /// Decided 2026-12-03: a delivery post waiting to be sent to a connected group or topic.
 model TelegramChatPost {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -1995,6 +2043,10 @@ model TelegramChatPost {
   deliveryId     String?   @map("delivery_id") @db.Uuid
   event          String
   text           String
+  /// Decided 2026-12-10: a catalog post's pictures, [{ key, caption }], sent as albums first.
+  media          Json?
+  /// A button under the text (the catalog link).
+  url            String?
   sentAt         DateTime? @map("sent_at") @db.Timestamptz(3)
   failedAt       DateTime? @map("failed_at") @db.Timestamptz(3)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)

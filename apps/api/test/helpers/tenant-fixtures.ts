@@ -458,6 +458,9 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
       data: { ...org, token: `catalog-${org.organizationId}`, createdById: admin!.id },
     });
     await tx.catalogLinkEvent.create({ data: { ...org, linkId: catalogLink.id, kind: 'view' } });
+    // Decided 2026-12-10 (owner): who gets which notification, and the catalog post schedule.
+    await tx.notificationSetting.create({ data: { ...org, rules: {} } });
+    await tx.telegramCatalogSchedule.create({ data: { ...org, enabled: false } });
     // Decided 2026-12-10 (PRM-1 to PRM-6): a store group with a member, and a promotion.
     const storeGroup = await tx.storeGroup.create({
       data: { ...org, name: 'Fixture group', createdById: admin!.id },

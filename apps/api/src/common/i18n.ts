@@ -185,6 +185,12 @@ const KO: Record<string, string> = {
     '중지되었습니다. Haydar 앱의 설정에서 다시 연결하세요.',
   'Disconnected from Haydar. You will not get messages here any more.':
     'Haydar 연결이 해제되었습니다. 더 이상 여기로 메시지가 오지 않습니다.',
+  // Decided 2026-12-10 (owner): the store bot in distributors' groups and channels.
+  'This bot posts deliveries and the catalog of a Haydar supplier. To connect this chat, make a code in Haydar: Organization → Telegram groups and channels.':
+    '이 봇은 Haydar 공급업체의 배송과 카탈로그를 게시합니다. 이 채팅을 연결하려면 Haydar의 조직 → 텔레그램 그룹과 채널에서 코드를 만드세요.',
+  'Open the catalog': '카탈로그 열기',
+  Catalog: '카탈로그',
+  'No products to show right now.': '지금 보여줄 상품이 없습니다.',
 };
 
 const UZ: Record<string, string> = {
@@ -377,6 +383,12 @@ const UZ: Record<string, string> = {
     'Toʻxtatildi. Haydar ilovasidagi Sozlamalardan qayta ulang.',
   'Disconnected from Haydar. You will not get messages here any more.':
     'Haydardan uzildi. Bu yerga boshqa xabar kelmaydi.',
+  // Decided 2026-12-10 (owner): the store bot in distributors' groups and channels.
+  'This bot posts deliveries and the catalog of a Haydar supplier. To connect this chat, make a code in Haydar: Organization → Telegram groups and channels.':
+    'Bu bot Haydar yetkazib beruvchisining yetkazib berishlari va katalogini joylaydi. Bu chatni ulash uchun Haydarda kod yarating: Tashkilot → Telegram guruhlari va kanallari.',
+  'Open the catalog': 'Katalogni ochish',
+  Catalog: 'Katalog',
+  'No products to show right now.': 'Hozircha koʻrsatadigan mahsulot yoʻq.',
 };
 
 export const SERVER_TEXT: Record<Exclude<Locale, 'en'>, Record<string, string>> = {

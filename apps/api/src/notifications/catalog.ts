@@ -1,0 +1,283 @@
+import { type OrganizationType } from '../generated/prisma/client';
+
+/**
+ * Decided 2026-12-10 (owner): the notifications an organization can route, grouped as people see
+ * them in Settings → Notifications.
+ *
+ * - `audience: 'admins'`: normally sent to every admin. Switching Employees on sends it to every
+ *   active employee too, but only where `employees` is true: types that carry money, partners'
+ *   details or applications stay with admins and named admins.
+ * - `audience: 'person'`: sent to one person (the assignee, the person who asked). The switches
+ *   only filter who of them gets it and where; nobody else is added.
+ */
+export interface NoticeType {
+  type: string;
+  group:
+    'orders' | 'deliveries' | 'payments' | 'stock' | 'people' | 'tasks' | 'partners' | 'checkout';
+  audience: 'admins' | 'person';
+  /** May employees get it at all. */
+  employees: boolean;
+  /** The organization types that receive it. */
+  orgs: readonly OrganizationType[];
+  /** Already sent to every member today, so Employees starts switched on. */
+  staff?: boolean;
+}
+
+const SELLER: readonly OrganizationType[] = ['provider', 'distributor'];
+const STORE: readonly OrganizationType[] = ['contractor'];
+const MARKET: readonly OrganizationType[] = ['provider', 'distributor', 'contractor'];
+
+export const NOTICE_TYPES: readonly NoticeType[] = [
+  // Orders
+  { type: 'order.placed', group: 'orders', audience: 'admins', employees: true, orgs: SELLER },
+  {
+    type: 'order.change_requested',
+    group: 'orders',
+    audience: 'admins',
+    employees: true,
+    orgs: SELLER,
+  },
+  { type: 'order.edited', group: 'orders', audience: 'admins', employees: true, orgs: STORE },
+  { type: 'order.confirmed', group: 'orders', audience: 'admins', employees: true, orgs: STORE },
+  {
+    type: 'order.change_accepted',
+    group: 'orders',
+    audience: 'admins',
+    employees: true,
+    orgs: STORE,
+  },
+  {
+    type: 'order.change_rejected',
+    group: 'orders',
+    audience: 'admins',
+    employees: true,
+    orgs: STORE,
+  },
+  { type: 'order.prompt', group: 'orders', audience: 'admins', employees: true, orgs: STORE },
+  { type: 'order.standing_due', group: 'orders', audience: 'admins', employees: true, orgs: STORE },
+  // Deliveries
+  {
+    type: 'delivery.completed',
+    group: 'deliveries',
+    audience: 'admins',
+    employees: true,
+    orgs: STORE,
+  },
+  {
+    type: 'delivery.approx_time_changed',
+    group: 'deliveries',
+    audience: 'admins',
+    employees: true,
+    orgs: STORE,
+  },
+  {
+    type: 'delivery.change_requested',
+    group: 'deliveries',
+    audience: 'admins',
+    employees: true,
+    orgs: MARKET,
+  },
+  {
+    type: 'delivery.change_approved',
+    group: 'deliveries',
+    audience: 'admins',
+    employees: true,
+    orgs: MARKET,
+  },
+  {
+    type: 'delivery.change_rejected',
+    group: 'deliveries',
+    audience: 'admins',
+    employees: true,
+    orgs: MARKET,
+  },
+  {
+    type: 'stock.receive_needed',
+    group: 'deliveries',
+    audience: 'admins',
+    employees: true,
+    orgs: STORE,
+  },
+  // Payments: money stays with admins (F-001).
+  {
+    type: 'payment.requested',
+    group: 'payments',
+    audience: 'admins',
+    employees: false,
+    orgs: STORE,
+  },
+  {
+    type: 'payment.reminder',
+    group: 'payments',
+    audience: 'admins',
+    employees: false,
+    orgs: STORE,
+  },
+  {
+    type: 'payment.submitted',
+    group: 'payments',
+    audience: 'admins',
+    employees: false,
+    orgs: SELLER,
+  },
+  { type: 'payment.logged', group: 'payments', audience: 'admins', employees: false, orgs: STORE },
+  {
+    type: 'payment.approved',
+    group: 'payments',
+    audience: 'admins',
+    employees: false,
+    orgs: STORE,
+  },
+  {
+    type: 'payment.rejected',
+    group: 'payments',
+    audience: 'admins',
+    employees: false,
+    orgs: STORE,
+  },
+  {
+    type: 'payment.reversed',
+    group: 'payments',
+    audience: 'admins',
+    employees: false,
+    orgs: STORE,
+  },
+  {
+    type: 'payment.confirmed',
+    group: 'payments',
+    audience: 'admins',
+    employees: false,
+    orgs: SELLER,
+  },
+  {
+    type: 'payment.disputed',
+    group: 'payments',
+    audience: 'admins',
+    employees: false,
+    orgs: SELLER,
+  },
+  {
+    type: 'settlement.closed',
+    group: 'payments',
+    audience: 'admins',
+    employees: false,
+    orgs: STORE,
+  },
+  // Stock
+  { type: 'stock.expiring', group: 'stock', audience: 'admins', employees: true, orgs: MARKET },
+  { type: 'stock.expired', group: 'stock', audience: 'admins', employees: true, orgs: MARKET },
+  {
+    type: 'stock.count_submitted',
+    group: 'stock',
+    audience: 'admins',
+    employees: true,
+    orgs: MARKET,
+  },
+  {
+    type: 'stock.count_approved',
+    group: 'stock',
+    audience: 'person',
+    employees: true,
+    orgs: MARKET,
+  },
+  {
+    type: 'stock.count_rejected',
+    group: 'stock',
+    audience: 'person',
+    employees: true,
+    orgs: MARKET,
+  },
+  // People
+  {
+    type: 'application.created',
+    group: 'people',
+    audience: 'admins',
+    employees: false,
+    orgs: MARKET,
+  },
+  { type: 'punch.flagged', group: 'people', audience: 'admins', employees: false, orgs: MARKET },
+  {
+    type: 'punch.change_decided',
+    group: 'people',
+    audience: 'person',
+    employees: true,
+    orgs: MARKET,
+  },
+  // Tasks
+  { type: 'task.assigned', group: 'tasks', audience: 'person', employees: true, orgs: MARKET },
+  { type: 'task.completed', group: 'tasks', audience: 'admins', employees: true, orgs: MARKET },
+  { type: 'task.overdue', group: 'tasks', audience: 'admins', employees: true, orgs: MARKET },
+  { type: 'task.comment', group: 'tasks', audience: 'person', employees: true, orgs: MARKET },
+  { type: 'task.reaction', group: 'tasks', audience: 'person', employees: true, orgs: MARKET },
+  // Partners
+  {
+    type: 'partner.details.request',
+    group: 'partners',
+    audience: 'admins',
+    employees: false,
+    orgs: MARKET,
+  },
+  {
+    type: 'partner.details.decided',
+    group: 'partners',
+    audience: 'admins',
+    employees: false,
+    orgs: MARKET,
+  },
+  { type: 'chat.message', group: 'partners', audience: 'admins', employees: false, orgs: MARKET },
+  // Handheld checkout (stores): staff approve clients' transfers (decided 2026-12-09).
+  {
+    type: 'checkout.transfer',
+    group: 'checkout',
+    audience: 'admins',
+    employees: true,
+    orgs: STORE,
+    staff: true,
+  },
+  {
+    type: 'checkout.refund_request',
+    group: 'checkout',
+    audience: 'admins',
+    employees: true,
+    orgs: STORE,
+    staff: true,
+  },
+  {
+    type: 'checkout.chat_message',
+    group: 'checkout',
+    audience: 'admins',
+    employees: true,
+    orgs: STORE,
+    staff: true,
+  },
+];
+
+export const NOTICE_BY_TYPE: ReadonlyMap<string, NoticeType> = new Map(
+  NOTICE_TYPES.map((n) => [n.type, n]),
+);
+
+export function noticeTypesFor(orgType: OrganizationType): NoticeType[] {
+  return NOTICE_TYPES.filter((n) => n.orgs.includes(orgType));
+}
+
+export interface Channels {
+  app: boolean;
+  telegram: boolean;
+}
+export interface NoticeRule {
+  admin: Channels;
+  employee: Channels;
+  /** Named people who get it in the app and on Telegram, whatever their role's switches say. */
+  people: string[];
+}
+export type NoticeRules = Record<string, NoticeRule>;
+
+/** What a type does with no saved rule: admins everywhere; employees only if it is theirs. */
+export function defaultRule(n: NoticeType): NoticeRule {
+  const employee = (n.audience === 'person' && n.employees) || Boolean(n.staff);
+  return {
+    admin: { app: true, telegram: true },
+    employee: { app: employee, telegram: employee },
+    people: [],
+  };
+}

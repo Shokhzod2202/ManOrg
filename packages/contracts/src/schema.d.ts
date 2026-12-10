@@ -1891,11 +1891,55 @@ export interface paths {
         };
         /**
          * Telegram groups and topics connected to this provider (admins)
-         * @description Decided 2026-12-03. A group or topic connected for one contractor takes that contractor's orders (written as usual or with /order, confirmed by the sender) and gets its delivery posts; one connected for all contractors gets every delivery post and takes no orders.
+         * @description Decided 2026-12-03. A group or topic connected for one contractor takes that contractor's orders (written as usual or with /order, confirmed by the sender) and gets its delivery posts; one connected for all contractors gets every delivery post and takes no orders. Decided 2026-12-10 (owner): distributors connect groups, topics and channels to the store bot (`botUsername` is then the store bot); those take posts only, never orders. Stores get 403.
          */
         get: operations["listTelegramGroups"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram-groups/catalog-schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * When the catalog is posted to connected chats (distributor admins)
+         * @description Decided 2026-12-10 (owner): a distributor posts its catalog to connected Telegram groups, topics and channels on chosen weekdays at a chosen time (its own time zone), at most once a day. Version 0 means never saved. Other organization types get 403.
+         */
+        get: operations["getTelegramCatalogSchedule"];
+        /**
+         * Save when the catalog is posted (distributor admins)
+         * @description Decided 2026-12-10 (owner). Switched on, it needs at least one connected chat of this organization and one weekday (400). Chats of another organization or disconnected ones are 404. Needs the current `version`; audited.
+         */
+        put: operations["saveTelegramCatalogSchedule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram-groups/catalog-schedule/post-now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post the catalog now (distributor admins)
+         * @description Decided 2026-12-10 (owner): queues one post per chat (default: the schedule's chats). A post is pictures of available, visible products with name and price (sale price shown against the usual price), in albums of ten (at most 30 pictures), then the full list with the public catalog link as a button when one is on. Hidden products never appear. The store bot sends it within seconds. Audited.
+         */
+        post: operations["postTelegramCatalogNow"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1913,7 +1957,7 @@ export interface paths {
         put?: never;
         /**
          * A one-time code that connects a group or topic (admins)
-         * @description Decided 2026-12-03. Valid one hour. Send `command` in the group or topic, or open `addToGroupUrl` to add the bot to a group. Only a hash of the secret part is stored. Audited. 503 TELEGRAM_NOT_CONFIGURED without a bot token.
+         * @description Decided 2026-12-03. Valid one hour. Send `command` in the group or topic, or open `addToGroupUrl` to add the bot to a group. Only a hash of the secret part is stored. Audited. 503 TELEGRAM_NOT_CONFIGURED without a bot token. Decided 2026-12-10: a distributor's code is for the store bot and also connects a channel (`channelCommand`); a code works only with the bot it was made for. Stores get 403.
          */
         post: operations["createTelegramGroupCode"];
         delete?: never;
@@ -1939,7 +1983,11 @@ export interface paths {
         delete: operations["disconnectTelegramGroup"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Choose which delivery messages a connected chat gets (admins)
+         * @description Decided 2026-12-10 (owner): each connected group, topic or channel chooses which delivery events are posted there (all five by default, as before). Needs the chat's current `version`; audited with the old and new list.
+         */
+        patch: operations["updateTelegramGroup"];
         trace?: never;
     };
     "/wall-links": {
@@ -2865,6 +2913,30 @@ export interface paths {
          */
         get: operations["listActions"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notification-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who gets which notification in this organization
+         * @description Decided 2026-12-10 (owner): Settings → Notifications. Every notification type this kind of organization receives, grouped, with its rule: admins and employees each on or off in the app and on Telegram, plus named people. A type with no saved rule (`custom: false`) shows how it goes out today and is sent exactly as before. `employees: false` marks types that carry money, partners' details or applications: only admins and named admins get them. `audience: person` types go to one person (an assignee); the switches only filter them.
+         */
+        get: operations["getNotificationSettings"];
+        /**
+         * Replace who gets which notification
+         * @description Decided 2026-12-10 (owner): replaces every rule of the organization (a type left out goes back to how it was always sent). Refused with 400 for a type this organization does not receive, employees switched on for an admins-only type, or a named person who is not an active member (an employee for an admins-only type). Turning the app off still sends on Telegram when that is on, and hides the notice from the inbox. Needs the current `version` (0 before the first save); audited with the old and new rules.
+         */
+        put: operations["saveNotificationSettings"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6627,6 +6699,37 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        NotificationChannels: {
+            app: boolean;
+            telegram: boolean;
+        };
+        NotificationRule: {
+            admin: components["schemas"]["NotificationChannels"];
+            employee: components["schemas"]["NotificationChannels"];
+            people?: string[];
+        };
+        NotificationSettings: {
+            version: number;
+            types: {
+                type: string;
+                /** @enum {string} */
+                group: "orders" | "deliveries" | "payments" | "stock" | "people" | "tasks" | "partners" | "checkout";
+                /** @enum {string} */
+                audience: "admins" | "person";
+                employees: boolean;
+                custom: boolean;
+                rule: components["schemas"]["NotificationRule"];
+                /** @description How it goes out with no saved rule ("Back to the usual"). */
+                usual: components["schemas"]["NotificationRule"];
+            }[];
+            people: {
+                /** Format: uuid */
+                userId: string;
+                name: string;
+                /** @enum {string} */
+                role: "admin" | "employee";
+            }[];
+        };
         ClientMe: {
             /** Format: uuid */
             id: string;
@@ -8115,10 +8218,31 @@ export interface components {
             title: string | null;
             /** @description One topic of a group with topics. */
             topic: boolean;
+            /**
+             * @description Decided 2026-12-10. A channel (store bot only) takes posts, never orders.
+             * @enum {string}
+             */
+            kind: "group" | "channel";
+            /** @description Decided 2026-12-10. The delivery events posted in this chat. */
+            deliveryEvents: components["schemas"]["TelegramDeliveryEvent"][];
+            version: number;
             /** @description The contractor it is for; empty for every contractor's delivery posts. */
             contractor: components["schemas"]["PersonRef"] | null;
             /** Format: date-time */
             linkedAt: string;
+        };
+        /** @enum {string} */
+        TelegramDeliveryEvent: "delivery.completed" | "delivery.confirmed" | "delivery.change_requested" | "delivery.change_approved" | "delivery.change_rejected";
+        TelegramCatalogSchedule: {
+            version: number;
+            enabled: boolean;
+            linkIds: string[];
+            /** @description 0 = Sunday. */
+            weekdays: number[];
+            /** @example 09:00 */
+            time: string;
+            /** Format: date */
+            lastRunOn: string | null;
         };
         TelegramGroupList: {
             /** @description Whether the server has a bot token. */
@@ -8132,6 +8256,13 @@ export interface components {
             command: string;
             /** Format: uri */
             addToGroupUrl: string;
+            /**
+             * Format: uri
+             * @description Distributors (store bot) only. Adds the bot to a channel as an admin who posts.
+             */
+            addToChannelUrl?: string;
+            /** @description Distributors only. Post this in the channel after adding the bot. */
+            channelCommand?: string;
             /** Format: date-time */
             expiresAt: string;
         };
@@ -13472,6 +13603,107 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    getTelegramCatalogSchedule: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The schedule. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramCatalogSchedule"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveTelegramCatalogSchedule: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    enabled: boolean;
+                    linkIds: string[];
+                    weekdays: number[];
+                    time: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramCatalogSchedule"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    postTelegramCatalogNow: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    linkIds?: string[] | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Queued. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        chats: number;
+                        products: number;
+                        pictures: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     createTelegramGroupCode: {
         parameters: {
             query?: never;
@@ -13542,6 +13774,48 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    updateTelegramGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    deliveryEvents: components["schemas"]["TelegramDeliveryEvent"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        deliveryEvents: components["schemas"]["TelegramDeliveryEvent"][];
+                        version: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listWallLinks: {
@@ -15487,6 +15761,69 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getNotificationSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettings"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveNotificationSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    rules: {
+                        [key: string]: components["schemas"]["NotificationRule"];
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Saved; the settings as now stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettings"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listNotifications: {

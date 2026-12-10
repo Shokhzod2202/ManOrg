@@ -773,6 +773,18 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.reload();
   await d.waitForSelector('[data-testid=promotion-results] >> text=1 stores saw it · 1 added');
   await shot(d, '45-promotion-results');
+  // Decided 2026-12-10 (owner): who gets which notification, per type and role.
+  await d.goto(`${BASE}/app/organization`);
+  await d.click('[data-testid=ns-open]', { timeout: 90000 });
+  await d.click('[data-testid="ns-order.placed"] >> button[aria-label="Employees: App"]');
+  await d.click('[data-testid="ns-order.placed"] >> button[aria-label="Admins: Telegram"]');
+  await d.click('[data-testid=ns-save]');
+  await d.waitForSelector('[data-testid=notification-settings] >> text=Saved');
+  await d.reload();
+  await d.waitForSelector(
+    '[data-testid="ns-order.placed"] >> button[aria-label="Employees: App"][aria-pressed=true]',
+  );
+  await shot(d, '46-dist-notification-settings');
   await ctxV.close();
   console.log('OK', errors);
   await browser.close();
