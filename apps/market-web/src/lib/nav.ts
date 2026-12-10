@@ -22,6 +22,7 @@ export type IconName =
   | 'tag'
   | 'store'
   | 'plus'
+  | 'star'
   | 'truckOpen';
 
 export interface NavItem {
@@ -89,6 +90,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
           name: mark('Selling'),
           items: [
             { href: '/app/products', label: mark('Catalog'), icon: 'tag' },
+            { href: '/app/promotions', label: mark('Promotions'), icon: 'star' },
             { href: '/app/tiers', label: mark('Price tiers'), icon: 'wallet' },
             { href: '/app/customers', label: mark('Stores'), icon: 'store' },
             PAYMENTS,

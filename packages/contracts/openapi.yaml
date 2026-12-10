@@ -8137,8 +8137,12 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [supplier, showPrices, index, categories, items]
+                required: [supplier, showPrices, index, categories, promotions, items]
                 properties:
+                  promotions:
+                    description: Decided 2026-12-10 (PRM-3) promotions meant for public visitors.
+                    type: array
+                    items: { $ref: '#/components/schemas/PromotedRow' }
                   supplier:
                     type: object
                     required: [id, name, typeLabel, description, address, phone, logoUrl]
@@ -8257,6 +8261,392 @@ paths:
                       name: { type: string }
                   draftId: { type: string, format: uuid }
                   lines: { type: integer }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /market/store-groups:
+    get:
+      operationId: listStoreGroups
+      summary: The distributor's store groups (seller admins)
+      description: >-
+        Decided 2026-12-10 (owner, PRM-1): groups the distributor names itself ("Halal marts")
+        with the stores in each; archived ones last. Stores never see group names.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The groups.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/StoreGroup' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createStoreGroup
+      summary: Name a new store group (seller admins)
+      description: Decided 2026-12-10 (PRM-1). 409 when a working group has the name. Audited.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 60 }
+      responses:
+        '201':
+          description: Made.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [group]
+                properties:
+                  group: { $ref: '#/components/schemas/StoreGroup' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/store-groups/by-name:
+    put:
+      operationId: setStoreGroupByName
+      summary: A group by name (made when new) with exactly these stores (seller admins)
+      description: >-
+        Decided 2026-12-10 (PRM-7), for the AI assistant's set_store_groups. Stores not listed
+        are taken out (removed_at); only stores that buy from the distributor. Audited.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, storeIds]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 60 }
+                storeIds: { type: array, maxItems: 1000, items: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: All groups now.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                properties:
+                  groups: { type: array, items: { $ref: '#/components/schemas/StoreGroup' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /market/store-groups/{id}:
+    patch:
+      operationId: updateStoreGroup
+      summary: Rename, archive or bring back a store group (seller admins)
+      description: Decided 2026-12-10 (PRM-1). Archiving stops its promotions reaching its stores. Audited.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 1, maxLength: 60 }
+                archived: { type: boolean }
+      responses:
+        '200':
+          description: All groups now.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                properties:
+                  groups: { type: array, items: { $ref: '#/components/schemas/StoreGroup' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/store-groups/{id}/stores:
+    put:
+      operationId: setStoreGroupStores
+      summary: The stores in a group, several at once (seller admins)
+      description: >-
+        Decided 2026-12-10 (PRM-1): the whole list; added and removed by the difference, removed
+        ones keep their row with a date. Only stores that buy from the distributor (400). Audited.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [storeIds]
+              properties:
+                storeIds: { type: array, maxItems: 1000, items: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: All groups now.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                properties:
+                  groups: { type: array, items: { $ref: '#/components/schemas/StoreGroup' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /market/promotions:
+    get:
+      operationId: listPromotions
+      summary: Promotions with results, and the groups and tiers for audiences (seller admins)
+      description: >-
+        Decided 2026-12-10 (owner, PRM-2, PRM-6): newest first, the latest 200. Results: stores
+        that saw it, public views, items added from the Promoted row and boxes (or items)
+        ordered from it while it ran.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, groups, tiers]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Promotion' } }
+                  groups: { type: array, items: { $ref: '#/components/schemas/StoreGroup' } }
+                  tiers:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createPromotion
+      summary: Promote products to chosen stores (seller admins)
+      description: >-
+        Decided 2026-12-10 (owner, PRM-2, PRM-4): placement only, never a price. Up to 20
+        products from the distributor's own catalog, in order; at least one audience; Seoul days,
+        both included. Audited promotion.create.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [title, productIds, audience, startsOn, endsOn]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 80 }
+                note: { type: [string, 'null'], maxLength: 200 }
+                productIds:
+                  { type: array, minItems: 1, maxItems: 20, items: { type: string, format: uuid } }
+                audience:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    allStores: { type: boolean, default: false }
+                    publicVisitors: { type: boolean, default: false }
+                    groupIds: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+                    tierIds: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+                startsOn: { type: string, format: date }
+                endsOn: { type: string, format: date }
+      responses:
+        '201':
+          description: Made.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [promotion]
+                properties:
+                  promotion: { $ref: '#/components/schemas/Promotion' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /market/promotions/{id}:
+    patch:
+      operationId: updatePromotion
+      summary: Change, pause or resume a promotion (seller admins)
+      description: >-
+        Decided 2026-12-10 (PRM-2). If-Match is the version read. Products, when given, replace
+        the list (taken-out ones keep their row). An ended promotion answers 409. Audited
+        promotion.update, .pause or .resume.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                title: { type: string, minLength: 1, maxLength: 80 }
+                note: { type: [string, 'null'], maxLength: 200 }
+                productIds:
+                  { type: array, minItems: 1, maxItems: 20, items: { type: string, format: uuid } }
+                audience:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    allStores: { type: boolean, default: false }
+                    publicVisitors: { type: boolean, default: false }
+                    groupIds: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+                    tierIds: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+                startsOn: { type: string, format: date }
+                endsOn: { type: string, format: date }
+                status: { type: string, enum: [active, paused] }
+      responses:
+        '200':
+          description: Changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [promotion]
+                properties:
+                  promotion: { $ref: '#/components/schemas/Promotion' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+
+  /market/promotions/{id}/end:
+    post:
+      operationId: endPromotion
+      summary: End a promotion now (seller admins)
+      description: Decided 2026-12-10 (PRM-2). Nothing is deleted; it stays with its results. Audited.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Ended.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [promotion]
+                properties:
+                  promotion: { $ref: '#/components/schemas/Promotion' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /market/suppliers/{supplierId}/promotions/{id}/added:
+    post:
+      operationId: promotionAdded
+      summary: The store added a promoted product from the Promoted row (store admins)
+      description: >-
+        Decided 2026-12-10 (PRM-6): counted for the distributor's results. 404 when the store
+        does not see this promotion; 400 when the product is not in it.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: supplierId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [productId, quantity]
+              properties:
+                productId: { type: string, format: uuid }
+                quantity: { type: integer, minimum: 1, maximum: 100000 }
+      responses:
+        '200':
+          description: Counted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -8694,10 +9084,18 @@ paths:
                 type: object
                 required:
                   - items
+                  - promotions
                   - nextCursor
                 properties:
                   nextCursor:
                     $ref: '#/components/schemas/NextCursor'
+                  promotions:
+                    description: >-
+                      Decided 2026-12-10 (PRM-3): promotions for this store, newest first; show
+                      their products first, at the store's own price. A "seen" is counted when
+                      the list opens without a search.
+                    type: array
+                    items: { $ref: '#/components/schemas/PromotedRow' }
                   items:
                     type: array
                     items:
@@ -16864,6 +17262,67 @@ components:
         showPrices: { type: boolean }
         createdAt: { type: string, format: date-time }
         lastUsedAt: { type: [string, 'null'], format: date-time }
+    StoreGroup:
+      type: object
+      description: Decided 2026-12-10 (PRM-1). Stores never see group names.
+      required: [id, name, archived, storeIds, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        archived: { type: boolean }
+        storeIds: { type: array, items: { type: string, format: uuid } }
+        version: { type: integer }
+    PromotedRow:
+      type: object
+      description: Decided 2026-12-10 (PRM-3, PRM-5). Hidden or unavailable products drop out.
+      required: [id, title, note, productIds]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        note: { type: [string, 'null'] }
+        productIds: { type: array, items: { type: string, format: uuid } }
+    Promotion:
+      type: object
+      description: >-
+        Decided 2026-12-10 (PRM-2). state is worked out on the server: scheduled, running, paused
+        or ended. results only in the list and on end.
+      required:
+        [id, title, note, startsOn, endsOn, audience, status, state, products, version, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        note: { type: [string, 'null'] }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+        audience:
+          type: object
+          required: [allStores, publicVisitors, groupIds, tierIds]
+          properties:
+            allStores: { type: boolean }
+            publicVisitors: { type: boolean }
+            groupIds: { type: array, items: { type: string, format: uuid } }
+            tierIds: { type: array, items: { type: string, format: uuid } }
+        status: { type: string, enum: [active, paused, ended] }
+        state: { type: string, enum: [scheduled, running, paused, ended] }
+        products:
+          type: array
+          items:
+            type: object
+            required: [id, name, shown]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              shown: { type: boolean, description: false when hidden or unavailable now. }
+        results:
+          type: object
+          required: [storesSaw, publicViews, added, ordered]
+          properties:
+            storesSaw: { type: integer }
+            publicViews: { type: integer }
+            added: { type: integer }
+            ordered: { type: integer }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
     StoreJoinLink:
       type: object
       description: Decided 2026-12-07. A seller's join link for stores.

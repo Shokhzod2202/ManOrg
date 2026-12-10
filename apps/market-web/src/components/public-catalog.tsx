@@ -42,6 +42,8 @@ interface Catalog {
   showPrices: boolean;
   categories: { id: string; name: string }[];
   items: Item[];
+  /** PRM-3: promotions the distributor shows to everyone who opens the link. */
+  promotions?: { id: string; title: string; note: string | null; productIds: string[] }[];
 }
 
 interface Ordered {
@@ -273,6 +275,56 @@ export function PublicCatalog({ token }: { token: string }) {
         <div className="notice small">{t('Sign in to see your price.')}</div>
       ) : null}
 
+      {!q && !cat
+        ? (data.promotions ?? []).map((p) => {
+            const list = p.productIds
+              .map((id) => data.items.find((i) => i.id === id))
+              .filter((i): i is Item => !!i && i.available);
+            if (!list.length) return null;
+            return (
+              <section key={p.id} className="promoted card stack" data-testid="promoted">
+                <div>
+                  <span className="muted small">{t('Promoted')}</span>
+                  <h3 style={{ margin: 0 }}>{p.title}</h3>
+                  {p.note ? <span className="small">{p.note}</span> : null}
+                </div>
+                <div className="promoted-row">
+                  {list.map((i) => {
+                    const box = byBox(i);
+                    const n = basket[i.id]?.n ?? 0;
+                    const price = linked
+                      ? null
+                      : box
+                        ? (i.sale?.boxSalePrice ?? i.boxPrice)
+                        : (i.sale?.salePrice ?? i.price);
+                    return (
+                      <div key={i.id} className="promoted-card">
+                        {i.imageUrl ? (
+                          <img src={i.imageUrl} alt="" width={96} height={96} />
+                        ) : (
+                          <span className="promoted-noimg" />
+                        )}
+                        <b className="small">{i.name}</b>
+                        {price !== null ? <span className="small">{won(price)}</span> : null}
+                        <button
+                          type="button"
+                          className={n ? 'ghost small' : 'small'}
+                          onClick={() => change(i, n + 1)}
+                        >
+                          {n
+                            ? t('{n} in basket · add more', { n })
+                            : box
+                              ? t('Add a box')
+                              : t('Add')}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })
+        : null}
       {shown.length ? (
         <div className="catalog-grid" data-testid="catalog-items">
           {shown.map((i) => {

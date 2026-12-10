@@ -3,10 +3,12 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Icon } from '../../../components/icons';
 import { JoinLinkCard } from '../../../components/join-link';
+import { StoreGroups } from '../../../components/store-groups';
 import { Switch } from '../../../components/settings-sections';
 import { type Terms, TermsForm, termsText, type TierOption } from '../../../components/terms';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, post, put } from '../../../lib/api';
+import { useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
 import { t } from '../../../lib/i18n';
 
@@ -25,6 +27,7 @@ interface Customer {
  * delivery days, cut-off and minimum order (decided 2026-12-06, store plan).
  */
 export default function Customers() {
+  const admin = useSession().org?.role === 'admin';
   const state = useLoad(() =>
     Promise.all([
       get<{ items: Customer[] }>('/market/customers'),
@@ -181,6 +184,13 @@ export default function Customers() {
           </>
         )}
       </Loaded>
+      {state.data && admin ? (
+        <StoreGroups
+          stores={state.data[0].items
+            .filter((x) => x.status === 'approved')
+            .map((x) => ({ id: x.organization.id, name: x.organization.name }))}
+        />
+      ) : null}
     </div>
   );
 }

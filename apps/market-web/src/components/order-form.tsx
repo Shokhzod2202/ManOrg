@@ -44,6 +44,14 @@ interface Item {
   starred: boolean;
 }
 
+/** Decided 2026-12-10 (PRM-3): a promotion for this store, its products in order. */
+interface Promoted {
+  id: string;
+  title: string;
+  note: string | null;
+  productIds: string[];
+}
+
 /** What a line needs for the total and the review: from the catalog or from the truck. */
 type Named = { name: string; yourPrice: number | null; caseQuantity?: number | null };
 
@@ -89,7 +97,7 @@ export function OrderForm({
   const [onlyStarred, setOnlyStarred] = useState(false);
   const catalog = useLoad(
     () =>
-      get<{ items: Item[] }>(
+      get<{ items: Item[]; promotions?: Promoted[] }>(
         `/market/suppliers/${supplierId}/catalog?q=${encodeURIComponent(query)}`,
       ),
     [supplierId, query],
@@ -368,8 +376,80 @@ export function OrderForm({
             .filter((i) => !onlyStarred || starred(i))
             .sort((a, b) => Number(starred(b)) - Number(starred(a)));
           const guessed = d.items.filter((i) => guessFor(i) !== undefined);
+          const byId = new Map(d.items.map((i) => [i.id, i]));
           return (
             <>
+              {!q
+                ? (d.promotions ?? []).map((p) => {
+                    const list = p.productIds
+                      .map((id) => byId.get(id))
+                      .filter((i): i is Item => !!i && i.available);
+                    if (!list.length) return null;
+                    return (
+                      <section
+                        key={p.id}
+                        className="promoted card stack"
+                        data-testid="promoted"
+                        aria-label={t('Promoted for you')}
+                      >
+                        <div>
+                          <span className="muted small">{t('Promoted for you')}</span>
+                          <h3 style={{ margin: 0 }}>{p.title}</h3>
+                          {p.note ? <span className="small">{p.note}</span> : null}
+                        </div>
+                        <div className="promoted-row">
+                          {list.map((i) => {
+                            const unit = unitOf(i);
+                            const items = qty[i.id] ?? 0;
+                            const box =
+                              i.caseQuantity && i.yourPrice != null
+                                ? i.yourPrice * i.caseQuantity
+                                : null;
+                            return (
+                              <div key={i.id} className="promoted-card" data-testid="promoted-card">
+                                {i.imageUrl ? (
+                                  <img src={i.imageUrl} alt="" width={96} height={96} />
+                                ) : (
+                                  <span className="promoted-noimg">
+                                    <Icon name="stock" size={28} />
+                                  </span>
+                                )}
+                                <b className="small">{i.name}</b>
+                                <span className="small">
+                                  {i.sale && i.regularPrice != null ? (
+                                    <s className="muted">{won(i.regularPrice)}</s>
+                                  ) : null}{' '}
+                                  {box != null && unit === 'box'
+                                    ? t('{price} a box', { price: won(box) })
+                                    : won(i.yourPrice)}
+                                </span>
+                                <button
+                                  type="button"
+                                  className={items ? 'ghost small' : 'small'}
+                                  onClick={() => {
+                                    const next = stepped(items, 1, unit, i.caseQuantity);
+                                    setLine(i, next);
+                                    void post(
+                                      `/market/suppliers/${supplierId}/promotions/${p.id}/added`,
+                                      { productId: i.id, quantity: next - items },
+                                    ).catch(() => undefined);
+                                  }}
+                                  data-testid="promoted-add"
+                                >
+                                  {items
+                                    ? t('{n} added · add more', {
+                                        n: shownIn(items, unit, i.caseQuantity),
+                                      })
+                                    : t('Add')}
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    );
+                  })
+                : null}
               {guessed.length ? (
                 <div className="notice small row between" data-testid="usual-bar">
                   <span>

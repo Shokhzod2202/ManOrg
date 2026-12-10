@@ -14,6 +14,7 @@ import type {
   CatalogOrderInput,
   PublicCatalogQuery,
 } from './catalog-links.schemas';
+import { promotionsFor } from './promotions.service';
 import { saleAt } from './tier-pricing';
 
 const TOKEN = /^[A-Za-z0-9_-]{38}$/;
@@ -243,7 +244,15 @@ export class CatalogLinksService {
             : null,
         });
       }
-      if (!q && !query.type && !query.preview) {
+      // PRM-3: promotions for public visitors show at the top too.
+      const counted = !q && !query.type && !query.preview;
+      const promotions = await promotionsFor(
+        tx,
+        sellerId,
+        { storeId: null, tierId: null, groupIds: [] },
+        counted,
+      );
+      if (counted) {
         await tx.catalogLinkEvent.create({
           data: { organizationId: sellerId, linkId: link.id, kind: 'view' },
         });
@@ -263,6 +272,7 @@ export class CatalogLinksService {
         // CAT-7: search engines index the page only when the distributor is in the directory.
         index: o.directoryListed,
         categories: types,
+        promotions,
         items,
       };
     });

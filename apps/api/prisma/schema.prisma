@@ -331,6 +331,11 @@ model Organization {
   wallLinks                  WallLink[]
   catalogLinks               CatalogLink[]
   catalogLinkEvents          CatalogLinkEvent[]
+  storeGroups                StoreGroup[]
+  storeGroupMembers          StoreGroupMember[]
+  promotions                 Promotion[]
+  promotionProducts          PromotionProduct[]
+  promotionEvents            PromotionEvent[]
   storeJoinLinks             StoreJoinLink[]
   telegramChatLinks          TelegramChatLink[]
   telegramChatCodes          TelegramChatCode[]
@@ -607,6 +612,7 @@ model Product {
   organization     Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   type             ProductType?         @relation(fields: [typeId], references: [id], onDelete: SetNull)
   ingredients      ProductIngredient[]
+  promotionLines   PromotionProduct[]
   employeeProducts EmployeeProduct[]
   outputEntries    OutputEntry[]
   prices           ProductPrice[]
@@ -2981,4 +2987,105 @@ model OrganizationNameHistory {
 
   @@index([organizationId, changedAt])
   @@map("organization_name_history")
+}
+
+/// Decided 2026-12-10 (owner, PRM-1): a distributor's own names for kinds of stores ("Halal
+/// marts"). Stores never see them. Archived, never deleted.
+model StoreGroup {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  name           String
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdById    String    @map("created_by") @db.Uuid
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  members      StoreGroupMember[]
+
+  @@index([organizationId])
+  @@map("store_groups")
+}
+
+/// PRM-1: a store in a group; removing it sets removed_at.
+model StoreGroupMember {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  groupId        String    @map("group_id") @db.Uuid
+  storeOrgId     String    @map("store_org_id") @db.Uuid
+  addedById      String    @map("added_by") @db.Uuid
+  addedAt        DateTime  @default(now()) @map("added_at") @db.Timestamptz(3)
+  removedAt      DateTime? @map("removed_at") @db.Timestamptz(3)
+  removedById    String?   @map("removed_by") @db.Uuid
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  group        StoreGroup   @relation(fields: [groupId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, groupId])
+  @@index([organizationId, storeOrgId])
+  @@map("store_group_members")
+}
+
+/// Decided 2026-12-10 (owner, PRM-2 to PRM-5): products promoted to chosen stores, shown first
+/// in their catalog. Placement only, never a price. Status 'active', 'paused' or 'ended'.
+model Promotion {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  title          String
+  note           String?
+  startsAt       DateTime  @map("starts_at") @db.Timestamptz(3)
+  endsAt         DateTime  @map("ends_at") @db.Timestamptz(3)
+  allStores      Boolean   @default(false) @map("all_stores")
+  publicVisitors Boolean   @default(false) @map("public_visitors")
+  groupIds       String[]  @default([]) @map("group_ids") @db.Uuid
+  tierIds        String[]  @default([]) @map("tier_ids") @db.Uuid
+  status         String    @default("active")
+  endedAt        DateTime? @map("ended_at") @db.Timestamptz(3)
+  createdById    String    @map("created_by") @db.Uuid
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  products     PromotionProduct[]
+  events       PromotionEvent[]
+
+  @@index([organizationId, endsAt])
+  @@map("promotions")
+}
+
+/// PRM-2: a promoted product, in order; taking it out sets removed_at.
+model PromotionProduct {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  promotionId    String    @map("promotion_id") @db.Uuid
+  productId      String    @map("product_id") @db.Uuid
+  sortOrder      Int       @default(0) @map("sort_order")
+  removedAt      DateTime? @map("removed_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  promotion    Promotion    @relation(fields: [promotionId], references: [id], onDelete: Restrict)
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, promotionId])
+  @@map("promotion_products")
+}
+
+/// PRM-6: what a promotion brought: 'seen', 'added' or 'ordered' (quantity in boxes or items).
+model PromotionEvent {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  promotionId    String   @map("promotion_id") @db.Uuid
+  storeOrgId     String?  @map("store_org_id") @db.Uuid
+  productId      String?  @map("product_id") @db.Uuid
+  kind           String
+  quantity       Int      @default(0)
+  at             DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  promotion    Promotion    @relation(fields: [promotionId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, promotionId])
+  @@map("promotion_events")
 }

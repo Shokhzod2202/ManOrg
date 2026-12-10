@@ -458,6 +458,32 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
       data: { ...org, token: `catalog-${org.organizationId}`, createdById: admin!.id },
     });
     await tx.catalogLinkEvent.create({ data: { ...org, linkId: catalogLink.id, kind: 'view' } });
+    // Decided 2026-12-10 (PRM-1 to PRM-6): a store group with a member, and a promotion.
+    const storeGroup = await tx.storeGroup.create({
+      data: { ...org, name: 'Fixture group', createdById: admin!.id },
+    });
+    await tx.storeGroupMember.create({
+      data: {
+        ...org,
+        groupId: storeGroup.id,
+        storeOrgId: org.organizationId,
+        addedById: admin!.id,
+      },
+    });
+    const promotion = await tx.promotion.create({
+      data: {
+        ...org,
+        title: 'Fixture promotion',
+        startsAt: new Date(),
+        endsAt: new Date(Date.now() + 86_400_000),
+        allStores: true,
+        createdById: admin!.id,
+      },
+    });
+    await tx.promotionProduct.create({
+      data: { ...org, promotionId: promotion.id, productId: product.id },
+    });
+    await tx.promotionEvent.create({ data: { ...org, promotionId: promotion.id, kind: 'seen' } });
     // Decided 2026-12-10: a habit smart defaults learned.
     await tx.userHabit.create({
       data: {

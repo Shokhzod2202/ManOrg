@@ -4465,6 +4465,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/store-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The distributor's store groups (seller admins)
+         * @description Decided 2026-12-10 (owner, PRM-1): groups the distributor names itself ("Halal marts") with the stores in each; archived ones last. Stores never see group names.
+         */
+        get: operations["listStoreGroups"];
+        put?: never;
+        /**
+         * Name a new store group (seller admins)
+         * @description Decided 2026-12-10 (PRM-1). 409 when a working group has the name. Audited.
+         */
+        post: operations["createStoreGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/store-groups/by-name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * A group by name (made when new) with exactly these stores (seller admins)
+         * @description Decided 2026-12-10 (PRM-7), for the AI assistant's set_store_groups. Stores not listed are taken out (removed_at); only stores that buy from the distributor. Audited.
+         */
+        put: operations["setStoreGroupByName"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/store-groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename, archive or bring back a store group (seller admins)
+         * @description Decided 2026-12-10 (PRM-1). Archiving stops its promotions reaching its stores. Audited.
+         */
+        patch: operations["updateStoreGroup"];
+        trace?: never;
+    };
+    "/market/store-groups/{id}/stores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * The stores in a group, several at once (seller admins)
+         * @description Decided 2026-12-10 (PRM-1): the whole list; added and removed by the difference, removed ones keep their row with a date. Only stores that buy from the distributor (400). Audited.
+         */
+        put: operations["setStoreGroupStores"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Promotions with results, and the groups and tiers for audiences (seller admins)
+         * @description Decided 2026-12-10 (owner, PRM-2, PRM-6): newest first, the latest 200. Results: stores that saw it, public views, items added from the Promoted row and boxes (or items) ordered from it while it ran.
+         */
+        get: operations["listPromotions"];
+        put?: never;
+        /**
+         * Promote products to chosen stores (seller admins)
+         * @description Decided 2026-12-10 (owner, PRM-2, PRM-4): placement only, never a price. Up to 20 products from the distributor's own catalog, in order; at least one audience; Seoul days, both included. Audited promotion.create.
+         */
+        post: operations["createPromotion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/promotions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change, pause or resume a promotion (seller admins)
+         * @description Decided 2026-12-10 (PRM-2). If-Match is the version read. Products, when given, replace the list (taken-out ones keep their row). An ended promotion answers 409. Audited promotion.update, .pause or .resume.
+         */
+        patch: operations["updatePromotion"];
+        trace?: never;
+    };
+    "/market/promotions/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a promotion now (seller admins)
+         * @description Decided 2026-12-10 (PRM-2). Nothing is deleted; it stays with its results. Audited.
+         */
+        post: operations["endPromotion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/suppliers/{supplierId}/promotions/{id}/added": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The store added a promoted product from the Promoted row (store admins)
+         * @description Decided 2026-12-10 (PRM-6): counted for the distributor's results. 404 when the store does not see this promotion; 400 when the product is not in it.
+         */
+        post: operations["promotionAdded"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/store-join/{sellerId}/{token}": {
         parameters: {
             query?: never;
@@ -7851,6 +8019,60 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             lastUsedAt: string | null;
+        };
+        /** @description Decided 2026-12-10 (PRM-1). Stores never see group names. */
+        StoreGroup: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            archived: boolean;
+            storeIds: string[];
+            version: number;
+        };
+        /** @description Decided 2026-12-10 (PRM-3, PRM-5). Hidden or unavailable products drop out. */
+        PromotedRow: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            note: string | null;
+            productIds: string[];
+        };
+        /** @description Decided 2026-12-10 (PRM-2). state is worked out on the server: scheduled, running, paused or ended. results only in the list and on end. */
+        Promotion: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            note: string | null;
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            audience: {
+                allStores: boolean;
+                publicVisitors: boolean;
+                groupIds: string[];
+                tierIds: string[];
+            };
+            /** @enum {string} */
+            status: "active" | "paused" | "ended";
+            /** @enum {string} */
+            state: "scheduled" | "running" | "paused" | "ended";
+            products: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @description false when hidden or unavailable now. */
+                shown: boolean;
+            }[];
+            results?: {
+                storesSaw: number;
+                publicViews: number;
+                added: number;
+                ordered: number;
+            };
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
         };
         /** @description Decided 2026-12-07. A seller's join link for stores. */
         StoreJoinLink: {
@@ -18406,6 +18628,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description Decided 2026-12-10 (PRM-3) promotions meant for public visitors. */
+                        promotions: components["schemas"]["PromotedRow"][];
                         supplier: {
                             /** Format: uuid */
                             id: string;
@@ -18502,6 +18726,392 @@ export interface operations {
                         /** Format: uuid */
                         draftId: string;
                         lines: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listStoreGroups: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The groups. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["StoreGroup"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createStoreGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Made. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        group: components["schemas"]["StoreGroup"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    setStoreGroupByName: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    storeIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description All groups now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        groups: components["schemas"]["StoreGroup"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateStoreGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    archived?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description All groups now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        groups: components["schemas"]["StoreGroup"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    setStoreGroupStores: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    storeIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description All groups now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        groups: components["schemas"]["StoreGroup"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listPromotions: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Promotion"][];
+                        groups: components["schemas"]["StoreGroup"][];
+                        tiers: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createPromotion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title: string;
+                    note?: string | null;
+                    productIds: string[];
+                    audience: {
+                        /** @default false */
+                        allStores?: boolean;
+                        /** @default false */
+                        publicVisitors?: boolean;
+                        groupIds?: string[];
+                        tierIds?: string[];
+                    };
+                    /** Format: date */
+                    startsOn: string;
+                    /** Format: date */
+                    endsOn: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Made. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        promotion: components["schemas"]["Promotion"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updatePromotion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title?: string;
+                    note?: string | null;
+                    productIds?: string[];
+                    audience?: {
+                        /** @default false */
+                        allStores?: boolean;
+                        /** @default false */
+                        publicVisitors?: boolean;
+                        groupIds?: string[];
+                        tierIds?: string[];
+                    };
+                    /** Format: date */
+                    startsOn?: string;
+                    /** Format: date */
+                    endsOn?: string;
+                    /** @enum {string} */
+                    status?: "active" | "paused";
+                };
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        promotion: components["schemas"]["Promotion"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    endPromotion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        promotion: components["schemas"]["Promotion"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    promotionAdded: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                supplierId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    productId: string;
+                    quantity: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Counted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
                     };
                 };
             };
@@ -18889,6 +19499,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         nextCursor: components["schemas"]["NextCursor"];
+                        /** @description Decided 2026-12-10 (PRM-3): promotions for this store, newest first; show their products first, at the store's own price. A "seen" is counted when the list opens without a search. */
+                        promotions: components["schemas"]["PromotedRow"][];
                         items: {
                             /** Format: uuid */
                             id: string;

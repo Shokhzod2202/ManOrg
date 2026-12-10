@@ -3122,3 +3122,36 @@ ul.plain {
     grid-template-columns: 1fr;
   }
 }
+
+/* Decided 2026-12-10 (PRM-3): promoted products at the top of a supplier's catalog. */
+.promoted {
+  border: 1px solid var(--accent-soft, #dbe4ff);
+}
+.promoted-row {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scroll-snap-type: x proximity;
+}
+.promoted-card {
+  flex: 0 0 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  scroll-snap-align: start;
+  min-width: 0;
+}
+.promoted-card img,
+.promoted-noimg {
+  width: 96px;
+  height: 96px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--muted-bg, #f1f3f7);
+  display: grid;
+  place-items: center;
+}
+.promoted-card b {
+  overflow-wrap: anywhere;
+}

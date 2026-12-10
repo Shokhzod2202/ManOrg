@@ -25,6 +25,7 @@ import { matchesSearch } from './search-text';
 import { USUAL_LOOKBACK_DAYS, USUAL_MAX_ORDERS, usualQuantities } from './usual-order';
 import { deliveryDays, localNow, type OrderTerms } from './order-terms';
 import { priceForTier, regularPriceForTier, saleAt, tierForBuyer } from './tier-pricing';
+import { promotionsFor, viewerAt } from './promotions.service';
 import { smallAvatar } from '../storage/avatar-image';
 import { CONTENT_TYPES, newKey, parseKey, sniffImage } from '../storage/storage-keys';
 import { MAX_PRODUCT_IMAGE_BYTES } from '../products/products.service';
@@ -1278,6 +1279,13 @@ export class CatalogService {
       );
       await switchOrganization(tx, supplierId);
       const tier = await tierForBuyer(tx, supplierId, org.organizationId);
+      // PRM-3: promotions for this store come first; a "seen" is counted when the list opens.
+      const promotions = await promotionsFor(
+        tx,
+        supplierId,
+        await viewerAt(tx, supplierId, org.organizationId),
+        !q,
+      );
       const now = new Date();
       const rows = await tx.product.findMany({
         where: {
@@ -1326,7 +1334,7 @@ export class CatalogService {
           starred: stars.has(p.id),
         });
       }
-      return { items, nextCursor: null };
+      return { items, promotions, nextCursor: null };
     });
   }
 }

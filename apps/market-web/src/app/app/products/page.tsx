@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { AiPrompt } from '../../../components/ai-prompt';
 import { PRODUCTS_PROMPT } from '../../../lib/ai-prompts';
@@ -988,6 +989,11 @@ export default function Products() {
                 >
                   {sharing ? t('Close') : t('Share catalog')}
                 </button>
+              ) : null}
+              {seller ? (
+                <Link className="btn ghost" href="/app/promotions">
+                  {t('Promotions')}
+                </Link>
               ) : null}
             </span>
           ) : null

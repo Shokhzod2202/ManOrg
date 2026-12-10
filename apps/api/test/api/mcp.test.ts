@@ -10,6 +10,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Api, auditFor, createTestApp, type Session } from '../helpers/app';
+import { seoulDay } from '../../src/mcp/tools';
 import { asOwner, disconnectDatabases, resetDatabase } from '../helpers/db';
 
 let app: INestApplication;
@@ -594,5 +595,78 @@ describe('public catalog link tools (CAT-10, decided 2026-12-10)', () => {
     expect(await toolNames(storeKey)).not.toContain('set_catalog_link');
     const audit = await auditFor(renewed.link.id, { organizationId: distId, userId: owner.userId });
     expect(audit.map((a) => a.actorType)).toContain('bot');
+  });
+});
+
+describe('promotion tools (PRM-7, decided 2026-12-10)', () => {
+  it('an assistant groups stores, creates, pauses and ends a promotion; audited as the bot', async () => {
+    const distId = await api.createOrganization(owner, 'Promo Wholesale', 'distributor');
+    const dist = () => api.as(owner, distId);
+    const key = (
+      await dist().post('/agent-keys').send({ name: 'Promo bot', access: 'write' }).expect(201)
+    ).body.key as string;
+    const product = (
+      await dist().post('/market/products').send({ name: 'Dates', anchorPrice: 9000 }).expect(201)
+    ).body.id as string;
+    const text = (r: { body: { result: { content: { text: string }[] } } }) =>
+      JSON.parse(r.body.result.content[0]!.text);
+    const grouped = text(
+      await call(key, 'set_store_groups', { name: 'Halal marts', store_ids: [] }).expect(200),
+    );
+    expect(grouped.groups).toEqual([
+      expect.objectContaining({ name: 'Halal marts', storeIds: [] }),
+    ]);
+    const made = text(
+      await call(key, 'create_promotion', {
+        title: 'New dates',
+        product_ids: [product],
+        group_ids: [grouped.groups[0].id],
+        starts_on: seoulDay(),
+        ends_on: seoulDay(3),
+      }).expect(200),
+    );
+    expect(made.promotion).toMatchObject({ title: 'New dates', state: 'running' });
+    const paused = text(
+      await call(key, 'update_promotion', {
+        promotion_id: made.promotion.id,
+        version: made.promotion.version,
+        status: 'paused',
+      }).expect(200),
+    );
+    expect(paused.promotion.state).toBe('paused');
+    const stale = await call(key, 'update_promotion', {
+      promotion_id: made.promotion.id,
+      version: made.promotion.version,
+      title: 'Old',
+    }).expect(200);
+    expect(stale.body.result.isError).toBe(true);
+    const nobody = await call(key, 'create_promotion', {
+      title: 'Nobody',
+      product_ids: [product],
+      starts_on: seoulDay(),
+      ends_on: seoulDay(),
+    }).expect(200);
+    expect(nobody.body.result.isError).toBe(true);
+    await call(key, 'end_promotion', { promotion_id: made.promotion.id }).expect(200);
+    const list = text(await call(key, 'list_promotions').expect(200));
+    expect(list.items[0]).toMatchObject({ id: made.promotion.id, state: 'ended' });
+    const audit = await auditFor(made.promotion.id, {
+      organizationId: distId,
+      userId: owner.userId,
+    });
+    expect(audit.map((a) => a.action)).toEqual([
+      'promotion.create',
+      'promotion.pause',
+      'promotion.end',
+    ]);
+    expect(audit.every((a) => a.actorType === 'bot')).toBe(true);
+    // A store's assistant has none of these.
+    const storeKey = (
+      await store()
+        .post('/agent-keys')
+        .send({ name: 'Store promo bot', access: 'write' })
+        .expect(201)
+    ).body.key as string;
+    expect(await toolNames(storeKey)).not.toContain('create_promotion');
   });
 });
