@@ -510,6 +510,13 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.click('[data-testid=ask-correction] >> button:has-text("Send to")');
   await s.waitForSelector('[data-testid=corrections-waiting] >> text=You asked');
   await shot(s, '23b-store-correction-asked');
+  // Decided 2026-12-11 (owner): what waits for a decision is under Actions needed on Today.
+  await d.click('aside nav >> text=Today');
+  await d.click('[data-testid=actions-needed]');
+  await d.waitForSelector(
+    '[data-testid="action-deliveries.correction"] >> text=Itaewon Halal Mart',
+  );
+  await shot(d, '23b-dist-actions-needed');
   await d.click('aside nav >> text=Orders');
   await d.waitForSelector('[data-testid=corrections-waiting] >> text=One bag came torn');
   await shot(d, '23c-dist-correction-to-decide');

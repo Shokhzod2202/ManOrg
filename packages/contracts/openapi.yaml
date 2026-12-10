@@ -5073,6 +5073,65 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  /actions:
+    get:
+      operationId: listActions
+      summary: "Today's Actions needed: what waits for the caller's decision"
+      description: >-
+        Decided 2026-12-11 (owner): every organization's Today shows one expandable "Actions
+        needed" field. The server reads the records themselves (deliveries a supplier asked the
+        store to approve, delivery corrections the other side asked for, order changes, payments to
+        approve or confirm, stores asking to buy, people applying to join, business detail changes,
+        stock counts, client transfers for purchases and coupons, refund requests), not the
+        notices, so a group disappears as soon as anyone handles it. Each group is included only
+        when the caller holds the capability that acts on it, so staff see only what they may
+        decide. Names are partner organizations only, never clients. Read-only; oldest first.
+      tags: [notifications]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  total: { type: integer, minimum: 0 }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [kind, count, since, names]
+                      properties:
+                        kind:
+                          type: string
+                          enum:
+                            - deliveries.approve
+                            - deliveries.correction
+                            - orders.change
+                            - payments.review
+                            - payments.confirm
+                            - stores.request
+                            - staff.application
+                            - details.change
+                            - stock.count
+                            - checkout.transfer
+                            - checkout.coupon
+                            - checkout.refund
+                        count: { type: integer, minimum: 1 }
+                        since: { type: string, format: date-time }
+                        names:
+                          type: array
+                          maxItems: 3
+                          items: { type: string }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /notifications:
     get:
       operationId: listNotifications

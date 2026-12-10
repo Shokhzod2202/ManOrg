@@ -2852,6 +2852,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Today's Actions needed: what waits for the caller's decision
+         * @description Decided 2026-12-11 (owner): every organization's Today shows one expandable "Actions needed" field. The server reads the records themselves (deliveries a supplier asked the store to approve, delivery corrections the other side asked for, order changes, payments to approve or confirm, stores asking to buy, people applying to join, business detail changes, stock counts, client transfers for purchases and coupons, refund requests), not the notices, so a group disappears as soon as anyone handles it. Each group is included only when the caller holds the capability that acts on it, so staff see only what they may decide. Names are partner organizations only, never clients. Read-only; oldest first.
+         */
+        get: operations["listActions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications": {
         parameters: {
             query?: never;
@@ -15430,6 +15450,43 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listActions: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        total: number;
+                        items: {
+                            /** @enum {string} */
+                            kind: "deliveries.approve" | "deliveries.correction" | "orders.change" | "payments.review" | "payments.confirm" | "stores.request" | "staff.application" | "details.change" | "stock.count" | "checkout.transfer" | "checkout.coupon" | "checkout.refund";
+                            count: number;
+                            /** Format: date-time */
+                            since: string;
+                            names: string[];
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listNotifications: {

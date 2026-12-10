@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useMemo } from 'react';
 import { Icon } from '../../components/icons';
+import { NoticeBanner } from '../../components/notice-banner';
 import {
   BackButton,
   BellButton,
@@ -116,6 +117,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="shell">
+      {/* Decided 2026-12-11 (owner): fresh notices drop down from the top. */}
+      <NoticeBanner />
       <aside className="side" aria-label={t('Main')}>
         <div className="brand-row side-brand">
           <Brand sub={org.organization.name} />
