@@ -227,3 +227,70 @@ button.menu-card:active {
     animation: none;
   }
 }
+
+/* Decided 2026-12-10 (owner): the welcome for a client who has not joined a store yet. */
+.welcome-hero {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 8px 2px 0;
+}
+.welcome-hero h1 {
+  margin: 0 0 4px;
+}
+.welcome-hero p {
+  margin: 0;
+}
+.welcome-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--grey-soft);
+  overflow: hidden;
+}
+.welcome-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--green);
+  transition: width 0.4s ease;
+}
+.welcome-steps,
+.welcome-how {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.welcome-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.welcome-steps li.done {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.welcome-tick {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.welcome-steps li.done .welcome-tick {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+.welcome-how li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.welcome .cam-start-big {
+  width: 100%;
+}

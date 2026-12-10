@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { Welcome } from '../../../components/welcome';
 import { Icon } from '../../../components/icons';
 import { Loaded } from '../../../components/ui';
 import { get } from '../../../lib/api';
@@ -12,6 +13,8 @@ import { useLoad } from '../../../lib/use-load';
 /** MANUAL C3: the stores this client joined, last visited first. */
 export default function Stores() {
   const state = useLoad(() => get<{ stores: StoreRow[] }>('/client/stores'));
+  // Decided 2026-12-10 (owner): no store yet → a welcome, not an empty list.
+  if (state.data && state.data.stores.length === 0) return <Welcome />;
   return (
     <div className="stack">
       <header className="top">

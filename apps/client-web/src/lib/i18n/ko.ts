@@ -223,4 +223,27 @@ export const ko: Record<string, string> = {
   '{n} item': '{n}개 품목',
   '{n} items': '{n}개 품목',
   '→ make sure': '→ 확인:',
+  'Account created': '계정 만들기 완료',
+  'Getting started': '시작하기',
+  'How it works': '이렇게 사용해요',
+  'Join your first store': '첫 매장 가입하기',
+  'Make it yours': '나에게 맞추기',
+  'Mobile number added': '휴대폰 번호 등록 완료',
+  Open: '열기',
+  'Or paste the store’s link': '또는 매장 링크 붙여넣기',
+  'Pay by bank transfer or a coupon, right on your phone.':
+    '휴대폰에서 바로 계좌이체나 쿠폰으로 결제하세요.',
+  'Scan each item as you pick it up.': '상품을 고를 때마다 스캔하세요.',
+  'Scan the store’s QR poster': '매장 QR 포스터 스캔하기',
+  'Shop without the queue: scan, pay on your phone and walk out.':
+    '줄 서지 않고 쇼핑하세요: 스캔하고, 휴대폰으로 결제하고, 바로 나가세요.',
+  'Show your pass at the door and go.': '출구에서 패스를 보여 주고 나가세요.',
+  'Store link': '매장 링크',
+  'Stores that use Haydar have a QR poster at the door, or send you a link.':
+    'Haydar를 쓰는 매장은 입구에 QR 포스터가 있거나 링크를 보내 줍니다.',
+  'That is not a store link. Scan the QR poster, or ask the store for its link.':
+    '매장 링크가 아닙니다. QR 포스터를 스캔하거나 매장에 링크를 요청하세요.',
+  'Welcome, {name}!': '{name}님, 환영합니다!',
+  'Your name, as stores see it': '매장에 보이는 내 이름',
+  '{done} of {all} done': '{all}개 중 {done}개 완료',
 };

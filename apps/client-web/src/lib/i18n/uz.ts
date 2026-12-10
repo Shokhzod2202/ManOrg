@@ -223,4 +223,27 @@ export const uz: Record<string, string> = {
   '{n} item': '{n} ta mahsulot',
   '{n} items': '{n} ta mahsulot',
   '→ make sure': '→ tekshiring:',
+  'Account created': 'Hisob yaratildi',
+  'Getting started': 'Boshlash',
+  'How it works': 'Qanday ishlaydi',
+  'Join your first store': 'Birinchi do‘koningizga qo‘shiling',
+  'Make it yours': 'O‘zingizga moslang',
+  'Mobile number added': 'Telefon raqami qo‘shildi',
+  Open: 'Ochish',
+  'Or paste the store’s link': 'Yoki do‘kon havolasini joylang',
+  'Pay by bank transfer or a coupon, right on your phone.':
+    'Telefoningizda bank o‘tkazmasi yoki kupon bilan to‘lang.',
+  'Scan each item as you pick it up.': 'Har bir mahsulotni olganingizda skanerlang.',
+  'Scan the store’s QR poster': 'Do‘kon QR plakatini skanerlash',
+  'Shop without the queue: scan, pay on your phone and walk out.':
+    'Navbatsiz xarid qiling: skanerlang, telefonda to‘lang va chiqib keting.',
+  'Show your pass at the door and go.': 'Eshikda passni ko‘rsating va keting.',
+  'Store link': 'Do‘kon havolasi',
+  'Stores that use Haydar have a QR poster at the door, or send you a link.':
+    'Haydar’dan foydalanadigan do‘konlar eshigida QR plakat bo‘ladi yoki sizga havola yuboradi.',
+  'That is not a store link. Scan the QR poster, or ask the store for its link.':
+    'Bu do‘kon havolasi emas. QR plakatni skanerlang yoki do‘kondan havolasini so‘rang.',
+  'Welcome, {name}!': 'Xush kelibsiz, {name}!',
+  'Your name, as stores see it': 'Do‘konlar ko‘radigan ismingiz',
+  '{done} of {all} done': '{all} tadan {done} tasi bajarildi',
 };

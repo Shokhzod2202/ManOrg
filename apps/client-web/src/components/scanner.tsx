@@ -510,9 +510,12 @@ export function Scanner({
   onCode,
   live = false,
   compact = false,
+  label,
 }: {
   onCode: (code: string) => void;
   live?: boolean;
+  /** With `compact`: a big camera button with this text (the welcome's "Scan the QR poster"). */
+  label?: string;
   /** Decided 2026-12-08: only the camera button (a search box beside it takes typed codes). */
   compact?: boolean;
 }) {
@@ -570,15 +573,26 @@ export function Scanner({
   if (compact)
     return showButton ? (
       <>
-        <button
-          type="button"
-          className="icon-btn cam-open"
-          aria-label={t('Scan with the camera')}
-          onClick={openCamera}
-          data-testid="scan-camera"
-        >
-          <Icon name="camera" size={22} />
-        </button>
+        {label ? (
+          <button
+            type="button"
+            className="cam-start-big"
+            onClick={openCamera}
+            data-testid="scan-camera"
+          >
+            <Icon name="camera" size={28} /> {label}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="icon-btn cam-open"
+            aria-label={t('Scan with the camera')}
+            onClick={openCamera}
+            data-testid="scan-camera"
+          >
+            <Icon name="camera" size={22} />
+          </button>
+        )}
         {sheetView}
       </>
     ) : null;

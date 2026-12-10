@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { Welcome } from '../../../components/welcome';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ProductTile } from '../../../components/cards';
 import { Icon } from '../../../components/icons';
@@ -27,6 +28,8 @@ export default function Scan() {
     setStoreId(list.find((s) => s.id === last)?.id ?? list[0]!.id);
   }, [stores.data, storeId]);
 
+  // Decided 2026-12-10 (owner): no store yet → a welcome, not an empty screen.
+  if (stores.data && stores.data.stores.length === 0) return <Welcome />;
   return (
     <Loaded
       state={stores}
