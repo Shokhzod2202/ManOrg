@@ -314,4 +314,10 @@ export const ko: Record<string, string> = {
   'You get {rate}% back as points when you pay by transfer here.':
     '이 가게에서 계좌이체로 결제하면 {rate}%가 포인트로 적립됩니다.',
   'Your points': '내 포인트',
+  'Hello, {name}': '안녕하세요, {name}님',
+  'Join a store to write to it.': '가게에 가입하면 메시지를 보낼 수 있어요.',
+  'No barcode? Tap to add.': '바코드가 없나요? 눌러서 담기',
+  'No messages yet': '아직 메시지가 없습니다',
+  Rescan: '다시 스캔',
+  You: '나',
 };

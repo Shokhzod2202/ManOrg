@@ -4,7 +4,6 @@ import { Welcome } from '../../../components/welcome';
 import { Icon } from '../../../components/icons';
 import { Loaded } from '../../../components/ui';
 import { get } from '../../../lib/api';
-import { BASE_PATH } from '../../../lib/base';
 import { count } from '../../../lib/format';
 import { t } from '../../../lib/i18n';
 import type { StoreRow } from '../../../lib/types';
@@ -20,11 +19,7 @@ export default function Stores() {
   return (
     <div className="stack">
       <header className="top">
-        <h1 className="row" style={{ gap: 10 }}>
-          {/* Decided 2026-12-10 (owner): the Haydar Stores bag logo on client pages. */}
-          <img src={`${BASE_PATH}/store-logo.png`} alt="" width={22} height={36} />
-          {t('Stores')}
-        </h1>
+        <h1>{t('Your stores')}</h1>
       </header>
       <Loaded
         state={state}

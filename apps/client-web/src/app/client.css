@@ -357,3 +357,160 @@ button.menu-card:active {
   gap: 4px;
   font-weight: 600;
 }
+
+/* Decided 2026-12-10 (owner): the top bar on the main tabs: logo, store and greeting, messages and
+   basket. It stays on top while the page scrolls; each tab's own title sits below it. */
+.app-bar {
+  position: sticky;
+  top: 0;
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -12px -14px 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.app-bar-logo {
+  flex: none;
+  width: 26px;
+  height: auto;
+}
+.app-bar-title {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  line-height: 1.15;
+}
+.app-bar-hello {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.app-bar-store {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+}
+.app-bar-name {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The real select covers the name, so a tap opens the phone's own picker. */
+.app-bar-store select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.app-bar-btn {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.app-bar-btn:active {
+  transform: scale(0.96);
+}
+.app-bar-count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 19px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.client:has(.app-bar) .top {
+  position: static;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+
+/* Decided 2026-12-10 (owner): on Scan the camera is a short strip, so the store's menu shows
+   below it without scrolling. */
+.scan-page .cam {
+  aspect-ratio: auto;
+  height: clamp(140px, 22vh, 190px);
+  max-height: none;
+}
+.scan-page .cam-frame {
+  top: 18%;
+  bottom: 18%;
+  left: 8%;
+  right: 8%;
+}
+.scan-page .cam-tools .cam-btn {
+  min-height: 34px;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+}
+.scan-page .cam-caption {
+  bottom: 8px;
+  font-size: 0.82rem;
+  padding: 4px 12px;
+}
+.scan-page input {
+  min-height: 42px;
+}
+.scan-page > .stack {
+  gap: 10px;
+}
+.rescan-btn {
+  width: 100%;
+  min-height: 48px;
+  font-size: 1rem;
+  border-radius: 14px;
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.section-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.scan-page .menu-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.scan-page .menu-card {
+  padding: 6px;
+  font-size: 0.85rem;
+  border-radius: 14px;
+}
+.scan-page .menu-card img,
+.scan-page .menu-card .ph {
+  border-radius: 10px;
+}
+/* Idle, the short strip keeps only the camera icon and "Tap to scan". */
+.scan-page .cam-start .small {
+  display: none;
+}

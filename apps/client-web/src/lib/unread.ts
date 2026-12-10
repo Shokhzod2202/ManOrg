@@ -19,11 +19,16 @@ export const refreshUnread = () => listeners.forEach((l) => l());
 
 export function useUnread(key?: string) {
   const [rows, setRows] = useState<ChatRow[]>([]);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     let live = true;
     const load = () =>
       get<{ items: ChatRow[] }>('/client/chats')
-        .then((r) => live && setRows(r.items))
+        .then((r) => {
+          if (!live) return;
+          setRows(r.items);
+          setLoaded(true);
+        })
         .catch(() => undefined);
     void load();
     listeners.add(load);
@@ -38,6 +43,7 @@ export function useUnread(key?: string) {
   }, [key]);
   return {
     rows,
+    loaded,
     total: rows.reduce((n, r) => n + r.unread, 0),
     of: (storeId: string) => rows.find((r) => r.storeId === storeId)?.unread ?? 0,
   };

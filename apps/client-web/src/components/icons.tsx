@@ -34,6 +34,7 @@ const PATHS: Record<
   | 'doc'
   | 'send'
   | 'download'
+  | 'cart'
   | 'truckOpen',
   string
 > = {
@@ -72,6 +73,8 @@ const PATHS: Record<
   doc: 'M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5M9 13h6M9 17h6',
   send: 'M4 12 20 4l-6 16-3-7zM11 13l9-9',
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  // A shopping cart (decided 2026-12-10): the basket in the client app's top bar.
+  cart: 'M3 4h2.5l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 8H6.3M9.5 19a1.3 1.3 0 1 0 0 .1M17.5 19a1.3 1.3 0 1 0 0 .1',
   // An open-bed truck: the bed has no top, like a cart.
   truckOpen:
     'M2 8v8h12V8M14 11h4l3 3v2h-7M6.5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM17 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',

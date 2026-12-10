@@ -316,4 +316,10 @@ export const uz: Record<string, string> = {
   'You get {rate}% back as points when you pay by transfer here.':
     "Bu yerda o'tkazma bilan to'lasangiz, {rate}% ball sifatida qaytadi.",
   'Your points': 'Ballaringiz',
+  'Hello, {name}': 'Salom, {name}',
+  'Join a store to write to it.': "Yozish uchun do'konga qo'shiling.",
+  'No barcode? Tap to add.': "Shtrix-kod yo'qmi? Bosib qo'shing.",
+  'No messages yet': "Hali xabar yo'q",
+  Rescan: 'Qayta skanerlash',
+  You: 'Siz',
 };

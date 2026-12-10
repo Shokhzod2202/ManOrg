@@ -474,6 +474,13 @@ function Camera({
           </button>
         ) : null}
       </div>
+      {/* Decided 2026-12-10 (owner): a clear Rescan button once an item was read and added. */}
+      {waiting ? (
+        <button type="button" className="rescan-btn" onClick={next} data-testid="rescan">
+          <Icon name="scan" size={20} />
+          {t('Rescan')}
+        </button>
+      ) : null}
       {state === 'denied' ? <AllowCamera detail={detail} /> : null}
       {state === 'error' && detail ? (
         <span className="muted small">{t('Phone says: {detail}', { detail })}</span>
