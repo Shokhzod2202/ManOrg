@@ -27,6 +27,13 @@ export const updateMeSchema = z
   .refine((v) => v.name !== undefined || v.phone !== undefined, 'Send name or phone.');
 export type UpdateMeInput = z.infer<typeof updateMeSchema>;
 
+/**
+ * Decided 2026-12-10 (owner): an existing store or bakery account starts shopping with the same
+ * email and password; the client profile only needs the mobile number.
+ */
+export const startShoppingSchema = z.strictObject({ phone });
+export type StartShoppingInput = z.infer<typeof startShoppingSchema>;
+
 export const joinSchema = z.strictObject({ source: z.enum(['link', 'qr']).default('link') });
 
 export const addLineSchema = z.union([

@@ -246,4 +246,11 @@ export const ko: Record<string, string> = {
   'Welcome, {name}!': '{name}님, 환영합니다!',
   'Your name, as stores see it': '매장에 보이는 내 이름',
   '{done} of {all} done': '{all}개 중 {done}개 완료',
+  'Sign in with this account': '이 계정으로 로그인',
+  'Start shopping': '쇼핑 시작',
+  'Start shopping with this account': '이 계정으로 쇼핑 시작하기',
+  'This email already has a HAYDAR account (a store or bakery account). Sign in with its password to start shopping with it.':
+    '이 이메일은 이미 HAYDAR 계정(매장 또는 베이커리 계정)이 있습니다. 그 비밀번호로 로그인하면 이 계정으로 쇼핑할 수 있습니다.',
+  'This is your store or bakery account. Add your mobile number to shop in Haydar stores with the same email and password. Nothing changes in your store.':
+    '매장 또는 베이커리 계정입니다. 휴대폰 번호를 추가하면 같은 이메일과 비밀번호로 Haydar 매장에서 쇼핑할 수 있습니다. 매장 설정은 바뀌지 않습니다.',
 };

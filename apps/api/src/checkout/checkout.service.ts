@@ -1080,13 +1080,17 @@ export class CheckoutService {
         if (used.count !== 1 || checked.count !== 1) reason = 'used';
       }
       const valid = reason === null;
+      // Decided 2026-12-10 (owner): staff may shop at their own store; the check says so, and
+      // warns (and audits) when someone checks their own pass.
+      const staff = p ? await this.isStaff(tx, org.organizationId, p.userId) : false;
+      const ownPass = p?.userId === user.userId;
       await this.audit.record(tx, {
         organizationId: org.organizationId,
         actor: actorFor(user),
         action: 'purchase_pass.check',
         entity: pass ? 'client_purchase' : 'organization',
         entityId: pass?.purchaseId ?? org.organizationId,
-        after: { valid, reason },
+        after: { valid, reason, ...(staff ? { staff } : {}), ...(ownPass ? { ownPass } : {}) },
       });
       const usedPass =
         pass && reason === 'used'
@@ -1100,6 +1104,7 @@ export class CheckoutService {
         valid,
         reason,
         usedAt: usedPass?.usedAt ?? null,
+        ownPass,
         purchase: p
           ? {
               id: p.id,
@@ -1108,6 +1113,7 @@ export class CheckoutService {
               total: p.total,
               paidAt: p.paidAt,
               client,
+              staff,
               lines: valid
                 ? await tx.clientPurchaseLine.findMany({
                     where: { purchaseId: p.id },
@@ -1209,6 +1215,15 @@ export class CheckoutService {
     };
   }
 
+  /** Whether this person works at the store (an active membership, not removed). */
+  private async isStaff(tx: Tx, storeId: string, userId: string) {
+    const m = await tx.membership.findFirst({
+      where: { organizationId: storeId, userId, status: 'active', removedAt: null },
+      select: { id: true },
+    });
+    return m !== null;
+  }
+
   private async names(tx: Tx, ids: string[]) {
     const rows = await tx.user.findMany({
       where: { id: { in: [...new Set(ids)] } },
@@ -1271,7 +1286,13 @@ export class CheckoutService {
     return {
       id: p.id,
       receiptNo: receiptNo(p.id),
-      client: { userId: p.userId, name: names.get(p.userId) ?? '' },
+      // Decided 2026-12-10 (owner): a store or bakery account may also shop; a purchase by this
+      // store's own staff is marked.
+      client: {
+        userId: p.userId,
+        name: names.get(p.userId) ?? '',
+        staff: await this.isStaff(tx, p.organizationId, p.userId),
+      },
       status: p.status,
       total: p.total,
       itemCount: p.itemCount,

@@ -142,6 +142,39 @@ describe('AUTH-1 to AUTH-4: client accounts', () => {
     await cl().get('/checkout/transfers').set('X-Organization-Id', storeId).expect(404);
     await api.as(owner).get('/client/stores').expect(403);
   });
+
+  // Decided 2026-12-10 (owner): a store or bakery account shops with its own sign-in.
+  it('a store account starts shopping after signing in, audited', async () => {
+    await api.http
+      .post('/api/v1/client/me/start-shopping')
+      .send({ phone: '010-8888-1212' })
+      .expect(401);
+    await api.as(owner).post('/client/me/start-shopping').send({}).expect(400);
+    // The client's number is taken.
+    await api
+      .as(owner)
+      .post('/client/me/start-shopping')
+      .send({ phone: '010-5555-6666' })
+      .expect(409);
+    const me = await api
+      .as(owner)
+      .post('/client/me/start-shopping')
+      .send({ phone: '010-8888-1212' })
+      .expect(200);
+    expect(me.body).toMatchObject({ phone: '+821088881212', email: owner.email });
+    // Again: nothing changes.
+    await api
+      .as(owner)
+      .post('/client/me/start-shopping')
+      .send({ phone: '010-8888-3434' })
+      .expect(200);
+    expect((await api.as(owner).get('/client/me').expect(200)).body.phone).toBe('+821088881212');
+    await api.as(owner).get('/client/stores').expect(200);
+    const rows = await auditFor(owner.userId, { organizationId: null, userId: owner.userId });
+    expect(rows.filter((r) => r.action === 'client.start_shopping')).toHaveLength(1);
+    // Store powers stay as they were.
+    await adm().get('/checkout/transfers').expect(200);
+  });
 });
 
 describe('HC-2 to HC-4: setup, join link, menu', () => {
@@ -335,7 +368,8 @@ describe('CL-12 to CL-14, HC-6, HC-11, PASS: pay by transfer, approve, pass', ()
     expect(ok).toMatchObject({
       valid: true,
       reason: null,
-      purchase: { itemCount: 5, total: 20900 },
+      ownPass: false,
+      purchase: { itemCount: 5, total: 20900, staff: false },
     });
     const again = (await emp().post('/checkout/passes/check').send({ code }).expect(200)).body;
     expect(again).toMatchObject({ valid: false, reason: 'used' });
@@ -577,5 +611,49 @@ describe('CL-15 to CL-17, HC-9, HC-13: coupons', () => {
       .patch(`/checkout/coupon-groups/${g.id}`)
       .send({ storeIds: [storeId, store2Id, otherId] })
       .expect(403);
+  });
+});
+
+describe('staff shopping at their own store (decided 2026-12-10)', () => {
+  // Decided 2026-12-10 (owner): staff may shop at their own store; it is marked and a self-check warns.
+  it('marks a purchase by the store’s own staff and warns when they check their own pass', async () => {
+    const me = () => api.as(staff);
+    await me().post('/client/me/start-shopping').send({ phone: '010-7777-1212' }).expect(200);
+    await me().post(`/client/join/${storeId}/${token}`).send({}).expect(200);
+    await me()
+      .post(`/client/stores/${storeId}/basket/lines`)
+      .send({ productId: samsa })
+      .expect(201);
+    await adm()
+      .put('/checkout/settings')
+      .send({
+        bankName: 'KB국민은행',
+        accountNumber: '123456-01-234567',
+        accountHolder: 'Halal Mart',
+        autoApproveTransfers: true,
+      })
+      .expect(200);
+    const id = (await me().post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200)).body
+      .purchase.id;
+    await me().post(`/client/purchases/${id}/sent`).expect(200);
+    const listed = (await adm().get(`/checkout/purchases/${id}`).expect(200)).body.purchase;
+    expect(listed.client).toMatchObject({ userId: staff.userId, staff: true });
+    const code = (await me().post(`/client/purchases/${id}/pass`).expect(200)).body.code;
+    const own = (await emp().post('/checkout/passes/check').send({ code }).expect(200)).body;
+    expect(own).toMatchObject({ valid: true, ownPass: true, purchase: { staff: true } });
+    const audit = await auditFor(id, { organizationId: storeId, userId: owner.userId });
+    expect(audit.find((r) => r.action === 'purchase_pass.check')?.after).toMatchObject({
+      staff: true,
+      ownPass: true,
+    });
+    await adm()
+      .put('/checkout/settings')
+      .send({
+        bankName: 'KB국민은행',
+        accountNumber: '123456-01-234567',
+        accountHolder: 'Halal Mart',
+        autoApproveTransfers: false,
+      })
+      .expect(200);
   });
 });

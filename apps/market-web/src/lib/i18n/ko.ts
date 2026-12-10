@@ -1581,4 +1581,7 @@ export const ko: Record<string, string> = {
     '✨ 회색 숫자는 평소 주문량입니다. ✓는 담기, ✕는 건너뛰기.',
   '✨ Opened on what you usually pick. Change it any time.':
     '✨ 평소 고르는 것으로 열었습니다. 언제든 바꿀 수 있습니다.',
+  'Staff of this store': '이 매장 직원',
+  'This is your own purchase. Ask a colleague to check it.':
+    '본인의 구매입니다. 동료에게 확인을 부탁하세요.',
 };

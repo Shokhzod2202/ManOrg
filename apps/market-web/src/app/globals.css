@@ -2790,3 +2790,12 @@ button.stock-tile.on {
 .stepper input:not(:placeholder-shown) {
   font-weight: 700;
 }
+
+/* Decided 2026-12-10 (owner): a staff member checking their own pass is warned. */
+.pass-own {
+  background: #fff;
+  color: var(--red);
+  border-radius: 10px;
+  padding: 0.5rem 0.8rem;
+  font-weight: 700;
+}

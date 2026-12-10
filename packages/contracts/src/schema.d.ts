@@ -5040,6 +5040,26 @@ export interface paths {
         patch: operations["updateClientMe"];
         trace?: never;
     };
+    "/client/me/start-shopping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A store or bakery account starts shopping with its own sign-in
+         * @description Decided 2026-12-10 (owner): an existing account (signed in, so the password is proven) adds a client profile with its mobile number and can then use the client app with the same email and password. Its store powers do not change. Audited (client.start_shopping). Calling it again changes nothing.
+         */
+        post: operations["startClientShopping"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/client/stores": {
         parameters: {
             query?: never;
@@ -5832,6 +5852,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             receiptNo: string;
+            /** @description userId, name, and staff (decided 2026-12-10): the buyer works at this store. */
             client: {
                 [key: string]: unknown;
             };
@@ -5856,6 +5877,9 @@ export interface components {
             reason: "unknown" | "used" | "expired" | "not_paid" | "refunded" | "replaced" | null;
             /** Format: date-time */
             usedAt?: string | null;
+            /** @description Decided 2026-12-10: the person checking is the one who bought it (a warning; audited). */
+            ownPass?: boolean;
+            /** @description Includes `staff` (decided 2026-12-10): the buyer works at this store. */
             purchase: Record<string, never> | null;
         };
         Plan: {
@@ -19647,6 +19671,36 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    startClientShopping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description A Korean mobile number. */
+                    phone: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The client account now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientMe"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
             409: components["responses"]["Conflict"];
         };
     };

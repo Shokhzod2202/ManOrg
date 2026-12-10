@@ -28,7 +28,8 @@ interface Line {
 interface Purchase {
   id: string;
   receiptNo: string;
-  client: { userId: string; name: string };
+  /** staff: the buyer works at this store (decided 2026-12-10). */
+  client: { userId: string; name: string; staff?: boolean };
   status: string;
   total: number;
   itemCount: number;
@@ -252,6 +253,12 @@ function Transfers({ onChange }: { onChange: () => void }) {
               <div className="row between">
                 <div>
                   <b>{p.client.name}</b>
+                  {p.client.staff ? (
+                    <>
+                      {' '}
+                      <span className="pill warn">{t('Staff of this store')}</span>
+                    </>
+                  ) : null}
                   <div className="muted small">
                     {t('Purchase {no} · {n} items · sent {time}', {
                       no: p.receiptNo,
@@ -426,6 +433,12 @@ function Purchases({ admin }: { admin: boolean }) {
                 >
                   <span>
                     <b>{p.client.name}</b>{' '}
+                    {p.client.staff ? (
+                      <>
+                        {' '}
+                        <span className="pill warn">{t('Staff of this store')}</span>
+                      </>
+                    ) : null}
                     <span className="muted small">
                       #{p.receiptNo} · {time(p.orderedAt)}
                     </span>

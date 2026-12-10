@@ -22,6 +22,8 @@ import {
   purchasesQuerySchema,
   type SignUpInput,
   signUpSchema,
+  type StartShoppingInput,
+  startShoppingSchema,
   type UpdateMeInput,
   updateMeSchema,
 } from './client.schemas';
@@ -66,6 +68,16 @@ export class ClientController {
   @Get('me')
   me(@CurrentUser() user: AuthUser) {
     return this.clients.me(user.userId);
+  }
+
+  /** Decided 2026-12-10 (owner): a store or bakery account adds shopping (mobile number). */
+  @Post('me/start-shopping')
+  @HttpCode(200)
+  startShopping(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(startShoppingSchema) body: StartShoppingInput,
+  ) {
+    return this.clients.startShopping(user.userId, body);
   }
 
   @Patch('me')

@@ -1611,4 +1611,7 @@ export const uz: Record<string, string> = {
     '✨ Kulrang raqamlar — odatda buyurtma qiladiganingiz. ✓ qo‘shadi, ✕ o‘tkazib yuboradi.',
   '✨ Opened on what you usually pick. Change it any time.':
     '✨ Odatda tanlaganingiz bilan ochildi. Istalgan payt o‘zgartiring.',
+  'Staff of this store': 'Shu do‘kon xodimi',
+  'This is your own purchase. Ask a colleague to check it.':
+    'Bu o‘zingizning xaridingiz. Tekshirishni hamkasbingizdan so‘rang.',
 };

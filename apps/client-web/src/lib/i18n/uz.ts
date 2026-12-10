@@ -246,4 +246,11 @@ export const uz: Record<string, string> = {
   'Welcome, {name}!': 'Xush kelibsiz, {name}!',
   'Your name, as stores see it': 'Do‘konlar ko‘radigan ismingiz',
   '{done} of {all} done': '{all} tadan {done} tasi bajarildi',
+  'Sign in with this account': 'Shu hisob bilan kirish',
+  'Start shopping': 'Xaridni boshlash',
+  'Start shopping with this account': 'Shu hisob bilan xarid qilishni boshlang',
+  'This email already has a HAYDAR account (a store or bakery account). Sign in with its password to start shopping with it.':
+    'Bu email’da allaqachon HAYDAR hisobi bor (do‘kon yoki novvoyxona hisobi). U bilan xarid qilish uchun uning paroli bilan kiring.',
+  'This is your store or bakery account. Add your mobile number to shop in Haydar stores with the same email and password. Nothing changes in your store.':
+    'Bu sizning do‘kon yoki novvoyxona hisobingiz. Telefon raqamingizni qo‘shing va Haydar do‘konlarida xuddi shu email va parol bilan xarid qiling. Do‘koningizda hech narsa o‘zgarmaydi.',
 };

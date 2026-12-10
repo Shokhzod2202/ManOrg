@@ -23,7 +23,12 @@ import { Prisma } from '../generated/prisma/client';
 import { parseScaleBarcode, scaleItemBarcodes } from '../market/scale-barcode';
 import { NotificationsService } from '../notifications/notifications.service';
 import { StorageService } from '../storage/storage.service';
-import { type AddLineInput, type SignUpInput, type UpdateMeInput } from './client.schemas';
+import {
+  type AddLineInput,
+  type SignUpInput,
+  type StartShoppingInput,
+  type UpdateMeInput,
+} from './client.schemas';
 
 const TOKEN = /^[A-Za-z0-9_-]{16,64}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -99,6 +104,41 @@ export class ClientService {
         tokens: await this.tokens.issuePair(tx, id),
       };
     });
+  }
+
+  /**
+   * Decided 2026-12-10 (owner): a signed-in account without a client profile (a store or bakery
+   * account) starts shopping: the client profile is added with its mobile number. Signing in
+   * proved the password, so nobody can add shopping to another person's account. Audited.
+   * Calling it again changes nothing.
+   */
+  async startShopping(userId: string, input: StartShoppingInput) {
+    await this.db.run({ organizationId: null, userId }, async (tx) => {
+      const existing = await tx.clientProfile.findUnique({ where: { userId } });
+      if (existing) return;
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: { deletedAt: true },
+      });
+      if (!user || user.deletedAt) throw Errors.unauthenticated();
+      try {
+        await tx.clientProfile.create({ data: { userId, phone: input.phone } });
+      } catch (e) {
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+          throw Errors.conflict('PHONE_TAKEN', 'An account with this phone number already exists.');
+        }
+        throw e;
+      }
+      await this.audit.record(tx, {
+        organizationId: null,
+        actor: userActor(userId),
+        action: 'client.start_shopping',
+        entity: 'user',
+        entityId: userId,
+        after: { phone: input.phone },
+      });
+    });
+    return this.me(userId);
   }
 
   me(userId: string) {

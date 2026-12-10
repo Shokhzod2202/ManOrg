@@ -10703,6 +10703,44 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /client/me/start-shopping:
+    post:
+      operationId: startClientShopping
+      summary: A store or bakery account starts shopping with its own sign-in
+      description: >-
+        Decided 2026-12-10 (owner): an existing account (signed in, so the password is proven) adds a
+        client profile with its mobile number and can then use the client app with the same email and
+        password. Its store powers do not change. Audited (client.start_shopping). Calling it again
+        changes nothing.
+      tags:
+        - client
+      x-tenant-scoped: false
+      x-tenant-actor: client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [phone]
+              properties:
+                phone:
+                  type: string
+                  description: A Korean mobile number.
+      responses:
+        '200':
+          description: The client account now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientMe'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /client/stores:
     get:
       operationId: listClientStores
@@ -13043,6 +13081,7 @@ components:
         client:
           type: object
           additionalProperties: true
+          description: 'userId, name, and staff (decided 2026-12-10): the buyer works at this store.'
         status:
           type: string
         total:
@@ -13097,9 +13136,13 @@ components:
           type: string
           format: date-time
           nullable: true
+        ownPass:
+          type: boolean
+          description: 'Decided 2026-12-10: the person checking is the one who bought it (a warning; audited).'
         purchase:
           type: object
           nullable: true
+          description: 'Includes `staff` (decided 2026-12-10): the buyer works at this store.'
     Plan:
       type: object
       required:
