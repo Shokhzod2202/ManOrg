@@ -253,4 +253,23 @@ export const ko: Record<string, string> = {
     '이 이메일은 이미 HAYDAR 계정(매장 또는 베이커리 계정)이 있습니다. 그 비밀번호로 로그인하면 이 계정으로 쇼핑할 수 있습니다.',
   'This is your store or bakery account. Add your mobile number to shop in Haydar stores with the same email and password. Nothing changes in your store.':
     '매장 또는 베이커리 계정입니다. 휴대폰 번호를 추가하면 같은 이메일과 비밀번호로 Haydar 매장에서 쇼핑할 수 있습니다. 매장 설정은 바뀌지 않습니다.',
+  'Add a screenshot of the transfer': '이체 화면 캡처를 추가하세요',
+  Change: '변경',
+  Choose: '선택',
+  'Could not read the clipboard. Choose the screenshot instead.':
+    '클립보드를 읽을 수 없습니다. 캡처 파일을 선택하세요.',
+  'No picture to paste. Take a screenshot in your bank app and copy it first.':
+    '붙여넣을 사진이 없습니다. 은행 앱에서 화면을 캡처해 먼저 복사하세요.',
+  'Open your bank app, paste the account and the amount, send it and take a screenshot. Then add the screenshot here and tap the button.':
+    '은행 앱을 열어 계좌와 금액을 붙여넣고 보낸 뒤 화면을 캡처하세요. 그다음 여기에 캡처를 추가하고 버튼을 누르세요.',
+  Paste: '붙여넣기',
+  'Proof added': '증빙 추가됨',
+  'See the proof you sent': '보낸 증빙 보기',
+  'The store checks it before your coupon is added. Required.':
+    '쿠폰이 추가되기 전에 매장이 확인합니다. 필수입니다.',
+  'The store checks it before your purchase is approved. Required.':
+    '구매가 승인되기 전에 매장이 확인합니다. 필수입니다.',
+  'Transfer screenshot': '이체 화면 캡처',
+  'Use a file of at most 10 MB.': '10MB 이하의 파일을 사용하세요.',
+  'Use a screenshot (picture) or a PDF receipt.': '화면 캡처(사진)나 PDF 영수증을 사용하세요.',
 };

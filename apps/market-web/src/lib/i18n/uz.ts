@@ -1626,4 +1626,8 @@ export const uz: Record<string, string> = {
   'Last bought': 'Oxirgi xarid',
   'No client matches.': 'Mos mijoz topilmadi.',
   Coupon: 'Kupon',
+  'No screenshot (sent before screenshots were required).':
+    'Skrinshot yo‘q (skrinshot majburiy bo‘lishidan oldin yuborilgan).',
+  'Tap to see it full size': 'To‘liq hajmda ko‘rish uchun bosing',
+  'Transfer screenshot': 'O‘tkazma skrinshoti',
 };

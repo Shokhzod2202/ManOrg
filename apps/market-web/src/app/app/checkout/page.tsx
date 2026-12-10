@@ -48,7 +48,13 @@ interface Purchase {
   refundedBy: string | null;
   refundReason: string | null;
   pass: { usedAt: string | null; usedBy: string | null } | null;
+  proof?: Proof | null;
   lines: Line[];
+}
+/** Decided 2026-12-10 (owner): the client's transfer screenshot or receipt. */
+interface Proof {
+  url: string;
+  type: string;
 }
 interface CouponOrder {
   id: string;
@@ -58,6 +64,7 @@ interface CouponOrder {
   status: string;
   sentAt: string | null;
   autoApproved: boolean;
+  proof?: Proof | null;
   client?: { userId: string; name: string };
 }
 
@@ -161,6 +168,36 @@ function Checkout() {
 // ---------------------------------------------------------------------------------------------
 // HC-6: transfers to approve
 // ---------------------------------------------------------------------------------------------
+
+/**
+ * Decided 2026-12-10 (owner): the transfer proof next to the amount, so staff compare it with
+ * the bank app before approving. Tap to see it full size.
+ */
+function ProofView({ proof }: { proof?: Proof | null }) {
+  if (!proof) {
+    return (
+      <span className="muted small" data-testid="no-proof">
+        {t('No screenshot (sent before screenshots were required).')}
+      </span>
+    );
+  }
+  const pdf = proof.type === 'application/pdf';
+  return (
+    <a
+      className="proof-view"
+      href={proof.url}
+      target="_blank"
+      rel="noreferrer"
+      data-testid="transfer-proof"
+    >
+      {pdf ? <span className="proof-view-pdf">PDF</span> : <img src={proof.url} alt="" />}
+      <span>
+        <b>{t('Transfer screenshot')}</b>
+        <span className="muted small">{t('Tap to see it full size')}</span>
+      </span>
+    </a>
+  );
+}
 
 function Transfers({ onChange }: { onChange: () => void }) {
   const state = useLoad(() =>
@@ -278,6 +315,7 @@ function Transfers({ onChange }: { onChange: () => void }) {
                   })}
                 </span>
               ) : null}
+              <ProofView proof={p.proof} />
               <LinesList lines={p.lines} />
               {decide('purchases', p.id)}
             </div>
@@ -296,6 +334,7 @@ function Transfers({ onChange }: { onChange: () => void }) {
                 </div>
                 <b style={{ fontSize: 20 }}>{won(o.price)}</b>
               </div>
+              <ProofView proof={o.proof} />
               {decide('coupon-orders', o.id)}
             </div>
           ))}
@@ -454,6 +493,7 @@ function Purchases({ admin }: { admin: boolean }) {
                 </button>
                 {open === p.id ? (
                   <div className="stack">
+                    {p.transferAmount ? <ProofView proof={p.proof} /> : null}
                     <LinesList lines={p.lines} />
                     <div className="muted small stack" style={{ gap: 2 }}>
                       {p.couponAmount ? (

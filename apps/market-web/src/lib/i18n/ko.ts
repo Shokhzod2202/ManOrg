@@ -1596,4 +1596,8 @@ export const ko: Record<string, string> = {
   'Last bought': '최근 구매',
   'No client matches.': '일치하는 고객이 없습니다.',
   Coupon: '쿠폰',
+  'No screenshot (sent before screenshots were required).':
+    '캡처 없음 (캡처가 필수가 되기 전에 보냄).',
+  'Tap to see it full size': '눌러서 크게 보기',
+  'Transfer screenshot': '이체 화면 캡처',
 };

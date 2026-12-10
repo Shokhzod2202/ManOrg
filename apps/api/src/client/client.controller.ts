@@ -7,8 +7,11 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { type AuthUser, CurrentUser, Public } from '../common/request-context';
 import { ZodBody, ZodQuery } from '../common/zod';
@@ -27,7 +30,7 @@ import {
   type UpdateMeInput,
   updateMeSchema,
 } from './client.schemas';
-import { ClientService } from './client.service';
+import { ClientService, MAX_TRANSFER_PROOF_BYTES } from './client.service';
 
 const uuid = new ParseUUIDPipe();
 
@@ -174,10 +177,18 @@ export class ClientController {
     return this.clients.purchase(user.userId, id);
   }
 
+  /** Decided 2026-12-10 (owner): multipart with the transfer proof in `proof`; required. */
   @Post('purchases/:id/sent')
   @HttpCode(200)
-  sent(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
-    return this.clients.sent(user.userId, id);
+  @UseInterceptors(
+    FileInterceptor('proof', { limits: { fileSize: MAX_TRANSFER_PROOF_BYTES + 1, files: 1 } }),
+  )
+  sent(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @UploadedFile() proof: Express.Multer.File | undefined,
+  ) {
+    return this.clients.sent(user.userId, id, proof);
   }
 
   @Post('purchases/:id/cancel')
@@ -212,10 +223,18 @@ export class ClientController {
     return this.clients.orderCoupon(user.userId, storeId, body.offerId);
   }
 
+  /** Decided 2026-12-10 (owner): multipart with the transfer proof in `proof`; required. */
   @Post('coupon-orders/:id/sent')
   @HttpCode(200)
-  couponSent(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
-    return this.clients.couponSent(user.userId, id);
+  @UseInterceptors(
+    FileInterceptor('proof', { limits: { fileSize: MAX_TRANSFER_PROOF_BYTES + 1, files: 1 } }),
+  )
+  couponSent(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @UploadedFile() proof: Express.Multer.File | undefined,
+  ) {
+    return this.clients.couponSent(user.userId, id, proof);
   }
 
   @Post('coupon-orders/:id/cancel')

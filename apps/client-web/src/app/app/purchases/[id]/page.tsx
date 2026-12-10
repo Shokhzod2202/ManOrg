@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { CopyButton } from '../../../../components/copy';
+import { type ProofFile, proofForm, TransferProof } from '../../../../components/transfer-proof';
 import { Icon } from '../../../../components/icons';
 import { PassScreen } from '../../../../components/pass';
 import { ErrorNote, Loaded } from '../../../../components/ui';
@@ -52,10 +53,13 @@ export default function PurchaseScreen() {
     if (p && p.status !== 'paid' && pass) setPass(null);
   }, [p, pass]);
 
+  const [proof, setProof] = useState<ProofFile | null>(null);
+  // Decided 2026-12-10 (owner): sent only with the screenshot or receipt of the transfer.
   const sent = () =>
-    act.run(async () =>
-      setData(await post<{ purchase: Purchase }>(`/client/purchases/${id}/sent`)),
-    );
+    act.run(async () => {
+      if (!proof) return;
+      setData(await post<{ purchase: Purchase }>(`/client/purchases/${id}/sent`, proofForm(proof)));
+    });
   const cancel = () =>
     act.run(async () =>
       setData(await post<{ purchase: Purchase }>(`/client/purchases/${id}/cancel`)),
@@ -117,7 +121,7 @@ export default function PurchaseScreen() {
                     </div>
                     <p className="muted small">
                       {t(
-                        'Open your bank app, paste the account and the amount, send it, then come back and tap the button.',
+                        'Open your bank app, paste the account and the amount, send it and take a screenshot. Then add the screenshot here and tap the button.',
                       )}
                     </p>
                   </>
@@ -131,8 +135,20 @@ export default function PurchaseScreen() {
                     {t('{amount} comes from your coupon.', { amount: won(purchase.couponAmount) })}
                   </p>
                 ) : null}
+                {purchase.bank ? (
+                  <TransferProof
+                    value={proof}
+                    onChange={setProof}
+                    disabled={act.busy}
+                    hint={t('The store checks it before your purchase is approved. Required.')}
+                  />
+                ) : null}
                 <ErrorNote error={act.error} />
-                <button onClick={() => void sent()} disabled={act.busy} data-testid="sent">
+                <button
+                  onClick={() => void sent()}
+                  disabled={act.busy || !proof || !purchase.bank}
+                  data-testid="sent"
+                >
                   {t('I have sent it')}
                 </button>
                 <button
@@ -152,6 +168,11 @@ export default function PurchaseScreen() {
                 <span className="muted small">
                   {t('This page updates by itself. Keep your items with you until it says Paid.')}
                 </span>
+                {purchase.proof ? (
+                  <a className="small" href={purchase.proof.url} target="_blank" rel="noreferrer">
+                    {t('See the proof you sent')}
+                  </a>
+                ) : null}
               </section>
             ) : null}
             {purchase.status === 'paid' ? (

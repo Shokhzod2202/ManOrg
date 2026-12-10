@@ -11177,6 +11177,11 @@ paths:
       summary:
         '“I have sent it”: the transfer waits for the store, or is approved at once when the store
         approves automatically (CL-14)'
+      description: >-
+        Multipart: the transfer proof is required (decided 2026-12-10, owner). Without it, or with
+        a file that is not a picture or PDF, the request is refused with 400 (fields.proof) and the
+        purchase stays waiting. The proof is stored privately under the store; the store's staff
+        see it on the transfer they review, and the client sees it on the purchase.
       tags:
         - client
       parameters:
@@ -11186,6 +11191,21 @@ paths:
           schema:
             type: string
             format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - proof
+              properties:
+                proof:
+                  type: string
+                  format: binary
+                  description: >-
+                    Screenshot or receipt of the transfer. JPEG, PNG, WebP or PDF, at most 10 MB;
+                    the type is read from the file's first bytes.
       responses:
         '200':
           description: OK.
@@ -11423,6 +11443,11 @@ paths:
     post:
       operationId: sentCouponOrder
       summary: “I have sent it” for a coupon (CL-16)
+      description: >-
+        Multipart: the transfer proof is required (decided 2026-12-10, owner). Without it, or with
+        a file that is not a picture or PDF, the request is refused with 400 (fields.proof) and the
+        coupon stays waiting. The proof is stored privately under the store; the store's staff
+        see it on the transfer they review.
       tags:
         - client
       parameters:
@@ -11432,6 +11457,21 @@ paths:
           schema:
             type: string
             format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - proof
+              properties:
+                proof:
+                  type: string
+                  format: binary
+                  description: >-
+                    Screenshot or receipt of the transfer. JPEG, PNG, WebP or PDF, at most 10 MB;
+                    the type is read from the file's first bytes.
       responses:
         '200':
           description: OK.
@@ -13014,6 +13054,13 @@ components:
         - transferAmount
         - lines
       properties:
+        proof:
+          description: The transfer proof the client sent (decided 2026-12-10); a short-lived private link.
+          nullable: true
+          type: object
+          properties:
+            url: { type: string }
+            type: { type: string }
         id:
           type: string
           format: uuid

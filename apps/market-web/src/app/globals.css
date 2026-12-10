@@ -2952,3 +2952,34 @@ button.co-tab.on {
 .co-switches .switch-row input[type='checkbox']:not(:checked) {
   background: #c9d0dc;
 }
+/* Decided 2026-12-10 (owner): the client's transfer screenshot on the transfer to review. */
+.proof-view {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+}
+.proof-view img,
+.proof-view-pdf {
+  width: 72px;
+  height: 96px;
+  flex: none;
+  border-radius: 10px;
+  object-fit: cover;
+  object-position: top;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.proof-view-pdf {
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: var(--red);
+}
+.proof-view > span {
+  display: grid;
+}

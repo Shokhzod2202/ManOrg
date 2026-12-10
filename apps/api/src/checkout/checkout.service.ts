@@ -606,16 +606,17 @@ export class CheckoutService {
         for (const r of rows) out.push(await this.presentPurchase(tx, r.id));
         return out;
       };
-      const withName = (o: Parameters<typeof presentOrder>[0]) => ({
+      const withName = async (o: Parameters<typeof presentOrder>[0] & ProofRow) => ({
         ...presentOrder(o),
+        proof: await this.proof(o),
         client: { userId: o.userId, name: names.get(o.userId) ?? '' },
       });
       return {
         purchases: await presentP(waiting),
-        couponOrders: orders.map(withName),
+        couponOrders: await Promise.all(orders.map(withName)),
         notChecked: {
           purchases: await presentP(notChecked),
-          couponOrders: ordersNotChecked.map(withName),
+          couponOrders: await Promise.all(ordersNotChecked.map(withName)),
         },
       };
     });
@@ -749,7 +750,7 @@ export class CheckoutService {
         },
       });
       const row = await tx.couponOrder.findUniqueOrThrow({ where: { id } });
-      return { order: presentOrder(row) };
+      return { order: { ...presentOrder(row), proof: await this.proof(row) } };
     });
   }
 
@@ -1258,6 +1259,16 @@ export class CheckoutService {
   }
 
   /** HC-10: a purchase as the store sees it, with the payment split and the pass. */
+  /**
+   * Decided 2026-12-10 (owner): the client's transfer screenshot or receipt, as a short-lived
+   * private link; null for transfers sent before proofs were required.
+   */
+  private async proof(row: ProofRow) {
+    return row.proofKey
+      ? { url: await this.storage.signedUrl(row.proofKey), type: row.proofType ?? 'image/jpeg' }
+      : null;
+  }
+
   private async presentPurchase(tx: Tx, id: string) {
     const p = await tx.clientPurchase.findUniqueOrThrow({ where: { id } });
     const [lines, pass, names] = await Promise.all([
@@ -1317,9 +1328,15 @@ export class CheckoutService {
       refundReason: p.refundReason,
       cancelledAt: p.cancelledAt,
       pass: pass ? { usedAt: pass.usedAt, usedBy: usedBy ?? null } : null,
+      proof: await this.proof(p),
       lines: lines.map((l) => ({ ...l, lineTotal: l.quantity * l.unitPrice })),
     };
   }
+}
+
+interface ProofRow {
+  proofKey: string | null;
+  proofType: string | null;
 }
 
 function present(s: {

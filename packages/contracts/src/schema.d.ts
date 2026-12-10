@@ -5224,7 +5224,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** “I have sent it”: the transfer waits for the store, or is approved at once when the store approves automatically (CL-14) */
+        /**
+         * “I have sent it”: the transfer waits for the store, or is approved at once when the store approves automatically (CL-14)
+         * @description Multipart: the transfer proof is required (decided 2026-12-10, owner). Without it, or with a file that is not a picture or PDF, the request is refused with 400 (fields.proof) and the purchase stays waiting. The proof is stored privately under the store; the store's staff see it on the transfer they review, and the client sees it on the purchase.
+         */
         post: operations["sentClientPurchase"];
         delete?: never;
         options?: never;
@@ -5326,7 +5329,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** “I have sent it” for a coupon (CL-16) */
+        /**
+         * “I have sent it” for a coupon (CL-16)
+         * @description Multipart: the transfer proof is required (decided 2026-12-10, owner). Without it, or with a file that is not a picture or PDF, the request is refused with 400 (fields.proof) and the coupon stays waiting. The proof is stored privately under the store; the store's staff see it on the transfer they review.
+         */
         post: operations["sentCouponOrder"];
         delete?: never;
         options?: never;
@@ -5824,6 +5830,11 @@ export interface components {
             lines: components["schemas"]["ClientLine"][];
         };
         ClientPurchase: {
+            /** @description The transfer proof the client sent (decided 2026-12-10); a short-lived private link. */
+            proof?: {
+                url?: string;
+                type?: string;
+            } | null;
             /** Format: uuid */
             id: string;
             receiptNo: string;
@@ -20047,7 +20058,17 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Screenshot or receipt of the transfer. JPEG, PNG, WebP or PDF, at most 10 MB; the type is read from the file's first bytes.
+                     */
+                    proof: string;
+                };
+            };
+        };
         responses: {
             /** @description OK. */
             200: {
@@ -20242,7 +20263,17 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Screenshot or receipt of the transfer. JPEG, PNG, WebP or PDF, at most 10 MB; the type is read from the file's first bytes.
+                     */
+                    proof: string;
+                };
+            };
+        };
         responses: {
             /** @description OK. */
             200: {

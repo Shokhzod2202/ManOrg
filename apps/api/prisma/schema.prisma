@@ -2654,6 +2654,9 @@ model ClientPurchase {
   refundedAt        DateTime? @map("refunded_at") @db.Timestamptz(3)
   refundedById      String?   @map("refunded_by") @db.Uuid
   refundReason      String?   @map("refund_reason")
+  /// Decided 2026-12-10 (owner): the transfer screenshot or receipt; required to mark it sent.
+  proofKey          String?   @map("proof_key")
+  proofType         String?   @map("proof_type")
   version           Int       @default(1)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -2779,6 +2782,9 @@ model CouponOrder {
   autoApproved      Boolean   @default(false) @map("auto_approved")
   transferCheckedAt DateTime? @map("transfer_checked_at") @db.Timestamptz(3)
   transferCheckedBy String?   @map("transfer_checked_by") @db.Uuid
+  /// Decided 2026-12-10 (owner): the transfer screenshot or receipt; required to mark it sent.
+  proofKey          String?   @map("proof_key")
+  proofType         String?   @map("proof_type")
   version           Int       @default(1)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)

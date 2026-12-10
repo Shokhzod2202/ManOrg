@@ -78,6 +78,8 @@ export interface Purchase {
   lines: Line[];
   pass: { usedAt: string | null; expiresAt: string } | null;
   bank: Bank | null;
+  /** Decided 2026-12-10: the transfer proof the client sent; a short-lived private link. */
+  proof?: { url: string; type: string } | null;
 }
 
 export interface Coupons {

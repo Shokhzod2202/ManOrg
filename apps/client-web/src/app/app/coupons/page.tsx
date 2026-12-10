@@ -2,6 +2,7 @@
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { CopyButton } from '../../../components/copy';
+import { type ProofFile, proofForm, TransferProof } from '../../../components/transfer-proof';
 import { ErrorNote, Loaded } from '../../../components/ui';
 import { get, post } from '../../../lib/api';
 import { won } from '../../../lib/format';
@@ -203,9 +204,12 @@ function PendingOrder({
   const page = useLoad(() => get<StorePage>(`/client/stores/${o.store.id}`), [o.store.id]);
   const act = useAction();
   const bank = page.data?.bank;
+  const [proof, setProof] = useState<ProofFile | null>(null);
+  // Decided 2026-12-10 (owner): sent only with the screenshot or receipt of the transfer.
   const sent = () =>
     act.run(async () => {
-      await post(`/client/coupon-orders/${o.id}/sent`);
+      if (!proof) return;
+      await post(`/client/coupon-orders/${o.id}/sent`, proofForm(proof));
       onChange();
     });
   const cancel = () =>
@@ -259,8 +263,20 @@ function PendingOrder({
           {t('This store does not take transfers yet. Ask staff.')}
         </div>
       )}
+      {bank ? (
+        <TransferProof
+          value={proof}
+          onChange={setProof}
+          disabled={act.busy}
+          hint={t('The store checks it before your coupon is added. Required.')}
+        />
+      ) : null}
       <ErrorNote error={act.error} />
-      <button onClick={() => void sent()} disabled={act.busy || !bank} data-testid="coupon-sent">
+      <button
+        onClick={() => void sent()}
+        disabled={act.busy || !bank || !proof}
+        data-testid="coupon-sent"
+      >
         {t('I have sent it')}
       </button>
       <button className="ghost" onClick={() => void cancel()} disabled={act.busy}>

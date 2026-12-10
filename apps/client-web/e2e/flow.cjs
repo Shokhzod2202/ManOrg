@@ -134,6 +134,18 @@ async function setUpStore() {
   await c.click('[data-testid=copy-account]');
   const copied = await c.evaluate(() => navigator.clipboard.readText());
   if (copied !== 'KB국민은행 123456-01-234567') throw new Error(`copied "${copied}"`);
+  // Decided 2026-12-10 (owner): "I have sent it" waits for a screenshot of the transfer.
+  if (!(await c.isDisabled('[data-testid=sent]')))
+    throw new Error('"I have sent it" works without a screenshot');
+  await c.setInputFiles('[data-testid=proof-input]', {
+    name: 'transfer.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64',
+    ),
+  });
+  await c.waitForSelector('[data-testid=proof-chosen]');
   await shot(c, '05-transfer');
   await c.click('[data-testid=sent]');
   await c.waitForSelector('[data-testid=waiting]');
@@ -149,7 +161,7 @@ async function setUpStore() {
   await s.click('button:has-text("Sign in")');
   await s.waitForURL('**/app**');
   await s.goto(`${STORE}/app/checkout`);
-  await s.waitForSelector('[data-testid=transfer-row]');
+  await s.waitForSelector('[data-testid=transfer-row] [data-testid=transfer-proof]');
   await shot(s, '07-store-transfers');
   await s.click('[data-testid=approve-transfer]');
   await s.waitForSelector('[data-testid=transfer-row]', { state: 'detached' });

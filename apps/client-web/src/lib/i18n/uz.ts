@@ -253,4 +253,24 @@ export const uz: Record<string, string> = {
     'Bu email’da allaqachon HAYDAR hisobi bor (do‘kon yoki novvoyxona hisobi). U bilan xarid qilish uchun uning paroli bilan kiring.',
   'This is your store or bakery account. Add your mobile number to shop in Haydar stores with the same email and password. Nothing changes in your store.':
     'Bu sizning do‘kon yoki novvoyxona hisobingiz. Telefon raqamingizni qo‘shing va Haydar do‘konlarida xuddi shu email va parol bilan xarid qiling. Do‘koningizda hech narsa o‘zgarmaydi.',
+  'Add a screenshot of the transfer': 'O‘tkazma skrinshotini qo‘shing',
+  Change: 'O‘zgartirish',
+  Choose: 'Tanlash',
+  'Could not read the clipboard. Choose the screenshot instead.':
+    'Buferni o‘qib bo‘lmadi. Skrinshotni tanlang.',
+  'No picture to paste. Take a screenshot in your bank app and copy it first.':
+    'Joylashtirish uchun rasm yo‘q. Avval bank ilovasida skrinshot olib, nusxa ko‘chiring.',
+  'Open your bank app, paste the account and the amount, send it and take a screenshot. Then add the screenshot here and tap the button.':
+    'Bank ilovasini oching, hisob va summani joylashtiring, yuboring va skrinshot oling. Keyin skrinshotni shu yerga qo‘shib, tugmani bosing.',
+  Paste: 'Joylashtirish',
+  'Proof added': 'Tasdiq qo‘shildi',
+  'See the proof you sent': 'Yuborgan tasdiqni ko‘rish',
+  'The store checks it before your coupon is added. Required.':
+    'Kupon qo‘shilishidan oldin do‘kon tekshiradi. Majburiy.',
+  'The store checks it before your purchase is approved. Required.':
+    'Xarid tasdiqlanishidan oldin do‘kon tekshiradi. Majburiy.',
+  'Transfer screenshot': 'O‘tkazma skrinshoti',
+  'Use a file of at most 10 MB.': 'Hajmi 10 MB dan oshmaydigan fayl tanlang.',
+  'Use a screenshot (picture) or a PDF receipt.':
+    'Skrinshot (rasm) yoki PDF kvitansiyadan foydalaning.',
 };

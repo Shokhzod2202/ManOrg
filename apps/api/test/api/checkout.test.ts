@@ -308,7 +308,10 @@ describe('CL-12 to CL-14, HC-6, HC-11, PASS: pay by transfer, approve, pass', ()
     // Nothing moves before payment.
     expect(await stockOf(cola)).toBe(before);
     expect((await emp().get('/checkout/transfers').expect(200)).body.purchases).toEqual([]);
-    await cl().post(`/client/purchases/${purchaseId}/sent`).expect(200);
+    await cl()
+      .post(`/client/purchases/${purchaseId}/sent`)
+      .attach('proof', PNG, 'transfer.png')
+      .expect(200);
     const t = (await emp().get('/checkout/transfers').expect(200)).body;
     expect(t.purchases.map((p: { id: string }) => p.id)).toEqual([purchaseId]);
     expect((await emp().get('/checkout/summary').expect(200)).body.waiting).toBe(1);
@@ -398,7 +401,12 @@ describe('CL-12 to CL-14, HC-6, HC-11, PASS: pay by transfer, approve, pass', ()
       .expect(200);
     const id = (await cl().post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200)).body
       .purchase.id;
-    const sent = (await cl().post(`/client/purchases/${id}/sent`).expect(200)).body.purchase;
+    const sent = (
+      await cl()
+        .post(`/client/purchases/${id}/sent`)
+        .attach('proof', PNG, 'transfer.png')
+        .expect(200)
+    ).body.purchase;
     // Automatic approval: paid at once, "not checked" for staff.
     expect(sent.status).toBe('paid');
     const t = (await emp().get('/checkout/transfers').expect(200)).body;
@@ -468,7 +476,10 @@ describe('CL-15 to CL-17, HC-9, HC-13: coupons', () => {
     const order = (
       await cl().post(`/client/stores/${storeId}/coupon-orders`).send({ offerId }).expect(201)
     ).body.order;
-    await cl().post(`/client/coupon-orders/${order.id}/sent`).expect(200);
+    await cl()
+      .post(`/client/coupon-orders/${order.id}/sent`)
+      .attach('proof', PNG, 'transfer.png')
+      .expect(200);
     let c = (await cl().get('/client/coupons').expect(200)).body;
     expect(c.balances.reduce((s: number, b: { balance: number }) => s + b.balance, 0)).toBe(0);
     await emp()
@@ -515,7 +526,10 @@ describe('CL-15 to CL-17, HC-9, HC-13: coupons', () => {
     });
     let c = (await cl().get('/client/coupons').expect(200)).body;
     expect(c.balances[0].balance).toBe(0);
-    await cl().post(`/client/purchases/${mixed.id}/sent`).expect(200);
+    await cl()
+      .post(`/client/purchases/${mixed.id}/sent`)
+      .attach('proof', PNG, 'transfer.png')
+      .expect(200);
     await emp()
       .post(`/checkout/purchases/${mixed.id}/review`)
       .send({ decision: 'reject', reason: 'No transfer arrived' })
@@ -592,7 +606,10 @@ describe('CL-15 to CL-17, HC-9, HC-13: coupons', () => {
     const order = (
       await cl().post(`/client/stores/${storeId}/coupon-orders`).send({ offerId }).expect(201)
     ).body.order;
-    await cl().post(`/client/coupon-orders/${order.id}/sent`).expect(200);
+    await cl()
+      .post(`/client/coupon-orders/${order.id}/sent`)
+      .attach('proof', PNG, 'transfer.png')
+      .expect(200);
     await emp()
       .post(`/checkout/coupon-orders/${order.id}/review`)
       .send({ decision: 'approve' })
@@ -638,7 +655,10 @@ describe('staff shopping at their own store (decided 2026-12-10)', () => {
       .expect(200);
     const id = (await me().post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200)).body
       .purchase.id;
-    await me().post(`/client/purchases/${id}/sent`).expect(200);
+    await me()
+      .post(`/client/purchases/${id}/sent`)
+      .attach('proof', PNG, 'transfer.png')
+      .expect(200);
     const listed = (await adm().get(`/checkout/purchases/${id}`).expect(200)).body.purchase;
     expect(listed.client).toMatchObject({ userId: staff.userId, staff: true });
     const code = (await me().post(`/client/purchases/${id}/pass`).expect(200)).body.code;
@@ -676,8 +696,12 @@ describe('coupon approval has its own switch (decided 2026-12-10)', () => {
         .send({ offerId })
         .expect(201)
     ).body.order;
-    return (await cl(client2).post(`/client/coupon-orders/${order.id}/sent`).expect(200)).body
-      .order;
+    return (
+      await cl(client2)
+        .post(`/client/coupon-orders/${order.id}/sent`)
+        .attach('proof', PNG, 'transfer.png')
+        .expect(200)
+    ).body.order;
   };
 
   it('transfers on leaves coupons for review; coupons on approves them; left out keeps it', async () => {
@@ -723,6 +747,78 @@ describe('coupon approval has its own switch (decided 2026-12-10)', () => {
     await adm()
       .put('/checkout/settings')
       .send({ ...base, autoApproveTransfers: false, autoApproveCoupons: false })
+      .expect(200);
+  });
+});
+
+describe('transfer proof is required (decided 2026-12-10)', () => {
+  // Decided 2026-12-10 (owner): no transfer is marked sent without a screenshot or receipt.
+  it('refuses "I have sent it" without a proof or with a file that is not a picture or PDF', async () => {
+    await cl(client2)
+      .post(`/client/stores/${storeId}/basket/lines`)
+      .send({ productId: samsa })
+      .expect(201);
+    const id = (await cl(client2).post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200))
+      .body.purchase.id;
+    const none = await cl(client2).post(`/client/purchases/${id}/sent`).expect(400);
+    expect(none.body.error.fields.proof).toBeDefined();
+    await cl(client2)
+      .post(`/client/purchases/${id}/sent`)
+      .attach('proof', Buffer.from('GIF89a not a proof'), 'x.gif')
+      .expect(400);
+    // Still waiting: nothing was marked sent.
+    const still = (await cl(client2).get(`/client/purchases/${id}`).expect(200)).body.purchase;
+    expect(still).toMatchObject({ status: 'pending_payment', sentAt: null, proof: null });
+    // Another client cannot send it, even with a proof.
+    await cl()
+      .post(`/client/purchases/${id}/sent`)
+      .attach('proof', PNG, 'transfer.png')
+      .expect(404);
+
+    const sent = (
+      await cl(client2)
+        .post(`/client/purchases/${id}/sent`)
+        .attach('proof', PNG, 'transfer.png')
+        .expect(200)
+    ).body.purchase;
+    expect(sent.proof).toMatchObject({ type: 'image/png' });
+    // Staff see the proof on the transfer they review; another store cannot read it.
+    const t = (await emp().get('/checkout/transfers').expect(200)).body;
+    const row = t.purchases.find((p: { id: string }) => p.id === id);
+    expect(row.proof.url).toMatch(/files\/[0-9a-f-]{36}\.transfer\./);
+    const u = new URL(row.proof.url, 'http://x');
+    await api.http.get(u.pathname + u.search).expect(200);
+    await api.as(otherAdmin, otherId).get(`/checkout/purchases/${id}`).expect(404);
+    const audit = await auditFor(id, { organizationId: storeId, userId: owner.userId });
+    expect(audit.find((r) => r.action === 'client_purchase.sent')?.after).toMatchObject({
+      proof: expect.stringContaining('.transfer.'),
+    });
+    await emp()
+      .post(`/checkout/purchases/${id}/review`)
+      .send({ decision: 'reject', reason: 'test' });
+  });
+
+  it('a coupon transfer needs its proof too; a PDF receipt is accepted', async () => {
+    const offerId = (
+      await adm().post('/checkout/coupon-offers').send({ price: 7000, value: 7700 }).expect(201)
+    ).body.offer.id;
+    const order = (
+      await cl(client2)
+        .post(`/client/stores/${storeId}/coupon-orders`)
+        .send({ offerId })
+        .expect(201)
+    ).body.order;
+    await cl(client2).post(`/client/coupon-orders/${order.id}/sent`).expect(400);
+    await cl(client2)
+      .post(`/client/coupon-orders/${order.id}/sent`)
+      .attach('proof', Buffer.from('%PDF-1.4\n%receipt'), 'receipt.pdf')
+      .expect(200);
+    const t = (await emp().get('/checkout/transfers').expect(200)).body;
+    const o = t.couponOrders.find((x: { id: string }) => x.id === order.id);
+    expect(o.proof).toMatchObject({ type: 'application/pdf' });
+    await emp()
+      .post(`/checkout/coupon-orders/${order.id}/review`)
+      .send({ decision: 'reject', reason: 'test' })
       .expect(200);
   });
 });

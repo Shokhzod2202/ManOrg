@@ -22,6 +22,7 @@ import { type Tx } from '../database/prisma-client';
 import { Prisma } from '../generated/prisma/client';
 import { parseScaleBarcode, scaleItemBarcodes } from '../market/scale-barcode';
 import { NotificationsService } from '../notifications/notifications.service';
+import { CONTENT_TYPES, type FileExt, newKey, sniffProof } from '../storage/storage-keys';
 import { StorageService } from '../storage/storage.service';
 import {
   type AddLineInput,
@@ -640,16 +641,21 @@ export class ClientService {
     }));
   }
 
-  /** CL-14: "I have sent it". With automatic approval on, the purchase is paid at once. */
-  sent(userId: string, id: string) {
+  /**
+   * CL-14: "I have sent it". With automatic approval on, the purchase is paid at once.
+   * Decided 2026-12-10 (owner): only with a screenshot or receipt of the transfer.
+   */
+  sent(userId: string, id: string, file: Express.Multer.File | undefined) {
+    const proof = checkProof(file);
     return this.inPurchase(userId, id, async (tx, p) => {
       if (p.status !== 'pending_payment' || p.sentAt) {
         throw Errors.conflict('NOT_WAITING', 'This purchase is not waiting for your transfer.');
       }
       const now = new Date();
+      const key = await this.saveProof(p.organizationId, proof);
       await tx.clientPurchase.update({
         where: { id },
-        data: { sentAt: now, version: { increment: 1 } },
+        data: { sentAt: now, proofKey: key, proofType: proof.type, version: { increment: 1 } },
       });
       const settings = await settingsFor(tx, p.organizationId);
       await this.audit.record(tx, {
@@ -659,7 +665,7 @@ export class ClientService {
         entity: 'client_purchase',
         entityId: id,
         before: { sentAt: null },
-        after: { sentAt: now, transferAmount: p.transferAmount },
+        after: { sentAt: now, transferAmount: p.transferAmount, proof: key },
       });
       if (settings.autoApproveTransfers) {
         await markPaid(tx, p, userId, { autoApproved: true });
@@ -935,15 +941,18 @@ export class ClientService {
     });
   }
 
-  couponSent(userId: string, id: string) {
+  /** Decided 2026-12-10 (owner): a coupon transfer is marked sent only with its proof. */
+  couponSent(userId: string, id: string, file: Express.Multer.File | undefined) {
+    const proof = checkProof(file);
     return this.inCouponOrder(userId, id, async (tx, o) => {
       if (o.status !== 'pending_payment' || o.sentAt) {
         throw Errors.conflict('NOT_WAITING', 'This coupon is not waiting for your transfer.');
       }
       const now = new Date();
+      const key = await this.saveProof(o.organizationId, proof);
       await tx.couponOrder.update({
         where: { id },
-        data: { sentAt: now, version: { increment: 1 } },
+        data: { sentAt: now, proofKey: key, proofType: proof.type, version: { increment: 1 } },
       });
       await this.audit.record(tx, {
         organizationId: o.organizationId,
@@ -952,7 +961,7 @@ export class ClientService {
         entity: 'coupon_order',
         entityId: id,
         before: { sentAt: null },
-        after: { sentAt: now },
+        after: { sentAt: now, proof: key },
       });
       const settings = await settingsFor(tx, o.organizationId);
       // Decided 2026-12-10 (owner): coupons have their own switch.
@@ -1033,6 +1042,13 @@ export class ClientService {
   }
 
   /** Finds the client's own purchase, then runs in its store's context. */
+  /** Stores a checked transfer proof under the store's name and returns its key. */
+  private async saveProof(storeId: string, proof: { buffer: Buffer; ext: FileExt; type: string }) {
+    const key = newKey(storeId, 'transfer', proof.ext);
+    await this.storage.put(key, proof.buffer, proof.type);
+    return key;
+  }
+
   private async inPurchase<T>(
     userId: string,
     id: string,
@@ -1306,6 +1322,10 @@ export class ClientService {
       refundedAt: p.refundedAt,
       refundReason: p.refundReason,
       cancelledAt: p.cancelledAt,
+      // Decided 2026-12-10 (owner): the client sees their own proof as sent.
+      proof: p.proofKey
+        ? { url: await this.storage.signedUrl(p.proofKey), type: p.proofType ?? 'image/jpeg' }
+        : null,
       lines: lines.map((l) => ({ ...l, lineTotal: l.quantity * l.unitPrice })),
       pass: pass ? { usedAt: pass.usedAt, expiresAt: pass.expiresAt } : null,
       bank: settings,
@@ -1407,4 +1427,24 @@ export async function approveCouponOrder(
     actorId,
     couponOrderId: o.id,
   });
+}
+
+/** Decided 2026-12-10 (owner): transfer proofs: a picture (JPEG, PNG, WebP) or a PDF, 10 MB. */
+export const MAX_TRANSFER_PROOF_BYTES = 10 * 1024 * 1024;
+
+/** Checks the uploaded proof by its first bytes (the declared type is ignored). */
+export function checkProof(file: Express.Multer.File | undefined) {
+  if (!file?.buffer?.length) {
+    throw Errors.validation({
+      proof: ['Add a screenshot of the transfer from your bank app.'],
+    });
+  }
+  if (file.size > MAX_TRANSFER_PROOF_BYTES) {
+    throw Errors.validation({ proof: ['Use a file of at most 10 MB.'] });
+  }
+  const ext = sniffProof(file.buffer);
+  if (!ext || ext === 'mp4' || ext === 'webm' || ext === 'mov') {
+    throw Errors.validation({ proof: ['Use a picture (JPEG, PNG, WebP) or a PDF.'] });
+  }
+  return { buffer: file.buffer, ext, type: CONTENT_TYPES[ext] };
 }
