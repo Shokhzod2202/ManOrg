@@ -38,14 +38,14 @@ const AGAINST: Record<Period, string> = {
   month: mark('the same days last month'),
 };
 
-function reducedMotion() {
+export function reducedMotion() {
   return (
     typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 }
 
 /** A number that counts up to its value (eased), at once when motion is reduced. */
-function useCountUp(value: number, ms = 1100) {
+export function useCountUp(value: number, ms = 1100) {
   const [shown, setShown] = useState(() => (reducedMotion() ? value : 0));
   useEffect(() => {
     if (reducedMotion()) {

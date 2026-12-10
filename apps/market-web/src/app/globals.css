@@ -3526,3 +3526,428 @@ button.product-card-pic-open {
 .pe-actions > button {
   flex: 1 1 140px;
 }
+
+/* Today for a distributor: four tiles in a 2 by 2 grid; an open tile spans the row
+   (decided 2026-12-11, owner). */
+.tg-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.tg-tile {
+  background: var(--card);
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 8px 24px -16px rgba(36, 86, 230, 0.25);
+  overflow: hidden;
+  animation: tg-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transition: box-shadow 0.25s;
+}
+.tg-tile:nth-child(2) {
+  animation-delay: 0.06s;
+}
+.tg-tile:nth-child(3) {
+  animation-delay: 0.12s;
+}
+.tg-tile:nth-child(4) {
+  animation-delay: 0.18s;
+}
+.tg-tile.open {
+  border-color: var(--green);
+  box-shadow:
+    0 0 0 1px var(--green),
+    0 18px 40px -22px rgba(36, 86, 230, 0.45);
+}
+/* The details of the tapped tile, across the row under it. */
+.tg-panel {
+  order: var(--o);
+  grid-column: 1 / -1;
+  position: relative;
+  display: grid;
+  gap: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 18px 40px -24px rgba(16, 24, 40, 0.35);
+  animation: tg-panel 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-origin: top;
+}
+/* A small notch pointing at the tile it belongs to. */
+.tg-panel::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  width: 12px;
+  height: 12px;
+  background: var(--card);
+  border-left: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+.tg-panel-left::before {
+  left: 25%;
+}
+.tg-panel-right::before {
+  left: 75%;
+}
+button.tg-face {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'head head'
+    'figure chart'
+    'sub chart';
+  column-gap: 8px;
+  row-gap: 2px;
+  padding: 12px 14px 14px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button.tg-face:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: -3px;
+  border-radius: 20px;
+}
+button.tg-face:active {
+  transform: scale(0.98);
+}
+.tg-head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  min-width: 0;
+}
+.tg-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--green-soft);
+  color: var(--green);
+  flex: none;
+}
+.tg-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--muted);
+}
+.tg-chev {
+  color: var(--muted);
+  display: grid;
+  transition: transform 0.3s;
+}
+.tg-tile.open .tg-chev {
+  transform: rotate(180deg);
+}
+.tg-figure {
+  grid-area: figure;
+  font-family: var(--heading);
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tg-sub {
+  grid-area: sub;
+  font-size: 0.74rem;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+}
+.tg-chart {
+  grid-area: chart;
+  align-self: end;
+  display: grid;
+}
+.tg-delta {
+  font-weight: 700;
+  font-size: 0.72rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.tg-delta.up {
+  color: var(--ok);
+  background: var(--ok-soft);
+}
+.tg-delta.down {
+  color: var(--red);
+  background: var(--red-soft);
+}
+/* Ring: draws to the share delivered. */
+.tg-ring {
+  width: 44px;
+  height: 44px;
+  transform: rotate(-90deg);
+}
+.tg-ring circle {
+  fill: none;
+  stroke-width: 4;
+}
+.tg-ring-bg {
+  stroke: var(--grey-soft);
+}
+.tg-ring-fg {
+  stroke: var(--green);
+  stroke-linecap: round;
+  stroke-dasharray: var(--c);
+  stroke-dashoffset: var(--to);
+  animation: tg-ring 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both 0.2s;
+}
+/* Bars: rise one after another. */
+.tg-bars {
+  display: grid;
+  gap: 4px;
+  width: 64px;
+}
+.tg-bars-stage {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 36px;
+}
+.tg-bar {
+  position: relative;
+  flex: 1 1 0;
+  height: var(--h);
+  min-height: 2px;
+  border-radius: 4px 4px 1px 1px;
+  background: linear-gradient(180deg, #7b9cf2, var(--green));
+  opacity: 0.45;
+  transform-origin: bottom;
+  animation: tg-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(0.15s + var(--i) * 0.06s);
+}
+.tg-bar.lit {
+  opacity: 1;
+}
+.tg-bar.zero {
+  background: var(--grey-soft);
+  opacity: 1;
+}
+.tg-bars.big {
+  width: 100%;
+}
+.tg-bars.big .tg-bars-stage {
+  height: 120px;
+  gap: 8px;
+  padding-top: 18px;
+}
+.tg-bars.big .tg-bar {
+  border-radius: 6px 6px 2px 2px;
+}
+.tg-bar-val {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  animation: tg-fade 0.4s both;
+  animation-delay: calc(0.6s + var(--i) * 0.06s);
+}
+.tg-bars-labels {
+  display: flex;
+  gap: 8px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.tg-bars-labels span {
+  flex: 1 1 0;
+  text-align: center;
+}
+.tg-bars-labels span.lit {
+  color: var(--green-deep);
+  font-weight: 700;
+}
+/* Split bar: stock by state. */
+.tg-split {
+  display: flex;
+  gap: 2px;
+  width: 64px;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--grey-soft);
+  margin-bottom: 4px;
+}
+.tg-seg {
+  width: var(--w);
+  transform-origin: left;
+  animation: tg-widen 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(0.2s + var(--i) * 0.12s);
+}
+.tg-seg.ok,
+.tg-dot.ok {
+  background: #2f9e55;
+}
+.tg-seg.warn,
+.tg-dot.warn {
+  background: #d99a1e;
+}
+.tg-seg.bad,
+.tg-dot.bad {
+  background: #d64535;
+}
+.tg-big-money {
+  display: grid;
+  font-family: var(--heading);
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.tg-big-money .small {
+  font-family: var(--font);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.tg-legend {
+  display: grid;
+  gap: 2px;
+}
+.tg-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 2px;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+.tg-legend-row b {
+  font-variant-numeric: tabular-nums;
+}
+.tg-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+.tg-hbar {
+  display: grid;
+  gap: 4px;
+}
+.tg-hbar-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.85rem;
+}
+.tg-hbar-head span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tg-hbar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--grey-soft);
+  overflow: hidden;
+}
+.tg-hbar-track span {
+  display: block;
+  height: 100%;
+  width: var(--w);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7b9cf2, var(--green));
+  transform-origin: left;
+  animation: tg-widen 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(0.15s + var(--i) * 0.08s);
+}
+@keyframes tg-panel {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tg-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tg-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes tg-widen {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes tg-ring {
+  from {
+    stroke-dashoffset: var(--c);
+  }
+}
+@keyframes tg-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (min-width: 900px) {
+  .tg-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .tg-panel {
+    order: 99;
+  }
+  .tg-panel::before {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tg-tile,
+  .tg-bar,
+  .tg-seg,
+  .tg-ring-fg,
+  .tg-hbar-track span,
+  .tg-bar-val,
+  .tg-panel {
+    animation: none;
+  }
+  .tg-chev {
+    transition: none;
+  }
+}

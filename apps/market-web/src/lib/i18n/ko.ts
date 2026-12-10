@@ -1861,4 +1861,13 @@ export const ko: Record<string, string> = {
     '수정 요청에 아직 답이 없습니다. 오지 않은 만큼 빼세요. 전부 빼면 맞는 수량으로 다시 재고에 넣을 수 있습니다.',
   'Tap one to see those items': '눌러서 해당 품목 보기',
   '{n} units without a bought price are left out.': '구입가가 없는 {n}개는 빠졌습니다.',
+  'Top stores': '주요 매장',
+  'at bought prices': '구입가 기준',
+  'at shelf prices': '판매가 기준',
+  'delivered in the last 7 days': '최근 7일 배송분',
+  'last 7 days': '최근 7일',
+  'next 7 days': '앞으로 7일',
+  '{change} against the 7 days before': '직전 7일 대비 {change}',
+  '{done} of {n} delivered': '{n}건 중 {done}건 배송',
+  '{n} items in stock': '재고 품목 {n}개',
 };

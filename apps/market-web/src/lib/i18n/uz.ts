@@ -1894,4 +1894,13 @@ export const uz: Record<string, string> = {
     'Tuzatish soʻrovingizga hali javob yoʻq. Kelmaganini chiqaring; hammasini chiqarsangiz, toʻgʻri miqdorni qaytadan omborga olishingiz mumkin.',
   'Tap one to see those items': 'Bosib, shu mahsulotlarni koʻring',
   '{n} units without a bought price are left out.': 'Xarid narxi yoʻq {n} dona hisobga olinmadi.',
+  'Top stores': 'Eng yirik doʻkonlar',
+  'at bought prices': 'xarid narxida',
+  'at shelf prices': 'sotuv narxida',
+  'delivered in the last 7 days': 'soʻnggi 7 kunda yetkazilgan',
+  'last 7 days': 'soʻnggi 7 kun',
+  'next 7 days': 'keyingi 7 kun',
+  '{change} against the 7 days before': 'oldingi 7 kunga nisbatan {change}',
+  '{done} of {n} delivered': '{n} tadan {done} tasi yetkazildi',
+  '{n} items in stock': 'Omborda {n} xil mahsulot',
 };
