@@ -20,6 +20,8 @@ import { ZodBody, ZodQuery } from '../common/zod';
 import {
   type CreateMemberInput,
   type HandOverInput,
+  type PasswordCheckInput,
+  passwordCheckSchema,
   handOverSchema,
   createMemberSchema,
   type ListMembersInput,
@@ -96,8 +98,21 @@ export class MembersController {
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,
     @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(passwordCheckSchema) body: PasswordCheckInput,
   ) {
-    return this.members.shareOwnership(user, org, id);
+    return this.members.shareOwnership(user, org, id, body.password);
+  }
+
+  /** Decided 2026-12-10 (owner, ORG-8): make them an owner and step down, in one step. */
+  @Post(':id/transfer-ownership')
+  @HttpCode(200)
+  transferOwnership(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(passwordCheckSchema) body: PasswordCheckInput,
+  ) {
+    return this.members.transferOwnership(user, org, id, body.password);
   }
 
   /**

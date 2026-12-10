@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
+import { countCatalogOrder } from './catalog-links.service';
 import { DatabaseService } from '../database/database.service';
 import { type Tx } from '../database/prisma-client';
 import {
@@ -113,6 +114,9 @@ export class OrderDraftsService {
       where: { id },
       data: { closedAt: new Date(), closedReason: reason, version: { increment: 1 } },
     });
+    // CAT-9: an order that started on a catalog link counts for the distributor's link.
+    if (reason === 'placed' && row.source === 'catalog_link')
+      await countCatalogOrder(tx, org.organizationId, row.supplierOrgId);
     await this.audit.record(tx, {
       organizationId: org.organizationId,
       actor: actorFor(user),

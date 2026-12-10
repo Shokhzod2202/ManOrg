@@ -6,12 +6,14 @@ import { CorrectionsWaiting } from '../../components/delivery-changes';
 import { ChangesWaiting } from '../../components/order-changes';
 import { Icon } from '../../components/icons';
 import { SalesCard } from '../../components/sales-report';
+import { SellerToday } from '../../components/today-grid';
+import { TodayInbox } from '../../components/today-inbox';
 import { Loaded } from '../../components/ui';
 import { get } from '../../lib/api';
 import { count, seoulDate, shortDate, won } from '../../lib/format';
 import { useSession } from '../../lib/session';
 import { useLoad } from '../../lib/use-load';
-import { intl, mark, t } from '../../lib/i18n';
+import { intl, t } from '../../lib/i18n';
 import { localDate } from '../../lib/dates';
 
 interface Expiring {
@@ -22,14 +24,6 @@ interface Expiring {
     expiresOn: string;
     expired: boolean;
   }[];
-}
-interface Delivery {
-  id: string | null;
-  provider: { id: string; name: string };
-  contractor: { id: string; name: string };
-  deliveryDate: string;
-  status: string;
-  lines: unknown[];
 }
 interface Order {
   id: string;
@@ -46,14 +40,6 @@ interface Home {
   punchCard: { status: string; current: { startedAt?: string } | null };
   tasks: { id: string; title: string; dueDate: string | null }[];
 }
-
-const STATUS: Record<string, [string, string]> = {
-  not_started: [mark('Not delivered yet'), 'grey'],
-  draft: [mark('Being delivered'), 'warn'],
-  completed: [mark('To approve'), 'warn'],
-  confirmed: [mark('Confirmed'), 'ok'],
-  change_requested: [mark('Change asked'), 'bad'],
-};
 
 function Stat({
   label,
@@ -90,22 +76,26 @@ function Stat({
 
 /** Admins: what needs action today (decided 2026-12-06, store plan). No bakery cards. */
 function AdminToday({ seller }: { seller: boolean }) {
+  // Decided 2026-12-11 (owner): a distributor's Today is a 2 by 2 grid of tiles.
+  if (seller)
+    return (
+      <>
+        {/* Decided 2026-12-07 (owner): what waits for an answer is on Today, as in the Bakery app. */}
+        <CorrectionsWaiting />
+        <ChangesWaiting seller />
+        <SellerToday />
+      </>
+    );
+  return <StoreToday />;
+}
+
+/** A store's Today: approvals, its sales, its orders (on Invoices), stock and what it owes. */
+function StoreToday() {
   const today = seoulDate();
-  // Decided 2026-12-08 (owner): a store's orders are on Invoices.
-  const ordersPage = seller ? '/app/orders' : '/app/invoices';
-  // Decided 2026-12-09 (owner): a store sees its sales here instead of "Arriving today".
-  const deliveries = useLoad(
-    async () =>
-      seller
-        ? get<{ items: Delivery[] }>(`/deliveries?from=${today}&to=${today}`)
-        : { items: [] as Delivery[] },
-    [seller],
-  );
   const orders = useLoad(() => get<{ items: Order[] }>(`/orders?from=${today}&to=${seoulDate(7)}`));
   const expiring = useLoad(() => get<Expiring>('/market/stock/expiring?days=3'));
-  // A store's balance is kept per supplier; a seller's summary covers every store at once.
+  // A store's balance is kept per supplier.
   const money = useLoad(async (): Promise<Summary> => {
-    if (seller) return get<Summary>('/finance/summary');
     const sup = await get<{ items: { status: string; organization: { id: string } }[] }>(
       '/market/suppliers',
     );
@@ -121,66 +111,23 @@ function AdminToday({ seller }: { seller: boolean }) {
       },
     };
   });
-  const other = (x: { provider: { name: string }; contractor: { name: string } }) =>
-    seller ? x.contractor.name : x.provider.name;
   return (
     <>
-      {seller ? null : <ToApprove />}
-      {/* Decided 2026-12-07 (owner): what waits for an answer is on Today, as in the Bakery app. */}
+      <ToApprove />
       <CorrectionsWaiting />
-      <ChangesWaiting seller={seller} />
-      {seller ? null : <SalesCard />}
-      {seller ? (
-        <section className="card stack">
-          <div className="row between">
-            <h2 style={{ margin: 0 }}>{t('Going out today')}</h2>
-            <Icon name="truck" />
-          </div>
-          <Loaded
-            state={deliveries}
-            isEmpty={(d) => !d.items.length}
-            empty={t('No deliveries today.')}
-          >
-            {(d) => (
-              <div className="list" style={{ padding: 0 }}>
-                {d.items.map((x) => {
-                  const [label, tone] = STATUS[x.status] ?? [x.status, 'grey'];
-                  return (
-                    <Link
-                      key={`${x.provider.id}${x.contractor.id}`}
-                      href={ordersPage}
-                      className="list-row"
-                    >
-                      <span className="grow">
-                        <b>{other(x)}</b>
-                        <span className="muted small">{count(x.lines.length, 'item')}</span>
-                      </span>
-                      <span className={`pill ${tone}`}>{t(label)}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </Loaded>
-        </section>
-      ) : null}
+      <ChangesWaiting seller={false} />
+      <SalesCard />
       <section className="card stack">
         <div className="row between">
-          <h2 style={{ margin: 0 }}>
-            {seller ? t('Orders this week') : t('Your orders this week')}
-          </h2>
-          {seller ? null : (
-            <Link className="btn" href="/app/order">
-              {t('New order')}
-            </Link>
-          )}
+          <h2 style={{ margin: 0 }}>{t('Your orders this week')}</h2>
+          <Link className="btn" href="/app/order">
+            {t('New order')}
+          </Link>
         </div>
         <Loaded
           state={orders}
           isEmpty={(d) => !d.items.some((o) => o.status === 'placed')}
-          empty={
-            seller ? t('No orders for the next 7 days.') : t('No orders for the next 7 days yet.')
-          }
+          empty={t('No orders for the next 7 days yet.')}
         >
           {(d) => (
             <div className="list" style={{ padding: 0 }}>
@@ -188,9 +135,9 @@ function AdminToday({ seller }: { seller: boolean }) {
                 .filter((o) => o.status === 'placed')
                 .slice(0, 6)
                 .map((o) => (
-                  <Link key={o.id} href={ordersPage} className="list-row">
+                  <Link key={o.id} href="/app/invoices" className="list-row">
                     <span className="grow">
-                      <b>{other(o)}</b>
+                      <b>{o.provider.name}</b>
                       <span className="muted small">
                         {`${shortDate(o.deliveryDate)} · ${count(o.lines.length, 'item')}`}
                       </span>
@@ -209,14 +156,14 @@ function AdminToday({ seller }: { seller: boolean }) {
             expiring.data ? count(expiring.data.items.length, 'lot') : expiring.error ? '—' : '…'
           }
           href="/app/inventory"
-          link={seller ? t('Warehouse') : t('Stock')}
+          link={t('Stock')}
           bad={Boolean(expiring.data?.items.length)}
         />
         <Stat
-          label={seller ? t('Stores owe you') : t('You owe suppliers')}
+          label={t('You owe suppliers')}
           value={money.data ? won(money.data.totals.outstanding) : money.error ? '—' : '…'}
-          href={seller ? '/app/orders' : '/app/invoices'}
-          link={seller ? t('Orders and money') : t('Invoices')}
+          href="/app/invoices"
+          link={t('Invoices')}
         />
       </div>
     </>
@@ -290,13 +237,15 @@ export default function Today() {
   });
   return (
     <div className="stack">
-      <div className="page-head">
+      <div className="page-head today-head">
         <div>
           <h1>{admin ? t('Today') : t('Hi, {name}', { name: me?.name.split(' ')[0] ?? '' })}</h1>
           <p className="muted" style={{ margin: 0 }}>
             {date}
           </p>
         </div>
+        {/* Decided 2026-12-11 (owner): Actions needed and chats, in every organization. */}
+        <TodayInbox />
       </div>
       <Announcements />
       {admin ? <AdminToday seller={org.organization.type === 'distributor'} /> : <EmployeeToday />}

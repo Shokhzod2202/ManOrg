@@ -437,21 +437,171 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     delete:
       operationId: clearHabits
-      summary: Forget everything smart defaults learned about this person here
+      deprecated: true
+      summary: Old one-tap clear; no longer deletes anything
+      description: >-
+        Decided 2026-12-10 (owner, SDD-4): deleting learned data takes DELETE and the password
+        (POST /me/habits/delete). This old call is kept so an older screen gets a clear 400, not
+        a 404; it changes nothing.
+      tags: [account]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/habits/forget:
+    post:
+      operationId: forgetHabit
+      summary: Forget one learned choice (a wrong guess)
+      description: >-
+        Decided 2026-12-10 (owner, SDD-2): forgetting one choice stays one tap. It goes to
+        Recently deleted, stops being used and learned at once, and can be restored for 30 days.
+        Audited as habits.forget.
+      tags: [account]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [key]
+              properties:
+                key: { type: string, enum: [reports.view, reports.range, stock.cover] }
+      responses:
+        '200':
+          description: Moved to Recently deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, removeAfter]
+                properties:
+                  deleted: { type: integer }
+                  removeAfter: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/habits/delete:
+    post:
+      operationId: deleteHabits
+      summary: Delete learned data, with DELETE and the password
+      description: >-
+        Decided 2026-12-10 (owner, SDD-3, SDD-4): deleting one kind of choice or everything takes
+        the word DELETE and the person's password, checked on the server; an AI assistant cannot
+        do it. Items go to Recently deleted for 30 days, then a daily job removes them for good.
+        Audited as habits.delete.
+      tags: [account]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [scope, confirm, password]
+              properties:
+                scope:
+                  type: string
+                  enum: [all, reports.view, reports.range, stock.cover]
+                confirm: { type: string, enum: [DELETE] }
+                password: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '200':
+          description: Moved to Recently deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, removeAfter]
+                properties:
+                  deleted: { type: integer }
+                  removeAfter: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/habits/deleted:
+    get:
+      operationId: listDeletedHabits
+      summary: Recently deleted learned data, with the day each is removed for good
+      description: >-
+        Decided 2026-12-10 (owner, SDD-5): only the person's own items in this organization.
       tags: [account]
       x-tenant-scoped: true
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
       responses:
         '200':
-          description: Cleared.
+          description: OK.
           content:
             application/json:
               schema:
                 type: object
-                required: [cleared]
+                required: [items]
                 properties:
-                  cleared: { type: integer }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [key, counts, uses, deletedAt, removeAfter]
+                      properties:
+                        key: { type: string, enum: [reports.view, reports.range, stock.cover] }
+                        counts: { type: object, additionalProperties: { type: integer } }
+                        uses: { type: integer }
+                        deletedAt: { type: string, format: date-time }
+                        removeAfter: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/habits/restore:
+    post:
+      operationId: restoreHabits
+      summary: Restore recently deleted learned data
+      description: >-
+        Decided 2026-12-10 (owner, SDD-5): brings one choice or all of them back as they were.
+        404 when nothing of the person's is waiting. Audited as habits.restore.
+      tags: [account]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [scope]
+              properties:
+                scope:
+                  type: string
+                  enum: [all, reports.view, reports.range, stock.cover]
+      responses:
+        '200':
+          description: Restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [restored]
+                properties:
+                  restored: { type: integer }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -589,6 +739,7 @@ paths:
                         id: { type: integer }
                         username: { type: string }
                         first_name: { type: string }
+                        language_code: { type: string, maxLength: 16 }
                 callback_query:
                   type: object
                   required: [id, from]
@@ -610,6 +761,102 @@ paths:
                           required: [id]
                           properties:
                             id: { type: integer }
+      responses:
+        '200':
+          description: Handled.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /me/telegram/store:
+    get:
+      operationId: getTelegramStoreStatus
+      summary: Whether this account gets store notices from the store bot
+      description: 'Decided 2026-12-10 (Shokhzod): a second bot (TELEGRAM_STORE_BOT_TOKEN, @Haydar_store_bot) sends the notices of contractor and distributor organizations and of their clients; the bakery bot keeps everything else. This link is separate from /me/telegram. available is false when the server has no store bot token, and then every notice stays on the bakery bot exactly as before. A store notice for someone without a store link is left unsent (it ages out after a day) unless STORE_NOTICES_FALLBACK_TO_BAKERY_BOT=true sends it on the bakery bot.'
+      tags: [account]
+      x-tenant-scoped: false
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TelegramStatus' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    delete:
+      operationId: disconnectTelegramStore
+      summary: Stop store-bot notices for this account
+      description: Audited (entity telegram_store_link). Removes only the store-bot link; the bakery-bot link stays. The store bot says goodbye in the person's language.
+      tags: [account]
+      x-tenant-scoped: false
+      responses:
+        '204': { description: Disconnected. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /me/telegram/store/link:
+    post:
+      operationId: createTelegramStoreLink
+      summary: A one-time link that opens the store bot and connects this account
+      description: 'The link is t.me/<store bot>?start=<code>, valid for 15 minutes and usable once; only a hash of the code is stored, marked for the store bot, so it does not work on the bakery bot (and the other way round). Phones open it; the store and client apps show it as a QR code on a computer and check the status until connected. 503 TELEGRAM_NOT_CONFIGURED when the server has no store bot token.'
+      tags: [account]
+      x-tenant-scoped: false
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TelegramLink' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '503':
+          description: The store bot is not set up on this server.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /telegram/store-webhook:
+    post:
+      operationId: telegramStoreWebhook
+      summary: Updates from the store bot (private chats only)
+      description: 'Called by Telegram only, checked in constant time with the X-Telegram-Bot-Api-Secret-Token header (TELEGRAM_STORE_WEBHOOK_SECRET; the bakery secret is refused). 404 when the store bot is not configured. Decided 2026-12-10: private chats take /start <code> and /stop, anything else gets help with an Open Haydar button; groups, orders and buttons stay on the bakery bot. Replies use the linked account''s language, else Telegram''s language_code. Set the webhook with allowed_updates ["message"].'
+      tags: [account]
+      security: []
+      parameters:
+        - name: X-Telegram-Bot-Api-Secret-Token
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [update_id]
+              properties:
+                update_id: { type: integer }
+                message:
+                  type: object
+                  required: [chat]
+                  properties:
+                    message_id: { type: integer }
+                    text: { type: string, maxLength: 4096 }
+                    chat:
+                      type: object
+                      required: [id, type]
+                      properties:
+                        id: { type: integer }
+                        type: { type: string }
+                    from:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        username: { type: string }
+                        first_name: { type: string }
+                        language_code: { type: string, maxLength: 16 }
       responses:
         '200':
           description: Handled.
@@ -4826,6 +5073,65 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  /actions:
+    get:
+      operationId: listActions
+      summary: "Today's Actions needed: what waits for the caller's decision"
+      description: >-
+        Decided 2026-12-11 (owner): every organization's Today shows one expandable "Actions
+        needed" field. The server reads the records themselves (deliveries a supplier asked the
+        store to approve, delivery corrections the other side asked for, order changes, payments to
+        approve or confirm, stores asking to buy, people applying to join, business detail changes,
+        stock counts, client transfers for purchases and coupons, refund requests), not the
+        notices, so a group disappears as soon as anyone handles it. Each group is included only
+        when the caller holds the capability that acts on it, so staff see only what they may
+        decide. Names are partner organizations only, never clients. Read-only; oldest first.
+      tags: [notifications]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  total: { type: integer, minimum: 0 }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [kind, count, since, names]
+                      properties:
+                        kind:
+                          type: string
+                          enum:
+                            - deliveries.approve
+                            - deliveries.correction
+                            - orders.change
+                            - payments.review
+                            - payments.confirm
+                            - stores.request
+                            - staff.application
+                            - details.change
+                            - stock.count
+                            - checkout.transfer
+                            - checkout.coupon
+                            - checkout.refund
+                        count: { type: integer, minimum: 1 }
+                        since: { type: string, format: date-time }
+                        names:
+                          type: array
+                          maxItems: 3
+                          items: { type: string }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /notifications:
     get:
       operationId: listNotifications
@@ -5506,7 +5812,9 @@ paths:
     post:
       operationId: confirmDelivery
       summary: 'The contractor confirms a completed delivery (DEL-5)'
-      description: 'A confirmed delivery is locked.'
+      description: >-
+        A confirmed delivery is locked. Decided 2026-12-11 (owner): if the store turned on
+        autoReceiveDeliveries, the delivery goes into its stock now (see updateStockSettings).
       tags: [deliveries]
       parameters:
         - $ref: '#/components/parameters/IdPath'
@@ -5963,21 +6271,70 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
-  /members/{id}/owner:
+  /members/{id}/transfer-ownership:
     post:
-      operationId: addOwner
-      summary: Make a member an owner too
-      description: Owners only. Ownership is shared; the caller stays an owner. An employee also becomes an admin. Audited.
+      operationId: transferOwnership
+      summary: Hand ownership to another member
+      description: >-
+        Decided 2026-12-10 (owner, ORG-8): owners only, with the caller's password again. The member
+        becomes an owner and admin first, then the caller stops being an owner and stays an admin,
+        in one step, so there is always an owner. Not to yourself (400). Audited
+        (membership.owner_transfer).
       tags: [members]
+      x-tenant-scoped: true
       parameters:
         - $ref: '#/components/parameters/IdPath'
         - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [password]
+              properties:
+                password: { type: string, minLength: 1, maxLength: 200 }
       responses:
         '200':
           description: The new owner.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Member' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /members/{id}/owner:
+    post:
+      operationId: addOwner
+      summary: Make a member an owner too
+      description: >-
+        Owners only. Ownership is shared; the caller stays an owner. An employee also becomes an
+        admin. Decided 2026-12-10 (owner, ORG-8): needs the caller's password again (400 with
+        fields.password when missing or wrong). Audited.
+      tags: [members]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [password]
+              properties:
+                password: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '200':
+          description: The new owner.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Member' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -7263,6 +7620,9 @@ paths:
     post:
       operationId: addMarketBarcode
       summary: Add a barcode to a product (M1)
+      description: >-
+        Bakeries use it too (decided 2026-12-11, owner): a store takes a delivery into stock at its
+        item with the same barcode. A barcode is unique within the organization (409 BARCODE_TAKEN).
       tags:
         - market
       parameters:
@@ -7761,6 +8121,699 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /market/catalog-link:
+    get:
+      operationId: getCatalogLink
+      summary: The public catalog link that works now, and what it brought (seller admins)
+      description: >-
+        Decided 2026-12-10 (owner, CAT-1, CAT-9). One link works at a time. last30Days counts
+        page views, link requests and orders that started on a catalog link.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The link, or null, and the counts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [link, last30Days]
+                properties:
+                  link:
+                    oneOf:
+                      - $ref: '#/components/schemas/CatalogLink'
+                      - type: 'null'
+                  last30Days:
+                    type: object
+                    required: [views, requests, orders]
+                    properties:
+                      views: { type: integer }
+                      requests: { type: integer }
+                      orders: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createCatalogLink
+      summary: Make a new public catalog link; the old one stops working (seller admins)
+      description: Decided 2026-12-10 (CAT-1). Keeps the price switch. Audited catalog_link.create.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '201':
+          description: The new link.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [link]
+                properties:
+                  link: { $ref: '#/components/schemas/CatalogLink' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updateCatalogLink
+      summary: Show or hide prices on the public catalog (seller admins)
+      description: >-
+        Decided 2026-12-10 (CAT-3): prices are shown by default; off shows "Sign in to see your
+        price". Audited catalog_link.update. 404 when no link works.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [showPrices]
+              properties:
+                showPrices: { type: boolean }
+      responses:
+        '200':
+          description: Changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [link]
+                properties:
+                  link: { $ref: '#/components/schemas/CatalogLink' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /market/catalog-link/on:
+    post:
+      operationId: catalogLinkOn
+      summary: Keep the working catalog link, or make one when there is none (seller admins)
+      description: Decided 2026-12-10 (CAT-10), for the AI assistant's set_catalog_link on.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The working link (made now when there was none).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [link]
+                properties:
+                  link: { $ref: '#/components/schemas/CatalogLink' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /market/catalog-link/off:
+    post:
+      operationId: catalogLinkOff
+      summary: Turn the public catalog link off (seller admins)
+      description: >-
+        Decided 2026-12-10 (CAT-1, CAT-10): a POST, not a delete, so the AI assistant can do it
+        without delete tools; nothing is deleted. Stores already connected stay. The old link
+        opens a page that says it was turned off. Audited catalog_link.revoke. 404 when off already.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: Turned off.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [link]
+                properties:
+                  link: { type: 'null' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /public/catalog/{token}:
+    get:
+      operationId: publicCatalog
+      summary: A distributor's public catalog (no account)
+      description: >-
+        Decided 2026-12-10 (owner, CAT-2, CAT-3, CAT-7, CAT-8). Read-only and rate-limited per
+        network address. The token carries the organization id; the server reads the link inside
+        that organization with row-level security on. Visible products only, with the anchor
+        price per item and per box and a running sale, unless prices are hidden (then null). No
+        stock, costs, other stores or tier names. index is false unless the distributor is listed
+        in the directory (noindex). A view is counted when opened without search or filter. 404
+        for a wrong, old or turned-off link.
+      tags: [market]
+      security: []
+      x-tenant-scoped: false
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 100 }
+        - name: type
+          in: query
+          description: A category id.
+          schema: { type: string, format: uuid }
+        - name: preview
+          in: query
+          description: 1 for the page's own link-card fetch (CAT-7); not counted as a view.
+          schema: { type: string, enum: ['1'] }
+      responses:
+        '200':
+          description: The distributor and its products.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [supplier, showPrices, index, categories, promotions, items]
+                properties:
+                  promotions:
+                    description: Decided 2026-12-10 (PRM-3) promotions meant for public visitors.
+                    type: array
+                    items: { $ref: '#/components/schemas/PromotedRow' }
+                  supplier:
+                    type: object
+                    required: [id, name, typeLabel, description, address, phone, logoUrl]
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string }
+                      typeLabel: { type: string }
+                      description: { type: [string, 'null'] }
+                      address: { type: [string, 'null'] }
+                      phone: { type: [string, 'null'] }
+                      logoUrl: { type: [string, 'null'] }
+                  showPrices: { type: boolean }
+                  index: { type: boolean }
+                  categories:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, caseQuantity, sellUnit, available, price, boxPrice, sale]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        productCode: { type: [string, 'null'] }
+                        packQuantity: { type: [number, 'null'] }
+                        packUnit: { type: [string, 'null'] }
+                        caseQuantity: { type: [integer, 'null'] }
+                        sellUnit: { type: string, enum: [box, item, both] }
+                        halalStatus: { type: [string, 'null'] }
+                        available: { type: boolean }
+                        type:
+                          oneOf:
+                            - type: object
+                              properties:
+                                id: { type: string, format: uuid }
+                                name: { type: string }
+                            - type: 'null'
+                        imageUrl: { type: [string, 'null'] }
+                        moreImageUrls: { type: array, items: { type: string } }
+                        price: { type: [integer, 'null'] }
+                        boxPrice: { type: [integer, 'null'] }
+                        sale:
+                          oneOf:
+                            - type: object
+                              required: [salePrice, boxSalePrice, until]
+                              properties:
+                                salePrice: { type: integer }
+                                boxSalePrice: { type: [integer, 'null'] }
+                                until: { type: [string, 'null'], format: date }
+                            - type: 'null'
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /market/catalog/{token}/order:
+    post:
+      operationId: orderFromCatalogLink
+      summary: A store admin orders from a public catalog link
+      description: >-
+        Decided 2026-12-10 (owner, CAT-4, CAT-5, CAT-6). X-Organization-Id is the store; only its
+        admins (orders.place). The basket becomes the store's saved order for the distributor
+        (source catalog_link); nothing is ordered until the store places it, priced again at its
+        tier. Accepted already: status approved, and New order opens with it. Otherwise a link
+        request (source catalog_link) is sent once and the saved order shows when the distributor
+        accepts. Hidden or removed products are dropped; none left is a 400.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [lines]
+              properties:
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [productId, quantity]
+                    properties:
+                      productId: { type: string, format: uuid }
+                      quantity:
+                        { type: integer, minimum: 1, maximum: 100000, description: In items. }
+      responses:
+        '200':
+          description: Saved for the store.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, requested, supplier, draftId, lines]
+                properties:
+                  status: { type: string, enum: [pending, approved] }
+                  requested: { type: boolean, description: A new link request was sent. }
+                  supplier:
+                    type: object
+                    required: [id, name]
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string }
+                  draftId: { type: string, format: uuid }
+                  lines: { type: integer }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /market/store-groups:
+    get:
+      operationId: listStoreGroups
+      summary: The distributor's store groups (seller admins)
+      description: >-
+        Decided 2026-12-10 (owner, PRM-1): groups the distributor names itself ("Halal marts")
+        with the stores in each; archived ones last. Stores never see group names.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The groups.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/StoreGroup' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createStoreGroup
+      summary: Name a new store group (seller admins)
+      description: Decided 2026-12-10 (PRM-1). 409 when a working group has the name. Audited.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 60 }
+      responses:
+        '201':
+          description: Made.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [group]
+                properties:
+                  group: { $ref: '#/components/schemas/StoreGroup' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/store-groups/by-name:
+    put:
+      operationId: setStoreGroupByName
+      summary: A group by name (made when new) with exactly these stores (seller admins)
+      description: >-
+        Decided 2026-12-10 (PRM-7), for the AI assistant's set_store_groups. Stores not listed
+        are taken out (removed_at); only stores that buy from the distributor. Audited.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, storeIds]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 60 }
+                storeIds: { type: array, maxItems: 1000, items: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: All groups now.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                properties:
+                  groups: { type: array, items: { $ref: '#/components/schemas/StoreGroup' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /market/store-groups/{id}:
+    patch:
+      operationId: updateStoreGroup
+      summary: Rename, archive or bring back a store group (seller admins)
+      description: Decided 2026-12-10 (PRM-1). Archiving stops its promotions reaching its stores. Audited.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 1, maxLength: 60 }
+                archived: { type: boolean }
+      responses:
+        '200':
+          description: All groups now.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                properties:
+                  groups: { type: array, items: { $ref: '#/components/schemas/StoreGroup' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/store-groups/{id}/stores:
+    put:
+      operationId: setStoreGroupStores
+      summary: The stores in a group, several at once (seller admins)
+      description: >-
+        Decided 2026-12-10 (PRM-1): the whole list; added and removed by the difference, removed
+        ones keep their row with a date. Only stores that buy from the distributor (400). Audited.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [storeIds]
+              properties:
+                storeIds: { type: array, maxItems: 1000, items: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: All groups now.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                properties:
+                  groups: { type: array, items: { $ref: '#/components/schemas/StoreGroup' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /market/promotions:
+    get:
+      operationId: listPromotions
+      summary: Promotions with results, and the groups and tiers for audiences (seller admins)
+      description: >-
+        Decided 2026-12-10 (owner, PRM-2, PRM-6): newest first, the latest 200. Results: stores
+        that saw it, public views, items added from the Promoted row and boxes (or items)
+        ordered from it while it ran.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, groups, tiers]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Promotion' } }
+                  groups: { type: array, items: { $ref: '#/components/schemas/StoreGroup' } }
+                  tiers:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createPromotion
+      summary: Promote products to chosen stores (seller admins)
+      description: >-
+        Decided 2026-12-10 (owner, PRM-2, PRM-4): placement only, never a price. Up to 20
+        products from the distributor's own catalog, in order; at least one audience; Seoul days,
+        both included. Audited promotion.create.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [title, productIds, audience, startsOn, endsOn]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 80 }
+                note: { type: [string, 'null'], maxLength: 200 }
+                productIds:
+                  { type: array, minItems: 1, maxItems: 20, items: { type: string, format: uuid } }
+                audience:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    allStores: { type: boolean, default: false }
+                    publicVisitors: { type: boolean, default: false }
+                    groupIds: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+                    tierIds: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+                startsOn: { type: string, format: date }
+                endsOn: { type: string, format: date }
+      responses:
+        '201':
+          description: Made.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [promotion]
+                properties:
+                  promotion: { $ref: '#/components/schemas/Promotion' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /market/promotions/{id}:
+    patch:
+      operationId: updatePromotion
+      summary: Change, pause or resume a promotion (seller admins)
+      description: >-
+        Decided 2026-12-10 (PRM-2). If-Match is the version read. Products, when given, replace
+        the list (taken-out ones keep their row). An ended promotion answers 409. Audited
+        promotion.update, .pause or .resume.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                title: { type: string, minLength: 1, maxLength: 80 }
+                note: { type: [string, 'null'], maxLength: 200 }
+                productIds:
+                  { type: array, minItems: 1, maxItems: 20, items: { type: string, format: uuid } }
+                audience:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    allStores: { type: boolean, default: false }
+                    publicVisitors: { type: boolean, default: false }
+                    groupIds: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+                    tierIds: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+                startsOn: { type: string, format: date }
+                endsOn: { type: string, format: date }
+                status: { type: string, enum: [active, paused] }
+      responses:
+        '200':
+          description: Changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [promotion]
+                properties:
+                  promotion: { $ref: '#/components/schemas/Promotion' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+
+  /market/promotions/{id}/end:
+    post:
+      operationId: endPromotion
+      summary: End a promotion now (seller admins)
+      description: Decided 2026-12-10 (PRM-2). Nothing is deleted; it stays with its results. Audited.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Ended.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [promotion]
+                properties:
+                  promotion: { $ref: '#/components/schemas/Promotion' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /market/suppliers/{supplierId}/promotions/{id}/added:
+    post:
+      operationId: promotionAdded
+      summary: The store added a promoted product from the Promoted row (store admins)
+      description: >-
+        Decided 2026-12-10 (PRM-6): counted for the distributor's results. 404 when the store
+        does not see this promotion; 400 when the product is not in it.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: supplierId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [productId, quantity]
+              properties:
+                productId: { type: string, format: uuid }
+                quantity: { type: integer, minimum: 1, maximum: 100000 }
+      responses:
+        '200':
+          description: Counted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /public/store-join/{sellerId}/{token}:
     get:
       operationId: previewStoreJoinLink
@@ -7855,6 +8908,71 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /market/profile/name:
+    put:
+      operationId: renameOrganization
+      summary: Rename this organization
+      description: >-
+        Decided 2026-12-10 (owner, ORG-2): owners and admins (market.profile.manage), a person only
+        (not the AI assistant). Trading partners see the new name at once. The old name is kept in
+        the name history. Send If-Match with the profile version. Audited (organization.rename).
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+      responses:
+        '200':
+          description: The profile with the new name.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MarketProfile' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /market/profile/name-history:
+    get:
+      operationId: organizationNameHistory
+      summary: Earlier names of this organization
+      description: Decided 2026-12-10 (owner, ORG-2). Newest first, at most 50, with who changed each.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [oldName, newName, changedBy, changedAt]
+                      properties:
+                        oldName: { type: string }
+                        newName: { type: string }
+                        changedBy: { type: string }
+                        changedAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /market/profile/logo:
     post:
       operationId: setMarketLogo
@@ -8128,10 +9246,18 @@ paths:
                 type: object
                 required:
                   - items
+                  - promotions
                   - nextCursor
                 properties:
                   nextCursor:
                     $ref: '#/components/schemas/NextCursor'
+                  promotions:
+                    description: >-
+                      Decided 2026-12-10 (PRM-3): promotions for this store, newest first; show
+                      their products first, at the store's own price. A "seen" is counted when
+                      the list opens without a search.
+                    type: array
+                    items: { $ref: '#/components/schemas/PromotedRow' }
                   items:
                     type: array
                     items:
@@ -8181,6 +9307,10 @@ paths:
                           type:
                             - string
                             - 'null'
+                        moreImageUrls:
+                          type: array
+                          items:
+                            type: string
                         anchorPrice:
                           type:
                             - integer
@@ -8770,8 +9900,29 @@ paths:
                 type: object
                 required: [received, canCreate, lines]
                 properties:
-                  received: { type: boolean, description: Already taken into stock. }
+                  received:
+                    type: boolean
+                    description: 'In stock: taken in and not all taken out again for a correction (decided 2026-12-10).'
                   canCreate: { type: boolean, description: This person may add new items. }
+                  takeOut:
+                    description: 'Decided 2026-12-10 (owner): set once this store asked for a correction of a delivery it has in stock, whatever the supplier decides. suggested is what was taken in beyond the corrected quantities after an approved correction, else all of it.'
+                    oneOf:
+                      - type: 'null'
+                      - type: object
+                        required: [correction, lines]
+                        properties:
+                          correction: { type: string, enum: [pending, approved, rejected] }
+                          lines:
+                            type: array
+                            items:
+                              type: object
+                              required: [productId, productName, inStock, suggested]
+                              properties:
+                                productId: { type: string, format: uuid }
+                                productName: { type: string }
+                                inStock:
+                                  { type: integer, description: Still in stock from this delivery. }
+                                suggested: { type: integer }
                   lines:
                     type: array
                     items:
@@ -8863,6 +10014,58 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/Unprocessable'
+  /market/stock/receive-delivery/{deliveryId}/take-out:
+    post:
+      operationId: takeOutDeliveryStock
+      summary: Take a delivery's items out of stock again after asking to correct it
+      description: 'Decided 2026-12-10 (owner): a store that took a delivery into stock and then asked for its correction (pending, approved or rejected) takes its items out again, per its own item, at most what this delivery still has in stock. Booked as adjust movements on the delivery (reason "Delivery correction" unless given) and audited as stock.delivery_take_out. Once all of it is out, the delivery can be taken into stock again. 422 CORRECTION_NEEDED without a correction request; 409 NOT_IN_STOCK when nothing is in.'
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - name: deliveryId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [lines]
+              properties:
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [productId, quantity]
+                    properties:
+                      productId:
+                        { type: string, format: uuid, description: "This store's own item." }
+                      quantity: { type: integer, minimum: 0, maximum: 1000000 }
+                reason: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: Taken out.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [takenOut, stillInStock]
+                properties:
+                  takenOut: { type: integer }
+                  stillInStock: { type: boolean }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
   /market/stock/status:
     get:
       operationId: marketStockStatus
@@ -9492,7 +10695,7 @@ paths:
   /market/stock/settings:
     get:
       operationId: getStockSettings
-      summary: Expiry alert days (M3)
+      summary: Expiry alert days and automatic stock-in of deliveries (M3)
       tags:
         - market
       x-tenant-scoped: true
@@ -9507,11 +10710,15 @@ paths:
                 type: object
                 required:
                   - expiryAlertDays
+                  - autoReceiveDeliveries
                 properties:
                   expiryAlertDays:
                     type: array
                     items:
                       type: integer
+                  autoReceiveDeliveries:
+                    type: boolean
+                    description: Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner).
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -9520,9 +10727,16 @@ paths:
           $ref: '#/components/responses/NotFound'
     put:
       operationId: updateStockSettings
-      summary: Set the days before expiry that alerts go out (M3)
+      summary: Set expiry alert days and automatic stock-in of deliveries (M3)
+      description: >-
+        Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery
+        this store accepts (or that its seller needs no acceptance for) goes into stock at the items
+        with the same barcodes, or the items matched last time, at the delivered quantities. If any
+        line has no match nothing is taken in and the store's admins are told to choose
+        (stock.receive_needed). Off by default: the store opts in. Admins only; audited.
       tags:
         - market
+      x-tenant-scoped: true
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
       requestBody:
@@ -9532,8 +10746,7 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required:
-                - expiryAlertDays
+              minProperties: 1
               properties:
                 expiryAlertDays:
                   type: array
@@ -9542,6 +10755,8 @@ paths:
                     type: integer
                     minimum: 0
                     maximum: 365
+                autoReceiveDeliveries:
+                  type: boolean
       responses:
         '200':
           description: OK.
@@ -9551,11 +10766,15 @@ paths:
                 type: object
                 required:
                   - expiryAlertDays
+                  - autoReceiveDeliveries
                 properties:
                   expiryAlertDays:
                     type: array
                     items:
                       type: integer
+                  autoReceiveDeliveries:
+                    type: boolean
+                    description: Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner).
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
@@ -14547,6 +15766,14 @@ components:
             - string
             - 'null'
           description: Short-lived link to the picture; null when there is none.
+        moreImageKeys:
+          type: array
+          items: { type: string }
+          description: 'Decided 2026-12-10 (owner): the other pictures, in order. The catalog shows imageUrl; tapping it shows them all.'
+        moreImageUrls:
+          type: array
+          items: { type: string }
+          description: Short-lived links to moreImageKeys, in the same order.
         sale:
           $ref: '#/components/schemas/ProductSaleNow'
         type:
@@ -14695,6 +15922,11 @@ components:
             - 'null'
           maxLength: 300
           description: From POST /product-images; null removes the picture.
+        moreImageKeys: &idmoreimg
+          type: array
+          maxItems: 7
+          items: { type: string, minLength: 1, maxLength: 300 }
+          description: 'Decided 2026-12-10 (owner): up to 7 more pictures, each from POST /product-images, in order; [] removes them.'
         anchorPrice:
           type: integer
           minimum: 0
@@ -14723,6 +15955,11 @@ components:
         typeId: *id011
         expiryDate: *id012
         imageKey: *id013
+        moreImageKeys: *idmoreimg
+        barcode:
+          type: [string, 'null']
+          pattern: '^[0-9A-Za-z\-.]{4,64}$'
+          description: "Decided 2026-12-10 (owner): a product has one barcode, set in its edit form. It replaces all of the product's barcodes (null removes them); 409 BARCODE_TAKEN when another product has it. Audited in the product.update row."
     PriceTier:
       type: object
       required:
@@ -15838,6 +17075,7 @@ components:
           type,
           sortOrder,
           ingredients,
+          barcodes,
           version,
           createdAt,
         ]
@@ -15879,6 +17117,19 @@ components:
         batchYield:
           type: [integer, 'null']
           description: How many pieces one batch makes (decided 2026-12-01).
+        barcodes:
+          type: array
+          description: >-
+            Decided 2026-12-11 (owner): the bakery's barcodes for this product, added and removed
+            with addMarketBarcode and removeMarketBarcode. Stores match deliveries to their own
+            items by these.
+          items:
+            type: object
+            required: [id, barcode, unitsPerScan]
+            properties:
+              id: { type: string, format: uuid }
+              barcode: { type: string }
+              unitsPerScan: { type: integer }
         cost:
           type: object
           description: Admins only (prices.manage). What one batch costs at today's ingredient prices.
@@ -16287,6 +17538,78 @@ components:
         command: { type: string, example: '/connect@haydar_inc_bot AbC…' }
         addToGroupUrl: { type: string, format: uri }
         expiresAt: { type: string, format: date-time }
+    CatalogLink:
+      type: object
+      description: Decided 2026-12-10 (CAT-1). path is relative to the store app (/c/<token>).
+      required: [id, token, path, showPrices, createdAt, lastUsedAt]
+      properties:
+        id: { type: string, format: uuid }
+        token: { type: string }
+        path: { type: string }
+        showPrices: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: [string, 'null'], format: date-time }
+    StoreGroup:
+      type: object
+      description: Decided 2026-12-10 (PRM-1). Stores never see group names.
+      required: [id, name, archived, storeIds, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        archived: { type: boolean }
+        storeIds: { type: array, items: { type: string, format: uuid } }
+        version: { type: integer }
+    PromotedRow:
+      type: object
+      description: Decided 2026-12-10 (PRM-3, PRM-5). Hidden or unavailable products drop out.
+      required: [id, title, note, productIds]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        note: { type: [string, 'null'] }
+        productIds: { type: array, items: { type: string, format: uuid } }
+    Promotion:
+      type: object
+      description: >-
+        Decided 2026-12-10 (PRM-2). state is worked out on the server: scheduled, running, paused
+        or ended. results only in the list and on end.
+      required:
+        [id, title, note, startsOn, endsOn, audience, status, state, products, version, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        note: { type: [string, 'null'] }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+        audience:
+          type: object
+          required: [allStores, publicVisitors, groupIds, tierIds]
+          properties:
+            allStores: { type: boolean }
+            publicVisitors: { type: boolean }
+            groupIds: { type: array, items: { type: string, format: uuid } }
+            tierIds: { type: array, items: { type: string, format: uuid } }
+        status: { type: string, enum: [active, paused, ended] }
+        state: { type: string, enum: [scheduled, running, paused, ended] }
+        products:
+          type: array
+          items:
+            type: object
+            required: [id, name, shown]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              shown: { type: boolean, description: false when hidden or unavailable now. }
+        results:
+          type: object
+          required: [storesSaw, publicViews, added, ordered]
+          properties:
+            storesSaw: { type: integer }
+            publicViews: { type: integer }
+            added: { type: integer }
+            ordered: { type: integer }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
     StoreJoinLink:
       type: object
       description: Decided 2026-12-07. A seller's join link for stores.

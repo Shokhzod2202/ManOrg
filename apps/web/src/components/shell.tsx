@@ -88,7 +88,8 @@ export function navFor(actor: Actor | null, provider = true): Item[] {
       { href: '/app/people', label: 'People and teams', icon: 'people' },
       { href: '/app/finance', label: 'Finance', icon: 'money' },
       { href: '/app/bot', label: 'Bot', icon: 'bot' },
-      { href: '/app/settings', label: 'Settings', icon: 'settings' },
+      // Decided 2026-12-10 (owner, ORG-1, SET-1): Settings is the gear on More and the sidebar.
+      { href: '/app/organization', label: 'Organization management', icon: 'settings' },
       { href: '/wall', label: 'Wall screen', icon: 'wall' },
     ];
   if (actor === 'employee')
@@ -112,7 +113,7 @@ export function navFor(actor: Actor | null, provider = true): Item[] {
             { href: '/app/ingredients', label: 'Ingredients', icon: 'ingredients' },
           ]
         : []),
-      { href: '/app/settings', label: 'Settings', icon: 'settings' },
+      // Decided 2026-12-10 (owner, SET-1): Settings is the gear on More and the sidebar.
     ];
   if (actor === 'contractor_admin')
     return [
@@ -129,7 +130,8 @@ export function navFor(actor: Actor | null, provider = true): Item[] {
       { href: '/app/tasks', label: 'Tasks', icon: 'tasks' },
       { href: '/app/people', label: 'People and teams', icon: 'people' },
       { href: '/app/finance', label: 'Finance', icon: 'money' },
-      { href: '/app/settings', label: 'Settings', icon: 'settings' },
+      // Decided 2026-12-10 (owner, ORG-1, SET-1): Settings is the gear on More and the sidebar.
+      { href: '/app/organization', label: 'Organization management', icon: 'settings' },
     ];
   return [];
 }
@@ -233,16 +235,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {s.membership.displayName || s.me.name}
         </Link>
         <BellButton open={path === '/app/notifications'} side />
-        <button
-          type="button"
-          className="btn ghost"
-          onClick={() => {
-            s.signOut();
-            router.replace('/');
-          }}
-        >
-          {t('Sign out')}
-        </button>
+        {/* Decided 2026-12-10 (owner, SET-4): Sign out is in Settings → Account (the name above). */}
       </nav>
       <header className="topbar">
         <BackButton className="back-top" />

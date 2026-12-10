@@ -3677,3 +3677,21 @@ label.chip:focus-within {
     font-size: 16px;
   }
 }
+
+/* Decided 2026-12-10 (owner, SET-1): Settings is the gear at the top of More, under the bell. */
+.more-top {
+  display: flex;
+  justify-content: flex-end;
+}
+.gear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+}
+.sub-head {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--surface-2);
+  font-size: 1rem;
+}

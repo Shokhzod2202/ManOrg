@@ -250,8 +250,92 @@ export interface paths {
         put?: never;
         /** Record one choice for smart defaults */
         post: operations["recordHabit"];
-        /** Forget everything smart defaults learned about this person here */
+        /**
+         * Old one-tap clear; no longer deletes anything
+         * @deprecated
+         * @description Decided 2026-12-10 (owner, SDD-4): deleting learned data takes DELETE and the password (POST /me/habits/delete). This old call is kept so an older screen gets a clear 400, not a 404; it changes nothing.
+         */
         delete: operations["clearHabits"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/habits/forget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forget one learned choice (a wrong guess)
+         * @description Decided 2026-12-10 (owner, SDD-2): forgetting one choice stays one tap. It goes to Recently deleted, stops being used and learned at once, and can be restored for 30 days. Audited as habits.forget.
+         */
+        post: operations["forgetHabit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/habits/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete learned data, with DELETE and the password
+         * @description Decided 2026-12-10 (owner, SDD-3, SDD-4): deleting one kind of choice or everything takes the word DELETE and the person's password, checked on the server; an AI assistant cannot do it. Items go to Recently deleted for 30 days, then a daily job removes them for good. Audited as habits.delete.
+         */
+        post: operations["deleteHabits"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/habits/deleted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recently deleted learned data, with the day each is removed for good
+         * @description Decided 2026-12-10 (owner, SDD-5): only the person's own items in this organization.
+         */
+        get: operations["listDeletedHabits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/habits/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore recently deleted learned data
+         * @description Decided 2026-12-10 (owner, SDD-5): brings one choice or all of them back as they were. 404 when nothing of the person's is waiting. Audited as habits.restore.
+         */
+        post: operations["restoreHabits"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -369,6 +453,70 @@ export interface paths {
          * @description Called by Telegram only, checked with the X-Telegram-Bot-Api-Secret-Token header set in setWebhook (TELEGRAM_WEBHOOK_SECRET). 404 when webhooks are not configured. Private chats take /start and /stop; decided 2026-12-03, groups and topics take /connect, /order and /help, any other message (or photo caption) in a chat connected for a contractor is read as a possible order, and `callback_query` carries Confirm and Cancel under an order. Set the webhook with allowed_updates ["message","callback_query"].
          */
         post: operations["telegramWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/telegram/store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether this account gets store notices from the store bot
+         * @description Decided 2026-12-10 (Shokhzod): a second bot (TELEGRAM_STORE_BOT_TOKEN, @Haydar_store_bot) sends the notices of contractor and distributor organizations and of their clients; the bakery bot keeps everything else. This link is separate from /me/telegram. available is false when the server has no store bot token, and then every notice stays on the bakery bot exactly as before. A store notice for someone without a store link is left unsent (it ages out after a day) unless STORE_NOTICES_FALLBACK_TO_BAKERY_BOT=true sends it on the bakery bot.
+         */
+        get: operations["getTelegramStoreStatus"];
+        put?: never;
+        post?: never;
+        /**
+         * Stop store-bot notices for this account
+         * @description Audited (entity telegram_store_link). Removes only the store-bot link; the bakery-bot link stays. The store bot says goodbye in the person's language.
+         */
+        delete: operations["disconnectTelegramStore"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/telegram/store/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A one-time link that opens the store bot and connects this account
+         * @description The link is t.me/<store bot>?start=<code>, valid for 15 minutes and usable once; only a hash of the code is stored, marked for the store bot, so it does not work on the bakery bot (and the other way round). Phones open it; the store and client apps show it as a QR code on a computer and check the status until connected. 503 TELEGRAM_NOT_CONFIGURED when the server has no store bot token.
+         */
+        post: operations["createTelegramStoreLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram/store-webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Updates from the store bot (private chats only)
+         * @description Called by Telegram only, checked in constant time with the X-Telegram-Bot-Api-Secret-Token header (TELEGRAM_STORE_WEBHOOK_SECRET; the bakery secret is refused). 404 when the store bot is not configured. Decided 2026-12-10: private chats take /start <code> and /stop, anything else gets help with an Open Haydar button; groups, orders and buttons stay on the bakery bot. Replies use the linked account's language, else Telegram's language_code. Set the webhook with allowed_updates ["message"].
+         */
+        post: operations["telegramStoreWebhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2704,6 +2852,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Today's Actions needed: what waits for the caller's decision
+         * @description Decided 2026-12-11 (owner): every organization's Today shows one expandable "Actions needed" field. The server reads the records themselves (deliveries a supplier asked the store to approve, delivery corrections the other side asked for, order changes, payments to approve or confirm, stores asking to buy, people applying to join, business detail changes, stock counts, client transfers for purchases and coupons, refund requests), not the notices, so a group disappears as soon as anyone handles it. Each group is included only when the caller holds the capability that acts on it, so staff see only what they may decide. Names are partner organizations only, never clients. Read-only; oldest first.
+         */
+        get: operations["listActions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications": {
         parameters: {
             query?: never;
@@ -3182,7 +3350,7 @@ export interface paths {
         put?: never;
         /**
          * The contractor confirms a completed delivery (DEL-5)
-         * @description A confirmed delivery is locked.
+         * @description A confirmed delivery is locked. Decided 2026-12-11 (owner): if the store turned on autoReceiveDeliveries, the delivery goes into its stock now (see updateStockSettings).
          */
         post: operations["confirmDelivery"];
         delete?: never;
@@ -3481,6 +3649,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/members/{id}/transfer-ownership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand ownership to another member
+         * @description Decided 2026-12-10 (owner, ORG-8): owners only, with the caller's password again. The member becomes an owner and admin first, then the caller stops being an owner and stays an admin, in one step, so there is always an owner. Not to yourself (400). Audited (membership.owner_transfer).
+         */
+        post: operations["transferOwnership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/members/{id}/owner": {
         parameters: {
             query?: never;
@@ -3492,7 +3680,7 @@ export interface paths {
         put?: never;
         /**
          * Make a member an owner too
-         * @description Owners only. Ownership is shared; the caller stays an owner. An employee also becomes an admin. Audited.
+         * @description Owners only. Ownership is shared; the caller stays an owner. An employee also becomes an admin. Decided 2026-12-10 (owner, ORG-8): needs the caller's password again (400 with fields.password when missing or wrong). Audited.
          */
         post: operations["addOwner"];
         /**
@@ -4076,7 +4264,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add a barcode to a product (M1) */
+        /**
+         * Add a barcode to a product (M1)
+         * @description Bakeries use it too (decided 2026-12-11, owner): a store takes a delivery into stock at its item with the same barcode. A barcode is unique within the organization (409 BARCODE_TAKEN).
+         */
         post: operations["addMarketBarcode"];
         delete?: never;
         options?: never;
@@ -4253,6 +4444,282 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/catalog-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The public catalog link that works now, and what it brought (seller admins)
+         * @description Decided 2026-12-10 (owner, CAT-1, CAT-9). One link works at a time. last30Days counts page views, link requests and orders that started on a catalog link.
+         */
+        get: operations["getCatalogLink"];
+        put?: never;
+        /**
+         * Make a new public catalog link; the old one stops working (seller admins)
+         * @description Decided 2026-12-10 (CAT-1). Keeps the price switch. Audited catalog_link.create.
+         */
+        post: operations["createCatalogLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Show or hide prices on the public catalog (seller admins)
+         * @description Decided 2026-12-10 (CAT-3): prices are shown by default; off shows "Sign in to see your price". Audited catalog_link.update. 404 when no link works.
+         */
+        patch: operations["updateCatalogLink"];
+        trace?: never;
+    };
+    "/market/catalog-link/on": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep the working catalog link, or make one when there is none (seller admins)
+         * @description Decided 2026-12-10 (CAT-10), for the AI assistant's set_catalog_link on.
+         */
+        post: operations["catalogLinkOn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/catalog-link/off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn the public catalog link off (seller admins)
+         * @description Decided 2026-12-10 (CAT-1, CAT-10): a POST, not a delete, so the AI assistant can do it without delete tools; nothing is deleted. Stores already connected stay. The old link opens a page that says it was turned off. Audited catalog_link.revoke. 404 when off already.
+         */
+        post: operations["catalogLinkOff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/catalog/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A distributor's public catalog (no account)
+         * @description Decided 2026-12-10 (owner, CAT-2, CAT-3, CAT-7, CAT-8). Read-only and rate-limited per network address. The token carries the organization id; the server reads the link inside that organization with row-level security on. Visible products only, with the anchor price per item and per box and a running sale, unless prices are hidden (then null). No stock, costs, other stores or tier names. index is false unless the distributor is listed in the directory (noindex). A view is counted when opened without search or filter. 404 for a wrong, old or turned-off link.
+         */
+        get: operations["publicCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/catalog/{token}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A store admin orders from a public catalog link
+         * @description Decided 2026-12-10 (owner, CAT-4, CAT-5, CAT-6). X-Organization-Id is the store; only its admins (orders.place). The basket becomes the store's saved order for the distributor (source catalog_link); nothing is ordered until the store places it, priced again at its tier. Accepted already: status approved, and New order opens with it. Otherwise a link request (source catalog_link) is sent once and the saved order shows when the distributor accepts. Hidden or removed products are dropped; none left is a 400.
+         */
+        post: operations["orderFromCatalogLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/store-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The distributor's store groups (seller admins)
+         * @description Decided 2026-12-10 (owner, PRM-1): groups the distributor names itself ("Halal marts") with the stores in each; archived ones last. Stores never see group names.
+         */
+        get: operations["listStoreGroups"];
+        put?: never;
+        /**
+         * Name a new store group (seller admins)
+         * @description Decided 2026-12-10 (PRM-1). 409 when a working group has the name. Audited.
+         */
+        post: operations["createStoreGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/store-groups/by-name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * A group by name (made when new) with exactly these stores (seller admins)
+         * @description Decided 2026-12-10 (PRM-7), for the AI assistant's set_store_groups. Stores not listed are taken out (removed_at); only stores that buy from the distributor. Audited.
+         */
+        put: operations["setStoreGroupByName"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/store-groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename, archive or bring back a store group (seller admins)
+         * @description Decided 2026-12-10 (PRM-1). Archiving stops its promotions reaching its stores. Audited.
+         */
+        patch: operations["updateStoreGroup"];
+        trace?: never;
+    };
+    "/market/store-groups/{id}/stores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * The stores in a group, several at once (seller admins)
+         * @description Decided 2026-12-10 (PRM-1): the whole list; added and removed by the difference, removed ones keep their row with a date. Only stores that buy from the distributor (400). Audited.
+         */
+        put: operations["setStoreGroupStores"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Promotions with results, and the groups and tiers for audiences (seller admins)
+         * @description Decided 2026-12-10 (owner, PRM-2, PRM-6): newest first, the latest 200. Results: stores that saw it, public views, items added from the Promoted row and boxes (or items) ordered from it while it ran.
+         */
+        get: operations["listPromotions"];
+        put?: never;
+        /**
+         * Promote products to chosen stores (seller admins)
+         * @description Decided 2026-12-10 (owner, PRM-2, PRM-4): placement only, never a price. Up to 20 products from the distributor's own catalog, in order; at least one audience; Seoul days, both included. Audited promotion.create.
+         */
+        post: operations["createPromotion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/promotions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change, pause or resume a promotion (seller admins)
+         * @description Decided 2026-12-10 (PRM-2). If-Match is the version read. Products, when given, replace the list (taken-out ones keep their row). An ended promotion answers 409. Audited promotion.update, .pause or .resume.
+         */
+        patch: operations["updatePromotion"];
+        trace?: never;
+    };
+    "/market/promotions/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a promotion now (seller admins)
+         * @description Decided 2026-12-10 (PRM-2). Nothing is deleted; it stays with its results. Audited.
+         */
+        post: operations["endPromotion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/suppliers/{supplierId}/promotions/{id}/added": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The store added a promoted product from the Promoted row (store admins)
+         * @description Decided 2026-12-10 (PRM-6): counted for the distributor's results. 404 when the store does not see this promotion; 400 when the product is not in it.
+         */
+        post: operations["promotionAdded"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/store-join/{sellerId}/{token}": {
         parameters: {
             query?: never;
@@ -4287,6 +4754,46 @@ export interface paths {
          * @description Decided 2026-12-07 (owner). Sends this store's request; the seller accepts it with a price tier and delivery days, as any request. Asking again while it waits, or once accepted, answers the same with alreadySent true. The seller's admins are notified (application.created). Audited.
          */
         post: operations["connectThroughJoinLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/profile/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rename this organization
+         * @description Decided 2026-12-10 (owner, ORG-2): owners and admins (market.profile.manage), a person only (not the AI assistant). Trading partners see the new name at once. The old name is kept in the name history. Send If-Match with the profile version. Audited (organization.rename).
+         */
+        put: operations["renameOrganization"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/profile/name-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Earlier names of this organization
+         * @description Decided 2026-12-10 (owner, ORG-2). Newest first, at most 50, with who changed each.
+         */
+        get: operations["organizationNameHistory"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4543,6 +5050,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/stock/receive-delivery/{deliveryId}/take-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a delivery's items out of stock again after asking to correct it
+         * @description Decided 2026-12-10 (owner): a store that took a delivery into stock and then asked for its correction (pending, approved or rejected) takes its items out again, per its own item, at most what this delivery still has in stock. Booked as adjust movements on the delivery (reason "Delivery correction" unless given) and audited as stock.delivery_take_out. Once all of it is out, the delivery can be taken into stock again. 422 CORRECTION_NEEDED without a correction request; 409 NOT_IN_STOCK when nothing is in.
+         */
+        post: operations["takeOutDeliveryStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/stock/status": {
         parameters: {
             query?: never;
@@ -4689,9 +5216,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Expiry alert days (M3) */
+        /** Expiry alert days and automatic stock-in of deliveries (M3) */
         get: operations["getStockSettings"];
-        /** Set the days before expiry that alerts go out (M3) */
+        /**
+         * Set expiry alert days and automatic stock-in of deliveries (M3)
+         * @description Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited.
+         */
         put: operations["updateStockSettings"];
         post?: never;
         delete?: never;
@@ -6401,6 +6931,10 @@ export interface components {
             imageKey?: string | null;
             /** @description Short-lived link to the picture; null when there is none. */
             imageUrl?: string | null;
+            /** @description Decided 2026-12-10 (owner): the other pictures, in order. The catalog shows imageUrl; tapping it shows them all. */
+            moreImageKeys?: string[];
+            /** @description Short-lived links to moreImageKeys, in the same order. */
+            moreImageUrls?: string[];
             sale?: components["schemas"]["ProductSaleNow"];
             type?: {
                 /** Format: uuid */
@@ -6457,6 +6991,8 @@ export interface components {
             expiryDate?: string | null;
             /** @description From POST /product-images; null removes the picture. */
             imageKey?: string | null;
+            /** @description Decided 2026-12-10 (owner): up to 7 more pictures, each from POST /product-images, in order; [] removes them. */
+            moreImageKeys?: string[];
             anchorPrice?: number;
             barcodes?: components["schemas"]["BarcodeInput"][];
         };
@@ -6486,6 +7022,10 @@ export interface components {
             expiryDate?: string | null;
             /** @description From POST /product-images; null removes the picture. */
             imageKey?: string | null;
+            /** @description Decided 2026-12-10 (owner): up to 7 more pictures, each from POST /product-images, in order; [] removes them. */
+            moreImageKeys?: string[];
+            /** @description Decided 2026-12-10 (owner): a product has one barcode, set in its edit form. It replaces all of the product's barcodes (null removes them); 409 BARCODE_TAKEN when another product has it. Audited in the product.update row. */
+            barcode?: string | null;
         };
         PriceTier: {
             /** Format: uuid */
@@ -7269,6 +7809,13 @@ export interface components {
             }[];
             /** @description How many pieces one batch makes (decided 2026-12-01). */
             batchYield?: number | null;
+            /** @description Decided 2026-12-11 (owner): the bakery's barcodes for this product, added and removed with addMarketBarcode and removeMarketBarcode. Stores match deliveries to their own items by these. */
+            barcodes: {
+                /** Format: uuid */
+                id: string;
+                barcode: string;
+                unitsPerScan: number;
+            }[];
             /** @description Admins only (prices.manage). What one batch costs at today's ingredient prices. */
             cost?: {
                 perBatch: number | null;
@@ -7587,6 +8134,72 @@ export interface components {
             addToGroupUrl: string;
             /** Format: date-time */
             expiresAt: string;
+        };
+        /** @description Decided 2026-12-10 (CAT-1). path is relative to the store app (/c/<token>). */
+        CatalogLink: {
+            /** Format: uuid */
+            id: string;
+            token: string;
+            path: string;
+            showPrices: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastUsedAt: string | null;
+        };
+        /** @description Decided 2026-12-10 (PRM-1). Stores never see group names. */
+        StoreGroup: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            archived: boolean;
+            storeIds: string[];
+            version: number;
+        };
+        /** @description Decided 2026-12-10 (PRM-3, PRM-5). Hidden or unavailable products drop out. */
+        PromotedRow: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            note: string | null;
+            productIds: string[];
+        };
+        /** @description Decided 2026-12-10 (PRM-2). state is worked out on the server: scheduled, running, paused or ended. results only in the list and on end. */
+        Promotion: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            note: string | null;
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            audience: {
+                allStores: boolean;
+                publicVisitors: boolean;
+                groupIds: string[];
+                tierIds: string[];
+            };
+            /** @enum {string} */
+            status: "active" | "paused" | "ended";
+            /** @enum {string} */
+            state: "scheduled" | "running" | "paused" | "ended";
+            products: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @description false when hidden or unavailable now. */
+                shown: boolean;
+            }[];
+            results?: {
+                storesSaw: number;
+                publicViews: number;
+                added: number;
+                ordered: number;
+            };
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
         };
         /** @description Decided 2026-12-07. A seller's join link for stores. */
         StoreJoinLink: {
@@ -9339,17 +9952,161 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Cleared. */
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    forgetHabit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    key: "reports.view" | "reports.range" | "stock.cover";
+                };
+            };
+        };
+        responses: {
+            /** @description Moved to Recently deleted. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        cleared: number;
+                        deleted: number;
+                        /** Format: date-time */
+                        removeAfter: string;
                     };
                 };
             };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteHabits: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    scope: "all" | "reports.view" | "reports.range" | "stock.cover";
+                    /** @enum {string} */
+                    confirm: "DELETE";
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Moved to Recently deleted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deleted: number;
+                        /** Format: date-time */
+                        removeAfter: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listDeletedHabits: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** @enum {string} */
+                            key: "reports.view" | "reports.range" | "stock.cover";
+                            counts: {
+                                [key: string]: number;
+                            };
+                            uses: number;
+                            /** Format: date-time */
+                            deletedAt: string;
+                            /** Format: date-time */
+                            removeAfter: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    restoreHabits: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    scope: "all" | "reports.view" | "reports.range" | "stock.cover";
+                };
+            };
+        };
+        responses: {
+            /** @description Restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        restored: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -9527,6 +10284,7 @@ export interface operations {
                             id?: number;
                             username?: string;
                             first_name?: string;
+                            language_code?: string;
                         };
                     };
                     callback_query?: {
@@ -9540,6 +10298,124 @@ export interface operations {
                             chat: {
                                 id: number;
                             };
+                        };
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Handled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getTelegramStoreStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramStatus"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    disconnectTelegramStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disconnected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createTelegramStoreLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramLink"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description The store bot is not set up on this server. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    telegramStoreWebhook: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Bot-Api-Secret-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    update_id: number;
+                    message?: {
+                        message_id?: number;
+                        text?: string;
+                        chat: {
+                            id: number;
+                            type: string;
+                        };
+                        from?: {
+                            id?: number;
+                            username?: string;
+                            first_name?: string;
+                            language_code?: string;
                         };
                     };
                 };
@@ -14576,6 +15452,43 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    listActions: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        total: number;
+                        items: {
+                            /** @enum {string} */
+                            kind: "deliveries.approve" | "deliveries.correction" | "orders.change" | "payments.review" | "payments.confirm" | "stores.request" | "staff.application" | "details.change" | "stock.count" | "checkout.transfer" | "checkout.coupon" | "checkout.refund";
+                            count: number;
+                            /** Format: date-time */
+                            since: string;
+                            names: string[];
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     listNotifications: {
         parameters: {
             query?: {
@@ -15933,6 +16846,41 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    transferOwnership: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The new owner. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     addOwner: {
         parameters: {
             query?: never;
@@ -15945,7 +16893,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                };
+            };
+        };
         responses: {
             /** @description The new owner. */
             200: {
@@ -15956,6 +16910,7 @@ export interface operations {
                     "application/json": components["schemas"]["Member"];
                 };
             };
+            400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -17780,6 +18735,676 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    getCatalogLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link, or null, and the counts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link: components["schemas"]["CatalogLink"] | null;
+                        last30Days: {
+                            views: number;
+                            requests: number;
+                            orders: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createCatalogLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new link. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link: components["schemas"]["CatalogLink"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateCatalogLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    showPrices: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link: components["schemas"]["CatalogLink"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    catalogLinkOn: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The working link (made now when there was none). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link: components["schemas"]["CatalogLink"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    catalogLinkOff: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Turned off. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    publicCatalog: {
+        parameters: {
+            query?: {
+                q?: string;
+                /** @description A category id. */
+                type?: string;
+                /** @description 1 for the page's own link-card fetch (CAT-7); not counted as a view. */
+                preview?: "1";
+            };
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The distributor and its products. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Decided 2026-12-10 (PRM-3) promotions meant for public visitors. */
+                        promotions: components["schemas"]["PromotedRow"][];
+                        supplier: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            typeLabel: string;
+                            description: string | null;
+                            address: string | null;
+                            phone: string | null;
+                            logoUrl: string | null;
+                        };
+                        showPrices: boolean;
+                        index: boolean;
+                        categories: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            productCode?: string | null;
+                            packQuantity?: number | null;
+                            packUnit?: string | null;
+                            caseQuantity: number | null;
+                            /** @enum {string} */
+                            sellUnit: "box" | "item" | "both";
+                            halalStatus?: string | null;
+                            available: boolean;
+                            type?: {
+                                /** Format: uuid */
+                                id?: string;
+                                name?: string;
+                            } | null;
+                            imageUrl?: string | null;
+                            moreImageUrls?: string[];
+                            price: number | null;
+                            boxPrice: number | null;
+                            sale: {
+                                salePrice: number;
+                                boxSalePrice: number | null;
+                                /** Format: date */
+                                until: string | null;
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    orderFromCatalogLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lines: {
+                        /** Format: uuid */
+                        productId: string;
+                        /** @description In items. */
+                        quantity: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Saved for the store. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "pending" | "approved";
+                        /** @description A new link request was sent. */
+                        requested: boolean;
+                        supplier: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        };
+                        /** Format: uuid */
+                        draftId: string;
+                        lines: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listStoreGroups: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The groups. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["StoreGroup"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createStoreGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Made. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        group: components["schemas"]["StoreGroup"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    setStoreGroupByName: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    storeIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description All groups now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        groups: components["schemas"]["StoreGroup"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateStoreGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    archived?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description All groups now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        groups: components["schemas"]["StoreGroup"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    setStoreGroupStores: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    storeIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description All groups now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        groups: components["schemas"]["StoreGroup"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listPromotions: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Promotion"][];
+                        groups: components["schemas"]["StoreGroup"][];
+                        tiers: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createPromotion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title: string;
+                    note?: string | null;
+                    productIds: string[];
+                    audience: {
+                        /** @default false */
+                        allStores?: boolean;
+                        /** @default false */
+                        publicVisitors?: boolean;
+                        groupIds?: string[];
+                        tierIds?: string[];
+                    };
+                    /** Format: date */
+                    startsOn: string;
+                    /** Format: date */
+                    endsOn: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Made. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        promotion: components["schemas"]["Promotion"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updatePromotion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title?: string;
+                    note?: string | null;
+                    productIds?: string[];
+                    audience?: {
+                        /** @default false */
+                        allStores?: boolean;
+                        /** @default false */
+                        publicVisitors?: boolean;
+                        groupIds?: string[];
+                        tierIds?: string[];
+                    };
+                    /** Format: date */
+                    startsOn?: string;
+                    /** Format: date */
+                    endsOn?: string;
+                    /** @enum {string} */
+                    status?: "active" | "paused";
+                };
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        promotion: components["schemas"]["Promotion"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    endPromotion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        promotion: components["schemas"]["Promotion"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    promotionAdded: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                supplierId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    productId: string;
+                    quantity: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Counted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     previewStoreJoinLink: {
         parameters: {
             query?: never;
@@ -17859,6 +19484,76 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    renameOrganization: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The profile with the new name. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketProfile"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    organizationNameHistory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            oldName: string;
+                            newName: string;
+                            changedBy: string;
+                            /** Format: date-time */
+                            changedAt: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     setMarketLogo: {
@@ -18088,6 +19783,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         nextCursor: components["schemas"]["NextCursor"];
+                        /** @description Decided 2026-12-10 (PRM-3): promotions for this store, newest first; show their products first, at the store's own price. A "seen" is counted when the list opens without a search. */
+                        promotions: components["schemas"]["PromotedRow"][];
                         items: {
                             /** Format: uuid */
                             id: string;
@@ -18105,6 +19802,7 @@ export interface operations {
                             available: boolean;
                             barcodes?: string[];
                             imageUrl?: string | null;
+                            moreImageUrls?: string[];
                             anchorPrice: number | null;
                             /** @description What this store pays now, the sale price included. */
                             yourPrice: number | null;
@@ -18570,10 +20268,23 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description Already taken into stock. */
+                        /** @description In stock: taken in and not all taken out again for a correction (decided 2026-12-10). */
                         received: boolean;
                         /** @description This person may add new items. */
                         canCreate: boolean;
+                        /** @description Decided 2026-12-10 (owner): set once this store asked for a correction of a delivery it has in stock, whatever the supplier decides. suggested is what was taken in beyond the corrected quantities after an approved correction, else all of it. */
+                        takeOut?: null | {
+                            /** @enum {string} */
+                            correction: "pending" | "approved" | "rejected";
+                            lines: {
+                                /** Format: uuid */
+                                productId: string;
+                                productName: string;
+                                /** @description Still in stock from this delivery. */
+                                inStock: number;
+                                suggested: number;
+                            }[];
+                        };
                         lines: {
                             /** Format: uuid */
                             supplierProductId: string;
@@ -18640,6 +20351,54 @@ export interface operations {
                         received: number;
                         /** @description New items added from the supplier's products. */
                         created?: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    takeOutDeliveryStock: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lines: {
+                        /**
+                         * Format: uuid
+                         * @description This store's own item.
+                         */
+                        productId: string;
+                        quantity: number;
+                    }[];
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Taken out. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        takenOut: number;
+                        stillInStock: boolean;
                     };
                 };
             };
@@ -19116,6 +20875,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         expiryAlertDays: number[];
+                        /** @description Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner). */
+                        autoReceiveDeliveries: boolean;
                     };
                 };
             };
@@ -19137,7 +20898,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    expiryAlertDays: number[];
+                    expiryAlertDays?: number[];
+                    autoReceiveDeliveries?: boolean;
                 };
             };
         };
@@ -19150,6 +20912,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         expiryAlertDays: number[];
+                        /** @description Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner). */
+                        autoReceiveDeliveries: boolean;
                     };
                 };
             };

@@ -33,6 +33,7 @@ const GLOBAL_TABLES = [
   'refresh_tokens',
   'telegram_link_codes',
   'telegram_links',
+  'telegram_store_links',
   'users',
 ];
 

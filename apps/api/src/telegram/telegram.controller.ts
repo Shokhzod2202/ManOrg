@@ -9,6 +9,7 @@ const from = z.object({
   id: z.number().int().optional(),
   username: z.string().max(64).optional(),
   first_name: z.string().max(256).optional(),
+  language_code: z.string().max(16).optional(),
 });
 const updateSchema = z.object({
   update_id: z.number().int(),
@@ -63,6 +64,26 @@ export class TelegramController {
   }
 
   /**
+   * Decided 2026-12-10 (Shokhzod): the store bot (@Haydar_store_bot) for store, distributor and
+   * client notices. The same three calls as the bakery bot's; a person can be on both.
+   */
+  @Get('me/telegram/store')
+  storeStatus(@CurrentUser() user: AuthUser) {
+    return this.telegram.status(user, 'store');
+  }
+
+  @Post('me/telegram/store/link')
+  storeLink(@CurrentUser() user: AuthUser) {
+    return this.telegram.createLink(user, 'store');
+  }
+
+  @Delete('me/telegram/store')
+  @HttpCode(204)
+  async storeDisconnect(@CurrentUser() user: AuthUser): Promise<void> {
+    await this.telegram.disconnect(user, 'store');
+  }
+
+  /**
    * Updates pushed by Telegram. Checked against the secret header, never a user token; the body
    * is Telegram's own format; only the fields above are read.
    */
@@ -75,6 +96,22 @@ export class TelegramController {
   ): Promise<{ ok: true }> {
     this.telegram.verifyWebhook(secret);
     await this.telegram.handleUpdate(update);
+    return { ok: true };
+  }
+
+  /** Updates pushed to the store bot: its own secret; only private messages are read. */
+  @Public()
+  @Post('telegram/store-webhook')
+  @HttpCode(200)
+  async storeWebhook(
+    @Headers('x-telegram-bot-api-secret-token') secret: string | undefined,
+    @ZodBody(updateSchema) update: z.infer<typeof updateSchema>,
+  ): Promise<{ ok: true }> {
+    this.telegram.verifyWebhook(secret, 'store');
+    await this.telegram.handleUpdate(
+      { update_id: update.update_id, message: update.message },
+      'store',
+    );
     return { ok: true };
   }
 }

@@ -200,3 +200,89 @@ describe('sale', () => {
     expect(res.body.sale).toEqual({ salePrice: 500, until: null });
   });
 });
+
+describe('one barcode and more pictures (decided 2026-12-10)', () => {
+  it('sets the one barcode from the edit form, replacing the others, and refuses a taken one', async () => {
+    const p = (
+      await dist()
+        .post('/market/products')
+        .send({
+          name: 'Two codes',
+          barcodes: [{ barcode: '8800000000011' }, { barcode: '8800000000028', unitsPerScan: 6 }],
+        })
+        .expect(201)
+    ).body;
+    const other = (
+      await dist()
+        .post('/market/products')
+        .send({ name: 'Other code', barcodes: [{ barcode: '8800000000035' }] })
+        .expect(201)
+    ).body;
+    let res = await dist()
+      .patch(`/market/products/${p.id}`)
+      .set('If-Match', `"${p.version}"`)
+      .send({ barcode: '8800000000042' })
+      .expect(200);
+    expect(res.body.barcodes.map((b: { barcode: string }) => b.barcode)).toEqual(['8800000000042']);
+    await dist()
+      .patch(`/market/products/${p.id}`)
+      .set('If-Match', `"${res.body.version}"`)
+      .send({ barcode: other.barcodes[0].barcode })
+      .expect(409);
+    await dist()
+      .patch(`/market/products/${p.id}`)
+      .set('If-Match', `"${res.body.version}"`)
+      .send({ barcode: 'no' })
+      .expect(400);
+    res = await dist()
+      .patch(`/market/products/${p.id}`)
+      .set('If-Match', `"${res.body.version}"`)
+      .send({ barcode: null })
+      .expect(200);
+    expect(res.body.barcodes).toEqual([]);
+    const audit = await auditFor(p.id, { organizationId: distId, userId: distAdmin.userId });
+    expect(audit.filter((a) => a.action === 'product.update').length).toBeGreaterThanOrEqual(2);
+    await store()
+      .patch(`/market/products/${p.id}`)
+      .set('If-Match', `"${res.body.version}"`)
+      .send({ barcode: '8800000000059' })
+      .expect(404);
+  });
+
+  it('keeps more pictures in order; stores see them; only own pictures', async () => {
+    const up = async () =>
+      (await dist().post('/market/product-images').attach('file', PNG, 'p.png').expect(201)).body
+        .imageKey as string;
+    const [a, b, c] = [await up(), await up(), await up()];
+    const p = (
+      await dist()
+        .post('/market/products')
+        .send({ name: 'Many pictures', imageKey: a, moreImageKeys: [b, c], anchorPrice: 900 })
+        .expect(201)
+    ).body;
+    expect(p.moreImageKeys).toEqual([b, c]);
+    expect(p.moreImageUrls).toHaveLength(2);
+    const cat = await store().get(`/market/suppliers/${distId}/catalog`).expect(200);
+    const seen = cat.body.items.find((i: { id: string }) => i.id === p.id);
+    expect(seen.moreImageUrls).toHaveLength(2);
+    const theirs = (
+      await api.as(otherAdmin, otherId).post('/market/product-images').attach('file', PNG, 'x.png')
+    ).body.imageKey;
+    await dist()
+      .patch(`/market/products/${p.id}`)
+      .set('If-Match', `"${p.version}"`)
+      .send({ moreImageKeys: [theirs] })
+      .expect(400);
+    await dist()
+      .patch(`/market/products/${p.id}`)
+      .set('If-Match', `"${p.version}"`)
+      .send({ moreImageKeys: Array(8).fill(b) })
+      .expect(400);
+    const res = await dist()
+      .patch(`/market/products/${p.id}`)
+      .set('If-Match', `"${p.version}"`)
+      .send({ moreImageKeys: [c] })
+      .expect(200);
+    expect(res.body.moreImageKeys).toEqual([c]);
+  });
+});

@@ -37,3 +37,25 @@ export function learned(counts: Record<string, number>, lastValue: string): stri
   }
   return most >= LEARN_AFTER ? best : null;
 }
+
+/** Decided 2026-12-10 (owner, SDD-5, SDD-6): days a deleted choice can be restored. */
+export const RESTORE_DAYS = 30;
+
+/** One learned choice, or all of them. */
+const scope = z.union([z.literal('all'), z.enum(keys)]);
+
+/**
+ * Decided 2026-12-10 (owner, SDD-4): deleting everything takes the word DELETE and the
+ * password, checked on the server; deleted items can be restored for 30 days.
+ */
+export const deleteHabitsSchema = z.strictObject({
+  scope,
+  confirm: z.literal('DELETE', { message: 'Type DELETE to confirm.' }),
+  password: z.string().min(1, 'Enter your password.').max(200),
+});
+export type DeleteHabitsInput = z.infer<typeof deleteHabitsSchema>;
+
+/** SDD-2: forgetting one wrong guess stays small; it goes to Recently deleted. */
+export const forgetHabitSchema = z.strictObject({ key: z.enum(keys) });
+export const restoreHabitsSchema = z.strictObject({ scope });
+export type RestoreHabitsInput = z.infer<typeof restoreHabitsSchema>;

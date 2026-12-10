@@ -1586,4 +1586,61 @@ export const uz: Record<string, string> = {
   'tab: Output history': 'Tarix',
   '{n} done in the last 24 hours': 'Oxirgi 24 soatda {n} ta bajarildi',
   '{price}/pack': '{price}/qadoq',
+  'Organization management': 'Tashkilotni boshqarish',
+  'Looking for the logo, name or address? They are in':
+    'Logotip, nom yoki manzilni qidiryapsizmi? Ular bu yerda:',
+  'Change name': 'Nomni oʻzgartirish',
+  'New name': 'Yangi nom',
+  'Stores and suppliers you trade with see the new name at once.':
+    'Siz bilan ishlaydigan doʻkon va yetkazib beruvchilar yangi nomni darhol koʻradi.',
+  'Your logo, shown round to the stores you supply and to your shoppers.':
+    "Logotipingiz siz ta'minlaydigan do'konlarga va xaridorlaringizga dumaloq ko'rinadi.",
+  'Change logo': "Logotipni o'zgartirish",
+  'Upload logo': 'Logotip yuklash',
+  'Remove logo': 'Logotipni olib tashlash',
+  'Earlier names': 'Oldingi nomlar',
+  '{old} → {new}, by {who} on {date}': '{old} → {new}, {who}, {date}',
+  'Business details': "Biznes ma'lumotlari",
+  'Shown to the stores and suppliers you trade with.':
+    'Siz bilan ishlaydigan doʻkon va yetkazib beruvchilarga koʻrinadi.',
+  About: 'Haqida',
+  'Stop sharing {title}? Your partners will no longer see it.':
+    '{title} ulashishni toʻxtatasizmi? Hamkorlaringiz uni boshqa koʻrmaydi.',
+  'Your documents': 'Hujjatlaringiz',
+  'Add document': 'Hujjat qoʻshish',
+  'Every supplier and store you trade with sees these.':
+    'Siz bilan ishlaydigan barcha yetkazib beruvchi va doʻkonlar buni koʻradi.',
+  'Choose a file (PDF or photo)': 'Fayl tanlang (PDF yoki rasm)',
+  'Valid until (optional)': 'Amal qilish muddati (ixtiyoriy)',
+  'Share document': 'Hujjatni ulashish',
+  'No documents yet. Add your business registration so partners can check it.':
+    'Hali hujjat yoʻq. Hamkorlar tekshira olishi uchun roʻyxatdan oʻtganlik guvohnomasini qoʻshing.',
+  'Valid until {date}': '{date} gacha amal qiladi',
+  'Admins and owners': 'Adminlar va egalar',
+  'Owners make and remove admins. There is always at least one owner.':
+    'Egalar adminlarni tayinlaydi va olib tashlaydi. Har doim kamida bitta ega boʻladi.',
+  'Only an owner can change who is an admin or owner.':
+    'Admin yoki egani faqat ega oʻzgartira oladi.',
+  you: 'siz',
+  'Remove admin': 'Adminlikdan olish',
+  'Make admin': 'Admin qilish',
+  'Transfer ownership': 'Egalikni topshirish',
+  'Hand ownership to {name}?': 'Egalik {name}ga topshirilsinmi?',
+  '{name} becomes the owner. You stay an admin and can no longer change owners or admins.':
+    '{name} ega boʻladi. Siz admin boʻlib qolasiz va egalar yoki adminlarni boshqa oʻzgartira olmaysiz.',
+  'Owners can change admins and owners. For 3 days you can undo this from the People page.':
+    'Egalar adminlar va egalarni oʻzgartira oladi. 3 kun ichida Xodimlar sahifasida bekor qilishingiz mumkin.',
+  'Your password': 'Parolingiz',
+  'Sign-in and security': 'Kirish va xavfsizlik',
+  'Sign out of this device.': 'Bu qurilmadan chiqish.',
+  'Sign out of this device?': 'Bu qurilmadan chiqasizmi?',
+  'Barcodes (optional)': 'Shtrix-kodlar (ixtiyoriy)',
+  'Remove barcode {code}': '{code} shtrix-kodini olib tashlash',
+  'Type or scan the barcode': 'Shtrix-kodni yozing yoki skanerlang',
+  Barcode: 'Shtrix-kod',
+  'Stores that buy from you put deliveries into stock by this barcode.':
+    "Sizdan oladigan do'konlar yetkazmani shu shtrix-kod bo'yicha omborga qo'shadi.",
+  Barcodes: 'Shtrix-kodlar',
+  'None yet. Stores match deliveries by barcode.':
+    "Hali yo'q. Do'konlar yetkazmani shtrix-kod bo'yicha moslaydi.",
 };

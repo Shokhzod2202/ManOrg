@@ -321,7 +321,8 @@ async function rowAction(page, rowText, action) {
   );
 
   // 10b. The admin switches an Employee access area on and off again (saved on the server).
-  await admin.goto(`${W}/app/settings`);
+  // Decided 2026-12-10 (ORG-9): Employee access is under Organization management.
+  await admin.goto(`${W}/app/organization`);
   const area = admin
     .locator('section:has(h2:has-text("Employee access")) input[role=switch]')
     .nth(2);
@@ -341,9 +342,11 @@ async function rowAction(page, rowText, action) {
   if (saved === switchWas) throw new Error('Employee access switch did not save');
 
   // 11. Signing out ends the session on the server too: the old refresh token is refused.
-  await admin.goto(`${W}/app/more`);
+  // Decided 2026-12-10 (SET-4): Sign out is in Settings → Account, with a confirm step.
+  await admin.goto(`${W}/app/settings`);
   const oldToken = (await admin.context().cookies()).find((c) => c.name === 'manorg_rt')?.value;
-  await admin.click('button:has-text("Sign out")');
+  await admin.click('[data-testid=sign-out]');
+  await admin.click('.confirm-box button:has-text("Confirm")');
   await admin.waitForURL(`${W}/`);
   const cookieGone = !(await admin.context().cookies()).some(
     (c) => c.name === 'manorg_rt' && c.value,
@@ -385,14 +388,15 @@ async function rowAction(page, rowText, action) {
     deviceRefresh.status,
   );
   if (deviceRefresh.status !== 200) throw new Error('Device session does not work');
-  await phone.goto(`${W}/app/more`);
-  await phone.click('button:has-text("Sign out") >> visible=true');
+  await phone.goto(`${W}/app/settings`);
+  await phone.click('[data-testid=sign-out]');
+  await phone.click('.confirm-box button:has-text("Confirm")');
   await phone.waitForFunction(() => window.__phone.some((m) => m.type === 'signed-out'));
   log('12 phone app told about sign-out');
 
   // 13. The admin sets the bakery location; the employee sees the arrival reminder switch.
   const boss = await as(b, 'admin@sunrise.test');
-  await boss.goto(`${W}/app/settings`);
+  await boss.goto(`${W}/app/organization`);
   await boss.waitForSelector('h2:has-text("Bakery location")');
   await boss.fill('label:has-text("Latitude") input', '37.566500');
   await boss.fill('label:has-text("Longitude") input', '126.978000');
@@ -723,7 +727,7 @@ async function rowAction(page, rowText, action) {
     '| the new owner stepped down themselves',
   );
   if (owners !== 2 || undoOwner !== 1) throw new Error('Shared ownership failed');
-  await boss.goto(`${W}/app/settings`);
+  await boss.goto(`${W}/app/organization`);
   const mine = boss.locator('section:has(h2:has-text("Admins who work shifts")) label', {
     hasText: 'You',
   });

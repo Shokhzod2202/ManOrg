@@ -1,13 +1,19 @@
 'use client';
 import { useState } from 'react';
-import { get, patch } from '../lib/api';
-import { seoulDate } from '../lib/format';
-import { clearHabits, forgetHabits, type Habit, useSmartDefaults } from '../lib/habits';
+import { get, patch, post } from '../lib/api';
+import { seoulDate, shortDate } from '../lib/format';
+import {
+  type DeletedHabit,
+  forgetHabits,
+  type Habit,
+  type HabitKey,
+  useSmartDefaults,
+} from '../lib/habits';
 import { mark, t } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import type { Supplier } from '../lib/suppliers';
 import { useAction, useLoad } from '../lib/use-load';
-import { ErrorNote, Loaded } from './ui';
+import { ErrorNote, FieldError, Loaded } from './ui';
 import { Switch } from './settings-sections';
 
 const CHOICES: Record<string, { label: string; values: Record<string, string> }> = {
@@ -99,6 +105,10 @@ export function SmartDefaultsSection() {
   const on = useSmartDefaults();
   const store = org?.organization.type === 'contractor';
   const habits = useLoad(() => get<{ items: Habit[] }>('/me/habits'), [org?.organization.id]);
+  const deleted = useLoad(
+    () => get<{ items: DeletedHabit[] }>('/me/habits/deleted'),
+    [org?.organization.id],
+  );
   const act = useAction();
   const [open, setOpen] = useState(false);
 
@@ -108,16 +118,18 @@ export function SmartDefaultsSection() {
     await reloadMe();
   }
 
-  async function clear() {
-    if (
-      !window.confirm(
-        t('Forget what the app learned about your choices here? Your orders and data stay.'),
-      )
-    )
-      return;
-    await act.run(clearHabits);
+  async function forget(key: HabitKey) {
+    await act.run(() => post('/me/habits/forget', { key }));
+    forgetHabits();
     void habits.reload();
+    void deleted.reload();
   }
+
+  const changed = () => {
+    forgetHabits();
+    void habits.reload();
+    void deleted.reload();
+  };
 
   return (
     <section className="card stack" data-testid="smart-defaults">
@@ -163,6 +175,16 @@ export function SmartDefaultsSection() {
                     ) : (
                       <span className="pill grey">{t('Learning')}</span>
                     )}
+                    <button
+                      type="button"
+                      className="ghost small"
+                      disabled={act.busy}
+                      title={t('Forget this choice. You can restore it for 30 days.')}
+                      onClick={() => void forget(h.key)}
+                      data-testid={`smart-forget-${h.key}`}
+                    >
+                      {t('Forget')}
+                    </button>
                   </div>
                 ))}
               </div>
@@ -179,19 +201,311 @@ export function SmartDefaultsSection() {
               <UsualOrders />
             </>
           ) : null}
-          <div className="row">
-            <button
-              type="button"
-              className="ghost danger"
-              disabled={act.busy}
-              onClick={() => void clear()}
-              data-testid="smart-clear"
-            >
-              {t('Clear what was learned')}
-            </button>
-          </div>
+          <RecentlyDeleted state={deleted} onChange={changed} />
+          <details className="deep" data-testid="smart-manage">
+            <summary className="muted small">{t('Manage learned data')}</summary>
+            <DeleteLearned habits={habits.data?.items ?? []} onDone={changed} />
+          </details>
         </div>
       </details>
     </section>
+  );
+}
+
+/**
+ * SDD-5: Recently deleted. Deleted choices wait here 30 days, are not used or learned again, and
+ * come back as they were with Restore. After the date shown, a daily job removes them for good.
+ */
+function RecentlyDeleted({
+  state,
+  onChange,
+}: {
+  state: ReturnType<typeof useLoad<{ items: DeletedHabit[] }>>;
+  onChange: () => void;
+}) {
+  const act = useAction();
+  async function restore(scope: HabitKey | 'all') {
+    await act.run(() => post('/me/habits/restore', { scope }));
+    onChange();
+  }
+  if (!state.data?.items.length) return state.error ? <ErrorNote error={state.error} /> : null;
+  const items = state.data.items;
+  return (
+    <div className="stack" data-testid="smart-deleted">
+      <b>{t('Recently deleted')}</b>
+      <span className="muted small">
+        {t(
+          'Not used or learned again while here. Restore brings them back as they were; after the date shown they are removed for good.',
+        )}
+      </span>
+      <div className="list">
+        {items.map((h) => (
+          <div key={h.key} className="list-row">
+            <span className="grow">
+              <b>{t(CHOICES[h.key]?.label ?? h.key)}</b>
+              <span className="muted small">
+                {t('Removed for good on {date}', { date: shortDate(h.removeAfter) })}
+              </span>
+            </span>
+            <button
+              type="button"
+              className="ghost small"
+              disabled={act.busy}
+              onClick={() => void restore(h.key)}
+              data-testid={`smart-restore-${h.key}`}
+            >
+              {t('Restore')}
+            </button>
+          </div>
+        ))}
+      </div>
+      {items.length > 1 ? (
+        <div className="row">
+          <button
+            type="button"
+            className="ghost small"
+            disabled={act.busy}
+            onClick={() => void restore('all')}
+            data-testid="smart-restore-all"
+          >
+            {t('Restore all')}
+          </button>
+        </div>
+      ) : null}
+      <ErrorNote error={act.error} />
+    </div>
+  );
+}
+
+type Step = 'closed' | 'scope' | 'understand' | 'prove' | 'final' | 'done';
+
+/**
+ * Decided 2026-12-10 (owner, SDD-3, SDD-4): deleting learned data is deep and slow on purpose:
+ * Manage learned data → a small link → choose what (with real counts) → read and tick what
+ * happens → type DELETE and the password → a last confirm. Every step has Cancel, and the
+ * result can be restored for 30 days. Usual orders come from orders, so they are not touched.
+ */
+function DeleteLearned({ habits, onDone }: { habits: Habit[]; onDone: () => void }) {
+  const act = useAction();
+  const [step, setStep] = useState<Step>('closed');
+  const [scope, setScope] = useState<HabitKey | 'all'>('all');
+  const [understood, setUnderstood] = useState(false);
+  const [word, setWord] = useState('');
+  const [password, setPassword] = useState('');
+  const [result, setResult] = useState<{ deleted: number; removeAfter: string } | null>(null);
+
+  const reset = () => {
+    setStep('closed');
+    setScope('all');
+    setUnderstood(false);
+    setWord('');
+    setPassword('');
+  };
+  const chosen = scope === 'all' ? habits : habits.filter((h) => h.key === scope);
+  const picks = chosen.reduce((n, h) => n + h.uses, 0);
+  const restoreBy = shortDate(new Date(Date.now() + 30 * 86_400_000).toISOString());
+
+  async function remove() {
+    const r = await act.run(() =>
+      post<{ deleted: number; removeAfter: string }>('/me/habits/delete', {
+        scope,
+        confirm: word,
+        password,
+      }),
+    );
+    if (!r) {
+      setStep('prove');
+      return;
+    }
+    setResult(r);
+    reset();
+    setStep('done');
+    onDone();
+  }
+
+  const cancel = (
+    <button type="button" className="ghost" onClick={reset} data-testid="smart-delete-cancel">
+      {t('Cancel')}
+    </button>
+  );
+
+  if (step === 'done' && result)
+    return (
+      <p className="small" data-testid="smart-delete-done">
+        {t('{n} choices moved to Recently deleted. You can restore them until {date}.', {
+          n: result.deleted,
+          date: shortDate(result.removeAfter),
+        })}
+      </p>
+    );
+  if (step === 'closed')
+    return (
+      <div className="stack" style={{ marginTop: 8 }}>
+        <span className="muted small">
+          {t(
+            'To fix one wrong guess, use Forget next to it. Turning smart defaults off stops using all of them.',
+          )}
+        </span>
+        <button
+          type="button"
+          className="link small muted"
+          disabled={!habits.length}
+          onClick={() => setStep('scope')}
+          data-testid="smart-delete-start"
+        >
+          {t('Delete learned data…')}
+        </button>
+      </div>
+    );
+  return (
+    <div className="card stack confirm-box" data-testid="smart-delete">
+      <span className="muted small">
+        {t('Step {n} of 4', {
+          n: { scope: 1, understand: 2, prove: 3, final: 4 }[step as 'scope'] ?? 1,
+        })}
+      </span>
+      {step === 'scope' ? (
+        <>
+          <b>{t('What should be deleted?')}</b>
+          <label className="row">
+            <input
+              type="radio"
+              name="sdd-scope"
+              checked={scope === 'all'}
+              onChange={() => setScope('all')}
+            />
+            {t('Everything learned here ({n} choices, {picks} picks)', {
+              n: habits.length,
+              picks: habits.reduce((n, h) => n + h.uses, 0),
+            })}
+          </label>
+          {habits.map((h) => (
+            <label key={h.key} className="row">
+              <input
+                type="radio"
+                name="sdd-scope"
+                checked={scope === h.key}
+                onChange={() => setScope(h.key)}
+              />
+              {t(CHOICES[h.key]?.label ?? h.key)} ({t('{picks} picks', { picks: h.uses })})
+            </label>
+          ))}
+          <div className="row">
+            <button
+              type="button"
+              onClick={() => setStep('understand')}
+              data-testid="smart-delete-next"
+            >
+              {t('Continue')}
+            </button>
+            {cancel}
+          </div>
+        </>
+      ) : null}
+      {step === 'understand' ? (
+        <>
+          <b>{t('What happens')}</b>
+          <ul className="small">
+            <li>
+              {t('{n} choices ({picks} picks) stop being used and learned at once.', {
+                n: chosen.length,
+                picks,
+              })}
+            </li>
+            <li>{t('Screens open on their normal start again.')}</li>
+            <li>
+              {t('You can restore them until {date}. After that they are removed for good.', {
+                date: restoreBy,
+              })}
+            </li>
+            <li>{t('Your orders, sales and usual orders are not changed.')}</li>
+            <li>
+              <b>
+                {t(
+                  'Only want it to stop? Turning smart defaults off is enough; nothing is deleted.',
+                )}
+              </b>
+            </li>
+          </ul>
+          <label className="row">
+            <input
+              type="checkbox"
+              checked={understood}
+              onChange={(e) => setUnderstood(e.target.checked)}
+              data-testid="smart-delete-understand"
+            />
+            {t('I understand')}
+          </label>
+          <div className="row">
+            <button
+              type="button"
+              disabled={!understood}
+              onClick={() => setStep('prove')}
+              data-testid="smart-delete-next"
+            >
+              {t('Continue')}
+            </button>
+            {cancel}
+          </div>
+        </>
+      ) : null}
+      {step === 'prove' ? (
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setStep('final');
+          }}
+        >
+          <label>
+            {t('Type DELETE to confirm')}
+            <input
+              value={word}
+              autoComplete="off"
+              onChange={(e) => setWord(e.target.value)}
+              data-testid="smart-delete-word"
+            />
+          </label>
+          <label>
+            {t('Your password')}
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              data-testid="smart-delete-password"
+            />
+            <FieldError fields={act.fields} name="password" />
+          </label>
+          <ErrorNote error={act.error} />
+          <div className="row">
+            <button disabled={word !== 'DELETE' || !password} data-testid="smart-delete-next">
+              {t('Continue')}
+            </button>
+            {cancel}
+          </div>
+        </form>
+      ) : null}
+      {step === 'final' ? (
+        <>
+          <b>{t('Delete {n} learned choices now?', { n: chosen.length })}</b>
+          <span className="small">
+            {t('You can restore them until {date}.', { date: restoreBy })}
+          </span>
+          <div className="row">
+            {cancel}
+            <button
+              type="button"
+              className="danger"
+              disabled={act.busy}
+              onClick={() => void remove()}
+              data-testid="smart-delete-confirm"
+            >
+              {t('Delete')}
+            </button>
+          </div>
+        </>
+      ) : null}
+    </div>
   );
 }

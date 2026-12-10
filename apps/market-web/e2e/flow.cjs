@@ -25,7 +25,8 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.waitForSelector('h1:has-text("Today")');
   await shot(d, '02-dist-home');
   // Profile: list in directory
-  await d.click('aside nav >> text=Settings');
+  // Decided 2026-12-10 (ORG-4): business details are under Organization management.
+  await d.click('aside nav >> text=Organization management');
   await d.waitForSelector('text=List us in the distributor directory');
   await d.check('text=List us in the distributor directory');
   await d.fill('label:has-text("Address") input', 'Itaewon-ro 1, Seoul');
@@ -50,6 +51,8 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.fill('[data-testid=case-quantity]', '4');
   // Decided 2026-12-08 (owner): by the box (the default), by the item, or both.
   await d.selectOption('[data-testid=sell-unit]', 'both');
+  // Decided 2026-12-10 (owner): the certificate is folded away under its heading.
+  await d.click('[data-testid=halal-cert] summary');
   await d.fill('label:has-text("Certificate number") input', 'KMF-2026-118');
   // Decided 2026-12-08 (owner): an expiry date, typed or picked on the calendar.
   const in30 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(
@@ -72,17 +75,34 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await riceCard.locator('text=Product code: RICE-5').waitFor();
   await riceCard.locator('[data-testid=case]:has-text("4 × 5 kg")').waitFor();
   await riceCard.locator('text=Expiry date:').waitFor();
+  // Decided 2026-12-10 (owner): the picture opens large, with a close button.
+  await riceCard.locator('[data-testid=picture-open]').click();
+  await d.waitForSelector('[data-testid=picture-viewer] img');
+  await shot(d, '03a-picture-viewer');
+  await d.click('[data-testid=picture-viewer] .pic-viewer-close');
+  await d.waitForSelector('[data-testid=picture-viewer]', { state: 'detached' });
+  // One Edit button; the editor opens in the card's place and closes back to the card.
+  await riceCard.locator('[data-testid=edit-product]').click();
+  const riceEdit = d.locator('[data-testid="editing-Basmati rice 5 kg"]');
+  if ((await riceEdit.locator('[data-testid=barcode-input]').inputValue()) !== '8801234567890')
+    throw new Error('the barcode is not in the edit form');
+  await shot(d, '03b-product-editor');
+  await riceEdit.locator('[data-testid=close-editor]').click();
+  await riceCard.waitFor();
   // A second product, put on sale (decided 2026-12-08, owner): stores pay the lower price.
   await d.click('button:has-text("New product")');
   await d.fill('label:has-text("Name") input', 'Chickpeas 1 kg');
   await d.fill('label:has-text("Price (₩)") input', '5000');
   await d.click('button:has-text("Save product")');
   const peas = d.locator('[data-testid="product-Chickpeas 1 kg"]');
-  await peas.locator('button:has-text("Put on sale")').click();
+  await peas.locator('[data-testid=edit-product]').click();
+  await d.click('[data-testid="editing-Chickpeas 1 kg"] [data-testid=sale-section] summary');
   await d.waitForSelector('[data-testid=sale-panel] >> text=Usual price ₩5,000');
   await d.fill('label:has-text("Sale price (₩)") input', '4000');
   await d.waitForSelector('[data-testid=sale-panel] >> text=20% off');
   await d.click('[data-testid=sale-panel] >> button:has-text("Put on sale")');
+  await d.waitForSelector('[data-testid=sale-section] >> text=On sale for ₩4,000');
+  await d.click('[data-testid="editing-Chickpeas 1 kg"] [data-testid=close-editor]');
   await peas.locator('.sale-badge').waitFor();
   await shot(d, '03-dist-products');
   // Warehouse stock in
@@ -362,6 +382,8 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.click('aside nav >> text=Stores');
   await d.waitForLoadState('networkidle');
   await d.click('.list-row:has-text("Itaewon Halal Mart")');
+  // The store's page compiles on first use in dev; give it time.
+  await d.waitForSelector('a:has-text("Chat")', { timeout: 90_000 });
   await d.click('a:has-text("Chat")');
   await d.waitForSelector('[data-testid=message] >> text=Can you bring chickpeas on Friday?');
   await d.fill('[data-testid=chat] textarea', 'Yes, 20 bags are ready.');
@@ -401,12 +423,79 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.reload();
   await s.waitForSelector('[data-testid=buyer-details] dd:has-text("220-81-12345")');
   // Settings: no plan or ads; the Bakery app's account and store sections
-  await s.click('aside nav >> text=Settings');
+  // Decided 2026-12-10 (SET-1 to SET-4, ORG-1): personal Settings from the sidebar; the store's
+  // own sections under Organization management.
+  await s.click('[data-testid=side-settings]');
   await s.waitForSelector('[data-testid=account] >> text=Change password');
+  await s.waitForSelector('[data-testid=sign-out]');
+  if (await s.locator('[data-testid=employee-access]').count())
+    throw new Error('organization sections still in Settings');
+  await shot(s, '23-store-settings');
+  // Decided 2026-12-10 (SDD-1 to SDD-7): Forget is one tap; deleting everything is deep, takes
+  // four steps with DELETE and the password, and can be restored for 30 days.
+  {
+    const login = await fetch(`${BASE}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: `sam${stamp}@test.local`, password: 'Password123!' }),
+    }).then((r) => r.json());
+    const me = await fetch(`${BASE}/api/v1/me`, {
+      headers: { authorization: `Bearer ${login.tokens.accessToken}` },
+    }).then((r) => r.json());
+    const storeOrg = me.memberships.find((m) => m.organization.name === 'Itaewon Halal Mart')
+      .organization.id;
+    for (const [key, value] of [
+      ['reports.view', 'hour'],
+      ['reports.view', 'hour'],
+      ['stock.cover', '14'],
+    ])
+      await fetch(`${BASE}/api/v1/me/habits`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${login.tokens.accessToken}`,
+          'x-organization-id': storeOrg,
+        },
+        body: JSON.stringify({ key, value }),
+      });
+    await s.reload();
+    await s.click('[data-testid=smart-data-open]');
+    await s.waitForSelector('[data-testid=smart-habits] >> text=Sales report view');
+    if (await s.locator('[data-testid=smart-clear]').count()) throw new Error('one-tap clear');
+    await s.click('[data-testid=smart-forget-stock\\.cover]');
+    await s.waitForSelector('[data-testid=smart-deleted] >> text=Order enough for');
+    await s.click('[data-testid=smart-restore-stock\\.cover]');
+    await s.waitForSelector('[data-testid=smart-habits] >> text=Order enough for');
+    await s.click('[data-testid=smart-manage] summary');
+    await s.click('[data-testid=smart-delete-start]');
+    await s.waitForSelector('[data-testid=smart-delete] >> text=Step 1 of 4');
+    await s.click('[data-testid=smart-delete-next]');
+    if (await s.locator('[data-testid=smart-delete-next]').isEnabled())
+      throw new Error('continued without ticking I understand');
+    await s.check('[data-testid=smart-delete-understand]');
+    await s.click('[data-testid=smart-delete-next]');
+    await s.fill('[data-testid=smart-delete-word]', 'DELETE');
+    await s.fill('[data-testid=smart-delete-password]', 'wrong-password');
+    await s.click('[data-testid=smart-delete-next]');
+    await s.click('[data-testid=smart-delete-confirm]');
+    await s.waitForSelector('[data-testid=smart-delete] >> text=incorrect');
+    await s.fill('[data-testid=smart-delete-password]', 'Password123!');
+    await s.click('[data-testid=smart-delete-next]');
+    await shot(s, '23a-smart-delete-final');
+    await s.click('[data-testid=smart-delete-confirm]');
+    await s.waitForSelector('[data-testid=smart-delete-done]');
+    await s.waitForSelector('[data-testid=smart-deleted] >> text=Sales report view');
+    await shot(s, '23a-smart-recently-deleted');
+    await s.click('[data-testid=smart-restore-all]');
+    await s.waitForSelector('[data-testid=smart-habits] >> text=Sales report view');
+  }
+  await s.click('aside nav >> text=Organization management');
+  await s.waitForSelector('[data-testid=org-name]');
+  await s.waitForSelector('[data-testid=admins] >> text=Sam Store');
   await s.waitForSelector('[data-testid=employee-access]');
   await s.waitForSelector('[data-testid=who-works-shifts] >> text=Sam Store');
+  await shot(s, '23b-store-organization');
   if (await s.locator('text=Offers from Haydar').count()) throw new Error('ads card still shown');
-  await shot(s, '23-store-settings');
   // Dist warehouse went down to 43 (7 delivered)
   await d.click('aside nav >> text=Warehouse');
   await d.waitForSelector(
@@ -421,6 +510,13 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.click('[data-testid=ask-correction] >> button:has-text("Send to")');
   await s.waitForSelector('[data-testid=corrections-waiting] >> text=You asked');
   await shot(s, '23b-store-correction-asked');
+  // Decided 2026-12-11 (owner): what waits for a decision is under Actions needed on Today.
+  await d.click('aside nav >> text=Today');
+  await d.click('[data-testid=actions-needed]');
+  await d.waitForSelector(
+    '[data-testid="action-deliveries.correction"] >> text=Itaewon Halal Mart',
+  );
+  await shot(d, '23b-dist-actions-needed');
   await d.click('aside nav >> text=Orders');
   await d.waitForSelector('[data-testid=corrections-waiting] >> text=One bag came torn');
   await shot(d, '23c-dist-correction-to-decide');
@@ -429,6 +525,15 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.reload();
   await s.click('[data-testid=invoice-row]');
   await s.waitForSelector('[data-testid=invoice] >> text=₩108,000');
+  // Decided 2026-12-10 (owner): after a correction, what did not come can be taken out of stock.
+  await s.click('[data-testid=take-out-open]');
+  const suggested = await s.inputValue('[data-testid="take-out-Basmati rice 5 kg"]');
+  if (suggested !== '1') throw new Error(`take-out suggested ${suggested}, expected 1`);
+  await shot(s, '23c-store-take-out');
+  s.once('dialog', (dlg) => dlg.accept());
+  await s.click('[data-testid=take-out-save]');
+  await s.waitForSelector('[data-testid=take-out]', { state: 'detached' });
+  await s.waitForSelector('[data-testid=stock-actions] >> text=In stock');
   // The distributor asks back; the store approves on Today.
   await d.click('[data-testid=order] >> button:has-text("Ask for a correction")');
   await d.click('button[aria-label="More Basmati rice 5 kg"]');
@@ -596,6 +701,79 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await o.waitForSelector('[data-testid=connected] >> text=Sent.');
   await d.reload();
   await d.waitForSelector('[data-testid=request]:has-text("Hannam Halal Shop")');
+  // Decided 2026-12-10 (CAT-1 to CAT-9): the public catalog link. Anyone looks without an
+  // account; ordering asks to sign in or sign up and comes back with the basket.
+  await d.goto(`${BASE}/app/products`);
+  await d.click('[data-testid=share-catalog-open]');
+  await d.click('[data-testid=catalog-create]');
+  await d.waitForSelector('[data-testid=catalog-url]');
+  const catalogUrl = await d.inputValue('[data-testid=catalog-url]');
+  await shot(d, '40-share-catalog');
+  const ctxV = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const v = await ctxV.newPage();
+  v.on('pageerror', (e) => errors.push('visitor: ' + e.message));
+  await v.goto(catalogUrl);
+  await v.waitForSelector('[data-testid=public-catalog] >> text=Basmati rice 5 kg');
+  await v.waitForSelector(`h1:has-text("${DIST}")`);
+  // CAT-7: a link card for chats; indexed only because this distributor is in the directory.
+  const robots = await v.getAttribute('meta[name=robots]', 'content');
+  if (robots !== 'index, follow') throw new Error(`listed distributor robots: ${robots}`);
+  if (!(await v.getAttribute('meta[property="og:title"]', 'content'))?.includes(DIST))
+    throw new Error('no link card title');
+  await v.click('[data-testid=catalog-items] button:has-text("Add")');
+  await shot(v, '41-public-catalog');
+  await v.click('[data-testid=catalog-order]');
+  await v.waitForSelector('[data-testid=catalog-sign-in]');
+  await v.click('[data-testid=catalog-signup]');
+  await v.fill('label:has-text("Your name") input', 'Mapo Owner');
+  await v.fill('input[type=email]', `mapo${stamp}@test.local`);
+  await v.fill('input[type=password]', 'Password123!');
+  await v.fill('label:has-text("Store name") input', 'Mapo Mart');
+  await v.click('button:has-text("Create account")');
+  await v.waitForSelector('[data-testid=catalog-sent]');
+  await shot(v, '42-catalog-request-sent');
+  // A store already accepted continues on New order with the basket.
+  await s.goto(catalogUrl);
+  await s.waitForSelector('[data-testid=public-catalog] >> text=Basmati rice 5 kg');
+  await s.click('[data-testid=catalog-items] button:has-text("Add")');
+  await s.click('[data-testid=catalog-order]');
+  await s.click('[data-testid=catalog-continue]');
+  await s.waitForURL('**/app/distributors/**');
+  await d.goto(`${BASE}/app/products`);
+  await d.click('[data-testid=share-catalog-open]');
+  await d.waitForSelector('[data-testid=catalog-stats] >> text=1 stores asked to buy');
+  // Decided 2026-12-10 (PRM-1 to PRM-7): a store group, a promotion for it and for link
+  // visitors; the store sees it at the top of the supplier page; the distributor sees results.
+  const storeUrl = s.url();
+  await d.goto(`${BASE}/app/customers`);
+  await d.waitForSelector('[data-testid=store-groups]', { timeout: 90000 });
+  await d.fill('[data-testid=store-group-name]', 'Halal shops');
+  await d.click('[data-testid=store-group-add]');
+  await d.waitForSelector('[data-testid=store-group-store]');
+  await d.check('[data-testid=store-group-store] >> nth=0');
+  await d.click('[data-testid=store-group-save]');
+  await d.waitForSelector('[data-testid=store-group] >> text=1 stores');
+  await shot(d, '43-store-groups');
+  await d.goto(`${BASE}/app/promotions`);
+  await d.click('[data-testid=promotion-new]', { timeout: 90000 });
+  await d.fill('[data-testid=promotion-form] input[name=title]', 'Rice week');
+  await d.fill('[data-testid=promotion-search]', 'Basmati');
+  await d.click('[data-testid=promotion-pick] >> text=Basmati rice 5 kg');
+  await d.uncheck('label:has-text("All my stores") input');
+  await d.check('[data-testid=promotion-group]');
+  await d.check('label:has-text("Visitors of my catalog link") input');
+  await d.click('[data-testid=promotion-save]');
+  await d.waitForSelector('[data-testid=promotion] >> text=Rice week');
+  await s.goto(storeUrl);
+  await s.waitForSelector('[data-testid=promoted] >> text=Rice week', { timeout: 90000 });
+  await s.click('[data-testid=promoted-add]');
+  await shot(s, '44-promoted-for-store');
+  await v.goto(catalogUrl);
+  await v.waitForSelector('[data-testid=promoted] >> text=Rice week');
+  await d.reload();
+  await d.waitForSelector('[data-testid=promotion-results] >> text=1 stores saw it · 1 added');
+  await shot(d, '45-promotion-results');
+  await ctxV.close();
   console.log('OK', errors);
   await browser.close();
 })().catch((e) => {

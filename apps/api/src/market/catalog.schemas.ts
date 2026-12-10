@@ -35,6 +35,8 @@ const productFields = {
   expiryDate: isoDate.nullable(),
   /** From POST /product-images; null removes the picture. */
   imageKey: z.string().trim().min(1).max(300).nullable(),
+  /** Decided 2026-12-10 (owner): more pictures, in order, opened from the first one. */
+  moreImageKeys: z.array(z.string().trim().min(1).max(300)).max(7),
   typeId: z.uuid().nullable(),
 };
 
@@ -53,13 +55,21 @@ export const createMarketProductSchema = z.strictObject({
   shelfLifeDays: productFields.shelfLifeDays.optional(),
   expiryDate: productFields.expiryDate.optional(),
   imageKey: productFields.imageKey.optional(),
+  moreImageKeys: productFields.moreImageKeys.default([]),
   typeId: productFields.typeId.optional(),
   anchorPrice: money.optional(),
   barcodes: z.array(barcodeSchema).max(20).default([]),
 });
 
 export const updateMarketProductSchema = z
-  .strictObject(productFields)
+  .strictObject({
+    ...productFields,
+    /**
+     * Decided 2026-12-10 (owner): a product has one barcode, set in its edit form. It replaces
+     * the product's barcodes; null removes them.
+     */
+    barcode: barcodeSchema.shape.barcode.nullable(),
+  })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
 
@@ -176,6 +186,11 @@ export type ListMarketProductsInput = z.infer<typeof listMarketProductsSchema>;
 export type BarcodeInput = z.infer<typeof barcodeSchema>;
 export type CreateTierInput = z.infer<typeof createTierSchema>;
 export type UpdateTierInput = z.infer<typeof updateTierSchema>;
+/** Decided 2026-12-10 (owner, ORG-2): the organization's new name. */
+export const renameSchema = z.strictObject({
+  name: z.string().trim().min(1, 'Enter a name.').max(120, 'Use at most 120 characters.'),
+});
+export type RenameInput = z.infer<typeof renameSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type DirectoryInput = z.infer<typeof directorySchema>;
 

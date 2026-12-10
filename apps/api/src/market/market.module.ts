@@ -5,6 +5,10 @@ import { InventoryController } from './inventory.controller';
 import { InventoryService } from './inventory.service';
 import { JoinLinksController } from './join-links.controller';
 import { JoinLinksService } from './join-links.service';
+import { CatalogLinksController } from './catalog-links.controller';
+import { CatalogLinksService } from './catalog-links.service';
+import { PromotionsController } from './promotions.controller';
+import { PromotionsService } from './promotions.service';
 import { OrderDraftsController } from './order-drafts.controller';
 import { OrderDraftsService } from './order-drafts.service';
 import { PartnersController } from './partners.controller';
@@ -22,6 +26,8 @@ import { WorkplaceService } from './workplace.service';
     InventoryController,
     WorkplaceController,
     JoinLinksController,
+    CatalogLinksController,
+    PromotionsController,
     PartnersController,
     OrderDraftsController,
     SalesController,
@@ -31,11 +37,13 @@ import { WorkplaceService } from './workplace.service';
     InventoryService,
     WorkplaceService,
     JoinLinksService,
+    CatalogLinksService,
+    PromotionsService,
     PartnersService,
     OrderDraftsService,
     SalesService,
     StockStatusService,
   ],
-  exports: [InventoryService],
+  exports: [InventoryService, PromotionsService],
 })
 export class MarketModule {}
