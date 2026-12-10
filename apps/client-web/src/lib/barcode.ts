@@ -250,6 +250,15 @@ export function confirmed(
   return Boolean(seen && seen.code === code && now - seen.at < CONFIRM_MS);
 }
 
+/**
+ * Decided 2026-12-10 (owner: faster scanning): a shop barcode (EAN-13, EAN-8, UPC-A, including
+ * scale labels) carries a check digit, so one read that passes it is taken at once. Other codes
+ * (Code 128, QR) still need two matching reads.
+ */
+export function trustedAtOnce(code: string): boolean {
+  return /^(\d{8}|\d{12}|\d{13})$/.test(code) && validGtin(code);
+}
+
 export function isRepeat(
   last: { code: string; at: number } | null,
   code: string,

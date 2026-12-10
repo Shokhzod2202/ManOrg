@@ -206,7 +206,9 @@ export class McpService {
       member = named;
     }
     const { [ORG_ARG]: _org, ...rest } = raw;
-    const args = tool.input.safeParse(c.linked ? rest : raw);
+    // Decided 2026-12-10 (owner): a field the tool does not have is refused by name, never
+    // dropped quietly, so an assistant cannot report a change that was not made.
+    const args = tool.input.strict().safeParse(rest);
     if (!args.success) {
       return toolText(
         `The arguments are not valid: ${z.prettifyError(args.error).replace(/\n/g, '; ')}`,

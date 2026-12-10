@@ -13,7 +13,13 @@ export const settingsSchema = z.strictObject({
     .regex(/^[0-9- ]*$/, 'Use digits and dashes only.'),
   accountHolder: z.string().trim().max(60),
   autoApproveTransfers: z.boolean(),
+  /** Decided 2026-12-10 (owner): coupons have their own switch; left out keeps it as it is. */
+  autoApproveCoupons: z.boolean().optional(),
   passMinutes: z.number().int().min(5).max(240).default(30),
+  /** Decided 2026-12-10 (owner): points on purchases; left out keeps them as they are. */
+  pointsEnabled: z.boolean().optional(),
+  /** Percent of the transfer part given as points, 0.01 to 20. */
+  pointsRate: z.number().min(0.01).max(20).optional(),
 });
 export type SettingsInput = z.infer<typeof settingsSchema>;
 
@@ -89,3 +95,51 @@ export const groupPatchSchema = z
   .refine((v) => v.name !== undefined || v.storeIds !== undefined, 'Send name or storeIds.');
 
 export const passCheckSchema = z.strictObject({ code: z.string().trim().min(1).max(200) });
+
+/** Decided 2026-12-10 (owner): the transfers of one day, newest first (Transfers → History). */
+export const historyQuerySchema = z.strictObject({ day: day.optional() });
+export type HistoryQuery = z.infer<typeof historyQuerySchema>;
+
+/** Decided 2026-12-10 (owner): approve a transfer rejected by mistake; admins, with a reason. */
+export const reapproveSchema = z.strictObject({ reason: z.string().trim().min(1).max(300) });
+
+/** Decided 2026-12-10 (owner): the refund requests to look at (pending by default). */
+export const refundRequestsQuerySchema = z.strictObject({
+  status: z.enum(['pending', 'approved', 'declined', 'cancelled']).default('pending'),
+});
+export type RefundRequestsQuery = z.infer<typeof refundRequestsQuerySchema>;
+
+export const refundDecisionSchema = z
+  .strictObject({
+    decision: z.enum(['approve', 'decline']),
+    reason: z.string().trim().min(1).max(500).optional(),
+  })
+  .refine((v) => v.decision !== 'decline' || !!v.reason, {
+    message: 'Tell the client why.',
+    path: ['reason'],
+  });
+export type RefundDecisionInput = z.infer<typeof refundDecisionSchema>;
+
+/** Decided 2026-12-10 (owner): a text message between a client and a store. */
+export const chatMessageSchema = z.strictObject({
+  body: z.string().trim().min(1, 'Write a message.').max(1000),
+});
+export type ChatMessageInput = z.infer<typeof chatMessageSchema>;
+
+export const chatPageSchema = z.strictObject({
+  /** Messages older than this time, for scrolling back. */
+  before: z.iso.datetime({ offset: true }).optional(),
+});
+export type ChatPageQuery = z.infer<typeof chatPageSchema>;
+
+/** Decided 2026-12-10 (owner): an admin adds or takes points (taking is how points are used). */
+export const pointsAdjustSchema = z.strictObject({
+  amount: z
+    .number()
+    .int()
+    .min(-10_000_000)
+    .max(10_000_000)
+    .refine((n) => n !== 0, 'Use a number other than 0.'),
+  reason: z.string().trim().min(1, 'Give a reason.').max(300),
+});
+export type PointsAdjustInput = z.infer<typeof pointsAdjustSchema>;

@@ -4,10 +4,11 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { AuthHead } from '../../components/auth-head';
 import { ErrorNote, FieldError } from '../../components/ui';
-import { sessionCall } from '../../lib/api';
+import { ApiError, sessionCall } from '../../lib/api';
 import { t } from '../../lib/i18n';
 import { nextQuery, safeNext } from '../../lib/next-page';
 import { useSession } from '../../lib/session';
+import { rememberPhone } from '../../lib/start-shopping';
 import { useAction } from '../../lib/use-load';
 
 /**
@@ -20,6 +21,8 @@ function SignUp() {
   const { me, ready, reloadMe } = useSession();
   const [form, setForm] = useState({ name: '', email: '', password: '', phone: '' });
   const act = useAction();
+  /** Decided 2026-12-10 (owner): the email belongs to a store or bakery account: sign in with it. */
+  const [taken, setTaken] = useState(false);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -29,13 +32,23 @@ function SignUp() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    setTaken(false);
     await act.run(async () => {
-      await sessionCall('sign-up', {
-        name: form.name.trim(),
-        email: form.email.trim(),
-        password: form.password,
-        phone: form.phone,
-      });
+      try {
+        await sessionCall('sign-up', {
+          name: form.name.trim(),
+          email: form.email.trim(),
+          password: form.password,
+          phone: form.phone,
+        });
+      } catch (err) {
+        if (err instanceof ApiError && err.code === 'EMAIL_TAKEN') {
+          rememberPhone(form.phone);
+          setTaken(true);
+          return;
+        }
+        throw err;
+      }
       await reloadMe();
       router.push(next ?? '/app/scan');
     });
@@ -101,6 +114,18 @@ function SignUp() {
           <FieldError fields={act.fields} name="password" />
         </label>
         <ErrorNote error={act.error} />
+        {taken ? (
+          <div className="notice" data-testid="email-taken">
+            {t(
+              'This email already has a HAYDAR account (a store or bakery account). Sign in with its password to start shopping with it.',
+            )}{' '}
+            <Link
+              href={`/signin?email=${encodeURIComponent(form.email.trim())}${next ? `&next=${encodeURIComponent(next)}` : ''}`}
+            >
+              {t('Sign in with this account')}
+            </Link>
+          </div>
+        ) : null}
         <button disabled={act.busy} data-testid="sign-up">
           {act.busy ? t('Creating…') : t('Create account')}
         </button>

@@ -1531,4 +1531,158 @@ export const uz: Record<string, string> = {
   '{n} shown': '{n} ta koʻrsatildi',
   '{n} units have no bought price, so they are not in the worth.':
     '{n} donaning olish narxi yoʻq, shuning uchun qiymatga kirmaydi.',
+  '1 file is left out. Type its product code, or rename it and choose again.':
+    '1 ta fayl chiqarib qoldirildi. Mahsulot kodini yozing yoki nomini oʻzgartirib qayta tanlang.',
+  'Could not read the clipboard. Allow pasting, or choose the files instead.':
+    'Bufer oʻqilmadi. Joylashga ruxsat bering yoki fayllarni tanlang.',
+  'No picture to paste. Copy a photo first, then tap Paste.':
+    'Joylash uchun rasm yoʻq. Avval rasmni nusxalang, keyin Joylashni bosing.',
+  'Or copy photos and tap Paste, then type each one’s product code.':
+    'Yoki rasmlarni nusxalab Joylashni bosing, soʻng har birining mahsulot kodini yozing.',
+  Paste: 'Joylash',
+  'Product code for {name}': '{name} uchun mahsulot kodi',
+  'Type its product code': 'Mahsulot kodini yozing',
+  '{n} files are left out. Type their product codes, or rename them and choose again.':
+    '{n} ta fayl chiqarib qoldirildi. Mahsulot kodlarini yozing yoki nomlarini oʻzgartirib qayta tanlang.',
+  'Add all usual ({n})': 'Odatdagilarni qo‘shish ({n})',
+  'Clear what was learned': 'O‘rganilganlarni o‘chirish',
+  'Connect an AI assistant →': 'AI yordamchini ulash →',
+  'Copied ✓': 'Nusxalandi ✓',
+  'Copy prompt': 'Promptni nusxalash',
+  'Copy this prompt, give your assistant the supplier’s catalog PDF, then upload the ZIP it hands back here.':
+    'Bu promptni nusxalab, yordamchiga yetkazib beruvchi katalogi PDF faylini bering, so‘ng qaytargan ZIP faylni shu yerga yuklang.',
+  'Copy this prompt, then give your assistant photos of your receipts and bills.':
+    'Bu promptni nusxalab, yordamchiga cheklar va hisoblar suratlarini bering.',
+  'Copy this prompt, then give your assistant the sales export from your POS back office.':
+    'Bu promptni nusxalab, yordamchiga POS back office’dan yuklangan sotuv faylini bering.',
+  'Copy this prompt, then give your assistant the supplier’s price list or catalog.':
+    'Bu promptni nusxalab, yordamchiga yetkazib beruvchining narxlar ro‘yxati yoki katalogini bering.',
+  'Copy this prompt, then give your assistant your order list or a photo of it.':
+    'Bu promptni nusxalab, yordamchiga buyurtma ro‘yxatingizni yoki uning suratini bering.',
+  'Copy this prompt, then give your assistant your shelf count, or just ask what to order.':
+    'Bu promptni nusxalab, yordamchiga javondagi sanoqni bering yoki nima buyurtma qilishni so‘rang.',
+  'Forget what the app learned about your choices here? Your orders and data stay.':
+    'Ilova bu yerda tanlovlaringizdan o‘rganganlarini unutsinmi? Buyurtmalar va ma’lumotlar qoladi.',
+  'From your own last orders to each supplier (the same weekday when you have them). They show in grey on New order.':
+    'Har bir yetkazib beruvchiga bergan oxirgi buyurtmalaringizdan (bo‘lsa, hafta kuni bir xil bo‘lganlaridan). Yangi buyurtmada kulrang ko‘rinadi.',
+  Learning: 'O‘rganmoqda',
+  'Let your AI assistant add products from a price list':
+    'Narxlar ro‘yxatidan mahsulotlarni AI yordamchi qo‘shsin',
+  'Let your AI assistant bring in sales from your POS': 'POS sotuvlarini AI yordamchi olib kirsin',
+  'Let your AI assistant count in your stock or plan what to order':
+    'Zaxirani kiritish yoki buyurtmani AI yordamchi rejalashtirsin',
+  'Let your AI assistant make the pictures from a catalog PDF':
+    'Katalog PDF’dan rasmlarni AI yordamchi tayyorlasin',
+  'Let your AI assistant place an order from your list':
+    'Ro‘yxatingizdan buyurtmani AI yordamchi bersin',
+  'Let your AI assistant record expenses from receipts':
+    'Cheklardan xarajatlarni AI yordamchi yozsin',
+  'Name each photo with its product code (or its barcode if it has no code), like 10040.jpg. A ZIP works too.':
+    'Har bir suratni mahsulot kodi bilan nomlang (kodi bo‘lmasa, shtrix-kodi bilan), masalan 10040.jpg. ZIP ham bo‘ladi.',
+  'No AI assistant is connected yet. Connect ChatGPT or Claude so it can work in your store for you.':
+    'Hali AI yordamchi ulanmagan. ChatGPT yoki Claude’ni ulang, do‘koningizda siz uchun ishlaydi.',
+  'No assistant connected': 'Yordamchi ulanmagan',
+  'No suppliers yet. Usual orders appear after a few orders.':
+    'Hali yetkazib beruvchilar yo‘q. Bir necha buyurtmadan keyin odatdagi buyurtma ko‘rinadi.',
+  'Nothing learned yet. Use the app and your usual choices show here.':
+    'Hali hech narsa o‘rganilmagan. Ilovadan foydalaning, odatiy tanlovlaringiz shu yerda ko‘rinadi.',
+  'Paste it into your AI assistant with your file or photo.':
+    'Uni faylingiz yoki suratingiz bilan AI yordamchiga joylang.',
+  'Prompt for your AI assistant': 'AI yordamchi uchun prompt',
+  'Sales report dates': 'Sotuv hisoboti sanalari',
+  'Sales report view': 'Sotuv hisoboti ko‘rinishi',
+  'Skip {name}': '{name} — o‘tkazib yuborish',
+  'Smart Default Data': 'Aqlli standartlar ma’lumotlari',
+  'Smart defaults': 'Aqlli standartlar',
+  'Still learning: order a few times and your usual order appears.':
+    'O‘rganmoqda: bir necha marta buyurtma bering, odatdagi buyurtma paydo bo‘ladi.',
+  'The app learns what you usually pick here and starts on it, like your usual order in grey. You always see it and can change it before anything is saved.':
+    'Ilova bu yerda odatda nimani tanlashingizni o‘rganib, shundan boshlaydi (masalan, odatdagi buyurtma kulrang). Saqlashdan oldin doim ko‘rinadi va o‘zgartirish mumkin.',
+  'To let an assistant change things here, ask an admin to connect it.':
+    'Yordamchi bu yerda o‘zgartirishlar kiritishi uchun administratordan uni ulashni so‘rang.',
+  'Type its product code or barcode': 'Mahsulot kodi yoki shtrix-kodini yozing',
+  'Use smart defaults': 'Aqlli standartlardan foydalanish',
+  'Use the usual for {name}': '{name} uchun odatdagi miqdor',
+  'Usual orders': 'Odatdagi buyurtmalar',
+  'Usual quantity of {name}': '{name} odatdagi miqdori',
+  'Your choices': 'Tanlovlaringiz',
+  '{n} products, from your last {orders} orders': '{n} ta mahsulot, oxirgi {orders} ta buyurtmadan',
+  '✨ Grey numbers are what you usually order. ✓ adds one, ✕ skips it.':
+    '✨ Kulrang raqamlar — odatda buyurtma qiladiganingiz. ✓ qo‘shadi, ✕ o‘tkazib yuboradi.',
+  '✨ Opened on what you usually pick. Change it any time.':
+    '✨ Odatda tanlaganingiz bilan ochildi. Istalgan payt o‘zgartiring.',
+  'Staff of this store': 'Shu do‘kon xodimi',
+  'This is your own purchase. Ask a colleague to check it.':
+    'Bu o‘zingizning xaridingiz. Tekshirishni hamkasbingizdan so‘rang.',
+  'Approve coupon purchases automatically': 'Kupon xaridlarini avtomatik tasdiqlash',
+  'Could not save the picture. Try again.': 'Rasmni saqlab bo‘lmadi. Qayta urinib ko‘ring.',
+  'Hidden from clients until it has a picture.': 'Rasmi qo‘shilmaguncha mijozlarga ko‘rinmaydi.',
+  'Items without a barcode (samsa, pastries…) that clients tap to add. Each needs a price. An item without a picture is saved but hidden from clients until it has one.':
+    'Shtrix-kodi yo‘q mahsulotlar (somsa, pishiriqlar…), mijozlar bosib qo‘shadi. Har biriga narx kerak. Rasmsiz mahsulot saqlanadi, lekin rasmi qo‘shilmaguncha mijozlarga ko‘rinmaydi.',
+  'Separate from transfers: a coupon is money you hold for the client. Off: staff approve each coupon after seeing the transfer in the bank. On: the coupon is added as soon as the client says it is sent.':
+    'O‘tkazmalardan alohida: kupon — mijoz uchun saqlanadigan pul. O‘chiq: xodimlar bankda o‘tkazmani ko‘rgach har bir kuponni tasdiqlaydi. Yoqiq: mijoz pul yuborganini aytishi bilan kupon qo‘shiladi.',
+  '1 client': '1 ta mijoz',
+  'Coupon balance': 'Kupon qoldig‘i',
+  'Last bought': 'Oxirgi xarid',
+  'No client matches.': 'Mos mijoz topilmadi.',
+  Coupon: 'Kupon',
+  'No screenshot (sent before screenshots were required).':
+    'Skrinshot yo‘q (skrinshot majburiy bo‘lishidan oldin yuborilgan).',
+  'Tap to see it full size': 'To‘liq hajmda ko‘rish uchun bosing',
+  'Transfer screenshot': 'O‘tkazma skrinshoti',
+  'Approve after all': 'Baribir tasdiqlash',
+  'Approve now': 'Hozir tasdiqlash',
+  'Automatic · checked': 'Avtomatik · tekshirilgan',
+  'Automatic · not checked': 'Avtomatik · tekshirilmagan',
+  'Back to today': 'Bugunga qaytish',
+  'Coupon {value}': 'Kupon {value}',
+  'Day after': 'Keyingi kun',
+  'Day before': 'Oldingi kun',
+  'No transfers were sent on this day.': 'Bu kunda o‘tkazma yuborilmagan.',
+  'Purchase {no}': 'Xarid {no}',
+  Received: 'Qabul qilindi',
+  'Why? e.g. Rejected by mistake, the money is in the bank':
+    'Nega? Masalan: xato rad etilgan, pul bankda bor',
+  'sent {time}': '{time} da yuborilgan',
+  '{name} decided at {time}': '{name} {time} da qaror qildi',
+  'Sent from': 'Yuboruvchi',
+  Declined: 'Rad etilgan',
+  'No refund requests are waiting.': "Kutilayotgan qaytarish so'rovlari yo'q.",
+  'Pay back {amount} to': '{amount} qaytariladigan joy',
+  'Refund this purchase? The coupon amount goes back to the client.':
+    'Bu xaridni qaytarasizmi? Kupon summasi mijozga qaytadi.',
+  'Refund {amount}? Send the money back yourself to: {account}':
+    "{amount} qaytarilsinmi? Pulni o'zingiz shu hisobga yuboring: {account}",
+  Refunds: 'Qaytarishlar',
+  'Why not? The client sees this.': "Nega yo'q? Mijoz buni ko'radi.",
+  'asked {time}': "{time} so'ragan",
+  '{amount} goes back to their coupons.': '{amount} kuponlariga qaytadi.',
+  'All messages': 'Barcha xabarlar',
+  'Message {name}': '{name}ga xabar',
+  Messages: 'Xabarlar',
+  'No messages from clients yet. Clients write from the store page in their app.':
+    "Mijozlardan hali xabar yo'q. Mijozlar ilovadagi do'kon sahifasidan yozadi.",
+  'No messages yet. Write first: the client sees it in their app.':
+    "Hali xabar yo'q. Birinchi bo'lib yozing: mijoz uni ilovada ko'radi.",
+  Seen: "Ko'rildi",
+  You: 'Siz',
+  'A client asked for a refund.': "Mijoz pulni qaytarishni so'radi.",
+  'A client sent a transfer to check.': "Mijoz tekshirish uchun o'tkazma yubordi.",
+  'New message from {clientName}.': '{clientName}dan yangi xabar.',
+  'A ₩10,000 purchase gives {n} points.': '₩10,000 lik xarid {n} ball beradi.',
+  'Add points': "Ball qo'shish",
+  'By hand': "Qo'lda",
+  'Clients collect points on what they pay by transfer here (coupon money earns none). You use them up for a gift or discount in Clients.':
+    "Mijozlar bu yerda o'tkazma bilan to'lagan summasi uchun ball yig'adi (kupon puli ball bermaydi). Ballarni Mijozlar bo'limida sovg'a yoki chegirma sifatida ishlatasiz.",
+  'Give points on purchases': 'Xaridlar uchun ball berish',
+  Points: 'Ballar',
+  'Points rate (% of the amount paid)': "Ball stavkasi (to'langan summaning %)",
+  Purchase: 'Xarid',
+  'Reason, e.g. free coffee': 'Sabab, masalan: bepul kofe',
+  'Use points': 'Ballarni ishlatish',
+  'Change logo': "Logotipni o'zgartirish",
+  'Remove logo': 'Logotipni olib tashlash',
+  'Upload logo': 'Logotip yuklash',
+  'Your logo, shown round to the stores you supply and to your shoppers.':
+    "Logotipingiz siz ta'minlaydigan do'konlarga va xaridorlaringizga dumaloq ko'rinadi.",
 };

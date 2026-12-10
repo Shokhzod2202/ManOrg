@@ -2,6 +2,7 @@
 import { type Terms, termsText } from '../../../components/terms';
 import Link from 'next/link';
 import { useState } from 'react';
+import { Avatar } from '../../../components/settings-sections';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, post } from '../../../lib/api';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
@@ -16,6 +17,7 @@ interface Supplier {
     typeLabel: string;
     phone: string | null;
     address: string | null;
+    logoUrl?: string | null;
   };
   tier: { name: string; discountPercent: number } | null;
   terms: Terms;
@@ -53,7 +55,10 @@ export default function Suppliers() {
             {d.items.map((s) => (
               <div key={s.linkId} className="card stack">
                 <div className="row between">
-                  <h3>{s.organization.name}</h3>
+                  <span className="row" style={{ gap: 10 }}>
+                    <Avatar name={s.organization.name} url={s.organization.logoUrl} size={40} />
+                    <h3>{s.organization.name}</h3>
+                  </span>
                   <span className={`pill ${s.status === 'pending' ? 'warn' : ''}`}>
                     {s.status === 'pending'
                       ? t('Waiting for approval')

@@ -11,6 +11,7 @@ import { seoulDate, won } from '../lib/format';
 import { dayLabel, type Supplier } from '../lib/suppliers';
 import { useAction, useDebounced, useLoad } from '../lib/use-load';
 import { t } from '../lib/i18n';
+import { useSmartDefaults } from '../lib/habits';
 import { type Draft, loadDrafts, truckChanged } from '../lib/truck';
 import {
   orderUnit,
@@ -264,6 +265,41 @@ export function OrderForm({
     setNames({ ...names, [i.id]: i });
     setQty({ ...qty, [i.id]: Math.max(0, Math.floor(n)) });
   };
+
+  /**
+   * Decided 2026-12-10 (owner): smart defaults. What this store usually orders from this supplier
+   * shows as a grey number in each untouched box: ✓ makes it the real quantity (bold, with a short
+   * glow), ✕ sets 0, typing replaces it. A guess is never part of the order until it is accepted.
+   */
+  const smart = useSmartDefaults();
+  const usual = useLoad(
+    () =>
+      smart && date
+        ? get<{ items: { productId: string; quantity: number }[] }>(
+            `/market/suppliers/${supplierId}/usual?date=${date}`,
+          ).catch(() => null)
+        : Promise.resolve(null),
+    [supplierId, date, smart],
+  );
+  const guesses = useMemo(
+    () => new Map((usual.data?.items ?? []).map((g) => [g.productId, g.quantity])),
+    [usual.data],
+  );
+  const guessFor = (i: Item) =>
+    ready && i.available && qty[i.id] === undefined ? guesses.get(i.id) : undefined;
+  const [glow, setGlow] = useState<Record<string, boolean>>({});
+  const accept = (list: Item[]) => {
+    const add = list.filter((i) => guessFor(i) !== undefined);
+    if (!add.length) return;
+    setNames((n) => ({ ...n, ...Object.fromEntries(add.map((i) => [i.id, i])) }));
+    setQty((q) => ({ ...q, ...Object.fromEntries(add.map((i) => [i.id, guessFor(i)!])) }));
+    const on = Object.fromEntries(add.map((i) => [i.id, true]));
+    setGlow((g) => ({ ...g, ...on }));
+    window.setTimeout(
+      () => setGlow((g) => ({ ...g, ...Object.fromEntries(add.map((i) => [i.id, false])) })),
+      1600,
+    );
+  };
   const switchUnit = (i: Item, to: Unit) => {
     setUnits({ ...units, [i.id]: to });
     if (qty[i.id]) setLine(i, switchedItems(qty[i.id]!, to, i.caseQuantity));
@@ -331,8 +367,19 @@ export function OrderForm({
           const shown = [...d.items]
             .filter((i) => !onlyStarred || starred(i))
             .sort((a, b) => Number(starred(b)) - Number(starred(a)));
+          const guessed = d.items.filter((i) => guessFor(i) !== undefined);
           return (
             <>
+              {guessed.length ? (
+                <div className="notice small row between" data-testid="usual-bar">
+                  <span>
+                    {t('✨ Grey numbers are what you usually order. ✓ adds one, ✕ skips it.')}
+                  </span>
+                  <button type="button" onClick={() => accept(guessed)} data-testid="usual-all">
+                    {t('Add all usual ({n})', { n: guessed.length })}
+                  </button>
+                </div>
+              ) : null}
               {count ? (
                 <div className="chips" role="group" aria-label={t('Show')}>
                   <button
@@ -416,8 +463,38 @@ export function OrderForm({
                       >
                         <Icon name="star" size={20} filled={starred(i)} />
                       </button>
-                      {i.available ? (
-                        <span className="stepper">
+                      {guessFor(i) !== undefined ? (
+                        <span className="stepper guess" data-testid="guess">
+                          <button
+                            type="button"
+                            className="ghost guess-no"
+                            aria-label={t('Skip {name}', { name: i.name })}
+                            onClick={() => setLine(i, 0)}
+                          >
+                            ✕
+                          </button>
+                          <input
+                            type="number"
+                            min={0}
+                            inputMode="numeric"
+                            aria-label={t('Usual quantity of {name}', { name: i.name })}
+                            placeholder={String(shownIn(guessFor(i)!, unit, i.caseQuantity))}
+                            value=""
+                            onChange={(e) =>
+                              setLine(i, toItems(Number(e.target.value) || 0, unit, i.caseQuantity))
+                            }
+                          />
+                          <button
+                            type="button"
+                            className="guess-yes"
+                            aria-label={t('Use the usual for {name}', { name: i.name })}
+                            onClick={() => accept([i])}
+                          >
+                            ✓
+                          </button>
+                        </span>
+                      ) : i.available ? (
+                        <span className={`stepper${glow[i.id] ? ' glow' : ''}`}>
                           <button
                             type="button"
                             className="ghost"

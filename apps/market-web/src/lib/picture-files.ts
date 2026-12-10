@@ -85,3 +85,63 @@ export async function pictureFiles(files: File[]): Promise<PictureFile[]> {
   }
   return out;
 }
+
+/** The largest picture the API takes. */
+export const MAX_PICTURE_BYTES = 5 * 1024 * 1024;
+
+/**
+ * Decided 2026-12-10 (owner): a phone photo is often over 5 MB (a copied one comes as a large PNG).
+ * Such a picture, or one in another format (HEIC), is redrawn as a JPEG of at most 2000 px a side.
+ * In the browser only; anything it cannot draw is left as it is.
+ */
+export async function shrinkPicture(f: PictureFile): Promise<PictureFile> {
+  const fits = f.blob.size <= MAX_PICTURE_BYTES && /^image\/(jpeg|png|webp)$/.test(f.blob.type);
+  if (fits || typeof document === 'undefined' || typeof createImageBitmap === 'undefined') return f;
+  try {
+    const img = await createImageBitmap(f.blob);
+    const scale = Math.min(1, 2000 / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    img.close();
+    const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/jpeg', 0.85));
+    if (!blob) return f;
+    return { name: f.name.replace(/\.[^.]+$/, '') + '.jpg', blob };
+  } catch {
+    return f;
+  }
+}
+
+/**
+ * Decided 2026-12-10 (owner: "add paste for files I copy on my phone"): the pictures on the
+ * clipboard. A copied picture has no file name, so it is called `pasted-1.png` and so on; the
+ * person types its product code. Files pasted with their names (a computer, some phones) keep them.
+ */
+export async function clipboardPictures(start = 1): Promise<PictureFile[]> {
+  const items = await navigator.clipboard.read();
+  const out: PictureFile[] = [];
+  for (const item of items) {
+    const type = item.types.find((x) => x.startsWith('image/'));
+    if (!type) continue;
+    const blob = await item.getType(type);
+    const ext = type
+      .split('/')[1]!
+      .replace('jpeg', 'jpg')
+      .replace(/[^a-z0-9]/g, '');
+    out.push({ name: `pasted-${start + out.length}.${ext}`, blob });
+  }
+  return out;
+}
+
+/** Pictures pasted into the page (Ctrl+V, or Paste on a text box), with their names when given. */
+export function pastedPictures(data: DataTransfer | null, start = 1): PictureFile[] {
+  const out: PictureFile[] = [];
+  for (const f of [...(data?.files ?? [])]) {
+    if (!f.type.startsWith('image/')) continue;
+    const named = f.name && !/^image\.(png|jpe?g|gif|heic|webp)$/i.test(f.name);
+    const ext = (f.type.split('/')[1] ?? 'png').replace('jpeg', 'jpg');
+    out.push({ name: named ? f.name : `pasted-${start + out.length}.${ext}`, blob: f });
+  }
+  return out;
+}

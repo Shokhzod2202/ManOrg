@@ -10,11 +10,15 @@ export interface PassCheck {
   valid: boolean;
   reason: 'unknown' | 'used' | 'expired' | 'not_paid' | 'refunded' | 'replaced' | null;
   usedAt: string | null;
+  /** Decided 2026-12-10: the person checking bought it themselves (a warning; audited). */
+  ownPass?: boolean;
   purchase: {
     receiptNo: string;
     itemCount: number;
     total: number;
     client: string | null;
+    /** Decided 2026-12-10: the buyer works at this store. */
+    staff?: boolean;
     lines: { name: string; quantity: number; unitPrice: number }[];
   } | null;
 }
@@ -94,6 +98,16 @@ export function PassResult({ result, onClose }: { result: PassCheck; onClose: ()
       ) : (
         <span className="pass-sub">{used ?? t(REASONS[result.reason ?? 'unknown'])}</span>
       )}
+      {p?.staff ? (
+        <span className="pill warn" data-testid="pass-staff">
+          {t('Staff of this store')}
+        </span>
+      ) : null}
+      {result.ownPass ? (
+        <span className="pass-own" data-testid="pass-own">
+          {t('This is your own purchase. Ask a colleague to check it.')}
+        </span>
+      ) : null}
       {result.valid && p?.lines.length ? (
         <span className="pass-lines">
           {p.lines.map((l, i) => (

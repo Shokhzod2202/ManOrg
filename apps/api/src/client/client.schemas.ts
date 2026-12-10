@@ -22,10 +22,27 @@ export const phone = z
 export const signUpSchema = z.strictObject({ name: personName, email, password, phone });
 export type SignUpInput = z.infer<typeof signUpSchema>;
 
+/** Decided 2026-12-10 (owner): the name the client's bank shows on a transfer. */
+const senderName = z.string().trim().min(1, 'Type the name your bank shows.').max(60);
+
 export const updateMeSchema = z
-  .strictObject({ name: personName.optional(), phone: phone.optional() })
-  .refine((v) => v.name !== undefined || v.phone !== undefined, 'Send name or phone.');
+  .strictObject({
+    name: personName.optional(),
+    phone: phone.optional(),
+    bankHolderName: z.string().trim().max(60).optional(),
+  })
+  .refine(
+    (v) => v.name !== undefined || v.phone !== undefined || v.bankHolderName !== undefined,
+    'Send name, phone or bank holder name.',
+  );
 export type UpdateMeInput = z.infer<typeof updateMeSchema>;
+
+/**
+ * Decided 2026-12-10 (owner): an existing store or bakery account starts shopping with the same
+ * email and password; the client profile only needs the mobile number.
+ */
+export const startShoppingSchema = z.strictObject({ phone });
+export type StartShoppingInput = z.infer<typeof startShoppingSchema>;
 
 export const joinSchema = z.strictObject({ source: z.enum(['link', 'qr']).default('link') });
 
@@ -48,3 +65,17 @@ export const purchasesQuerySchema = z.strictObject({
     .enum(['pending_payment', 'paid', 'checked', 'rejected', 'cancelled', 'refunded'])
     .optional(),
 });
+
+/** Decided 2026-12-10 (owner): "I have sent it" carries the sender name with the proof file. */
+export const sentSchema = z.strictObject({ senderName });
+export type SentInput = z.infer<typeof sentSchema>;
+
+/**
+ * Decided 2026-12-10 (owner): a client asks for a refund. The account the transfer part goes back
+ * to is required when part of the purchase was paid by transfer (checked in the service).
+ */
+export const refundRequestSchema = z.strictObject({
+  reason: z.string().trim().min(1, 'Say why you want a refund.').max(500),
+  refundAccount: z.string().trim().max(120).optional(),
+});
+export type RefundRequestInput = z.infer<typeof refundRequestSchema>;

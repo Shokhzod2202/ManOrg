@@ -7,8 +7,11 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { type AuthUser, CurrentUser, Public } from '../common/request-context';
 import { ZodBody, ZodQuery } from '../common/zod';
@@ -20,12 +23,25 @@ import {
   lineQuantitySchema,
   paySchema,
   purchasesQuerySchema,
+  type RefundRequestInput,
+  refundRequestSchema,
+  type SentInput,
+  sentSchema,
   type SignUpInput,
   signUpSchema,
+  type StartShoppingInput,
+  startShoppingSchema,
   type UpdateMeInput,
   updateMeSchema,
 } from './client.schemas';
-import { ClientService } from './client.service';
+import {
+  type ChatMessageInput,
+  chatMessageSchema,
+  type ChatPageQuery,
+  chatPageSchema,
+} from '../checkout/checkout.schemas';
+import { ClientChatService } from '../checkout/client-chat.service';
+import { ClientService, MAX_TRANSFER_PROOF_BYTES } from './client.service';
 
 const uuid = new ParseUUIDPipe();
 
@@ -61,11 +77,54 @@ export class ClientJoinPreviewController {
  */
 @Controller('client')
 export class ClientController {
-  constructor(private readonly clients: ClientService) {}
+  constructor(
+    private readonly clients: ClientService,
+    private readonly chat: ClientChatService,
+  ) {}
+
+  /** Decided 2026-12-10 (owner): the client's conversations with their stores. */
+  @Get('chats')
+  chats(@CurrentUser() user: AuthUser) {
+    return this.chat.clientChats(user.userId);
+  }
+
+  @Get('stores/:storeId/messages')
+  messages(
+    @CurrentUser() user: AuthUser,
+    @Param('storeId', uuid) storeId: string,
+    @ZodQuery(chatPageSchema) q: ChatPageQuery,
+  ) {
+    return this.chat.clientMessages(user.userId, storeId, q);
+  }
+
+  @Post('stores/:storeId/messages')
+  sendMessage(
+    @CurrentUser() user: AuthUser,
+    @Param('storeId', uuid) storeId: string,
+    @ZodBody(chatMessageSchema) body: ChatMessageInput,
+  ) {
+    return this.chat.clientSend(user.userId, storeId, body);
+  }
+
+  @Post('stores/:storeId/messages/read')
+  @HttpCode(200)
+  readMessages(@CurrentUser() user: AuthUser, @Param('storeId', uuid) storeId: string) {
+    return this.chat.clientRead(user.userId, storeId);
+  }
 
   @Get('me')
   me(@CurrentUser() user: AuthUser) {
     return this.clients.me(user.userId);
+  }
+
+  /** Decided 2026-12-10 (owner): a store or bakery account adds shopping (mobile number). */
+  @Post('me/start-shopping')
+  @HttpCode(200)
+  startShopping(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(startShoppingSchema) body: StartShoppingInput,
+  ) {
+    return this.clients.startShopping(user.userId, body);
   }
 
   @Patch('me')
@@ -162,16 +221,42 @@ export class ClientController {
     return this.clients.purchase(user.userId, id);
   }
 
+  /** Decided 2026-12-10 (owner): multipart with the transfer proof in `proof`; required. */
   @Post('purchases/:id/sent')
   @HttpCode(200)
-  sent(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
-    return this.clients.sent(user.userId, id);
+  @UseInterceptors(
+    FileInterceptor('proof', { limits: { fileSize: MAX_TRANSFER_PROOF_BYTES + 1, files: 1 } }),
+  )
+  sent(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @UploadedFile() proof: Express.Multer.File | undefined,
+    @ZodBody(sentSchema) body: SentInput,
+  ) {
+    return this.clients.sent(user.userId, id, proof, body.senderName);
   }
 
   @Post('purchases/:id/cancel')
   @HttpCode(200)
   cancel(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
     return this.clients.cancel(user.userId, id);
+  }
+
+  /** Decided 2026-12-10 (owner): ask the store for a refund of a paid purchase. */
+  @Post('purchases/:id/refund-request')
+  @HttpCode(200)
+  requestRefund(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @ZodBody(refundRequestSchema) body: RefundRequestInput,
+  ) {
+    return this.clients.requestRefund(user.userId, id, body);
+  }
+
+  @Post('purchases/:id/refund-request/cancel')
+  @HttpCode(200)
+  cancelRefund(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
+    return this.clients.cancelRefund(user.userId, id);
   }
 
   @Post('purchases/:id/again')
@@ -200,10 +285,19 @@ export class ClientController {
     return this.clients.orderCoupon(user.userId, storeId, body.offerId);
   }
 
+  /** Decided 2026-12-10 (owner): multipart with the transfer proof in `proof`; required. */
   @Post('coupon-orders/:id/sent')
   @HttpCode(200)
-  couponSent(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
-    return this.clients.couponSent(user.userId, id);
+  @UseInterceptors(
+    FileInterceptor('proof', { limits: { fileSize: MAX_TRANSFER_PROOF_BYTES + 1, files: 1 } }),
+  )
+  couponSent(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @UploadedFile() proof: Express.Multer.File | undefined,
+    @ZodBody(sentSchema) body: SentInput,
+  ) {
+    return this.clients.couponSent(user.userId, id, proof, body.senderName);
   }
 
   @Post('coupon-orders/:id/cancel')

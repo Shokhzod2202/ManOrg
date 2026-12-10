@@ -3,9 +3,16 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { CopyButton } from '../../../../components/copy';
+import {
+  type ProofFile,
+  proofForm,
+  SenderName,
+  TransferProof,
+} from '../../../../components/transfer-proof';
+import { useSession } from '../../../../lib/session';
 import { Icon } from '../../../../components/icons';
 import { PassScreen } from '../../../../components/pass';
-import { ErrorNote, Loaded } from '../../../../components/ui';
+import { ErrorNote, FieldError, Loaded } from '../../../../components/ui';
 import { get, post } from '../../../../lib/api';
 import { won } from '../../../../lib/format';
 import { intl, t } from '../../../../lib/i18n';
@@ -52,10 +59,25 @@ export default function PurchaseScreen() {
     if (p && p.status !== 'paid' && pass) setPass(null);
   }, [p, pass]);
 
+  const [proof, setProof] = useState<ProofFile | null>(null);
+  const { me, reloadMe } = useSession();
+  const remembered = me?.bankHolderName ?? '';
+  const [sender, setSender] = useState(remembered);
+  useEffect(() => {
+    if (remembered && !sender) setSender(remembered);
+  }, [remembered, sender]);
+  // Decided 2026-12-10 (owner): sent only with the screenshot or receipt of the transfer.
   const sent = () =>
-    act.run(async () =>
-      setData(await post<{ purchase: Purchase }>(`/client/purchases/${id}/sent`)),
-    );
+    act.run(async () => {
+      if (!proof || !sender.trim()) return;
+      setData(
+        await post<{ purchase: Purchase }>(
+          `/client/purchases/${id}/sent`,
+          proofForm(proof, sender),
+        ),
+      );
+      void reloadMe();
+    });
   const cancel = () =>
     act.run(async () =>
       setData(await post<{ purchase: Purchase }>(`/client/purchases/${id}/cancel`)),
@@ -117,7 +139,7 @@ export default function PurchaseScreen() {
                     </div>
                     <p className="muted small">
                       {t(
-                        'Open your bank app, paste the account and the amount, send it, then come back and tap the button.',
+                        'Open your bank app, paste the account and the amount, send it and take a screenshot. Then add the screenshot here and tap the button.',
                       )}
                     </p>
                   </>
@@ -131,8 +153,28 @@ export default function PurchaseScreen() {
                     {t('{amount} comes from your coupon.', { amount: won(purchase.couponAmount) })}
                   </p>
                 ) : null}
+                {purchase.bank ? (
+                  <SenderName
+                    value={sender}
+                    onChange={setSender}
+                    remembered={remembered}
+                    disabled={act.busy}
+                  />
+                ) : null}
+                {purchase.bank ? (
+                  <TransferProof
+                    value={proof}
+                    onChange={setProof}
+                    disabled={act.busy}
+                    hint={t('The store checks it before your purchase is approved. Required.')}
+                  />
+                ) : null}
                 <ErrorNote error={act.error} />
-                <button onClick={() => void sent()} disabled={act.busy} data-testid="sent">
+                <button
+                  onClick={() => void sent()}
+                  disabled={act.busy || !proof || !sender.trim() || !purchase.bank}
+                  data-testid="sent"
+                >
                   {t('I have sent it')}
                 </button>
                 <button
@@ -152,6 +194,11 @@ export default function PurchaseScreen() {
                 <span className="muted small">
                   {t('This page updates by itself. Keep your items with you until it says Paid.')}
                 </span>
+                {purchase.proof ? (
+                  <a className="small" href={purchase.proof.url} target="_blank" rel="noreferrer">
+                    {t('See the proof you sent')}
+                  </a>
+                ) : null}
               </section>
             ) : null}
             {purchase.status === 'paid' ? (
@@ -174,6 +221,11 @@ export default function PurchaseScreen() {
                 </button>
               </section>
             ) : null}
+            {purchase.status === 'paid' ||
+            purchase.status === 'checked' ||
+            purchase.refundRequest ? (
+              <RefundAsk purchase={purchase} onChange={(np) => setData({ purchase: np })} />
+            ) : null}
             <Receipt purchase={purchase} />
           </>
         )}
@@ -187,6 +239,134 @@ export default function PurchaseScreen() {
         />
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Decided 2026-12-10 (owner): a client can ask the store for a refund on a paid or checked purchase.
+ * The store decides; the money goes back by the store's own transfer to the account given here.
+ */
+function RefundAsk({
+  purchase: p,
+  onChange,
+}: {
+  purchase: Purchase;
+  onChange: (p: Purchase) => void;
+}) {
+  const act = useAction();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const { me } = useSession();
+  const [account, setAccount] = useState('');
+  const r = p.refundRequest;
+  const needsAccount = p.transferAmount > 0;
+  const canAsk = (p.status === 'paid' || p.status === 'checked') && r?.status !== 'pending';
+  const send = () =>
+    act.run(async () => {
+      const res = await post<{ purchase: Purchase }>(`/client/purchases/${p.id}/refund-request`, {
+        reason: reason.trim(),
+        ...(needsAccount ? { refundAccount: account.trim() } : {}),
+      });
+      onChange(res.purchase);
+      setOpen(false);
+      setReason('');
+    });
+  const cancel = () =>
+    act.run(async () => {
+      const res = await post<{ purchase: Purchase }>(
+        `/client/purchases/${p.id}/refund-request/cancel`,
+      );
+      onChange(res.purchase);
+    });
+  return (
+    <section className="card stack" data-testid="refund">
+      {r?.status === 'pending' ? (
+        <>
+          <strong>{t('Refund asked. Waiting for the store.')}</strong>
+          <span className="muted small">{r.reason}</span>
+          {r.refundAccount ? (
+            <span className="muted small">
+              {t('Back to: {account}', { account: r.refundAccount })}
+            </span>
+          ) : null}
+          <ErrorNote error={act.error} />
+          <button
+            className="ghost"
+            onClick={() => void cancel()}
+            disabled={act.busy}
+            data-testid="refund-cancel"
+          >
+            {t('Cancel the refund request')}
+          </button>
+        </>
+      ) : null}
+      {r?.status === 'declined' ? (
+        <div className="notice error" data-testid="refund-declined">
+          {t('The store said no to your refund: {reason}', { reason: r.declineReason ?? '' })}
+        </div>
+      ) : null}
+      {r?.status === 'approved' ? (
+        <div className="notice ok">{t('The store agreed to your refund.')}</div>
+      ) : null}
+      {canAsk && !open ? (
+        <button className="ghost" onClick={() => setOpen(true)} data-testid="refund-ask">
+          {t('Ask for a refund')}
+        </button>
+      ) : null}
+      {canAsk && open ? (
+        <>
+          <h2 style={{ margin: 0 }}>{t('Ask for a refund')}</h2>
+          <div className="form">
+            <label>
+              {t('Why?')}
+              <textarea
+                value={reason}
+                maxLength={500}
+                rows={3}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder={t('For example: the bread was stale')}
+                data-testid="refund-reason"
+              />
+              <FieldError fields={act.fields} name="reason" />
+            </label>
+            {needsAccount ? (
+              <label>
+                {t('Your bank and account number for the money back')}
+                <input
+                  value={account}
+                  maxLength={120}
+                  onChange={(e) => setAccount(e.target.value)}
+                  placeholder={
+                    me?.bankHolderName
+                      ? t('For example: KB 123-45-6789, {name}', { name: me.bankHolderName })
+                      : t('For example: KB 123-45-6789')
+                  }
+                  data-testid="refund-account"
+                />
+                <FieldError fields={act.fields} name="refundAccount" />
+              </label>
+            ) : (
+              <span className="muted small">
+                {t('Paid by coupon: it goes back to your coupons.')}
+              </span>
+            )}
+          </div>
+          <ErrorNote error={act.error} />
+          <div className="row">
+            <button
+              onClick={() => void send()}
+              disabled={act.busy || !reason.trim() || (needsAccount && !account.trim())}
+              data-testid="refund-send"
+            >
+              {t('Send the request')}
+            </button>
+            <button className="ghost" onClick={() => setOpen(false)}>
+              {t('Not now')}
+            </button>
+          </div>
+        </>
+      ) : null}
+    </section>
   );
 }
 
@@ -256,6 +436,12 @@ function Receipt({ purchase: p }: { purchase: Purchase }) {
         <div className="row between muted small">
           <span>{t('Transfer')}</span>
           <span>{won(p.transferAmount)}</span>
+        </div>
+      ) : null}
+      {p.points ? (
+        <div className="row between small" data-testid="receipt-points">
+          <span>{t('Points earned')}</span>
+          <strong className="points-plus">+{p.points.toLocaleString(intl())}</strong>
         </div>
       ) : null}
       {p.paidAt ? (

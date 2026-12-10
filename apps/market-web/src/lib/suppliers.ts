@@ -19,6 +19,8 @@ export interface Supplier {
     typeLabel: string;
     phone: string | null;
     address: string | null;
+    /** Decided 2026-12-10 (owner): the supplier's logo, shown round. */
+    logoUrl?: string | null;
   };
   tier: { name: string; discountPercent: number } | null;
   terms: Terms;

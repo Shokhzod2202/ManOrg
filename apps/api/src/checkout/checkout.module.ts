@@ -8,6 +8,7 @@ import {
 import { ClientService } from '../client/client.service';
 import { CheckoutController } from './checkout.controller';
 import { CheckoutService } from './checkout.service';
+import { ClientChatService } from './client-chat.service';
 
 /** Decided 2026-12-09 (docs/client/MANUAL.md): clients and Handheld Checkout. */
 @Module({
@@ -18,6 +19,6 @@ import { CheckoutService } from './checkout.service';
     ClientController,
     CheckoutController,
   ],
-  providers: [ClientService, CheckoutService],
+  providers: [ClientService, CheckoutService, ClientChatService],
 })
 export class CheckoutModule {}

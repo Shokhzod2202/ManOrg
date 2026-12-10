@@ -125,9 +125,26 @@ function BasketScreen() {
                       <strong>{l.name}</strong>
                     </div>
                     <div className="muted small">
-                      {l.scaleLabel ? t('Weighed') : `${won(l.unitPrice)} × ${l.quantity}`}
+                      {l.scaleLabel
+                        ? `${t('Weighed')} · ${won(l.unitPrice)}`
+                        : `${won(l.unitPrice)} × ${l.quantity}`}
                     </div>
-                    {l.scaleLabel ? null : (
+                    {/* Decided 2026-12-10 (owner): a weighed pack shows its count and can be
+                        taken out with −, never multiplied with +; the next pack is scanned. */}
+                    {l.scaleLabel ? (
+                      <span className="qty" data-testid="weighed-qty">
+                        <button
+                          type="button"
+                          className="ghost"
+                          aria-label={t('One less')}
+                          onClick={() => void setQty(l.id, l.quantity - 1)}
+                          disabled={act.busy}
+                        >
+                          −
+                        </button>
+                        <span data-testid="line-qty">{t('{n} pack', { n: l.quantity })}</span>
+                      </span>
+                    ) : (
                       <span className="qty">
                         <button
                           type="button"

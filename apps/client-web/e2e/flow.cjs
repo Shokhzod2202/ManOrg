@@ -55,6 +55,8 @@ async function setUpStore() {
     'samsa.png',
   );
   const { imageKey } = await call('POST', '/market/product-images', { token, org, form });
+  // Decided 2026-12-10 (owner): the store's logo shows round at the top of the client app.
+  await call('POST', '/market/profile/logo', { token, org, form });
   await product({ name: 'Cola 500 ml', anchorPrice: 2000, barcodes: [{ barcode: COLA }] });
   await product({ name: 'Beef leg', barcodes: [{ barcode: '0007' }] });
   const samsa = await product({ name: 'Samsa', anchorPrice: 3000, imageKey });
@@ -105,6 +107,9 @@ async function setUpStore() {
   await c.waitForSelector('[data-testid=menu]');
 
   const typeCode = async (page, code) => {
+    // The client app hides the typed barcode behind a link while the camera can be used.
+    const open = page.locator('[data-testid=type-code]');
+    if (await open.count()) await open.click();
     const box = page.locator('input[aria-label=Barcode]');
     await box.fill(code);
     await box.press('Enter');
@@ -121,6 +126,10 @@ async function setUpStore() {
   // Not sold in the app: said plainly, nothing added.
   await typeCode(c, '8800000000999');
   await c.waitForSelector('[data-testid=scan-note]:has-text("counter")');
+  // The store's logo is at the top; what was scanned is listed in the small window, newest first.
+  await c.waitForSelector('[data-testid=store-logo]');
+  if ((await c.locator('[data-testid=scanned-row]').count()) !== 3)
+    throw new Error('the scanned window should list 3 lines');
   await shot(c, '03-scan');
 
   await c.click('[data-testid=go-pay]');
@@ -134,6 +143,19 @@ async function setUpStore() {
   await c.click('[data-testid=copy-account]');
   const copied = await c.evaluate(() => navigator.clipboard.readText());
   if (copied !== 'KB국민은행 123456-01-234567') throw new Error(`copied "${copied}"`);
+  // Decided 2026-12-10 (owner): "I have sent it" waits for a screenshot of the transfer.
+  if (!(await c.isDisabled('[data-testid=sent]')))
+    throw new Error('"I have sent it" works without a screenshot');
+  await c.fill('[data-testid=sender-name]', 'AZIZ CLIENT');
+  await c.setInputFiles('[data-testid=proof-input]', {
+    name: 'transfer.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64',
+    ),
+  });
+  await c.waitForSelector('[data-testid=proof-chosen]');
   await shot(c, '05-transfer');
   await c.click('[data-testid=sent]');
   await c.waitForSelector('[data-testid=waiting]');
@@ -149,7 +171,9 @@ async function setUpStore() {
   await s.click('button:has-text("Sign in")');
   await s.waitForURL('**/app**');
   await s.goto(`${STORE}/app/checkout`);
-  await s.waitForSelector('[data-testid=transfer-row]');
+  await s.waitForSelector('[data-testid=transfer-row] [data-testid=transfer-proof]');
+  if (!(await s.textContent('[data-testid=transfer-row]')).includes('AZIZ CLIENT'))
+    throw new Error('staff do not see the sender name');
   await shot(s, '07-store-transfers');
   await s.click('[data-testid=approve-transfer]');
   await s.waitForSelector('[data-testid=transfer-row]', { state: 'detached' });
@@ -179,6 +203,42 @@ async function setUpStore() {
   // The pass closes by itself and the purchase reads Checked.
   await c.waitForSelector('[data-testid=checked-note]', { timeout: 15_000 });
   await shot(c, '11-checked');
+
+  // --- The client asks for a refund; an admin approves it (decided 2026-12-10) -----------------
+  await c.click('[data-testid=refund-ask]');
+  await c.fill('[data-testid=refund-reason]', 'The cola was flat');
+  await c.fill('[data-testid=refund-account]', 'KB 123-45-6789 AZIZ CLIENT');
+  await shot(c, '11b-refund-ask');
+  await c.click('[data-testid=refund-send]');
+  await c.waitForSelector('[data-testid=refund-cancel]');
+  s.on('dialog', (d) => void d.accept());
+  await s.goto(`${STORE}/app/checkout?tab=refunds`);
+  await s.waitForSelector('[data-testid=refund-request]:has-text("The cola was flat")');
+  if (!(await s.textContent('[data-testid=refund-request]')).includes('KB 123-45-6789'))
+    throw new Error('staff do not see the refund account');
+  await shot(s, '11c-store-refunds');
+  await s.click('[data-testid=refund-approve]');
+  await s.waitForSelector('[data-testid=refund-request]', { state: 'detached' });
+  await c.reload();
+  await c.waitForSelector('[data-testid=purchase-status][data-status=refunded]');
+  await shot(c, '11d-refunded');
+
+  // --- The client writes to the store; staff answer (decided 2026-12-10) ----------------------
+  await c.goto(`${CLIENT}/app/stores/${store.org}`);
+  await c.click('[data-testid=store-chat]');
+  await c.fill('[data-testid=chat-input]', 'Is there fresh samsa tomorrow?');
+  await c.click('[data-testid=chat-send]');
+  await c.waitForSelector('[data-testid=message]:has-text("fresh samsa")');
+  await s.goto(`${STORE}/app/checkout?tab=messages`);
+  await s.waitForSelector('[data-testid=chat-row]:has-text("fresh samsa")');
+  await shot(s, '11e-store-messages');
+  await s.click('[data-testid=chat-row]');
+  await s.fill('[data-testid=chat-input]', 'Yes, from 9 am.');
+  await s.click('[data-testid=chat-send]');
+  await s.waitForSelector('[data-testid=message]:has-text("from 9 am")');
+  await shot(s, '11f-store-chat');
+  await c.waitForSelector('[data-testid=message]:has-text("from 9 am")', { timeout: 15_000 });
+  await shot(c, '11g-client-chat');
   await c.click('[data-testid=tab-purchases]');
   await c.waitForSelector('[data-testid=purchase-row]');
   await c.click('[data-testid=tab-coupons]');

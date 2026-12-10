@@ -35,6 +35,9 @@ export function wakeSound(): void {
       window.AudioContext ??
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return;
+    // Safari 16.4+: the beep is a short alert sound, not background music.
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (session && session.type !== 'transient') session.type = 'transient';
     audio ??= new Ctx();
     if (audio.state === 'suspended') void audio.resume();
   } catch {
@@ -49,21 +52,45 @@ export function wakeSoundOnNextTap(): () => void {
   return () => window.removeEventListener('pointerdown', once, { capture: true });
 }
 
-/** A short, bright scanner beep. */
+/**
+ * Decided 2026-12-10 (owner): the loudest clean beep the phone allows, shaped like a shop
+ * scanner's: one bright tone near 2.9 kHz for 0.12 s with a sharp start. Two waves (a pure one for
+ * body and a softened square one for bite) go through a compressor, so the beep is as loud as the
+ * phone's volume allows without crackling.
+ */
 function beep(): void {
   if (!audio || audio.state !== 'running') return;
   const t = audio.currentTime;
-  const osc = audio.createOscillator();
+  const end = t + 0.12;
+  const out = audio.createDynamicsCompressor();
+  out.threshold.setValueAtTime(-24, t);
+  out.knee.setValueAtTime(0, t);
+  out.ratio.setValueAtTime(12, t);
+  out.attack.setValueAtTime(0, t);
+  out.release.setValueAtTime(0.05, t);
   const gain = audio.createGain();
-  osc.type = 'square';
-  osc.frequency.setValueAtTime(2300, t);
   gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.exponentialRampToValueAtTime(0.12, t + 0.005);
-  gain.gain.setValueAtTime(0.12, t + 0.08);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
-  osc.connect(gain).connect(audio.destination);
-  osc.start(t);
-  osc.stop(t + 0.11);
+  gain.gain.exponentialRampToValueAtTime(1, t + 0.004);
+  gain.gain.setValueAtTime(1, end - 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, end);
+  const soft = audio.createBiquadFilter();
+  soft.type = 'lowpass';
+  soft.frequency.setValueAtTime(7000, t);
+  const pure = audio.createOscillator();
+  pure.type = 'sine';
+  pure.frequency.setValueAtTime(2900, t);
+  const bite = audio.createOscillator();
+  bite.type = 'square';
+  bite.frequency.setValueAtTime(2900, t);
+  const biteLevel = audio.createGain();
+  biteLevel.gain.setValueAtTime(0.35, t);
+  pure.connect(gain);
+  bite.connect(biteLevel).connect(soft).connect(gain);
+  gain.connect(out).connect(audio.destination);
+  for (const o of [pure, bite]) {
+    o.start(t);
+    o.stop(end + 0.01);
+  }
 }
 
 function vibrate(): void {

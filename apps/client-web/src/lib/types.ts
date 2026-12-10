@@ -6,6 +6,8 @@ export interface StoreRow {
   joinedAt: string;
   lastVisitAt: string | null;
   basketCount: number;
+  /** Decided 2026-12-10 (owner): the store's logo, shown at the very top of the app. */
+  logoUrl?: string | null;
 }
 
 export interface Card {
@@ -33,6 +35,19 @@ export interface StorePage {
   couponOffers: { id: string; price: number; value: number }[];
   bank: Bank | null;
   coupon: { balance: number; couponGroupId: string | null };
+  /** Decided 2026-12-10 (owner): points collected at this store. */
+  points?: {
+    enabled: boolean;
+    rate: number;
+    balance: number;
+    history: {
+      id: string;
+      amount: number;
+      kind: string;
+      reason: string | null;
+      createdAt: string;
+    }[];
+  };
 }
 
 export interface Line {
@@ -78,6 +93,22 @@ export interface Purchase {
   lines: Line[];
   pass: { usedAt: string | null; expiresAt: string } | null;
   bank: Bank | null;
+  /** Decided 2026-12-10: the transfer proof the client sent; a short-lived private link. */
+  proof?: { url: string; type: string } | null;
+  /** Decided 2026-12-10: the client's latest refund request on this purchase, if any. */
+  refundRequest?: RefundRequest | null;
+  /** Decided 2026-12-10 (owner): points this purchase gave, after any refund. */
+  points?: number;
+}
+
+export interface RefundRequest {
+  id: string;
+  status: 'pending' | 'approved' | 'declined' | 'cancelled';
+  reason: string;
+  refundAccount: string | null;
+  declineReason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
 }
 
 export interface Coupons {

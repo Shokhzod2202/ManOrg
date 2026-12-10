@@ -2,8 +2,10 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { Qr } from '../../../components/qr';
+import { TextChat } from '../../../components/text-chat';
 import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui';
-import { get, patch, post, put } from '../../../lib/api';
+import { ApiError, get, patch, post, put } from '../../../lib/api';
+import { shrinkPicture } from '../../../lib/picture-files';
 import { seoulDate, shortDate, won } from '../../../lib/format';
 import { intl, mark, t } from '../../../lib/i18n';
 import { CLIENT_APP_URL } from '../../../lib/links';
@@ -28,7 +30,8 @@ interface Line {
 interface Purchase {
   id: string;
   receiptNo: string;
-  client: { userId: string; name: string };
+  /** staff: the buyer works at this store (decided 2026-12-10). */
+  client: { userId: string; name: string; staff?: boolean };
   status: string;
   total: number;
   itemCount: number;
@@ -46,7 +49,14 @@ interface Purchase {
   refundedBy: string | null;
   refundReason: string | null;
   pass: { usedAt: string | null; usedBy: string | null } | null;
+  proof?: Proof | null;
+  senderName?: string | null;
   lines: Line[];
+}
+/** Decided 2026-12-10 (owner): the client's transfer screenshot or receipt. */
+interface Proof {
+  url: string;
+  type: string;
 }
 interface CouponOrder {
   id: string;
@@ -56,13 +66,26 @@ interface CouponOrder {
   status: string;
   sentAt: string | null;
   autoApproved: boolean;
+  proof?: Proof | null;
+  senderName?: string | null;
   client?: { userId: string; name: string };
 }
 
-type Tab = 'transfers' | 'purchases' | 'clients' | 'setup' | 'menu' | 'prices' | 'coupons';
+type Tab =
+  | 'transfers'
+  | 'messages'
+  | 'purchases'
+  | 'refunds'
+  | 'clients'
+  | 'setup'
+  | 'menu'
+  | 'prices'
+  | 'coupons';
 const TABS: { id: Tab; label: string; admin: boolean }[] = [
   { id: 'transfers', label: mark('Transfers'), admin: false },
+  { id: 'messages', label: mark('Messages'), admin: false },
   { id: 'purchases', label: mark('Purchases'), admin: false },
+  { id: 'refunds', label: mark('Refunds'), admin: true },
   { id: 'clients', label: mark('Clients'), admin: true },
   { id: 'setup', label: mark('Setup'), admin: true },
   { id: 'menu', label: mark('Menu'), admin: true },
@@ -108,7 +131,14 @@ function Checkout() {
   const asked = params.get('tab') as Tab | null;
   const tab: Tab = tabs.some((x) => x.id === asked) ? asked! : 'transfers';
   const summary = useLoad(
-    () => get<{ waiting: number; notChecked: number; ready: boolean }>('/checkout/summary'),
+    () =>
+      get<{
+        waiting: number;
+        notChecked: number;
+        ready: boolean;
+        refundRequests?: number;
+        unreadMessages?: number;
+      }>('/checkout/summary'),
     [tab],
   );
   const go = (id: Tab) => router.replace(`/app/checkout?tab=${id}`, { scroll: false });
@@ -134,7 +164,7 @@ function Checkout() {
             type="button"
             role="tab"
             aria-selected={tab === x.id}
-            className={tab === x.id ? '' : 'ghost'}
+            className={tab === x.id ? 'co-tab on' : 'co-tab'}
             onClick={() => go(x.id)}
             data-testid={`co-tab-${x.id}`}
           >
@@ -142,11 +172,21 @@ function Checkout() {
             {x.id === 'transfers' && summary.data?.waiting ? (
               <span className="badge-count">{summary.data.waiting}</span>
             ) : null}
+            {x.id === 'messages' && summary.data?.unreadMessages ? (
+              <span className="badge-count">{summary.data.unreadMessages}</span>
+            ) : null}
+            {x.id === 'refunds' && summary.data?.refundRequests ? (
+              <span className="badge-count">{summary.data.refundRequests}</span>
+            ) : null}
           </button>
         ))}
       </div>
-      {tab === 'transfers' ? <Transfers onChange={() => void summary.reload()} /> : null}
+      {tab === 'transfers' ? (
+        <TransfersTab admin={admin} onChange={() => void summary.reload()} />
+      ) : null}
+      {tab === 'messages' ? <Messages onRead={() => void summary.reload()} /> : null}
       {tab === 'purchases' ? <Purchases admin={admin} /> : null}
+      {tab === 'refunds' ? <RefundRequests onChange={() => void summary.reload()} /> : null}
       {tab === 'clients' ? <Clients /> : null}
       {tab === 'setup' ? <Setup onSaved={() => void summary.reload()} /> : null}
       {tab === 'menu' ? <Menu /> : null}
@@ -159,6 +199,565 @@ function Checkout() {
 // ---------------------------------------------------------------------------------------------
 // HC-6: transfers to approve
 // ---------------------------------------------------------------------------------------------
+
+/** Decided 2026-12-10 (owner): the sender name the client's bank shows, to find in the bank app. */
+function SenderLine({ name }: { name?: string | null }) {
+  if (!name) return null;
+  return (
+    <div className="sender-line" data-testid="sender-line">
+      <span className="muted small">{t('Sent from')}</span>
+      <b>{name}</b>
+    </div>
+  );
+}
+
+/**
+ * Decided 2026-12-10 (owner): the transfer proof next to the amount, so staff compare it with
+ * the bank app before approving. Tap to see it full size.
+ */
+function ProofView({ proof }: { proof?: Proof | null }) {
+  if (!proof) {
+    return (
+      <span className="muted small" data-testid="no-proof">
+        {t('No screenshot (sent before screenshots were required).')}
+      </span>
+    );
+  }
+  const pdf = proof.type === 'application/pdf';
+  return (
+    <a
+      className="proof-view"
+      href={proof.url}
+      target="_blank"
+      rel="noreferrer"
+      data-testid="transfer-proof"
+    >
+      {pdf ? <span className="proof-view-pdf">PDF</span> : <img src={proof.url} alt="" />}
+      <span>
+        <b>{t('Transfer screenshot')}</b>
+        <span className="muted small">{t('Tap to see it full size')}</span>
+      </span>
+    </a>
+  );
+}
+
+/** Decided 2026-12-10 (owner): Transfers has "To check" and a day-by-day History. */
+// ---------------------------------------------------------------------------------------------
+// Messages with clients (decided 2026-12-10)
+// ---------------------------------------------------------------------------------------------
+
+interface ChatRow {
+  userId: string;
+  clientName: string;
+  unread: number;
+  last: { body: string; mine: boolean; createdAt: string };
+}
+
+/**
+ * Decided 2026-12-10 (owner): staff who check transfers answer clients' messages. The list shows
+ * every conversation, newest first, with unread counts; tap one to read and answer. A store can
+ * also start one from a client's details (Clients).
+ */
+function Messages({ onRead }: { onRead: () => void }) {
+  const params = useSearchParams();
+  const router = useRouter();
+  const open = params.get('client');
+  const state = useLoad(() => get<{ items: ChatRow[] }>('/checkout/chats'), [open]);
+  const reload = state.reload;
+  useEffect(() => {
+    if (open) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') void reload();
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [open, reload]);
+  const go = (client: string | null) =>
+    router.replace(`/app/checkout?tab=messages${client ? `&client=${client}` : ''}`, {
+      scroll: false,
+    });
+  if (open) {
+    const name =
+      state.data?.items.find((c) => c.userId === open)?.clientName ?? params.get('name') ?? '';
+    return (
+      <div className="stack">
+        <button type="button" className="link small" onClick={() => go(null)}>
+          ‹ {t('All messages')}
+        </button>
+        <h2 style={{ margin: 0 }}>{name}</h2>
+        <TextChat
+          url={`/checkout/chats/${open}/messages`}
+          readUrl={`/checkout/chats/${open}/read`}
+          otherName={name}
+          onRead={onRead}
+          empty={t('No messages yet. Write first: the client sees it in their app.')}
+        />
+      </div>
+    );
+  }
+  return (
+    <Loaded
+      state={state}
+      isEmpty={(d) => !d.items.length}
+      empty={t('No messages from clients yet. Clients write from the store page in their app.')}
+    >
+      {(d) => (
+        <div className="list" data-testid="chat-list">
+          {d.items.map((c) => (
+            <button
+              key={c.userId}
+              type="button"
+              className="list-row as-button"
+              onClick={() => go(c.userId)}
+              data-testid="chat-row"
+            >
+              <span className="grow" style={{ minWidth: 0, textAlign: 'left' }}>
+                <b>{c.clientName}</b>
+                <span className="muted small chat-preview">
+                  {c.last.mine ? `${t('You')}: ` : ''}
+                  {c.last.body}
+                </span>
+              </span>
+              <span className="muted small">{time(c.last.createdAt)}</span>
+              {c.unread ? <span className="badge-count">{c.unread}</span> : null}
+            </button>
+          ))}
+        </div>
+      )}
+    </Loaded>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Refund requests from clients (decided 2026-12-10)
+// ---------------------------------------------------------------------------------------------
+
+interface RefundRequest {
+  id: string;
+  status: 'pending' | 'approved' | 'declined' | 'cancelled';
+  reason: string;
+  refundAccount: string | null;
+  declineReason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  decidedBy: string | null;
+  purchase: Purchase;
+}
+
+const REFUND_FILTERS = [
+  { id: 'pending', label: mark('Waiting') },
+  { id: 'approved', label: mark('Approved') },
+  { id: 'declined', label: mark('Declined') },
+  { id: 'cancelled', label: mark('Cancelled') },
+] as const;
+
+/**
+ * Decided 2026-12-10 (owner): admins see what clients asked to have refunded, with the purchase,
+ * and approve (the usual refund) or decline with a reason the client sees.
+ */
+function RefundRequests({ onChange }: { onChange: () => void }) {
+  const [status, setStatus] = useState<(typeof REFUND_FILTERS)[number]['id']>('pending');
+  const state = useLoad(
+    () => get<{ requests: RefundRequest[] }>(`/checkout/refund-requests?status=${status}`),
+    [status],
+  );
+  const act = useAction();
+  const [declining, setDeclining] = useState<string | null>(null);
+  const [why, setWhy] = useState('');
+  const decide = async (r: RefundRequest, decision: 'approve' | 'decline') => {
+    if (
+      decision === 'approve' &&
+      !window.confirm(
+        r.purchase.transferAmount > 0
+          ? t('Refund {amount}? Send the money back yourself to: {account}', {
+              amount: won(r.purchase.transferAmount),
+              account: r.refundAccount ?? '',
+            })
+          : t('Refund this purchase? The coupon amount goes back to the client.'),
+      )
+    ) {
+      return;
+    }
+    const ok = await act.run(() =>
+      post(`/checkout/refund-requests/${r.id}/decide`, {
+        decision,
+        ...(decision === 'decline' ? { reason: why.trim() } : {}),
+      }),
+    );
+    if (ok) {
+      setDeclining(null);
+      setWhy('');
+      await state.reload();
+      onChange();
+    }
+  };
+  return (
+    <div className="stack">
+      <div className="seg" role="tablist">
+        {REFUND_FILTERS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            role="tab"
+            aria-selected={status === f.id}
+            className={status === f.id ? 'on' : ''}
+            onClick={() => setStatus(f.id)}
+            data-testid={`refund-filter-${f.id}`}
+          >
+            {t(f.label)}
+          </button>
+        ))}
+      </div>
+      <ErrorNote error={act.error} />
+      <Loaded
+        state={state}
+        isEmpty={(d) => !d.requests.length}
+        empty={status === 'pending' ? t('No refund requests are waiting.') : t('Nothing here yet.')}
+      >
+        {(d) => (
+          <div className="stack">
+            {d.requests.map((r) => (
+              <div key={r.id} className="card stack" data-testid="refund-request">
+                <div className="row between">
+                  <div style={{ minWidth: 0 }}>
+                    <b>{r.purchase.client.name}</b>
+                    <div className="muted small">
+                      {t('Purchase {no}', { no: r.purchase.receiptNo })} ·{' '}
+                      {t('asked {time}', { time: time(r.createdAt) })}
+                    </div>
+                  </div>
+                  <b style={{ fontSize: 18 }}>{won(r.purchase.total)}</b>
+                </div>
+                <div className="notice">“{r.reason}”</div>
+                <div className="muted small">
+                  {r.purchase.lines
+                    .map((l) => (l.scaleLabel ? l.name : `${l.name} × ${l.quantity}`))
+                    .join(', ')}
+                </div>
+                {r.purchase.transferAmount > 0 ? (
+                  <div className="sender-line">
+                    <span className="muted small">
+                      {t('Pay back {amount} to', { amount: won(r.purchase.transferAmount) })}
+                    </span>
+                    <b>{r.refundAccount ?? '—'}</b>
+                  </div>
+                ) : null}
+                {r.purchase.couponAmount > 0 ? (
+                  <span className="muted small">
+                    {t('{amount} goes back to their coupons.', {
+                      amount: won(r.purchase.couponAmount),
+                    })}
+                  </span>
+                ) : null}
+                {r.status !== 'pending' ? (
+                  <span className="muted small">
+                    {r.decidedBy
+                      ? t('{name} decided at {time}', {
+                          name: r.decidedBy,
+                          time: time(r.decidedAt),
+                        })
+                      : time(r.decidedAt)}
+                    {r.declineReason ? ` · “${r.declineReason}”` : ''}
+                  </span>
+                ) : declining === r.id ? (
+                  <form
+                    className="stack"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void decide(r, 'decline');
+                    }}
+                  >
+                    <input
+                      value={why}
+                      maxLength={300}
+                      autoFocus
+                      placeholder={t('Why not? The client sees this.')}
+                      onChange={(e) => setWhy(e.target.value)}
+                      data-testid="refund-decline-reason"
+                    />
+                    <div className="row">
+                      <button type="submit" disabled={act.busy || !why.trim()}>
+                        {t('Decline')}
+                      </button>
+                      <button type="button" className="ghost" onClick={() => setDeclining(null)}>
+                        {t('Back')}
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="row">
+                    <button
+                      type="button"
+                      disabled={act.busy}
+                      onClick={() => void decide(r, 'approve')}
+                      data-testid="refund-approve"
+                    >
+                      {t('Refund')}
+                    </button>
+                    <button
+                      type="button"
+                      className="ghost"
+                      onClick={() => {
+                        setDeclining(r.id);
+                        setWhy('');
+                      }}
+                      data-testid="refund-decline"
+                    >
+                      {t('Decline')}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </Loaded>
+    </div>
+  );
+}
+
+function TransfersTab({ admin, onChange }: { admin: boolean; onChange: () => void }) {
+  const [view, setView] = useState<'check' | 'history'>('check');
+  return (
+    <div className="stack">
+      <div className="seg" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === 'check'}
+          className={view === 'check' ? 'on' : ''}
+          onClick={() => setView('check')}
+        >
+          {t('To check')}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === 'history'}
+          className={view === 'history' ? 'on' : ''}
+          onClick={() => setView('history')}
+          data-testid="transfer-history-tab"
+        >
+          {t('History')}
+        </button>
+      </div>
+      {view === 'check' ? (
+        <Transfers onChange={onChange} />
+      ) : (
+        <TransferHistory admin={admin} onChange={onChange} />
+      )}
+    </div>
+  );
+}
+
+interface HistoryItem {
+  kind: 'purchase' | 'coupon';
+  id: string;
+  receiptNo: string;
+  client: { userId: string; name: string };
+  amount: number;
+  total: number;
+  status: string;
+  sentAt: string | null;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
+  rejectReason: string | null;
+  autoApproved: boolean;
+  transferCheckedAt: string | null;
+  proof: Proof | null;
+  senderName?: string | null;
+}
+
+/** YYYY-MM-DD plus n days, read as a calendar date. */
+const shiftDay = (day: string, n: number) => {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+function TransferHistory({ admin, onChange }: { admin: boolean; onChange: () => void }) {
+  const today = seoulDate();
+  const [day, setDay] = useState(today);
+  const [open, setOpen] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  const state = useLoad(
+    () =>
+      get<{
+        day: string;
+        items: HistoryItem[];
+        summary: { waiting: number; approved: number; rejected: number; approvedAmount: number };
+      }>(`/checkout/transfers/history?day=${day}`),
+    [day],
+  );
+  const act = useAction();
+  const reapprove = async (i: HistoryItem) => {
+    const ok = await act.run(() =>
+      post(`/checkout/${i.kind === 'purchase' ? 'purchases' : 'coupon-orders'}/${i.id}/reapprove`, {
+        reason,
+      }),
+    );
+    if (ok) {
+      setOpen(null);
+      setReason('');
+      await state.reload();
+      onChange();
+    }
+  };
+  const statusPill = (i: HistoryItem) => {
+    const cls =
+      i.status === 'rejected' || i.status === 'refunded'
+        ? 'bad'
+        : i.status === 'pending_payment'
+          ? 'grey'
+          : 'ok';
+    return <span className={`pill ${cls}`}>{t(STATUS[i.status] ?? i.status)}</span>;
+  };
+  return (
+    <div className="stack">
+      <div className="day-nav">
+        <button
+          type="button"
+          className="ghost"
+          aria-label={t('Day before')}
+          onClick={() => setDay(shiftDay(day, -1))}
+          data-testid="history-prev"
+        >
+          ‹
+        </button>
+        <input
+          type="date"
+          value={day}
+          max={today}
+          onChange={(e) => e.target.value && setDay(e.target.value)}
+          data-testid="history-day"
+        />
+        <button
+          type="button"
+          className="ghost"
+          aria-label={t('Day after')}
+          disabled={day >= today}
+          onClick={() => setDay(shiftDay(day, 1))}
+          data-testid="history-next"
+        >
+          ›
+        </button>
+      </div>
+      {day !== today ? (
+        <button type="button" className="link small" onClick={() => setDay(today)}>
+          {t('Back to today')}
+        </button>
+      ) : null}
+      <Loaded
+        state={state}
+        isEmpty={(d) => !d.items.length}
+        empty={t('No transfers were sent on this day.')}
+      >
+        {(d) => (
+          <div className="stack">
+            <div className="hist-sum">
+              <span>
+                <b>{d.summary.approved}</b>
+                <span className="muted small">{t('Approved')}</span>
+              </span>
+              <span>
+                <b>{d.summary.rejected}</b>
+                <span className="muted small">{t('Rejected')}</span>
+              </span>
+              <span>
+                <b>{d.summary.waiting}</b>
+                <span className="muted small">{t('Waiting')}</span>
+              </span>
+              <span>
+                <b>{won(d.summary.approvedAmount)}</b>
+                <span className="muted small">{t('Received')}</span>
+              </span>
+            </div>
+            {d.items.map((i) => (
+              <div key={i.id} className="card stack hist-row" data-testid="history-row">
+                <div className="row between">
+                  <div style={{ minWidth: 0 }}>
+                    <b>{i.client.name}</b>
+                    <div className="muted small">
+                      {i.kind === 'purchase'
+                        ? t('Purchase {no}', { no: i.receiptNo })
+                        : t('Coupon {value}', { value: won(i.total) })}{' '}
+                      · {t('sent {time}', { time: time(i.sentAt) })}
+                    </div>
+                  </div>
+                  <b style={{ fontSize: 18 }}>{won(i.amount)}</b>
+                </div>
+                <div className="row wrap" style={{ gap: 6 }}>
+                  {statusPill(i)}
+                  {i.autoApproved ? (
+                    <span className="pill grey">
+                      {i.transferCheckedAt
+                        ? t('Automatic · checked')
+                        : t('Automatic · not checked')}
+                    </span>
+                  ) : null}
+                </div>
+                {i.reviewedBy || i.rejectReason ? (
+                  <span className="muted small">
+                    {i.reviewedBy
+                      ? t('{name} decided at {time}', {
+                          name: i.reviewedBy,
+                          time: time(i.reviewedAt),
+                        })
+                      : ''}
+                    {i.rejectReason ? ` · “${i.rejectReason}”` : ''}
+                  </span>
+                ) : null}
+                <SenderLine name={i.senderName} />
+                <ProofView proof={i.proof} />
+                {admin && i.status === 'rejected' ? (
+                  open === i.id ? (
+                    <form
+                      className="stack"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void reapprove(i);
+                      }}
+                    >
+                      <input
+                        autoFocus
+                        required
+                        maxLength={300}
+                        placeholder={t('Why? e.g. Rejected by mistake, the money is in the bank')}
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        data-testid="reapprove-reason"
+                      />
+                      <div className="row">
+                        <button disabled={act.busy} data-testid="reapprove-confirm">
+                          {t('Approve now')}
+                        </button>
+                        <button type="button" className="ghost" onClick={() => setOpen(null)}>
+                          {t('Back')}
+                        </button>
+                      </div>
+                      <ErrorNote error={act.error} />
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      className="ghost"
+                      onClick={() => {
+                        setOpen(i.id);
+                        setReason('');
+                      }}
+                      data-testid="reapprove"
+                    >
+                      {t('Approve after all')}
+                    </button>
+                  )
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
+      </Loaded>
+    </div>
+  );
+}
 
 function Transfers({ onChange }: { onChange: () => void }) {
   const state = useLoad(() =>
@@ -252,6 +851,12 @@ function Transfers({ onChange }: { onChange: () => void }) {
               <div className="row between">
                 <div>
                   <b>{p.client.name}</b>
+                  {p.client.staff ? (
+                    <>
+                      {' '}
+                      <span className="pill warn">{t('Staff of this store')}</span>
+                    </>
+                  ) : null}
                   <div className="muted small">
                     {t('Purchase {no} · {n} items · sent {time}', {
                       no: p.receiptNo,
@@ -270,6 +875,8 @@ function Transfers({ onChange }: { onChange: () => void }) {
                   })}
                 </span>
               ) : null}
+              <SenderLine name={p.senderName} />
+              <ProofView proof={p.proof} />
               <LinesList lines={p.lines} />
               {decide('purchases', p.id)}
             </div>
@@ -288,6 +895,8 @@ function Transfers({ onChange }: { onChange: () => void }) {
                 </div>
                 <b style={{ fontSize: 20 }}>{won(o.price)}</b>
               </div>
+              <SenderLine name={o.senderName} />
+              <ProofView proof={o.proof} />
               {decide('coupon-orders', o.id)}
             </div>
           ))}
@@ -426,6 +1035,12 @@ function Purchases({ admin }: { admin: boolean }) {
                 >
                   <span>
                     <b>{p.client.name}</b>{' '}
+                    {p.client.staff ? (
+                      <>
+                        {' '}
+                        <span className="pill warn">{t('Staff of this store')}</span>
+                      </>
+                    ) : null}
                     <span className="muted small">
                       #{p.receiptNo} · {time(p.orderedAt)}
                     </span>
@@ -440,6 +1055,8 @@ function Purchases({ admin }: { admin: boolean }) {
                 </button>
                 {open === p.id ? (
                   <div className="stack">
+                    {p.transferAmount ? <SenderLine name={p.senderName} /> : null}
+                    {p.transferAmount ? <ProofView proof={p.proof} /> : null}
                     <LinesList lines={p.lines} />
                     <div className="muted small stack" style={{ gap: 2 }}>
                       {p.couponAmount ? (
@@ -524,6 +1141,22 @@ interface ClientRow {
   couponBalance: number;
 }
 
+const initials = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('') || '?';
+
+/** +821058119669 → 010-5811-9669 (Korean mobile); anything else as stored. */
+function phoneText(phone: string) {
+  const local = phone.replace(/^\+82/, '0').replace(/\D/g, '');
+  return /^01\d{9}$/.test(local)
+    ? `${local.slice(0, 3)}-${local.slice(3, 7)}-${local.slice(7)}`
+    : phone.replace(/^\+82/, '0');
+}
+
 function Clients() {
   const state = useLoad(() => get<{ clients: ClientRow[] }>('/checkout/clients'));
   const [q, setQ] = useState('');
@@ -551,37 +1184,58 @@ function Clients() {
           );
           return (
             <div className="stack">
-              <span className="muted small">{t('{n} clients', { n: d.clients.length })}</span>
+              <span className="muted small">
+                {d.clients.length === 1 ? t('1 client') : t('{n} clients', { n: d.clients.length })}
+              </span>
+              {rows.length ? null : <div className="empty">{t('No client matches.')}</div>}
               {rows.map((c) => (
-                <div key={c.userId} className="card stack" data-testid="client-row">
+                <div key={c.userId} className="card co-client" data-testid="client-row">
                   <button
                     type="button"
-                    className="plain row between"
-                    style={{ textAlign: 'left', width: '100%' }}
+                    className="plain co-client-head"
+                    aria-expanded={open === c.userId}
                     onClick={() => setOpen(open === c.userId ? null : c.userId)}
                   >
-                    <span>
-                      <b>{c.name}</b>{' '}
-                      {c.left ? <span className="pill grey">{t('Left')}</span> : null}
-                      <br />
+                    <span className="avatar co-avatar" aria-hidden>
+                      {initials(c.name)}
+                    </span>
+                    <span className="grow">
+                      <span className="co-client-name">
+                        <b>{c.name}</b>
+                        {c.left ? <span className="pill grey">{t('Left')}</span> : null}
+                      </span>
                       <span className="muted small">
-                        {c.phone ? c.phone.replace('+82', '0') : ''} ·{' '}
+                        {c.phone ? phoneText(c.phone) : ''}
+                        {c.phone ? ' · ' : ''}
                         {t('joined {date}', { date: shortDate(c.joinedAt) })}
-                        {c.lastPurchaseAt
-                          ? ` · ${t('last bought {date}', { date: shortDate(c.lastPurchaseAt) })}`
-                          : ''}
                       </span>
                     </span>
-                    <span style={{ textAlign: 'right' }}>
-                      <b>{won(c.totalSpent)}</b>
-                      <br />
-                      <span className="muted small">
-                        {t('Coupon {n}', { n: won(c.couponBalance) })}
-                      </span>
+                    <span className="co-chevron" aria-hidden>
+                      ›
                     </span>
                   </button>
+                  <div className="co-client-stats">
+                    <span>
+                      <span className="muted small">{t('Spent')}</span>
+                      <b>{won(c.totalSpent)}</b>
+                    </span>
+                    <span>
+                      <span className="muted small">{t('Coupon')}</span>
+                      <b className={c.couponBalance > 0 ? 'co-coupon' : ''}>
+                        {won(c.couponBalance)}
+                      </b>
+                    </span>
+                    <span>
+                      <span className="muted small">{t('Last bought')}</span>
+                      <b>{c.lastPurchaseAt ? shortDate(c.lastPurchaseAt) : '—'}</b>
+                    </span>
+                  </div>
                   {open === c.userId ? (
-                    <ClientDetail userId={c.userId} onChanged={() => void state.reload()} />
+                    <ClientDetail
+                      userId={c.userId}
+                      name={c.name}
+                      onChanged={() => void state.reload()}
+                    />
                   ) : null}
                 </div>
               ))}
@@ -593,11 +1247,128 @@ function Clients() {
   );
 }
 
-function ClientDetail({ userId, onChanged }: { userId: string; onChanged: () => void }) {
+const POINT_KIND: Record<string, string> = {
+  earn: mark('Purchase'),
+  reverse: mark('Refund'),
+  adjust: mark('By hand'),
+};
+
+/**
+ * Decided 2026-12-10 (owner): a client's points at this store. Admins add or take them with a
+ * reason; taking them is how points are used (a gift or discount at the counter).
+ */
+function ClientPoints({
+  userId,
+  points,
+  history,
+  onChanged,
+}: {
+  userId: string;
+  points: number;
+  history: { id: string; amount: number; kind: string; reason: string | null; createdAt: string }[];
+  onChanged: () => void;
+}) {
+  const act = useAction();
+  const [amount, setAmount] = useState('');
+  const [reason, setReason] = useState('');
+  const save = async (sign: 1 | -1) => {
+    const n = Math.abs(Math.trunc(Number(amount)));
+    if (!n || !reason.trim()) return;
+    const ok = await act.run(() =>
+      post(`/checkout/clients/${userId}/points-adjust`, {
+        amount: sign * n,
+        reason: reason.trim(),
+      }),
+    );
+    if (ok) {
+      setAmount('');
+      setReason('');
+      onChanged();
+    }
+  };
+  return (
+    <div className="card stack" data-testid="client-points">
+      <div className="row between">
+        <b>{t('Points')}</b>
+        <b style={{ fontSize: 18 }} data-testid="client-points-balance">
+          {points.toLocaleString(intl())}
+        </b>
+      </div>
+      <div className="co-adjust">
+        <input
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]+"
+          placeholder={t('Points')}
+          value={amount}
+          onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ''))}
+          data-testid="points-amount"
+        />
+        <input
+          placeholder={t('Reason, e.g. free coffee')}
+          value={reason}
+          maxLength={300}
+          onChange={(e) => setReason(e.target.value)}
+          data-testid="points-reason"
+        />
+        <div className="row" style={{ gap: 8 }}>
+          <button
+            type="button"
+            disabled={act.busy || !amount || !reason.trim()}
+            onClick={() => void save(-1)}
+            data-testid="points-use"
+          >
+            {t('Use points')}
+          </button>
+          <button
+            type="button"
+            className="ghost"
+            disabled={act.busy || !amount || !reason.trim()}
+            onClick={() => void save(1)}
+          >
+            {t('Add points')}
+          </button>
+        </div>
+      </div>
+      <ErrorNote error={act.error} />
+      {history.length ? (
+        <div className="stack" style={{ gap: 4 }}>
+          {history.slice(0, 10).map((h) => (
+            <div key={h.id} className="row between small">
+              <span className="muted">
+                {shortDate(h.createdAt)} · {t(POINT_KIND[h.kind] ?? h.kind)}
+                {h.reason ? ` · ${h.reason}` : ''}
+              </span>
+              <b>{h.amount > 0 ? `+${h.amount}` : h.amount}</b>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ClientDetail({
+  userId,
+  name,
+  onChanged,
+}: {
+  userId: string;
+  name: string;
+  onChanged: () => void;
+}) {
+  const router = useRouter();
   const state = useLoad(
     () =>
       get<{
-        client: { couponBalance: number };
+        client: { couponBalance: number; points?: number };
+        pointHistory?: {
+          id: string;
+          amount: number;
+          kind: string;
+          reason: string | null;
+          createdAt: string;
+        }[];
         purchases: Purchase[];
         couponHistory: {
           id: string;
@@ -628,25 +1399,43 @@ function ClientDetail({ userId, onChanged }: { userId: string; onChanged: () => 
     <Loaded state={state}>
       {(d) => (
         <div className="stack">
-          <form className="row wrap" onSubmit={save}>
+          <button
+            type="button"
+            className="ghost"
+            onClick={() =>
+              router.push(
+                `/app/checkout?tab=messages&client=${userId}&name=${encodeURIComponent(name)}`,
+              )
+            }
+            data-testid="message-client"
+          >
+            {t('Message {name}', { name })}
+          </button>
+          <ClientPoints
+            userId={userId}
+            points={d.client.points ?? 0}
+            history={d.pointHistory ?? []}
+            onChanged={() => void state.reload()}
+          />
+          <form className="co-adjust" onSubmit={save}>
+            <b className="small">{t('Change coupon balance')}</b>
             <input
-              type="number"
+              type="text"
               inputMode="numeric"
+              pattern="-?[0-9]+"
               required
               placeholder={t('+5000 or -5000')}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              style={{ width: 130 }}
             />
             <input
               required
               placeholder={t('Reason')}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              style={{ flex: 1, minWidth: 140 }}
             />
             <button className="ghost" disabled={act.busy}>
-              {t('Change coupon balance')}
+              {t('Save')}
             </button>
           </form>
           <ErrorNote error={act.error} />
@@ -694,7 +1483,10 @@ interface Settings {
   accountNumber: string;
   accountHolder: string;
   autoApproveTransfers: boolean;
+  autoApproveCoupons: boolean;
   passMinutes: number;
+  pointsEnabled: boolean;
+  pointsRate: number;
   ready: boolean;
 }
 
@@ -716,7 +1508,10 @@ function Setup({ onSaved }: { onSaved: () => void }) {
         accountNumber: f.accountNumber,
         accountHolder: f.accountHolder,
         autoApproveTransfers: f.autoApproveTransfers,
+        autoApproveCoupons: f.autoApproveCoupons,
         passMinutes: f.passMinutes,
+        pointsEnabled: f.pointsEnabled,
+        pointsRate: f.pointsRate,
       }),
     );
     if (ok) {
@@ -765,22 +1560,80 @@ function Setup({ onSaved }: { onSaved: () => void }) {
                   onChange={(e) => setF({ ...f, accountHolder: e.target.value })}
                 />
               </label>
-              <label className="row">
-                <input
-                  type="checkbox"
-                  checked={f.autoApproveTransfers}
-                  onChange={(e) => setF({ ...f, autoApproveTransfers: e.target.checked })}
-                />
-                <span>
-                  {t('Approve transfers automatically')}
-                  <br />
-                  <span className="muted small">
-                    {t(
-                      'Off: staff approve each transfer after seeing it in the bank. On: the client gets the QR code at once, and each transfer waits to be ticked off as checked.',
-                    )}
+              <div className="co-switches">
+                <label className="switch-row">
+                  <span>
+                    {t('Approve transfers automatically')}
+                    <span className="muted small co-switch-sub">
+                      {t(
+                        'Off: staff approve each transfer after seeing it in the bank. On: the client gets the QR code at once, and each transfer waits to be ticked off as checked.',
+                      )}
+                    </span>
                   </span>
-                </span>
-              </label>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={f.autoApproveTransfers}
+                    onChange={(e) => setF({ ...f, autoApproveTransfers: e.target.checked })}
+                  />
+                </label>
+                {/* Decided 2026-12-10 (owner): coupons have their own switch, off by default. */}
+                <label className="switch-row">
+                  <span>
+                    {t('Approve coupon purchases automatically')}
+                    <span className="muted small co-switch-sub">
+                      {t(
+                        'Separate from transfers: a coupon is money you hold for the client. Off: staff approve each coupon after seeing the transfer in the bank. On: the coupon is added as soon as the client says it is sent.',
+                      )}
+                    </span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={f.autoApproveCoupons}
+                    onChange={(e) => setF({ ...f, autoApproveCoupons: e.target.checked })}
+                    data-testid="auto-approve-coupons"
+                  />
+                </label>
+                {/* Decided 2026-12-10 (owner): points on purchases, off until the store turns them on. */}
+                <label className="switch-row">
+                  <span>
+                    {t('Give points on purchases')}
+                    <span className="muted small co-switch-sub">
+                      {t(
+                        'Clients collect points on what they pay by transfer here (coupon money earns none). You use them up for a gift or discount in Clients.',
+                      )}
+                    </span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={f.pointsEnabled}
+                    onChange={(e) => setF({ ...f, pointsEnabled: e.target.checked })}
+                    data-testid="points-enabled"
+                  />
+                </label>
+                {f.pointsEnabled ? (
+                  <label>
+                    {t('Points rate (% of the amount paid)')}
+                    <input
+                      type="number"
+                      min={0.01}
+                      max={20}
+                      step={0.01}
+                      value={f.pointsRate}
+                      onChange={(e) => setF({ ...f, pointsRate: Number(e.target.value) })}
+                      style={{ width: 100 }}
+                      data-testid="points-rate"
+                    />
+                    <span className="muted small">
+                      {t('A ₩10,000 purchase gives {n} points.', {
+                        n: Math.floor((10_000 * Math.round(f.pointsRate * 100)) / 10_000),
+                      })}
+                    </span>
+                  </label>
+                ) : null}
+              </div>
               <label>
                 {t('QR code works for (minutes)')}
                 <input
@@ -979,6 +1832,74 @@ function ProductSearch({ onPick, hint }: { onPick: (p: ProductHit) => void; hint
   );
 }
 
+/**
+ * Decided 2026-12-10 (owner): add or change an item's picture right in Menu setup. The picture is
+ * saved on the product at once (same upload as Products); the menu itself still needs Save.
+ */
+function MenuPicture({ item, onChange }: { item: Card; onChange: (url: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const upload = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const pic = await shrinkPicture({ name: file.name || 'picture.jpg', blob: file });
+      const form = new FormData();
+      form.set('file', pic.blob, pic.name);
+      const img = await post<{ imageKey: string }>('/market/product-images', form);
+      const send = async () => {
+        const now = await get<{ version: number }>(`/market/products/${item.productId}`);
+        return patch<{ imageUrl: string | null }>(
+          `/market/products/${item.productId}`,
+          { imageKey: img.imageKey },
+          { ifMatch: now.version },
+        );
+      };
+      let saved;
+      try {
+        saved = await send();
+      } catch (e) {
+        // Someone changed the product meanwhile: read it again; the picture is the only change.
+        if (!(e instanceof ApiError) || e.status !== 409) throw e;
+        saved = await send();
+      }
+      if (saved.imageUrl) onChange(saved.imageUrl);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : t('Could not save the picture. Try again.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <label
+      className="menu-pic"
+      title={item.imageUrl ? t('Change picture') : t('Add picture')}
+      data-testid="menu-picture"
+    >
+      {item.imageUrl ? (
+        <img src={item.imageUrl} alt="" width={40} height={40} />
+      ) : (
+        <span className="menu-pic-add">{busy ? '…' : '+'}</span>
+      )}
+      <span className="small">
+        {busy ? t('Saving…') : item.imageUrl ? t('Change') : t('Add picture')}
+      </span>
+      <input
+        type="file"
+        accept="image/*"
+        hidden
+        disabled={busy}
+        onChange={(e) => {
+          void upload(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
+      {error ? <span className="field-error">{error}</span> : null}
+    </label>
+  );
+}
+
 function Menu() {
   const state = useLoad(() => get<{ items: Card[] }>('/checkout/menu'));
   const [items, setItems] = useState<Card[] | null>(null);
@@ -1009,7 +1930,7 @@ function Menu() {
     <div className="stack">
       <p className="muted small">
         {t(
-          'Items without a barcode (samsa, pastries…) that clients tap to add. Each needs a picture and a price.',
+          'Items without a barcode (samsa, pastries…) that clients tap to add. Each needs a price. An item without a picture is saved but hidden from clients until it has one.',
         )}
       </p>
       <ProductSearch
@@ -1028,21 +1949,25 @@ function Menu() {
             <div className="list" style={{ padding: 0 }} data-testid="menu-list">
               {list.map((x, i) => (
                 <div key={x.productId} className="list-row">
-                  {x.imageUrl ? (
-                    <img
-                      src={x.imageUrl}
-                      alt=""
-                      width={40}
-                      height={40}
-                      style={{ borderRadius: 8, objectFit: 'cover' }}
-                    />
-                  ) : (
-                    <span className="pill bad small">{t('No picture')}</span>
-                  )}
+                  <MenuPicture
+                    item={x}
+                    onChange={(imageUrl) =>
+                      setItems((cur) =>
+                        (cur ?? []).map((y) =>
+                          y.productId === x.productId ? { ...y, imageUrl } : y,
+                        ),
+                      )
+                    }
+                  />
                   <span className="grow">
                     {x.name}
                     <br />
                     <span className="muted small">{x.price ? won(x.price) : t('No price')}</span>
+                    {x.imageUrl ? null : (
+                      <span className="muted small" style={{ display: 'block' }}>
+                        {t('Hidden from clients until it has a picture.')}
+                      </span>
+                    )}
                     {problem(i) ? <span className="field-error">{problem(i)}</span> : null}
                   </span>
                   <button

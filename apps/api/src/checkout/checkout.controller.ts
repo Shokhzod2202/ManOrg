@@ -10,16 +10,29 @@ import { ZodBody, ZodQuery } from '../common/zod';
 import {
   adjustSchema,
   type AppPriceInput,
+  type ChatMessageInput,
+  chatMessageSchema,
+  type ChatPageQuery,
+  chatPageSchema,
   appPriceSchema,
   groupPatchSchema,
   groupSchema,
+  type HistoryQuery,
+  historyQuerySchema,
   menuSchema,
   newProductSchema,
   offerPatchSchema,
   offerSchema,
   passCheckSchema,
+  type PointsAdjustInput,
+  pointsAdjustSchema,
   type PurchasesQuery,
   purchasesQuerySchema,
+  reapproveSchema,
+  type RefundDecisionInput,
+  refundDecisionSchema,
+  type RefundRequestsQuery,
+  refundRequestsQuerySchema,
   refundSchema,
   type ReviewInput,
   reviewSchema,
@@ -27,6 +40,7 @@ import {
   settingsSchema,
 } from './checkout.schemas';
 import { CheckoutService } from './checkout.service';
+import { ClientChatService } from './client-chat.service';
 
 const uuid = new ParseUUIDPipe();
 
@@ -36,7 +50,10 @@ const uuid = new ParseUUIDPipe();
  */
 @Controller('checkout')
 export class CheckoutController {
-  constructor(private readonly checkout: CheckoutService) {}
+  constructor(
+    private readonly checkout: CheckoutService,
+    private readonly chat: ClientChatService,
+  ) {}
 
   @Get('summary')
   @RequireOrg('checkout.transfers.review')
@@ -177,10 +194,122 @@ export class CheckoutController {
     return this.checkout.adjust(user, org, userId, body.amount, body.reason);
   }
 
+  /** Decided 2026-12-10 (owner): add or take a client's points, with a reason. */
+  @Post('clients/:userId/points-adjust')
+  @HttpCode(200)
+  @RequireOrg('checkout.points.adjust')
+  adjustPoints(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('userId', uuid) userId: string,
+    @ZodBody(pointsAdjustSchema) body: PointsAdjustInput,
+  ) {
+    return this.checkout.adjustPoints(user, org, userId, body);
+  }
+
   @Get('transfers')
   @RequireOrg('checkout.transfers.review')
   transfers(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
     return this.checkout.transfers(user, org);
+  }
+
+  /** Decided 2026-12-10 (owner): conversations with clients, newest first. */
+  @Get('chats')
+  @RequireOrg('checkout.chat')
+  chats(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.chat.storeChats(user, org);
+  }
+
+  @Get('chats/:userId/messages')
+  @RequireOrg('checkout.chat')
+  chatMessages(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('userId', uuid) userId: string,
+    @ZodQuery(chatPageSchema) q: ChatPageQuery,
+  ) {
+    return this.chat.storeMessages(user, org, userId, q);
+  }
+
+  @Post('chats/:userId/messages')
+  @RequireOrg('checkout.chat')
+  chatSend(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('userId', uuid) userId: string,
+    @ZodBody(chatMessageSchema) body: ChatMessageInput,
+  ) {
+    return this.chat.storeSend(user, org, userId, body);
+  }
+
+  @Post('chats/:userId/read')
+  @HttpCode(200)
+  @RequireOrg('checkout.chat')
+  chatRead(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('userId', uuid) userId: string,
+  ) {
+    return this.chat.storeRead(user, org, userId);
+  }
+
+  /** Decided 2026-12-10 (owner): refunds clients asked for. */
+  @Get('refund-requests')
+  @RequireOrg('checkout.refund')
+  refundRequests(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(refundRequestsQuerySchema) q: RefundRequestsQuery,
+  ) {
+    return this.checkout.refundRequests(user, org, q);
+  }
+
+  @Post('refund-requests/:id/decide')
+  @HttpCode(200)
+  @RequireOrg('checkout.refund')
+  decideRefund(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(refundDecisionSchema) body: RefundDecisionInput,
+  ) {
+    return this.checkout.decideRefund(user, org, id, body);
+  }
+
+  /** Decided 2026-12-10 (owner): Transfers → History, one day at a time. */
+  @Get('transfers/history')
+  @RequireOrg('checkout.transfers.review')
+  history(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(historyQuerySchema) q: HistoryQuery,
+  ) {
+    return this.checkout.history(user, org, q);
+  }
+
+  /** Decided 2026-12-10 (owner): approve a transfer rejected by mistake; admins only. */
+  @Post('purchases/:id/reapprove')
+  @HttpCode(200)
+  @RequireOrg('checkout.transfers.reapprove')
+  reapprovePurchase(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(reapproveSchema) body: { reason: string },
+  ) {
+    return this.checkout.reapprovePurchase(user, org, id, body.reason);
+  }
+
+  @Post('coupon-orders/:id/reapprove')
+  @HttpCode(200)
+  @RequireOrg('checkout.transfers.reapprove')
+  reapproveCouponOrder(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(reapproveSchema) body: { reason: string },
+  ) {
+    return this.checkout.reapproveCouponOrder(user, org, id, body.reason);
   }
 
   @Post('purchases/:id/review')

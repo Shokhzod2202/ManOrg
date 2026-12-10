@@ -48,6 +48,8 @@ export interface Me {
     lastOrganizationId?: string | null;
     /** Decided 2026-12-07: this person's order of suppliers, by organization id. */
     supplierOrder?: Record<string, string[]>;
+    /** Decided 2026-12-10: smart defaults on (default) or off. */
+    smartDefaults?: boolean;
   };
 }
 

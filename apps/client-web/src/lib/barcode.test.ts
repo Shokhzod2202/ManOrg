@@ -8,6 +8,7 @@ import {
   confirmed,
   CONFIRM_MS,
   plausible,
+  trustedAtOnce,
   validGtin,
 } from './barcode';
 
@@ -79,5 +80,16 @@ describe('only sure reads count', () => {
     expect(confirmed({ code: '4607109845172', at: 1000 }, '4607109845172', 1000 + CONFIRM_MS)).toBe(
       false,
     );
+  });
+});
+
+describe('trustedAtOnce (decided 2026-12-10: faster scanning)', () => {
+  it('takes a shop barcode with a correct check digit at once; others need a second read', () => {
+    expect(trustedAtOnce('4607109845172')).toBe(true);
+    expect(trustedAtOnce('2000070119006')).toBe(true); // a scale label
+    expect(trustedAtOnce('96385074')).toBe(true);
+    expect(trustedAtOnce('4607109845132')).toBe(false); // one digit wrong
+    expect(trustedAtOnce('HP1.abc')).toBe(false); // a pass QR
+    expect(trustedAtOnce('ABC-123')).toBe(false); // Code 128
   });
 });

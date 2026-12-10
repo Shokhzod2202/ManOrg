@@ -1,7 +1,14 @@
 'use client';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { CopyButton } from '../../../components/copy';
+import {
+  type ProofFile,
+  proofForm,
+  SenderName,
+  TransferProof,
+} from '../../../components/transfer-proof';
+import { useSession } from '../../../lib/session';
 import { ErrorNote, Loaded } from '../../../components/ui';
 import { get, post } from '../../../lib/api';
 import { won } from '../../../lib/format';
@@ -203,9 +210,19 @@ function PendingOrder({
   const page = useLoad(() => get<StorePage>(`/client/stores/${o.store.id}`), [o.store.id]);
   const act = useAction();
   const bank = page.data?.bank;
+  const [proof, setProof] = useState<ProofFile | null>(null);
+  const { me, reloadMe } = useSession();
+  const remembered = me?.bankHolderName ?? '';
+  const [sender, setSender] = useState(remembered);
+  useEffect(() => {
+    if (remembered && !sender) setSender(remembered);
+  }, [remembered, sender]);
+  // Decided 2026-12-10 (owner): sent only with the screenshot or receipt of the transfer.
   const sent = () =>
     act.run(async () => {
-      await post(`/client/coupon-orders/${o.id}/sent`);
+      if (!proof || !sender.trim()) return;
+      await post(`/client/coupon-orders/${o.id}/sent`, proofForm(proof, sender));
+      void reloadMe();
       onChange();
     });
   const cancel = () =>
@@ -259,8 +276,28 @@ function PendingOrder({
           {t('This store does not take transfers yet. Ask staff.')}
         </div>
       )}
+      {bank ? (
+        <SenderName
+          value={sender}
+          onChange={setSender}
+          remembered={remembered}
+          disabled={act.busy}
+        />
+      ) : null}
+      {bank ? (
+        <TransferProof
+          value={proof}
+          onChange={setProof}
+          disabled={act.busy}
+          hint={t('The store checks it before your coupon is added. Required.')}
+        />
+      ) : null}
       <ErrorNote error={act.error} />
-      <button onClick={() => void sent()} disabled={act.busy || !bank} data-testid="coupon-sent">
+      <button
+        onClick={() => void sent()}
+        disabled={act.busy || !bank || !proof || !sender.trim()}
+        data-testid="coupon-sent"
+      >
         {t('I have sent it')}
       </button>
       <button className="ghost" onClick={() => void cancel()} disabled={act.busy}>

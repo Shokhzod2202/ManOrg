@@ -1,5 +1,7 @@
 'use client';
 import Link from 'next/link';
+import { AiPrompt } from '../../../components/ai-prompt';
+import { ORDER_PROMPT } from '../../../lib/ai-prompts';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect } from 'react';
 import { Icon } from '../../../components/icons';
@@ -53,6 +55,14 @@ function NewOrder() {
         ) : (
           <div className="stack">
             <PageHead title={t('New order')} />
+            <AiPrompt
+              title={t('Let your AI assistant place an order from your list')}
+              intro={t(
+                'Copy this prompt, then give your assistant your order list or a photo of it.',
+              )}
+              prompt={ORDER_PROMPT}
+              testId="ai-order"
+            />
             <div className="list">
               {approved.map((s) => (
                 <Link

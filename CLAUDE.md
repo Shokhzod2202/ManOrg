@@ -11,6 +11,35 @@ Multi-organization app for a bakery's operations: shifts and punch cards, daily 
 ## Design rules
 - `docs/design/UX-PRINCIPLES.md` holds the UX rules for every screen (owner, 2026-12-07): smart defaults, goal gradient, value first, IKEA effect, loss aversion, contrast effect, each with honest-use limits. Read it before building or changing any screen, and run its checklist before calling a screen done.
 
+## Standing product thinking (owner, 2026-12-10)
+Apply these to every feature and screen, in every app, even when a request does not mention them.
+
+**Smart defaults that learn**
+- Find the choices a person repeats: a report view, dates, quantities, a supplier. Learn them and open on what they usually pick.
+  - Choices are stored per person and organization in `user_habits`, through `useHabit` (`apps/market-web/src/lib/habits.ts`).
+  - Data such as orders gives predictions; see the usual order guess in `src/market/usual-order.ts`.
+- A guess is always visible and changeable before saving, and never saves on its own.
+  - The pattern is a grey guess with ✕ (sets 0) and ✓ (makes it real: bold, short glow), plus "accept all".
+  - Say on screen when something opened on a learned default.
+- Track only named choices, from an allow-list of keys and values. Nothing else is tracked.
+- Every learned item shows in Settings → Smart defaults (Smart Default Data), which has an on/off switch (`preferences.smartDefaults`) and Clear.
+- Never learn or default money in someone's disfavour or any form of consent (UX-PRINCIPLES limits).
+
+**AI-focused development**
+- Every complex or repetitive job should be doable by the owner's own AI assistant.
+  - Expose it as an MCP tool in `apps/api/src/mcp/tools.ts`, with the same permission checks as a person, audited, and no delete tools.
+  - Bulk and back-dated inputs need idempotency keys.
+- Screens for such jobs carry a ready prompt card (`components/ai-prompt.tsx`, prompts in `lib/ai-prompts.ts`): a small scrolling box with Copy.
+  - The card tells admins how to connect an assistant when none is connected, and tells staff to ask an admin.
+  - Prompts are in English, name only real tools with their real inputs, say what to hand back when the assistant is not connected, and end in the person's language.
+- When a user drafts a prompt, check its details against the real limits (sizes, formats, tools, names) and correct it.
+
+**OpenAPI and contracts with every change**
+- Each new or changed endpoint updates `packages/contracts/openapi.yaml` in the same commit, then `pnpm gen`.
+  - The entry includes 400/401/403/404 where they apply and `x-tenant-scoped`, and its description states the decision behind it.
+- Each endpoint has API tests: permissions, organization isolation (RLS fixtures), validation.
+- Record each decision in `docs/DECISIONS.md`, and translate every new label (ko, uz).
+
 ## Stack (from spec section 6)
 - Monorepo, TypeScript, pnpm: `apps/api` (NestJS, REST, OpenAPI), `apps/web` (Next.js), `apps/mobile` (Expo React Native), `packages/contracts` (openapi.yaml + generated types), `packages/ui`, `packages/config`, `infra/`.
 - PostgreSQL 16 with row-level security, Prisma migrations. Redis + BullMQ for jobs. S3-compatible storage for task photos.

@@ -2603,3 +2603,31 @@ html[data-typing] .order-pill {
     display: none !important;
   }
 }
+/* Decided 2026-12-10 (owner): unread messages from stores, on the Stores tab. */
+.tab-icon {
+  position: relative;
+  display: inline-flex;
+}
+.tab-dot {
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+/* Decided 2026-12-10 (owner): a chat with a store fills the screen; the box sits above the tabs. */
+.client .chat-list {
+  min-height: calc(100dvh - 300px);
+}
+/* Decided 2026-12-10 (owner): points a purchase gave, on the receipt. */
+.points-plus {
+  color: var(--green);
+}
