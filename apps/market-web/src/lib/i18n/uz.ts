@@ -1892,4 +1892,6 @@ export const uz: Record<string, string> = {
     'Yetkazib beruvchi tuzatishni qabul qilmadi. Faqat haqiqatan kelmaganini chiqaring.',
   'Your correction is not answered yet. Take out what did not come; if you take all of it out, you can take the right amounts in again.':
     'Tuzatish soʻrovingizga hali javob yoʻq. Kelmaganini chiqaring; hammasini chiqarsangiz, toʻgʻri miqdorni qaytadan omborga olishingiz mumkin.',
+  'Tap one to see those items': 'Bosib, shu mahsulotlarni koʻring',
+  '{n} units without a bought price are left out.': 'Xarid narxi yoʻq {n} dona hisobga olinmadi.',
 };

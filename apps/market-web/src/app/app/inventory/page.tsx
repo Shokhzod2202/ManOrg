@@ -1045,6 +1045,7 @@ export default function Inventory() {
               onStockIn={() => setMoving(true)}
             />
           ) : null}
+          <div id="stock-results" style={{ scrollMarginBottom: 120 }} />
           {filter === 'to_order' && status.data && !q.trim() ? (
             <ToOrder
               s={status.data}

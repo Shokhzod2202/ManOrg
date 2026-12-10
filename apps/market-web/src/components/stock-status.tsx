@@ -99,7 +99,7 @@ export function StockOverview({
     not_selling: sum.notSelling,
   };
   return (
-    <section className="card stack" data-testid="stock-overview">
+    <section className="card stack stock-overview" data-testid="stock-overview">
       {sum.neverStocked ? (
         <div className="stock-start" data-testid="stock-start">
           <b>{t('Your stock starts at 0')}</b>
@@ -121,9 +121,11 @@ export function StockOverview({
       <div>
         {sum.neverStocked ? null : s.money && sum.valueAtCost !== null ? (
           <>
-            <div className="muted small">{t('Your stock is worth')}</div>
-            <div className="sales-total" data-testid="stock-worth">
-              {won(sum.valueAtCost)}
+            <div className="stock-worth-line">
+              <span className="muted small">{t('Your stock is worth')}</span>
+              <b className="stock-worth" data-testid="stock-worth">
+                {won(sum.valueAtCost)}
+              </b>
             </div>
             <div className="muted small">
               {t('{amount} at shelf prices', { amount: won(sum.valueAtPrice ?? 0) })} ·{' '}
@@ -134,7 +136,7 @@ export function StockOverview({
             </div>
             {sum.uncostedUnits ? (
               <div className="muted small">
-                {t('{n} units have no bought price, so they are not in the worth.', {
+                {t('{n} units without a bought price are left out.', {
                   n: sum.uncostedUnits.toLocaleString(),
                 })}
               </div>
@@ -149,6 +151,9 @@ export function StockOverview({
           </div>
         )}
       </div>
+      {/* Decided 2026-12-10 (owner): a short card, so the list below peeks out; the tiles look
+          like buttons (arrow, hint) and a tap shows those items. */}
+      <div className="muted small">{t('Tap one to see those items')}</div>
       <div className="stock-tiles" role="group" aria-label={t('Show')}>
         {TILES.map(([f, label, color]) => (
           <button
@@ -156,11 +161,21 @@ export function StockOverview({
             type="button"
             className={`stock-tile${filter === f ? ' on' : ''}`}
             aria-pressed={filter === f}
-            onClick={() => onFilter(filter === f ? 'all' : f)}
+            onClick={() => {
+              onFilter(filter === f ? 'all' : f);
+              requestAnimationFrame(() =>
+                document
+                  .getElementById('stock-results')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }),
+              );
+            }}
             data-testid={`tile-${f}`}
           >
             <b style={{ color: counts[f] ? color : 'var(--muted)' }}>{counts[f]}</b>
             <span>{t(label)}</span>
+            <span className="stock-tile-go" aria-hidden="true">
+              {filter === f ? '✕' : '›'}
+            </span>
           </button>
         ))}
       </div>

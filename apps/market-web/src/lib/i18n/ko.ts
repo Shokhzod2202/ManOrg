@@ -1859,4 +1859,6 @@ export const ko: Record<string, string> = {
     '공급처가 수정을 받아들이지 않았습니다. 실제로 오지 않은 만큼만 빼세요.',
   'Your correction is not answered yet. Take out what did not come; if you take all of it out, you can take the right amounts in again.':
     '수정 요청에 아직 답이 없습니다. 오지 않은 만큼 빼세요. 전부 빼면 맞는 수량으로 다시 재고에 넣을 수 있습니다.',
+  'Tap one to see those items': '눌러서 해당 품목 보기',
+  '{n} units without a bought price are left out.': '구입가가 없는 {n}개는 빠졌습니다.',
 };
