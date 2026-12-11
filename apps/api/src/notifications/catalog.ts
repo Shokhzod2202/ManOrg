@@ -250,6 +250,14 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
     staff: true,
   },
   {
+    type: 'checkout.name_mismatch',
+    group: 'checkout',
+    audience: 'admins',
+    employees: true,
+    orgs: STORE,
+    staff: true,
+  },
+  {
     type: 'checkout.refund_request',
     group: 'checkout',
     audience: 'admins',

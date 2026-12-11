@@ -6610,7 +6610,7 @@ export interface paths {
         put?: never;
         /**
          * A deposit SMS or bank-app notification forwarded from the store owner's phone
-         * @description Public. Authenticated by the webhook secret as a Bearer token, an X-Bank-Sms-Token header, the token query, or an HMAC-SHA256 of the raw body in X-Bank-Sms-Signature (sha256=<hex>). Text or JSON. The raw message is stored. The same message (its hash) is accepted once. Rate-limited. An exact unique match of amount, depositor and one pending transfer inside 48 hours is approved with the usual transfer approval and the store bot notice. Anything else stays for a person and is never rejected.
+         * @description Public. Authenticated by the webhook secret as a Bearer token, an X-Bank-Sms-Token header, the token query, or an HMAC-SHA256 of the raw body in X-Bank-Sms-Signature (sha256=<hex>). Text or JSON. The raw message is stored. The same message (its hash) is accepted once. Rate-limited. The amount must match exactly, and exactly one pending transfer inside the window must match at the store's name level (high, normal or low). Low may approve when the name differs and tells the store. Anything else stays for a person and is never rejected.
          */
         post: operations["ingestBankSms"];
         delete?: never;
@@ -7413,6 +7413,10 @@ export interface components {
             autoApproved?: boolean;
             /** @description A deposit message arrived that might be this transfer, and it was left for a person (decided 2026-12-11). Never set because a transfer was rejected. */
             smsReceived?: boolean;
+            /** @description Low approved a deposit from 90% to 110% of this transfer that was not the exact total (decided 2026-12-11). */
+            amountDiffers?: boolean;
+            /** @description The deposit amount on that message, next to the order total. */
+            smsDepositAmount?: number | null;
             /** Format: date-time */
             transferCheckedAt?: string | null;
             reviewedBy?: string | null;
@@ -24673,6 +24677,11 @@ export interface operations {
                     /** @enum {string} */
                     bank: "kb" | "shinhan" | "woori" | "hana" | "nh" | "ibk" | "kakaobank" | "toss" | "other";
                     enabled: boolean;
+                    /**
+                     * @description How close the depositor must be: low 20%, normal 50% (default), high 80%. Low also allows a deposit from 90% to 110% of the order. Omitted keeps the saved level.
+                     * @enum {string}
+                     */
+                    nameLevel?: "low" | "normal" | "high";
                 };
             };
         };
@@ -24783,6 +24792,14 @@ export interface operations {
                         purchaseId?: string | null;
                         /** Format: uuid */
                         couponOrderId?: string | null;
+                        /** @enum {string|null} */
+                        matchKind?: "exact" | "truncated" | "partial" | "name_mismatch" | null;
+                        /** @enum {string|null} */
+                        matchLevel?: "low" | "normal" | "high" | null;
+                        /** @description Rounded percent of the client's name the deposit covered. */
+                        matchScore?: number | null;
+                        /** @description True when Low approved a deposit from 90% to 110% of the order that was not the exact total. */
+                        amountDiffers?: boolean;
                     };
                 };
             };

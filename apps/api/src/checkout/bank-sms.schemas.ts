@@ -1,9 +1,12 @@
 import { z } from 'zod';
+import { NAME_LEVELS } from './bank-sms.match';
 import { BANKS } from './bank-sms.parse';
 
 export const bankSmsSettingsSchema = z.strictObject({
   bank: z.enum(BANKS),
   enabled: z.boolean(),
+  /** Omitted keeps the level already saved. The screen always sends it. */
+  nameLevel: z.enum(NAME_LEVELS).optional(),
 });
 export type BankSmsSettingsInput = z.infer<typeof bankSmsSettingsSchema>;
 

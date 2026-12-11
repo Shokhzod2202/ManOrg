@@ -267,10 +267,32 @@ describe('writes are confined to the current organization', () => {
     expect(added.packPrice).toBe(32_000);
   });
 
-  it('keeps a forwarded bank message append-only', async () => {
-    await expect(
-      asApp(ctxA(), (tx) => tx.bankSmsMessage.updateMany({ data: { result: 'approved' } })),
-    ).rejects.toThrow(/permission denied/i);
+  it('lets the app update a bank message in its own store, and not delete one', async () => {
+    const created = await asApp(ctxA(), (tx) =>
+      tx.bankSmsMessage.create({
+        data: {
+          organizationId: a.bakeryId,
+          messageHash: 'rls-bank-sms-update',
+          rawBody: '농협 입금100원',
+          bank: 'nh',
+          result: 'unparsed',
+        },
+      }),
+    );
+    const updated = await asApp(ctxA(), (tx) =>
+      tx.bankSmsMessage.updateMany({
+        where: { id: created.id },
+        data: { result: 'unmatched', amount: 100, depositor: 'KHAYDAROV' },
+      }),
+    );
+    expect(updated.count).toBe(1);
+    const other = await asApp(ctxA(), (tx) =>
+      tx.bankSmsMessage.updateMany({
+        where: { organizationId: b.bakeryId },
+        data: { result: 'approved' },
+      }),
+    );
+    expect(other.count).toBe(0);
     await expect(asApp(ctxA(), (tx) => tx.bankSmsMessage.deleteMany({}))).rejects.toThrow(
       /permission denied/i,
     );

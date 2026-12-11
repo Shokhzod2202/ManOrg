@@ -1,6 +1,6 @@
 import { BAKERY_APP_URL } from './session';
 import { mark, t } from './i18n';
-import { shortDate } from './format';
+import { shortDate, won } from './format';
 
 /** When a fresh notice arrives (the banner), the bell and Today read their lists again. */
 export const NOTICE_EVENT = 'haydar:notice';
@@ -52,6 +52,7 @@ export const TEXT: Record<string, string> = {
   'chat.message': mark('New message from {partnerName}.'),
   // Decided 2026-12-10 (owner): Handheld checkout notices.
   'checkout.transfer': mark('A client sent a transfer to check.'),
+  'checkout.name_mismatch': mark('A transfer was approved, but the depositor name differs.'),
   'checkout.refund_request': mark('A client asked for a refund.'),
   'checkout.chat_message': mark('New message from {clientName}.'),
   'partner.details.request': mark('{partnerName} asked to change their business details.'),
@@ -87,6 +88,12 @@ export function textOf(n: Notice, member: boolean): string {
     return n.type === 'application.approved'
       ? t('A supplier approved your store.')
       : t('A supplier did not approve your store.');
+  }
+  if (n.type === 'checkout.name_mismatch' && n.payload.amountDiffers) {
+    return t('A transfer of {amount} was approved, but the deposit was {paid}.', {
+      amount: typeof n.payload.amount === 'number' ? won(n.payload.amount) : '',
+      paid: typeof n.payload.paid === 'number' ? won(n.payload.paid) : '',
+    });
   }
   return t(TEXT[n.type] ?? n.type, {
     partnerName: String(n.payload.partnerName ?? ''),

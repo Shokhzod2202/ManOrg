@@ -14391,6 +14391,13 @@ paths:
                   enum: [kb, shinhan, woori, hana, nh, ibk, kakaobank, toss, other]
                 enabled:
                   type: boolean
+                nameLevel:
+                  type: string
+                  enum: [low, normal, high]
+                  description: >-
+                    How close the depositor must be: low 20%, normal 50% (default), high 80%.
+                    Low also allows a deposit from 90% to 110% of the order. Omitted keeps the
+                    saved level.
       responses:
         '200':
           description: OK.
@@ -14443,9 +14450,9 @@ paths:
         Public. Authenticated by the webhook secret as a Bearer token, an X-Bank-Sms-Token header,
         the token query, or an HMAC-SHA256 of the raw body in X-Bank-Sms-Signature (sha256=<hex>).
         Text or JSON. The raw message is stored. The same message (its hash) is accepted once.
-        Rate-limited. An exact unique match of amount, depositor and one pending transfer inside
-        48 hours is approved with the usual transfer approval and the store bot notice. Anything
-        else stays for a person and is never rejected.
+        Rate-limited. The amount must match exactly, and exactly one pending transfer inside the
+        window must match at the store's name level (high, normal or low). Low may approve when
+        the name differs and tells the store. Anything else stays for a person and is never rejected.
       tags: [checkout]
       security: []
       parameters:
@@ -14500,6 +14507,25 @@ paths:
                   depositor: { type: string, nullable: true }
                   purchaseId: { type: string, format: uuid, nullable: true }
                   couponOrderId: { type: string, format: uuid, nullable: true }
+                  matchKind:
+                    type: string
+                    nullable: true
+                    enum: [exact, truncated, partial, name_mismatch]
+                  matchLevel:
+                    type: string
+                    nullable: true
+                    enum: [low, normal, high]
+                  matchScore:
+                    type: integer
+                    nullable: true
+                    minimum: 0
+                    maximum: 100
+                    description: Rounded percent of the client's name the deposit covered.
+                  amountDiffers:
+                    type: boolean
+                    description: >-
+                      True when Low approved a deposit from 90% to 110% of the order that was
+                      not the exact total.
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -16716,6 +16742,15 @@ components:
           description: >-
             A deposit message arrived that might be this transfer, and it was left for a person
             (decided 2026-12-11). Never set because a transfer was rejected.
+        amountDiffers:
+          type: boolean
+          description: >-
+            Low approved a deposit from 90% to 110% of this transfer that was not the exact
+            total (decided 2026-12-11).
+        smsDepositAmount:
+          type: integer
+          nullable: true
+          description: The deposit amount on that message, next to the order total.
         transferCheckedAt:
           type: string
           format: date-time

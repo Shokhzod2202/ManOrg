@@ -22,6 +22,10 @@ import { DatabaseService } from '../database/database.service';
 import { type Tx } from '../database/prisma-client';
 import { Prisma } from '../generated/prisma/client';
 import { parseScaleBarcode, scaleItemBarcodes } from '../market/scale-barcode';
+import { BankSmsService } from '../checkout/bank-sms.service';
+import { approveCouponOrder } from './coupon-approve';
+
+export { approveCouponOrder } from './coupon-approve';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CONTENT_TYPES, type FileExt, newKey, sniffProof } from '../storage/storage-keys';
 import { StorageService } from '../storage/storage.service';
@@ -65,6 +69,7 @@ export class ClientService {
     private readonly tokens: TokensService,
     private readonly storage: StorageService,
     private readonly notifications: NotificationsService,
+    private readonly bankSms: BankSmsService,
   ) {}
 
   // ---------------------------------------------------------------------------------------------
@@ -719,7 +724,12 @@ export class ClientService {
         before: { sentAt: null },
         after: { sentAt: now, transferAmount: p.transferAmount, proof: key, senderName },
       });
-      if (settings.autoApproveTransfers) {
+      await this.bankSms.matchOpen(tx, p.organizationId, p.createdAt);
+      const stillPending = await tx.clientPurchase.findFirst({
+        where: { id, status: 'pending_payment' },
+        select: { id: true },
+      });
+      if (stillPending && settings.autoApproveTransfers) {
         await markPaid(tx, p, userId, { autoApproved: true });
         await this.audit.record(tx, {
           organizationId: p.organizationId,
@@ -730,7 +740,7 @@ export class ClientService {
           before: { status: 'pending_payment' },
           after: { status: 'paid', autoApproved: true, checked: false },
         });
-      } else {
+      } else if (stillPending) {
         await this.notifyStaff(tx, p.organizationId, 'checkout.transfer', {
           purchaseId: id,
           amount: p.transferAmount,
@@ -1098,8 +1108,13 @@ export class ClientService {
         after: { sentAt: now, proof: key, senderName },
       });
       const settings = await settingsFor(tx, o.organizationId);
+      await this.bankSms.matchOpen(tx, o.organizationId, o.createdAt);
+      const stillPending = await tx.couponOrder.findFirst({
+        where: { id, status: 'pending_payment' },
+        select: { id: true },
+      });
       // Decided 2026-12-10 (owner): coupons have their own switch.
-      if (settings.autoApproveCoupons) {
+      if (stillPending && settings.autoApproveCoupons) {
         await approveCouponOrder(tx, o, userId, null, true);
         await this.audit.record(tx, {
           organizationId: o.organizationId,
@@ -1110,7 +1125,7 @@ export class ClientService {
           before: { status: 'pending_payment' },
           after: { status: 'approved', autoApproved: true },
         });
-      } else {
+      } else if (stillPending) {
         await this.notifyStaff(tx, o.organizationId, 'checkout.transfer', {
           couponOrderId: id,
           amount: o.price,
@@ -1209,6 +1224,7 @@ export class ClientService {
         couponAmount: number;
         transferAmount: number;
         couponGroupId: string | null;
+        createdAt: Date;
       },
     ) => Promise<T>,
   ): Promise<T> {
@@ -1233,6 +1249,7 @@ export class ClientService {
           couponAmount: true,
           transferAmount: true,
           couponGroupId: true,
+          createdAt: true,
         },
       });
       if (!p) throw Errors.notFound('Purchase');
@@ -1537,6 +1554,7 @@ type CouponOrderRow = {
   status: string;
   sentAt: Date | null;
   couponGroupId: string | null;
+  createdAt: Date;
 };
 
 export interface ProductCard {
@@ -1563,40 +1581,6 @@ const emptyBasket = (storeId: string) => ({
 
 const noPrice = () =>
   Errors.unprocessable('NO_PRICE', 'This item has no price in the app. Ask staff for it.');
-
-/**
- * HC-9: an approved coupon purchase adds its value to the balance of the store's coupon group
- * now (or the store's own balance).
- */
-export async function approveCouponOrder(
-  tx: Tx,
-  o: CouponOrderRow,
-  actorId: string,
-  reviewedById: string | null,
-  auto: boolean,
-) {
-  const now = new Date();
-  const done = await tx.couponOrder.updateMany({
-    where: { id: o.id, status: 'pending_payment' },
-    data: {
-      status: 'approved',
-      reviewedById,
-      reviewedAt: reviewedById ? now : null,
-      autoApproved: auto,
-      version: { increment: 1 },
-    },
-  });
-  if (done.count !== 1) throw Errors.conflict('ALREADY_DECIDED', 'This coupon was decided.');
-  await writeLedger(tx, {
-    organizationId: o.organizationId,
-    userId: o.userId,
-    couponGroupId: await couponGroupOf(tx, o.organizationId),
-    amount: o.value,
-    kind: 'top_up',
-    actorId,
-    couponOrderId: o.id,
-  });
-}
 
 /** Decided 2026-12-10 (owner): transfer proofs: a picture (JPEG, PNG, WebP) or a PDF, 10 MB. */
 export const MAX_TRANSFER_PROOF_BYTES = 10 * 1024 * 1024;
