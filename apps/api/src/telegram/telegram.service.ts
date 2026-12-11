@@ -100,10 +100,21 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** This person's chat with one bot; each bot keeps its own table (the chat id is the same). */
-  private findLink(tx: Tx, bot: Bot, where: { userId: string } | { chatId: bigint }) {
+  private findLink(tx: Tx, bot: Bot, where: { userId: string }) {
     return bot === 'store'
       ? tx.telegramStoreLink.findUnique({ where })
       : tx.telegramLink.findUnique({ where });
+  }
+
+  /**
+   * Every account linked to one chat. Decided 2026-12-11 (owner): on the store bot one chat may
+   * serve several accounts (a client account and a store account); on the bakery bot it is one.
+   */
+  private async linksOfChat(tx: Tx, bot: Bot, chatId: bigint): Promise<Link[]> {
+    if (bot === 'store')
+      return tx.telegramStoreLink.findMany({ where: { chatId }, orderBy: { linkedAt: 'asc' } });
+    const one = await tx.telegramLink.findUnique({ where: { chatId } });
+    return one ? [one] : [];
   }
 
   private deleteLink(tx: Tx, bot: Bot, id: string) {
@@ -162,12 +173,15 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
         where: { id: user.userId },
         select: { locale: true },
       });
-      return { ...link, locale: who?.locale ?? null };
+      const others = bot === 'store' ? await this.linksOfChat(tx, bot, link.chatId) : [];
+      return { ...link, locale: who?.locale ?? null, othersRemain: others.length > 0 };
     });
     if (!removed) throw Errors.notFound('Telegram connection');
     await this.say(
       removed.chatId,
-      'Disconnected from Haydar. You will not get messages here any more.',
+      removed.othersRemain
+        ? 'This account was disconnected. Your other Haydar account still sends its messages here.'
+        : 'Disconnected from Haydar. You will not get messages here any more.',
       bot,
       { locale: removed.locale },
     );
@@ -225,8 +239,9 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
 
   private async chatLocale(chatId: bigint, telegramLanguage?: string): Promise<string | null> {
     const link = await this.db.run({ organizationId: null, userId: null }, (tx) =>
-      tx.telegramStoreLink.findUnique({
+      tx.telegramStoreLink.findFirst({
         where: { chatId },
+        orderBy: { linkedAt: 'desc' },
         select: { user: { select: { locale: true } } },
       }),
     );
@@ -267,19 +282,16 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
         data: { usedAt: new Date() },
       });
       if (used.count === 0) return null;
-      // One chat per person and bot: a chat linked to another account moves to this one.
+      // One chat per person and bot. Bakery bot: a chat linked to another account moves to this
+      // one. Store bot (decided 2026-12-11, owner): the chat keeps its other accounts, so a person's
+      // client account and store account can both send here.
       const link =
         bot === 'store'
-          ? await (async () => {
-              await tx.telegramStoreLink.deleteMany({
-                where: { chatId, NOT: { userId: found.userId } },
-              });
-              return tx.telegramStoreLink.upsert({
-                where: { userId: found.userId },
-                create: { userId: found.userId, chatId, username },
-                update: { chatId, username, linkedAt: new Date() },
-              });
-            })()
+          ? await tx.telegramStoreLink.upsert({
+              where: { userId: found.userId },
+              create: { userId: found.userId, chatId, username },
+              update: { chatId, username, linkedAt: new Date() },
+            })
           : await (async () => {
               await tx.telegramLink.deleteMany({
                 where: { chatId, NOT: { userId: found.userId } },
@@ -316,22 +328,24 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
+  /** /stop in the chat: every account linked to this chat stops sending here. */
   private async stop(chatId: bigint, bot: Bot, locale: string | null = null): Promise<void> {
-    const link = await this.db.run({ organizationId: null, userId: null }, (tx) =>
-      this.findLink(tx, bot, { chatId }),
+    const links = await this.db.run({ organizationId: null, userId: null }, (tx) =>
+      this.linksOfChat(tx, bot, chatId),
     );
-    if (link) {
-      await this.db.run({ organizationId: null, userId: link.userId }, async (tx) => {
-        await this.deleteLink(tx, bot, link.id);
-        await this.audit.record(tx, {
-          organizationId: null,
-          actor: userActor(link.userId),
-          action: 'telegram.disconnect',
-          entity: bot === 'store' ? 'telegram_store_link' : 'telegram_link',
-          entityId: link.id,
-          before: { username: link.username, linkedAt: link.linkedAt },
+    if (links.length) {
+      for (const link of links)
+        await this.db.run({ organizationId: null, userId: link.userId }, async (tx) => {
+          await this.deleteLink(tx, bot, link.id);
+          await this.audit.record(tx, {
+            organizationId: null,
+            actor: userActor(link.userId),
+            action: 'telegram.disconnect',
+            entity: bot === 'store' ? 'telegram_store_link' : 'telegram_link',
+            entityId: link.id,
+            before: { username: link.username, linkedAt: link.linkedAt },
+          });
         });
-      });
       await this.say(chatId, 'Stopped. Connect again from Settings in the Haydar app.', bot, {
         locale,
       });
@@ -385,8 +399,12 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
       const people = new Map<string, { bakery?: Link; store?: Link }>();
       for (const l of bakery) people.set(l.userId, { ...people.get(l.userId), bakery: l });
       for (const l of store) people.set(l.userId, { ...people.get(l.userId), store: l });
+      // Store chats that serve more than one account: their notices say which app they are for.
+      const perChat = new Map<bigint, number>();
+      for (const l of store) perChat.set(l.chatId, (perChat.get(l.chatId) ?? 0) + 1);
+      const shared = new Set([...perChat].filter(([, n]) => n > 1).map(([id]) => id));
       for (const [userId, links] of people) {
-        const result = await this.sendFor(userId, links, now);
+        const result = await this.sendFor(userId, links, now, shared);
         sent += result.sent;
         if (result.rateLimited) break;
       }
@@ -419,6 +437,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
     userId: string,
     links: { bakery?: Link; store?: Link },
     now: Date,
+    sharedStoreChats: ReadonlySet<bigint> = new Set(),
   ): Promise<{ sent: number; rateLimited: boolean }> {
     const ctx = { organizationId: null, userId };
     const or = this.routes(links);
@@ -461,16 +480,23 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
       const bot: Bot = storeNotice && links.store ? 'store' : 'bakery';
       const link = links[bot];
       if (!link || gone.has(bot)) continue;
+      const text = notificationText(
+        n.type,
+        n.payload as Record<string, unknown>,
+        n.organization?.name,
+        locale,
+        details.get(n.id),
+      );
+      // Decided 2026-12-11 (owner): a chat shared by a client account and a store account marks
+      // each notice with the app it belongs to.
+      const label =
+        bot === 'store' && sharedStoreChats.has(link.chatId)
+          ? translate(n.type.startsWith('client.') ? 'Client app' : 'Store app', locale)
+          : null;
       try {
         await this.clients[bot]!.sendMessage(
           link.chatId,
-          notificationText(
-            n.type,
-            n.payload as Record<string, unknown>,
-            n.organization?.name,
-            locale,
-            details.get(n.id),
-          ),
+          label ? `<i>${label}</i>\n${text}` : text,
           storeNotice
             ? storeNoticeUrl(
                 n.type,

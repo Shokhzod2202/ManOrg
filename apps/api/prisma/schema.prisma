@@ -1318,7 +1318,8 @@ model TelegramLinkCode {
 model TelegramStoreLink {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId    String   @unique @map("user_id") @db.Uuid
-  chatId    BigInt   @unique @map("chat_id")
+  /// Decided 2026-12-11 (owner): not unique; one chat may serve a client and a store account.
+  chatId    BigInt   @map("chat_id")
   username  String?
   linkedAt  DateTime @default(now()) @map("linked_at") @db.Timestamptz(3)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -1326,6 +1327,7 @@ model TelegramStoreLink {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([chatId])
   @@map("telegram_store_links")
 }
 
