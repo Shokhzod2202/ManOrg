@@ -3937,7 +3937,7 @@ export interface paths {
         };
         /**
          * What to take from the warehouse for one order
-         * @description Decided 2026-12-10 (owner): each line's product code, name, amount and, for products sold in boxes, whole boxes and loose items, in the distributor's product order.
+         * @description Decided 2026-12-10 (owner): each line's product code, name, amount and, for products sold in boxes, whole boxes and loose items, in the distributor's product order. Decided 2026-12-11 (owner): each line also carries the product's unit barcode (units per scan 1, the oldest when there are several, null when it has only box barcodes or none), so the list can be copied into a store's inventory app by barcode; quantity is always in units.
          */
         get: operations["orderPickList"];
         put?: never;
@@ -10650,7 +10650,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             /** @enum {string} */
-                            key: "reports.view" | "reports.range" | "stock.cover";
+                            key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
                             /** @description The learned value */
                             value: string | null;
                             lastValue: string;
@@ -10683,8 +10683,8 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    key: "reports.view" | "reports.range" | "stock.cover";
-                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28. */
+                    key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
+                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full. */
                     value: string;
                 };
             };
@@ -10740,7 +10740,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    key: "reports.view" | "reports.range" | "stock.cover";
+                    key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
                 };
             };
         };
@@ -10778,7 +10778,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    scope: "all" | "reports.view" | "reports.range" | "stock.cover";
+                    scope: "all" | "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
                     /** @enum {string} */
                     confirm: "DELETE";
                     password: string;
@@ -10826,7 +10826,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             /** @enum {string} */
-                            key: "reports.view" | "reports.range" | "stock.cover";
+                            key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
                             counts: {
                                 [key: string]: number;
                             };
@@ -10858,7 +10858,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    scope: "all" | "reports.view" | "reports.range" | "stock.cover";
+                    scope: "all" | "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
                 };
             };
         };
@@ -18196,6 +18196,7 @@ export interface operations {
                             /** Format: uuid */
                             productId: string;
                             code: string | null;
+                            barcode: string | null;
                             name: string;
                             quantity: number;
                             caseQuantity: number | null;

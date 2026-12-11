@@ -2241,4 +2241,11 @@ export const uz: Record<string, string> = {
   'SMS received': 'SMS keldi',
   'To confirm transfers from a bank SMS, set it up in Settings.':
     'Bank SMS dan o‘tkazmani tasdiqlash uchun Sozlamalarda tayyorlang.',
+  'by Product Code': 'Mahsulot kodi bo‘yicha',
+  'by Barcode': 'Shtrix-kod bo‘yicha',
+  'Full copy': 'To‘liq nusxa',
+  'Copy as': 'Nusxalash turi',
+  'Pick list copy': 'Yig‘ish ro‘yxatini nusxalash',
+  'Left out, no unit barcode: {names}': 'Dona shtrix-kodi yo‘q, qo‘shilmadi: {names}',
+  'Left out, no product code: {names}': 'Mahsulot kodi yo‘q, qo‘shilmadi: {names}',
 };

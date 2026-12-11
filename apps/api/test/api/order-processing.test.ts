@@ -177,6 +177,7 @@ describe('processing an order', () => {
         {
           productId: expect.any(String),
           code: 'R-5',
+          barcode: null,
           name: 'Rice 5kg',
           quantity: 10,
           caseQuantity: 4,
@@ -185,6 +186,36 @@ describe('processing an order', () => {
         },
       ],
     });
+  });
+
+  it('gives each line its oldest unit barcode, never a box one (decided 2026-12-11)', async () => {
+    const first = await d().get(`/orders/${orderId}/pick-list`).expect(200);
+    const productId = first.body.items[0].productId as string;
+    const at = (s: number) => new Date(Date.UTC(2026, 11, 1, 0, 0, s));
+    await asOwner({ organizationId: dist.id, userId: dist.admin.userId }, async (tx) => {
+      // A box barcode only: still no barcode to copy, since its scan counts 4 units.
+      await tx.productBarcode.create({
+        data: {
+          organizationId: dist.id,
+          productId,
+          barcode: '8800000000040',
+          unitsPerScan: 4,
+          createdAt: at(0),
+        },
+      });
+    });
+    const boxOnly = await d().get(`/orders/${orderId}/pick-list`).expect(200);
+    expect(boxOnly.body.items[0]).toMatchObject({ barcode: null, quantity: 10 });
+    await asOwner({ organizationId: dist.id, userId: dist.admin.userId }, async (tx) => {
+      await tx.productBarcode.create({
+        data: { organizationId: dist.id, productId, barcode: '8800000000019', createdAt: at(2) },
+      });
+      await tx.productBarcode.create({
+        data: { organizationId: dist.id, productId, barcode: '8800000000002', createdAt: at(1) },
+      });
+    });
+    const res = await d().get(`/orders/${orderId}/pick-list`).expect(200);
+    expect(res.body.items[0]).toMatchObject({ barcode: '8800000000002', quantity: 10 });
   });
 
   it('downloads the order’s invoice estimate as a PDF', async () => {

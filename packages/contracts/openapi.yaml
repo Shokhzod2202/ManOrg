@@ -385,7 +385,9 @@ paths:
                       type: object
                       required: [key, value, lastValue, counts, uses, updatedAt]
                       properties:
-                        key: { type: string, enum: [reports.view, reports.range, stock.cover] }
+                        key:
+                          type: string
+                          enum: [reports.view, reports.range, stock.cover, pick.copy]
                         value:
                           {
                             type: [string, 'null'],
@@ -415,11 +417,13 @@ paths:
               additionalProperties: false
               required: [key, value]
               properties:
-                key: { type: string, enum: [reports.view, reports.range, stock.cover] }
+                key:
+                  type: string
+                  enum: [reports.view, reports.range, stock.cover, pick.copy]
                 value:
                   type: string
                   maxLength: 40
-                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28.'
+                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full.'
       responses:
         '200':
           description: Recorded; the learned value now.
@@ -474,7 +478,9 @@ paths:
               additionalProperties: false
               required: [key]
               properties:
-                key: { type: string, enum: [reports.view, reports.range, stock.cover] }
+                key:
+                  type: string
+                  enum: [reports.view, reports.range, stock.cover, pick.copy]
       responses:
         '200':
           description: Moved to Recently deleted.
@@ -515,7 +521,7 @@ paths:
               properties:
                 scope:
                   type: string
-                  enum: [all, reports.view, reports.range, stock.cover]
+                  enum: [all, reports.view, reports.range, stock.cover, pick.copy]
                 confirm: { type: string, enum: [DELETE] }
                 password: { type: string, minLength: 1, maxLength: 200 }
       responses:
@@ -559,7 +565,9 @@ paths:
                       type: object
                       required: [key, counts, uses, deletedAt, removeAfter]
                       properties:
-                        key: { type: string, enum: [reports.view, reports.range, stock.cover] }
+                        key:
+                          type: string
+                          enum: [reports.view, reports.range, stock.cover, pick.copy]
                         counts: { type: object, additionalProperties: { type: integer } }
                         uses: { type: integer }
                         deletedAt: { type: string, format: date-time }
@@ -590,7 +598,7 @@ paths:
               properties:
                 scope:
                   type: string
-                  enum: [all, reports.view, reports.range, stock.cover]
+                  enum: [all, reports.view, reports.range, stock.cover, pick.copy]
       responses:
         '200':
           description: Restored.
@@ -6847,7 +6855,10 @@ paths:
       summary: What to take from the warehouse for one order
       description: >-
         Decided 2026-12-10 (owner): each line's product code, name, amount and, for products sold
-        in boxes, whole boxes and loose items, in the distributor's product order.
+        in boxes, whole boxes and loose items, in the distributor's product order. Decided
+        2026-12-11 (owner): each line also carries the product's unit barcode (units per scan 1,
+        the oldest when there are several, null when it has only box barcodes or none), so the
+        list can be copied into a store's inventory app by barcode; quantity is always in units.
       tags: [orders]
       x-tenant-scoped: true
       parameters:
@@ -6868,10 +6879,12 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [productId, code, name, quantity, caseQuantity, boxes, loose]
+                      required:
+                        [productId, code, barcode, name, quantity, caseQuantity, boxes, loose]
                       properties:
                         productId: { type: string, format: uuid }
                         code: { type: [string, 'null'] }
+                        barcode: { type: [string, 'null'] }
                         name: { type: string }
                         quantity: { type: integer }
                         caseQuantity: { type: [integer, 'null'] }
