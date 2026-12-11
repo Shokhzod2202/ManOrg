@@ -56,13 +56,7 @@ declare global {
  * - manual: any other browser; its menu's Install app or Add to Home screen.
  */
 export type InstallWay =
-  | 'installed'
-  | 'prompt'
-  | 'ios'
-  | 'ios-inapp'
-  | 'inapp'
-  | 'mac-safari'
-  | 'manual';
+  'installed' | 'prompt' | 'ios' | 'ios-inapp' | 'inapp' | 'mac-safari' | 'manual';
 
 export interface InstallEnv {
   userAgent: string;
