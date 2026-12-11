@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
+import { BankSmsSection } from '../../../components/bank-sms-settings';
 import { AccountSection, TelegramSection } from '../../../components/settings-sections';
 import { LookSection } from '../../../components/look';
 import { SmartDefaultsSection } from '../../../components/smart-defaults';
@@ -12,7 +13,8 @@ import { t } from '../../../lib/i18n';
 /**
  * Decided 2026-12-10 (owner, docs/store/CATALOG-AND-ORGANIZATION.md SET-2, SET-3): Settings is
  * about the signed-in person only: account, look, smart defaults and Telegram. Everything about
- * the organization is under More → Organization management.
+ * the organization is under More → Organization management, except bank-transfer auto-confirm
+ * (decided 2026-12-11), which a store admin sets up here because the phone link is a secret.
  */
 /** Decided 2026-12-11 (owner): a new account that asked to join sets itself up here meanwhile. */
 function Waiting() {
@@ -46,6 +48,7 @@ export default function Settings() {
       <LookSection />
       <SmartDefaultsSection />
       <TelegramSection />
+      {org?.role === 'admin' && org.organization.type === 'contractor' ? <BankSmsSection /> : null}
     </div>
   );
 }

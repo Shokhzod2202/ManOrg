@@ -95,6 +95,14 @@ const schema = z
      */
     SMTP_URL: z.string().optional(),
     MAIL_FROM: z.string().default('Haydar Systems <no-reply@haydar.local>'),
+    /**
+     * Optional key that encrypts bank-sms webhook secrets at rest. When unset, the access-token
+     * secret is used. Rotating that secret without this key makes saved webhook secrets unreadable
+     * until the store regenerates one. A secret: never log it.
+     */
+    BANK_SMS_ENCRYPTION_KEY: unsetIfEmpty(z.string().min(16).optional()),
+    /** Deposit messages a minute, per address and per store, on the public bank-sms webhook. */
+    BANK_SMS_PER_MINUTE: z.coerce.number().int().positive().max(600).default(30),
   })
   .superRefine((v, ctx) => {
     // The store bot's settings come together: a secret without a token, or a token that can

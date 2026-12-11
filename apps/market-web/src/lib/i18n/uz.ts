@@ -2175,4 +2175,47 @@ export const uz: Record<string, string> = {
   'Create account and find the organization': 'Hisob yaratish va tashkilotni topish',
   'First your account, then you find the organization and ask to join.':
     'Avval hisobingizni yarating, keyin tashkilotni topib, qoʻshilishni soʻrang.',
+  'Bank transfer auto-confirm': 'Bank o‘tkazmasini avtomatik tasdiqlash',
+  'When a deposit matches one pending transfer exactly, the same amount and the same sender name, and it is the only one in the last {hours} hours, it is approved on its own. Anything unclear stays in To check, marked SMS received. A transfer is never rejected from a message.':
+    'Kirim kutilayotgan bitta o‘tkazmaga to‘liq mos kelsa, summa va yuboruvchi nomi bir xil bo‘lsa va oxirgi {hours} soat ichida yagona bo‘lsa, o‘zi tasdiqlanadi. Noaniq holat Tekshirishda qoladi va SMS keldi deb belgilanadi. Xabar tufayli o‘tkazma rad etilmaydi.',
+  'Step 1 of 3: generate the link.': '3 qadamdan 1: havolani yarating.',
+  'Step 2 of 3: paste the link into SMS Forwarder or MacroDroid, then turn auto-confirm on.':
+    '3 qadamdan 2: havolani SMS Forwarder yoki MacroDroidga qo‘ying, so‘ng avtotasdiqni yoqing.',
+  'On. A matching deposit is approved on its own. You still tick it off in Transfers.':
+    'Yoniq. Mos kirim o‘zi tasdiqlanadi. O‘tkazmalar ro‘yxatida belgilash sizda qoladi.',
+  'Your bank': 'Bankingiz',
+  'KB Kookmin': 'KB Kookmin',
+  Shinhan: 'Shinhan',
+  Woori: 'Woori',
+  Hana: 'Hana',
+  'NH Nonghyup': 'NH Nonghyup',
+  IBK: 'IBK',
+  KakaoBank: 'KakaoBank',
+  'Toss Bank': 'Toss Bank',
+  'Other (generic)': 'Boshqa (umumiy)',
+  'Auto-confirm matching deposits': 'Mos kirimlarni avtomatik tasdiqlash',
+  'Off until the link is on your phone.': 'Havola telefonda bo‘lmaguncha o‘chiq.',
+  'On. Matching deposits are approved on their own.': 'Yoniq. Mos kirimlar o‘zi tasdiqlanadi.',
+  'Generate link and secret': 'Havola va maxfiy kalit yaratish',
+  Regenerate: 'Qayta yaratish',
+  'The link on your phone will stop working until you paste the new one. Regenerate it?':
+    'Yangisini qo‘yguncha telefondagi havola ishlamaydi. Qayta yaratilsinmi?',
+  'The saved webhook secret cannot be read. Generate a new link.':
+    'Saqlangan vebhuk kalitini o‘qib bo‘lmadi. Yangi havola yarating.',
+  'Webhook URL': 'Vebhuk manzili',
+  Secret: 'Maxfiy kalit',
+  'On your Android phone, SMS Forwarder or MacroDroid sends the bank SMS or the bank app notification as an HTTP POST to this URL. The token in the URL is the secret. A header Authorization Bearer with the secret, or X-Bank-Sms-Signature sha256= and the HMAC of the raw body, works too.':
+    'Android telefoningizda SMS Forwarder yoki MacroDroid bank SMS ini yoki bank ilovasi bildirishnomasini shu manzilga HTTP POST qilib yuboradi. Manzildagi token maxfiy kalit. Authorization Bearer sarlavhasidagi kalit, yoki X-Bank-Sms-Signature dagi sha256= va xom matn HMAC i ham ishlaydi.',
+  'Recent messages': 'So‘nggi xabarlar',
+  'No bank messages yet. When your phone forwards a deposit, it shows here.':
+    'Hali bank xabari yo‘q. Telefon kirimni yuborgach, shu yerda ko‘rinadi.',
+  'Not a deposit': 'Kirim emas',
+  Depositor: 'Kirim qiluvchi',
+  'Needs a person': 'Odam kerak',
+  'No matching transfer': 'Mos o‘tkazma yo‘q',
+  'Auto-confirm was off': 'Avtotasdiq o‘chiq edi',
+  'Matched order': 'Mos buyurtma',
+  'SMS received': 'SMS keldi',
+  'To confirm transfers from a bank SMS, set it up in Settings.':
+    'Bank SMS dan o‘tkazmani tasdiqlash uchun Sozlamalarda tayyorlang.',
 };
