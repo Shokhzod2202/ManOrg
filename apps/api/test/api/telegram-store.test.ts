@@ -320,6 +320,54 @@ describe('Store bot (decided 2026-12-10)', () => {
     expect(sent().at(-1)?.token).toBe(STORE_TOKEN);
   });
 
+  it('one chat serves a client account and a store account at once (decided 2026-12-11)', async () => {
+    const asClient = await api.register('Same Person');
+    const asStore = await api.register('Same Person');
+    const shared = 63_000;
+    const linkTo = async (session: Session) => {
+      const link = await api.as(session).post('/me/telegram/store/link').expect(201);
+      const code = new URL(link.body.url).searchParams.get('start');
+      await hook('store-webhook', STORE_SECRET, `/start ${code}`, shared).expect(200);
+    };
+    const connected = async (session: Session) =>
+      (await api.as(session).get('/me/telegram/store').expect(200)).body.connected as boolean;
+
+    // Connecting the second account no longer disconnects the first.
+    await linkTo(asClient);
+    await linkTo(asStore);
+    expect(await connected(asClient)).toBe(true);
+    expect(await connected(asStore)).toBe(true);
+
+    // Each notice reaches the chat, marked with the app it belongs to.
+    calls = [];
+    await notice(asClient.userId, storeId, 'client.points_added', { points: 5, balance: 5 });
+    await notice(asStore.userId, storeId, 'checkout.refund_request', {});
+    expect(await telegram.sendPending()).toBe(2);
+    const texts = sent().map((c) => String(c.body.text));
+    expect(sent().every((c) => c.body.chat_id === String(shared))).toBe(true);
+    expect(texts.find((x) => x.includes('5 points'))).toMatch(/^<i>Client app<\/i>\n/);
+    expect(texts.find((x) => x.includes('asked for a refund'))).toMatch(/^<i>Store app<\/i>\n/);
+
+    // Disconnecting one in the app leaves the other, and says so in the chat.
+    calls = [];
+    await api.as(asClient).delete('/me/telegram/store').expect(204);
+    expect(await connected(asClient)).toBe(false);
+    expect(await connected(asStore)).toBe(true);
+    expect(String(sent().at(-1)?.body.text)).toContain('Your other Haydar account still sends');
+
+    // A chat with one account again gets plain notices.
+    calls = [];
+    await notice(asStore.userId, storeId, 'checkout.refund_request', {});
+    expect(await telegram.sendPending()).toBe(1);
+    expect(String(sent().at(-1)?.body.text)).not.toContain('Store app');
+
+    // /stop in the chat stops every account linked to it.
+    await linkTo(asClient);
+    await hook('store-webhook', STORE_SECRET, '/stop', shared).expect(200);
+    expect(await connected(asClient)).toBe(false);
+    expect(await connected(asStore)).toBe(false);
+  });
+
   it('needs a signed-in person', async () => {
     await api.http.get('/api/v1/me/telegram/store').expect(401);
     await api.http.post('/api/v1/me/telegram/store/link').expect(401);
