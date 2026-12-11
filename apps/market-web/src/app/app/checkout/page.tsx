@@ -45,6 +45,9 @@ interface Purchase {
   autoApproved: boolean;
   transferCheckedAt: string | null;
   smsReceived?: boolean;
+  nameMismatch?: boolean;
+  amountDiffers?: boolean;
+  smsDepositAmount?: number | null;
   reviewedBy: string | null;
   rejectReason: string | null;
   refundedAt: string | null;
@@ -69,6 +72,9 @@ interface CouponOrder {
   sentAt: string | null;
   autoApproved: boolean;
   smsReceived?: boolean;
+  nameMismatch?: boolean;
+  amountDiffers?: boolean;
+  smsDepositAmount?: number | null;
   proof?: Proof | null;
   senderName?: string | null;
   client?: { userId: string; name: string };
@@ -211,6 +217,29 @@ function SenderLine({ name }: { name?: string | null }) {
       <span className="muted small">{t('Sent from')}</span>
       <b>{name}</b>
     </div>
+  );
+}
+
+/** Low approved a deposit inside 10% of the order that was not the exact total. */
+function AmountFlag({
+  differs,
+  paid,
+  total,
+}: {
+  differs?: boolean;
+  paid?: number | null;
+  total?: number | null;
+}) {
+  if (!differs) return null;
+  return (
+    <span className="row wrap" style={{ gap: 6 }} data-testid="amount-differs">
+      <span className="pill warn">{t('Amount differs')}</span>
+      {paid != null && total != null ? (
+        <span className="muted small">
+          {t('Deposit {paid} · order {total}', { paid: won(paid), total: won(total) })}
+        </span>
+      ) : null}
+    </span>
   );
 }
 
@@ -568,6 +597,9 @@ interface HistoryItem {
   transferCheckedAt: string | null;
   proof: Proof | null;
   senderName?: string | null;
+  nameMismatch?: boolean;
+  amountDiffers?: boolean;
+  smsDepositAmount?: number | null;
 }
 
 /** YYYY-MM-DD plus n days, read as a calendar date. */
@@ -710,6 +742,8 @@ function TransferHistory({ admin, onChange }: { admin: boolean; onChange: () => 
                   </span>
                 ) : null}
                 <SenderLine name={i.senderName} />
+                {i.nameMismatch ? <span className="pill warn">{t('Name differs')}</span> : null}
+                <AmountFlag differs={i.amountDiffers} paid={i.smsDepositAmount} total={i.amount} />
                 <ProofView proof={i.proof} />
                 {admin && i.status === 'rejected' ? (
                   open === i.id ? (
@@ -880,6 +914,12 @@ function Transfers({ onChange }: { onChange: () => void }) {
               ) : null}
               <SenderLine name={p.senderName} />
               {p.smsReceived ? <span className="pill warn">{t('SMS received')}</span> : null}
+              {p.nameMismatch ? <span className="pill warn">{t('Name differs')}</span> : null}
+              <AmountFlag
+                differs={p.amountDiffers}
+                paid={p.smsDepositAmount}
+                total={p.transferAmount}
+              />
               <ProofView proof={p.proof} />
               <LinesList lines={p.lines} />
               {decide('purchases', p.id)}
@@ -901,6 +941,8 @@ function Transfers({ onChange }: { onChange: () => void }) {
               </div>
               <SenderLine name={o.senderName} />
               {o.smsReceived ? <span className="pill warn">{t('SMS received')}</span> : null}
+              {o.nameMismatch ? <span className="pill warn">{t('Name differs')}</span> : null}
+              <AmountFlag differs={o.amountDiffers} paid={o.smsDepositAmount} total={o.price} />
               <ProofView proof={o.proof} />
               {decide('coupon-orders', o.id)}
             </div>
@@ -918,6 +960,9 @@ function Transfers({ onChange }: { onChange: () => void }) {
                   who: p.client.name,
                   amount: p.transferAmount,
                   at: p.paidAt,
+                  nameMismatch: p.nameMismatch,
+                  amountDiffers: p.amountDiffers,
+                  smsDepositAmount: p.smsDepositAmount,
                 })),
                 ...d.notChecked.couponOrders.map((o) => ({
                   kind: 'coupon-orders' as const,
@@ -925,11 +970,26 @@ function Transfers({ onChange }: { onChange: () => void }) {
                   who: o.client?.name ?? '',
                   amount: o.price,
                   at: o.sentAt,
+                  nameMismatch: o.nameMismatch,
+                  amountDiffers: o.amountDiffers,
+                  smsDepositAmount: o.smsDepositAmount,
                 })),
               ].map((x) => (
                 <div key={x.id} className="card row between" data-testid="not-checked-row">
                   <span>
                     <b>{x.who}</b> <span className="muted small">{time(x.at)}</span>
+                    {x.nameMismatch ? (
+                      <>
+                        {' '}
+                        <span className="pill warn">{t('Name differs')}</span>
+                      </>
+                    ) : null}
+                    {x.amountDiffers ? (
+                      <>
+                        {' '}
+                        <AmountFlag differs paid={x.smsDepositAmount} total={x.amount} />
+                      </>
+                    ) : null}
                   </span>
                   <span className="row">
                     <b>{won(x.amount)}</b>

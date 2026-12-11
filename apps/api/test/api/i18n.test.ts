@@ -33,7 +33,16 @@ describe('server messages in the person’s language', () => {
   it('has Korean and Uzbek for every notification, with the same {holes}', () => {
     const templates = Object.values(LINES).flatMap((f) => [
       f(SAMPLE)[0],
-      f({ ...SAMPLE, kind: 'employee', decision: 'reject', dueDate: null })[0],
+      f({
+        ...SAMPLE,
+        kind: 'employee',
+        decision: 'reject',
+        dueDate: null,
+        amountDiffers: true,
+        paid: 11000,
+        depositor: 'KIM',
+        sender: '홍길동',
+      })[0],
     ]);
     for (const dict of Object.values(SERVER_TEXT)) {
       for (const tpl of templates) {

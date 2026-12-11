@@ -2176,8 +2176,31 @@ export const uz: Record<string, string> = {
   'First your account, then you find the organization and ask to join.':
     'Avval hisobingizni yarating, keyin tashkilotni topib, qoʻshilishni soʻrang.',
   'Bank transfer auto-confirm': 'Bank o‘tkazmasini avtomatik tasdiqlash',
-  'When a deposit matches one pending transfer exactly, the same amount and the same sender name, and it is the only one in the last {hours} hours, it is approved on its own. Anything unclear stays in To check, marked SMS received. A transfer is never rejected from a message.':
-    'Kirim kutilayotgan bitta o‘tkazmaga to‘liq mos kelsa, summa va yuboruvchi nomi bir xil bo‘lsa va oxirgi {hours} soat ichida yagona bo‘lsa, o‘zi tasdiqlanadi. Noaniq holat Tekshirishda qoladi va SMS keldi deb belgilanadi. Xabar tufayli o‘tkazma rad etilmaydi.',
+  'When one pending transfer in the last {hours} hours is close enough in name, and in amount, for the level you pick, it is approved on its own. Low allows a deposit from 90% to 110% of the order. Anything unclear stays in To check, marked SMS received. A transfer is never rejected from a message.':
+    'Oxirgi {hours} soat ichida bitta kutilayotgan o‘tkazma ism va summa bo‘yicha tanlangan darajada yaqin bo‘lsa, o‘zi tasdiqlanadi. Past daraja buyurtmaning 90% dan 110% gacha tushumni qabul qiladi. Noaniq holat Tekshirishda qoladi va SMS keldi deb belgilanadi. Xabar tufayli o‘tkazma rad etilmaydi.',
+  'Name matching': 'Ismni solishtirish',
+  High: 'Yuqori',
+  Normal: 'O‘rtacha',
+  Low: 'Past',
+  'High needs the name to be at least 80% the same. A bank that cuts the name short still counts. The amount must be exact.':
+    'Yuqori ism kamida 80% mos bo‘lishini talab qiladi. Bank ismni qisqartirsa ham hisoblanadi. Summa aynan teng bo‘lishi kerak.',
+  'Normal needs the name to be at least 50% the same. A family name on its own is about half. The amount must be exact.':
+    'O‘rtacha ism kamida 50% mos bo‘lishini talab qiladi. Faqat familiya taxminan yarmi. Summa aynan teng bo‘lishi kerak.',
+  'Low needs the name to be at least 20% the same, and a deposit from 90% to 110% of the order. If the amount is not exact, it is marked and the store is told.':
+    'Past ism kamida 20% mos bo‘lishini va tushum buyurtmaning 90% dan 110% gacha bo‘lishini talab qiladi. Summa aynan teng bo‘lmasa, belgilanadi va do‘konga aytiladi.',
+  '{score}% name': '{score}% ism',
+  'Amount differs': 'Summa boshqacha',
+  'Deposit {paid} · order {total}': 'Tushum {paid} · buyurtma {total}',
+  'Exact name': 'Ism to‘liq mos',
+  'Cut-off name': 'Ism qisqartirilgan',
+  'Partial name': 'Ism qisman mos',
+  'Name differs': 'Ism boshqacha',
+  'A transfer was approved, but the depositor name differs.':
+    'O‘tkazma tasdiqlandi, lekin yuboruvchi nomi boshqacha.',
+  'A transfer was approved, and the amount or the name differs':
+    'Summasi yoki ismi boshqacha o‘tkazma tasdiqlandi',
+  'A transfer of {amount} was approved, but the deposit was {paid}.':
+    '{amount} o‘tkazma tasdiqlandi, lekin tushum {paid} edi.',
   'Step 1 of 3: generate the link.': '3 qadamdan 1: havolani yarating.',
   'Step 2 of 3: paste the link into SMS Forwarder or MacroDroid, then turn auto-confirm on.':
     '3 qadamdan 2: havolani SMS Forwarder yoki MacroDroidga qo‘ying, so‘ng avtotasdiqni yoqing.',
