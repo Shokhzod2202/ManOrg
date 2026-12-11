@@ -133,17 +133,33 @@ export class OrderProcessingService {
     });
   }
 
-  /** What to take from the warehouse: code, name, amount and whole boxes, in product order. */
+  /**
+   * What to take from the warehouse: code, unit barcode, name, amount and whole boxes, in product
+   * order. Decided 2026-12-11 (owner): the barcode is there so the list can be pasted into a
+   * store's inventory app; it is the product's unit barcode (one scan counts one unit, so it
+   * matches the amount in units), the oldest when there are several, and null when the product
+   * only has box barcodes or none.
+   */
   pickList(user: AuthUser, org: OrgContext, id: string) {
     this.assertDistributor(org);
     return this.db.run(dbContext(user, org), async (tx) => {
       const o = await this.find(tx, org, id);
       const lines = await tx.orderLine.findMany({ where: { orderId: id } });
+      const ids = lines.map((l) => l.productId);
       const products = await tx.product.findMany({
-        where: { id: { in: lines.map((l) => l.productId) }, organizationId: org.organizationId },
+        where: { id: { in: ids }, organizationId: org.organizationId },
         select: { id: true, productCode: true, caseQuantity: true },
       });
       const by = new Map(products.map((p) => [p.id, p]));
+      const unitBarcodes = await tx.productBarcode.findMany({
+        where: { productId: { in: ids }, organizationId: org.organizationId, unitsPerScan: 1 },
+        orderBy: [{ createdAt: 'asc' }, { barcode: 'asc' }],
+        select: { productId: true, barcode: true },
+      });
+      const barcodeOf = new Map<string, string>();
+      for (const b of unitBarcodes) {
+        if (!barcodeOf.has(b.productId)) barcodeOf.set(b.productId, b.barcode);
+      }
       const rank = await productOrder(
         tx,
         org.organizationId,
@@ -155,6 +171,7 @@ export class OrderProcessingService {
         return {
           productId: l.productId,
           code: p?.productCode ?? null,
+          barcode: barcodeOf.get(l.productId) ?? null,
           name: l.productName,
           quantity: l.quantity,
           caseQuantity: box,

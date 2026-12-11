@@ -2202,4 +2202,11 @@ export const ko: Record<string, string> = {
   'SMS received': 'SMS 받음',
   'To confirm transfers from a bank SMS, set it up in Settings.':
     '은행 문자로 이체를 확인하려면 설정에서 준비하세요.',
+  'by Product Code': '제품 코드로',
+  'by Barcode': '바코드로',
+  'Full copy': '전체 복사',
+  'Copy as': '복사 방식',
+  'Pick list copy': '피킹 목록 복사',
+  'Left out, no unit barcode: {names}': '낱개 바코드가 없어 빠짐: {names}',
+  'Left out, no product code: {names}': '제품 코드가 없어 빠짐: {names}',
 };

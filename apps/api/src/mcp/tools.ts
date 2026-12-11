@@ -1108,7 +1108,8 @@ export const TOOLS: Tool[] = [
   tool({
     name: 'order_pick_list',
     title: 'Pick list for an order (distributor)',
-    description: 'Product codes and amounts to pick for one order, with boxes and loose units.',
+    description:
+      'Product codes, unit barcodes and amounts (in units) to pick for one order, with boxes and loose units.',
     input: z.object({ order_id: id('order') }),
     write: false,
     scope: 'orders',
