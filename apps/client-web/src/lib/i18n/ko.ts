@@ -336,4 +336,7 @@ export const ko: Record<string, string> = {
     '텔레그램에서 @{bot}이 열립니다. 시작을 누르고 돌아오세요.',
   Telegram: '텔레그램',
   'Waiting for Telegram…': '텔레그램 기다리는 중…',
+  'Telegram is connected': '텔레그램이 연결되었습니다',
+  'Store notices now also come to you in Telegram.': '이제 매장 알림이 텔레그램으로도 옵니다.',
+  Done: '완료',
 };
