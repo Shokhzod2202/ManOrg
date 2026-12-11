@@ -2136,4 +2136,47 @@ export const ko: Record<string, string> = {
   'Create account and find the organization': '계정 만들고 조직 찾기',
   'First your account, then you find the organization and ask to join.':
     '먼저 계정을 만든 다음 조직을 찾아 가입을 요청하세요.',
+  'Bank transfer auto-confirm': '계좌이체 자동 확인',
+  'When a deposit matches one pending transfer exactly, the same amount and the same sender name, and it is the only one in the last {hours} hours, it is approved on its own. Anything unclear stays in To check, marked SMS received. A transfer is never rejected from a message.':
+    '입금이 대기 중인 이체 하나와 정확히 같고, 금액과 보낸 사람 이름이 같으며, 최근 {hours}시간 안에 그것뿐이면 스스로 승인됩니다. 애매한 것은 확인 목록에 남고 SMS 받음으로 표시됩니다. 문자 때문에 이체가 거절되지는 않습니다.',
+  'Step 1 of 3: generate the link.': '3단계 중 1: 링크를 만드세요.',
+  'Step 2 of 3: paste the link into SMS Forwarder or MacroDroid, then turn auto-confirm on.':
+    '3단계 중 2: 링크를 SMS Forwarder 또는 MacroDroid에 붙여 넣은 다음 자동 확인을 켜세요.',
+  'On. A matching deposit is approved on its own. You still tick it off in Transfers.':
+    '켜짐. 일치하는 입금은 스스로 승인됩니다. 이체 목록에서 확인 표시는 그대로 하세요.',
+  'Your bank': '은행',
+  'KB Kookmin': 'KB국민',
+  Shinhan: '신한',
+  Woori: '우리',
+  Hana: '하나',
+  'NH Nonghyup': 'NH농협',
+  IBK: 'IBK기업',
+  KakaoBank: '카카오뱅크',
+  'Toss Bank': '토스뱅크',
+  'Other (generic)': '기타 (일반)',
+  'Auto-confirm matching deposits': '일치하는 입금 자동 승인',
+  'Off until the link is on your phone.': '링크를 휴대폰에 넣기 전에는 꺼져 있습니다.',
+  'On. Matching deposits are approved on their own.': '켜짐. 일치하는 입금은 스스로 승인됩니다.',
+  'Generate link and secret': '링크와 비밀 키 만들기',
+  Regenerate: '다시 만들기',
+  'The link on your phone will stop working until you paste the new one. Regenerate it?':
+    '새 링크를 붙여 넣기 전까지 휴대폰의 링크는 작동하지 않습니다. 다시 만들까요?',
+  'The saved webhook secret cannot be read. Generate a new link.':
+    '저장된 웹훅 비밀 키를 읽을 수 없습니다. 새 링크를 만드세요.',
+  'Webhook URL': '웹훅 주소',
+  Secret: '비밀 키',
+  'On your Android phone, SMS Forwarder or MacroDroid sends the bank SMS or the bank app notification as an HTTP POST to this URL. The token in the URL is the secret. A header Authorization Bearer with the secret, or X-Bank-Sms-Signature sha256= and the HMAC of the raw body, works too.':
+    '안드로이드 휴대폰에서 SMS Forwarder 또는 MacroDroid로 은행 문자나 은행 앱 알림을 이 주소로 HTTP POST 하세요. 주소의 token이 비밀 키입니다. Authorization Bearer 헤더에 비밀 키를 넣거나, X-Bank-Sms-Signature에 sha256=과 원문 HMAC을 넣어도 됩니다.',
+  'Recent messages': '최근 메시지',
+  'No bank messages yet. When your phone forwards a deposit, it shows here.':
+    '아직 은행 메시지가 없습니다. 휴대폰이 입금을 보내면 여기에 표시됩니다.',
+  'Not a deposit': '입금이 아님',
+  Depositor: '입금자',
+  'Needs a person': '사람이 확인',
+  'No matching transfer': '맞는 이체 없음',
+  'Auto-confirm was off': '자동 확인이 꺼져 있었음',
+  'Matched order': '일치한 주문',
+  'SMS received': 'SMS 받음',
+  'To confirm transfers from a bank SMS, set it up in Settings.':
+    '은행 문자로 이체를 확인하려면 설정에서 준비하세요.',
 };

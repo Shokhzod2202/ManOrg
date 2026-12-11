@@ -1,0 +1,540 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { actorFor, AuditService, type AuditActor } from '../audit/audit.service';
+import { AppError, Errors } from '../common/errors';
+import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
+import { env } from '../config/env';
+import { DatabaseService } from '../database/database.service';
+import { type Tx } from '../database/prisma-client';
+import { Prisma } from '../generated/prisma/client';
+import { approveCouponOrder } from '../client/client.service';
+import { markPaid, notifyClient, pointsEarned, receiptNo } from './core';
+import {
+  bankSmsKey,
+  decryptSecret,
+  encryptSecret,
+  newWebhookSecret,
+  sameHex,
+  sha256,
+  signBody,
+} from './bank-sms.crypto';
+import { decideMatch, type TransferCandidate } from './bank-sms.match';
+import { type Bank, isBank, parseBankMessage, suggestBank } from './bank-sms.parse';
+import { bankSmsJsonSchema, type BankSmsSettingsInput, textFromJson } from './bank-sms.schemas';
+
+/** The same stand-in the scheduled jobs use when no person is the actor. */
+const SYSTEM_USER = '00000000-0000-4000-8000-000000000000';
+const SYSTEM: AuditActor = { type: 'user', id: SYSTEM_USER };
+const MAX_BODY = 8000;
+const LOG_LIMIT = 30;
+
+export interface IngestInput {
+  organizationId: string;
+  raw: Buffer;
+  contentType: string;
+  authorization?: string;
+  tokenHeader?: string;
+  signature?: string;
+  queryToken?: string;
+  ip: string;
+}
+
+export interface IngestResult {
+  ok: true;
+  duplicate: boolean;
+  result: 'approved' | 'ambiguous' | 'unmatched' | 'unparsed' | 'disabled';
+  amount: number | null;
+  depositor: string | null;
+  purchaseId: string | null;
+  couponOrderId: string | null;
+}
+
+/**
+ * Decided 2026-12-11: deposit SMS forwarded from the store owner's phone. The secret is stored
+ * hashed (to check a token) and encrypted (to check an HMAC and to show the link again). It is
+ * never written to a log or an audit row.
+ */
+@Injectable()
+export class BankSmsService {
+  private readonly key: Buffer;
+  private readonly origin: string;
+  private readonly perMinute: number;
+  private readonly hits = new Map<string, number[]>();
+
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly audit: AuditService,
+  ) {
+    const config = env();
+    this.perMinute = config.BANK_SMS_PER_MINUTE;
+    this.key = bankSmsKey(config.BANK_SMS_ENCRYPTION_KEY ?? config.JWT_ACCESS_SECRET);
+    const site = config.STORE_APP_URL.replace(/\/$/, '').replace(/\/store$/, '');
+    this.origin = site || config.PUBLIC_API_URL.replace(/\/$/, '');
+  }
+
+  get(user: AuthUser, org: OrgContext) {
+    this.assertStore(org);
+    return this.db.run(dbContext(user, org), async (tx) => ({
+      settings: await this.present(tx, org.organizationId),
+    }));
+  }
+
+  save(user: AuthUser, org: OrgContext, input: BankSmsSettingsInput) {
+    this.assertStore(org);
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await tx.checkoutSettings.findUnique({
+        where: { organizationId: org.organizationId },
+      });
+      if (input.enabled && !before?.bankSmsSecretHash) {
+        throw Errors.unprocessable(
+          'NO_WEBHOOK',
+          'Generate the webhook link first, then turn auto-confirm on.',
+        );
+      }
+      const data = { bankSmsBank: input.bank, bankSmsEnabled: input.enabled };
+      const row = before
+        ? await tx.checkoutSettings.update({
+            where: { id: before.id },
+            data: { ...data, version: { increment: 1 } },
+          })
+        : await tx.checkoutSettings.create({
+            data: { organizationId: org.organizationId, ...data },
+          });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'checkout_settings.bank_sms',
+        entity: 'checkout_settings',
+        entityId: row.id,
+        before: before ? { bank: before.bankSmsBank, enabled: before.bankSmsEnabled } : null,
+        after: { bank: row.bankSmsBank, enabled: row.bankSmsEnabled },
+      });
+      return { settings: await this.present(tx, org.organizationId) };
+    });
+  }
+
+  regenerate(user: AuthUser, org: OrgContext) {
+    this.assertStore(org);
+    const secret = newWebhookSecret();
+    const bankSmsSecretHash = sha256(secret);
+    const bankSmsSecretEnc = encryptSecret(secret, this.key);
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await tx.checkoutSettings.findUnique({
+        where: { organizationId: org.organizationId },
+      });
+      const row = before
+        ? await tx.checkoutSettings.update({
+            where: { id: before.id },
+            data: { bankSmsSecretHash, bankSmsSecretEnc, version: { increment: 1 } },
+          })
+        : await tx.checkoutSettings.create({
+            data: { organizationId: org.organizationId, bankSmsSecretHash, bankSmsSecretEnc },
+          });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'checkout_settings.bank_sms_secret',
+        entity: 'checkout_settings',
+        entityId: row.id,
+        before: { hadSecret: !!before?.bankSmsSecretHash },
+        after: { hadSecret: true },
+      });
+      return { settings: await this.present(tx, org.organizationId) };
+    });
+  }
+
+  /**
+   * A phone POSTs one deposit message. Authenticated by the secret token or an HMAC of the raw
+   * body. The same message twice is a no-op. Rate-limited per address and per store.
+   */
+  async ingest(input: IngestInput): Promise<IngestResult> {
+    if (!this.allow(`ip:${input.ip || 'unknown'}`) || !this.allow(`org:${input.organizationId}`)) {
+      throw new AppError(
+        HttpStatus.TOO_MANY_REQUESTS,
+        'RATE_LIMITED',
+        'Too many bank messages. Try again in a minute.',
+      );
+    }
+    if (input.raw.length > MAX_BODY) {
+      throw Errors.validation({ body: ['This message is too long.'] });
+    }
+    const rawText = input.raw.toString('utf8');
+    const text = this.extractText(rawText, input.contentType);
+    const messageHash = sha256(text.replace(/\r\n/g, '\n').trim());
+    try {
+      return await this.db.run({ organizationId: input.organizationId, userId: null }, (tx) =>
+        this.accept(tx, input, text, rawText, messageHash),
+      );
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        return this.duplicateOf(input.organizationId, messageHash);
+      }
+      throw error;
+    }
+  }
+
+  private async accept(
+    tx: Tx,
+    input: IngestInput,
+    text: string,
+    rawText: string,
+    messageHash: string,
+  ): Promise<IngestResult> {
+    const settings = await tx.checkoutSettings.findUnique({
+      where: { organizationId: input.organizationId },
+    });
+    if (!settings?.bankSmsSecretHash) throw Errors.notFound('Webhook');
+    if (!this.authorized(settings, input)) throw Errors.unauthenticated('Wrong webhook secret.');
+    const prior = await tx.bankSmsMessage.findUnique({
+      where: { organizationId_messageHash: { organizationId: input.organizationId, messageHash } },
+    });
+    if (prior) return this.toResult(prior, true);
+    const bank: Bank =
+      settings.bankSmsBank && isBank(settings.bankSmsBank) ? settings.bankSmsBank : 'other';
+    const parsed = parseBankMessage(bank, text);
+    if (!settings.bankSmsEnabled) {
+      const row = await this.store(tx, input.organizationId, {
+        messageHash,
+        rawText,
+        bank,
+        amount: parsed?.amount ?? null,
+        depositor: parsed?.depositor ?? null,
+        result: 'disabled',
+        purchaseId: null,
+        couponOrderId: null,
+      });
+      return this.toResult(row, false);
+    }
+    const decision = decideMatch({
+      amount: parsed?.amount ?? null,
+      depositor: parsed?.depositor ?? null,
+      now: new Date(),
+      windowMs: settings.bankSmsWindowHours * 3_600_000,
+      candidates: parsed ? await this.candidates(tx, input.organizationId) : [],
+    });
+    let purchaseId: string | null = null;
+    let couponOrderId: string | null = null;
+    let result = decision.result;
+    if (decision.result === 'approved' && decision.match && parsed) {
+      const approved = await this.approve(tx, decision.match, parsed.depositor);
+      if (approved) {
+        if (decision.match.kind === 'purchase') purchaseId = decision.match.id;
+        else couponOrderId = decision.match.id;
+      } else {
+        result = 'unmatched';
+      }
+    } else if (decision.flag.length) {
+      await this.flag(tx, decision.flag);
+    }
+    const row = await this.store(tx, input.organizationId, {
+      messageHash,
+      rawText,
+      bank,
+      amount: parsed?.amount ?? null,
+      depositor: parsed?.depositor ?? null,
+      result,
+      purchaseId,
+      couponOrderId,
+    });
+    return this.toResult(row, false);
+  }
+
+  private authorized(
+    settings: { bankSmsSecretHash: string | null; bankSmsSecretEnc: string | null },
+    input: IngestInput,
+  ): boolean {
+    const token = this.presentedToken(input);
+    const tokenOk =
+      !!token && !!settings.bankSmsSecretHash && sameHex(sha256(token), settings.bankSmsSecretHash);
+    const given = this.signatureHex(input.signature);
+    let hmacOk = false;
+    if (given && settings.bankSmsSecretEnc) {
+      const secret = decryptSecret(settings.bankSmsSecretEnc, this.key);
+      if (secret) hmacOk = sameHex(signBody(secret, input.raw), given);
+    }
+    return tokenOk || hmacOk;
+  }
+
+  private presentedToken(input: IngestInput): string | null {
+    const header = input.authorization?.match(/^Bearer\s+(\S+)$/i)?.[1];
+    return header || input.tokenHeader || input.queryToken || null;
+  }
+
+  private signatureHex(header: string | undefined): string | null {
+    if (!header) return null;
+    const value = header.trim().replace(/^sha256=/i, '');
+    return /^[0-9a-f]{64}$/i.test(value) ? value.toLowerCase() : null;
+  }
+
+  private extractText(raw: string, contentType: string): string {
+    const body = raw.replace(/^\uFEFF/, '');
+    const json = contentType.toLowerCase().includes('json') || body.trimStart().startsWith('{');
+    if (!json) {
+      if (!body.trim()) throw Errors.validation({ body: ['Send the bank message.'] });
+      return body;
+    }
+    let value: unknown;
+    try {
+      value = JSON.parse(body);
+    } catch {
+      throw Errors.validation({ body: ['This JSON could not be read.'] });
+    }
+    const parsed = bankSmsJsonSchema.safeParse(value);
+    if (!parsed.success) {
+      throw Errors.validation({ body: ['Send the bank message as text.'] });
+    }
+    const text = textFromJson(parsed.data);
+    if (!text?.trim()) {
+      throw Errors.validation({
+        body: ['Put the bank message in text, body, message, content, sms, msg or notification.'],
+      });
+    }
+    return text;
+  }
+
+  private async candidates(tx: Tx, organizationId: string): Promise<TransferCandidate[]> {
+    const [purchases, coupons] = await Promise.all([
+      tx.clientPurchase.findMany({
+        where: {
+          organizationId,
+          status: 'pending_payment',
+          sentAt: { not: null },
+          transferAmount: { gt: 0 },
+        },
+        select: { id: true, transferAmount: true, senderName: true, sentAt: true },
+      }),
+      tx.couponOrder.findMany({
+        where: { organizationId, status: 'pending_payment', sentAt: { not: null } },
+        select: { id: true, price: true, senderName: true, sentAt: true },
+      }),
+    ]);
+    return [
+      ...purchases.flatMap((p) =>
+        p.sentAt
+          ? [
+              {
+                kind: 'purchase' as const,
+                id: p.id,
+                amount: p.transferAmount,
+                senderName: p.senderName,
+                sentAt: p.sentAt,
+              },
+            ]
+          : [],
+      ),
+      ...coupons.flatMap((o) =>
+        o.sentAt
+          ? [
+              {
+                kind: 'coupon' as const,
+                id: o.id,
+                amount: o.price,
+                senderName: o.senderName,
+                sentAt: o.sentAt,
+              },
+            ]
+          : [],
+      ),
+    ];
+  }
+
+  /** The same approval a person does in Transfers, including the client's store-bot notice. */
+  private async approve(tx: Tx, match: TransferCandidate, depositor: string): Promise<boolean> {
+    if (match.kind === 'purchase') {
+      const p = await tx.clientPurchase.findFirst({
+        where: { id: match.id, status: 'pending_payment', sentAt: { not: null } },
+      });
+      if (!p) return false;
+      try {
+        await markPaid(tx, p, SYSTEM_USER, { autoApproved: true });
+      } catch (error) {
+        if (error instanceof AppError && error.code === 'ALREADY_DECIDED') return false;
+        throw error;
+      }
+      await notifyClient(tx, p.organizationId, p.userId, 'client.transfer_approved', {
+        purchaseId: p.id,
+        amount: p.transferAmount,
+        points: await pointsEarned(tx, p.id),
+      });
+      await this.audit.record(tx, {
+        organizationId: p.organizationId,
+        actor: SYSTEM,
+        action: 'client_purchase.sms_auto_approve',
+        entity: 'client_purchase',
+        entityId: p.id,
+        before: {
+          status: 'pending_payment',
+          senderName: p.senderName,
+          transferAmount: p.transferAmount,
+        },
+        after: { status: 'paid', autoApproved: true, amount: p.transferAmount, depositor },
+      });
+      return true;
+    }
+    const o = await tx.couponOrder.findFirst({
+      where: { id: match.id, status: 'pending_payment', sentAt: { not: null } },
+    });
+    if (!o) return false;
+    try {
+      await approveCouponOrder(tx, o, SYSTEM_USER, null, true);
+    } catch (error) {
+      if (error instanceof AppError && error.code === 'ALREADY_DECIDED') return false;
+      throw error;
+    }
+    await notifyClient(tx, o.organizationId, o.userId, 'client.coupon_approved', {
+      couponOrderId: o.id,
+      value: o.value,
+    });
+    await this.audit.record(tx, {
+      organizationId: o.organizationId,
+      actor: SYSTEM,
+      action: 'coupon_order.sms_auto_approve',
+      entity: 'coupon_order',
+      entityId: o.id,
+      before: { status: 'pending_payment', senderName: o.senderName, price: o.price },
+      after: { status: 'approved', autoApproved: true, amount: o.price, depositor },
+    });
+    return true;
+  }
+
+  private async flag(tx: Tx, rows: TransferCandidate[]): Promise<void> {
+    const now = new Date();
+    const purchases = rows.filter((r) => r.kind === 'purchase').map((r) => r.id);
+    const coupons = rows.filter((r) => r.kind === 'coupon').map((r) => r.id);
+    if (purchases.length) {
+      await tx.clientPurchase.updateMany({
+        where: { id: { in: purchases }, status: 'pending_payment', smsReceivedAt: null },
+        data: { smsReceivedAt: now },
+      });
+    }
+    if (coupons.length) {
+      await tx.couponOrder.updateMany({
+        where: { id: { in: coupons }, status: 'pending_payment', smsReceivedAt: null },
+        data: { smsReceivedAt: now },
+      });
+    }
+  }
+
+  private store(
+    tx: Tx,
+    organizationId: string,
+    row: {
+      messageHash: string;
+      rawText: string;
+      bank: Bank;
+      amount: number | null;
+      depositor: string | null;
+      result: IngestResult['result'];
+      purchaseId: string | null;
+      couponOrderId: string | null;
+    },
+  ) {
+    return tx.bankSmsMessage.create({
+      data: {
+        organizationId,
+        messageHash: row.messageHash,
+        rawBody: row.rawText,
+        bank: row.bank,
+        amount: row.amount,
+        depositor: row.depositor,
+        result: row.result,
+        purchaseId: row.purchaseId,
+        couponOrderId: row.couponOrderId,
+      },
+    });
+  }
+
+  private async duplicateOf(organizationId: string, messageHash: string): Promise<IngestResult> {
+    const row = await this.db.run({ organizationId, userId: null }, (tx) =>
+      tx.bankSmsMessage.findUnique({
+        where: { organizationId_messageHash: { organizationId, messageHash } },
+      }),
+    );
+    if (!row) throw Errors.conflict('DUPLICATE', 'This message was already received.');
+    return this.toResult(row, true);
+  }
+
+  private toResult(
+    row: {
+      result: string;
+      amount: number | null;
+      depositor: string | null;
+      purchaseId: string | null;
+      couponOrderId: string | null;
+    },
+    duplicate: boolean,
+  ): IngestResult {
+    const result = row.result;
+    return {
+      ok: true,
+      duplicate,
+      result:
+        result === 'approved' ||
+        result === 'ambiguous' ||
+        result === 'unmatched' ||
+        result === 'unparsed' ||
+        result === 'disabled'
+          ? result
+          : 'unparsed',
+      amount: row.amount,
+      depositor: row.depositor,
+      purchaseId: row.purchaseId,
+      couponOrderId: row.couponOrderId,
+    };
+  }
+
+  private async present(tx: Tx, organizationId: string) {
+    const row = await tx.checkoutSettings.findUnique({ where: { organizationId } });
+    const secret = row?.bankSmsSecretEnc ? decryptSecret(row.bankSmsSecretEnc, this.key) : null;
+    const messages = await tx.bankSmsMessage.findMany({
+      where: { organizationId },
+      orderBy: { createdAt: 'desc' },
+      take: LOG_LIMIT,
+    });
+    return {
+      bank: row?.bankSmsBank && isBank(row.bankSmsBank) ? row.bankSmsBank : null,
+      suggestedBank: suggestBank(row?.bankName ?? ''),
+      enabled: row?.bankSmsEnabled ?? false,
+      windowHours: row?.bankSmsWindowHours ?? 48,
+      configured: !!row?.bankSmsSecretHash,
+      webhookUrl: secret ? this.webhookUrl(organizationId, secret) : null,
+      secret,
+      messages: messages.map((m) => ({
+        id: m.id,
+        receivedAt: m.createdAt,
+        amount: m.amount,
+        depositor: m.depositor,
+        result: m.result,
+        purchaseId: m.purchaseId,
+        couponOrderId: m.couponOrderId,
+        kind: m.purchaseId ? 'purchase' : m.couponOrderId ? 'coupon' : null,
+        receiptNo: m.purchaseId
+          ? receiptNo(m.purchaseId)
+          : m.couponOrderId
+            ? receiptNo(m.couponOrderId)
+            : null,
+      })),
+    };
+  }
+
+  private webhookUrl(organizationId: string, secret: string): string {
+    return `${this.origin}/api/v1/bank-sms/${organizationId}?token=${encodeURIComponent(secret)}`;
+  }
+
+  private allow(key: string): boolean {
+    const now = Date.now();
+    const recent = (this.hits.get(key) ?? []).filter((t) => now - t < 60_000);
+    if (recent.length >= this.perMinute) {
+      this.hits.set(key, recent);
+      return false;
+    }
+    recent.push(now);
+    this.hits.set(key, recent);
+    return true;
+  }
+
+  private assertStore(org: OrgContext) {
+    if (org.organizationType !== 'contractor') {
+      throw Errors.forbidden('Handheld checkout is for stores.');
+    }
+  }
+}

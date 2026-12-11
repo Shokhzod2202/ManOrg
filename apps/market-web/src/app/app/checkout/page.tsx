@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { Qr } from '../../../components/qr';
@@ -43,6 +44,7 @@ interface Purchase {
   checkedAt: string | null;
   autoApproved: boolean;
   transferCheckedAt: string | null;
+  smsReceived?: boolean;
   reviewedBy: string | null;
   rejectReason: string | null;
   refundedAt: string | null;
@@ -66,6 +68,7 @@ interface CouponOrder {
   status: string;
   sentAt: string | null;
   autoApproved: boolean;
+  smsReceived?: boolean;
   proof?: Proof | null;
   senderName?: string | null;
   client?: { userId: string; name: string };
@@ -876,6 +879,7 @@ function Transfers({ onChange }: { onChange: () => void }) {
                 </span>
               ) : null}
               <SenderLine name={p.senderName} />
+              {p.smsReceived ? <span className="pill warn">{t('SMS received')}</span> : null}
               <ProofView proof={p.proof} />
               <LinesList lines={p.lines} />
               {decide('purchases', p.id)}
@@ -896,6 +900,7 @@ function Transfers({ onChange }: { onChange: () => void }) {
                 <b style={{ fontSize: 20 }}>{won(o.price)}</b>
               </div>
               <SenderLine name={o.senderName} />
+              {o.smsReceived ? <span className="pill warn">{t('SMS received')}</span> : null}
               <ProofView proof={o.proof} />
               {decide('coupon-orders', o.id)}
             </div>
@@ -1529,7 +1534,10 @@ function Setup({ onSaved }: { onSaved: () => void }) {
             <form className="card form" onSubmit={save} data-testid="checkout-setup">
               <h2 style={{ margin: 0 }}>{t('Bank account for transfers')}</h2>
               <span className="muted small">
-                {t('Clients copy it in one tap: bank name, a space, then the number.')}
+                {t('Clients copy it in one tap: bank name, a space, then the number.')}{' '}
+                <Link href="/app/settings">
+                  {t('To confirm transfers from a bank SMS, set it up in Settings.')}
+                </Link>
               </span>
               <label>
                 {t('Bank name')}
