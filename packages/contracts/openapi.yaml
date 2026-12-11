@@ -14339,6 +14339,175 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /checkout/bank-sms:
+    get:
+      operationId: getBankSmsSettings
+      summary: Bank-transfer auto-confirm setup and recent deposit messages
+      description: >-
+        Decided 2026-12-11. Store admins only. The webhook secret is returned so it can be copied
+        into the phone; it is stored hashed and encrypted, and it is never written to the audit log.
+      tags: [checkout]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [settings]
+                properties:
+                  settings:
+                    type: object
+                    additionalProperties: true
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: saveBankSmsSettings
+      summary: Choose the bank and turn auto-confirm on or off
+      description: >-
+        Audited as checkout_settings.bank_sms. Enabling without a webhook link answers 422
+        NO_WEBHOOK. The secret is not part of this body.
+      tags: [checkout]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [bank, enabled]
+              properties:
+                bank:
+                  type: string
+                  enum: [kb, shinhan, woori, hana, nh, ibk, kakaobank, toss, other]
+                enabled:
+                  type: boolean
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [settings]
+                properties:
+                  settings: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: Auto-confirm was turned on before a webhook link existed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /checkout/bank-sms/regenerate:
+    post:
+      operationId: regenerateBankSmsSecret
+      summary: Make a new webhook URL and secret
+      description: >-
+        The previous secret stops at once. Audited as checkout_settings.bank_sms_secret without the
+        secret itself.
+      tags: [checkout]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '201':
+          description: The new link. Default Nest status for POST is 201.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [settings]
+                properties:
+                  settings: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /bank-sms/{organizationId}:
+    post:
+      operationId: ingestBankSms
+      summary: A deposit SMS or bank-app notification forwarded from the store owner's phone
+      description: >-
+        Public. Authenticated by the webhook secret as a Bearer token, an X-Bank-Sms-Token header,
+        the token query, or an HMAC-SHA256 of the raw body in X-Bank-Sms-Signature (sha256=<hex>).
+        Text or JSON. The raw message is stored. The same message (its hash) is accepted once.
+        Rate-limited. An exact unique match of amount, depositor and one pending transfer inside
+        48 hours is approved with the usual transfer approval and the store bot notice. Anything
+        else stays for a person and is never rejected.
+      tags: [checkout]
+      security: []
+      parameters:
+        - name: organizationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: token
+          in: query
+          required: false
+          schema: { type: string }
+        - name: X-Bank-Sms-Token
+          in: header
+          required: false
+          schema: { type: string }
+        - name: X-Bank-Sms-Signature
+          in: header
+          required: false
+          schema: { type: string, description: 'sha256=<hex hmac of the raw body>' }
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema: { type: string, maxLength: 8000 }
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                text: { type: string, maxLength: 8000 }
+                body: { type: string, maxLength: 8000 }
+                message: { type: string, maxLength: 8000 }
+                content: { type: string, maxLength: 8000 }
+                sms: { type: string, maxLength: 8000 }
+                msg: { type: string, maxLength: 8000 }
+                notification: { type: string, maxLength: 8000 }
+      responses:
+        '200':
+          description: Stored. duplicate is true when this message was already received.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, duplicate, result]
+                properties:
+                  ok: { type: boolean }
+                  duplicate: { type: boolean }
+                  result:
+                    type: string
+                    enum: [approved, ambiguous, unmatched, unparsed, disabled]
+                  amount: { type: integer, nullable: true }
+                  depositor: { type: string, nullable: true }
+                  purchaseId: { type: string, format: uuid, nullable: true }
+                  couponOrderId: { type: string, format: uuid, nullable: true }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429':
+          description: Too many messages from this address or for this store.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /checkout/link:
     get:
       operationId: getClientJoinLink
@@ -16542,6 +16711,11 @@ components:
           type: integer
         autoApproved:
           type: boolean
+        smsReceived:
+          type: boolean
+          description: >-
+            A deposit message arrived that might be this transfer, and it was left for a person
+            (decided 2026-12-11). Never set because a transfer was rejected.
         transferCheckedAt:
           type: string
           format: date-time

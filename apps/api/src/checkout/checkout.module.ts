@@ -6,6 +6,8 @@ import {
   ClientJoinPreviewController,
 } from '../client/client.controller';
 import { ClientService } from '../client/client.service';
+import { BankSmsController } from './bank-sms.controller';
+import { BankSmsService } from './bank-sms.service';
 import { CheckoutController } from './checkout.controller';
 import { CheckoutService } from './checkout.service';
 import { ClientChatService } from './client-chat.service';
@@ -18,7 +20,8 @@ import { ClientChatService } from './client-chat.service';
     ClientJoinPreviewController,
     ClientController,
     CheckoutController,
+    BankSmsController,
   ],
-  providers: [ClientService, CheckoutService, ClientChatService],
+  providers: [ClientService, CheckoutService, ClientChatService, BankSmsService],
 })
 export class CheckoutModule {}

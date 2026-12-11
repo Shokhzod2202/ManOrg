@@ -557,6 +557,19 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         priceSource: 'app',
       },
     });
+    // Decided 2026-12-11: one forwarded deposit message for this store.
+    await tx.bankSmsMessage.create({
+      data: {
+        ...org,
+        messageHash: `fixture-${org.organizationId}`,
+        rawBody: '입금 800',
+        bank: 'kb',
+        amount: 800,
+        depositor: 'Fixture',
+        result: 'approved',
+        purchaseId: purchase.id,
+      },
+    });
     // Decided 2026-12-10: a refund a client asked for.
     await tx.refundRequest.create({
       data: { ...mine, purchaseId: purchase.id, reason: 'Stale', refundAccount: 'KB 1' },

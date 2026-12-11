@@ -416,6 +416,7 @@ model Organization {
   clientJoinLinks             ClientJoinLink[]
   storeClients                StoreClient[]
   checkoutSettings            CheckoutSettings?
+  bankSmsMessages             BankSmsMessage[]
   menuItems                   MenuItem[]
   appPrices                   AppPrice[]
   newProducts                 NewProduct[]
@@ -2800,6 +2801,16 @@ model CheckoutSettings {
   pointsEnabled        Boolean  @default(false) @map("points_enabled")
   /// Points per won paid, in hundredths of a percent (100 = 1%, 1 to 2000).
   pointsRateBp         Int      @default(100) @map("points_rate_bp")
+  /// Decided 2026-12-11: which bank's deposit SMS to read. Null until the store picks one.
+  bankSmsBank          String?  @map("bank_sms_bank")
+  /// Off until the store turns it on. A message is stored either way and never rejects a transfer.
+  bankSmsEnabled       Boolean  @default(false) @map("bank_sms_enabled")
+  /// AES-256-GCM of the webhook secret, so the admin can copy it and HMAC can be checked.
+  bankSmsSecretEnc     String?  @map("bank_sms_secret_enc")
+  /// SHA-256 of the webhook secret. The secret itself is never stored in the clear.
+  bankSmsSecretHash    String?  @map("bank_sms_secret_hash")
+  /// How far back a pending transfer can be and still match a deposit. Default 48 hours.
+  bankSmsWindowHours   Int      @default(48) @map("bank_sms_window_hours")
   version              Int      @default(1)
   createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -2807,6 +2818,33 @@ model CheckoutSettings {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
   @@map("checkout_settings")
+}
+
+/// Decided 2026-12-11: one bank deposit SMS or push notification forwarded from the store owner's
+/// phone. The raw text is kept; the secret that authenticated it is not. A hash of the message
+/// stops the same text approving a transfer twice.
+model BankSmsMessage {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  messageHash    String   @map("message_hash")
+  rawBody        String   @map("raw_body")
+  /// The parser the store had selected when this arrived (kb, shinhan, …, other).
+  bank           String
+  amount         Int?
+  depositor      String?
+  /// approved, ambiguous, unmatched, unparsed, disabled.
+  result         String
+  purchaseId     String?  @map("purchase_id") @db.Uuid
+  couponOrderId  String?  @map("coupon_order_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  purchase     ClientPurchase? @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  couponOrder  CouponOrder?    @relation(fields: [couponOrderId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, messageHash])
+  @@index([organizationId, createdAt])
+  @@map("bank_sms_messages")
 }
 
 /// HC-4: products on the client menu (items without barcodes), in the admin's order.
@@ -2895,14 +2933,18 @@ model ClientPurchase {
   proofType         String?   @map("proof_type")
   /// Decided 2026-12-10 (owner): the sender name on the transfer, as the client's bank shows it.
   senderName        String?   @map("sender_name")
+  /// Decided 2026-12-11: a bank SMS arrived that might be this transfer, but it was not an exact
+  /// unique match, so it stays for a person. Never set by a rejection.
+  smsReceivedAt     DateTime? @map("sms_received_at") @db.Timestamptz(3)
   version           Int       @default(1)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  lines          ClientPurchaseLine[]
-  passes         PurchasePass[]
-  refundRequests RefundRequest[]
+  organization    Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  lines           ClientPurchaseLine[]
+  passes          PurchasePass[]
+  refundRequests  RefundRequest[]
+  bankSmsMessages BankSmsMessage[]
 
   @@index([organizationId, status, createdAt])
   @@index([userId, createdAt])
@@ -3026,11 +3068,15 @@ model CouponOrder {
   proofType         String?   @map("proof_type")
   /// Decided 2026-12-10 (owner): the sender name on the transfer, as the client's bank shows it.
   senderName        String?   @map("sender_name")
+  /// Decided 2026-12-11: a bank SMS arrived that might be this coupon, but it was not an exact
+  /// unique match, so it stays for a person. Never set by a rejection.
+  smsReceivedAt     DateTime? @map("sms_received_at") @db.Timestamptz(3)
   version           Int       @default(1)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  offer CouponOffer @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  offer           CouponOffer      @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  bankSmsMessages BankSmsMessage[]
 
   @@index([organizationId, status])
   @@index([userId])

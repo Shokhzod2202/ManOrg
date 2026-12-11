@@ -6555,6 +6555,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkout/bank-sms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bank-transfer auto-confirm setup and recent deposit messages
+         * @description Decided 2026-12-11. Store admins only. The webhook secret is returned so it can be copied into the phone; it is stored hashed and encrypted, and it is never written to the audit log.
+         */
+        get: operations["getBankSmsSettings"];
+        /**
+         * Choose the bank and turn auto-confirm on or off
+         * @description Audited as checkout_settings.bank_sms. Enabling without a webhook link answers 422 NO_WEBHOOK. The secret is not part of this body.
+         */
+        put: operations["saveBankSmsSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/bank-sms/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a new webhook URL and secret
+         * @description The previous secret stops at once. Audited as checkout_settings.bank_sms_secret without the secret itself.
+         */
+        post: operations["regenerateBankSmsSecret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bank-sms/{organizationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A deposit SMS or bank-app notification forwarded from the store owner's phone
+         * @description Public. Authenticated by the webhook secret as a Bearer token, an X-Bank-Sms-Token header, the token query, or an HMAC-SHA256 of the raw body in X-Bank-Sms-Signature (sha256=<hex>). Text or JSON. The raw message is stored. The same message (its hash) is accepted once. Rate-limited. An exact unique match of amount, depositor and one pending transfer inside 48 hours is approved with the usual transfer approval and the store bot notice. Anything else stays for a person and is never rejected.
+         */
+        post: operations["ingestBankSms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkout/link": {
         parameters: {
             query?: never;
@@ -7347,6 +7411,8 @@ export interface components {
             couponAmount: number;
             transferAmount: number;
             autoApproved?: boolean;
+            /** @description A deposit message arrived that might be this transfer, and it was left for a person (decided 2026-12-11). Never set because a transfer was rejected. */
+            smsReceived?: boolean;
             /** Format: date-time */
             transferCheckedAt?: string | null;
             reviewedBy?: string | null;
@@ -24559,6 +24625,179 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getBankSmsSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        settings: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveBankSmsSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    bank: "kb" | "shinhan" | "woori" | "hana" | "nh" | "ibk" | "kakaobank" | "toss" | "other";
+                    enabled: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        settings: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Auto-confirm was turned on before a webhook link existed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    regenerateBankSmsSecret: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new link. Default Nest status for POST is 201. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        settings: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    ingestBankSms: {
+        parameters: {
+            query?: {
+                token?: string;
+            };
+            header?: {
+                "X-Bank-Sms-Token"?: string;
+                "X-Bank-Sms-Signature"?: string;
+            };
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/plain": string;
+                "application/json": {
+                    text?: string;
+                    body?: string;
+                    message?: string;
+                    content?: string;
+                    sms?: string;
+                    msg?: string;
+                    notification?: string;
+                } & {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored. duplicate is true when this message was already received. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                        duplicate: boolean;
+                        /** @enum {string} */
+                        result: "approved" | "ambiguous" | "unmatched" | "unparsed" | "disabled";
+                        amount?: number | null;
+                        depositor?: string | null;
+                        /** Format: uuid */
+                        purchaseId?: string | null;
+                        /** Format: uuid */
+                        couponOrderId?: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            /** @description Too many messages from this address or for this store. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getClientJoinLink: {

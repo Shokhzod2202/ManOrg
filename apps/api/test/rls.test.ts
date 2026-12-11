@@ -267,6 +267,15 @@ describe('writes are confined to the current organization', () => {
     expect(added.packPrice).toBe(32_000);
   });
 
+  it('keeps a forwarded bank message append-only', async () => {
+    await expect(
+      asApp(ctxA(), (tx) => tx.bankSmsMessage.updateMany({ data: { result: 'approved' } })),
+    ).rejects.toThrow(/permission denied/i);
+    await expect(asApp(ctxA(), (tx) => tx.bankSmsMessage.deleteMany({}))).rejects.toThrow(
+      /permission denied/i,
+    );
+  });
+
   it('keeps the audit log append-only', async () => {
     await expect(
       asApp(ctxA(), (tx) => tx.auditLog.updateMany({ data: { action: 'tampered' } })),

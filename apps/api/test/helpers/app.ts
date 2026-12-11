@@ -23,7 +23,7 @@ export async function createTestApp(
       builder = builder.overrideProvider(p.token as string).useValue(p.value);
     }
     const moduleRef = await builder.compile();
-    const app = moduleRef.createNestApplication({ logger: false });
+    const app = moduleRef.createNestApplication({ logger: false, rawBody: true });
     configureApp(app);
     await app.init();
     return app;
