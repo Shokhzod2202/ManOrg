@@ -129,6 +129,11 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
         : ['Someone applied to join as an employee.'],
   'application.approved': () => ['Your application was approved. You can sign in and start.'],
   'application.rejected': () => ['Your application was not approved.'],
+  // Decided 2026-12-11 (owner): members hear when the owner deletes the organization.
+  'organization.deleted': (p) => [
+    '<b>{name}</b> was deleted by its owner. It can be restored within 30 days.',
+    { name: String(p.name ?? '') },
+  ],
   'ingredient.ordered': (p) => [
     'Ingredient order: <b>{name}</b> × {quantity} packs',
     { name: p.ingredient, quantity: p.quantity },

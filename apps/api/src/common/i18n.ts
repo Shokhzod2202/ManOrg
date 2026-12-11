@@ -32,6 +32,8 @@ const KO: Record<string, string> = {
   'Your application was approved. You can sign in and start.':
     '신청이 승인되었습니다. 로그인해서 시작하세요.',
   'Your application was not approved.': '신청이 승인되지 않았습니다.',
+  '<b>{name}</b> was deleted by its owner. It can be restored within 30 days.':
+    '<b>{name}</b>이(가) 소유자에 의해 삭제되었습니다. 30일 안에 복구할 수 있습니다.',
   'Ingredient order: <b>{name}</b> × {quantity} packs': '재료 주문: <b>{name}</b> × {quantity}포장',
   'An ingredient order was bought. Check it when it arrives.':
     '재료 주문을 구매했습니다. 도착하면 확인하세요.',
@@ -235,6 +237,8 @@ const UZ: Record<string, string> = {
   'Your application was approved. You can sign in and start.':
     'Arizangiz tasdiqlandi. Kirib, ishni boshlashingiz mumkin.',
   'Your application was not approved.': 'Arizangiz tasdiqlanmadi.',
+  '<b>{name}</b> was deleted by its owner. It can be restored within 30 days.':
+    '<b>{name}</b> egasi tomonidan oʻchirildi. Uni 30 kun ichida tiklash mumkin.',
   'Ingredient order: <b>{name}</b> × {quantity} packs':
     'Masalliq buyurtmasi: <b>{name}</b> × {quantity} qadoq',
   'An ingredient order was bought. Check it when it arrives.':

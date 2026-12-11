@@ -2127,4 +2127,49 @@ export const uz: Record<string, string> = {
   'Telegram is connected': 'Telegram ulandi',
   'Your notices now also come to Telegram. Choose which in Settings.':
     'Endi xabarlar Telegramga ham keladi. Qaysilarini Sozlamalarda tanlang.',
+  'An organization you belong to was deleted by its owner.':
+    'Siz aʼzo boʻlgan tashkilot egasi tomonidan oʻchirildi.',
+  'Choose the kind, then find it by name. Its admins approve your request.':
+    'Turini tanlang, keyin nomi boʻyicha toping. Soʻrovingizni uning adminlari tasdiqlaydi.',
+  Choose: 'Tanlash',
+  Chosen: 'Tanlandi',
+  'Create account and ask to join': 'Hisob yaratish va qoʻshilishni soʻrash',
+  'Delete the organization': 'Tashkilotni oʻchirish',
+  'Deleted. Ask Haydar.Store support to restore it.':
+    'Oʻchirilgan. Tiklash uchun Haydar.Store yordam xizmatiga murojaat qiling.',
+  'Deleted. You can restore it until {date}.': 'Oʻchirilgan. Uni {date} gacha tiklashingiz mumkin.',
+  'Find and choose the organization to join.': 'Qoʻshiladigan tashkilotni toping va tanlang.',
+  'Hello, {name}': 'Salom, {name}',
+  Home: 'Bosh sahifa',
+  'Join an organization': 'Tashkilotga qoʻshilish',
+  'Leave the organization': 'Tashkilotdan chiqish',
+  'Leave {name}?': '{name} dan chiqasizmi?',
+  Member: 'Aʼzo',
+  'My organizations': 'Mening tashkilotlarim',
+  'No organization with that name. Check the spelling or the kind.':
+    'Bunday nomli tashkilot yoʻq. Yozilishini yoki turini tekshiring.',
+  'Open now': 'Hozir ochiq',
+  'Organization name': 'Tashkilot nomi',
+  'Request sent to {name}. You will be told when it is approved.':
+    'Soʻrov {name} ga yuborildi. Tasdiqlanganda sizga xabar beriladi.',
+  'Signed in as {name}. The organization’s admins approve your request.':
+    '{name} sifatida kirdingiz. Soʻrovingizni tashkilot adminlari tasdiqlaydi.',
+  'Waiting for its admins to approve your request.':
+    'Adminlar soʻrovingizni tasdiqlashini kutmoqda.',
+  'Working for a store or distributor that already uses Haydar?':
+    'Haydar dan foydalanadigan doʻkon yoki distribyutorda ishlaysizmi?',
+  'You can use the app as soon as an admin approves. Meanwhile you can set up your account in Settings.':
+    'Admin tasdiqlashi bilan ilovadan foydalanishingiz mumkin. Shu orada Sozlamalarda hisobingizni sozlang.',
+  'You left {name}.': 'Siz {name} dan chiqdingiz.',
+  'Your account has no store or distributor yet. Join one, or create your own.':
+    'Hisobingizda hali doʻkon yoki distribyutor yoʻq. Biriga qoʻshiling yoki oʻzingiznikini yarating.',
+  'Your request to join {name} was sent. While its admins look at it, check your account details below.':
+    '{name} ga qoʻshilish soʻrovingiz yuborildi. Adminlar koʻrib chiqayotganda quyidagi hisob maʼlumotlarini tekshiring.',
+  '{name} is back.': '{name} qaytarildi.',
+  '{name} was deleted. Restore it in Organization management after you open another organization, or ask Haydar.Store support.':
+    '{name} oʻchirildi. Boshqa tashkilotni ochib, Tashkilotni boshqarish boʻlimida tiklang yoki Haydar.Store yordam xizmatiga murojaat qiling.',
+  '{name} was deleted. You can restore it here for 30 days.':
+    '{name} oʻchirildi. Uni 30 kun davomida shu yerda tiklashingiz mumkin.',
+  '{name} will be hidden from search and nobody can open it. Nothing is erased: you can restore it here for 30 days.':
+    '{name} qidiruvdan yashiriladi va uni hech kim ocha olmaydi. Hech narsa oʻchirilmaydi: uni 30 kun davomida shu yerda tiklashingiz mumkin.',
 };

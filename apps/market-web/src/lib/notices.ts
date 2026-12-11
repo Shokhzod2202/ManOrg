@@ -26,6 +26,7 @@ export const TEXT: Record<string, string> = {
   'application.created': mark('Someone applied to join.'),
   'application.approved': mark('Your application was approved.'),
   'application.rejected': mark('Your application was not approved.'),
+  'organization.deleted': mark('An organization you belong to was deleted by its owner.'),
   'order.placed': mark('A store placed an order.'),
   'order.edited': mark('An order was changed.'),
   'order.change_requested': mark('A store asked to change an order.'),

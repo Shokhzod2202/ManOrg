@@ -2088,4 +2088,49 @@ export const ko: Record<string, string> = {
   'Telegram is connected': '텔레그램이 연결되었습니다',
   'Your notices now also come to Telegram. Choose which in Settings.':
     '이제 알림이 텔레그램으로도 옵니다. 받을 알림은 설정에서 고르세요.',
+  'An organization you belong to was deleted by its owner.':
+    '소속된 조직이 소유자에 의해 삭제되었습니다.',
+  'Choose the kind, then find it by name. Its admins approve your request.':
+    '종류를 고른 다음 이름으로 찾으세요. 그 조직의 관리자가 요청을 승인합니다.',
+  Choose: '선택',
+  Chosen: '선택됨',
+  'Create account and ask to join': '계정 만들고 가입 요청',
+  'Delete the organization': '조직 삭제',
+  'Deleted. Ask Haydar.Store support to restore it.':
+    '삭제됨. 복구는 Haydar.Store 지원팀에 요청하세요.',
+  'Deleted. You can restore it until {date}.': '삭제됨. {date}까지 복구할 수 있습니다.',
+  'Find and choose the organization to join.': '가입할 조직을 찾아 선택하세요.',
+  'Hello, {name}': '안녕하세요, {name}님',
+  Home: '홈',
+  'Join an organization': '조직 가입하기',
+  'Leave the organization': '조직 나가기',
+  'Leave {name}?': '{name}에서 나갈까요?',
+  Member: '구성원',
+  'My organizations': '내 조직',
+  'No organization with that name. Check the spelling or the kind.':
+    '그 이름의 조직이 없습니다. 철자나 종류를 확인하세요.',
+  'Open now': '지금 열려 있음',
+  'Organization name': '조직 이름',
+  'Request sent to {name}. You will be told when it is approved.':
+    '{name}에 요청을 보냈습니다. 승인되면 알려 드립니다.',
+  'Signed in as {name}. The organization’s admins approve your request.':
+    '{name}(으)로 로그인됨. 조직 관리자가 요청을 승인합니다.',
+  'Waiting for its admins to approve your request.':
+    '관리자가 요청을 승인하기를 기다리는 중입니다.',
+  'Working for a store or distributor that already uses Haydar?':
+    '이미 Haydar를 쓰는 매장이나 도매업체에서 일하나요?',
+  'You can use the app as soon as an admin approves. Meanwhile you can set up your account in Settings.':
+    '관리자가 승인하면 바로 앱을 쓸 수 있습니다. 그동안 설정에서 계정을 준비하세요.',
+  'You left {name}.': '{name}에서 나갔습니다.',
+  'Your account has no store or distributor yet. Join one, or create your own.':
+    '아직 계정에 매장이나 도매업체가 없습니다. 가입하거나 직접 만드세요.',
+  'Your request to join {name} was sent. While its admins look at it, check your account details below.':
+    '{name} 가입 요청을 보냈습니다. 관리자가 확인하는 동안 아래 계정 정보를 확인하세요.',
+  '{name} is back.': '{name}이(가) 복구되었습니다.',
+  '{name} was deleted. Restore it in Organization management after you open another organization, or ask Haydar.Store support.':
+    '{name}이(가) 삭제되었습니다. 다른 조직을 연 뒤 조직 관리에서 복구하거나 Haydar.Store 지원팀에 요청하세요.',
+  '{name} was deleted. You can restore it here for 30 days.':
+    '{name}이(가) 삭제되었습니다. 30일 동안 여기서 복구할 수 있습니다.',
+  '{name} will be hidden from search and nobody can open it. Nothing is erased: you can restore it here for 30 days.':
+    '{name}은(는) 검색에서 숨겨지고 아무도 열 수 없습니다. 지워지는 것은 없으며 30일 동안 여기서 복구할 수 있습니다.',
 };
