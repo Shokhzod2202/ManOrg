@@ -2133,4 +2133,7 @@ export const ko: Record<string, string> = {
     '{name}이(가) 삭제되었습니다. 30일 동안 여기서 복구할 수 있습니다.',
   '{name} will be hidden from search and nobody can open it. Nothing is erased: you can restore it here for 30 days.':
     '{name}은(는) 검색에서 숨겨지고 아무도 열 수 없습니다. 지워지는 것은 없으며 30일 동안 여기서 복구할 수 있습니다.',
+  'Create account and find the organization': '계정 만들고 조직 찾기',
+  'First your account, then you find the organization and ask to join.':
+    '먼저 계정을 만든 다음 조직을 찾아 가입을 요청하세요.',
 };

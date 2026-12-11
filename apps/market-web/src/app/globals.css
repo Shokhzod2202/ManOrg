@@ -4739,3 +4739,17 @@ a.today-clients svg {
   background: var(--card);
   box-shadow: 0 1px 2px rgb(16 24 40 / 10%);
 }
+/* Narrow phones: the Clients button stays, the Actions field keeps its full label. */
+@media (max-width: 420px) {
+  .today-title {
+    gap: 6px;
+  }
+  a.today-clients {
+    min-width: 50px;
+    padding: 6px 6px 5px;
+  }
+  .inbox-actions-text b {
+    white-space: nowrap;
+    font-size: 0.82rem;
+  }
+}

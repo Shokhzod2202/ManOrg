@@ -2172,4 +2172,7 @@ export const uz: Record<string, string> = {
     '{name} oʻchirildi. Uni 30 kun davomida shu yerda tiklashingiz mumkin.',
   '{name} will be hidden from search and nobody can open it. Nothing is erased: you can restore it here for 30 days.':
     '{name} qidiruvdan yashiriladi va uni hech kim ocha olmaydi. Hech narsa oʻchirilmaydi: uni 30 kun davomida shu yerda tiklashingiz mumkin.',
+  'Create account and find the organization': 'Hisob yaratish va tashkilotni topish',
+  'First your account, then you find the organization and ask to join.':
+    'Avval hisobingizni yarating, keyin tashkilotni topib, qoʻshilishni soʻrang.',
 };
