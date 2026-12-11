@@ -76,6 +76,9 @@ export class PlatformAdminService {
         where: {
           ...(input.q ? { name: { contains: input.q, mode: 'insensitive' as const } } : {}),
           ...(input.type ? { type: input.type } : {}),
+          ...(input.status === 'deleted' ? { deletedAt: { not: null } } : {}),
+          ...(input.status === 'suspended' ? { suspendedAt: { not: null }, deletedAt: null } : {}),
+          ...(input.status === 'active' ? { suspendedAt: null, deletedAt: null } : {}),
         },
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         select: {
@@ -84,6 +87,8 @@ export class PlatformAdminService {
           type: true,
           timezone: true,
           createdAt: true,
+          suspendedAt: true,
+          deletedAt: true,
           memberships: {
             where: { status: 'active' },
             select: { owner: true, user: { select: { id: true, name: true, email: true } } },
@@ -100,6 +105,8 @@ export class PlatformAdminService {
           typeLabel: TYPE_LABEL[o.type],
           timezone: o.timezone,
           createdAt: o.createdAt,
+          suspendedAt: o.suspendedAt,
+          deletedAt: o.deletedAt,
           activeMembers: o.memberships.length,
           owner,
         };
@@ -124,6 +131,7 @@ export class PlatformAdminService {
           phone: true,
           contactEmail: true,
           suspendedAt: true,
+          deletedAt: true,
           subscription: { include: { plan: true } },
           memberships: {
             orderBy: { createdAt: 'asc' },
@@ -168,6 +176,7 @@ export class PlatformAdminService {
         phone: org.phone,
         contactEmail: org.contactEmail,
         suspendedAt: org.suspendedAt,
+        deletedAt: org.deletedAt,
         subscription: this.support.presentSubscription(org.subscription),
         members: org.memberships.map((m) => ({
           id: m.id,

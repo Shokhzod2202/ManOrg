@@ -45,6 +45,11 @@ function NewOrder() {
                   {t('Change supplier')}
                 </Link>
               ) : null}
+              {supplier.organization.type === 'distributor' ? (
+                <Link href="/app/order/standing" className="small" data-testid="so-link">
+                  {t('Standing orders')}
+                </Link>
+              ) : null}
             </div>
             <OrderForm
               key={supplier.organization.id}
@@ -63,6 +68,18 @@ function NewOrder() {
               prompt={ORDER_PROMPT}
               testId="ai-order"
             />
+            {approved.some((s) => s.organization.type === 'distributor') ? (
+              <Link className="card row between" href="/app/order/standing" data-testid="so-open">
+                <span>
+                  <strong>{t('Standing orders')}</strong>
+                  <br />
+                  <span className="muted small">
+                    {t('The same order every week. We get it ready for you to check and place.')}
+                  </span>
+                </span>
+                <span aria-hidden>›</span>
+              </Link>
+            ) : null}
             <div className="list">
               {approved.map((s) => (
                 <Link

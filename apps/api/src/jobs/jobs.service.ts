@@ -11,6 +11,9 @@ import { AnnouncementsService } from '../announcements/announcements.service';
 import { IngredientOrdersService } from '../tasks/ingredient-orders.service';
 import { RecurringTasksService } from '../tasks/recurring-tasks.service';
 import { TasksService } from '../tasks/tasks.service';
+import { OrderAutomationService } from '../orders/order-automation.service';
+import { PaymentRequestsService } from '../finance/payment-requests.service';
+import { CatalogPostsService } from '../telegram/catalog-posts.service';
 import { TelegramGroupsService } from '../telegram/telegram-groups.service';
 import { TelegramService } from '../telegram/telegram.service';
 
@@ -34,6 +37,10 @@ const SCHEDULE = {
   'stock-expiry': 60 * 60_000,
   /** Store platform M5: announcements with push or Telegram go out when they start. */
   'announcements-send': 5 * 60_000,
+  /** Decided 2026-12-10 (owner): distributors' scheduled catalog posts to Telegram. */
+  'catalog-posts': 5 * 60_000,
+  'payment-reminders': 5 * 60_000,
+  'order-automation': 5 * 60_000,
   /** SDD-6 (decided 2026-12-10): learned data deleted more than 30 days ago is removed. */
   'habits-purge': 24 * 60 * 60_000,
 } as const;
@@ -86,6 +93,15 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
       return this.moduleRef.get(InventoryService, { strict: false }).sendExpiryAlerts();
     if (name === 'habits-purge')
       return this.moduleRef.get(HabitsService, { strict: false }).purge();
+    if (name === 'order-automation')
+      return this.moduleRef
+        .get(OrderAutomationService, { strict: false })
+        .runDue()
+        .then((r) => r.prompts + r.standing);
+    if (name === 'payment-reminders')
+      return this.moduleRef.get(PaymentRequestsService, { strict: false }).runDue();
+    if (name === 'catalog-posts')
+      return this.moduleRef.get(CatalogPostsService, { strict: false }).runDue();
     if (name === 'bot-retention')
       return this.moduleRef.get(BotService, { strict: false }).removeOld();
     // Decided 2026-12-03: delivery posts to connected groups go out with the private messages.

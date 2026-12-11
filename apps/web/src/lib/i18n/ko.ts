@@ -1614,4 +1614,35 @@ export const ko: Record<string, string> = {
   Barcodes: '바코드',
   'None yet. Stores match deliveries by barcode.':
     '아직 없습니다. 매장은 바코드로 배송품을 맞춥니다.',
+  'Actions for {name}': '{name}에 대한 작업',
+  'Get new tasks, order changes, deliveries and reminders in Telegram, even when this app is closed.':
+    '앱을 닫아 두어도 새 작업, 주문 변경, 배송, 알림을 텔레그램으로 받으세요.',
+  'Not now': '나중에',
+  'Telegram is connected': '텔레그램이 연결되었습니다',
+  'Your notices now also come to Telegram. Choose which in Settings.':
+    '이제 알림이 텔레그램으로도 옵니다. 받을 알림은 설정에서 고르세요.',
+  'Ask to join': '가입 요청',
+  'Choose the kind, then find it by name. Its admins approve your request.':
+    '종류를 고른 다음 이름으로 찾으세요. 그 조직의 관리자가 요청을 승인합니다.',
+  'Delete the organization': '조직 삭제',
+  'Deleted. Ask Haydar.Store support to restore it.':
+    '삭제됨. 복구는 Haydar.Store 지원팀에 요청하세요.',
+  'Deleted. You can restore it until {date}.': '삭제됨. {date}까지 복구할 수 있습니다.',
+  'Kind of business': '사업 종류',
+  'Leave the organization': '조직 나가기',
+  'Leave {name}?': '{name}에서 나갈까요?',
+  Member: '구성원',
+  'My organizations': '내 조직',
+  'No organization with that name. Check the spelling or the kind.':
+    '그 이름의 조직이 없습니다. 철자나 종류를 확인하세요.',
+  'Producer or bakery': '생산자 또는 베이커리',
+  'Request sent to {name}. You will be told when it is approved.':
+    '{name}에 요청을 보냈습니다. 승인되면 알려 드립니다.',
+  Restore: '복원',
+  'You left {name}.': '{name}에서 나갔습니다.',
+  '{name} is back.': '{name}이(가) 복구되었습니다.',
+  '{name} was deleted. You can restore it here for 30 days.':
+    '{name}이(가) 삭제되었습니다. 30일 동안 여기서 복구할 수 있습니다.',
+  '{name} will be hidden from search and nobody can open it. Nothing is erased: you can restore it here for 30 days.':
+    '{name}은(는) 검색에서 숨겨지고 아무도 열 수 없습니다. 지워지는 것은 없으며 30일 동안 여기서 복구할 수 있습니다.',
 };

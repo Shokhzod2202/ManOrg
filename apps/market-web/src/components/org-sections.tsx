@@ -1,4 +1,5 @@
 'use client';
+import { MoreMenu } from './more-menu';
 import { type FormEvent, useRef, useState } from 'react';
 import { Avatar } from './settings-sections';
 import { ErrorNote, Loaded } from './ui';
@@ -358,41 +359,37 @@ export function AdminsSection() {
                       </span>
                     </span>
                     {isOwner && !self && !m.owner ? (
-                      <span className="row wrap" style={{ gap: 6 }}>
-                        <button
-                          type="button"
-                          className="ghost"
-                          disabled={act.busy}
-                          onClick={() =>
-                            void act
-                              .run(() =>
-                                patch(
-                                  `/members/${m.id}`,
-                                  { role: m.role === 'admin' ? 'employee' : 'admin' },
-                                  { ifMatch: m.version },
-                                ),
-                              )
-                              .then(() => list.reload())
-                          }
-                        >
-                          {m.role === 'admin' ? t('Remove admin') : t('Make admin')}
-                        </button>
-                        <button
-                          type="button"
-                          className="ghost"
-                          onClick={() => setHanding({ m, transfer: false })}
-                        >
-                          {t('Make owner')}
-                        </button>
-                        <button
-                          type="button"
-                          className="ghost"
-                          data-testid="transfer-owner"
-                          onClick={() => setHanding({ m, transfer: true })}
-                        >
-                          {t('Transfer ownership')}
-                        </button>
-                      </span>
+                      <MoreMenu
+                        testId="admin-more"
+                        label={t('Actions for {name}', { name: m.user.name })}
+                        items={[
+                          {
+                            label: m.role === 'admin' ? t('Remove admin') : t('Make admin'),
+                            disabled: act.busy,
+                            onSelect: () =>
+                              void act
+                                .run(() =>
+                                  patch(
+                                    `/members/${m.id}`,
+                                    { role: m.role === 'admin' ? 'employee' : 'admin' },
+                                    { ifMatch: m.version },
+                                  ),
+                                )
+                                .then(() => list.reload()),
+                          },
+                          {
+                            label: t('Make owner'),
+                            danger: true,
+                            onSelect: () => setHanding({ m, transfer: false }),
+                          },
+                          {
+                            label: t('Transfer ownership'),
+                            danger: true,
+                            testId: 'transfer-owner',
+                            onSelect: () => setHanding({ m, transfer: true }),
+                          },
+                        ]}
+                      />
                     ) : null}
                   </div>
                 );

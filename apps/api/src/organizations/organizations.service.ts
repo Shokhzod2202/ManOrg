@@ -1,4 +1,4 @@
-import { isSeller } from '../common/org-types';
+import { isSeller, TYPE_LABEL } from '../common/org-types';
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
@@ -50,15 +50,48 @@ export class OrganizationsService {
   }
 
   /** ACC-3: the searchable account pool. Only id, name and type are public. */
+  /**
+   * Decided 2026-12-11 (owner): finding an organization to join shows its public details only:
+   * name and kind for every organization, and the address and description it shows in the
+   * directory when it is listed there. Deleted and suspended organizations are not found. The
+   * person's own membership or request is shown so the list says "Member" or "Requested".
+   */
   search(user: AuthUser, input: SearchOrganizationsInput) {
     return this.db.run({ organizationId: null, userId: user.userId }, async (tx) => {
       const rows = await tx.organization.findMany({
-        where: input.q ? { name: { contains: input.q, mode: 'insensitive' } } : {},
+        where: {
+          deletedAt: null,
+          suspendedAt: null,
+          ...(input.q ? { name: { contains: input.q, mode: 'insensitive' as const } } : {}),
+          ...(input.type ? { type: input.type } : {}),
+        },
         orderBy: [{ name: 'asc' }, { id: 'asc' }],
-        select: poolFields,
+        select: {
+          ...poolFields,
+          directoryListed: true,
+          address: true,
+          description: true,
+        },
         ...pageArgs(input),
       });
-      return toPage(rows, input, (r) => r);
+      const mine = await tx.membership.findMany({
+        where: {
+          userId: user.userId,
+          organizationId: { in: rows.map((r) => r.id) },
+          status: { in: ['active', 'pending'] },
+        },
+        select: { organizationId: true, status: true },
+      });
+      const status = new Map(mine.map((m) => [m.organizationId, m.status]));
+      return toPage(rows, input, (r) => ({
+        id: r.id,
+        name: r.name,
+        type: r.type,
+        typeLabel: TYPE_LABEL[r.type],
+        address: r.directoryListed ? r.address : null,
+        description: r.directoryListed ? r.description : null,
+        myStatus: status.get(r.id) ?? null,
+      }));
     });
   }
 
@@ -132,9 +165,10 @@ export class OrganizationsService {
       async (tx) => {
         const target = await tx.organization.findUnique({
           where: { id: targetId },
-          select: poolFields,
+          select: { ...poolFields, deletedAt: true },
         });
-        if (!target) throw Errors.notFound('Organization');
+        // Decided 2026-12-11 (owner): a deleted organization takes no requests.
+        if (!target || target.deletedAt) throw Errors.notFound('Organization');
         // Decided 2026-11-29: people apply to work at any organization; only bakeries take
         // contractors as buyers.
         if (org) {

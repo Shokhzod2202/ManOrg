@@ -84,7 +84,9 @@ describe('GET /organizations (ACC-3 account pool)', () => {
   it('finds organizations by part of the name, case-insensitively', async () => {
     const searcher = await api.register('Searcher');
     const res = await api.as(searcher).get('/organizations?q=alpha').expect(200);
-    expect(res.body.items).toEqual([{ id: w.a.id, name: 'Alpha Bakery', type: 'provider' }]);
+    expect(res.body.items).toEqual([
+      expect.objectContaining({ id: w.a.id, name: 'Alpha Bakery', type: 'provider' }),
+    ]);
   });
 
   it('pages with limit and cursor', async () => {
@@ -100,10 +102,21 @@ describe('GET /organizations (ACC-3 account pool)', () => {
     expect(new Set(seen).size).toBe(seen.length);
   });
 
-  it('shows only id, name and type', async () => {
+  // Decided 2026-12-11 (owner): search shows public details; address and description only when
+  // the organization is listed in the directory, plus the searcher's own request status.
+  it('shows only public details', async () => {
     const searcher = await api.register('Peeker');
     const res = await api.as(searcher).get('/organizations?q=Beta').expect(200);
-    expect(Object.keys(res.body.items[0]).sort()).toEqual(['id', 'name', 'type']);
+    expect(Object.keys(res.body.items[0]).sort()).toEqual([
+      'address',
+      'description',
+      'id',
+      'myStatus',
+      'name',
+      'type',
+      'typeLabel',
+    ]);
+    expect(res.body.items[0]).toMatchObject({ address: null, description: null, myStatus: null });
   });
 });
 

@@ -22,6 +22,7 @@ import { refreshApi, useApi } from '../lib/use-api';
 import { LanguagePicker, t } from '../lib/i18n';
 import { Flash } from './toaster';
 import { Select } from './select';
+import { useTelegramConnect } from './telegram-connect';
 
 export type Access = Schemas['EmployeeAccess'];
 export type Bot = Schemas['BotAccess'];
@@ -708,34 +709,7 @@ export function ApplyToProvider() {
 /** Telegram alongside the app (decided 2026-11-13): the same notifications, in a chat. */
 export function Telegram() {
   const { data, error, loading, reload } = useApi<Schemas['TelegramStatus']>('/me/telegram');
-  const [err, setErr] = useState<ApiError | null>(null);
-  const [waiting, setWaiting] = useState(false);
-
-  async function connect() {
-    setErr(null);
-    // Open the window first so phone browsers do not block it, then point it at the bot.
-    const win = window.open('', '_blank');
-    try {
-      const link = await post<Schemas['TelegramLink']>('/me/telegram/link', undefined, {
-        org: null,
-      });
-      if (win) win.location.href = link.url;
-      else window.location.href = link.url;
-      setWaiting(true);
-      // Check back while the person presses Start in Telegram.
-      for (let i = 0; i < 40; i += 1) {
-        await new Promise((r) => setTimeout(r, 3000));
-        const s = await get<Schemas['TelegramStatus']>('/me/telegram', { org: null });
-        if (s.connected) break;
-      }
-    } catch (e) {
-      win?.close();
-      setErr(e as ApiError);
-    } finally {
-      setWaiting(false);
-      reload();
-    }
-  }
+  const { connect, error: err, setError: setErr, waiting } = useTelegramConnect(reload);
 
   async function disconnect() {
     setErr(null);

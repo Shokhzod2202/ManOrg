@@ -12,6 +12,7 @@ interface Member {
   owner: boolean;
   title: string | null;
   version: number;
+  workRoles?: string[];
   user: { id: string; name: string; email: string | null };
 }
 interface Application {
@@ -19,6 +20,10 @@ interface Application {
   kind: 'employee' | 'contractor';
   applicant: { name: string; email: string | null } | null;
 }
+
+const JOBS = ['driver', 'loader', 'picker'] as const;
+const jobLabel = (j: (typeof JOBS)[number]) =>
+  j === 'driver' ? t('Driver') : j === 'loader' ? t('Loader') : t('Picker');
 
 /** Staff of a store or distributor: the same memberships as the Bakery app (one account). */
 export default function Staff() {
@@ -116,6 +121,38 @@ export default function Staff() {
                       <td>
                         {m.user.name}
                         <div className="muted small">{m.user.email}</div>
+                        <div className="job-chips" data-testid="work-roles">
+                          {JOBS.map((job) => {
+                            const on = (m.workRoles ?? []).includes(job);
+                            return (
+                              <button
+                                key={job}
+                                type="button"
+                                className={on ? 'chip-btn on' : 'chip-btn'}
+                                aria-pressed={on}
+                                disabled={act.busy}
+                                data-testid={`job-${job}`}
+                                onClick={() =>
+                                  void act
+                                    .run(() =>
+                                      patch(
+                                        `/members/${m.id}`,
+                                        {
+                                          workRoles: on
+                                            ? (m.workRoles ?? []).filter((j) => j !== job)
+                                            : [...(m.workRoles ?? []), job],
+                                        },
+                                        { ifMatch: m.version },
+                                      ),
+                                    )
+                                    .then(() => state.reload())
+                                }
+                              >
+                                {jobLabel(job)}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </td>
                       <td>
                         {m.owner ? (

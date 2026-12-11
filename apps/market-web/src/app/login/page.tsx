@@ -65,6 +65,13 @@ function Login() {
         <p className="muted small">
           {t('New here?')} <Link href={`/signup${nextQuery(next)}`}>{t('Create an account')}</Link>
         </p>
+        {/* Decided 2026-12-11 (owner): joining an existing organization starts here too. */}
+        <p className="muted small">
+          {t('Working for a store or distributor that already uses Haydar?')}{' '}
+          <Link href="/signup?mode=join" data-testid="login-join">
+            {t('Join an organization')}
+          </Link>
+        </p>
       </form>
     </div>
   );

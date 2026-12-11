@@ -163,6 +163,7 @@ export class OrdersService {
         orderId: order.id,
         deliveryDate: input.deliveryDate,
       });
+      await this.autoConfirm(tx, user, provider, org.organizationId, order.id, input.lines);
       return this.present(tx, order.id);
     });
   }
@@ -276,6 +277,7 @@ export class OrdersService {
         await this.notifications.notify(tx, {
           organizationId: order.organizationId,
           userIds: await this.contractorAdmins(tx, order.contractorOrgId),
+          audienceOrgId: order.contractorOrgId,
           type: 'order.change_accepted',
           payload: { orderId: order.id, product: '', quantity: 0 },
         });
@@ -519,6 +521,7 @@ export class OrdersService {
       await this.notifications.notify(tx, {
         organizationId: org.organizationId,
         userIds: await this.contractorAdmins(tx, order.contractorOrgId),
+        audienceOrgId: order.contractorOrgId,
         type: 'order.edited',
         payload: { orderId: id, byId: user.userId },
       });
@@ -629,6 +632,7 @@ export class OrdersService {
       await this.notifications.notify(tx, {
         organizationId: org.organizationId,
         userIds: await this.contractorAdmins(tx, order.contractorOrgId),
+        audienceOrgId: order.contractorOrgId,
         type: accept ? 'order.change_accepted' : 'order.change_rejected',
         payload: { orderId: order.id, product: item.productName, quantity: item.toQuantity },
       });
@@ -697,6 +701,7 @@ export class OrdersService {
       await this.notifications.notify(tx, {
         organizationId: org.organizationId,
         userIds: await this.contractorAdmins(tx, order.contractorOrgId),
+        audienceOrgId: order.contractorOrgId,
         type: 'order.change_accepted',
         payload: { orderId: order.id, product: item.productName, quantity: item.toQuantity },
       });
@@ -724,6 +729,8 @@ export class OrdersService {
         cutoffDaysBefore: true,
         cutoffTime: true,
         minOrderValue: true,
+        autoConfirm: true,
+        autoConfirmMax: true,
       },
     });
     if (!link) throw Errors.notFound('Provider');
@@ -757,19 +764,70 @@ export class OrdersService {
     if (problem) throw Errors.validation({ deliveryDate: [problem] });
     const min = provider.link.minOrderValue;
     if (!min) return;
-    const tier = await tierForBuyer(tx, provider.id, buyerId);
-    const at = new Date();
-    let total = 0;
-    for (const l of lines) {
-      const anchor = await unitPriceAt(tx, l.productId, at);
-      total += ((await priceForTier(tx, tier, l.productId, anchor, at)) ?? 0) * l.quantity;
-    }
+    const total = await this.orderValue(tx, provider.id, buyerId, lines);
     if (total < min)
       throw Errors.validation({
         lines: [
           `The smallest order is ₩${min.toLocaleString('ko-KR')}; this one is ₩${total.toLocaleString('ko-KR')}.`,
         ],
       });
+  }
+
+  /** The order's value at the store's prices now (tier price, else the anchor price). */
+  private async orderValue(
+    tx: Tx,
+    providerId: string,
+    buyerId: string,
+    lines: { productId: string; quantity: number }[],
+  ): Promise<number> {
+    const tier = await tierForBuyer(tx, providerId, buyerId);
+    const at = new Date();
+    let total = 0;
+    for (const l of lines) {
+      const anchor = await unitPriceAt(tx, l.productId, at);
+      total += ((await priceForTier(tx, tier, l.productId, anchor, at)) ?? 0) * l.quantity;
+    }
+    return total;
+  }
+
+  /**
+   * Decided 2026-12-10 (owner): a distributor confirms a trusted store's order at once when the
+   * store is switched to auto-confirm and the order is within its limit (no limit: any value).
+   * Audited as its own step, so the log shows nobody checked it; the store is told as usual.
+   */
+  private async autoConfirm(
+    tx: Tx,
+    user: AuthUser,
+    provider: Awaited<ReturnType<OrdersService['enterProvider']>>,
+    buyerId: string,
+    orderId: string,
+    lines: { productId: string; quantity: number }[],
+  ) {
+    if (provider.type !== 'distributor' || !provider.link.autoConfirm) return;
+    const value = await this.orderValue(tx, provider.id, buyerId, lines);
+    const max = provider.link.autoConfirmMax;
+    if (max !== null && value > max) return;
+    const at = new Date();
+    await tx.order.update({
+      where: { id: orderId },
+      data: { confirmedAt: at, version: { increment: 1 } },
+    });
+    await this.audit.record(tx, {
+      organizationId: provider.id,
+      actor: actorFor(user),
+      action: 'order.auto_confirm',
+      entity: 'order',
+      entityId: orderId,
+      before: { confirmedAt: null },
+      after: { confirmedAt: at, reason: 'auto_confirm', value, max },
+    });
+    await this.notifications.notify(tx, {
+      organizationId: provider.id,
+      userIds: await this.contractorAdmins(tx, buyerId),
+      audienceOrgId: buyerId,
+      type: 'order.confirmed',
+      payload: { orderId, auto: true },
+    });
   }
 
   /**
@@ -807,6 +865,7 @@ export class OrdersService {
       await this.notifications.notify(tx, {
         organizationId: org.organizationId,
         userIds: await this.contractorAdmins(tx, order.contractorOrgId),
+        audienceOrgId: order.contractorOrgId,
         type: 'order.confirmed',
         payload: { orderId, byId: user.userId },
       });
@@ -967,6 +1026,25 @@ export class OrdersService {
       o.lines.map((l) => l.productId),
     );
     o.lines = byProductOrder(o.lines, rank);
+    const delivery = await tx.delivery.findFirst({
+      where: {
+        organizationId: o.organizationId,
+        contractorOrgId: o.contractorOrgId,
+        deliveryDate: o.deliveryDate,
+      },
+      select: { id: true, status: true },
+    });
+    // Only the seller's own people see who drives and loads (RLS hides them from the store).
+    const staffIds = [o.driverId, o.loaderId].filter((x): x is string => !!x);
+    const staff = staffIds.length
+      ? await tx.membership.findMany({
+          where: { organizationId: o.organizationId, userId: { in: staffIds } },
+          select: { userId: true, displayName: true, user: { select: { name: true } } },
+        })
+      : [];
+    const people = new Map(
+      staff.map((m) => [m.userId, { id: m.userId, name: m.displayName || m.user.name }]),
+    );
     return {
       id: o.id,
       provider: o.bakery,
@@ -987,6 +1065,12 @@ export class OrdersService {
         link?.approxStart && link.approxEnd
           ? { start: timeToHhmm(link.approxStart), end: timeToHhmm(link.approxEnd) }
           : null,
+      // Decided 2026-12-10 (owner): processing on the order's own page.
+      processingAt: o.processingAt,
+      expectedTime: o.expectedTime,
+      driver: people.get(o.driverId ?? '') ?? null,
+      loader: people.get(o.loaderId ?? '') ?? null,
+      delivery: delivery ? { id: delivery.id, status: delivery.status } : null,
       version: o.version,
     };
   }

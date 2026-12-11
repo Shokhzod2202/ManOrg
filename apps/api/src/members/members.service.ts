@@ -28,6 +28,7 @@ type MemberRow = {
   version: number;
   owner: boolean;
   worksShifts: boolean;
+  workRoles?: string[];
   removedAt: Date | null;
   ownerGrantedById: string | null;
   ownerGrantedAt: Date | null;
@@ -53,6 +54,7 @@ function present(m: MemberRow) {
     // name) and their title.
     displayName: m.displayName,
     title: m.title,
+    workRoles: m.workRoles ?? [],
     version: m.version,
     user: { id: m.user.id, name: m.user.name, email: m.user.email, avatarUrl: m.avatarUrl ?? null },
     createdAt: m.createdAt,
@@ -262,6 +264,7 @@ export class MembersService {
           ...(input.worksShifts !== undefined ? { worksShifts: input.worksShifts } : {}),
           ...(input.displayName !== undefined ? { displayName: input.displayName || null } : {}),
           ...(input.title !== undefined ? { title: input.title || null } : {}),
+          ...(input.workRoles !== undefined ? { workRoles: [...new Set(input.workRoles)] } : {}),
           version: { increment: 1 },
         },
       });
@@ -280,7 +283,9 @@ export class MembersService {
               ? 'membership.role_change'
               : input.worksShifts !== undefined
                 ? 'membership.works_shifts'
-                : 'membership.profile',
+                : input.workRoles !== undefined
+                  ? 'membership.work_roles'
+                  : 'membership.profile',
         entity: 'membership',
         entityId: id,
         before,

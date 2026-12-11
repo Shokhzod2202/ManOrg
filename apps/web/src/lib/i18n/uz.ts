@@ -1643,4 +1643,35 @@ export const uz: Record<string, string> = {
   Barcodes: 'Shtrix-kodlar',
   'None yet. Stores match deliveries by barcode.':
     "Hali yo'q. Do'konlar yetkazmani shtrix-kod bo'yicha moslaydi.",
+  'Actions for {name}': '{name} uchun amallar',
+  'Get new tasks, order changes, deliveries and reminders in Telegram, even when this app is closed.':
+    'Ilova yopiq boʻlsa ham yangi vazifalar, buyurtma oʻzgarishlari, yetkazishlar va eslatmalarni Telegramda oling.',
+  'Not now': 'Hozir emas',
+  'Telegram is connected': 'Telegram ulandi',
+  'Your notices now also come to Telegram. Choose which in Settings.':
+    'Endi xabarlar Telegramga ham keladi. Qaysilarini Sozlamalarda tanlang.',
+  'Ask to join': 'Qo‘shilishni so‘rash',
+  'Choose the kind, then find it by name. Its admins approve your request.':
+    'Turini tanlang, keyin nomi boʻyicha toping. Soʻrovingizni uning adminlari tasdiqlaydi.',
+  'Delete the organization': 'Tashkilotni oʻchirish',
+  'Deleted. Ask Haydar.Store support to restore it.':
+    'Oʻchirilgan. Tiklash uchun Haydar.Store yordam xizmatiga murojaat qiling.',
+  'Deleted. You can restore it until {date}.': 'Oʻchirilgan. Uni {date} gacha tiklashingiz mumkin.',
+  'Kind of business': 'Biznes turi',
+  'Leave the organization': 'Tashkilotdan chiqish',
+  'Leave {name}?': '{name} dan chiqasizmi?',
+  Member: 'Aʼzo',
+  'My organizations': 'Mening tashkilotlarim',
+  'No organization with that name. Check the spelling or the kind.':
+    'Bunday nomli tashkilot yoʻq. Yozilishini yoki turini tekshiring.',
+  'Producer or bakery': 'Ishlab chiqaruvchi yoki novvoyxona',
+  'Request sent to {name}. You will be told when it is approved.':
+    'Soʻrov {name} ga yuborildi. Tasdiqlanganda sizga xabar beriladi.',
+  Restore: 'Tiklash',
+  'You left {name}.': 'Siz {name} dan chiqdingiz.',
+  '{name} is back.': '{name} qaytarildi.',
+  '{name} was deleted. You can restore it here for 30 days.':
+    '{name} oʻchirildi. Uni 30 kun davomida shu yerda tiklashingiz mumkin.',
+  '{name} will be hidden from search and nobody can open it. Nothing is erased: you can restore it here for 30 days.':
+    '{name} qidiruvdan yashiriladi va uni hech kim ocha olmaydi. Hech narsa oʻchirilmaydi: uni 30 kun davomida shu yerda tiklashingiz mumkin.',
 };

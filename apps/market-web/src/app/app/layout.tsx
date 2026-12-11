@@ -1,7 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { type ReactNode, useEffect, useMemo } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { OrgSearch, PendingRequests, type MyOrg } from '../../components/join-org';
+import { get } from '../../lib/api';
+import { useLoad } from '../../lib/use-load';
 import { Icon } from '../../components/icons';
 import { NoticeBanner } from '../../components/notice-banner';
 import {
@@ -47,7 +50,7 @@ function useTypingFlag() {
 }
 
 export default function AppLayout({ children }: { children: ReactNode }) {
-  const { me, ready, org, orgs } = useSession();
+  const { me, ready, org } = useSession();
   const path = usePathname();
   const router = useRouter();
   const type = org?.organization.type;
@@ -83,29 +86,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   if (!ready || !me || toBakery) return <div className="empty">{t('Loading…')}</div>;
 
-  if (!org)
-    return (
-      <div className="auth">
-        <div className="card stack">
-          <h2>{t('No store or distributor yet')}</h2>
-          <p className="muted">
-            {t(
-              'Your account has no store or distributor. Create one, or open your bakery in the Bakery app.',
-            )}
-          </p>
-          <div className="row">
-            <Link className="btn" href="/signup">
-              {t('Create one')}
-            </Link>
-            {orgs.some((m) => m.organization.type === 'provider') ? (
-              <a className="btn ghost" href={BAKERY_APP_URL}>
-                {t('Open the Bakery app')}
-              </a>
-            ) : null}
-          </div>
-        </div>
-      </div>
-    );
+  // Decided 2026-12-11 (owner): without an organization, Settings and More still open, and the
+  // home page shows the requests waiting for approval, with Join and Create.
+  if (!org) return <NoOrg path={path}>{children}</NoOrg>;
 
   const n = nav ?? navFor(org.organization.type, org.role);
   // The longest matching item is the one shown as open.
@@ -202,6 +185,144 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           );
         })}
       </nav>
+    </div>
+  );
+}
+
+/**
+ * Decided 2026-12-11 (owner): a person whose join request waits sees it here, can cancel it,
+ * join another or create one, and set up their account. The session is checked every 20
+ * seconds, so the organization opens by itself once an admin approves.
+ */
+function NoOrg({ path, children }: { path: string; children: ReactNode }) {
+  const { me, orgs, reloadMe, signOut } = useSession();
+  const [tick, setTick] = useState(0);
+  const mine = useLoad(() => get<{ items: MyOrg[] }>('/me/organizations', { org: null }), [tick]);
+  useEffect(() => {
+    const id = setInterval(() => {
+      void reloadMe();
+      setTick((n) => n + 1);
+    }, 20_000);
+    return () => clearInterval(id);
+  }, [reloadMe]);
+  const pending = (mine.data?.items ?? []).filter((m) => m.status === 'pending');
+  const deleted = (mine.data?.items ?? []).filter(
+    (m) => m.status === 'active' && m.organization.deletedAt,
+  );
+  const settings = isUnder(path, '/app/settings');
+  const more = isUnder(path, '/app/more');
+  const links: [string, string, boolean][] = [
+    ['/app', t('Home'), !settings && !more],
+    ['/app/more', t('More'), more],
+    ['/app/settings', t('Settings'), settings],
+  ];
+  let body: ReactNode;
+  if (settings) body = children;
+  else if (more)
+    body = (
+      <div className="stack">
+        <h1>{t('More')}</h1>
+        <div className="list">
+          <Link className="list-row" href="/app/settings">
+            <span className="ico">
+              <Icon name="gear" />
+            </span>
+            <span className="grow">
+              <b>{t('Settings')}</b>
+            </span>
+          </Link>
+          <Link className="list-row" href="/app">
+            <span className="ico">
+              <Icon name="search" />
+            </span>
+            <span className="grow">
+              <b>{t('Join an organization')}</b>
+            </span>
+          </Link>
+          <Link className="list-row" href="/signup">
+            <span className="ico">
+              <Icon name="plus" />
+            </span>
+            <span className="grow">
+              <b>{t('Create an organization')}</b>
+            </span>
+          </Link>
+          <button className="list-row ghost" onClick={() => void signOut()}>
+            <span className="grow">
+              <b>{t('Sign out')}</b>
+            </span>
+          </button>
+        </div>
+      </div>
+    );
+  else
+    body = (
+      <div className="stack" data-testid="no-org">
+        <h1>{t('Hello, {name}', { name: me?.name ?? '' })}</h1>
+        {pending.length ? (
+          <section className="card stack">
+            <h2>{t('Waiting for approval')}</h2>
+            <p className="muted small">
+              {t(
+                'You can use the app as soon as an admin approves. Meanwhile you can set up your account in Settings.',
+              )}
+            </p>
+            <PendingRequests
+              items={pending}
+              onChange={() => {
+                setTick((n) => n + 1);
+                void reloadMe();
+              }}
+            />
+          </section>
+        ) : (
+          <p className="muted">
+            {t('Your account has no store or distributor yet. Join one, or create your own.')}
+          </p>
+        )}
+        {deleted.length ? (
+          <p className="notice">
+            {t(
+              '{name} was deleted. Restore it in Organization management after you open another organization, or ask Haydar.Store support.',
+              {
+                name: deleted.map((d) => d.organization.name).join(', '),
+              },
+            )}
+          </p>
+        ) : null}
+        <section className="card stack">
+          <h2>{t('Join an organization')}</h2>
+          <OrgSearch
+            onSent={() => {
+              setTick((n) => n + 1);
+            }}
+          />
+        </section>
+        <div className="row">
+          <Link className="btn ghost" href="/signup">
+            {t('Create an organization')}
+          </Link>
+          {orgs.some((m) => m.organization.type === 'provider') ? (
+            <a className="btn ghost" href={BAKERY_APP_URL}>
+              {t('Open the Bakery app')}
+            </a>
+          ) : null}
+        </div>
+      </div>
+    );
+  return (
+    <div className="noorg">
+      <header className="noorg-top">
+        <Brand />
+        <nav className="noorg-links" aria-label={t('Main')}>
+          {links.map(([href, label, on]) => (
+            <Link key={href} href={href} className={on ? 'on' : ''}>
+              {label}
+            </Link>
+          ))}
+        </nav>
+      </header>
+      {body}
     </div>
   );
 }

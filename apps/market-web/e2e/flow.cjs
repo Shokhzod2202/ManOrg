@@ -197,24 +197,49 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.waitForSelector('[data-testid=changes-waiting] >> text=8 → 10');
   await shot(s, '07b-store-change-asked');
   await d.click('aside nav >> text=Orders');
+  // Decided 2026-12-10 (owner): a new order sits at the very top with Process.
+  await d.waitForSelector('[data-testid=new-orders] >> [data-testid=new-order]');
   await d.waitForSelector('[data-testid=changes-waiting] >> text=Busy weekend');
   await shot(d, '07c-dist-change-to-decide');
   await d.click('[data-testid=changes-waiting] >> button:has-text("Accept")');
-  await d.waitForSelector('[data-testid=order] >> text=Basmati rice 5 kg × 10');
   await d.waitForSelector('[data-testid=change-history]');
-  // Distributor records delivery
+  await d.click('[data-testid=new-order] >> [data-testid=process-order]');
+  await d.waitForURL(/\/app\/orders\/[0-9a-f-]{36}$/);
+  const orderUrl = d.url();
+  await d.waitForSelector('[data-testid=order-page] >> text=× 10');
+  // The order page: pick list (code and amount), expected time, driver and loader, invoice.
+  await d.click('[data-testid=pick-open]');
+  await d.waitForSelector('[data-testid=pick-list] >> text=Basmati rice 5 kg');
+  await d.fill('[data-testid=expected-time]', '07:30');
+  await d.click('[data-testid=handling-save]');
+  await d.waitForSelector('[data-testid=order-page] >> text=· 07:30');
+  await shot(d, '07d-dist-order-page');
+  const [inv] = await Promise.all([
+    d.waitForEvent('download'),
+    d.click('[data-testid=order-invoice]'),
+  ]);
+  if (!inv.suggestedFilename().startsWith('ORD-'))
+    throw new Error(`invoice ${inv.suggestedFilename()}`);
   await d.click('button:has-text("Check and confirm")');
   await d.fill('input[aria-label="Confirmed Basmati rice 5 kg"]', '7');
   await d.fill('label:has-text("Reason for the store") input', 'Only 7 left this week');
   await d.click('[data-testid=confirm-order] >> button:has-text("Confirm order")');
-  await d.waitForSelector('[data-testid=order] .pill:has-text("Confirmed")');
+  await d.waitForSelector('[data-testid=order-page] .pill:has-text("Confirmed")');
   await s.reload();
   await s.click('[data-testid=order] >> button');
   await s.waitForSelector('text=Only 7 left this week');
-  await d.click('button:has-text("Record delivery")');
+  await d.click('[data-testid=deliver-open]');
   await d.click('button:has-text("Save and complete delivery")');
-  await d.waitForSelector('[data-testid=order] .pill:has-text("Delivered")');
-  await shot(d, '08-dist-orders');
+  await d.waitForSelector('[data-testid=order-page] .pill:has-text("Delivered")');
+  await shot(d, '08-dist-order-delivered');
+  await d.click('aside nav >> text=Orders');
+  await d.click(
+    '[data-testid=order-history] >> .history-store:has-text("Itaewon Halal Mart") >> summary',
+  );
+  await d.waitForSelector(
+    '[data-testid=order-history] >> .history-store >> .pill:has-text("Delivered")',
+  );
+  await shot(d, '08b-dist-orders');
   // Store takes it into stock: needs its own product first
   await s.click('aside nav >> text=My items');
   await s.click('button:has-text("New product")');
@@ -380,6 +405,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.click('[data-testid=chat] button[aria-label="Send"]');
   await s.waitForSelector('[data-testid=message] >> text=Can you bring chickpeas on Friday?');
   await d.click('aside nav >> text=Stores');
+  await d.waitForURL('**/app/customers');
   await d.waitForLoadState('networkidle');
   await d.click('.list-row:has-text("Itaewon Halal Mart")');
   // The store's page compiles on first use in dev; give it time.
@@ -535,10 +561,12 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await s.waitForSelector('[data-testid=take-out]', { state: 'detached' });
   await s.waitForSelector('[data-testid=stock-actions] >> text=In stock');
   // The distributor asks back; the store approves on Today.
-  await d.click('[data-testid=order] >> button:has-text("Ask for a correction")');
+  await d.goto(orderUrl);
+  await d.click('[data-testid=order-page] >> button:has-text("Ask for a correction")');
   await d.click('button[aria-label="More Basmati rice 5 kg"]');
   await d.fill('[data-testid=ask-correction] textarea', 'The bag was fine, it was counted twice');
   await d.click('[data-testid=ask-correction] >> button:has-text("Send to")');
+  await d.click('aside nav >> text=Orders');
   await d.waitForSelector('[data-testid=corrections-waiting] >> text=You asked');
   await s.click('aside nav >> text=Today');
   await s.waitForSelector('[data-testid=corrections-waiting] >> text=counted twice');
@@ -773,6 +801,80 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.reload();
   await d.waitForSelector('[data-testid=promotion-results] >> text=1 stores saw it · 1 added');
   await shot(d, '45-promotion-results');
+  // Decided 2026-12-10 (owner): who gets which notification, per type and role.
+  await d.goto(`${BASE}/app/organization`);
+  await d.click('[data-testid=ns-open]', { timeout: 90000 });
+  await d.click('[data-testid="ns-order.placed"] >> button[aria-label="Employees: App"]');
+  await d.click('[data-testid="ns-order.placed"] >> button[aria-label="Admins: Telegram"]');
+  await d.click('[data-testid=ns-save]');
+  await d.waitForSelector('[data-testid=notification-settings] >> text=Saved');
+  await d.reload();
+  await d.waitForSelector(
+    '[data-testid="ns-order.placed"] >> button[aria-label="Employees: App"][aria-pressed=true]',
+  );
+  await shot(d, '46-dist-notification-settings');
+  // Decided 2026-12-10 (owner): the distributor asks its stores to pay and reminds them.
+  await d.goto(`${BASE}/app/payments`);
+  await d.click('[data-testid=pr-open]', { timeout: 90000 });
+  await d.waitForSelector('[data-testid=pr-store]');
+  await d.click('[data-testid=pr-default-save]');
+  await d.waitForSelector('[data-testid=payment-requests] >> .notice.ok');
+  await d.waitForSelector('[data-testid=pr-store] >> text=reminds every Mon at 10:00');
+  await shot(d, '47-dist-payment-requests');
+  // Decided 2026-12-10 (owner): order prompts and auto-confirm; a store's standing orders.
+  await d.goto(`${BASE}/app/orders`);
+  await d.click('[data-testid=oa-open]', { timeout: 90000 });
+  await d.waitForSelector('[data-testid=oa-store]');
+  await d.click('[data-testid=oa-prompt-save]');
+  await d.waitForSelector('[data-testid=order-automation] >> .notice.ok');
+  await shot(d, '48-dist-order-automation');
+  await s.goto(`${BASE}/app/order/standing`);
+  await s.waitForSelector('[data-testid=standing]', { timeout: 90000 });
+  await shot(s, '49-store-standing-orders');
+  // Decided 2026-12-10 (owner): owner actions sit behind ⋯; employees get work roles.
+  await d.goto(`${BASE}/app/organization`);
+  await d.waitForSelector('[data-testid=admins]', { timeout: 90000 });
+  const more = d.locator('[data-testid=admin-more]').first();
+  if (await more.count()) {
+    await more.click();
+    await d.waitForSelector('[data-testid=transfer-owner]');
+    await shot(d, '50-dist-admin-more');
+    await d.keyboard.press('Escape');
+  }
+  await d.goto(`${BASE}/app/staff`);
+  await d.click('[data-testid=work-roles] >> nth=-1 >> [data-testid=job-driver]', {
+    timeout: 90000,
+  });
+  await d.waitForSelector('[data-testid=job-driver][aria-pressed=true]');
+  await shot(d, '51-dist-work-roles');
+  // Decided 2026-12-11 (owner): no Telegram yet → a pop-up on Today offers to connect it.
+  // This server has no store bot, so the status is stubbed as available and not connected.
+  await d.route('**/api/v1/me/telegram/store', (r) =>
+    r.request().method() === 'GET'
+      ? r.fulfill({
+          json: {
+            available: true,
+            connected: false,
+            username: null,
+            botUsername: 'Haydar_store_bot',
+          },
+        })
+      : r.continue(),
+  );
+  await d.setViewportSize({ width: 390, height: 844 });
+  await d.goto(`${BASE}/app`);
+  await d.waitForSelector('[data-testid=telegram-prompt]', { timeout: 90000 });
+  await d.screenshot({ path: `${OUT}/52-telegram-prompt-phone.png` });
+  await d.setViewportSize({ width: 1280, height: 860 });
+  await d.screenshot({ path: `${OUT}/52b-telegram-prompt.png` });
+  await d.click('[data-testid=telegram-prompt-later]');
+  await d.waitForSelector('[data-testid=telegram-prompt]', { state: 'detached' });
+  await d.reload();
+  await d.waitForSelector('h1:has-text("Today")');
+  await d.waitForTimeout(1500);
+  if (await d.locator('[data-testid=telegram-prompt]').count())
+    throw new Error('Telegram pop-up came back after Not now');
+  await d.unroute('**/api/v1/me/telegram/store');
   await ctxV.close();
   console.log('OK', errors);
   await browser.close();

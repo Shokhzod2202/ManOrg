@@ -1081,7 +1081,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Searchable account pool (ACC-3) */
+        /**
+         * Searchable account pool (ACC-3)
+         * @description Decided 2026-12-11 (owner): anyone signed in finds an organization of any kind by name to ask to join. Only public details are shown: address and description only when the organization is listed in the directory, and the searcher's own request status. Deleted and suspended organizations are left out.
+         */
         get: operations["searchOrganizations"];
         put?: never;
         /** Create a bakery, contractor (store) or wholesale distributor organization; the creator becomes its first admin (ACC-4) */
@@ -1108,6 +1111,86 @@ export interface paths {
          *     to buy from the bakery. A rejected applicant may apply again after 7 days.
          */
         post: operations["applyToOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The organizations I belong to or asked to join, for Organization management
+         * @description Decided 2026-12-11 (owner): every organization the person is active in or waiting for, with deleted ones the owner can still restore within 30 days.
+         */
+        get: operations["listMyOrganizations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave an organization, or withdraw a request to join it
+         * @description Decided 2026-12-11 (owner): a pending request is withdrawn, an active membership is removed (the history stays). The last owner cannot leave (409 LAST_OWNER); they hand the organization over or delete it. Audited.
+         */
+        post: operations["leaveOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete an organization (owner, with password); restorable for 30 days
+         * @description Decided 2026-12-11 (owner): only the owner, after typing their password. Nothing is removed: the organization is hidden from search, members get 403 ORGANIZATION_DELETED, and the owner restores it within 30 days (after that, Haydar.Store support). Members are told; audited.
+         */
+        post: operations["deleteOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a deleted organization (owner, within 30 days)
+         * @description Decided 2026-12-11 (owner): the owner brings it back within 30 days of deleting; after that, 403 and Haydar.Store support restores it. Audited.
+         */
+        post: operations["restoreOrganization"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1891,11 +1974,55 @@ export interface paths {
         };
         /**
          * Telegram groups and topics connected to this provider (admins)
-         * @description Decided 2026-12-03. A group or topic connected for one contractor takes that contractor's orders (written as usual or with /order, confirmed by the sender) and gets its delivery posts; one connected for all contractors gets every delivery post and takes no orders.
+         * @description Decided 2026-12-03. A group or topic connected for one contractor takes that contractor's orders (written as usual or with /order, confirmed by the sender) and gets its delivery posts; one connected for all contractors gets every delivery post and takes no orders. Decided 2026-12-10 (owner): distributors connect groups, topics and channels to the store bot (`botUsername` is then the store bot); those take posts only, never orders. Stores get 403.
          */
         get: operations["listTelegramGroups"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram-groups/catalog-schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * When the catalog is posted to connected chats (distributor admins)
+         * @description Decided 2026-12-10 (owner): a distributor posts its catalog to connected Telegram groups, topics and channels on chosen weekdays at a chosen time (its own time zone), at most once a day. Version 0 means never saved. Other organization types get 403.
+         */
+        get: operations["getTelegramCatalogSchedule"];
+        /**
+         * Save when the catalog is posted (distributor admins)
+         * @description Decided 2026-12-10 (owner). Switched on, it needs at least one connected chat of this organization and one weekday (400). Chats of another organization or disconnected ones are 404. Needs the current `version`; audited.
+         */
+        put: operations["saveTelegramCatalogSchedule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram-groups/catalog-schedule/post-now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post the catalog now (distributor admins)
+         * @description Decided 2026-12-10 (owner): queues one post per chat (default: the schedule's chats). A post is pictures of available, visible products with name and price (sale price shown against the usual price), in albums of ten (at most 30 pictures), then the full list with the public catalog link as a button when one is on. Hidden products never appear. The store bot sends it within seconds. Audited.
+         */
+        post: operations["postTelegramCatalogNow"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1913,7 +2040,7 @@ export interface paths {
         put?: never;
         /**
          * A one-time code that connects a group or topic (admins)
-         * @description Decided 2026-12-03. Valid one hour. Send `command` in the group or topic, or open `addToGroupUrl` to add the bot to a group. Only a hash of the secret part is stored. Audited. 503 TELEGRAM_NOT_CONFIGURED without a bot token.
+         * @description Decided 2026-12-03. Valid one hour. Send `command` in the group or topic, or open `addToGroupUrl` to add the bot to a group. Only a hash of the secret part is stored. Audited. 503 TELEGRAM_NOT_CONFIGURED without a bot token. Decided 2026-12-10: a distributor's code is for the store bot and also connects a channel (`channelCommand`); a code works only with the bot it was made for. Stores get 403.
          */
         post: operations["createTelegramGroupCode"];
         delete?: never;
@@ -1939,7 +2066,11 @@ export interface paths {
         delete: operations["disconnectTelegramGroup"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Choose which delivery messages a connected chat gets (admins)
+         * @description Decided 2026-12-10 (owner): each connected group, topic or channel chooses which delivery events are posted there (all five by default, as before). Needs the chat's current `version`; audited with the old and new list.
+         */
+        patch: operations["updateTelegramGroup"];
         trace?: never;
     };
     "/wall-links": {
@@ -2872,6 +3003,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/order-automation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Order prompts and auto-confirm (distributor)
+         * @description Decided 2026-12-10 (owner): the distributor's order prompt (on the last day to order for a delivery day, at `time` in its time zone, each store without an order for that day is asked to order, with its usual order ready to check), and per store whether its orders are confirmed at once (`autoConfirm`, up to `autoConfirmMax` won; null is any value) and the delivery day it was last asked about. Distributors only (403 for others), admins only.
+         */
+        get: operations["getOrderAutomation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order-automation/prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch order prompts on or off and set their time
+         * @description Decided 2026-12-10 (owner): a store is asked once per delivery day, never when it already ordered for that day. Needs the current `version` (0 before the first save); audited.
+         */
+        put: operations["saveOrderPrompt"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order-automation/stores/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Confirm a trusted store's orders at once
+         * @description Decided 2026-12-10 (owner): when on, an order the store places is confirmed at once if its value at the store's prices is at most `autoConfirmMax` won (null: any value); a bigger one waits for a person as before. The confirmation is audited as `order.auto_confirm` and the store is told. Switching it is audited.
+         */
+        put: operations["setStoreAutoConfirm"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/standing-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's standing orders, one per distributor
+         * @description Decided 2026-12-10 (owner): every distributor the store buys from, with the days it delivers and the store's standing order (empty with `version: 0` when none). From the day before the last day to order for a matching delivery day, it becomes a saved order (truck) for the person who set it up, who is asked to confirm it. It is never placed on its own, and a saved order already open for that supplier is left as it is. Store admins only.
+         */
+        get: operations["listStandingOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/standing-orders/{supplierId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the standing order from one distributor
+         * @description Decided 2026-12-10 (owner): weekdays are delivery days (0 = Sunday) the distributor delivers on; lines are its own visible products. On needs at least one day and one line. Needs the current `version` (0 before the first save); audited.
+         */
+        put: operations["saveStandingOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payment-requests/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * When stores are asked to pay (distributor)
+         * @description Decided 2026-12-10 (owner): a distributor asks its stores for payment after each confirmed delivery and reminds them on a schedule. The default rule applies to every store without its own (`custom: false`); each store shows the rule that applies, what it owes now (delivered value minus approved and waiting payments) and the day it was last reminded. Before the first save nothing is asked (`afterDelivery: false`, `reminder: off`). Distributors only (403 for others), admins only.
+         */
+        get: operations["getPaymentRequestSettings"];
+        /**
+         * Set the default rule or one store's rule
+         * @description Decided 2026-12-10 (owner): `contractorId: null` sets the default; a store id sets that store's rule, and `custom: false` makes it follow the default again (the row is kept, never deleted). `weekly` reminds on `weekday` (0 = Sunday) after `time`; `days_after` reminds `days` days after a delivery that is still not fully paid. Times are in the distributor's time zone. A store owing nothing is never asked, and a store is reminded at most once a day. Needs the rule's current `version` (0 before its first save); audited.
+         */
+        put: operations["savePaymentRequestSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payment-requests/remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remind a store to pay, now
+         * @description Decided 2026-12-10 (owner): sends the store's admins what they owe now. Not sent when nothing is due (`reason: nothing_due`) or the store was already reminded today, by hand or on schedule (`reason: already_today`). Audited when sent.
+         */
+        post: operations["remindStoreToPay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notification-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who gets which notification in this organization
+         * @description Decided 2026-12-10 (owner): Settings → Notifications. Every notification type this kind of organization receives, grouped, with its rule: admins and employees each on or off in the app and on Telegram, plus named people. A type with no saved rule (`custom: false`) shows how it goes out today and is sent exactly as before. `employees: false` marks types that carry money, partners' details or applications: only admins and named admins get them. `audience: person` types go to one person (an assignee); the switches only filter them.
+         */
+        get: operations["getNotificationSettings"];
+        /**
+         * Replace who gets which notification
+         * @description Decided 2026-12-10 (owner): replaces every rule of the organization (a type left out goes back to how it was always sent). Refused with 400 for a type this organization does not receive, employees switched on for an admins-only type, or a named person who is not an active member (an employee for an admins-only type). Turning the app off still sends on Telegram when that is on, and hides the notice from the inbox. Needs the current `version` (0 before the first save); audited with the old and new rules.
+         */
+        put: operations["saveNotificationSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications": {
         parameters: {
             query?: never;
@@ -3583,6 +3882,86 @@ export interface paths {
          * @description Contractor organizations take admins only.
          */
         post: operations["createMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}/process": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start processing an order (distributor)
+         * @description Decided 2026-12-10 (owner): the Process button. The order leaves New orders for Open orders, where it is processed on its own page. Doing it again changes nothing. Audited as `order.process`. Distributors' admins only.
+         */
+        post: operations["processOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}/handling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Expected delivery time, driver and loader for one order
+         * @description Decided 2026-12-10 (owner): `expectedTime` (HH:MM, the distributor's time zone; null goes back to the store's usual time) is shown to the store, whose admins are told when it changes. `driverId` and `loaderId` name active members of the distributor (null clears); each newly chosen person is told. Starts processing when not started. Needs the order's `version`; audited as `order.handling` with old and new values.
+         */
+        patch: operations["setOrderHandling"];
+        trace?: never;
+    };
+    "/orders/{id}/pick-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What to take from the warehouse for one order
+         * @description Decided 2026-12-10 (owner): each line's product code, name, amount and, for products sold in boxes, whole boxes and loose items, in the distributor's product order.
+         */
+        get: operations["orderPickList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}/invoice.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One order as an A4 PDF invoice estimate (distributor)
+         * @description Decided 2026-12-10 (owner): the ordered amounts at the store's prices today, marked as an estimate. Once delivered, the delivery's invoice (financeInvoicePdf) is the real one.
+         */
+        get: operations["orderInvoicePdf"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5369,6 +5748,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/platform-admin/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Platform statistics for the system admin dashboard
+         * @description Decided 2026-12-11 (owner): totals by kind, clients, deleted and suspended organizations, organizations active in 7 days, 30 days of sales and client purchases by day, the top stores by sales, and 12 weeks of sign-ups. Read only.
+         */
+        get: operations["platformAdminStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform-admin/organizations/{id}/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One organization's traffic, sales, orders, clients and smart defaults
+         * @description Decided 2026-12-11 (owner): to support and secure an organization the system admin sees its activity (actions by day, active people, sign-ins), 30 days of sales, orders, clients and what smart defaults learned (keys only, counted). Looking is logged.
+         */
+        get: operations["platformAdminOrganizationInsights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform-admin/organizations/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a deleted organization at any time, with a reason
+         * @description Decided 2026-12-11 (owner): support brings back a deleted organization, also after the owner's 30 days. Logged, and audited inside the organization. 409 NOT_DELETED.
+         */
+        post: operations["platformAdminRestoreOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform-admin/organizations/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give an account access to an organization as admin or employee
+         * @description Decided 2026-12-11 (owner): after checking who someone is (the reason says what was checked), support approves their open request, changes their role, or gives them a new active membership. Ownership changes separately. Logged and audited.
+         */
+        post: operations["platformAdminGrantAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform-admin/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Clients (shoppers) with their stores and purchases
+         * @description Decided 2026-12-11 (owner): search by name, email or phone; newest first. Counts only paid, checked or approved purchases.
+         */
+        get: operations["platformAdminListClients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform-admin/clients/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One client, the stores they are connected to and their last 30 purchases
+         * @description Decided 2026-12-11 (owner). Looking is logged.
+         */
+        get: operations["platformAdminGetClient"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/platform-admin/organizations/{id}/owner": {
         parameters: {
             query?: never;
@@ -6627,6 +7126,107 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        NotificationChannels: {
+            app: boolean;
+            telegram: boolean;
+        };
+        NotificationRule: {
+            admin: components["schemas"]["NotificationChannels"];
+            employee: components["schemas"]["NotificationChannels"];
+            people?: string[];
+        };
+        OrderAutomation: {
+            prompt: {
+                version: number;
+                enabled: boolean;
+                time: string;
+            };
+            stores: {
+                contractor: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                };
+                autoConfirm: boolean;
+                autoConfirmMax: number | null;
+                /** Format: date */
+                promptedFor: string | null;
+            }[];
+        };
+        StandingOrders: {
+            items: {
+                supplier: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                };
+                deliveryWeekdays: number[];
+                enabled: boolean;
+                weekdays: number[];
+                lines: {
+                    /** Format: uuid */
+                    productId: string;
+                    name: string;
+                    quantity: number;
+                    available: boolean;
+                }[];
+                version: number;
+                /** Format: date */
+                lastDraftedFor: string | null;
+            }[];
+        };
+        PaymentRequestRule: {
+            afterDelivery: boolean;
+            /** @enum {string} */
+            reminder: "off" | "weekly" | "days_after";
+            /** @description 0 = Sunday. */
+            weekday: number;
+            /** @description HH:MM in the organization's time zone. */
+            time: string;
+            days: number;
+        };
+        PaymentRequestSettings: {
+            default: {
+                version: number;
+                rule: components["schemas"]["PaymentRequestRule"];
+            };
+            stores: {
+                contractor: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                };
+                custom: boolean;
+                version: number;
+                rule: components["schemas"]["PaymentRequestRule"];
+                /** @description Won still owed */
+                due: number;
+                /** Format: date */
+                remindedOn: string | null;
+            }[];
+        };
+        NotificationSettings: {
+            version: number;
+            types: {
+                type: string;
+                /** @enum {string} */
+                group: "orders" | "deliveries" | "payments" | "stock" | "people" | "tasks" | "partners" | "checkout";
+                /** @enum {string} */
+                audience: "admins" | "person";
+                employees: boolean;
+                custom: boolean;
+                rule: components["schemas"]["NotificationRule"];
+                /** @description How it goes out with no saved rule ("Back to the usual"). */
+                usual: components["schemas"]["NotificationRule"];
+            }[];
+            people: {
+                /** Format: uuid */
+                userId: string;
+                name: string;
+                /** @enum {string} */
+                role: "admin" | "employee";
+            }[];
+        };
         ClientMe: {
             /** Format: uuid */
             id: string;
@@ -7616,11 +8216,60 @@ export interface components {
             locale?: "en" | "ko" | "uz";
             preferences?: components["schemas"]["Preferences"];
         };
+        OrganizationSearchResult: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            type: components["schemas"]["OrganizationType"];
+            typeLabel: string;
+            address: string | null;
+            description: string | null;
+            /**
+             * @description The searcher's own membership, if any.
+             * @enum {string|null}
+             */
+            myStatus: "active" | "pending" | null;
+        };
+        MyOrganization: {
+            /** Format: uuid */
+            membershipId: string;
+            /** @enum {string} */
+            status: "active" | "pending";
+            /** @enum {string} */
+            role: "admin" | "employee";
+            owner: boolean;
+            /** Format: date-time */
+            requestedAt: string;
+            /** @description Owner */
+            canRestore: boolean;
+            organization: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                type: components["schemas"]["OrganizationType"];
+                typeLabel: string;
+                suspended: boolean;
+                /** Format: date-time */
+                deletedAt: string | null;
+                /** Format: date-time */
+                restorableUntil: string | null;
+            };
+        };
+        DaySeries: {
+            /** Format: date */
+            day: string;
+            value: number;
+        }[];
         OrganizationSummary: {
             /** Format: uuid */
             id: string;
             name: string;
             type: components["schemas"]["OrganizationType"];
+            /**
+             * Format: date-time
+             * @description Decided 2026-12-11 (owner): set when the owner deleted it (in /me memberships). A deleted organization does not open; its owner restores it within 30 days.
+             */
+            deletedAt?: string | null;
         };
         CreateOrganizationRequest: {
             name: string;
@@ -8115,10 +8764,31 @@ export interface components {
             title: string | null;
             /** @description One topic of a group with topics. */
             topic: boolean;
+            /**
+             * @description Decided 2026-12-10. A channel (store bot only) takes posts, never orders.
+             * @enum {string}
+             */
+            kind: "group" | "channel";
+            /** @description Decided 2026-12-10. The delivery events posted in this chat. */
+            deliveryEvents: components["schemas"]["TelegramDeliveryEvent"][];
+            version: number;
             /** @description The contractor it is for; empty for every contractor's delivery posts. */
             contractor: components["schemas"]["PersonRef"] | null;
             /** Format: date-time */
             linkedAt: string;
+        };
+        /** @enum {string} */
+        TelegramDeliveryEvent: "delivery.completed" | "delivery.confirmed" | "delivery.change_requested" | "delivery.change_approved" | "delivery.change_rejected";
+        TelegramCatalogSchedule: {
+            version: number;
+            enabled: boolean;
+            linkIds: string[];
+            /** @description 0 = Sunday. */
+            weekdays: number[];
+            /** @example 09:00 */
+            time: string;
+            /** Format: date */
+            lastRunOn: string | null;
         };
         TelegramGroupList: {
             /** @description Whether the server has a bot token. */
@@ -8132,6 +8802,13 @@ export interface components {
             command: string;
             /** Format: uri */
             addToGroupUrl: string;
+            /**
+             * Format: uri
+             * @description Distributors (store bot) only. Adds the bot to a channel as an admin who posts.
+             */
+            addToChannelUrl?: string;
+            /** @description Distributors only. Post this in the channel after adding the bot. */
+            channelCommand?: string;
             /** Format: date-time */
             expiresAt: string;
         };
@@ -8987,6 +9664,23 @@ export interface components {
             sellerNote?: string | null;
             /** @description The standing approximate delivery time for this contractor (DTM-4). */
             approxTime?: components["schemas"]["ApproxTime"] | null;
+            /**
+             * Format: date-time
+             * @description Decided 2026-12-10: processing started (New orders → Open orders).
+             */
+            processingAt?: string | null;
+            /** @description Decided 2026-12-10: expected delivery time (HH:MM); null uses approxTime. */
+            expectedTime?: string | null;
+            /** @description The driver, for the distributor's own people only. */
+            driver?: components["schemas"]["PersonRef"] | null;
+            /** @description The loader, for the distributor's own people only. */
+            loader?: components["schemas"]["PersonRef"] | null;
+            /** @description The delivery for this store and day, once there is one. */
+            delivery?: {
+                /** Format: uuid */
+                id: string;
+                status: string;
+            } | null;
             version: number;
             /** @description Decided 2026-11-30: what the order is worth. Only in the provider's order list, for people who may see finance; null for a cancelled order. */
             value?: components["schemas"]["OrderValue"] | null;
@@ -9341,6 +10035,8 @@ export interface components {
             owner: boolean;
             /** @description Has a punch card and shows in shift lists (always true for employees). */
             worksShifts: boolean;
+            /** @description Decided 2026-12-10 (owner): what the person does here, for choosing who handles an order. */
+            workRoles?: ("driver" | "loader" | "picker")[];
             /**
              * Format: date-time
              * @description When the person was removed (decided 2026-11-28). The removal can be undone for 3 days (decided 2026-11-30).
@@ -9385,6 +10081,8 @@ export interface components {
             worksShifts?: boolean;
             /** @description The name shown for the person inside this organization; empty or null clears it. Any admin may set it. */
             displayName?: string | null;
+            /** @description Decided 2026-12-10 (owner): driver, loader, picker. Audited as membership.work_roles. */
+            workRoles?: ("driver" | "loader" | "picker")[];
             /** @description The person's title here; empty or null clears it. Any admin may set it. */
             title?: string | null;
             /** @constant */
@@ -11550,6 +12248,8 @@ export interface operations {
             query?: {
                 /** @description Part of the organization name, case-insensitive. */
                 q?: string;
+                /** @description Only this kind of organization (decided 2026-12-11, owner). */
+                type?: components["schemas"]["OrganizationType"];
                 limit?: components["parameters"]["Limit"];
                 /** @description `nextCursor` from the previous page. */
                 cursor?: components["parameters"]["Cursor"];
@@ -11567,7 +12267,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        items: components["schemas"]["OrganizationSummary"][];
+                        items: components["schemas"]["OrganizationSearchResult"][];
                         nextCursor: components["schemas"]["NextCursor"];
                     };
                 };
@@ -11631,6 +12331,122 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+        };
+    };
+    listMyOrganizations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MyOrganization"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    leaveOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Left. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        left: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Deleted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        deletedAt: string;
+                        /** Format: date-time */
+                        restorableUntil: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    restoreOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        restored: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     getEmployeeAccess: {
@@ -13472,6 +14288,107 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    getTelegramCatalogSchedule: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The schedule. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramCatalogSchedule"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveTelegramCatalogSchedule: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    enabled: boolean;
+                    linkIds: string[];
+                    weekdays: number[];
+                    time: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramCatalogSchedule"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    postTelegramCatalogNow: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    linkIds?: string[] | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Queued. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        chats: number;
+                        products: number;
+                        pictures: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     createTelegramGroupCode: {
         parameters: {
             query?: never;
@@ -13542,6 +14459,48 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    updateTelegramGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    deliveryEvents: components["schemas"]["TelegramDeliveryEvent"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        deliveryEvents: components["schemas"]["TelegramDeliveryEvent"][];
+                        version: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listWallLinks: {
@@ -15489,6 +16448,345 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    getOrderAutomation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderAutomation"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveOrderPrompt: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    enabled: boolean;
+                    time: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderAutomation"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    setStoreAutoConfirm: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    autoConfirm: boolean;
+                    autoConfirmMax: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderAutomation"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listStandingOrders: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandingOrders"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveStandingOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                supplierId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    enabled: boolean;
+                    weekdays: number[];
+                    lines: {
+                        /** Format: uuid */
+                        productId: string;
+                        quantity: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandingOrders"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getPaymentRequestSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRequestSettings"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    savePaymentRequestSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    contractorId: string | null;
+                    version: number;
+                    /** @default true */
+                    custom?: boolean;
+                    afterDelivery: boolean;
+                    /** @enum {string} */
+                    reminder: "off" | "weekly" | "days_after";
+                    weekday: number;
+                    time: string;
+                    days: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved; the settings as now stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRequestSettings"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    remindStoreToPay: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    contractorId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Whether a reminder was sent. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sent: boolean;
+                        /** @enum {string|null} */
+                        reason: "nothing_due" | "already_today" | null;
+                        due: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getNotificationSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettings"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveNotificationSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    rules: {
+                        [key: string]: components["schemas"]["NotificationRule"];
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Saved; the settings as now stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettings"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     listNotifications: {
         parameters: {
             query?: {
@@ -16729,6 +18027,151 @@ export interface operations {
             422: components["responses"]["Unprocessable"];
         };
     };
+    processOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setOrderHandling: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    expectedTime?: string | null;
+                    /** Format: uuid */
+                    driverId?: string | null;
+                    /** Format: uuid */
+                    loaderId?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    orderPickList: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        orderId: string;
+                        /** Format: date */
+                        deliveryDate: string;
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            code: string | null;
+                            name: string;
+                            quantity: number;
+                            caseQuantity: number | null;
+                            boxes: number | null;
+                            loose: number | null;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    orderInvoicePdf: {
+        parameters: {
+            query?: {
+                lang?: "en" | "ko" | "uz";
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The estimate, as a download named ORD-YYYYMMDD-XXXX.pdf. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     updateMember: {
         parameters: {
             query?: never;
@@ -17013,6 +18456,8 @@ export interface operations {
             query?: {
                 q?: string;
                 type?: components["schemas"]["OrganizationType"];
+                /** @description Decided 2026-12-11 (owner) - filter by state; deleted ones can be restored. */
+                status?: "active" | "suspended" | "deleted";
                 limit?: components["parameters"]["Limit"];
                 /** @description `nextCursor` from the previous page. */
                 cursor?: components["parameters"]["Cursor"];
@@ -17039,6 +18484,10 @@ export interface operations {
                             timezone: string;
                             /** Format: date-time */
                             createdAt: string;
+                            /** Format: date-time */
+                            suspendedAt?: string | null;
+                            /** Format: date-time */
+                            deletedAt?: string | null;
                             activeMembers: number;
                             owner: components["schemas"]["PlatformPerson"] | null;
                         }[];
@@ -17085,6 +18534,8 @@ export interface operations {
                         contactEmail?: string | null;
                         /** Format: date-time */
                         suspendedAt?: string | null;
+                        /** Format: date-time */
+                        deletedAt?: string | null;
                         subscription?: components["schemas"]["Subscription"];
                         members: {
                             /** Format: uuid */
@@ -21325,6 +22776,302 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAdminStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        organizations: {
+                            provider: number;
+                            contractor: number;
+                            distributor: number;
+                        };
+                        users: number;
+                        clients: number;
+                        deleted: number;
+                        suspended: number;
+                        activeOrganizations7d: number;
+                        sales30d: {
+                            amount: number;
+                            items: number;
+                        };
+                        purchases30d: {
+                            count: number;
+                            amount: number;
+                        };
+                        signUps: {
+                            /** Format: date */
+                            week: string;
+                            provider: number;
+                            contractor: number;
+                            distributor: number;
+                            users: number;
+                        }[];
+                        salesByDay: components["schemas"]["DaySeries"];
+                        purchasesByDay: components["schemas"]["DaySeries"];
+                        topStores: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            amount: number;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAdminOrganizationInsights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        traffic: {
+                            actionsByDay: components["schemas"]["DaySeries"];
+                            activeUsers7d: number;
+                            activeUsers30d: number;
+                            /** Format: date-time */
+                            lastActivityAt: string | null;
+                            signIns30d: number;
+                            peopleSignedIn30d: number;
+                        };
+                        sales: {
+                            amount30d: number;
+                            items30d: number;
+                            byDay: components["schemas"]["DaySeries"];
+                        };
+                        orders: {
+                            received30d: number;
+                            placed30d: number;
+                        };
+                        clients: {
+                            count: number;
+                            purchases30d: number;
+                            purchasesAmount30d: number;
+                        };
+                        smartDefaults: {
+                            key: string;
+                            people: number;
+                            uses: number;
+                            /** Format: date-time */
+                            lastUsedAt: string | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAdminRestoreOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        restored: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    platformAdminGrantAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    userId: string;
+                    /** @enum {string} */
+                    role: "admin" | "employee";
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Access given. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        membershipId: string;
+                        /** @enum {string} */
+                        role: "admin" | "employee";
+                        /** @enum {string} */
+                        status: "active";
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAdminListClients: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: components["parameters"]["Limit"];
+                /** @description `nextCursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of clients. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            userId: string;
+                            name: string;
+                            email: string | null;
+                            phone: string;
+                            /** Format: date-time */
+                            joinedAt: string;
+                            stores: number;
+                            purchases: number;
+                            spent: number;
+                            /** Format: date-time */
+                            lastPurchaseAt: string | null;
+                        }[];
+                        nextCursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAdminGetClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        userId: string;
+                        name: string;
+                        email: string | null;
+                        phone: string;
+                        /** Format: date-time */
+                        joinedAt: string;
+                        stores: {
+                            organization: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            source: string;
+                            /** Format: date-time */
+                            joinedAt: string;
+                            /** Format: date-time */
+                            lastVisitAt: string;
+                            /** Format: date-time */
+                            leftAt: string | null;
+                            purchases: number;
+                            spent: number;
+                        }[];
+                        purchases: {
+                            /** Format: uuid */
+                            id: string;
+                            store: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            status: string;
+                            total: number;
+                            items: number;
+                            /** Format: date-time */
+                            paidAt: string | null;
+                            /** Format: date-time */
+                            lastActivityAt: string;
+                        }[];
+                    };
+                };
+            };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
         };

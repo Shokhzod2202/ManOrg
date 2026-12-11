@@ -20,7 +20,7 @@ declare global {
 const FLAG = 'manorg.telegram';
 
 /** Whether the page runs inside the Telegram mini app (Telegram passes tgWebApp… in the hash). */
-function inTelegram(): boolean {
+export function inTelegram(): boolean {
   try {
     if (window.location.hash.includes('tgWebApp') || window.TelegramWebviewProxy) {
       window.sessionStorage.setItem(FLAG, '1');
