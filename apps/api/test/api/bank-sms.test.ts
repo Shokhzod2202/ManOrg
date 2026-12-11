@@ -178,6 +178,8 @@ describe('bank SMS auto-confirm', () => {
       amount: 5200,
       depositor: '홍길동',
       purchaseId: id,
+      matchKind: 'exact',
+      matchLevel: 'normal',
     });
     expect(JSON.stringify(res.body)).not.toContain(secret);
     const transfers = (await adm().get('/checkout/transfers').expect(200)).body;
@@ -200,6 +202,7 @@ describe('bank SMS auto-confirm', () => {
     expect(entry).toMatchObject({
       actorType: 'user',
       actorId: '00000000-0000-4000-8000-000000000000',
+      after: { matchKind: 'exact', level: 'normal' },
     });
     expect(JSON.stringify(entry)).not.toContain(secret);
     const again = await postText(text).expect(200);
@@ -330,7 +333,98 @@ describe('bank SMS auto-confirm', () => {
     const shown = JSON.stringify(log.messages);
     expect(shown).not.toContain('RAWKEEP4242');
     expect(shown).toContain('PARK MIN');
-    expect(log.messages[0]).toMatchObject({ result: 'approved', amount: 4343 });
+    expect(log.messages[0]).toMatchObject({
+      result: 'approved',
+      amount: 4343,
+      matchKind: 'exact',
+      matchLevel: 'normal',
+    });
+    expect(log.nameLevel).toBe('normal');
+  });
+
+  it('at high, approves a cut-off name and leaves a shorter client name for a person', async () => {
+    await adm()
+      .put('/checkout/bank-sms')
+      .send({ bank: 'kb', enabled: true, nameLevel: 'high' })
+      .expect(200);
+    const full = await buy('Shokhzod Khaydarov', 7100);
+    const cut = await postText(sms(7100, 'SHOKHZODKHAYDA', 'HIGH1')).expect(200);
+    expect(cut.body).toMatchObject({
+      result: 'approved',
+      matchKind: 'truncated',
+      matchLevel: 'high',
+      purchaseId: full,
+    });
+    const short = await buy('Shokhzod', 7200);
+    const partial = await postText(sms(7200, 'SHOKHZOD KHAYDAROV MURODJON UGLI', 'HIGH2')).expect(
+      200,
+    );
+    expect(partial.body).toMatchObject({ result: 'ambiguous', matchKind: null, purchaseId: null });
+    const waiting = (await adm().get('/checkout/transfers').expect(200)).body.purchases;
+    expect(waiting.find((p: { id: string }) => p.id === short)).toMatchObject({
+      status: 'pending_payment',
+      smsReceived: true,
+    });
+  });
+
+  it('at normal, approves a first name inside the SMS name', async () => {
+    await adm()
+      .put('/checkout/bank-sms')
+      .send({ bank: 'kb', enabled: true, nameLevel: 'normal' })
+      .expect(200);
+    const id = await buy('Shokhzod', 7300);
+    const res = await postText(sms(7300, 'SHOKHZOD KHAYDAROV MURODJON UGLI', 'NORM')).expect(200);
+    expect(res.body).toMatchObject({
+      result: 'approved',
+      matchKind: 'partial',
+      matchLevel: 'normal',
+      purchaseId: id,
+    });
+  });
+
+  it('at low, approves a different name, marks the transfer, and tells the store', async () => {
+    await adm()
+      .put('/checkout/bank-sms')
+      .send({ bank: 'kb', enabled: true, nameLevel: 'low' })
+      .expect(200);
+    const id = await buy('홍길동', 7400);
+    const res = await postText(sms(7400, 'KIM CHULSU', 'LOW1')).expect(200);
+    expect(res.body).toMatchObject({
+      result: 'approved',
+      matchKind: 'name_mismatch',
+      matchLevel: 'low',
+      purchaseId: id,
+    });
+    const transfers = (await adm().get('/checkout/transfers').expect(200)).body;
+    expect(transfers.notChecked.purchases.find((p: { id: string }) => p.id === id)).toMatchObject({
+      nameMismatch: true,
+      autoApproved: true,
+    });
+    const rows = await auditFor(id, { organizationId: storeId, userId: owner.userId });
+    expect(rows.find((r) => r.action === 'client_purchase.sms_auto_approve')?.after).toMatchObject({
+      matchKind: 'name_mismatch',
+      level: 'low',
+    });
+    const told = await asOwner({ organizationId: storeId, userId: owner.userId }, (tx) =>
+      tx.notification.findMany({
+        where: { organizationId: storeId, type: 'checkout.name_mismatch' },
+      }),
+    );
+    expect(told.some((n) => (n.payload as { purchaseId?: string }).purchaseId === id)).toBe(true);
+    const log = (await adm().get('/checkout/bank-sms').expect(200)).body.settings.messages;
+    expect(log[0]).toMatchObject({
+      matchKind: 'name_mismatch',
+      matchLevel: 'low',
+      depositor: 'KIM CHULSU',
+    });
+
+    const a = await buy('Shokhzod Khaydarov', 7500);
+    const b = await buy('Kim Park', 7500);
+    const both = await postText(sms(7500, 'OTHER NAME', 'LOW2')).expect(200);
+    expect(both.body).toMatchObject({ result: 'ambiguous', purchaseId: null });
+    const waiting = (await adm().get('/checkout/transfers').expect(200)).body.purchases;
+    expect(waiting.find((p: { id: string }) => p.id === a).smsReceived).toBe(true);
+    expect(waiting.find((p: { id: string }) => p.id === b).smsReceived).toBe(true);
   });
 });
 

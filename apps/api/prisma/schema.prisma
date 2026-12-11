@@ -2811,6 +2811,8 @@ model CheckoutSettings {
   bankSmsSecretHash    String?  @map("bank_sms_secret_hash")
   /// How far back a pending transfer can be and still match a deposit. Default 48 hours.
   bankSmsWindowHours   Int      @default(48) @map("bank_sms_window_hours")
+  /// Decided 2026-12-11: how close the depositor must be. low, normal (default) or high.
+  bankSmsNameLevel     String   @default("normal") @map("bank_sms_name_level")
   version              Int      @default(1)
   createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -2834,6 +2836,10 @@ model BankSmsMessage {
   depositor      String?
   /// approved, ambiguous, unmatched, unparsed, disabled.
   result         String
+  /// exact, truncated, partial or name_mismatch. Set when a transfer was approved.
+  matchKind      String?  @map("match_kind")
+  /// The name-matching level in force when this message was approved: low, normal or high.
+  matchLevel     String?  @map("match_level")
   purchaseId     String?  @map("purchase_id") @db.Uuid
   couponOrderId  String?  @map("coupon_order_id") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -2936,6 +2942,8 @@ model ClientPurchase {
   /// Decided 2026-12-11: a bank SMS arrived that might be this transfer, but it was not an exact
   /// unique match, so it stays for a person. Never set by a rejection.
   smsReceivedAt     DateTime? @map("sms_received_at") @db.Timestamptz(3)
+  /// Decided 2026-12-11: Low matching approved this transfer on the amount, and the name differed.
+  smsNameMismatch   Boolean   @default(false) @map("sms_name_mismatch")
   version           Int       @default(1)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -3071,6 +3079,8 @@ model CouponOrder {
   /// Decided 2026-12-11: a bank SMS arrived that might be this coupon, but it was not an exact
   /// unique match, so it stays for a person. Never set by a rejection.
   smsReceivedAt     DateTime? @map("sms_received_at") @db.Timestamptz(3)
+  /// Decided 2026-12-11: Low matching approved this coupon on the amount, and the name differed.
+  smsNameMismatch   Boolean   @default(false) @map("sms_name_mismatch")
   version           Int       @default(1)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)

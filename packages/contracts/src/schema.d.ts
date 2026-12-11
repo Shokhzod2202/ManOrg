@@ -6610,7 +6610,7 @@ export interface paths {
         put?: never;
         /**
          * A deposit SMS or bank-app notification forwarded from the store owner's phone
-         * @description Public. Authenticated by the webhook secret as a Bearer token, an X-Bank-Sms-Token header, the token query, or an HMAC-SHA256 of the raw body in X-Bank-Sms-Signature (sha256=<hex>). Text or JSON. The raw message is stored. The same message (its hash) is accepted once. Rate-limited. An exact unique match of amount, depositor and one pending transfer inside 48 hours is approved with the usual transfer approval and the store bot notice. Anything else stays for a person and is never rejected.
+         * @description Public. Authenticated by the webhook secret as a Bearer token, an X-Bank-Sms-Token header, the token query, or an HMAC-SHA256 of the raw body in X-Bank-Sms-Signature (sha256=<hex>). Text or JSON. The raw message is stored. The same message (its hash) is accepted once. Rate-limited. The amount must match exactly, and exactly one pending transfer inside the window must match at the store's name level (high, normal or low). Low may approve when the name differs and tells the store. Anything else stays for a person and is never rejected.
          */
         post: operations["ingestBankSms"];
         delete?: never;
@@ -24673,6 +24673,11 @@ export interface operations {
                     /** @enum {string} */
                     bank: "kb" | "shinhan" | "woori" | "hana" | "nh" | "ibk" | "kakaobank" | "toss" | "other";
                     enabled: boolean;
+                    /**
+                     * @description How close the depositor must be. Omitted keeps the saved level. Default normal.
+                     * @enum {string}
+                     */
+                    nameLevel?: "low" | "normal" | "high";
                 };
             };
         };
@@ -24783,6 +24788,10 @@ export interface operations {
                         purchaseId?: string | null;
                         /** Format: uuid */
                         couponOrderId?: string | null;
+                        /** @enum {string|null} */
+                        matchKind?: "exact" | "truncated" | "partial" | "name_mismatch" | null;
+                        /** @enum {string|null} */
+                        matchLevel?: "low" | "normal" | "high" | null;
                     };
                 };
             };

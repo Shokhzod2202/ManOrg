@@ -844,6 +844,7 @@ export class CheckoutService {
             transferCheckedAt: p.transferCheckedAt,
             senderName: p.senderName,
             smsReceived: p.smsReceivedAt !== null,
+            nameMismatch: p.smsNameMismatch,
             proof: await this.proof(p),
           })),
         )),
@@ -864,6 +865,7 @@ export class CheckoutService {
             transferCheckedAt: o.transferCheckedAt,
             senderName: o.senderName,
             smsReceived: o.smsReceivedAt !== null,
+            nameMismatch: o.smsNameMismatch,
             proof: await this.proof(o),
           })),
         )),
@@ -1702,6 +1704,7 @@ export class CheckoutService {
       pass: pass ? { usedAt: pass.usedAt, usedBy: usedBy ?? null } : null,
       senderName: p.senderName,
       smsReceived: p.smsReceivedAt !== null,
+      nameMismatch: p.smsNameMismatch,
       proof: await this.proof(p),
       lines: lines.map((l) => ({ ...l, lineTotal: l.quantity * l.unitPrice })),
     };
@@ -1766,6 +1769,7 @@ function presentOrder(o: {
   autoApproved: boolean;
   transferCheckedAt: Date | null;
   smsReceivedAt?: Date | null;
+  smsNameMismatch?: boolean;
   createdAt: Date;
 }) {
   return {
@@ -1781,6 +1785,7 @@ function presentOrder(o: {
     autoApproved: o.autoApproved,
     transferCheckedAt: o.transferCheckedAt,
     smsReceived: !!o.smsReceivedAt,
+    nameMismatch: !!o.smsNameMismatch,
     createdAt: o.createdAt,
   };
 }

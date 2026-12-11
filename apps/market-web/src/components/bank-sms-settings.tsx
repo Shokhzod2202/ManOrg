@@ -2,7 +2,7 @@
 /**
  * Decided 2026-12-11: a store admin confirms bank transfers from deposit SMS forwarded by their
  * Android phone. The link and secret are copied into SMS Forwarder or MacroDroid. Turning it on
- * never rejects a transfer; anything that is not an exact unique match stays in To check.
+ * never rejects a transfer. The store picks how close the name must be. Anything unclear stays in To check.
  */
 import { useEffect, useState } from 'react';
 import { ErrorNote, FieldError, Loaded } from './ui';
@@ -31,12 +31,43 @@ const RESULT: Record<string, string> = {
   disabled: mark('Auto-confirm was off'),
 };
 
+const LEVELS: { id: 'low' | 'normal' | 'high'; label: string; hint: string }[] = [
+  {
+    id: 'high',
+    label: mark('High'),
+    hint: mark(
+      'High checks the full name. Spaces and a bank that cuts the name short still match.',
+    ),
+  },
+  {
+    id: 'normal',
+    label: mark('Normal'),
+    hint: mark('Normal also accepts part of the name, such as a first name.'),
+  },
+  {
+    id: 'low',
+    label: mark('Low'),
+    hint: mark(
+      'Low approves the one transfer with this amount. If the name differs, it is marked and the store is told.',
+    ),
+  },
+];
+
+const MATCH_KIND: Record<string, string> = {
+  exact: mark('Exact name'),
+  truncated: mark('Cut-off name'),
+  partial: mark('Partial name'),
+  name_mismatch: mark('Name differs'),
+};
+
 interface Message {
   id: string;
   receivedAt: string;
   amount: number | null;
   depositor: string | null;
   result: string;
+  matchKind: 'exact' | 'truncated' | 'partial' | 'name_mismatch' | null;
+  matchLevel: 'low' | 'normal' | 'high' | null;
   kind: 'purchase' | 'coupon' | null;
   receiptNo: string | null;
 }
@@ -45,6 +76,7 @@ interface Settings {
   bank: string | null;
   suggestedBank: string | null;
   enabled: boolean;
+  nameLevel: 'low' | 'normal' | 'high';
   windowHours: number;
   configured: boolean;
   webhookUrl: string | null;
@@ -66,6 +98,7 @@ export function BankSmsSection() {
   const act = useAction();
   const [bank, setBank] = useState<string | null>(null);
   const [enabled, setEnabled] = useState(false);
+  const [nameLevel, setNameLevel] = useState<'low' | 'normal' | 'high'>('normal');
   const [copied, setCopied] = useState<'url' | 'secret' | null>(null);
   const [saved, setSaved] = useState(false);
 
@@ -74,6 +107,7 @@ export function BankSmsSection() {
     if (!s || bank !== null) return;
     setBank(s.bank ?? s.suggestedBank ?? 'other');
     setEnabled(s.enabled);
+    setNameLevel(s.nameLevel ?? 'normal');
   }, [state.data, bank]);
 
   const settings = state.data?.settings;
@@ -93,7 +127,7 @@ export function BankSmsSection() {
   const save = async () => {
     if (!bank) return;
     const next = await act.run(() =>
-      put<{ settings: Settings }>('/checkout/bank-sms', { bank, enabled }),
+      put<{ settings: Settings }>('/checkout/bank-sms', { bank, enabled, nameLevel }),
     );
     if (next) {
       state.setData(next);
@@ -120,7 +154,7 @@ export function BankSmsSection() {
           <>
             <p className="muted small">
               {t(
-                'When a deposit matches one pending transfer exactly, the same amount and the same sender name, and it is the only one in the last {hours} hours, it is approved on its own. Anything unclear stays in To check, marked SMS received. A transfer is never rejected from a message.',
+                'When one pending transfer in the last {hours} hours has the same amount, and the name is close enough for the level you pick, it is approved on its own. Anything unclear stays in To check, marked SMS received. A transfer is never rejected from a message.',
                 { hours: d.settings.windowHours },
               )}
             </p>
@@ -134,6 +168,23 @@ export function BankSmsSection() {
                   : t(
                       'On. A matching deposit is approved on its own. You still tick it off in Transfers.',
                     )}
+            </p>
+            <label>
+              {t('Name matching')}
+              <select
+                value={nameLevel}
+                onChange={(e) => setNameLevel(e.target.value as 'low' | 'normal' | 'high')}
+                data-testid="bank-sms-level"
+              >
+                {LEVELS.map((level) => (
+                  <option key={level.id} value={level.id}>
+                    {t(level.label)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="muted small" data-testid="bank-sms-level-hint">
+              {t(LEVELS.find((level) => level.id === nameLevel)?.hint ?? LEVELS[1]!.hint)}
             </p>
             <label>
               {t('Your bank')}
@@ -237,6 +288,10 @@ export function BankSmsSection() {
                       ) : null}
                       <span className="muted small">
                         {t(RESULT[m.result] ?? m.result)}
+                        {m.matchKind ? ` · ${t(MATCH_KIND[m.matchKind] ?? m.matchKind)}` : ''}
+                        {m.matchLevel
+                          ? ` · ${t(LEVELS.find((level) => level.id === m.matchLevel)?.label ?? m.matchLevel)}`
+                          : ''}
                         {m.receiptNo
                           ? ` · ${t('Matched order')} ${m.kind === 'coupon' ? t('Coupon') : ''} #${m.receiptNo}`
                           : ''}

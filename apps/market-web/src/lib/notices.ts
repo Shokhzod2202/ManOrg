@@ -52,6 +52,7 @@ export const TEXT: Record<string, string> = {
   'chat.message': mark('New message from {partnerName}.'),
   // Decided 2026-12-10 (owner): Handheld checkout notices.
   'checkout.transfer': mark('A client sent a transfer to check.'),
+  'checkout.name_mismatch': mark('A transfer was approved, but the depositor name differs.'),
   'checkout.refund_request': mark('A client asked for a refund.'),
   'checkout.chat_message': mark('New message from {clientName}.'),
   'partner.details.request': mark('{partnerName} asked to change their business details.'),

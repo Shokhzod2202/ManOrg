@@ -45,6 +45,7 @@ interface Purchase {
   autoApproved: boolean;
   transferCheckedAt: string | null;
   smsReceived?: boolean;
+  nameMismatch?: boolean;
   reviewedBy: string | null;
   rejectReason: string | null;
   refundedAt: string | null;
@@ -69,6 +70,7 @@ interface CouponOrder {
   sentAt: string | null;
   autoApproved: boolean;
   smsReceived?: boolean;
+  nameMismatch?: boolean;
   proof?: Proof | null;
   senderName?: string | null;
   client?: { userId: string; name: string };
@@ -568,6 +570,7 @@ interface HistoryItem {
   transferCheckedAt: string | null;
   proof: Proof | null;
   senderName?: string | null;
+  nameMismatch?: boolean;
 }
 
 /** YYYY-MM-DD plus n days, read as a calendar date. */
@@ -710,6 +713,7 @@ function TransferHistory({ admin, onChange }: { admin: boolean; onChange: () => 
                   </span>
                 ) : null}
                 <SenderLine name={i.senderName} />
+                {i.nameMismatch ? <span className="pill warn">{t('Name differs')}</span> : null}
                 <ProofView proof={i.proof} />
                 {admin && i.status === 'rejected' ? (
                   open === i.id ? (
@@ -880,6 +884,7 @@ function Transfers({ onChange }: { onChange: () => void }) {
               ) : null}
               <SenderLine name={p.senderName} />
               {p.smsReceived ? <span className="pill warn">{t('SMS received')}</span> : null}
+              {p.nameMismatch ? <span className="pill warn">{t('Name differs')}</span> : null}
               <ProofView proof={p.proof} />
               <LinesList lines={p.lines} />
               {decide('purchases', p.id)}
@@ -901,6 +906,7 @@ function Transfers({ onChange }: { onChange: () => void }) {
               </div>
               <SenderLine name={o.senderName} />
               {o.smsReceived ? <span className="pill warn">{t('SMS received')}</span> : null}
+              {o.nameMismatch ? <span className="pill warn">{t('Name differs')}</span> : null}
               <ProofView proof={o.proof} />
               {decide('coupon-orders', o.id)}
             </div>
@@ -918,6 +924,7 @@ function Transfers({ onChange }: { onChange: () => void }) {
                   who: p.client.name,
                   amount: p.transferAmount,
                   at: p.paidAt,
+                  nameMismatch: p.nameMismatch,
                 })),
                 ...d.notChecked.couponOrders.map((o) => ({
                   kind: 'coupon-orders' as const,
@@ -925,11 +932,18 @@ function Transfers({ onChange }: { onChange: () => void }) {
                   who: o.client?.name ?? '',
                   amount: o.price,
                   at: o.sentAt,
+                  nameMismatch: o.nameMismatch,
                 })),
               ].map((x) => (
                 <div key={x.id} className="card row between" data-testid="not-checked-row">
                   <span>
                     <b>{x.who}</b> <span className="muted small">{time(x.at)}</span>
+                    {x.nameMismatch ? (
+                      <>
+                        {' '}
+                        <span className="pill warn">{t('Name differs')}</span>
+                      </>
+                    ) : null}
                   </span>
                   <span className="row">
                     <b>{won(x.amount)}</b>

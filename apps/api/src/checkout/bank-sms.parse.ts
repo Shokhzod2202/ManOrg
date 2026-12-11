@@ -39,12 +39,51 @@ function stripInvisible(name: string): string {
     .replaceAll('\ufeff', '');
 }
 
-/** Compared for a match: spacing, a trailing 님 and letter case do not count. */
+/**
+ * Compared for a match: uppercase, with spaces and punctuation removed. A trailing 님 is the
+ * bank's honorific, not part of the name. "Shokhzod Khaydarov" becomes "SHOKHZODKHAYDAROV".
+ */
 export function normalizeDepositor(name: string): string {
   return stripInvisible(name.normalize('NFKC'))
-    .replace(/님$/, '')
-    .replace(/\s+/g, '')
-    .toLowerCase();
+    .replace(/님$/u, '')
+    .toUpperCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
+/** exact: the same letters. truncated: the SMS is a cut-off prefix. partial: a client word is inside the SMS. */
+export type NameKind = 'exact' | 'truncated' | 'partial';
+
+/** A bank often keeps only the start of a name. Three characters is the shortest cut we trust. */
+const MIN_TRUNCATION = 3;
+/** A one-letter word is an initial, not a partial name. */
+const MIN_WORD = 2;
+
+/** Words of the name the shopper typed, uppercased, spaces and punctuation removed. */
+export function depositorWords(name: string): string[] {
+  const cleaned = stripInvisible(name.normalize('NFKC'))
+    .replace(/님$/u, '')
+    .toUpperCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+  if (!cleaned) return [];
+  return cleaned.split(/\s+/).filter((word) => word.length >= MIN_WORD);
+}
+
+/**
+ * How the SMS depositor relates to the sender name the shopper typed.
+ * Truncation is only the SMS being a prefix of the client's name (the bank cut it). A shorter
+ * name the client typed is partial, not a truncation.
+ */
+export function classifyName(smsName: string, clientName: string): NameKind | null {
+  const sms = normalizeDepositor(smsName);
+  const client = normalizeDepositor(clientName);
+  if (!sms || !client) return null;
+  if (sms === client) return 'exact';
+  if (sms.length >= MIN_TRUNCATION && sms.length < client.length && client.startsWith(sms)) {
+    return 'truncated';
+  }
+  if (depositorWords(clientName).some((word) => sms.includes(word))) return 'partial';
+  return null;
 }
 
 function cleanName(raw: string): string {

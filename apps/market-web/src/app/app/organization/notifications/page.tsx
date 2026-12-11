@@ -83,6 +83,7 @@ const LABEL: Record<string, string> = {
   'partner.details.decided': mark('Our business details change was decided'),
   'chat.message': mark('A message from a partner'),
   'checkout.transfer': mark('A client sent a transfer'),
+  'checkout.name_mismatch': mark('A transfer was approved with a different name'),
   'checkout.refund_request': mark('A client asked for a refund'),
   'checkout.chat_message': mark('A message from a client'),
 };

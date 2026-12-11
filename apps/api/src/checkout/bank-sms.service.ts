@@ -6,6 +6,7 @@ import { env } from '../config/env';
 import { DatabaseService } from '../database/database.service';
 import { type Tx } from '../database/prisma-client';
 import { Prisma } from '../generated/prisma/client';
+import { NotificationsService } from '../notifications/notifications.service';
 import { approveCouponOrder } from '../client/client.service';
 import { markPaid, notifyClient, pointsEarned, receiptNo } from './core';
 import {
@@ -17,7 +18,14 @@ import {
   sha256,
   signBody,
 } from './bank-sms.crypto';
-import { decideMatch, type TransferCandidate } from './bank-sms.match';
+import {
+  decideMatch,
+  isMatchKind,
+  isNameLevel,
+  type MatchKind,
+  type NameLevel,
+  type TransferCandidate,
+} from './bank-sms.match';
 import { type Bank, isBank, parseBankMessage, suggestBank } from './bank-sms.parse';
 import { bankSmsJsonSchema, type BankSmsSettingsInput, textFromJson } from './bank-sms.schemas';
 
@@ -46,6 +54,8 @@ export interface IngestResult {
   depositor: string | null;
   purchaseId: string | null;
   couponOrderId: string | null;
+  matchKind: MatchKind | null;
+  matchLevel: NameLevel | null;
 }
 
 /**
@@ -63,6 +73,7 @@ export class BankSmsService {
   constructor(
     private readonly db: DatabaseService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {
     const config = env();
     this.perMinute = config.BANK_SMS_PER_MINUTE;
@@ -90,7 +101,11 @@ export class BankSmsService {
           'Generate the webhook link first, then turn auto-confirm on.',
         );
       }
-      const data = { bankSmsBank: input.bank, bankSmsEnabled: input.enabled };
+      const data = {
+        bankSmsBank: input.bank,
+        bankSmsEnabled: input.enabled,
+        bankSmsNameLevel: input.nameLevel ?? before?.bankSmsNameLevel ?? 'normal',
+      };
       const row = before
         ? await tx.checkoutSettings.update({
             where: { id: before.id },
@@ -105,8 +120,18 @@ export class BankSmsService {
         action: 'checkout_settings.bank_sms',
         entity: 'checkout_settings',
         entityId: row.id,
-        before: before ? { bank: before.bankSmsBank, enabled: before.bankSmsEnabled } : null,
-        after: { bank: row.bankSmsBank, enabled: row.bankSmsEnabled },
+        before: before
+          ? {
+              bank: before.bankSmsBank,
+              enabled: before.bankSmsEnabled,
+              nameLevel: before.bankSmsNameLevel,
+            }
+          : null,
+        after: {
+          bank: row.bankSmsBank,
+          enabled: row.bankSmsEnabled,
+          nameLevel: row.bankSmsNameLevel,
+        },
       });
       return { settings: await this.present(tx, org.organizationId) };
     });
@@ -204,18 +229,28 @@ export class BankSmsService {
       });
       return this.toResult(row, false);
     }
+    const level: NameLevel = isNameLevel(settings.bankSmsNameLevel)
+      ? settings.bankSmsNameLevel
+      : 'normal';
     const decision = decideMatch({
       amount: parsed?.amount ?? null,
       depositor: parsed?.depositor ?? null,
       now: new Date(),
       windowMs: settings.bankSmsWindowHours * 3_600_000,
-      candidates: parsed ? await this.candidates(tx, input.organizationId) : [],
+      level,
+      candidates: parsed || level === 'low' ? await this.candidates(tx, input.organizationId) : [],
     });
     let purchaseId: string | null = null;
     let couponOrderId: string | null = null;
     let result = decision.result;
-    if (decision.result === 'approved' && decision.match && parsed) {
-      const approved = await this.approve(tx, decision.match, parsed.depositor);
+    if (decision.result === 'approved' && decision.match && decision.matchKind) {
+      const approved = await this.approve(
+        tx,
+        decision.match,
+        parsed?.depositor ?? '',
+        decision.matchKind,
+        decision.level,
+      );
       if (approved) {
         if (decision.match.kind === 'purchase') purchaseId = decision.match.id;
         else couponOrderId = decision.match.id;
@@ -225,6 +260,7 @@ export class BankSmsService {
     } else if (decision.flag.length) {
       await this.flag(tx, decision.flag);
     }
+    const approved = result === 'approved';
     const row = await this.store(tx, input.organizationId, {
       messageHash,
       rawText,
@@ -234,6 +270,8 @@ export class BankSmsService {
       result,
       purchaseId,
       couponOrderId,
+      matchKind: approved ? decision.matchKind : null,
+      matchLevel: approved ? decision.level : null,
     });
     return this.toResult(row, false);
   }
@@ -338,7 +376,13 @@ export class BankSmsService {
   }
 
   /** The same approval a person does in Transfers, including the client's store-bot notice. */
-  private async approve(tx: Tx, match: TransferCandidate, depositor: string): Promise<boolean> {
+  private async approve(
+    tx: Tx,
+    match: TransferCandidate,
+    depositor: string,
+    matchKind: MatchKind,
+    level: NameLevel,
+  ): Promise<boolean> {
     if (match.kind === 'purchase') {
       const p = await tx.clientPurchase.findFirst({
         where: { id: match.id, status: 'pending_payment', sentAt: { not: null } },
@@ -350,11 +394,22 @@ export class BankSmsService {
         if (error instanceof AppError && error.code === 'ALREADY_DECIDED') return false;
         throw error;
       }
+      if (matchKind === 'name_mismatch') {
+        await tx.clientPurchase.update({ where: { id: p.id }, data: { smsNameMismatch: true } });
+      }
       await notifyClient(tx, p.organizationId, p.userId, 'client.transfer_approved', {
         purchaseId: p.id,
         amount: p.transferAmount,
         points: await pointsEarned(tx, p.id),
       });
+      if (matchKind === 'name_mismatch') {
+        await this.tellStore(tx, p.organizationId, {
+          purchaseId: p.id,
+          amount: p.transferAmount,
+          sender: p.senderName ?? '',
+          depositor,
+        });
+      }
       await this.audit.record(tx, {
         organizationId: p.organizationId,
         actor: SYSTEM,
@@ -366,7 +421,14 @@ export class BankSmsService {
           senderName: p.senderName,
           transferAmount: p.transferAmount,
         },
-        after: { status: 'paid', autoApproved: true, amount: p.transferAmount, depositor },
+        after: {
+          status: 'paid',
+          autoApproved: true,
+          amount: p.transferAmount,
+          depositor,
+          matchKind,
+          level,
+        },
       });
       return true;
     }
@@ -380,10 +442,21 @@ export class BankSmsService {
       if (error instanceof AppError && error.code === 'ALREADY_DECIDED') return false;
       throw error;
     }
+    if (matchKind === 'name_mismatch') {
+      await tx.couponOrder.update({ where: { id: o.id }, data: { smsNameMismatch: true } });
+    }
     await notifyClient(tx, o.organizationId, o.userId, 'client.coupon_approved', {
       couponOrderId: o.id,
       value: o.value,
     });
+    if (matchKind === 'name_mismatch') {
+      await this.tellStore(tx, o.organizationId, {
+        couponOrderId: o.id,
+        amount: o.price,
+        sender: o.senderName ?? '',
+        depositor,
+      });
+    }
     await this.audit.record(tx, {
       organizationId: o.organizationId,
       actor: SYSTEM,
@@ -391,9 +464,36 @@ export class BankSmsService {
       entity: 'coupon_order',
       entityId: o.id,
       before: { status: 'pending_payment', senderName: o.senderName, price: o.price },
-      after: { status: 'approved', autoApproved: true, amount: o.price, depositor },
+      after: {
+        status: 'approved',
+        autoApproved: true,
+        amount: o.price,
+        depositor,
+        matchKind,
+        level,
+      },
     });
     return true;
+  }
+
+  /** Staff hear, on the store bot, that Low approved a transfer whose name did not match. */
+  private async tellStore(
+    tx: Tx,
+    organizationId: string,
+    payload: { amount: number; sender: string; depositor: string } & (
+      { purchaseId: string } | { couponOrderId: string }
+    ),
+  ): Promise<void> {
+    const staff = await tx.membership.findMany({
+      where: { organizationId, status: 'active', removedAt: null },
+      select: { userId: true },
+    });
+    await this.notifications.notify(tx, {
+      organizationId,
+      userIds: staff.map((s) => s.userId),
+      type: 'checkout.name_mismatch',
+      payload,
+    });
   }
 
   private async flag(tx: Tx, rows: TransferCandidate[]): Promise<void> {
@@ -426,6 +526,8 @@ export class BankSmsService {
       result: IngestResult['result'];
       purchaseId: string | null;
       couponOrderId: string | null;
+      matchKind?: MatchKind | null;
+      matchLevel?: NameLevel | null;
     },
   ) {
     return tx.bankSmsMessage.create({
@@ -439,6 +541,8 @@ export class BankSmsService {
         result: row.result,
         purchaseId: row.purchaseId,
         couponOrderId: row.couponOrderId,
+        matchKind: row.matchKind ?? null,
+        matchLevel: row.matchLevel ?? null,
       },
     });
   }
@@ -460,6 +564,8 @@ export class BankSmsService {
       depositor: string | null;
       purchaseId: string | null;
       couponOrderId: string | null;
+      matchKind?: string | null;
+      matchLevel?: string | null;
     },
     duplicate: boolean,
   ): IngestResult {
@@ -479,6 +585,8 @@ export class BankSmsService {
       depositor: row.depositor,
       purchaseId: row.purchaseId,
       couponOrderId: row.couponOrderId,
+      matchKind: isMatchKind(row.matchKind) ? row.matchKind : null,
+      matchLevel: row.matchLevel && isNameLevel(row.matchLevel) ? row.matchLevel : null,
     };
   }
 
@@ -494,6 +602,10 @@ export class BankSmsService {
       bank: row?.bankSmsBank && isBank(row.bankSmsBank) ? row.bankSmsBank : null,
       suggestedBank: suggestBank(row?.bankName ?? ''),
       enabled: row?.bankSmsEnabled ?? false,
+      nameLevel:
+        row?.bankSmsNameLevel && isNameLevel(row.bankSmsNameLevel)
+          ? row.bankSmsNameLevel
+          : 'normal',
       windowHours: row?.bankSmsWindowHours ?? 48,
       configured: !!row?.bankSmsSecretHash,
       webhookUrl: secret ? this.webhookUrl(organizationId, secret) : null,
@@ -504,6 +616,8 @@ export class BankSmsService {
         amount: m.amount,
         depositor: m.depositor,
         result: m.result,
+        matchKind: isMatchKind(m.matchKind) ? m.matchKind : null,
+        matchLevel: m.matchLevel && isNameLevel(m.matchLevel) ? m.matchLevel : null,
         purchaseId: m.purchaseId,
         couponOrderId: m.couponOrderId,
         kind: m.purchaseId ? 'purchase' : m.couponOrderId ? 'coupon' : null,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeDepositor, parseBankMessage, type Bank } from './bank-sms.parse';
+import { classifyName, normalizeDepositor, parseBankMessage, type Bank } from './bank-sms.parse';
 
 /**
  * Realistic deposit texts. Amounts use commas the way the bank apps print them, and names sit
@@ -104,8 +104,22 @@ describe('bank deposit parsers', () => {
   });
 
   it('matches a name with spacing, a trailing 님 and different letter case', () => {
+    expect(normalizeDepositor('Shokhzod Khaydarov')).toBe('SHOKHZODKHAYDAROV');
+    expect(normalizeDepositor('SHOKHZOD, KHAYDAROV')).toBe('SHOKHZODKHAYDAROV');
     expect(normalizeDepositor('홍길동님')).toBe(normalizeDepositor('홍길동'));
     expect(normalizeDepositor('KIM  TEST')).toBe(normalizeDepositor('kim test'));
     expect(normalizeDepositor('홍길')).not.toBe(normalizeDepositor('홍길동'));
+  });
+});
+
+describe('depositor name comparison', () => {
+  it('calls a cut-off SMS a truncation and a shorter client name a partial', () => {
+    expect(classifyName('SHOKHZODKHAYDA', 'Shokhzod Khaydarov')).toBe('truncated');
+    expect(classifyName('SHOKHZOD KHAY', 'Shokhzod Khaydarov')).toBe('truncated');
+    expect(classifyName('Shokhzod Khaydarov Murodjon Ugli', 'Shokhzod')).toBe('partial');
+    expect(classifyName('SHOKHZOD KHAYDAROV MURODJON UGLI', 'Shokhzod Khaydarov')).toBe('partial');
+    expect(classifyName('SHOKHZOD KHAYDAROV', 'Shokhzod Khaydarov')).toBe('exact');
+    expect(classifyName('김철수', '홍길동')).toBeNull();
+    expect(classifyName('SH', 'Shokhzod Khaydarov')).toBeNull();
   });
 });
