@@ -50,7 +50,7 @@ function useTypingFlag() {
 }
 
 export default function AppLayout({ children }: { children: ReactNode }) {
-  const { me, ready, org, orgs } = useSession();
+  const { me, ready, org } = useSession();
   const path = usePathname();
   const router = useRouter();
   const type = org?.organization.type;

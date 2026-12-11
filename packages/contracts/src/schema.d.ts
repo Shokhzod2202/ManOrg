@@ -8265,6 +8265,11 @@ export interface components {
             id: string;
             name: string;
             type: components["schemas"]["OrganizationType"];
+            /**
+             * Format: date-time
+             * @description Decided 2026-12-11 (owner): set when the owner deleted it (in /me memberships). A deleted organization does not open; its owner restores it within 30 days.
+             */
+            deletedAt?: string | null;
         };
         CreateOrganizationRequest: {
             name: string;

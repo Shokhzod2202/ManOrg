@@ -114,6 +114,8 @@ export function navFor(actor: Actor | null, provider = true): Item[] {
           ]
         : []),
       // Decided 2026-12-10 (owner, SET-1): Settings is the gear on More and the sidebar.
+      // Decided 2026-12-11 (owner): employees open Organization management to join or leave.
+      { href: '/app/organization', label: 'Organization management', icon: 'settings' },
     ];
   if (actor === 'contractor_admin')
     return [

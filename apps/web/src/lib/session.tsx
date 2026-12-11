@@ -145,7 +145,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setMe(data);
       // Decided 2026-12-06 (owner): a link's ?org= first, then the organization opened last in
       // either app, then the one last used in this browser, then the first bakery.
-      const active = data.memberships.filter((m) => m.status === 'active');
+      // Decided 2026-12-11 (owner): a deleted organization does not open.
+      const active = data.memberships.filter(
+        (m) => m.status === 'active' && !m.organization.deletedAt,
+      );
       const find = (id: string | null | undefined) =>
         id ? active.find((m) => m.organization.id === id) : undefined;
       const lastOrg = data.preferences?.lastOrganizationId ?? null;
@@ -214,6 +217,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       me?.memberships.find(
         (m) =>
           m.status === 'active' &&
+          !m.organization.deletedAt &&
           m.organization.id === orgId &&
           !opensInStoreApp(m.organization.type, me.memberships),
       ) ?? null;

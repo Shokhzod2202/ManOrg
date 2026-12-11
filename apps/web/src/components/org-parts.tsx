@@ -30,7 +30,7 @@ export interface Profile {
   version: number;
 }
 
-function useRun() {
+export function useRun() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   async function run<R>(fn: () => Promise<R>): Promise<R | undefined> {

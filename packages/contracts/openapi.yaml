@@ -18104,6 +18104,12 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
         type: { $ref: '#/components/schemas/OrganizationType' }
+        deletedAt:
+          type: [string, 'null']
+          format: date-time
+          description: >-
+            Decided 2026-12-11 (owner): set when the owner deleted it (in /me memberships). A
+            deleted organization does not open; its owner restores it within 30 days.
     CreateOrganizationRequest:
       type: object
       additionalProperties: false
