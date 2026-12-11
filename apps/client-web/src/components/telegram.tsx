@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, del, get, post } from '../lib/api';
 import { t } from '../lib/i18n';
+import { useSession } from '../lib/session';
 import { useLoad } from '../lib/use-load';
 import { Qr } from './qr';
 import { ErrorNote } from './ui';
@@ -144,10 +145,140 @@ export function TelegramCard() {
   );
 }
 
+/** "Not now" on the pop-up hides it on this device for three days, per person. */
+const SNOOZE_MS = 3 * 86_400_000;
+const snoozeKey = (userId: string) => `haydar-client:tg-prompt:${userId}`;
+
+function snoozed(userId: string): boolean {
+  try {
+    const at = Number(localStorage.getItem(snoozeKey(userId)) ?? 0);
+    return Date.now() - at < SNOOZE_MS;
+  } catch {
+    return false;
+  }
+}
+
+function snooze(userId: string): void {
+  try {
+    localStorage.setItem(snoozeKey(userId), String(Date.now()));
+  } catch {
+    // Storage blocked: it simply shows again next time.
+  }
+}
+
 /**
- * After sign-up and after joining a store: one offer to get updates in Telegram. It shows only
- * when the server has the bot and the chat is not connected, and "Not now" hides it for good on
- * this device (it stays in Settings).
+ * Decided 2026-12-11 (owner): as in the store and Bakery apps, a client whose Telegram is not
+ * connected gets a pop-up on the home (scan) screen offering to connect the store bot. It shows
+ * only when the server has the bot, reads the status fresh (never a cached copy), closes with one
+ * tap ("Not now", the backdrop or Escape) and then stays away on this device for three days.
+ * Settings → Telegram does the same.
+ */
+export function TelegramPopup() {
+  const { me } = useSession();
+  const userId = me?.id ?? null;
+  const tg = useTelegram();
+  const [open, setOpen] = useState(false);
+  const [bot, setBot] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
+  const done = tried && !tg.waiting && tg.st.data?.connected === true;
+
+  useEffect(() => {
+    if (!userId || snoozed(userId)) return;
+    let live = true;
+    get<Status>('/me/telegram/store')
+      .then((s) => {
+        if (!live || !s.available || s.connected) return;
+        setBot(s.botUsername ?? null);
+        setOpen(true);
+      })
+      .catch(() => undefined); // never in the way: no pop-up when the status cannot be read
+    return () => {
+      live = false;
+    };
+  }, [userId]);
+
+  const close = () => {
+    if (userId && !done) snooze(userId);
+    setOpen(false);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  });
+
+  if (!open) return null;
+  return (
+    <div
+      className="tg-pop-wrap"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+    >
+      <div
+        className="tg-pop stack"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tg-pop-title"
+        data-testid="telegram-popup"
+      >
+        <div className="tg-pop-icon" aria-hidden>
+          ✈️
+        </div>
+        {done ? (
+          <>
+            <strong id="tg-pop-title" className="tg-pop-title">
+              {t('Telegram is connected')}
+            </strong>
+            <span className="muted">{t('Store notices now also come to you in Telegram.')}</span>
+            <button type="button" onClick={() => setOpen(false)}>
+              {t('Done')}
+            </button>
+          </>
+        ) : (
+          <>
+            <strong id="tg-pop-title" className="tg-pop-title">
+              {t('Get updates in Telegram')}
+            </strong>
+            <span className="muted">
+              {t(
+                'Get a message when your transfer is approved, the store replies, or you get points.',
+              )}
+            </span>
+            <ErrorNote error={tg.err} />
+            <ConnectBody
+              tg={{
+                ...tg,
+                connect: async () => {
+                  setTried(true);
+                  await tg.connect();
+                },
+              }}
+              status={{ available: true, connected: false, botUsername: bot }}
+            />
+            <button
+              type="button"
+              className="ghost"
+              onClick={close}
+              data-testid="telegram-popup-later"
+            >
+              {t('Not now')}
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * On the welcome screen (no store yet): one offer to get updates in Telegram. It shows only
+ * when the server has the bot and the chat is not connected, and "Not now" hides this card for
+ * good on this device (it stays in Settings; the home screen's pop-up has its own three-day pause).
  */
 export function TelegramPrompt() {
   const tg = useTelegram();

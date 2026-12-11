@@ -338,4 +338,8 @@ export const uz: Record<string, string> = {
     'Telegram @{bot} ni ochadi. U yerda Start ni bosing va qayting.',
   Telegram: 'Telegram',
   'Waiting for Telegram…': 'Telegram kutilmoqda…',
+  'Telegram is connected': 'Telegram ulandi',
+  'Store notices now also come to you in Telegram.':
+    'Doʻkon xabarlari endi sizga Telegramda ham keladi.',
+  Done: 'Bajarildi',
 };

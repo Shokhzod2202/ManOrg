@@ -615,3 +615,47 @@ button.menu-card:active {
   align-items: center;
   text-align: center;
 }
+
+/* Decided 2026-12-11 (owner): the Telegram pop-up on the home screen, as in the store app. */
+.tg-pop-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgb(16 24 40 / 45%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.tg-pop {
+  background: var(--card);
+  border-radius: 24px;
+  padding: 20px 20px 22px;
+  width: 100%;
+  max-width: 420px;
+  max-height: 85vh;
+  overflow: auto;
+  text-align: center;
+  gap: 12px;
+}
+.tg-pop .center {
+  align-items: center;
+}
+.tg-pop-icon {
+  font-size: 2.4rem;
+  line-height: 1;
+}
+.tg-pop-title {
+  font-size: 1.2rem;
+}
+@media (max-width: 640px) {
+  .tg-pop-wrap {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .tg-pop {
+    border-radius: 28px 28px 0 0;
+    max-width: none;
+    padding-bottom: calc(22px + env(safe-area-inset-bottom));
+  }
+}
