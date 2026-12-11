@@ -1644,4 +1644,10 @@ export const uz: Record<string, string> = {
   'None yet. Stores match deliveries by barcode.':
     "Hali yo'q. Do'konlar yetkazmani shtrix-kod bo'yicha moslaydi.",
   'Actions for {name}': '{name} uchun amallar',
+  'Get new tasks, order changes, deliveries and reminders in Telegram, even when this app is closed.':
+    'Ilova yopiq boʻlsa ham yangi vazifalar, buyurtma oʻzgarishlari, yetkazishlar va eslatmalarni Telegramda oling.',
+  'Not now': 'Hozir emas',
+  'Telegram is connected': 'Telegram ulandi',
+  'Your notices now also come to Telegram. Choose which in Settings.':
+    'Endi xabarlar Telegramga ham keladi. Qaysilarini Sozlamalarda tanlang.',
 };

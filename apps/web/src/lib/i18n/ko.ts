@@ -1615,4 +1615,10 @@ export const ko: Record<string, string> = {
   'None yet. Stores match deliveries by barcode.':
     '아직 없습니다. 매장은 바코드로 배송품을 맞춥니다.',
   'Actions for {name}': '{name}에 대한 작업',
+  'Get new tasks, order changes, deliveries and reminders in Telegram, even when this app is closed.':
+    '앱을 닫아 두어도 새 작업, 주문 변경, 배송, 알림을 텔레그램으로 받으세요.',
+  'Not now': '나중에',
+  'Telegram is connected': '텔레그램이 연결되었습니다',
+  'Your notices now also come to Telegram. Choose which in Settings.':
+    '이제 알림이 텔레그램으로도 옵니다. 받을 알림은 설정에서 고르세요.',
 };
