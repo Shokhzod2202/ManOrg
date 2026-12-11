@@ -2840,6 +2840,10 @@ model BankSmsMessage {
   matchKind      String?  @map("match_kind")
   /// The name-matching level in force when this message was approved: low, normal or high.
   matchLevel     String?  @map("match_level")
+  /// Rounded percent of the client's name this deposit covered. Null until an approval.
+  matchScore     Int?     @map("match_score")
+  /// Low approved a deposit inside 90–110% of the order that was not the exact total.
+  amountDiffers  Boolean  @default(false) @map("amount_differs")
   purchaseId     String?  @map("purchase_id") @db.Uuid
   couponOrderId  String?  @map("coupon_order_id") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -2942,8 +2946,12 @@ model ClientPurchase {
   /// Decided 2026-12-11: a bank SMS arrived that might be this transfer, but it was not an exact
   /// unique match, so it stays for a person. Never set by a rejection.
   smsReceivedAt     DateTime? @map("sms_received_at") @db.Timestamptz(3)
-  /// Decided 2026-12-11: Low matching approved this transfer on the amount, and the name differed.
+  /// Decided 2026-12-11: kept for rows approved when Low ignored the name. New matching does not set it.
   smsNameMismatch   Boolean   @default(false) @map("sms_name_mismatch")
+  /// Decided 2026-12-11: Low approved a deposit inside 90–110% that was not this transfer's amount.
+  smsAmountDiffers  Boolean   @default(false) @map("sms_amount_differs")
+  /// The deposit amount from that SMS, so the screen can show it next to the order total.
+  smsDepositAmount  Int?      @map("sms_deposit_amount")
   version           Int       @default(1)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -3079,8 +3087,12 @@ model CouponOrder {
   /// Decided 2026-12-11: a bank SMS arrived that might be this coupon, but it was not an exact
   /// unique match, so it stays for a person. Never set by a rejection.
   smsReceivedAt     DateTime? @map("sms_received_at") @db.Timestamptz(3)
-  /// Decided 2026-12-11: Low matching approved this coupon on the amount, and the name differed.
+  /// Decided 2026-12-11: kept for rows approved when Low ignored the name. New matching does not set it.
   smsNameMismatch   Boolean   @default(false) @map("sms_name_mismatch")
+  /// Decided 2026-12-11: Low approved a deposit inside 90–110% that was not this coupon's price.
+  smsAmountDiffers  Boolean   @default(false) @map("sms_amount_differs")
+  /// The deposit amount from that SMS, so the screen can show it next to the order total.
+  smsDepositAmount  Int?      @map("sms_deposit_amount")
   version           Int       @default(1)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)

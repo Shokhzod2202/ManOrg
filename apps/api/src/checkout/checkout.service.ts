@@ -845,6 +845,8 @@ export class CheckoutService {
             senderName: p.senderName,
             smsReceived: p.smsReceivedAt !== null,
             nameMismatch: p.smsNameMismatch,
+            amountDiffers: p.smsAmountDiffers,
+            smsDepositAmount: p.smsDepositAmount,
             proof: await this.proof(p),
           })),
         )),
@@ -866,6 +868,8 @@ export class CheckoutService {
             senderName: o.senderName,
             smsReceived: o.smsReceivedAt !== null,
             nameMismatch: o.smsNameMismatch,
+            amountDiffers: o.smsAmountDiffers,
+            smsDepositAmount: o.smsDepositAmount,
             proof: await this.proof(o),
           })),
         )),
@@ -1705,6 +1709,8 @@ export class CheckoutService {
       senderName: p.senderName,
       smsReceived: p.smsReceivedAt !== null,
       nameMismatch: p.smsNameMismatch,
+      amountDiffers: p.smsAmountDiffers,
+      smsDepositAmount: p.smsDepositAmount,
       proof: await this.proof(p),
       lines: lines.map((l) => ({ ...l, lineTotal: l.quantity * l.unitPrice })),
     };
@@ -1770,6 +1776,8 @@ function presentOrder(o: {
   transferCheckedAt: Date | null;
   smsReceivedAt?: Date | null;
   smsNameMismatch?: boolean;
+  smsAmountDiffers?: boolean;
+  smsDepositAmount?: number | null;
   createdAt: Date;
 }) {
   return {
@@ -1786,6 +1794,8 @@ function presentOrder(o: {
     transferCheckedAt: o.transferCheckedAt,
     smsReceived: !!o.smsReceivedAt,
     nameMismatch: !!o.smsNameMismatch,
+    amountDiffers: !!o.smsAmountDiffers,
+    smsDepositAmount: o.smsDepositAmount ?? null,
     createdAt: o.createdAt,
   };
 }

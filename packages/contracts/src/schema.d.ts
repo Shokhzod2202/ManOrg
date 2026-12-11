@@ -7413,6 +7413,10 @@ export interface components {
             autoApproved?: boolean;
             /** @description A deposit message arrived that might be this transfer, and it was left for a person (decided 2026-12-11). Never set because a transfer was rejected. */
             smsReceived?: boolean;
+            /** @description Low approved a deposit from 90% to 110% of this transfer that was not the exact total (decided 2026-12-11). */
+            amountDiffers?: boolean;
+            /** @description The deposit amount on that message, next to the order total. */
+            smsDepositAmount?: number | null;
             /** Format: date-time */
             transferCheckedAt?: string | null;
             reviewedBy?: string | null;
@@ -24674,7 +24678,7 @@ export interface operations {
                     bank: "kb" | "shinhan" | "woori" | "hana" | "nh" | "ibk" | "kakaobank" | "toss" | "other";
                     enabled: boolean;
                     /**
-                     * @description How close the depositor must be. Omitted keeps the saved level. Default normal.
+                     * @description How close the depositor must be: low 20%, normal 50% (default), high 80%. Low also allows a deposit from 90% to 110% of the order. Omitted keeps the saved level.
                      * @enum {string}
                      */
                     nameLevel?: "low" | "normal" | "high";
@@ -24792,6 +24796,10 @@ export interface operations {
                         matchKind?: "exact" | "truncated" | "partial" | "name_mismatch" | null;
                         /** @enum {string|null} */
                         matchLevel?: "low" | "normal" | "high" | null;
+                        /** @description Rounded percent of the client's name the deposit covered. */
+                        matchScore?: number | null;
+                        /** @description True when Low approved a deposit from 90% to 110% of the order that was not the exact total. */
+                        amountDiffers?: boolean;
                     };
                 };
             };

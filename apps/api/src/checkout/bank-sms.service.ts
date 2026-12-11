@@ -7,7 +7,7 @@ import { DatabaseService } from '../database/database.service';
 import { type Tx } from '../database/prisma-client';
 import { Prisma } from '../generated/prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
-import { approveCouponOrder } from '../client/client.service';
+import { approveCouponOrder } from '../client/coupon-approve';
 import { markPaid, notifyClient, pointsEarned, receiptNo } from './core';
 import {
   bankSmsKey,
@@ -22,6 +22,7 @@ import {
   decideMatch,
   isMatchKind,
   isNameLevel,
+  type MatchDecision,
   type MatchKind,
   type NameLevel,
   type TransferCandidate,
@@ -56,6 +57,8 @@ export interface IngestResult {
   couponOrderId: string | null;
   matchKind: MatchKind | null;
   matchLevel: NameLevel | null;
+  matchScore: number | null;
+  amountDiffers: boolean;
 }
 
 /**
@@ -232,13 +235,14 @@ export class BankSmsService {
     const level: NameLevel = isNameLevel(settings.bankSmsNameLevel)
       ? settings.bankSmsNameLevel
       : 'normal';
+    const windowMs = settings.bankSmsWindowHours * 3_600_000;
     const decision = decideMatch({
       amount: parsed?.amount ?? null,
       depositor: parsed?.depositor ?? null,
       now: new Date(),
-      windowMs: settings.bankSmsWindowHours * 3_600_000,
+      windowMs,
       level,
-      candidates: parsed || level === 'low' ? await this.candidates(tx, input.organizationId) : [],
+      candidates: parsed ? await this.candidates(tx, input.organizationId) : [],
     });
     let purchaseId: string | null = null;
     let couponOrderId: string | null = null;
@@ -248,8 +252,8 @@ export class BankSmsService {
         tx,
         decision.match,
         parsed?.depositor ?? '',
-        decision.matchKind,
-        decision.level,
+        parsed?.amount ?? 0,
+        decision,
       );
       if (approved) {
         if (decision.match.kind === 'purchase') purchaseId = decision.match.id;
@@ -272,8 +276,129 @@ export class BankSmsService {
       couponOrderId,
       matchKind: approved ? decision.matchKind : null,
       matchLevel: approved ? decision.level : null,
+      matchScore: approved ? decision.matchScore : null,
+      amountDiffers: approved ? decision.amountDiffers : false,
     });
+    // A deposit that arrived earlier, and failed to parse then, gets another look.
+    await this.matchOpen(tx, input.organizationId, new Date(0), row.id);
     return this.toResult(row, false);
+  }
+
+  /**
+   * When a buyer marks a transfer sent, or when another message arrives, try stored deposits
+   * that have not approved anything yet. An SMS from before the order existed is left alone,
+   * and nothing older than the window is read. Each message can approve one order: the claim
+   * and the payment are the same transaction, and a lost race rolls the claim back.
+   */
+  async matchOpen(
+    tx: Tx,
+    organizationId: string,
+    notBefore: Date,
+    exceptId?: string,
+  ): Promise<void> {
+    const settings = await tx.checkoutSettings.findUnique({ where: { organizationId } });
+    if (!settings?.bankSmsEnabled) return;
+    const level: NameLevel = isNameLevel(settings.bankSmsNameLevel)
+      ? settings.bankSmsNameLevel
+      : 'normal';
+    const windowMs = settings.bankSmsWindowHours * 3_600_000;
+    const since = new Date(Math.max(notBefore.getTime(), Date.now() - windowMs));
+    const bank: Bank =
+      settings.bankSmsBank && isBank(settings.bankSmsBank) ? settings.bankSmsBank : 'other';
+    await this.reparse(tx, organizationId, bank, since);
+    const open = await tx.bankSmsMessage.findMany({
+      where: {
+        organizationId,
+        // ambiguous stays open: the buyer may mark the real transfer sent a moment later.
+        result: { in: ['unmatched', 'unparsed', 'ambiguous'] },
+        purchaseId: null,
+        couponOrderId: null,
+        createdAt: { gte: since },
+        amount: { not: null },
+        ...(exceptId ? { id: { not: exceptId } } : {}),
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    for (const message of open) {
+      if (message.amount == null || !message.depositor?.trim()) continue;
+      const decision = decideMatch({
+        amount: message.amount,
+        depositor: message.depositor,
+        now: new Date(),
+        windowMs,
+        level,
+        candidates: await this.candidates(tx, organizationId),
+      });
+      if (decision.result === 'approved' && decision.match && decision.matchKind) {
+        const claimed = await tx.bankSmsMessage.updateMany({
+          where: {
+            id: message.id,
+            result: { in: ['unmatched', 'unparsed', 'ambiguous'] },
+            purchaseId: null,
+            couponOrderId: null,
+          },
+          data: {
+            result: 'approved',
+            purchaseId: decision.match.kind === 'purchase' ? decision.match.id : null,
+            couponOrderId: decision.match.kind === 'coupon' ? decision.match.id : null,
+            matchKind: decision.matchKind,
+            matchLevel: decision.level,
+            matchScore: decision.matchScore,
+            amountDiffers: decision.amountDiffers,
+          },
+        });
+        if (claimed.count !== 1) continue;
+        const ok = await this.approve(
+          tx,
+          decision.match,
+          message.depositor,
+          message.amount,
+          decision,
+        );
+        if (!ok) {
+          await tx.bankSmsMessage.update({
+            where: { id: message.id },
+            data: {
+              result: 'unmatched',
+              purchaseId: null,
+              couponOrderId: null,
+              matchKind: null,
+              matchLevel: null,
+              matchScore: null,
+              amountDiffers: false,
+            },
+          });
+        }
+      } else if (decision.flag.length) {
+        await this.flag(tx, decision.flag);
+      }
+    }
+  }
+
+  /** Stored rows that never parsed are read again with the current parser. */
+  private async reparse(tx: Tx, organizationId: string, bank: Bank, since: Date): Promise<void> {
+    const rows = await tx.bankSmsMessage.findMany({
+      where: {
+        organizationId,
+        result: { in: ['unmatched', 'unparsed', 'ambiguous'] },
+        purchaseId: null,
+        couponOrderId: null,
+        createdAt: { gte: since },
+        OR: [{ result: 'unparsed' }, { amount: null }, { depositor: null }],
+      },
+    });
+    for (const row of rows) {
+      const parsed = parseBankMessage(bank, row.rawBody);
+      if (!parsed) continue;
+      await tx.bankSmsMessage.update({
+        where: { id: row.id },
+        data: {
+          amount: parsed.amount,
+          depositor: parsed.depositor,
+          result: 'unmatched',
+        },
+      });
+    }
   }
 
   private authorized(
@@ -380,9 +505,17 @@ export class BankSmsService {
     tx: Tx,
     match: TransferCandidate,
     depositor: string,
-    matchKind: MatchKind,
-    level: NameLevel,
+    smsAmount: number,
+    decision: MatchDecision,
   ): Promise<boolean> {
+    const matchKind = decision.matchKind;
+    const level = decision.level;
+    if (!matchKind) return false;
+    const mark = {
+      ...(matchKind === 'name_mismatch' ? { smsNameMismatch: true } : {}),
+      ...(decision.amountDiffers ? { smsAmountDiffers: true, smsDepositAmount: smsAmount } : {}),
+    };
+    const tell = matchKind === 'name_mismatch' || decision.amountDiffers;
     if (match.kind === 'purchase') {
       const p = await tx.clientPurchase.findFirst({
         where: { id: match.id, status: 'pending_payment', sentAt: { not: null } },
@@ -394,20 +527,22 @@ export class BankSmsService {
         if (error instanceof AppError && error.code === 'ALREADY_DECIDED') return false;
         throw error;
       }
-      if (matchKind === 'name_mismatch') {
-        await tx.clientPurchase.update({ where: { id: p.id }, data: { smsNameMismatch: true } });
+      if (tell) {
+        await tx.clientPurchase.update({ where: { id: p.id }, data: mark });
       }
       await notifyClient(tx, p.organizationId, p.userId, 'client.transfer_approved', {
         purchaseId: p.id,
         amount: p.transferAmount,
         points: await pointsEarned(tx, p.id),
       });
-      if (matchKind === 'name_mismatch') {
+      if (tell) {
         await this.tellStore(tx, p.organizationId, {
           purchaseId: p.id,
           amount: p.transferAmount,
+          paid: smsAmount,
           sender: p.senderName ?? '',
           depositor,
+          amountDiffers: decision.amountDiffers,
         });
       }
       await this.audit.record(tx, {
@@ -428,6 +563,9 @@ export class BankSmsService {
           depositor,
           matchKind,
           level,
+          matchScore: decision.matchScore,
+          amountDiffers: decision.amountDiffers,
+          smsAmount,
         },
       });
       return true;
@@ -442,19 +580,21 @@ export class BankSmsService {
       if (error instanceof AppError && error.code === 'ALREADY_DECIDED') return false;
       throw error;
     }
-    if (matchKind === 'name_mismatch') {
-      await tx.couponOrder.update({ where: { id: o.id }, data: { smsNameMismatch: true } });
+    if (tell) {
+      await tx.couponOrder.update({ where: { id: o.id }, data: mark });
     }
     await notifyClient(tx, o.organizationId, o.userId, 'client.coupon_approved', {
       couponOrderId: o.id,
       value: o.value,
     });
-    if (matchKind === 'name_mismatch') {
+    if (tell) {
       await this.tellStore(tx, o.organizationId, {
         couponOrderId: o.id,
         amount: o.price,
+        paid: smsAmount,
         sender: o.senderName ?? '',
         depositor,
+        amountDiffers: decision.amountDiffers,
       });
     }
     await this.audit.record(tx, {
@@ -471,18 +611,25 @@ export class BankSmsService {
         depositor,
         matchKind,
         level,
+        matchScore: decision.matchScore,
+        amountDiffers: decision.amountDiffers,
+        smsAmount,
       },
     });
     return true;
   }
 
-  /** Staff hear, on the store bot, that Low approved a transfer whose name did not match. */
+  /** Staff hear, on the store bot, when Low approves a deposit that is not the exact total. */
   private async tellStore(
     tx: Tx,
     organizationId: string,
-    payload: { amount: number; sender: string; depositor: string } & (
-      { purchaseId: string } | { couponOrderId: string }
-    ),
+    payload: {
+      amount: number;
+      sender: string;
+      depositor: string;
+      paid?: number;
+      amountDiffers?: boolean;
+    } & ({ purchaseId: string } | { couponOrderId: string }),
   ): Promise<void> {
     const staff = await tx.membership.findMany({
       where: { organizationId, status: 'active', removedAt: null },
@@ -528,6 +675,8 @@ export class BankSmsService {
       couponOrderId: string | null;
       matchKind?: MatchKind | null;
       matchLevel?: NameLevel | null;
+      matchScore?: number | null;
+      amountDiffers?: boolean;
     },
   ) {
     return tx.bankSmsMessage.create({
@@ -543,6 +692,8 @@ export class BankSmsService {
         couponOrderId: row.couponOrderId,
         matchKind: row.matchKind ?? null,
         matchLevel: row.matchLevel ?? null,
+        matchScore: row.matchScore ?? null,
+        amountDiffers: row.amountDiffers ?? false,
       },
     });
   }
@@ -566,6 +717,8 @@ export class BankSmsService {
       couponOrderId: string | null;
       matchKind?: string | null;
       matchLevel?: string | null;
+      matchScore?: number | null;
+      amountDiffers?: boolean;
     },
     duplicate: boolean,
   ): IngestResult {
@@ -587,6 +740,8 @@ export class BankSmsService {
       couponOrderId: row.couponOrderId,
       matchKind: isMatchKind(row.matchKind) ? row.matchKind : null,
       matchLevel: row.matchLevel && isNameLevel(row.matchLevel) ? row.matchLevel : null,
+      matchScore: row.matchScore ?? null,
+      amountDiffers: row.amountDiffers ?? false,
     };
   }
 
@@ -618,6 +773,8 @@ export class BankSmsService {
         result: m.result,
         matchKind: isMatchKind(m.matchKind) ? m.matchKind : null,
         matchLevel: m.matchLevel && isNameLevel(m.matchLevel) ? m.matchLevel : null,
+        matchScore: m.matchScore,
+        amountDiffers: m.amountDiffers,
         purchaseId: m.purchaseId,
         couponOrderId: m.couponOrderId,
         kind: m.purchaseId ? 'purchase' : m.couponOrderId ? 'coupon' : null,

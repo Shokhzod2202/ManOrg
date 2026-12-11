@@ -48,10 +48,16 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     'A client sent a transfer of <b>{amount} won</b> to check.',
     { amount: won(p.amount) },
   ],
-  'checkout.name_mismatch': (p) => [
-    'A transfer of <b>{amount} won</b> was approved, but the depositor {depositor} differs from {sender}.',
-    { amount: won(p.amount), depositor: p.depositor, sender: p.sender },
-  ],
+  'checkout.name_mismatch': (p) =>
+    p.amountDiffers
+      ? [
+          'A transfer of <b>{amount} won</b> was approved, but the deposit was <b>{paid} won</b> (depositor {depositor}, order name {sender}).',
+          { amount: won(p.amount), paid: won(p.paid), depositor: p.depositor, sender: p.sender },
+        ]
+      : [
+          'A transfer of <b>{amount} won</b> was approved, but the depositor {depositor} differs from {sender}.',
+          { amount: won(p.amount), depositor: p.depositor, sender: p.sender },
+        ],
   'checkout.refund_request': () => ['A client asked for a refund.'],
   'checkout.chat_message': (p) => [
     'New message from {name}: {preview}',

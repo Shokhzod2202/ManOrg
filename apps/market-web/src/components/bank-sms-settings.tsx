@@ -36,19 +36,21 @@ const LEVELS: { id: 'low' | 'normal' | 'high'; label: string; hint: string }[] =
     id: 'high',
     label: mark('High'),
     hint: mark(
-      'High checks the full name. Spaces and a bank that cuts the name short still match.',
+      'High needs the name to be at least 80% the same. A bank that cuts the name short still counts. The amount must be exact.',
     ),
   },
   {
     id: 'normal',
     label: mark('Normal'),
-    hint: mark('Normal also accepts part of the name, such as a first name.'),
+    hint: mark(
+      'Normal needs the name to be at least 50% the same. A family name on its own is about half. The amount must be exact.',
+    ),
   },
   {
     id: 'low',
     label: mark('Low'),
     hint: mark(
-      'Low approves the one transfer with this amount. If the name differs, it is marked and the store is told.',
+      'Low needs the name to be at least 20% the same, and a deposit from 90% to 110% of the order. If the amount is not exact, it is marked and the store is told.',
     ),
   },
 ];
@@ -68,6 +70,8 @@ interface Message {
   result: string;
   matchKind: 'exact' | 'truncated' | 'partial' | 'name_mismatch' | null;
   matchLevel: 'low' | 'normal' | 'high' | null;
+  matchScore: number | null;
+  amountDiffers: boolean;
   kind: 'purchase' | 'coupon' | null;
   receiptNo: string | null;
 }
@@ -154,7 +158,7 @@ export function BankSmsSection() {
           <>
             <p className="muted small">
               {t(
-                'When one pending transfer in the last {hours} hours has the same amount, and the name is close enough for the level you pick, it is approved on its own. Anything unclear stays in To check, marked SMS received. A transfer is never rejected from a message.',
+                'When one pending transfer in the last {hours} hours is close enough in name, and in amount, for the level you pick, it is approved on its own. Low allows a deposit from 90% to 110% of the order. Anything unclear stays in To check, marked SMS received. A transfer is never rejected from a message.',
                 { hours: d.settings.windowHours },
               )}
             </p>
@@ -292,6 +296,10 @@ export function BankSmsSection() {
                         {m.matchLevel
                           ? ` · ${t(LEVELS.find((level) => level.id === m.matchLevel)?.label ?? m.matchLevel)}`
                           : ''}
+                        {m.matchScore != null
+                          ? ` · ${t('{score}% name', { score: m.matchScore })}`
+                          : ''}
+                        {m.amountDiffers ? ` · ${t('Amount differs')}` : ''}
                         {m.receiptNo
                           ? ` · ${t('Matched order')} ${m.kind === 'coupon' ? t('Coupon') : ''} #${m.receiptNo}`
                           : ''}

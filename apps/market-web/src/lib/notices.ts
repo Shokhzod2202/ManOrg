@@ -1,6 +1,6 @@
 import { BAKERY_APP_URL } from './session';
 import { mark, t } from './i18n';
-import { shortDate } from './format';
+import { shortDate, won } from './format';
 
 /** When a fresh notice arrives (the banner), the bell and Today read their lists again. */
 export const NOTICE_EVENT = 'haydar:notice';
@@ -88,6 +88,12 @@ export function textOf(n: Notice, member: boolean): string {
     return n.type === 'application.approved'
       ? t('A supplier approved your store.')
       : t('A supplier did not approve your store.');
+  }
+  if (n.type === 'checkout.name_mismatch' && n.payload.amountDiffers) {
+    return t('A transfer of {amount} was approved, but the deposit was {paid}.', {
+      amount: typeof n.payload.amount === 'number' ? won(n.payload.amount) : '',
+      paid: typeof n.payload.paid === 'number' ? won(n.payload.paid) : '',
+    });
   }
   return t(TEXT[n.type] ?? n.type, {
     partnerName: String(n.payload.partnerName ?? ''),

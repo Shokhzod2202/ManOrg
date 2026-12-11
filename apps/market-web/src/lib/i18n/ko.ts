@@ -2137,25 +2137,31 @@ export const ko: Record<string, string> = {
   'First your account, then you find the organization and ask to join.':
     '먼저 계정을 만든 다음 조직을 찾아 가입을 요청하세요.',
   'Bank transfer auto-confirm': '계좌이체 자동 확인',
-  'When one pending transfer in the last {hours} hours has the same amount, and the name is close enough for the level you pick, it is approved on its own. Anything unclear stays in To check, marked SMS received. A transfer is never rejected from a message.':
-    '최근 {hours}시간 안에 금액이 같은 대기 이체가 하나이고, 고른 수준만큼 이름이 가까우면 스스로 승인됩니다. 애매한 것은 확인 목록에 남고 SMS 받음으로 표시됩니다. 문자 때문에 이체가 거절되지는 않습니다.',
+  'When one pending transfer in the last {hours} hours is close enough in name, and in amount, for the level you pick, it is approved on its own. Low allows a deposit from 90% to 110% of the order. Anything unclear stays in To check, marked SMS received. A transfer is never rejected from a message.':
+    '최근 {hours}시간 안에 대기 이체가 하나이고 고른 수준만큼 이름과 금액이 가까우면 스스로 승인됩니다. 낮음은 주문 금액의 90%에서 110%까지 입금을 받습니다. 애매한 것은 확인 목록에 남고 SMS 받음으로 표시됩니다. 문자 때문에 이체가 거절되지는 않습니다.',
   'Name matching': '이름 맞추기',
   High: '높음',
   Normal: '보통',
   Low: '낮음',
-  'High checks the full name. Spaces and a bank that cuts the name short still match.':
-    '높음은 이름 전체를 확인합니다. 띄어쓰기와 은행이 이름을 자른 경우는 그대로 맞습니다.',
-  'Normal also accepts part of the name, such as a first name.':
-    '보통은 이름 일부, 예를 들어 이름만 적어도 맞습니다.',
-  'Low approves the one transfer with this amount. If the name differs, it is marked and the store is told.':
-    '낮음은 이 금액의 이체가 하나면 승인합니다. 이름이 다르면 표시하고 가게에 알립니다.',
+  'High needs the name to be at least 80% the same. A bank that cuts the name short still counts. The amount must be exact.':
+    '높음은 이름이 80% 이상 같아야 합니다. 은행이 이름을 짧게 잘라도 맞습니다. 금액은 같아야 합니다.',
+  'Normal needs the name to be at least 50% the same. A family name on its own is about half. The amount must be exact.':
+    '보통은 이름이 50% 이상 같아야 합니다. 성만 있으면 대략 절반입니다. 금액은 같아야 합니다.',
+  'Low needs the name to be at least 20% the same, and a deposit from 90% to 110% of the order. If the amount is not exact, it is marked and the store is told.':
+    '낮음은 이름이 20% 이상 같고, 입금이 주문 금액의 90%에서 110% 사이면 됩니다. 금액이 정확히 같지 않으면 표시하고 가게에 알립니다.',
+  '{score}% name': '{score}% 이름',
+  'Amount differs': '금액이 다름',
+  'Deposit {paid} · order {total}': '입금 {paid} · 주문 {total}',
   'Exact name': '이름이 같음',
   'Cut-off name': '이름이 잘림',
   'Partial name': '이름이 일부 같음',
   'Name differs': '이름이 다름',
   'A transfer was approved, but the depositor name differs.':
     '송금이 승인되었지만 입금자 이름이 다릅니다.',
-  'A transfer was approved with a different name': '이름이 다른 송금이 승인됨',
+  'A transfer was approved, and the amount or the name differs':
+    '금액이나 이름이 다른 송금이 승인됨',
+  'A transfer of {amount} was approved, but the deposit was {paid}.':
+    '{amount} 송금이 승인되었지만 입금은 {paid}이었습니다.',
   'Step 1 of 3: generate the link.': '3단계 중 1: 링크를 만드세요.',
   'Step 2 of 3: paste the link into SMS Forwarder or MacroDroid, then turn auto-confirm on.':
     '3단계 중 2: 링크를 SMS Forwarder 또는 MacroDroid에 붙여 넣은 다음 자동 확인을 켜세요.',

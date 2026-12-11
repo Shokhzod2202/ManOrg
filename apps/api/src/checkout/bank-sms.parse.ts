@@ -50,13 +50,30 @@ export function normalizeDepositor(name: string): string {
     .replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
-/** exact: the same letters. truncated: the SMS is a cut-off prefix. partial: a client word is inside the SMS. */
+/** exact: the same letters. truncated: the SMS is a cut-off prefix. partial: some of the client's words are covered. */
 export type NameKind = 'exact' | 'truncated' | 'partial';
 
 /** A bank often keeps only the start of a name. Three characters is the shortest cut we trust. */
 const MIN_TRUNCATION = 3;
-/** A one-letter word is an initial, not a partial name. */
+/** A one-letter word is an initial, not a name token. */
 const MIN_WORD = 2;
+
+/**
+ * How much of the name the shopper typed the SMS covers.
+ * Decided 2026-12-11: character coverage of the client's words (spaces, case and punctuation
+ * already removed). A bank truncation — the SMS is a prefix of at least 3 characters — counts
+ * the word it cuts through in full, so "SHOKHZODKHAYDA" covers "Shokhzod Khaydarov" completely.
+ * Otherwise a client word counts in full when the SMS contains it, or an SMS word of at least 3
+ * characters is a prefix of it. "KHAYDAROV" against "Shokhzod Khaydarov" is 9 of 17 characters.
+ * Pass or fail uses covered * 100 >= threshold * total, not the rounded percent.
+ */
+export interface NameScore {
+  covered: number;
+  total: number;
+  kind: NameKind | null;
+  /** Rounded percent, stored on an approval. The threshold test does not use this rounding. */
+  percent: number;
+}
 
 /** Words of the name the shopper typed, uppercased, spaces and punctuation removed. */
 export function depositorWords(name: string): string[] {
@@ -69,21 +86,61 @@ export function depositorWords(name: string): string[] {
   return cleaned.split(/\s+/).filter((word) => word.length >= MIN_WORD);
 }
 
-/**
- * How the SMS depositor relates to the sender name the shopper typed.
- * Truncation is only the SMS being a prefix of the client's name (the bank cut it). A shorter
- * name the client typed is partial, not a truncation.
- */
-export function classifyName(smsName: string, clientName: string): NameKind | null {
+export function scorePercent(covered: number, total: number): number {
+  if (total <= 0) return 0;
+  return Math.round((covered * 100) / total);
+}
+
+/** True when the covered characters meet the level's percent. Integer maths, inclusive. */
+export function scorePasses(covered: number, total: number, threshold: number): boolean {
+  if (total <= 0 || covered <= 0) return false;
+  return covered * 100 >= threshold * total;
+}
+
+export function nameSimilarity(smsName: string, clientName: string): NameScore {
+  const tokens = depositorWords(clientName);
+  const total = tokens.reduce((n, word) => n + word.length, 0);
   const sms = normalizeDepositor(smsName);
   const client = normalizeDepositor(clientName);
-  if (!sms || !client) return null;
-  if (sms === client) return 'exact';
-  if (sms.length >= MIN_TRUNCATION && sms.length < client.length && client.startsWith(sms)) {
-    return 'truncated';
+  const empty: NameScore = { covered: 0, total, kind: null, percent: 0 };
+  if (!sms || !client || total === 0) return empty;
+  if (sms === client) return { covered: total, total, kind: 'exact', percent: 100 };
+  if (
+    tokens.join('') === client &&
+    sms.length >= MIN_TRUNCATION &&
+    sms.length < client.length &&
+    client.startsWith(sms)
+  ) {
+    let consumed = 0;
+    let covered = 0;
+    for (const token of tokens) {
+      if (consumed >= sms.length) break;
+      if (consumed + token.length <= sms.length) {
+        covered += token.length;
+        consumed += token.length;
+      } else {
+        const overlap = sms.length - consumed;
+        if (overlap >= MIN_TRUNCATION) covered += token.length;
+        consumed = sms.length;
+      }
+    }
+    return { covered, total, kind: 'truncated', percent: scorePercent(covered, total) };
   }
-  if (depositorWords(clientName).some((word) => sms.includes(word))) return 'partial';
-  return null;
+  const smsTokens = depositorWords(smsName);
+  let covered = 0;
+  for (const token of tokens) {
+    const hit =
+      sms.includes(token) ||
+      smsTokens.some((part) => part.length >= MIN_TRUNCATION && token.startsWith(part));
+    if (hit) covered += token.length;
+  }
+  if (covered === 0) return empty;
+  return { covered, total, kind: 'partial', percent: scorePercent(covered, total) };
+}
+
+/** The relation, or null when none of the client's name is covered. */
+export function classifyName(smsName: string, clientName: string): NameKind | null {
+  return nameSimilarity(smsName, clientName).kind;
 }
 
 function cleanName(raw: string): string {
@@ -147,14 +204,44 @@ function depositorName(text: string): string | null {
     .map((l) => l.trim())
     .filter(Boolean);
   const idx = lines.findIndex((l) => /입금|보냈|보내/.test(l));
-  if (idx < 0) return null;
-  const onLine = nameOnLine(lines[idx] ?? '');
-  if (onLine) return onLine;
-  for (const line of [lines[idx - 1], lines[idx - 2], lines[idx + 1], lines[idx + 2]]) {
-    if (!line || /전자금융/.test(line)) continue;
-    if (looksLikeName(line)) return cleanName(line);
+  if (idx >= 0) {
+    const onLine = nameOnLine(lines[idx] ?? '');
+    if (onLine) return onLine;
+    for (const line of [lines[idx - 1], lines[idx - 2], lines[idx + 1], lines[idx + 2]]) {
+      if (!line || /전자금융/.test(line)) continue;
+      if (looksLikeName(line)) return cleanName(line);
+    }
   }
-  return null;
+  return nameFromMixedLine(text);
+}
+
+/**
+ * A name token on a line that also has the date, the account or the balance.
+ * "KHAYDAROV 잔액" and "KHAYDAROV잔액1,225,460원" both yield KHAYDAROV.
+ */
+function nameToken(raw: string): string | null {
+  const stripped = raw.replace(/(?:잔액|잔고).*$/u, '');
+  const token = stripped.replace(/^[^가-힣A-Za-z]+/u, '').replace(/[^가-힣A-Za-z]+$/u, '');
+  if (!token || !looksLikeName(token)) return null;
+  return cleanName(token);
+}
+
+function nameFromMixedLine(text: string): string | null {
+  const parts = text.split(/\s+/).filter(Boolean);
+  const tokens: string[] = [];
+  for (const part of parts) {
+    const token = nameToken(part);
+    if (token && !tokens.includes(token)) tokens.push(token);
+  }
+  if (tokens.length === 0) return null;
+  if (tokens.length === 1) return tokens[0] ?? null;
+  for (let i = 1; i < parts.length; i += 1) {
+    if (/(?:잔액|잔고)/u.test(parts[i] ?? '')) {
+      const prev = nameToken(parts[i - 1] ?? '');
+      if (prev) return prev;
+    }
+  }
+  return tokens[0] ?? null;
 }
 
 /** Any Korean deposit text: amount next to 입금 (or "님이 … 원을 보냈") and a depositor name. */
@@ -190,9 +277,9 @@ export function parseHana(text: string): ParsedDeposit | null {
   return whenMarked(/하나은행|\[하나\]/, text);
 }
 
-/** NH Nonghyup. */
+/** NH Nonghyup. Plain "농협" is the marker the bank's own SMS uses. */
 export function parseNh(text: string): ParsedDeposit | null {
-  return whenMarked(/NH농협|농협은행|\[NH\]|\[농협\]/, text);
+  return whenMarked(/NH농협|농협은행|\[NH\]|\[농협\]|농협/, text);
 }
 
 /** IBK. */

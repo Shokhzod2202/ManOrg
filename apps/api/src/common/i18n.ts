@@ -170,6 +170,8 @@ const KO: Record<string, string> = {
     '고객이 확인할 <b>{amount}원</b> 송금을 보냈습니다.',
   'A transfer of <b>{amount} won</b> was approved, but the depositor {depositor} differs from {sender}.':
     '<b>{amount}원</b> 송금이 승인되었지만 입금자 {depositor} 이름이 {sender}와 다릅니다.',
+  'A transfer of <b>{amount} won</b> was approved, but the deposit was <b>{paid} won</b> (depositor {depositor}, order name {sender}).':
+    '<b>{amount}원</b> 송금이 승인되었지만 입금은 <b>{paid}원</b>이었습니다 (입금자 {depositor}, 주문자 이름 {sender}).',
   'A client asked for a refund.': '고객이 환불을 요청했습니다.',
   'New message from {name}: {preview}': '{name}님의 새 메시지: {preview}',
   'Your transfer of <b>{amount} won</b> was approved. Your pass is ready, and you earned {points} points.':
@@ -386,6 +388,8 @@ const UZ: Record<string, string> = {
     'Mijoz tekshirish uchun <b>{amount} von</b> oʻtkazma yubordi.',
   'A transfer of <b>{amount} won</b> was approved, but the depositor {depositor} differs from {sender}.':
     '<b>{amount} von</b> oʻtkazma tasdiqlandi, lekin yuboruvchi {depositor} {sender} dan farq qiladi.',
+  'A transfer of <b>{amount} won</b> was approved, but the deposit was <b>{paid} won</b> (depositor {depositor}, order name {sender}).':
+    '<b>{amount} von</b> o‘tkazma tasdiqlandi, lekin tushum <b>{paid} von</b> edi (yuboruvchi {depositor}, buyurtma nomi {sender}).',
   'A client asked for a refund.': 'Mijoz pulni qaytarishni soʻradi.',
   'New message from {name}: {preview}': '{name}dan yangi xabar: {preview}',
   'Your transfer of <b>{amount} won</b> was approved. Your pass is ready, and you earned {points} points.':

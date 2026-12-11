@@ -14394,7 +14394,10 @@ paths:
                 nameLevel:
                   type: string
                   enum: [low, normal, high]
-                  description: How close the depositor must be. Omitted keeps the saved level. Default normal.
+                  description: >-
+                    How close the depositor must be: low 20%, normal 50% (default), high 80%.
+                    Low also allows a deposit from 90% to 110% of the order. Omitted keeps the
+                    saved level.
       responses:
         '200':
           description: OK.
@@ -14512,6 +14515,17 @@ paths:
                     type: string
                     nullable: true
                     enum: [low, normal, high]
+                  matchScore:
+                    type: integer
+                    nullable: true
+                    minimum: 0
+                    maximum: 100
+                    description: Rounded percent of the client's name the deposit covered.
+                  amountDiffers:
+                    type: boolean
+                    description: >-
+                      True when Low approved a deposit from 90% to 110% of the order that was
+                      not the exact total.
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -16728,6 +16742,15 @@ components:
           description: >-
             A deposit message arrived that might be this transfer, and it was left for a person
             (decided 2026-12-11). Never set because a transfer was rejected.
+        amountDiffers:
+          type: boolean
+          description: >-
+            Low approved a deposit from 90% to 110% of this transfer that was not the exact
+            total (decided 2026-12-11).
+        smsDepositAmount:
+          type: integer
+          nullable: true
+          description: The deposit amount on that message, next to the order total.
         transferCheckedAt:
           type: string
           format: date-time
