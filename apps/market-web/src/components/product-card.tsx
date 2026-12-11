@@ -44,7 +44,10 @@ export function ProductCard({
   testId,
   number,
   warn,
+  actionsInTags = false,
 }: {
+  /** The buttons sit at the right end of the flags' line instead of a line of their own. */
+  actionsInTags?: boolean;
   /** Decided 2026-12-09 (owner): a warning on the seller's own list, e.g. "No barcode". */
   warn?: string;
   p: CardProduct;
@@ -151,8 +154,13 @@ export function ProductCard({
           ) : null}
           {p.hidden ? <span className="pill grey">{t('Hidden')}</span> : null}
           {p.available === false ? <span className="pill warn">{t('Unavailable')}</span> : null}
+          {/* Decided 2026-12-11 (owner): on the seller's list, Edit sits on the line of the
+              flags, at its right end, instead of taking a line of its own. */}
+          {children && actionsInTags ? (
+            <span className="product-card-actions inline">{children}</span>
+          ) : null}
         </span>
-        {children ? <div className="product-card-actions">{children}</div> : null}
+        {children && !actionsInTags ? <div className="product-card-actions">{children}</div> : null}
       </div>
     </article>
   );

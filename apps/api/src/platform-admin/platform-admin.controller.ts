@@ -16,6 +16,11 @@ import { type AuthUser, CurrentUser } from '../common/request-context';
 import { ZodBody, ZodQuery } from '../common/zod';
 import { PlatformAdminGuard } from './platform-admin.guard';
 import {
+  type GrantAccessInput,
+  grantAccessSchema,
+  type ListClientsInput,
+  listClientsSchema,
+  restoreOrganizationSchema,
   type ListAccessLogInput,
   listAccessLogSchema,
   type ListOrganizationsInput,
@@ -34,6 +39,7 @@ import {
   type UpsertPlanInput,
   upsertPlanSchema,
 } from './platform-admin.schemas';
+import { InsightsService } from './insights.service';
 import { PlatformAdminService } from './platform-admin.service';
 import { SupportService } from './support.service';
 
@@ -45,7 +51,51 @@ export class PlatformAdminController {
     private readonly admin: PlatformAdminService,
     private readonly support: SupportService,
     private readonly announcements: AnnouncementsService,
+    private readonly insights: InsightsService,
   ) {}
+
+  @Get('stats')
+  stats(@CurrentUser() user: AuthUser) {
+    return this.insights.stats(user);
+  }
+
+  @Get('organizations/:id/insights')
+  organizationInsights(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.insights.organization(user, id);
+  }
+
+  @Post('organizations/:id/restore')
+  @HttpCode(200)
+  restoreOrganization(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(restoreOrganizationSchema) body: { reason: string },
+  ) {
+    return this.support.restoreOrganization(user, id, body.reason);
+  }
+
+  @Post('organizations/:id/access')
+  @HttpCode(200)
+  grantAccess(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(grantAccessSchema) body: GrantAccessInput,
+  ) {
+    return this.support.grantAccess(user, id, body);
+  }
+
+  @Get('clients')
+  listClients(@CurrentUser() user: AuthUser, @ZodQuery(listClientsSchema) query: ListClientsInput) {
+    return this.insights.listClients(user, query);
+  }
+
+  @Get('clients/:userId')
+  getClient(@CurrentUser() user: AuthUser, @Param('userId', new ParseUUIDPipe()) userId: string) {
+    return this.insights.getClient(user, userId);
+  }
 
   @Get('me')
   me(@CurrentUser() user: AuthUser) {

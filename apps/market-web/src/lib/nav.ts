@@ -52,7 +52,10 @@ const MORE: NavItem = { href: '/app/more', label: mark('More'), icon: 'more' };
  * the sidebar foot), not from the list; it is open to everyone.
  */
 export const SETTINGS: NavItem = { href: '/app/settings', label: mark('Settings'), icon: 'gear' };
-/** Decided 2026-12-10 (owner, ORG-1): everything about the organization, for its admins. */
+/**
+ * Decided 2026-12-10 (owner, ORG-1): everything about the organization, for its admins.
+ * Decided 2026-12-11 (owner): employees open it too, for My organizations and joining.
+ */
 const ORGANIZATION: NavItem = {
   href: '/app/organization',
   label: mark('Organization management'),
@@ -81,7 +84,10 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
     if (!admin)
       return {
         tabs: [TODAY, warehouse, SCAN, TASKS, MORE],
-        groups: [{ name: mark('Team'), items: [MY_SHIFT, MANUALS] }],
+        groups: [
+          { name: mark('Team'), items: [MY_SHIFT, MANUALS] },
+          { name: mark('Organization'), items: [ORGANIZATION] },
+        ],
       };
     return {
       tabs: [TODAY, ORDERS, SCAN, warehouse, MORE],
@@ -89,7 +95,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
         {
           name: mark('Selling'),
           items: [
-            { href: '/app/products', label: mark('Catalog'), icon: 'tag' },
+            { href: '/app/products', label: mark('Catalog & Products'), icon: 'tag' },
             { href: '/app/promotions', label: mark('Promotions'), icon: 'star' },
             { href: '/app/tiers', label: mark('Price tiers'), icon: 'wallet' },
             { href: '/app/customers', label: mark('Stores'), icon: 'store' },
@@ -115,6 +121,8 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
       groups: [
         // Decided 2026-12-09: staff approve clients' transfers and see their purchases.
         { name: mark('Team'), items: [MY_SHIFT, MANUALS, CHECKOUT] },
+        // Decided 2026-12-11 (owner): everyone joins, leaves and lists organizations there.
+        { name: mark('Organization'), items: [ORGANIZATION] },
       ],
     };
   // Decided 2026-12-07 (owner): a store buys through Suppliers (first named Distributors), in its own order, each with its

@@ -26,6 +26,7 @@ export const TEXT: Record<string, string> = {
   'application.created': mark('Someone applied to join.'),
   'application.approved': mark('Your application was approved.'),
   'application.rejected': mark('Your application was not approved.'),
+  'organization.deleted': mark('An organization you belong to was deleted by its owner.'),
   'order.placed': mark('A store placed an order.'),
   'order.edited': mark('An order was changed.'),
   'order.change_requested': mark('A store asked to change an order.'),
@@ -36,6 +37,8 @@ export const TEXT: Record<string, string> = {
   'delivery.approx_time_changed': mark('The delivery time changed.'),
   'delivery.change_approved': mark('Your delivery change was approved.'),
   'delivery.change_rejected': mark('Your delivery change was not approved.'),
+  'payment.requested': mark('A supplier asks for payment for a delivery.'),
+  'payment.reminder': mark('A supplier reminds you of a payment due.'),
   'payment.submitted': mark('A store confirmed a payment.'),
   'payment.approved': mark('Your payment was approved.'),
   'payment.rejected': mark('Your payment was not approved.'),
@@ -60,6 +63,10 @@ export const TEXT: Record<string, string> = {
   'stock.count_approved': mark('Your stock count was approved.'),
   'stock.count_rejected': mark('Your stock count was not approved.'),
   'order.confirmed': mark('Your order was confirmed.'),
+  'order.prompt': mark('Time to order: your usual order is ready to check.'),
+  'order.standing_due': mark('Your standing order is ready to check and place.'),
+  'order.expected_time': mark('Your supplier set a delivery time for your order.'),
+  'order.assigned': mark('You were given a delivery job.'),
   'partner.details.decided': mark('{partnerName} answered your change of business details.'),
 };
 
@@ -125,6 +132,18 @@ export function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: b
       : n.type === 'stock.count_approved' || n.type === 'stock.count_rejected'
         ? '/app/inventory'
         : '/app/inventory?view=expiring';
+  }
+  // Decided 2026-12-10 (owner): an order prompt opens the order screen for that supplier, with the
+  // usual quantities as guesses; a standing order opens its saved order for review.
+  if ((n.type === 'order.prompt' || n.type === 'order.standing_due') && !seller) {
+    const sup = typeof n.payload.sellerId === 'string' ? n.payload.sellerId : '';
+    return n.type === 'order.prompt'
+      ? `/app/order?supplier=${sup}`
+      : `/app/order?supplier=${sup}&review=1`;
+  }
+  // Decided 2026-12-10 (owner): a seller's order notice opens that order's processing page.
+  if (seller && area === 'order' && typeof n.payload.orderId === 'string') {
+    return `/app/orders/${n.payload.orderId}`;
   }
   const pages: Record<string, string> = {
     task: '/app/tasks',

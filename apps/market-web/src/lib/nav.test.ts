@@ -30,7 +30,7 @@ describe('navFor (decided 2026-12-06, store plan)', () => {
     const n = navFor('distributor', 'admin');
     expect(n.tabs.map((t) => t.label)).toEqual(['Today', 'Orders', 'Scan', 'Warehouse', 'More']);
     expect(labels('distributor', 'admin')).toEqual(
-      expect.arrayContaining(['Catalog', 'Price tiers', 'Stores', 'Payments']),
+      expect.arrayContaining(['Catalog & Products', 'Price tiers', 'Stores', 'Payments']),
     );
   });
 

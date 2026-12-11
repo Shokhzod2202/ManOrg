@@ -224,7 +224,9 @@ export class MeService {
         memberships: {
           where: { status: { in: ['pending', 'active', 'rejected'] } },
           orderBy: { createdAt: 'desc' },
-          include: { organization: { select: { id: true, name: true, type: true } } },
+          include: {
+            organization: { select: { id: true, name: true, type: true, deletedAt: true } },
+          },
         },
       },
     });

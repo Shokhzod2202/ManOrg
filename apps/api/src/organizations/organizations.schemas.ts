@@ -22,6 +22,8 @@ export const createOrganizationSchema = z.strictObject({
 
 export const searchOrganizationsSchema = paginationSchema.extend({
   q: z.string().trim().max(120).default(''),
+  /** Decided 2026-12-11 (owner): "Join an organization" searches one kind at a time. */
+  type: z.enum(['provider', 'contractor', 'distributor']).optional(),
 });
 
 export type CreateOrganizationInput = z.infer<typeof createOrganizationSchema>;

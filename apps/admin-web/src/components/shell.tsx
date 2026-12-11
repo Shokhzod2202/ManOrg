@@ -8,13 +8,24 @@ import { useAction } from '../lib/use-load';
 import { ErrorNote } from './ui';
 import { withBase } from '../lib/base-path';
 
-const NAV: [string, string][] = [
-  ['/', 'Overview'],
-  ['/organizations', 'Organizations'],
-  ['/users', 'Accounts'],
-  ['/plans', 'Plans'],
-  ['/announcements', 'Announcements and ads'],
-  ['/access-log', 'Access log'],
+const NAV: [string, [string, string][]][] = [
+  ['Monitor', [['/', 'Overview']]],
+  [
+    'Directory',
+    [
+      ['/organizations', 'Organizations'],
+      ['/users', 'Accounts'],
+      ['/clients', 'Clients'],
+    ],
+  ],
+  [
+    'Business',
+    [
+      ['/plans', 'Plans'],
+      ['/announcements', 'Announcements and ads'],
+    ],
+  ],
+  ['Security', [['/access-log', 'Access log']]],
 ];
 
 /** The Haydar logo with "HAYDAR SYSTEMS" over "System admin", as in the Bakery app. */
@@ -96,10 +107,19 @@ export function Shell({ children }: { children: ReactNode }) {
       <aside className="side">
         <Brand href="/" />
         <nav className="nav">
-          {NAV.map(([href, label]) => (
-            <Link key={href} href={href} className={path === href ? 'on' : ''}>
-              {label}
-            </Link>
+          {NAV.map(([group, links]) => (
+            <div key={group} className="nav-group">
+              <div className="group">{group}</div>
+              {links.map(([href, label]) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className={(href === '/' ? path === '/' : path.startsWith(href)) ? 'on' : ''}
+                >
+                  {label}
+                </Link>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="foot">

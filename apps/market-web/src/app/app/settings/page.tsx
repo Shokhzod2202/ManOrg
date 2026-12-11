@@ -1,5 +1,7 @@
 'use client';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 import { AccountSection, TelegramSection } from '../../../components/settings-sections';
 import { LookSection } from '../../../components/look';
 import { SmartDefaultsSection } from '../../../components/smart-defaults';
@@ -12,11 +14,28 @@ import { t } from '../../../lib/i18n';
  * about the signed-in person only: account, look, smart defaults and Telegram. Everything about
  * the organization is under More → Organization management.
  */
+/** Decided 2026-12-11 (owner): a new account that asked to join sets itself up here meanwhile. */
+function Waiting() {
+  const name = useSearchParams().get('waiting');
+  if (!name) return null;
+  return (
+    <p className="notice" data-testid="waiting-note">
+      {t(
+        'Your request to join {name} was sent. While its admins look at it, check your account details below.',
+        { name },
+      )}
+    </p>
+  );
+}
+
 export default function Settings() {
   const { org } = useSession();
   return (
     <div className="stack">
       <PageHead title={t('Settings')} />
+      <Suspense>
+        <Waiting />
+      </Suspense>
       {org?.role === 'admin' ? (
         <p className="notice" data-testid="org-moved">
           {t('Looking for the logo, name or address? They are in')}{' '}

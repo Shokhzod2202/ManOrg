@@ -3,6 +3,7 @@ import { AnnouncementsModule } from '../announcements/announcements.module';
 import { AuthModule } from '../auth/auth.module';
 import { PlatformAdminController } from './platform-admin.controller';
 import { PlatformAdminGuard } from './platform-admin.guard';
+import { InsightsService } from './insights.service';
 import { PlatformAdminService } from './platform-admin.service';
 import { SupportService } from './support.service';
 
@@ -10,7 +11,7 @@ import { SupportService } from './support.service';
 @Module({
   imports: [AuthModule, AnnouncementsModule],
   controllers: [PlatformAdminController],
-  providers: [PlatformAdminService, PlatformAdminGuard, SupportService],
+  providers: [PlatformAdminService, PlatformAdminGuard, SupportService, InsightsService],
   exports: [SupportService],
 })
 export class PlatformAdminModule {}

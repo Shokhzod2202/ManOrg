@@ -42,6 +42,7 @@ describe('GET /members', () => {
       ownerGrantedAt: null,
       displayName: null,
       title: null,
+      workRoles: [],
       version: 1,
       user: {
         id: w.a.admin.userId,

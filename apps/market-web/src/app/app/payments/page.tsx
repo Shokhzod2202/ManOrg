@@ -208,6 +208,19 @@ export default function Payments() {
         </span>
       </section>
 
+      {seller ? (
+        <Link className="card row between" href="/app/payments/requests" data-testid="pr-open">
+          <span>
+            <strong>{t('Ask stores to pay')}</strong>
+            <br />
+            <span className="muted small">
+              {t('Requests after each delivery and reminders, sent to store admins.')}
+            </span>
+          </span>
+          <span aria-hidden>›</span>
+        </Link>
+      ) : null}
+
       {msg ? <div className="notice ok">{msg}</div> : null}
 
       {confirmList.length ? (

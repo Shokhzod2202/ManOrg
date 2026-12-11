@@ -23,6 +23,9 @@ const listOps = operations.filter(
     // Decided 2026-12-09: client endpoints run as a client, outside any organization; their
     // isolation (one client never sees another's rows) is covered in test/api/checkout.test.ts.
     op.actor !== 'client' &&
+    // Decided 2026-12-10: distributor-only settings answer 403 to the bakeries of this world;
+    // their suites check that another distributor never sees or changes them.
+    op.actor !== 'distributor' &&
     // A GET that never answers 200 (GET /mcp is always 405) returns no data to check.
     '200' in op.responses,
 );

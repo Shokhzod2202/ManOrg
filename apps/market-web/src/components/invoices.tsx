@@ -78,7 +78,7 @@ export function useInvoices(suppliers: Party[] | null, days: number) {
  * Saves a file. On a phone the share sheet offers "Save to Files" (a home-screen app on iPhone
  * cannot download); elsewhere the browser downloads it.
  */
-async function saveFile(file: File) {
+export async function saveFile(file: File) {
   const touch = window.matchMedia('(pointer: coarse)').matches;
   if (touch && navigator.canShare?.({ files: [file] })) {
     try {

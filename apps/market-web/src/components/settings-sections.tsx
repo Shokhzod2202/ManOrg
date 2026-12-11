@@ -4,8 +4,9 @@
  * organization sections, in the same card layout: account, Telegram, workplace location, what
  * employees may read, and admins who work shifts. Same API, so the server checks everything.
  */
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import { Qr } from './qr';
+import { telegramStatus, useTelegramConnect } from './telegram-connect';
 import { ErrorNote, Loaded } from './ui';
 import { ApiError, del, get, patch, post, put, sessionCall } from '../lib/api';
 import { useSession } from '../lib/session';
@@ -335,18 +336,6 @@ export function AccountSection() {
   );
 }
 
-interface TelegramStatus {
-  available: boolean;
-  connected: boolean;
-  username?: string | null;
-  botUsername?: string | null;
-}
-
-/** A phone opens Telegram straight away; a computer shows a QR code to scan with the phone. */
-function onPhone(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
-}
-
 /**
  * The store's notifications in a Telegram chat. Decided 2026-12-10 (Shokhzod): stores and
  * distributors use the store bot (@Haydar_store_bot), so this connects to /me/telegram/store;
@@ -354,47 +343,14 @@ function onPhone(): boolean {
  * the page checks every few seconds until the chat is connected (for five minutes).
  */
 export function TelegramSection() {
-  const st = useLoad(() => get<TelegramStatus>('/me/telegram/store', { org: null }));
-  const [err, setErr] = useState<string | null>(null);
-  const [waiting, setWaiting] = useState(false);
-  const [qr, setQr] = useState<string | null>(null);
-  const live = useRef(true);
-  useEffect(
-    () => () => {
-      live.current = false;
-    },
-    [],
-  );
-
-  async function connect() {
-    setErr(null);
-    const phone = onPhone();
-    // Open the window first so phone browsers do not block it, then point it at the bot.
-    const win = phone ? window.open('', '_blank') : null;
-    try {
-      const link = await post<{ url: string }>('/me/telegram/store/link', undefined, {
-        org: null,
-      });
-      if (phone) {
-        if (win) win.location.href = link.url;
-        else window.location.href = link.url;
-      } else setQr(link.url);
-      setWaiting(true);
-      for (let i = 0; i < 100 && live.current; i += 1) {
-        await new Promise((r) => setTimeout(r, 3000));
-        if ((await get<TelegramStatus>('/me/telegram/store', { org: null })).connected) break;
-      }
-    } catch (e) {
-      win?.close();
-      setErr(message(e));
-    } finally {
-      if (live.current) {
-        setWaiting(false);
-        setQr(null);
-        void st.reload();
-      }
-    }
-  }
+  const st = useLoad(telegramStatus);
+  const {
+    connect,
+    error: err,
+    setError: setErr,
+    waiting,
+    qr,
+  } = useTelegramConnect(() => void st.reload());
 
   return (
     <section className="card stack" data-testid="telegram">

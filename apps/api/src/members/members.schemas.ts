@@ -28,10 +28,15 @@ export const updateMemberSchema = z
     displayName: z.string().trim().max(100).nullable().optional(),
     /** Decided 2026-11-29: the person's title here, e.g. "Head baker"; empty or null clears it. */
     title: z.string().trim().max(60).nullable().optional(),
+    /** Decided 2026-12-10 (owner): what the person does here, for choosing who handles an order. */
+    workRoles: z
+      .array(z.enum(['driver', 'loader', 'picker']))
+      .max(3)
+      .optional(),
   })
   .refine(
     (v) => Object.values(v).some((x) => x !== undefined),
-    'Send role, status, worksShifts, displayName or title.',
+    'Send role, status, worksShifts, displayName, title or workRoles.',
   );
 
 /**

@@ -5,6 +5,8 @@ import { paginationSchema } from '../common/pagination';
 export const listOrganizationsSchema = paginationSchema.extend({
   q: z.string().trim().max(120).default(''),
   type: z.enum(['provider', 'contractor', 'distributor']).optional(),
+  /** Decided 2026-12-11 (owner): filter by state; deleted ones can be restored. */
+  status: z.enum(['active', 'suspended', 'deleted']).optional(),
 });
 
 export const listUsersSchema = paginationSchema.extend({
@@ -99,3 +101,25 @@ export type SuspendInput = z.infer<typeof suspendSchema>;
 export type CreateAnnouncementInput = z.infer<typeof createAnnouncementSchema>;
 export type UpdateAnnouncementInput = z.infer<typeof updateAnnouncementSchema>;
 export type Audience = z.infer<typeof audienceSchema>;
+
+/** Decided 2026-12-11 (owner): the system admin sees clients (shoppers) and their stores. */
+export const listClientsSchema = paginationSchema.extend({
+  q: z.string().trim().max(120).default(''),
+});
+export type ListClientsInput = z.infer<typeof listClientsSchema>;
+
+/** Decided 2026-12-11 (owner): restoring a deleted organization, at any time, with a reason. */
+export const restoreOrganizationSchema = z.strictObject({
+  reason: z.string().trim().min(1, 'Say why.').max(300),
+});
+
+/**
+ * Decided 2026-12-11 (owner): give an account access to an organization after checking who
+ * they are, e.g. an owner who lost access. The reason says what was checked.
+ */
+export const grantAccessSchema = z.strictObject({
+  userId: z.uuid(),
+  role: z.enum(['admin', 'employee']),
+  reason: z.string().trim().min(1, 'Say what you checked.').max(300),
+});
+export type GrantAccessInput = z.infer<typeof grantAccessSchema>;

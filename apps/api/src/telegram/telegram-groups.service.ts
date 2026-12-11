@@ -7,6 +7,7 @@ import { type AuthUser, dbContext, memberCan, type OrgContext } from '../common/
 import { localDate } from '../common/time';
 import { env } from '../config/env';
 import { DatabaseService } from '../database/database.service';
+import { StorageService } from '../storage/storage.service';
 import { placeOrderSchema } from '../orders/orders.schemas';
 import { OrdersService } from '../orders/orders.service';
 import { createLlmProvider } from '../bot/llm/factory';
@@ -32,6 +33,18 @@ const STALE_MS = 24 * 60 * 60_000;
 const BATCH = 20;
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
+
+type ChatBot = 'bakery' | 'store';
+/** Decided 2026-12-10: bakeries keep the bakery bot; distributors use the store bot. */
+const botOf = (org: OrgContext): ChatBot =>
+  org.organizationType === 'distributor' ? 'store' : 'bakery';
+
+/** A picture in a catalog post: its storage key and the words under it. */
+export interface PostPicture {
+  key: string;
+  type?: string;
+  caption: string;
+}
 
 /** An organization or draft id in 22 characters, so codes and buttons can carry them. */
 function packId(uuid: string): string {
@@ -83,6 +96,22 @@ export class TelegramGroupsService implements OnModuleInit {
   private readonly client: TelegramClient | null = this.config.TELEGRAM_BOT_TOKEN
     ? new TelegramClient(this.config.TELEGRAM_BOT_TOKEN, this.config.TELEGRAM_API_URL)
     : null;
+  /**
+   * Decided 2026-12-10 (owner): distributors' groups, topics and channels use the store bot. It
+   * only connects them and posts there (deliveries, the catalog); ordering in groups stays the
+   * bakery bot's.
+   */
+  private readonly storeClient: TelegramClient | null = this.config.TELEGRAM_STORE_BOT_TOKEN
+    ? new TelegramClient(this.config.TELEGRAM_STORE_BOT_TOKEN, this.config.TELEGRAM_API_URL)
+    : null;
+  private clientFor(bot: string): TelegramClient | null {
+    return bot === 'store' ? this.storeClient : this.client;
+  }
+  private botName(bot: ChatBot): string {
+    return bot === 'store'
+      ? this.config.TELEGRAM_STORE_BOT_USERNAME
+      : this.config.TELEGRAM_BOT_USERNAME;
+  }
   private sending = false;
   /**
    * Decided 2026-12-03: the same AI model as the in-app bot reads free-text orders, at low effort
@@ -94,6 +123,7 @@ export class TelegramGroupsService implements OnModuleInit {
     private readonly db: DatabaseService,
     private readonly audit: AuditService,
     private readonly moduleRef: ModuleRef,
+    private readonly storage: StorageService,
   ) {}
 
   /**
@@ -139,13 +169,17 @@ export class TelegramGroupsService implements OnModuleInit {
           })
         ).map((o) => [o.id, o.name]),
       );
+      const bot = botOf(org);
       return {
-        available: this.client !== null,
-        botUsername: this.config.TELEGRAM_BOT_USERNAME,
+        available: this.clientFor(bot) !== null,
+        botUsername: this.botName(bot),
         items: rows.map((r) => ({
           id: r.id,
           title: r.title,
           topic: r.threadId !== null,
+          kind: r.chatKind,
+          deliveryEvents: r.deliveryEvents,
+          version: r.version,
           contractor: r.contractorOrgId
             ? { id: r.contractorOrgId, name: names.get(r.contractorOrgId) ?? '' }
             : null,
@@ -160,14 +194,16 @@ export class TelegramGroupsService implements OnModuleInit {
    * the bot finds the code inside it; only a hash of the secret part is stored.
    */
   createCode(user: AuthUser, org: OrgContext, contractorId: string | null) {
-    if (!this.client) {
+    if (org.organizationType !== 'provider' && org.organizationType !== 'distributor')
+      throw Errors.forbidden();
+    const chatBot = botOf(org);
+    if (!this.clientFor(chatBot)) {
       throw new AppError(
         HttpStatus.SERVICE_UNAVAILABLE,
         'TELEGRAM_NOT_CONFIGURED',
         'Telegram is not set up on this server yet.',
       );
     }
-    if (org.organizationType !== 'provider') throw Errors.forbidden();
     return this.db.run(dbContext(user, org), async (tx) => {
       if (contractorId) {
         const link = await tx.contractorLink.findFirst({
@@ -190,6 +226,7 @@ export class TelegramGroupsService implements OnModuleInit {
           codeHash: hash(secret),
           expiresAt,
           createdById: user.userId,
+          bot: chatBot,
         },
       });
       await this.audit.record(tx, {
@@ -200,12 +237,20 @@ export class TelegramGroupsService implements OnModuleInit {
         entityId: row.id,
         after: { contractorId, expiresAt },
       });
-      const bot = this.config.TELEGRAM_BOT_USERNAME;
+      const bot = this.botName(chatBot);
       return {
         code,
         command: `/connect@${bot} ${code}`,
         // Opens Telegram's "add to group" screen; the bot then connects the chosen group.
         addToGroupUrl: `https://t.me/${bot}?startgroup=${code}`,
+        // Decided 2026-12-10: channels only for the store bot. Add it as an admin who may post,
+        // then post `/connect CODE` in the channel.
+        ...(chatBot === 'store'
+          ? {
+              addToChannelUrl: `https://t.me/${bot}?startchannel&admin=post_messages`,
+              channelCommand: `/connect ${code}`,
+            }
+          : {}),
         expiresAt,
       };
     });
@@ -237,10 +282,35 @@ export class TelegramGroupsService implements OnModuleInit {
       link.chatId,
       link.threadId,
       t('This chat was disconnected from Haydar.', link.locale),
+      link.bot,
     );
   }
 
   // ------------------------------------------------------------------ messages from groups
+
+  /**
+   * Decided 2026-12-10 (owner): the store bot in a distributor's group, topic or channel only
+   * connects it (/connect CODE) and explains itself; it takes no orders there.
+   */
+  async handleStoreMessage(msg: GroupMessage, kind: 'group' | 'channel'): Promise<void> {
+    const text = msg.text ?? msg.caption;
+    if (!text) return;
+    // In a channel the command has no bot name; in a group it may.
+    const command = parseCommand(text, this.config.TELEGRAM_STORE_BOT_USERNAME);
+    if (!command) return;
+    if ((command.name === 'connect' || command.name === 'start') && command.body)
+      return this.connect(msg, command.body.split(/\s+/)[0]!, 'store', kind);
+    if (kind === 'group' && (command.name === 'help' || command.name === 'start'))
+      await this.reply(
+        msg,
+        t(
+          'This bot posts deliveries and the catalog of a Haydar supplier. To connect this chat, make a code in Haydar: Organization → Telegram groups and channels.',
+          null,
+        ),
+        undefined,
+        'store',
+      );
+  }
 
   async handleMessage(msg: GroupMessage): Promise<void> {
     const text = msg.text ?? msg.caption;
@@ -255,21 +325,30 @@ export class TelegramGroupsService implements OnModuleInit {
       return this.note(msg, groupHelp(this.config.TELEGRAM_BOT_USERNAME, null));
   }
 
-  private async connect(msg: GroupMessage, code: string): Promise<void> {
+  private async connect(
+    msg: GroupMessage,
+    code: string,
+    bot: ChatBot = 'bakery',
+    kind: 'group' | 'channel' = 'group',
+  ): Promise<void> {
     const organizationId = unpackId(code.slice(0, 22));
     const secret = code.slice(22);
-    const fail = () =>
-      this.note(
+    const fail = async () => {
+      await this.reply(
         msg,
         t('This code has expired. Make a new one in Haydar: Settings → Telegram groups.', null),
+        undefined,
+        bot,
       );
+    };
     if (!organizationId || secret.length < 20 || secret.length > 40) return fail();
-    const threadId = topicOf(msg);
+    const threadId = kind === 'channel' ? null : topicOf(msg);
     const result = await this.db.run({ organizationId, userId: null }, async (tx) => {
       const found = await tx.telegramChatCode.findFirst({
         where: { organizationId, codeHash: hash(secret) },
       });
-      if (!found || found.usedAt || found.expiresAt < new Date()) return null;
+      // A code works only with the bot it was made for.
+      if (!found || found.usedAt || found.expiresAt < new Date() || found.bot !== bot) return null;
       const used = await tx.telegramChatCode.updateMany({
         where: { id: found.id, usedAt: null },
         data: { usedAt: new Date() },
@@ -304,6 +383,8 @@ export class TelegramGroupsService implements OnModuleInit {
           title: msg.chat.title?.slice(0, 200) ?? null,
           locale: admin?.locale ?? 'en',
           linkedById: result.createdById,
+          bot,
+          chatKind: kind,
         },
       });
       await this.audit.record(tx, {
@@ -315,6 +396,8 @@ export class TelegramGroupsService implements OnModuleInit {
         after: {
           title: link.title,
           topic: threadId !== null,
+          kind,
+          bot,
           contractorOrgId: result.contractorOrgId,
           replaced: replaced.count,
           telegramUser: msg.from?.username ?? null,
@@ -342,6 +425,10 @@ export class TelegramGroupsService implements OnModuleInit {
           t('Connected to <b>{bakery}</b>.', l, { bakery: esc(linked.bakery) }),
           t("Every store's deliveries are posted here.", l),
         ];
+    if (bot === 'store') {
+      await this.reply(msg, lines[0]!, undefined, 'store');
+      return;
+    }
     await this.note(msg, [...lines, '', t('Send /help to see how to order.', l)].join('\n'));
   }
 
@@ -731,12 +818,15 @@ export class TelegramGroupsService implements OnModuleInit {
 
   /** Sends waiting delivery posts, oldest first, each read in its provider's organization. */
   async sendPosts(now = new Date()): Promise<number> {
-    if (!this.client || this.sending) return 0;
+    if ((!this.client && !this.storeClient) || this.sending) return 0;
     this.sending = true;
     let sent = 0;
     try {
       const orgs = await this.db.run({ organizationId: null, userId: SYSTEM_USER }, (tx) =>
-        tx.organization.findMany({ where: { type: 'provider' }, select: { id: true } }),
+        tx.organization.findMany({
+          where: { type: { in: ['provider', 'distributor'] } },
+          select: { id: true },
+        }),
       );
       for (const o of orgs) {
         const result = await this.sendFor(o.id, now);
@@ -780,8 +870,10 @@ export class TelegramGroupsService implements OnModuleInit {
         await mark({ failedAt: new Date() });
         continue;
       }
+      const client = this.clientFor(link.bot);
+      if (!client) continue;
       try {
-        await this.client!.post(link.chatId, post.text, { threadId: link.threadId });
+        await this.deliver(client, link, post);
         await mark({ sentAt: new Date() });
         sent += 1;
       } catch (error) {
@@ -821,6 +913,60 @@ export class TelegramGroupsService implements OnModuleInit {
     return { sent, rateLimited: false };
   }
 
+  /**
+   * One post: a catalog post's pictures first, as albums of up to ten with a name and price under
+   * each, then the text (with its button). Pictures are uploaded, so they need no public address.
+   */
+  private async deliver(
+    client: TelegramClient,
+    link: { chatId: bigint; threadId: number | null },
+    post: { text: string; media: unknown; url: string | null },
+  ): Promise<void> {
+    const media = Array.isArray(post.media) ? (post.media as PostPicture[]) : [];
+    const pictures: { bytes: Buffer; type: string; caption: string }[] = [];
+    for (const m of media) {
+      const bytes = await this.storage.read(m.key).catch(() => null);
+      if (bytes) pictures.push({ bytes, type: m.type ?? 'image/jpeg', caption: m.caption });
+    }
+    for (let i = 0; i < pictures.length; i += 10)
+      await client.sendAlbum(link.chatId, pictures.slice(i, i + 10), { threadId: link.threadId });
+    await client.post(link.chatId, post.text, {
+      threadId: link.threadId,
+      ...(post.url ? { buttons: [[{ text: t('Open the catalog', null), url: post.url }]] } : {}),
+    });
+  }
+
+  /** Decided 2026-12-10 (owner): which delivery events a connected chat gets. */
+  updateLink(
+    user: AuthUser,
+    org: OrgContext,
+    id: string,
+    input: { version: number; deliveryEvents: string[] },
+  ) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const found = await tx.telegramChatLink.findFirst({
+        where: { id, organizationId: org.organizationId, disconnectedAt: null },
+      });
+      if (!found) throw Errors.notFound('Telegram group');
+      const deliveryEvents = [...new Set(input.deliveryEvents)];
+      const result = await tx.telegramChatLink.updateMany({
+        where: { id, version: input.version },
+        data: { deliveryEvents, version: { increment: 1 } },
+      });
+      if (result.count !== 1) throw Errors.versionConflict();
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'telegram_group.update',
+        entity: 'telegram_chat_link',
+        entityId: id,
+        before: { deliveryEvents: found.deliveryEvents },
+        after: { deliveryEvents },
+      });
+      return { id, deliveryEvents, version: found.version + 1 };
+    });
+  }
+
   // ------------------------------------------------------------------ helpers
 
   /** Answers in the same topic, as a reply to the command. Returns the new message's id. */
@@ -828,9 +974,10 @@ export class TelegramGroupsService implements OnModuleInit {
     msg: GroupMessage,
     text: string,
     buttons?: { text: string; callback_data: string }[][],
+    bot: ChatBot = 'bakery',
   ): Promise<number | null> {
     try {
-      const sent = await this.client?.post(msg.chat.id, text, {
+      const sent = await this.clientFor(bot)?.post(msg.chat.id, text, {
         threadId: topicOf(msg),
         replyTo: msg.message_id,
         ...(buttons ? { buttons } : {}),
@@ -859,9 +1006,14 @@ export class TelegramGroupsService implements OnModuleInit {
     await this.reply(msg, text);
   }
 
-  private async say(chatId: bigint, threadId: number | null, text: string): Promise<void> {
+  private async say(
+    chatId: bigint,
+    threadId: number | null,
+    text: string,
+    bot = 'bakery',
+  ): Promise<void> {
     try {
-      await this.client?.post(chatId, text, { threadId });
+      await this.clientFor(bot)?.post(chatId, text, { threadId });
     } catch (error) {
       this.logger.warn(error instanceof Error ? error.message : 'Telegram message failed');
     }

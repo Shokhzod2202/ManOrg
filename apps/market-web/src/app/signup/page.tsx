@@ -9,6 +9,7 @@ import { useSession } from '../../lib/session';
 import { nextQuery, safeNext } from '../../lib/next-page';
 import { useAction } from '../../lib/use-load';
 import { SiteBrand } from '../../components/top-bar';
+import { OrgSearch } from '../../components/join-org';
 import { LanguagePicker, mark, t } from '../../lib/i18n';
 
 type Kind = 'provider' | 'contractor' | 'distributor';
@@ -53,11 +54,25 @@ function SignUp() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [orgName, setOrgName] = useState('');
+  // Decided 2026-12-11 (owner): sign-up offers Create or Join an existing organization.
+  const [mode, setMode] = useState<'create' | 'join'>(
+    params.get('mode') === 'join' ? 'join' : 'create',
+  );
+  // Search needs an account, so joining makes the account first, then finds the organization.
+  const [fresh, setFresh] = useState(false);
   const act = useAction();
   const chosen = KINDS.find((k) => k.kind === kind) ?? KINDS[1]!;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (mode === 'join') {
+      await act.run(async () => {
+        await sessionCall('register', { name, email, password });
+        setFresh(true);
+        await reloadMe();
+      });
+      return;
+    }
     await act.run(async () => {
       if (!me) await sessionCall('register', { name, email, password });
       const created = await post<{ organization: { id: string } }>(
@@ -85,8 +100,48 @@ function SignUp() {
           <LanguagePicker />
         </div>
         {/* Signed in, this only adds an organization to the account (decided 2026-12-07). */}
-        <h2>{me ? t('Create an organization') : t('Create your account')}</h2>
-        {picking ? (
+        <h2>
+          {me
+            ? mode === 'join'
+              ? t('Join an organization')
+              : t('Create an organization')
+            : t('Create your account')}
+        </h2>
+        <div className="mode-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'create'}
+            className={mode === 'create' ? 'on' : ''}
+            onClick={() => setMode('create')}
+          >
+            {t('Create an organization')}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'join'}
+            className={mode === 'join' ? 'on' : ''}
+            onClick={() => setMode('join')}
+            data-testid="mode-join"
+          >
+            {t('Join an organization')}
+          </button>
+        </div>
+        {mode === 'join' ? (
+          me ? (
+            <OrgSearch
+              onSent={(o) =>
+                // A new account sets itself up while the request waits; others see the waiting page.
+                router.push(fresh ? `/app/settings?waiting=${encodeURIComponent(o.name)}` : '/app')
+              }
+            />
+          ) : (
+            <p className="muted small">
+              {t('First your account, then you find the organization and ask to join.')}
+            </p>
+          )
+        ) : picking ? (
           <div className="choice" role="radiogroup" aria-label={t('Kind of business')}>
             {KINDS.map((k) => (
               <button
@@ -114,10 +169,14 @@ function SignUp() {
         )}
         {me ? (
           <p className="muted small">
-            {t(
-              'Signed in as {name}. The new organization is added to your account, and you can switch between them at the top.',
-              { name: me.name },
-            )}
+            {mode === 'join'
+              ? t('Signed in as {name}. The organization’s admins approve your request.', {
+                  name: me.name,
+                })
+              : t(
+                  'Signed in as {name}. The new organization is added to your account, and you can switch between them at the top.',
+                  { name: me.name },
+                )}
           </p>
         ) : (
           <>
@@ -157,19 +216,29 @@ function SignUp() {
             </label>
           </>
         )}
-        <label>
-          {t(chosen.orgLabel)}
-          <input
-            value={orgName}
-            onChange={(e) => setOrgName(e.target.value)}
-            required
-            maxLength={120}
-          />
-        </label>
+        {mode === 'create' ? (
+          <label>
+            {t(chosen.orgLabel)}
+            <input
+              value={orgName}
+              onChange={(e) => setOrgName(e.target.value)}
+              required
+              maxLength={120}
+            />
+          </label>
+        ) : null}
         <ErrorNote error={act.error} />
-        <button disabled={act.busy}>
-          {act.busy ? t('Creating…') : me ? t('Create organization') : t('Create account')}
-        </button>
+        {mode === 'join' && me ? null : (
+          <button disabled={act.busy} data-testid="signup-submit">
+            {act.busy
+              ? t('Creating…')
+              : mode === 'join'
+                ? t('Create account and find the organization')
+                : me
+                  ? t('Create organization')
+                  : t('Create account')}
+          </button>
+        )}
         {me ? null : (
           <p className="muted small">
             {t('Already have an account?')}{' '}

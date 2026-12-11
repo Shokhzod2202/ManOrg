@@ -32,6 +32,8 @@ const KO: Record<string, string> = {
   'Your application was approved. You can sign in and start.':
     '신청이 승인되었습니다. 로그인해서 시작하세요.',
   'Your application was not approved.': '신청이 승인되지 않았습니다.',
+  '<b>{name}</b> was deleted by its owner. It can be restored within 30 days.':
+    '<b>{name}</b>이(가) 소유자에 의해 삭제되었습니다. 30일 안에 복구할 수 있습니다.',
   'Ingredient order: <b>{name}</b> × {quantity} packs': '재료 주문: <b>{name}</b> × {quantity}포장',
   'An ingredient order was bought. Check it when it arrives.':
     '재료 주문을 구매했습니다. 도착하면 확인하세요.',
@@ -57,6 +59,20 @@ const KO: Record<string, string> = {
   'Change accepted: <b>{product}</b> now {quantity}':
     '변경 수락: <b>{product}</b> 이제 {quantity}개',
   'Change not accepted: <b>{product}</b>': '변경 거절: <b>{product}</b>',
+  '<b>{seller}</b> asks for payment: the delivery of {date} came to <b>{amount} won</b>. You owe <b>{due} won</b> in total.':
+    '<b>{seller}</b>의 결제 요청: {date} 배송 금액은 <b>{amount}원</b>입니다. 총 <b>{due}원</b>을 결제해야 합니다.',
+  'Reminder from <b>{seller}</b>: you owe <b>{due} won</b>. Pay and confirm it in Payments.':
+    '<b>{seller}</b> 결제 알림: <b>{due}원</b>이 남아 있습니다. 결제 후 결제 메뉴에서 확인해 주세요.',
+  'Time to order from <b>{seller}</b> for {date}. Orders close at {time}; your usual order is ready to check.':
+    '<b>{seller}</b>에 {date} 주문할 시간이에요. 주문 마감은 {time}이고, 평소 주문을 확인할 수 있어요.',
+  'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.':
+    '<b>{seller}</b> {date} 정기 주문이 준비됐어요. {time} 전에 확인하고 주문하세요.',
+  'You are the driver for <b>{store}</b>, delivery {date}.':
+    '<b>{store}</b> {date} 배송의 운전 담당입니다.',
+  'You are the loader for <b>{store}</b>, delivery {date}.':
+    '<b>{store}</b> {date} 배송의 상차 담당입니다.',
+  'Your order for {date} is expected at <b>{time}</b>.':
+    '{date} 주문은 <b>{time}</b>에 도착할 예정입니다.',
   'A store confirmed a payment of <b>{amount} won</b>. Review it in Finance.':
     '매장이 <b>{amount}원</b> 입금을 확인했습니다. 정산에서 검토하세요.',
   'Your payment of <b>{amount} won</b> was approved.': '<b>{amount}원</b> 입금이 승인되었습니다.',
@@ -185,6 +201,12 @@ const KO: Record<string, string> = {
     '중지되었습니다. Haydar 앱의 설정에서 다시 연결하세요.',
   'Disconnected from Haydar. You will not get messages here any more.':
     'Haydar 연결이 해제되었습니다. 더 이상 여기로 메시지가 오지 않습니다.',
+  // Decided 2026-12-10 (owner): the store bot in distributors' groups and channels.
+  'This bot posts deliveries and the catalog of a Haydar supplier. To connect this chat, make a code in Haydar: Organization → Telegram groups and channels.':
+    '이 봇은 Haydar 공급업체의 배송과 카탈로그를 게시합니다. 이 채팅을 연결하려면 Haydar의 조직 → 텔레그램 그룹과 채널에서 코드를 만드세요.',
+  'Open the catalog': '카탈로그 열기',
+  Catalog: '카탈로그',
+  'No products to show right now.': '지금 보여줄 상품이 없습니다.',
 };
 
 const UZ: Record<string, string> = {
@@ -215,6 +237,8 @@ const UZ: Record<string, string> = {
   'Your application was approved. You can sign in and start.':
     'Arizangiz tasdiqlandi. Kirib, ishni boshlashingiz mumkin.',
   'Your application was not approved.': 'Arizangiz tasdiqlanmadi.',
+  '<b>{name}</b> was deleted by its owner. It can be restored within 30 days.':
+    '<b>{name}</b> egasi tomonidan oʻchirildi. Uni 30 kun ichida tiklash mumkin.',
   'Ingredient order: <b>{name}</b> × {quantity} packs':
     'Masalliq buyurtmasi: <b>{name}</b> × {quantity} qadoq',
   'An ingredient order was bought. Check it when it arrives.':
@@ -241,6 +265,20 @@ const UZ: Record<string, string> = {
   'Change accepted: <b>{product}</b> now {quantity}':
     'Oʻzgarish qabul qilindi: <b>{product}</b> endi {quantity}',
   'Change not accepted: <b>{product}</b>': 'Oʻzgarish qabul qilinmadi: <b>{product}</b>',
+  '<b>{seller}</b> asks for payment: the delivery of {date} came to <b>{amount} won</b>. You owe <b>{due} won</b> in total.':
+    '<b>{seller}</b> toʻlov soʻramoqda: {date} yetkazmasi <b>{amount} von</b>. Jami <b>{due} von</b> qarzingiz bor.',
+  'Reminder from <b>{seller}</b>: you owe <b>{due} won</b>. Pay and confirm it in Payments.':
+    '<b>{seller}</b>dan eslatma: <b>{due} von</b> qarzingiz bor. Toʻlang va Toʻlovlar boʻlimida tasdiqlang.',
+  'Time to order from <b>{seller}</b> for {date}. Orders close at {time}; your usual order is ready to check.':
+    '<b>{seller}</b>dan {date} uchun buyurtma berish vaqti. Buyurtmalar soat {time} da yopiladi; odatiy buyurtmangiz tekshirishga tayyor.',
+  'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.':
+    '<b>{seller}</b>dan {date} uchun doimiy buyurtmangiz tayyor. Uni tekshirib, soat {time} dan oldin bering.',
+  'You are the driver for <b>{store}</b>, delivery {date}.':
+    'Siz <b>{store}</b> uchun {date} yetkazmasining haydovchisisiz.',
+  'You are the loader for <b>{store}</b>, delivery {date}.':
+    'Siz <b>{store}</b> uchun {date} yetkazmasining yuk ortuvchisisiz.',
+  'Your order for {date} is expected at <b>{time}</b>.':
+    '{date} buyurtmangiz soat <b>{time}</b> da yetib kelishi kutilmoqda.',
   'A store confirmed a payment of <b>{amount} won</b>. Review it in Finance.':
     'Doʻkon <b>{amount} von</b> toʻlovni tasdiqladi. Uni Moliya boʻlimida koʻrib chiqing.',
   'Your payment of <b>{amount} won</b> was approved.':
@@ -377,6 +415,12 @@ const UZ: Record<string, string> = {
     'Toʻxtatildi. Haydar ilovasidagi Sozlamalardan qayta ulang.',
   'Disconnected from Haydar. You will not get messages here any more.':
     'Haydardan uzildi. Bu yerga boshqa xabar kelmaydi.',
+  // Decided 2026-12-10 (owner): the store bot in distributors' groups and channels.
+  'This bot posts deliveries and the catalog of a Haydar supplier. To connect this chat, make a code in Haydar: Organization → Telegram groups and channels.':
+    'Bu bot Haydar yetkazib beruvchisining yetkazib berishlari va katalogini joylaydi. Bu chatni ulash uchun Haydarda kod yarating: Tashkilot → Telegram guruhlari va kanallari.',
+  'Open the catalog': 'Katalogni ochish',
+  Catalog: 'Katalog',
+  'No products to show right now.': 'Hozircha koʻrsatadigan mahsulot yoʻq.',
 };
 
 export const SERVER_TEXT: Record<Exclude<Locale, 'en'>, Record<string, string>> = {

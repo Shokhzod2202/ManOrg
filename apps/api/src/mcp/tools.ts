@@ -360,6 +360,73 @@ export const TOOLS: Tool[] = [
     }),
   }),
   tool({
+    name: 'get_payment_requests',
+    title: 'Payment requests and reminders (distributor)',
+    description:
+      'The default rule and each store’s rule for asking stores to pay: after each confirmed delivery, and reminders (off, weekly on a weekday at a time, or N days after an unpaid delivery), with what each store owes now and the day it was last reminded.',
+    input: z.object({}),
+    write: false,
+    scope: 'finance',
+    types: ['distributor'],
+    call: () => ({ method: 'GET', path: '/payment-requests/settings' }),
+  }),
+  tool({
+    name: 'set_payment_requests',
+    title: 'Set payment requests (distributor)',
+    description:
+      'Sets the default rule (store_id null) or one store’s own rule. custom false makes a store follow the default again. Read get_payment_requests first and pass the version shown there (0 when the rule was never saved).',
+    input: z.object({
+      store_id: id('store organization').nullable(),
+      version: z
+        .number()
+        .int()
+        .min(0)
+        .describe('The version from get_payment_requests (0 if never saved).'),
+      custom: z.boolean().default(true).describe('For a store: false follows the default rule.'),
+      after_delivery: z.boolean().describe('Ask for payment once a delivery is confirmed.'),
+      reminder: z.enum(['off', 'weekly', 'days_after']),
+      weekday: z.number().int().min(0).max(6).default(1).describe('For weekly: 0 = Sunday.'),
+      time: z
+        .string()
+        .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+        .default('10:00')
+        .describe('HH:MM in Asia/Seoul.'),
+      days: z.number().int().min(1).max(60).default(7).describe('For days_after.'),
+    }),
+    write: true,
+    scope: 'finance',
+    types: ['distributor'],
+    call: (a) => ({
+      method: 'PUT',
+      path: '/payment-requests/settings',
+      body: {
+        contractorId: a.store_id,
+        version: a.version,
+        custom: a.custom,
+        afterDelivery: a.after_delivery,
+        reminder: a.reminder,
+        weekday: a.weekday,
+        time: a.time,
+        days: a.days,
+      },
+    }),
+  }),
+  tool({
+    name: 'remind_store_to_pay',
+    title: 'Remind a store to pay (distributor)',
+    description:
+      'Sends the store’s admins a reminder of what they owe now. At most once a day per store (scheduled reminders count); nothing is sent when nothing is due.',
+    input: z.object({ store_id: id('store organization') }),
+    write: true,
+    scope: 'finance',
+    types: ['distributor'],
+    call: (a) => ({
+      method: 'POST',
+      path: '/payment-requests/remind',
+      body: { contractorId: a.store_id },
+    }),
+  }),
+  tool({
     name: 'expenses_report',
     title: 'Expenses',
     description:
@@ -894,6 +961,49 @@ export const TOOLS: Tool[] = [
     }),
   }),
   tool({
+    name: 'list_standing_orders',
+    title: 'Standing orders (store)',
+    description:
+      'Each distributor this store buys from, with its delivery weekdays and the store’s standing order: on or off, the delivery weekdays it repeats on, and its lines. A standing order becomes a saved order to confirm before each matching delivery day; it is never placed on its own.',
+    input: z.object({}),
+    write: false,
+    scope: 'orders',
+    types: STORES,
+    call: () => ({ method: 'GET', path: '/standing-orders' }),
+  }),
+  tool({
+    name: 'set_standing_order',
+    title: 'Set a standing order (store)',
+    description:
+      'Saves the store’s repeating order from one distributor: the delivery weekdays (0 = Sunday, only days the distributor delivers) and the products with quantities. Read list_standing_orders first and pass the version shown there (0 when there is none). enabled false keeps it but stops it.',
+    input: z.object({
+      supplier_id: id('distributor organization'),
+      version: z
+        .number()
+        .int()
+        .min(0)
+        .describe('The version from list_standing_orders (0 if none).'),
+      enabled: z.boolean(),
+      weekdays: z.array(z.number().int().min(0).max(6)).max(7),
+      lines: z
+        .array(z.object({ product_id: id('product'), quantity: z.number().int().min(1) }))
+        .max(300),
+    }),
+    write: true,
+    scope: 'orders',
+    types: STORES,
+    call: (a) => ({
+      method: 'PUT',
+      path: `/standing-orders/${a.supplier_id}`,
+      body: {
+        version: a.version,
+        enabled: a.enabled,
+        weekdays: a.weekdays,
+        lines: a.lines.map((l) => ({ productId: l.product_id, quantity: l.quantity })),
+      },
+    }),
+  }),
+  tool({
     name: 'request_order_change',
     title: 'Ask to change an order',
     description:
@@ -953,6 +1063,57 @@ export const TOOLS: Tool[] = [
       path: `/orders/${a.order_id}/confirm`,
       body: a.note ? { note: a.note } : {},
     }),
+  }),
+  tool({
+    name: 'process_order',
+    title: 'Start processing an order (distributor)',
+    description:
+      'Moves a store’s new order to Open orders (being processed). Safe to repeat: the first time counts.',
+    input: z.object({ order_id: id('order') }),
+    write: true,
+    scope: 'orders',
+    types: ['distributor'],
+    call: (a) => ({ method: 'POST', path: `/orders/${a.order_id}/process` }),
+  }),
+  tool({
+    name: 'set_order_handling',
+    title: 'Set expected time, driver and loader (distributor)',
+    description:
+      'Sets an order’s expected delivery time (HH:MM, null clears it) and its driver and loader (user ids of active members, null clears). Read the order first and pass its version.',
+    input: z.object({
+      order_id: id('order'),
+      version: z.number().int().min(1),
+      expected_time: z
+        .string()
+        .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+        .nullable()
+        .optional(),
+      driver_id: z.uuid().nullable().optional(),
+      loader_id: z.uuid().nullable().optional(),
+    }),
+    write: true,
+    scope: 'orders',
+    types: ['distributor'],
+    call: (a) => ({
+      method: 'PATCH',
+      path: `/orders/${a.order_id}/handling`,
+      body: {
+        version: a.version,
+        ...(a.expected_time !== undefined ? { expectedTime: a.expected_time } : {}),
+        ...(a.driver_id !== undefined ? { driverId: a.driver_id } : {}),
+        ...(a.loader_id !== undefined ? { loaderId: a.loader_id } : {}),
+      },
+    }),
+  }),
+  tool({
+    name: 'order_pick_list',
+    title: 'Pick list for an order (distributor)',
+    description: 'Product codes and amounts to pick for one order, with boxes and loose units.',
+    input: z.object({ order_id: id('order') }),
+    write: false,
+    scope: 'orders',
+    types: ['distributor'],
+    call: (a) => ({ method: 'GET', path: `/orders/${a.order_id}/pick-list` }),
   }),
   tool({
     name: 'confirm_delivery',

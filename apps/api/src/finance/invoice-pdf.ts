@@ -65,6 +65,9 @@ const WORDS = {
     toApprove: 'To approve',
     correctionAsked: 'Correction asked',
     noCharge: 'No charge',
+    estimate: 'Estimate',
+    estimateNote:
+      "Estimate from the ordered amounts at today's prices. The invoice follows the amounts actually delivered.",
   },
   ko: {
     invoice: '거래명세서',
@@ -93,6 +96,9 @@ const WORDS = {
     toApprove: '승인 대기',
     correctionAsked: '수정 요청됨',
     noCharge: '청구 없음',
+    estimate: '견적',
+    estimateNote:
+      '주문 수량과 오늘 가격으로 계산한 견적입니다. 실제 청구는 배송된 수량으로 합니다.',
   },
   uz: {
     invoice: 'HISOB-FAKTURA',
@@ -122,6 +128,9 @@ const WORDS = {
     toApprove: 'Tasdiqlash kerak',
     correctionAsked: 'Tuzatish soʻralgan',
     noCharge: 'Toʻlovsiz',
+    estimate: 'Taxminiy',
+    estimateNote:
+      'Buyurtma miqdori va bugungi narxlar boʻyicha taxminiy hisob. Haqiqiy hisob yetkazilgan miqdor boʻyicha boʻladi.',
   },
 } as const;
 
@@ -142,6 +151,7 @@ function dateText(iso: string | Date, lang: InvoiceLang) {
 }
 
 function stateOf(i: InvoiceData, w: Words): [string, string] {
+  if (i.status === 'ordered') return [w.estimate, AMBER];
   if (i.status === 'change_requested') return [w.correctionAsked, AMBER];
   if (i.status === 'completed') return [w.toApprove, AMBER];
   if (i.totalValue > 0 && i.remainingValue <= 0) return [w.paidState, GREEN];
@@ -348,7 +358,8 @@ export function renderInvoicePdf(i: InvoiceData, lang: InvoiceLang): Promise<Buf
     doc.fillColor(AMBER).text(w.correction, left, y, { width });
     y = doc.y + 4;
   }
-  doc.fillColor(MUTED).text(fill(w.note, { name: i.supplier.name }), left, y, { width });
+  const note = i.status === 'ordered' ? w.estimateNote : fill(w.note, { name: i.supplier.name });
+  doc.fillColor(MUTED).text(note, left, y, { width });
 
   // ---- Footer on every page.
   const range = doc.bufferedPageRange();

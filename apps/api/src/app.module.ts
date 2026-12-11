@@ -47,6 +47,8 @@ import { HabitsService } from './me/habits.service';
 import { MembersController } from './members/members.controller';
 import { MembersService } from './members/members.service';
 import { OrganizationsController } from './organizations/organizations.controller';
+import { OrgLifecycleController } from './organizations/org-lifecycle.controller';
+import { OrgLifecycleService } from './organizations/org-lifecycle.service';
 import { OrganizationsService } from './organizations/organizations.service';
 import { OrgContextGuard } from './permissions/org-context.guard';
 import { PlatformAdminModule } from './platform-admin/platform-admin.module';
@@ -91,6 +93,7 @@ import { AnnouncementsModule } from './announcements/announcements.module';
     MeController,
     HabitsController,
     OrganizationsController,
+    OrgLifecycleController,
     ApplicationsController,
     MembersController,
     SettingsController,
@@ -107,6 +110,7 @@ import { AnnouncementsModule } from './announcements/announcements.module';
     MeService,
     HabitsService,
     OrganizationsService,
+    OrgLifecycleService,
     ApplicationsService,
     MembersService,
     SettingsService,

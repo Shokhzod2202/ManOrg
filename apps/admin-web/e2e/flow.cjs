@@ -12,7 +12,7 @@ const OUT = process.env.SHOTS_DIR ?? '/tmp';
   await p.fill('input[type=email]', process.env.ADMIN_EMAIL ?? 'sysadmin@test.local');
   await p.fill('input[type=password]', process.env.ADMIN_PASSWORD ?? 'Password123!');
   await p.click('button:has-text("Sign in")');
-  await p.waitForSelector('text=New accounts, 30 days');
+  await p.waitForSelector('text=Store sales by day');
   await shot('a1-overview');
   await p.click('nav >> text=Plans');
   await p.fill('label:has-text("Code") input', 'pro');

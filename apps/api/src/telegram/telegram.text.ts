@@ -129,6 +129,11 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
         : ['Someone applied to join as an employee.'],
   'application.approved': () => ['Your application was approved. You can sign in and start.'],
   'application.rejected': () => ['Your application was not approved.'],
+  // Decided 2026-12-11 (owner): members hear when the owner deletes the organization.
+  'organization.deleted': (p) => [
+    '<b>{name}</b> was deleted by its owner. It can be restored within 30 days.',
+    { name: String(p.name ?? '') },
+  ],
   'ingredient.ordered': (p) => [
     'Ingredient order: <b>{name}</b> × {quantity} packs',
     { name: p.ingredient, quantity: p.quantity },
@@ -146,6 +151,24 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
   'order.placed': () => ['A store placed an order.'],
   'order.edited': () => ['Your order was changed by the bakery.'],
   'order.confirmed': () => ['Your supplier confirmed your order.'],
+  'order.assigned': (p) => [
+    p.job === 'loader'
+      ? 'You are the loader for <b>{store}</b>, delivery {date}.'
+      : 'You are the driver for <b>{store}</b>, delivery {date}.',
+    { store: p.storeName, date: p.deliveryDate },
+  ],
+  'order.expected_time': (p) => [
+    'Your order for {date} is expected at <b>{time}</b>.',
+    { date: p.deliveryDate, time: p.time },
+  ],
+  'order.prompt': (p) => [
+    'Time to order from <b>{seller}</b> for {date}. Orders close at {time}; your usual order is ready to check.',
+    { seller: p.sellerName, date: p.deliveryDate, time: p.orderBy },
+  ],
+  'order.standing_due': (p) => [
+    'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.',
+    { seller: p.sellerName, date: p.deliveryDate, time: p.orderBy },
+  ],
   'stock.count_submitted': () => ['A stock count is waiting for your approval.'],
   'stock.count_approved': () => ['Your stock count was approved.'],
   'stock.count_rejected': () => ['Your stock count was rejected. Please count again.'],
@@ -162,6 +185,14 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     { product: p.product, quantity: p.quantity },
   ],
   'order.change_rejected': (p) => ['Change not accepted: <b>{product}</b>', { product: p.product }],
+  'payment.requested': (p) => [
+    '<b>{seller}</b> asks for payment: the delivery of {date} came to <b>{amount} won</b>. You owe <b>{due} won</b> in total.',
+    { seller: p.sellerName, date: p.deliveryDate, amount: won(p.amount), due: won(p.due) },
+  ],
+  'payment.reminder': (p) => [
+    'Reminder from <b>{seller}</b>: you owe <b>{due} won</b>. Pay and confirm it in Payments.',
+    { seller: p.sellerName, due: won(p.due) },
+  ],
   'payment.submitted': (p) => [
     'A store confirmed a payment of <b>{amount} won</b>. Review it in Finance.',
     { amount: won(p.amount) },

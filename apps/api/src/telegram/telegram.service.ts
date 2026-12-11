@@ -30,6 +30,13 @@ export interface TelegramUpdate {
   };
   /** A button pressed under one of the bot's messages (decided 2026-12-03). */
   callback_query?: CallbackQuery;
+  /** A post in a channel where the bot is an admin (decided 2026-12-10: store bot only). */
+  channel_post?: {
+    message_id: number;
+    text?: string;
+    caption?: string;
+    chat: GroupMessage['chat'];
+  };
 }
 
 const hash = (code: string) => createHash('sha256').update(code).digest('hex');
@@ -185,8 +192,18 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
     // Groups, topics and their buttons are the bakery bot's only (decided 2026-12-03).
     if (bot === 'bakery' && update.callback_query)
       return this.groups.handleCallback(update.callback_query);
+    // Decided 2026-12-10 (owner): distributors connect channels and groups to the store bot.
+    if (bot === 'store' && update.channel_post)
+      return this.groups.handleStoreMessage(update.channel_post, 'channel');
     const msg = update.message;
     if (!msg?.text) return;
+    if (bot === 'store' && (msg.chat.type === 'group' || msg.chat.type === 'supergroup')) {
+      if (msg.message_id === undefined) return;
+      return this.groups.handleStoreMessage(
+        { ...msg, message_id: msg.message_id, from: undefined },
+        'group',
+      );
+    }
     if (bot === 'bakery' && (msg.chat.type === 'group' || msg.chat.type === 'supergroup')) {
       if (msg.message_id === undefined || msg.from?.id === undefined) return;
       return this.groups.handleMessage({

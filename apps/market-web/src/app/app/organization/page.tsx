@@ -10,6 +10,9 @@ import {
   LocationSection,
   WhoWorksShiftsSection,
 } from '../../../components/settings-sections';
+import Link from 'next/link';
+import { useState } from 'react';
+import { JoinOrganization, MyOrganizations } from '../../../components/join-org';
 import { MyDocuments } from '../../../components/shared-docs';
 import { Loaded, PageHead } from '../../../components/ui';
 import { get } from '../../../lib/api';
@@ -25,20 +28,63 @@ import { t } from '../../../lib/i18n';
  */
 export default function OrganizationManagement() {
   const { org } = useSession();
-  const profile = useLoad(() => get<Profile>('/market/profile'));
+  const [joined, setJoined] = useState(0);
+  const admin = org?.role === 'admin';
+  const profile = useLoad(
+    () => (admin ? get<Profile>('/market/profile') : Promise.resolve(null as Profile | null)),
+    [admin],
+  );
   if (!org) return null;
   const store = org.organization.type === 'contractor';
+  // Decided 2026-12-11 (owner): everyone sees their organizations and can join another one;
+  // the organization's own settings stay for its admins.
+  const mine = (
+    <>
+      <MyOrganizations refreshKey={joined} />
+      <JoinOrganization onSent={() => setJoined((n) => n + 1)} />
+    </>
+  );
+  if (!admin)
+    return (
+      <div className="stack" data-testid="organization">
+        <PageHead title={t('Organization management')} />
+        {mine}
+      </div>
+    );
   return (
     <div className="stack" data-testid="organization">
       <PageHead title={t('Organization management')} />
+      {mine}
       <Loaded state={profile}>
-        {(p) => (
-          <>
-            <NameAndLogoSection p={p} onSaved={(n) => profile.setData(n)} />
-            <ProfileForm key={p.version} p={p} onSaved={(n) => profile.setData(n)} />
-          </>
-        )}
+        {(p) =>
+          p ? (
+            <>
+              <NameAndLogoSection p={p} onSaved={(n) => profile.setData(n)} />
+              <ProfileForm key={p.version} p={p} onSaved={(n) => profile.setData(n)} />
+            </>
+          ) : null
+        }
       </Loaded>
+      <Link
+        className="card row between"
+        href="/app/organization/notifications"
+        data-testid="ns-open"
+      >
+        <span>
+          <strong>{t('Who gets notifications')}</strong>
+          <span className="muted small"> {t('Admins, employees, app and Telegram')}</span>
+        </span>
+        <span aria-hidden>›</span>
+      </Link>
+      {org.organization.type === 'distributor' ? (
+        <Link className="card row between" href="/app/organization/telegram" data-testid="tg-open">
+          <span>
+            <strong>{t('Telegram groups and channels')}</strong>
+            <span className="muted small"> {t('Delivery messages and catalog posts')}</span>
+          </span>
+          <span aria-hidden>›</span>
+        </Link>
+      ) : null}
       <MyDocuments />
       <AdminsSection />
       {store ? (

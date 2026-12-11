@@ -17,6 +17,8 @@ export async function queueDeliveryPosts(
       organizationId: delivery.provider.id,
       disconnectedAt: null,
       OR: [{ contractorOrgId: null }, { contractorOrgId: delivery.contractor.id }],
+      // Decided 2026-12-10 (owner): each chat chooses which delivery events it gets.
+      deliveryEvents: { has: event },
     },
     select: { id: true, locale: true },
   });

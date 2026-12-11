@@ -30,7 +30,7 @@ export interface Membership {
   role: 'admin' | 'employee';
   status: string;
   owner: boolean;
-  organization: { id: string; name: string; type: OrgType };
+  organization: { id: string; name: string; type: OrgType; deletedAt?: string | null };
 }
 
 export interface Me {
@@ -132,7 +132,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
    * picked here opens in the Bakery app (app/app/layout.tsx).
    */
   const pick = useCallback((m: Me): void => {
-    const active = m.memberships.filter((x) => x.status === 'active' || x.status === 'approved');
+    const active = m.memberships.filter(
+      (x) => (x.status === 'active' || x.status === 'approved') && !x.organization.deletedAt,
+    );
     const find = (id: string | null | undefined) =>
       id ? active.find((x) => x.organization.id === id) : undefined;
     const lastOrg = m.preferences?.lastOrganizationId ?? null;
@@ -213,8 +215,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [me]);
 
+  // Decided 2026-12-11 (owner): a deleted organization does not open (restore it first).
   const orgs = (me?.memberships ?? []).filter(
-    (m) => m.status === 'active' || m.status === 'approved',
+    (m) => (m.status === 'active' || m.status === 'approved') && !m.organization.deletedAt,
   );
   const marketOrgs = orgs.filter((m) => m.organization.type !== 'provider');
   // A bakery is the organization only on its way to the Bakery app (app/app/layout.tsx).

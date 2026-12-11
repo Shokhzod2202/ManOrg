@@ -12,6 +12,7 @@ import { shipDelivery } from '../market/stock-ledger';
 import { autoReceiveDelivery } from '../market/auto-receive';
 import { switchOrganization, type Tx } from '../database/prisma-client';
 import { NotificationsService } from '../notifications/notifications.service';
+import { PaymentRequestsService } from '../finance/payment-requests.service';
 import { queueDeliveryPosts } from '../telegram/group-posts';
 import {
   type ApproxTimeInput,
@@ -34,6 +35,7 @@ export class DeliveriesService {
     private readonly db: DatabaseService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly paymentRequests: PaymentRequestsService,
   ) {}
 
   // ------------------------------------------------------------ contractors and DTM
@@ -113,6 +115,8 @@ export class DeliveriesService {
           ...(await this.contractorAdmins(tx, contractorId, org.organizationId)),
         ],
         type: 'delivery.approx_time_changed',
+        // The store's rules for its admins; the seller's own people are not members there.
+        audienceOrgId: contractorId,
         payload: { contractorId, start: input.start, end: input.end, byId: user.userId },
       });
       return { contractor: { id: contractorId }, approxTime: input };
@@ -281,6 +285,7 @@ export class DeliveriesService {
         await this.notifications.notify(tx, {
           organizationId: org.organizationId,
           userIds: await this.contractorAdmins(tx, d.contractorOrgId, org.organizationId),
+          audienceOrgId: d.contractorOrgId,
           type: 'delivery.completed',
           payload: { deliveryId: d.id, deliveryDate: isoOf(d.deliveryDate), byId: user.userId },
         });
@@ -327,6 +332,8 @@ export class DeliveriesService {
       after: { status: 'confirmed', at: now, reason: 'store_approval_off' },
     });
     await this.stockIn(tx, user, d.id, org.organizationId);
+    // Decided 2026-12-10 (owner): a distributor may ask for payment once a delivery is confirmed.
+    await this.paymentRequests.afterDelivery(tx, d.id);
   }
 
   /** Decided 2026-12-11 (owner): a confirmed delivery goes into the store's stock if it asked. */
@@ -353,6 +360,7 @@ export class DeliveriesService {
         await queueDeliveryPosts(tx, 'delivery.confirmed', await this.present(tx, d.id, false));
         // The transaction is in the seller's organization here (for its audit entry).
         await this.stockIn(tx, user, d.id, d.organizationId);
+        await this.paymentRequests.afterDelivery(tx, d.id);
       },
     );
   }
@@ -439,6 +447,7 @@ export class DeliveriesService {
           side === 'contractor'
             ? await this.notifications.admins(tx, d.organizationId)
             : await this.contractorAdmins(tx, d.contractorOrgId, d.organizationId),
+        ...(side === 'contractor' ? {} : { audienceOrgId: d.contractorOrgId }),
         type: 'delivery.change_requested',
         payload: { deliveryId: d.id, requestId: request.id },
       });
@@ -580,6 +589,7 @@ export class DeliveriesService {
           askedBy === 'contractor'
             ? await this.contractorAdmins(tx, d.contractorOrgId, d.organizationId)
             : await this.notifications.admins(tx, d.organizationId),
+        ...(askedBy === 'contractor' ? { audienceOrgId: d.contractorOrgId } : {}),
         type: approve ? 'delivery.change_approved' : 'delivery.change_rejected',
         payload: { deliveryId: id },
       });

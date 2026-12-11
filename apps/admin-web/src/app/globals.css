@@ -17,6 +17,14 @@
   --red-soft: #fde8e6;
   --radius: 16px;
   --shadow: 0 1px 2px rgb(16 24 40 / 5%), 0 4px 14px rgb(16 24 40 / 6%);
+  /* Chart series, in this order (validated for colour-blind separation, 2026-12-11). */
+  --s1: #2456e6;
+  --s2: #f47230;
+  --s3: #00b894;
+  --grid: #eef0f5;
+  --muted-line: #a7b0c0;
+  --ok: #067647;
+  --ok-soft: #e3f6ec;
   color-scheme: light;
 }
 * {
@@ -247,7 +255,6 @@ th.num {
   color: var(--muted);
 }
 .stat {
-  font-family: 'Fraunces', Georgia, serif;
   font-size: 1.8rem;
   font-weight: 700;
 }
@@ -439,4 +446,330 @@ main.content {
 .tabs button.on {
   background: var(--ink);
   color: #fff;
+}
+
+/* Decided 2026-12-11 (owner): a modern statistics console. */
+.nav-group {
+  display: grid;
+  gap: 0.15rem;
+}
+.nav .group {
+  margin-top: 0.6rem;
+}
+main.content {
+  max-width: 1280px;
+}
+.tiles {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+.tile {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.tile.warn {
+  border-color: #f5d48a;
+}
+.tile.bad {
+  border-color: #f4b8b2;
+}
+.tile-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.tile-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.tile-value {
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.tile .spark {
+  flex: 0 1 96px;
+  min-width: 0;
+}
+.tile-hint {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.spark {
+  flex: none;
+}
+.grid2.wide {
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+}
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.4rem;
+}
+.card-head h3 {
+  margin: 0;
+}
+.card.flush {
+  padding: 0.3rem 0.6rem;
+}
+.chart {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.chart svg {
+  display: block;
+  touch-action: pan-y;
+}
+.chart .grid {
+  stroke: var(--grid);
+  stroke-width: 1;
+}
+.chart .cross {
+  stroke: var(--muted-line);
+  stroke-width: 1;
+}
+.chart .tick {
+  font-size: 11px;
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.chart rect:focus {
+  outline: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.tip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  padding: 0.4rem 0.6rem;
+  font-size: 0.8rem;
+  display: grid;
+  gap: 0.1rem;
+  min-width: 140px;
+  color: var(--muted);
+}
+.tip strong {
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+.tip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.tip-row i,
+.legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.tip-row i {
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+}
+.legend {
+  display: flex;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 0.3rem;
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.table-view {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+}
+.table-view summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.table-view table {
+  margin-top: 0.4rem;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.barlist {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.barlist-label {
+  font-size: 0.88rem;
+  margin-bottom: 0.2rem;
+  overflow-wrap: anywhere;
+}
+.barlist-track {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.barlist-bar {
+  height: 10px;
+  min-width: 3px;
+  background: var(--s1);
+  border-radius: 0 4px 4px 0;
+}
+.barlist-value {
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.filters {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.seg {
+  display: inline-flex;
+  background: #e9ecf3;
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.seg button {
+  background: transparent;
+  color: var(--muted);
+  padding: 0.4rem 0.8rem;
+  border-radius: 8px;
+}
+.seg button:hover {
+  background: rgb(255 255 255 / 60%);
+}
+.seg button.on {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(16 24 40 / 10%);
+}
+.tabs {
+  border-bottom: 1px solid var(--line);
+  gap: 0.2rem;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+}
+.tabs button,
+.tabs button:hover {
+  background: none;
+  color: var(--muted);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 0.55rem 0.8rem;
+  white-space: nowrap;
+}
+.tabs button.on {
+  background: none;
+  color: var(--ink);
+  border-bottom-color: var(--green);
+}
+.pill.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.notice.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+table.rows tr.clickable {
+  cursor: pointer;
+}
+table.rows tr.clickable:hover td {
+  background: #f7f8fb;
+}
+table.rows tbody tr:last-child td {
+  border-bottom: 0;
+}
+.big {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+ul.plain {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.pick-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+.pick-list button {
+  width: 100%;
+  justify-content: flex-start;
+  color: var(--ink);
+}
+.picked {
+  padding: 0.5rem 0.7rem;
+  background: var(--green-soft);
+  border-radius: 10px;
+}
+@media (max-width: 800px) {
+  .kv {
+    grid-template-columns: 1fr;
+  }
+  .page-head .row {
+    width: 100%;
+  }
+}
+@media (max-width: 800px) {
+  .side {
+    padding: 0.7rem 0.8rem;
+    gap: 0.5rem;
+  }
+  .nav {
+    display: flex;
+    overflow-x: auto;
+    gap: 0.2rem;
+  }
+  .nav-group {
+    display: flex;
+    gap: 0.2rem;
+  }
+  .nav .group,
+  .side .foot .small {
+    display: none;
+  }
+  .nav a {
+    white-space: nowrap;
+  }
+  .side .foot {
+    display: flex;
+    justify-content: space-between;
+  }
 }

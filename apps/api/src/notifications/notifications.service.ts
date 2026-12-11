@@ -5,6 +5,9 @@ import { DatabaseService } from '../database/database.service';
 import { switchOrganization, type Tx } from '../database/prisma-client';
 import { orgPeople } from '../common/memberships';
 import { type Prisma } from '../generated/prisma/client';
+import { type Channels, NOTICE_BY_TYPE, type NoticeRules, type NoticeType } from './catalog';
+
+const BOTH: Channels = { app: true, telegram: true };
 
 export interface NotifyInput {
   organizationId: string;
@@ -13,6 +16,12 @@ export interface NotifyInput {
   payload: Prisma.InputJsonObject;
   /** Same key for the same user is sent once. */
   dedupeKey?: string;
+  /**
+   * Decided 2026-12-10: whose "who gets notifications" rules apply, when the notice is kept in
+   * one organization but goes to a partner's people (a supplier's notice to a store's admins).
+   * Empty: the notice's own organization.
+   */
+  audienceOrgId?: string;
 }
 
 /**
@@ -42,14 +51,86 @@ export class NotificationsService {
 
   async notify(tx: Tx, input: NotifyInput): Promise<void> {
     const userIds = [...new Set(input.userIds)];
-    if (userIds.length === 0) return;
+    const type = NOTICE_BY_TYPE.get(input.type);
+    if (!type) return this.write(tx, input, new Map(userIds.map((id) => [id, BOTH])));
+    // Decided 2026-12-10 (owner): the organization's own rule says who and where. Read and
+    // written inside that organization, then the caller's organization is restored.
+    const [ctx] = await tx.$queryRaw<{ org: string | null; user: string | null }[]>`
+      SELECT current_setting('app.organization_id', true) AS org,
+             current_setting('app.user_id', true) AS user`;
+    const prev = ctx?.org ?? '';
+    const actor = ctx?.user || null;
+    const ruleOrg = input.audienceOrgId ?? input.organizationId;
+    try {
+      if (prev !== ruleOrg) await switchOrganization(tx, ruleOrg);
+      const routed = await this.route(tx, ruleOrg, type, userIds, actor);
+      if (ruleOrg !== input.organizationId) await switchOrganization(tx, input.organizationId);
+      await this.write(tx, input, routed ?? new Map(userIds.map((id) => [id, BOTH])));
+    } finally {
+      await switchOrganization(tx, prev);
+    }
+  }
+
+  /** Who gets a notice and where, by the organization's rule; null when it has none. */
+  private async route(
+    tx: Tx,
+    organizationId: string,
+    type: NoticeType,
+    userIds: string[],
+    actorId: string | null,
+  ): Promise<Map<string, Channels> | null> {
+    const setting = await tx.notificationSetting.findUnique({ where: { organizationId } });
+    const rule = (setting?.rules as unknown as NoticeRules | undefined)?.[type.type];
+    if (!rule) return null;
+    const members = await tx.membership.findMany({
+      where: { organizationId, status: 'active', removedAt: null },
+      select: { userId: true, role: true },
+    });
+    const roleOf = new Map(members.map((m) => [m.userId, m.role]));
+    const out = new Map<string, Channels>();
+    const add = (id: string, ch: Channels) => {
+      if (!ch.app && !ch.telegram) return;
+      const was = out.get(id);
+      out.set(id, was ? { app: was.app || ch.app, telegram: was.telegram || ch.telegram } : ch);
+    };
+    for (const id of userIds) {
+      const role = roleOf.get(id);
+      // Not a member (a client, say): the rule is not theirs to change.
+      if (!role) add(id, BOTH);
+      else if (role === 'admin') add(id, rule.admin);
+      // Types employees may not get are only ever sent to them by the action itself.
+      else add(id, type.employees ? rule.employee : BOTH);
+    }
+    // Added people never include the person who caused the notice.
+    const extra = (id: string) => id !== actorId && !userIds.includes(id);
+    if (type.audience === 'admins' && type.employees) {
+      for (const m of members)
+        if (m.role === 'employee' && extra(m.userId)) add(m.userId, rule.employee);
+    }
+    for (const id of rule.people) {
+      const role = roleOf.get(id);
+      // Named people always get it, unless they caused it and were not meant to.
+      if (!role || (id === actorId && !userIds.includes(id))) continue;
+      if (role === 'employee' && !type.employees) continue;
+      add(id, BOTH);
+    }
+    return out;
+  }
+
+  private async write(tx: Tx, input: NotifyInput, to: Map<string, Channels>): Promise<void> {
+    if (to.size === 0) return;
+    const now = new Date();
     await tx.notification.createMany({
-      data: userIds.map((userId) => ({
+      data: [...to].map(([userId, ch]) => ({
         organizationId: input.organizationId,
         userId,
         type: input.type,
         payload: input.payload,
         dedupeKey: input.dedupeKey ?? null,
+        inApp: ch.app,
+        // Off in the app: never unread, never pushed to the phone.
+        ...(ch.app ? {} : { readAt: now, sentAt: now }),
+        ...(ch.telegram ? {} : { telegramSentAt: now }),
       })),
       skipDuplicates: true,
     });
@@ -67,7 +148,7 @@ export class NotificationsService {
   list(user: AuthUser, unreadOnly: boolean) {
     return this.db.run({ organizationId: null, userId: user.userId }, async (tx) => {
       const rows = await tx.notification.findMany({
-        where: { userId: user.userId, ...(unreadOnly ? { readAt: null } : {}) },
+        where: { userId: user.userId, inApp: true, ...(unreadOnly ? { readAt: null } : {}) },
         orderBy: { createdAt: 'desc' },
         take: 100,
       });

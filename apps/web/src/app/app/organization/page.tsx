@@ -19,7 +19,9 @@ import {
   WallLinks,
   WhoWorksShifts,
 } from '../../../components/settings-parts';
+import { JoinOrganization, MyOrganizations } from '../../../components/join-org';
 import { ErrorBox, Loading, PageHead } from '../../../components/ui';
+import { useState } from 'react';
 import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';
 import { t } from '../../../lib/i18n';
@@ -33,11 +35,27 @@ import { t } from '../../../lib/i18n';
 export default function OrganizationPage() {
   const s = useSession();
   const profile = useApi<Profile>(s.admin ? '/market/profile' : null);
-  if (!s.admin) return null;
+  const [joined, setJoined] = useState(0);
+  // Decided 2026-12-11 (owner): everyone sees their organizations and can join another one;
+  // the organization's own settings stay for its admins.
+  const mine = (
+    <>
+      <MyOrganizations refreshKey={joined} />
+      <JoinOrganization onSent={() => setJoined((n) => n + 1)} />
+    </>
+  );
+  if (!s.admin)
+    return (
+      <div className="page" data-testid="organization">
+        <PageHead title={t('Organization management')} />
+        {mine}
+      </div>
+    );
   const bakery = s.actor === 'org_admin' && s.membership?.organization.type === 'provider';
   return (
     <div className="page" data-testid="organization">
       <PageHead title={t('Organization management')} />
+      {mine}
       {profile.loading && !profile.data ? <Loading /> : null}
       {profile.error ? (
         <ErrorBox error={profile.error} onRetry={() => void profile.reload()} />
