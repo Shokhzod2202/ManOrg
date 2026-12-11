@@ -98,8 +98,21 @@ export function telegramWhere(s: TelegramSigns): TelegramWhere {
 }
 
 /** Apps whose built-in browser cannot install a web app. */
-const IN_APP =
-  /KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|Line\/|Telegram|NAVER\(inapp|DaumApps|Snapchat|TikTok|musical_ly/i;
+const IN_APP_NAMES = [
+  'KAKAOTALK',
+  'Instagram',
+  'FBAN',
+  'FBAV',
+  'FB_IAB',
+  'Line/',
+  'Telegram',
+  'NAVER\\(inapp',
+  'DaumApps',
+  'Snapchat',
+  'TikTok',
+  'musical_ly',
+];
+const IN_APP = new RegExp(IN_APP_NAMES.join('|'), 'i');
 
 export function isIos(env: Pick<InstallEnv, 'userAgent' | 'touchPoints'>): boolean {
   return (
@@ -144,9 +157,9 @@ function readTelegram(): TelegramWhere {
 }
 
 function readEnv(): InstallEnv {
+  // Inside the Haydar Store phone app (apps/market-mobile) the page is already in an app.
   const standalone =
     window.__haydarInstalled === true ||
-    // Inside the Haydar Store phone app (apps/market-mobile), which is already an app.
     !!window.ReactNativeWebView ||
     !!window.HaydarNative ||
     window.matchMedia?.('(display-mode: standalone)').matches === true ||
@@ -179,6 +192,15 @@ export function safariLink(href: string): string {
   return `x-safari-${u.toString()}`;
 }
 
+/** How Telegram's iPhone app takes a Mini App's events. */
+interface IosBridge {
+  webkit?: {
+    messageHandlers?: {
+      performAction?: { postMessage: (m: string) => void };
+    };
+  };
+}
+
 /** Asks Telegram to open a link outside itself, from a Mini App (its web_app_open_link event). */
 function telegramOpenLink(url: string, browser?: string): boolean {
   const data = JSON.stringify(browser ? { url, try_browser: browser } : { url });
@@ -192,11 +214,7 @@ function telegramOpenLink(url: string, browser?: string): boolean {
       window.TelegramWebviewProxy.postEvent('web_app_open_link', data);
       return true;
     }
-    const ios = (
-      window as unknown as {
-        webkit?: { messageHandlers?: { performAction?: { postMessage: (m: string) => void } } };
-      }
-    ).webkit?.messageHandlers?.performAction;
+    const ios = (window as unknown as IosBridge).webkit?.messageHandlers?.performAction;
     if (ios) {
       ios.postMessage(JSON.stringify({ eventType: 'web_app_open_link', eventData: data }));
       return true;
@@ -213,8 +231,9 @@ function telegramOpenLink(url: string, browser?: string): boolean {
  */
 export function openInBrowser(): void {
   const href = window.location.href;
-  const ios = isIos({ userAgent: navigator.userAgent, touchPoints: navigator.maxTouchPoints ?? 0 });
-  const android = /Android/.test(navigator.userAgent);
+  const ua = navigator.userAgent;
+  const ios = isIos({ userAgent: ua, touchPoints: navigator.maxTouchPoints ?? 0 });
+  const android = /Android/.test(ua);
   if (readTelegram() === 'miniapp') {
     const clean = new URL(href);
     clean.hash = '';
