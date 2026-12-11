@@ -717,7 +717,14 @@ function Card({
   const [editing, setEditing] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const price = p.sale ? p.sale.salePrice : p.anchorPrice;
+  // Decided 2026-12-11 (owner): only opening or closing the editor brings the card into view.
+  // Scrolling on first render made every card do it, so the page opened at the last product.
+  const opened = useRef(false);
   useEffect(() => {
+    if (!opened.current) {
+      opened.current = true;
+      return;
+    }
     box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [editing]);
   const close = () => setEditing(false);

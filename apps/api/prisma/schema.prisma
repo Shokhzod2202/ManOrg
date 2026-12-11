@@ -316,6 +316,10 @@ model Organization {
   autoReceiveDeliveries  Boolean          @default(false) @map("auto_receive_deliveries")
   /// Store platform M5: set by the system admin; a suspended organization's members are refused.
   suspendedAt            DateTime?        @map("suspended_at") @db.Timestamptz(3)
+  /// Decided 2026-12-11 (owner): deleted by its owner. Hidden from search and closed to members;
+  /// the owner restores it within 30 days, the system admin at any time. Nothing is removed.
+  deletedAt              DateTime?        @map("deleted_at") @db.Timestamptz(3)
+  deletedById            String?          @map("deleted_by") @db.Uuid
   createdById            String           @map("created_by") @db.Uuid
   version                Int              @default(1)
   createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)

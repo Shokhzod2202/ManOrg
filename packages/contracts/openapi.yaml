@@ -1897,8 +1897,17 @@ paths:
           in: query
           description: Part of the organization name, case-insensitive.
           schema: { type: string, maxLength: 120 }
+        - name: type
+          in: query
+          description: Only this kind of organization (decided 2026-12-11, owner).
+          schema: { $ref: '#/components/schemas/OrganizationType' }
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
+      description: >-
+        Decided 2026-12-11 (owner): anyone signed in finds an organization of any kind by name to
+        ask to join. Only public details are shown: address and description only when the
+        organization is listed in the directory, and the searcher's own request status. Deleted
+        and suspended organizations are left out.
       responses:
         '200':
           description: Matching organizations, by name.
@@ -1910,7 +1919,7 @@ paths:
                 properties:
                   items:
                     type: array
-                    items: { $ref: '#/components/schemas/OrganizationSummary' }
+                    items: { $ref: '#/components/schemas/OrganizationSearchResult' }
                   nextCursor: { $ref: '#/components/schemas/NextCursor' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -1957,6 +1966,118 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /me/organizations:
+    get:
+      operationId: listMyOrganizations
+      summary: The organizations I belong to or asked to join, for Organization management
+      description: >-
+        Decided 2026-12-11 (owner): every organization the person is active in or waiting for,
+        with deleted ones the owner can still restore within 30 days.
+      tags: [organizations]
+      x-tenant-scoped: false
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/MyOrganization' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /organizations/{id}/leave:
+    post:
+      operationId: leaveOrganization
+      summary: Leave an organization, or withdraw a request to join it
+      description: >-
+        Decided 2026-12-11 (owner): a pending request is withdrawn, an active membership is
+        removed (the history stays). The last owner cannot leave (409 LAST_OWNER); they hand the
+        organization over or delete it. Audited.
+      tags: [organizations]
+      x-tenant-scoped: false
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Left.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [left]
+                properties:
+                  left: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /organizations/{id}/delete:
+    post:
+      operationId: deleteOrganization
+      summary: Delete an organization (owner, with password); restorable for 30 days
+      description: >-
+        Decided 2026-12-11 (owner): only the owner, after typing their password. Nothing is
+        removed: the organization is hidden from search, members get 403 ORGANIZATION_DELETED,
+        and the owner restores it within 30 days (after that, Haydar.Store support). Members are
+        told; audited.
+      tags: [organizations]
+      x-tenant-scoped: false
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [password]
+              properties:
+                password: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deletedAt, restorableUntil]
+                properties:
+                  deletedAt: { type: string, format: date-time }
+                  restorableUntil: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /organizations/{id}/restore:
+    post:
+      operationId: restoreOrganization
+      summary: Restore a deleted organization (owner, within 30 days)
+      description: >-
+        Decided 2026-12-11 (owner): the owner brings it back within 30 days of deleting; after
+        that, 403 and Haydar.Store support restores it. Audited.
+      tags: [organizations]
+      x-tenant-scoped: false
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [restored]
+                properties:
+                  restored: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
 
   /organization/employee-access:
     get:
@@ -7042,6 +7163,10 @@ paths:
         - name: type
           in: query
           schema: { $ref: '#/components/schemas/OrganizationType' }
+        - name: status
+          in: query
+          description: Decided 2026-12-11 (owner) - filter by state; deleted ones can be restored.
+          schema: { type: string, enum: [active, suspended, deleted] }
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -7066,6 +7191,8 @@ paths:
                         typeLabel: { type: string }
                         timezone: { type: string }
                         createdAt: { type: string, format: date-time }
+                        suspendedAt: { type: [string, 'null'], format: date-time }
+                        deletedAt: { type: [string, 'null'], format: date-time }
                         activeMembers: { type: integer }
                         owner:
                           oneOf:
@@ -7106,6 +7233,7 @@ paths:
                   phone: { type: [string, 'null'] }
                   contactEmail: { type: [string, 'null'] }
                   suspendedAt: { type: [string, 'null'], format: date-time }
+                  deletedAt: { type: [string, 'null'], format: date-time }
                   subscription: { $ref: '#/components/schemas/Subscription' }
                   members:
                     type: array
@@ -11939,6 +12067,354 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+  /platform-admin/stats:
+    get:
+      operationId: platformAdminStats
+      summary: Platform statistics for the system admin dashboard
+      description: >-
+        Decided 2026-12-11 (owner): totals by kind, clients, deleted and suspended organizations,
+        organizations active in 7 days, 30 days of sales and client purchases by day, the top
+        stores by sales, and 12 weeks of sign-ups. Read only.
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  [
+                    organizations,
+                    users,
+                    clients,
+                    deleted,
+                    suspended,
+                    activeOrganizations7d,
+                    sales30d,
+                    purchases30d,
+                    signUps,
+                    salesByDay,
+                    purchasesByDay,
+                    topStores,
+                  ]
+                properties:
+                  organizations:
+                    type: object
+                    required: [provider, contractor, distributor]
+                    properties:
+                      provider: { type: integer }
+                      contractor: { type: integer }
+                      distributor: { type: integer }
+                  users: { type: integer }
+                  clients: { type: integer }
+                  deleted: { type: integer }
+                  suspended: { type: integer }
+                  activeOrganizations7d: { type: integer }
+                  sales30d:
+                    type: object
+                    required: [amount, items]
+                    properties:
+                      amount: { type: integer }
+                      items: { type: integer }
+                  purchases30d:
+                    type: object
+                    required: [count, amount]
+                    properties:
+                      count: { type: integer }
+                      amount: { type: integer }
+                  signUps:
+                    type: array
+                    items:
+                      type: object
+                      required: [week, provider, contractor, distributor, users]
+                      properties:
+                        week: { type: string, format: date }
+                        provider: { type: integer }
+                        contractor: { type: integer }
+                        distributor: { type: integer }
+                        users: { type: integer }
+                  salesByDay: { $ref: '#/components/schemas/DaySeries' }
+                  purchasesByDay: { $ref: '#/components/schemas/DaySeries' }
+                  topStores:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, amount]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        amount: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /platform-admin/organizations/{id}/insights:
+    get:
+      operationId: platformAdminOrganizationInsights
+      summary: One organization's traffic, sales, orders, clients and smart defaults
+      description: >-
+        Decided 2026-12-11 (owner): to support and secure an organization the system admin sees
+        its activity (actions by day, active people, sign-ins), 30 days of sales, orders, clients
+        and what smart defaults learned (keys only, counted). Looking is logged.
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [traffic, sales, orders, clients, smartDefaults]
+                properties:
+                  traffic:
+                    type: object
+                    required:
+                      [
+                        actionsByDay,
+                        activeUsers7d,
+                        activeUsers30d,
+                        lastActivityAt,
+                        signIns30d,
+                        peopleSignedIn30d,
+                      ]
+                    properties:
+                      actionsByDay: { $ref: '#/components/schemas/DaySeries' }
+                      activeUsers7d: { type: integer }
+                      activeUsers30d: { type: integer }
+                      lastActivityAt: { type: [string, 'null'], format: date-time }
+                      signIns30d: { type: integer }
+                      peopleSignedIn30d: { type: integer }
+                  sales:
+                    type: object
+                    required: [amount30d, items30d, byDay]
+                    properties:
+                      amount30d: { type: integer }
+                      items30d: { type: integer }
+                      byDay: { $ref: '#/components/schemas/DaySeries' }
+                  orders:
+                    type: object
+                    required: [received30d, placed30d]
+                    properties:
+                      received30d: { type: integer }
+                      placed30d: { type: integer }
+                  clients:
+                    type: object
+                    required: [count, purchases30d, purchasesAmount30d]
+                    properties:
+                      count: { type: integer }
+                      purchases30d: { type: integer }
+                      purchasesAmount30d: { type: integer }
+                  smartDefaults:
+                    type: array
+                    items:
+                      type: object
+                      required: [key, people, uses, lastUsedAt]
+                      properties:
+                        key: { type: string }
+                        people: { type: integer }
+                        uses: { type: integer }
+                        lastUsedAt: { type: [string, 'null'], format: date-time }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /platform-admin/organizations/{id}/restore:
+    post:
+      operationId: platformAdminRestoreOrganization
+      summary: Restore a deleted organization at any time, with a reason
+      description: >-
+        Decided 2026-12-11 (owner): support brings back a deleted organization, also after the
+        owner's 30 days. Logged, and audited inside the organization. 409 NOT_DELETED.
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 300 }
+      responses:
+        '200':
+          description: Restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [restored]
+                properties:
+                  restored: { type: boolean }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /platform-admin/organizations/{id}/access:
+    post:
+      operationId: platformAdminGrantAccess
+      summary: Give an account access to an organization as admin or employee
+      description: >-
+        Decided 2026-12-11 (owner): after checking who someone is (the reason says what was
+        checked), support approves their open request, changes their role, or gives them a new
+        active membership. Ownership changes separately. Logged and audited.
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [userId, role, reason]
+              properties:
+                userId: { type: string, format: uuid }
+                role: { type: string, enum: [admin, employee] }
+                reason: { type: string, minLength: 1, maxLength: 300 }
+      responses:
+        '200':
+          description: Access given.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [membershipId, role, status]
+                properties:
+                  membershipId: { type: string, format: uuid }
+                  role: { type: string, enum: [admin, employee] }
+                  status: { type: string, enum: [active] }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /platform-admin/clients:
+    get:
+      operationId: platformAdminListClients
+      summary: Clients (shoppers) with their stores and purchases
+      description: >-
+        Decided 2026-12-11 (owner): search by name, email or phone; newest first. Counts only
+        paid, checked or approved purchases.
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of clients.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        [
+                          userId,
+                          name,
+                          email,
+                          phone,
+                          joinedAt,
+                          stores,
+                          purchases,
+                          spent,
+                          lastPurchaseAt,
+                        ]
+                      properties:
+                        userId: { type: string, format: uuid }
+                        name: { type: string }
+                        email: { type: [string, 'null'] }
+                        phone: { type: string }
+                        joinedAt: { type: string, format: date-time }
+                        stores: { type: integer }
+                        purchases: { type: integer }
+                        spent: { type: integer }
+                        lastPurchaseAt: { type: [string, 'null'], format: date-time }
+                  nextCursor: { $ref: '#/components/schemas/NextCursor' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /platform-admin/clients/{userId}:
+    get:
+      operationId: platformAdminGetClient
+      summary: One client, the stores they are connected to and their last 30 purchases
+      description: Decided 2026-12-11 (owner). Looking is logged.
+      tags: [platform-admin]
+      x-tenant-scoped: false
+      x-tenant-actor: platform-admin
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [userId, name, email, phone, joinedAt, stores, purchases]
+                properties:
+                  userId: { type: string, format: uuid }
+                  name: { type: string }
+                  email: { type: [string, 'null'] }
+                  phone: { type: string }
+                  joinedAt: { type: string, format: date-time }
+                  stores:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        [organization, source, joinedAt, lastVisitAt, leftAt, purchases, spent]
+                      properties:
+                        organization:
+                          type: object
+                          required: [id, name]
+                          properties:
+                            id: { type: string, format: uuid }
+                            name: { type: string }
+                        source: { type: string }
+                        joinedAt: { type: string, format: date-time }
+                        lastVisitAt: { type: string, format: date-time }
+                        leftAt: { type: [string, 'null'], format: date-time }
+                        purchases: { type: integer }
+                        spent: { type: integer }
+                  purchases:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, store, status, total, items, paidAt, lastActivityAt]
+                      properties:
+                        id: { type: string, format: uuid }
+                        store:
+                          type: object
+                          required: [id, name]
+                          properties:
+                            id: { type: string, format: uuid }
+                            name: { type: string }
+                        status: { type: string }
+                        total: { type: integer }
+                        items: { type: integer }
+                        paidAt: { type: [string, 'null'], format: date-time }
+                        lastActivityAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /platform-admin/organizations/{id}/owner:
     post:
       operationId: platformAdminTransferOwnership
@@ -17578,6 +18054,49 @@ components:
         locale: { type: string, enum: [en, ko, uz] }
         preferences: { $ref: '#/components/schemas/Preferences' }
 
+    OrganizationSearchResult:
+      type: object
+      required: [id, name, type, typeLabel, address, description, myStatus]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { $ref: '#/components/schemas/OrganizationType' }
+        typeLabel: { type: string }
+        address: { type: [string, 'null'] }
+        description: { type: [string, 'null'] }
+        myStatus:
+          description: The searcher's own membership, if any.
+          type: [string, 'null']
+          enum: [active, pending, null]
+    MyOrganization:
+      type: object
+      required: [membershipId, status, role, owner, requestedAt, organization, canRestore]
+      properties:
+        membershipId: { type: string, format: uuid }
+        status: { type: string, enum: [active, pending] }
+        role: { type: string, enum: [admin, employee] }
+        owner: { type: boolean }
+        requestedAt: { type: string, format: date-time }
+        canRestore: { type: boolean, description: Owner, deleted, and within the 30 days. }
+        organization:
+          type: object
+          required: [id, name, type, typeLabel, suspended, deletedAt, restorableUntil]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            type: { $ref: '#/components/schemas/OrganizationType' }
+            typeLabel: { type: string }
+            suspended: { type: boolean }
+            deletedAt: { type: [string, 'null'], format: date-time }
+            restorableUntil: { type: [string, 'null'], format: date-time }
+    DaySeries:
+      type: array
+      items:
+        type: object
+        required: [day, value]
+        properties:
+          day: { type: string, format: date }
+          value: { type: number }
     OrganizationSummary:
       type: object
       required: [id, name, type]

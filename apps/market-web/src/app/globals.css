@@ -4633,3 +4633,35 @@ a.inbox-row .grow b {
     display: block;
   }
 }
+
+/* Decided 2026-12-11 (owner): Clients beside the Today title (stores). */
+.today-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+a.today-clients {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 56px;
+  padding: 7px 8px 6px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.1;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgb(16 24 40 / 6%);
+}
+a.today-clients:active {
+  transform: scale(0.97);
+}
+a.today-clients svg {
+  width: 20px;
+  height: 20px;
+  color: var(--blue, var(--ink));
+}

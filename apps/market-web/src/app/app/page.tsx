@@ -239,11 +239,25 @@ export default function Today() {
   return (
     <div className="stack">
       <div className="page-head today-head">
-        <div>
-          <h1>{admin ? t('Today') : t('Hi, {name}', { name: me?.name.split(' ')[0] ?? '' })}</h1>
-          <p className="muted" style={{ margin: 0 }}>
-            {date}
-          </p>
+        <div className="today-title">
+          <div>
+            <h1>{admin ? t('Today') : t('Hi, {name}', { name: me?.name.split(' ')[0] ?? '' })}</h1>
+            <p className="muted" style={{ margin: 0 }}>
+              {date}
+            </p>
+          </div>
+          {/* Decided 2026-12-11 (owner): a store's clients, one tap from Today (Handheld
+              checkout → Purchases). Distributors have no checkout. */}
+          {org.organization.type !== 'distributor' ? (
+            <Link
+              href="/app/checkout?tab=purchases"
+              className="today-clients"
+              data-testid="today-clients"
+            >
+              <Icon name="users" />
+              <span>{t('Clients')}</span>
+            </Link>
+          ) : null}
         </div>
         {/* Decided 2026-12-11 (owner): Actions needed and chats, in every organization. */}
         <TodayInbox />

@@ -1081,7 +1081,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Searchable account pool (ACC-3) */
+        /**
+         * Searchable account pool (ACC-3)
+         * @description Decided 2026-12-11 (owner): anyone signed in finds an organization of any kind by name to ask to join. Only public details are shown: address and description only when the organization is listed in the directory, and the searcher's own request status. Deleted and suspended organizations are left out.
+         */
         get: operations["searchOrganizations"];
         put?: never;
         /** Create a bakery, contractor (store) or wholesale distributor organization; the creator becomes its first admin (ACC-4) */
@@ -1108,6 +1111,86 @@ export interface paths {
          *     to buy from the bakery. A rejected applicant may apply again after 7 days.
          */
         post: operations["applyToOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The organizations I belong to or asked to join, for Organization management
+         * @description Decided 2026-12-11 (owner): every organization the person is active in or waiting for, with deleted ones the owner can still restore within 30 days.
+         */
+        get: operations["listMyOrganizations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave an organization, or withdraw a request to join it
+         * @description Decided 2026-12-11 (owner): a pending request is withdrawn, an active membership is removed (the history stays). The last owner cannot leave (409 LAST_OWNER); they hand the organization over or delete it. Audited.
+         */
+        post: operations["leaveOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete an organization (owner, with password); restorable for 30 days
+         * @description Decided 2026-12-11 (owner): only the owner, after typing their password. Nothing is removed: the organization is hidden from search, members get 403 ORGANIZATION_DELETED, and the owner restores it within 30 days (after that, Haydar.Store support). Members are told; audited.
+         */
+        post: operations["deleteOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a deleted organization (owner, within 30 days)
+         * @description Decided 2026-12-11 (owner): the owner brings it back within 30 days of deleting; after that, 403 and Haydar.Store support restores it. Audited.
+         */
+        post: operations["restoreOrganization"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5665,6 +5748,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/platform-admin/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Platform statistics for the system admin dashboard
+         * @description Decided 2026-12-11 (owner): totals by kind, clients, deleted and suspended organizations, organizations active in 7 days, 30 days of sales and client purchases by day, the top stores by sales, and 12 weeks of sign-ups. Read only.
+         */
+        get: operations["platformAdminStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform-admin/organizations/{id}/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One organization's traffic, sales, orders, clients and smart defaults
+         * @description Decided 2026-12-11 (owner): to support and secure an organization the system admin sees its activity (actions by day, active people, sign-ins), 30 days of sales, orders, clients and what smart defaults learned (keys only, counted). Looking is logged.
+         */
+        get: operations["platformAdminOrganizationInsights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform-admin/organizations/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a deleted organization at any time, with a reason
+         * @description Decided 2026-12-11 (owner): support brings back a deleted organization, also after the owner's 30 days. Logged, and audited inside the organization. 409 NOT_DELETED.
+         */
+        post: operations["platformAdminRestoreOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform-admin/organizations/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give an account access to an organization as admin or employee
+         * @description Decided 2026-12-11 (owner): after checking who someone is (the reason says what was checked), support approves their open request, changes their role, or gives them a new active membership. Ownership changes separately. Logged and audited.
+         */
+        post: operations["platformAdminGrantAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform-admin/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Clients (shoppers) with their stores and purchases
+         * @description Decided 2026-12-11 (owner): search by name, email or phone; newest first. Counts only paid, checked or approved purchases.
+         */
+        get: operations["platformAdminListClients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform-admin/clients/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One client, the stores they are connected to and their last 30 purchases
+         * @description Decided 2026-12-11 (owner). Looking is logged.
+         */
+        get: operations["platformAdminGetClient"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/platform-admin/organizations/{id}/owner": {
         parameters: {
             query?: never;
@@ -8013,6 +8216,50 @@ export interface components {
             locale?: "en" | "ko" | "uz";
             preferences?: components["schemas"]["Preferences"];
         };
+        OrganizationSearchResult: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            type: components["schemas"]["OrganizationType"];
+            typeLabel: string;
+            address: string | null;
+            description: string | null;
+            /**
+             * @description The searcher's own membership, if any.
+             * @enum {string|null}
+             */
+            myStatus: "active" | "pending" | null;
+        };
+        MyOrganization: {
+            /** Format: uuid */
+            membershipId: string;
+            /** @enum {string} */
+            status: "active" | "pending";
+            /** @enum {string} */
+            role: "admin" | "employee";
+            owner: boolean;
+            /** Format: date-time */
+            requestedAt: string;
+            /** @description Owner */
+            canRestore: boolean;
+            organization: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                type: components["schemas"]["OrganizationType"];
+                typeLabel: string;
+                suspended: boolean;
+                /** Format: date-time */
+                deletedAt: string | null;
+                /** Format: date-time */
+                restorableUntil: string | null;
+            };
+        };
+        DaySeries: {
+            /** Format: date */
+            day: string;
+            value: number;
+        }[];
         OrganizationSummary: {
             /** Format: uuid */
             id: string;
@@ -11996,6 +12243,8 @@ export interface operations {
             query?: {
                 /** @description Part of the organization name, case-insensitive. */
                 q?: string;
+                /** @description Only this kind of organization (decided 2026-12-11, owner). */
+                type?: components["schemas"]["OrganizationType"];
                 limit?: components["parameters"]["Limit"];
                 /** @description `nextCursor` from the previous page. */
                 cursor?: components["parameters"]["Cursor"];
@@ -12013,7 +12262,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        items: components["schemas"]["OrganizationSummary"][];
+                        items: components["schemas"]["OrganizationSearchResult"][];
                         nextCursor: components["schemas"]["NextCursor"];
                     };
                 };
@@ -12077,6 +12326,122 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+        };
+    };
+    listMyOrganizations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MyOrganization"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    leaveOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Left. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        left: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Deleted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        deletedAt: string;
+                        /** Format: date-time */
+                        restorableUntil: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    restoreOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        restored: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     getEmployeeAccess: {
@@ -18086,6 +18451,8 @@ export interface operations {
             query?: {
                 q?: string;
                 type?: components["schemas"]["OrganizationType"];
+                /** @description Decided 2026-12-11 (owner) - filter by state; deleted ones can be restored. */
+                status?: "active" | "suspended" | "deleted";
                 limit?: components["parameters"]["Limit"];
                 /** @description `nextCursor` from the previous page. */
                 cursor?: components["parameters"]["Cursor"];
@@ -18112,6 +18479,10 @@ export interface operations {
                             timezone: string;
                             /** Format: date-time */
                             createdAt: string;
+                            /** Format: date-time */
+                            suspendedAt?: string | null;
+                            /** Format: date-time */
+                            deletedAt?: string | null;
                             activeMembers: number;
                             owner: components["schemas"]["PlatformPerson"] | null;
                         }[];
@@ -18158,6 +18529,8 @@ export interface operations {
                         contactEmail?: string | null;
                         /** Format: date-time */
                         suspendedAt?: string | null;
+                        /** Format: date-time */
+                        deletedAt?: string | null;
                         subscription?: components["schemas"]["Subscription"];
                         members: {
                             /** Format: uuid */
@@ -22398,6 +22771,302 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAdminStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        organizations: {
+                            provider: number;
+                            contractor: number;
+                            distributor: number;
+                        };
+                        users: number;
+                        clients: number;
+                        deleted: number;
+                        suspended: number;
+                        activeOrganizations7d: number;
+                        sales30d: {
+                            amount: number;
+                            items: number;
+                        };
+                        purchases30d: {
+                            count: number;
+                            amount: number;
+                        };
+                        signUps: {
+                            /** Format: date */
+                            week: string;
+                            provider: number;
+                            contractor: number;
+                            distributor: number;
+                            users: number;
+                        }[];
+                        salesByDay: components["schemas"]["DaySeries"];
+                        purchasesByDay: components["schemas"]["DaySeries"];
+                        topStores: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            amount: number;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAdminOrganizationInsights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        traffic: {
+                            actionsByDay: components["schemas"]["DaySeries"];
+                            activeUsers7d: number;
+                            activeUsers30d: number;
+                            /** Format: date-time */
+                            lastActivityAt: string | null;
+                            signIns30d: number;
+                            peopleSignedIn30d: number;
+                        };
+                        sales: {
+                            amount30d: number;
+                            items30d: number;
+                            byDay: components["schemas"]["DaySeries"];
+                        };
+                        orders: {
+                            received30d: number;
+                            placed30d: number;
+                        };
+                        clients: {
+                            count: number;
+                            purchases30d: number;
+                            purchasesAmount30d: number;
+                        };
+                        smartDefaults: {
+                            key: string;
+                            people: number;
+                            uses: number;
+                            /** Format: date-time */
+                            lastUsedAt: string | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAdminRestoreOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        restored: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    platformAdminGrantAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    userId: string;
+                    /** @enum {string} */
+                    role: "admin" | "employee";
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Access given. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        membershipId: string;
+                        /** @enum {string} */
+                        role: "admin" | "employee";
+                        /** @enum {string} */
+                        status: "active";
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAdminListClients: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: components["parameters"]["Limit"];
+                /** @description `nextCursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of clients. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            userId: string;
+                            name: string;
+                            email: string | null;
+                            phone: string;
+                            /** Format: date-time */
+                            joinedAt: string;
+                            stores: number;
+                            purchases: number;
+                            spent: number;
+                            /** Format: date-time */
+                            lastPurchaseAt: string | null;
+                        }[];
+                        nextCursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformAdminGetClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        userId: string;
+                        name: string;
+                        email: string | null;
+                        phone: string;
+                        /** Format: date-time */
+                        joinedAt: string;
+                        stores: {
+                            organization: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            source: string;
+                            /** Format: date-time */
+                            joinedAt: string;
+                            /** Format: date-time */
+                            lastVisitAt: string;
+                            /** Format: date-time */
+                            leftAt: string | null;
+                            purchases: number;
+                            spent: number;
+                        }[];
+                        purchases: {
+                            /** Format: uuid */
+                            id: string;
+                            store: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            status: string;
+                            total: number;
+                            items: number;
+                            /** Format: date-time */
+                            paidAt: string | null;
+                            /** Format: date-time */
+                            lastActivityAt: string;
+                        }[];
+                    };
+                };
+            };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
         };

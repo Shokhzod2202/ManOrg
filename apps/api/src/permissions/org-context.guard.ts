@@ -75,6 +75,7 @@ export class OrgContextGuard implements CanActivate {
               employeeAccess: true,
               botAccess: true,
               suspendedAt: true,
+              deletedAt: true,
             },
           },
         },
@@ -87,6 +88,15 @@ export class OrgContextGuard implements CanActivate {
         HttpStatus.FORBIDDEN,
         'ORGANIZATION_SUSPENDED',
         'This organization is suspended. Contact support to reopen it.',
+      );
+    }
+
+    // Decided 2026-12-11 (owner): a deleted organization is closed until it is restored.
+    if (membership.organization.deletedAt) {
+      throw new AppError(
+        HttpStatus.FORBIDDEN,
+        'ORGANIZATION_DELETED',
+        'This organization was deleted. Its owner can restore it in Organization management.',
       );
     }
 

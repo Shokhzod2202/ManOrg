@@ -7,6 +7,7 @@ import { DatabaseService } from '../database/database.service';
 import { switchOrganization, type Tx } from '../database/prisma-client';
 import { type Plan, type Subscription } from '../generated/prisma/client';
 import {
+  type GrantAccessInput,
   type SetSubscriptionInput,
   type SuspendInput,
   type UpsertPlanInput,
@@ -214,6 +215,93 @@ export class SupportService {
         after: { ownerUserId: newOwnerId },
       });
       return { ownerId: newOwnerId };
+    });
+  }
+
+  /**
+   * Decided 2026-12-11 (owner): support can bring back a deleted organization at any time, also
+   * after the owner's 30 days. It shows in search again and its members can open it.
+   */
+  restoreOrganization(user: AuthUser, organizationId: string, reason: string) {
+    return this.run(user, async (tx) => {
+      const org = await tx.organization.findUnique({
+        where: { id: organizationId },
+        select: { deletedAt: true, deletedById: true },
+      });
+      if (!org) throw Errors.notFound('Organization');
+      if (!org.deletedAt) throw Errors.conflict('NOT_DELETED', 'This organization is not deleted.');
+      await switchOrganization(tx, organizationId);
+      await tx.organization.update({
+        where: { id: organizationId },
+        data: { deletedAt: null, deletedById: null, version: { increment: 1 } },
+      });
+      await this.log(tx, user, 'organization.restore', { orgId: organizationId });
+      await this.orgAudit(tx, user, organizationId, {
+        action: 'organization.restore',
+        entity: 'organization',
+        entityId: organizationId,
+        before: { deletedAt: org.deletedAt, deletedBy: org.deletedById },
+        after: { deletedAt: null, reason, by: 'support' },
+      });
+      return { restored: true };
+    });
+  }
+
+  /**
+   * Decided 2026-12-11 (owner): after checking who someone is, support gives their account access
+   * to an organization as admin or employee, e.g. an owner who lost access. An open request is
+   * approved, an active member gets the role, anyone else gets a new active membership.
+   * Ownership is changed separately (POST organizations/:id/owner).
+   */
+  grantAccess(user: AuthUser, organizationId: string, input: GrantAccessInput) {
+    return this.run(user, async (tx) => {
+      const org = await tx.organization.findUnique({
+        where: { id: organizationId },
+        select: { id: true },
+      });
+      if (!org) throw Errors.notFound('Organization');
+      const person = await tx.user.findFirst({
+        where: { id: input.userId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!person) throw Errors.validation({ userId: ['Choose an existing account.'] });
+      await switchOrganization(tx, organizationId);
+      const open = await tx.membership.findFirst({
+        where: { organizationId, userId: input.userId, status: { in: ['active', 'pending'] } },
+      });
+      const now = new Date();
+      const membership = open
+        ? await tx.membership.update({
+            where: { id: open.id },
+            data: {
+              role: open.owner ? 'admin' : input.role,
+              status: 'active',
+              ...(open.status === 'pending' ? { decidedById: user.userId, decidedAt: now } : {}),
+              version: { increment: 1 },
+            },
+          })
+        : await tx.membership.create({
+            data: {
+              organizationId,
+              userId: input.userId,
+              role: input.role,
+              status: 'active',
+              decidedById: user.userId,
+              decidedAt: now,
+            },
+          });
+      await this.log(tx, user, 'organization.grant_access', {
+        orgId: organizationId,
+        userId: input.userId,
+      });
+      await this.orgAudit(tx, user, organizationId, {
+        action: 'membership.support_access',
+        entity: 'membership',
+        entityId: membership.id,
+        before: open ? { status: open.status, role: open.role } : null,
+        after: { status: 'active', role: membership.role, reason: input.reason, by: 'support' },
+      });
+      return { membershipId: membership.id, role: membership.role, status: membership.status };
     });
   }
 
