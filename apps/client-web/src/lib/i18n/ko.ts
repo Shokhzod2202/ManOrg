@@ -11,6 +11,8 @@ export const ko: Record<string, string> = {
   '2. In': '2.',
   '3. Still no question? Chrome stops asking after it was closed a few times. In':
     '3. 아직도 묻지 않나요? 몇 번 닫으면 Chrome이 더 묻지 않습니다.',
+  'Add Haydar to your home screen': 'Haydar를 홈 화면에 추가하기',
+  'Add to home screen': '홈 화면에 추가',
   'Add {name}': '{name} 담기',
   Added: '담았습니다',
   'Added {name}': '{name} 담음',
@@ -38,14 +40,17 @@ export const ko: Record<string, string> = {
   'Check again': '다시 확인',
   Checked: '확인됨',
   'Checked at the door {when}. Thank you!': '{when} 출구에서 확인됨. 감사합니다!',
+  'Choose Install app or Add to Home screen': '앱 설치 또는 홈 화면에 추가를 선택하세요',
   'Choose a store on Scan first.': '먼저 스캔에서 매장을 고르세요.',
   Chrome: 'Chrome',
   'Clear & reset': '지우기 및 초기화',
   Close: '마감',
   'Close the camera': '카메라 닫기',
   Confirmed: '확인됨',
+  'Continue here': '여기서 계속하기',
   Copied: '복사됨',
   Copy: '복사',
+  'Copy link': '링크 복사',
   Coupon: '쿠폰',
   'Coupon balance': '쿠폰 잔액',
   'Coupon balance here: {balance}': '이 매장 쿠폰 잔액: {balance}',
@@ -61,6 +66,7 @@ export const ko: Record<string, string> = {
   'Forgot password?': '비밀번호를 잊으셨나요?',
   'Forgot your password?': '비밀번호를 잊으셨나요?',
   'From coupon': '쿠폰에서',
+  'Get the Haydar app': 'Haydar 앱 받기',
   'Get {value}': '{value} 받기',
   'Given back': '돌려받음',
   'Go to the start': '처음으로',
@@ -69,8 +75,16 @@ export const ko: Record<string, string> = {
   History: '내역',
   'How to pay': '결제 방법',
   'I have sent it': '송금했습니다',
+  'If Haydar is already on your home screen, open it from there.':
+    'Haydar가 이미 홈 화면에 있다면 그곳에서 여세요.',
   'If an account uses this email, a link to choose a new password is on its way. It works for 30 minutes.':
     '이 이메일을 쓰는 계정이 있으면 새 비밀번호를 정하는 링크를 보냈습니다. 링크는 30분 동안 유효합니다.',
+  'If you see Open as Web App, leave it on.': '웹 앱으로 열기가 보이면 켜 둔 채로 두세요.',
+  'In Safari it is at the bottom, or under ••• . In Chrome it is next to the address.':
+    'Safari에서는 화면 아래쪽이나 ••• 안에 있습니다. Chrome에서는 주소창 옆에 있습니다.',
+  'In the menu bar, choose File, then Add to Dock':
+    '메뉴 막대에서 파일을 누르고 Dock에 추가를 선택하세요',
+  Install: '설치',
   'Items without a barcode: tap to add.': '바코드 없는 상품: 눌러서 담으세요.',
   'Join this store to scan what you buy with your phone, pay by transfer or coupon, and walk out with a pass.':
     '이 매장에 가입하면 휴대폰으로 상품을 스캔하고, 송금이나 쿠폰으로 결제하고, 통과 코드를 보여주고 나갈 수 있습니다.',
@@ -99,12 +113,23 @@ export const ko: Record<string, string> = {
   'Not confirmed yet (text-message codes come soon).':
     '아직 인증되지 않음 (문자 인증은 곧 제공됩니다).',
   'Not received': '입금 확인 안 됨',
+  'Nothing happened? Look for Open in browser in this app’s ••• or ⋮ menu, or copy the link and paste it there.':
+    '아무 변화가 없나요? 이 앱의 ••• 또는 ⋮ 메뉴에서 다른 브라우저로 열기를 찾거나, 링크를 복사해 그곳에 붙여 넣으세요.',
   'Nothing here yet.': '아직 아무것도 없습니다.',
   'One less': '하나 빼기',
   'One more': '하나 더',
+  'Open Haydar from your home screen': '홈 화면에서 Haydar를 여세요',
+  'Open Haydar in Chrome?': 'Haydar를 Chrome에서 열까요?',
+  'Open Haydar in Safari?': 'Haydar를 Safari에서 열까요?',
+  'Open in Chrome': 'Chrome에서 열기',
+  'Open in Safari': 'Safari에서 열기',
+  'Open it from your home screen, like any app.': '다른 앱처럼 홈 화면에서 바로 여세요.',
   'Open the iPhone’s': 'iPhone의',
+  'Open this page in Chrome to install it.': '설치하려면 이 페이지를 Chrome에서 여세요.',
+  'Open this page in Safari to install it.': '설치하려면 이 페이지를 Safari에서 여세요.',
   'Open your bank app, paste the account and the amount, send it, then come back and tap the button.':
     '은행 앱을 열어 계좌와 금액을 붙여넣고 송금한 다음, 돌아와서 버튼을 누르세요.',
+  'Open your browser’s menu (⋮ or ☰)': '브라우저 메뉴(⋮ 또는 ☰)를 여세요',
   'Or type a barcode': '또는 바코드 입력',
   Paid: '지급 완료',
   'Paid {when}': '{when} 결제됨',
@@ -142,6 +167,7 @@ export const ko: Record<string, string> = {
   'Scan with the camera': '카메라로 스캔',
   'Scan, pay and show your pass in Haydar stores.':
     'Haydar 매장에서 스캔하고, 결제하고, 통과 코드를 보여주세요.',
+  'Scroll down the list if you do not see it.': '보이지 않으면 목록을 아래로 내려 보세요.',
   'Send the link': '링크 보내기',
   'Send {amount} by bank transfer': '{amount}을(를) 계좌이체로 보내세요',
   'Send {amount} for a {value} coupon': '{value} 쿠폰을 위해 {amount}을(를) 보내세요',
@@ -164,6 +190,9 @@ export const ko: Record<string, string> = {
   Store: '매장',
   Stores: '매장',
   Tap: '누르기:',
+  'Tap Add': '추가를 누르세요',
+  'Tap Add to Home Screen': '홈 화면에 추가를 누르세요',
+  'Tap Share': '공유 버튼을 누르세요',
   'Tap the icon left of the address →': '주소 왼쪽 아이콘 누르기 →',
   'Tap to scan': '눌러서 스캔',
   'Tap to scan next': '눌러서 다음 스캔',
@@ -173,6 +202,10 @@ export const ko: Record<string, string> = {
   'The camera is off for this app. Check these, then tap Try again:':
     '이 앱의 카메라가 꺼져 있습니다. 아래를 확인한 뒤 다시 시도를 누르세요:',
   'The store did not find your transfer: {reason}': '매장에서 송금을 찾지 못했습니다: {reason}',
+  'This browser is inside another app, such as Telegram. An icon added from here would keep opening inside that app, so open this page in Chrome and install it there.':
+    '이 브라우저는 텔레그램 같은 다른 앱 안에 있습니다. 여기서 추가한 아이콘은 계속 그 앱 안에서 열리므로, 이 페이지를 Chrome에서 열고 그곳에서 설치하세요.',
+  'This browser is inside another app, such as Telegram. Open this page in Safari, then add Haydar to your home screen there.':
+    '이 브라우저는 텔레그램 같은 다른 앱 안에 있습니다. 이 페이지를 Safari에서 연 뒤, 그곳에서 Haydar를 홈 화면에 추가하세요.',
   'This is a store or bakery account. Shopping needs its own client account: sign out and create one.':
     '매장 또는 베이커리 계정입니다. 쇼핑에는 별도의 고객 계정이 필요합니다. 로그아웃하고 새로 만드세요.',
   'This item is not sold in the app here. Pay for it at the counter.':
@@ -200,9 +233,14 @@ export const ko: Record<string, string> = {
   Weighed: '무게 상품',
   'Working…': '처리 중…',
   'Works in: {stores}': '사용 가능: {stores}',
+  'You are in Telegram’s browser. In Chrome you can add Haydar to your home screen, and it opens like an app, not inside Telegram.':
+    '지금 텔레그램 브라우저에 있습니다. Chrome에서는 Haydar를 홈 화면에 추가할 수 있고, 텔레그램이 아니라 앱처럼 열립니다.',
+  'You are in Telegram’s browser. In Safari you can add Haydar to your home screen, and it opens like an app.':
+    '지금 텔레그램 브라우저에 있습니다. Safari에서는 Haydar를 홈 화면에 추가할 수 있고, 앱처럼 열립니다.',
   'You have not joined a store yet.': '아직 가입한 매장이 없습니다.',
   'You have not joined a store yet. Scan the QR poster at a store’s door, or open the link the store sent you.':
     '아직 가입한 매장이 없습니다. 매장 입구의 QR 포스터를 스캔하거나 매장이 보낸 링크를 여세요.',
+  'You may need to sign in once more there.': '그곳에서 한 번 더 로그인해야 할 수 있습니다.',
   'Your basket is empty. Scan an item to start.':
     '장바구니가 비었습니다. 상품을 스캔해서 시작하세요.',
   'Your coupon balance here is {balance}. Use coupon and transfer together.':
