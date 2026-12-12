@@ -7,7 +7,7 @@ import { TextChat } from '../../../components/text-chat';
 import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui';
 import { ApiError, get, patch, post, put } from '../../../lib/api';
 import { shrinkPicture } from '../../../lib/picture-files';
-import { seoulDate, shortDate, won } from '../../../lib/format';
+import { count, seoulDate, shortDate, won } from '../../../lib/format';
 import { intl, mark, t } from '../../../lib/i18n';
 import { CLIENT_APP_URL } from '../../../lib/links';
 import { useSession } from '../../../lib/session';
@@ -89,7 +89,8 @@ type Tab =
   | 'setup'
   | 'menu'
   | 'prices'
-  | 'coupons';
+  | 'coupons'
+  | 'unregistered';
 const TABS: { id: Tab; label: string; admin: boolean }[] = [
   { id: 'transfers', label: mark('Transfers'), admin: false },
   { id: 'messages', label: mark('Messages'), admin: false },
@@ -100,6 +101,7 @@ const TABS: { id: Tab; label: string; admin: boolean }[] = [
   { id: 'menu', label: mark('Menu'), admin: true },
   { id: 'prices', label: mark('App prices'), admin: true },
   { id: 'coupons', label: mark('Coupons'), admin: true },
+  { id: 'unregistered', label: mark('Unknown barcodes'), admin: true },
 ];
 
 const STATUS: Record<string, string> = {
@@ -201,6 +203,7 @@ function Checkout() {
       {tab === 'menu' ? <Menu /> : null}
       {tab === 'prices' ? <Prices /> : null}
       {tab === 'coupons' ? <Coupons /> : null}
+      {tab === 'unregistered' ? <UnregisteredScans /> : null}
     </div>
   );
 }
@@ -537,6 +540,236 @@ function RefundRequests({ onChange }: { onChange: () => void }) {
                       {t('Decline')}
                     </button>
                   </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </Loaded>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Barcodes clients scanned that the store has not registered (decided 2026-12-12)
+// ---------------------------------------------------------------------------------------------
+
+interface UnregisteredScan {
+  id: string;
+  /** As the client's phone read it. */
+  code: string;
+  status: 'open' | 'registered' | 'dismissed';
+  scanCount: number;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  read: {
+    format: string | null;
+    source: 'camera' | 'typed' | 'app' | null;
+    forms: string[];
+    serverForms: string[];
+    sent: Record<string, string | number> | null;
+    answer: { status: number | null; code: string | null; message: string | null } | null;
+  };
+  photos: string[];
+  lastShopper: { userId: string; name: string } | null;
+  product: { id: string; name: string } | null;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
+}
+
+const SCAN_FILTERS = [
+  { id: 'open', label: mark('To check') },
+  { id: 'closed', label: mark('Done') },
+] as const;
+
+const SCAN_SOURCE: Record<string, string> = {
+  camera: mark('Phone camera'),
+  typed: mark('Typed by the client'),
+  app: mark('Haydar Store app scanner'),
+};
+
+/**
+ * Decided 2026-12-12 (owner: "send that message to the store's admin as a not registered
+ * product … the admin then checks that product and registers it later"): when a client scans a
+ * barcode the store does not have, their phone sends a report by itself. One report per barcode,
+ * with how often it was scanned, a photo of the barcode and what the phone read and sent. Register
+ * opens New product with the barcode filled in; Dismiss closes it (a new scan opens it again).
+ */
+function UnregisteredScans() {
+  const [status, setStatus] = useState<(typeof SCAN_FILTERS)[number]['id']>('open');
+  const state = useLoad(
+    () => get<{ reports: UnregisteredScan[] }>(`/checkout/unregistered-scans?status=${status}`),
+    [status],
+  );
+  const act = useAction();
+  const [details, setDetails] = useState<string | null>(null);
+  const dismiss = async (r: UnregisteredScan) => {
+    if (
+      !window.confirm(
+        t('Close the report for barcode {code}? It opens again if a client scans it.', {
+          code: r.code,
+        }),
+      )
+    )
+      return;
+    if (await act.run(() => post(`/checkout/unregistered-scans/${r.id}/dismiss`)))
+      await state.reload();
+  };
+  return (
+    <div className="stack">
+      <p className="muted small">
+        {t(
+          'Barcodes clients scanned that are not in your products. Clients were told to pay at the counter. Register the product so the next scan works.',
+        )}
+      </p>
+      <div className="seg" role="tablist">
+        {SCAN_FILTERS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            role="tab"
+            aria-selected={status === f.id}
+            className={status === f.id ? 'on' : ''}
+            onClick={() => setStatus(f.id)}
+            data-testid={`unregistered-filter-${f.id}`}
+          >
+            {t(f.label)}
+          </button>
+        ))}
+      </div>
+      <ErrorNote error={act.error} />
+      <Loaded
+        state={state}
+        isEmpty={(d) => !d.reports.length}
+        empty={status === 'open' ? t('No unknown barcodes to check.') : t('Nothing here yet.')}
+      >
+        {(d) => (
+          <div className="stack">
+            {d.reports.map((r) => (
+              <div key={r.id} className="card stack" data-testid="unregistered-scan">
+                <div className="row between" style={{ alignItems: 'flex-start' }}>
+                  <div style={{ minWidth: 0 }}>
+                    <b style={{ fontSize: 18, wordBreak: 'break-all' }}>{r.code}</b>
+                    <div className="muted small">
+                      {t('Scanned {count}', { count: count(r.scanCount, 'time') })} ·{' '}
+                      {t('first {time}', { time: time(r.firstSeenAt) })} ·{' '}
+                      {t('last {time}', { time: time(r.lastSeenAt) })}
+                    </div>
+                    {r.lastShopper?.name ? (
+                      <div className="muted small">
+                        {t('Last scanned by {name}', { name: r.lastShopper.name })}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+                {r.photos.length ? (
+                  <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+                    {r.photos.map((url) => (
+                      <a
+                        key={url}
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        data-testid="unregistered-photo"
+                      >
+                        <img
+                          src={url}
+                          alt={t('Photo of barcode {code}', { code: r.code })}
+                          style={{
+                            height: 96,
+                            maxWidth: 200,
+                            objectFit: 'contain',
+                            borderRadius: 8,
+                          }}
+                        />
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="muted small">{t('No photo of this barcode.')}</span>
+                )}
+                <button
+                  type="button"
+                  className="link small"
+                  style={{ alignSelf: 'flex-start' }}
+                  onClick={() => setDetails(details === r.id ? null : r.id)}
+                  aria-expanded={details === r.id}
+                >
+                  {details === r.id ? t('Hide what the phone read') : t('What the phone read')}
+                </button>
+                {details === r.id ? (
+                  <dl
+                    className="small stack"
+                    style={{ gap: 4, margin: 0 }}
+                    data-testid="unregistered-read"
+                  >
+                    <div>
+                      <dt className="muted">{t('Read with')}</dt>
+                      <dd style={{ margin: 0 }}>
+                        {r.read.source ? t(SCAN_SOURCE[r.read.source] ?? r.read.source) : '—'}
+                        {r.read.format ? ` · ${r.read.format}` : ''}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="muted">{t('Looked up on the phone as')}</dt>
+                      <dd style={{ margin: 0, wordBreak: 'break-all' }}>
+                        {r.read.forms.join(', ') || '—'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="muted">{t('Looked up on the server as')}</dt>
+                      <dd style={{ margin: 0, wordBreak: 'break-all' }}>
+                        {r.read.serverForms.join(', ') || '—'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="muted">{t('Sent to the server')}</dt>
+                      <dd style={{ margin: 0, wordBreak: 'break-all' }}>
+                        {r.read.sent ? JSON.stringify(r.read.sent) : '—'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="muted">{t('Server answered')}</dt>
+                      <dd style={{ margin: 0 }}>
+                        {r.read.answer
+                          ? [r.read.answer.status, r.read.answer.code, r.read.answer.message]
+                              .filter((x) => x !== null && x !== '')
+                              .join(' · ')
+                          : '—'}
+                      </dd>
+                    </div>
+                  </dl>
+                ) : null}
+                {r.status === 'open' ? (
+                  <div className="row">
+                    <Link
+                      className="btn"
+                      href={`/app/products?barcode=${encodeURIComponent(r.code)}`}
+                      data-testid="unregistered-register"
+                    >
+                      {t('Register product')}
+                    </Link>
+                    <button
+                      type="button"
+                      className="ghost"
+                      disabled={act.busy}
+                      onClick={() => void dismiss(r)}
+                      data-testid="unregistered-dismiss"
+                    >
+                      {t('Dismiss')}
+                    </button>
+                  </div>
+                ) : (
+                  <span className="muted small">
+                    {r.status === 'registered'
+                      ? t('Registered as {name}', { name: r.product?.name || r.code })
+                      : r.resolvedBy
+                        ? t('{name} dismissed it at {time}', {
+                            name: r.resolvedBy,
+                            time: time(r.resolvedAt),
+                          })
+                        : t('Dismissed {time}', { time: time(r.resolvedAt) })}
+                  </span>
                 )}
               </div>
             ))}

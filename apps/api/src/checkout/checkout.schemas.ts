@@ -143,3 +143,32 @@ export const pointsAdjustSchema = z.strictObject({
   reason: z.string().trim().min(1, 'Give a reason.').max(300),
 });
 export type PointsAdjustInput = z.infer<typeof pointsAdjustSchema>;
+
+/**
+ * Decided 2026-12-12 (owner): what the shopper's phone sends about a barcode the store has not
+ * registered (multipart; the photo of the barcode, when the camera read it, is in `photo`).
+ * `details` is JSON: the forms the phone looked up, what it sent and the server's answer.
+ */
+export const unregisteredScanSchema = z.strictObject({
+  code: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .regex(/^[\x20-\x7e]+$/, 'A barcode is printable characters only.'),
+  format: z
+    .string()
+    .trim()
+    .max(32)
+    .regex(/^[A-Za-z0-9_-]*$/)
+    .optional()
+    .transform((v) => v || undefined),
+  source: z.enum(['camera', 'typed', 'app']),
+  details: z.string().max(4000).optional(),
+});
+export type UnregisteredScanInput = z.infer<typeof unregisteredScanSchema>;
+
+export const unregisteredListSchema = z.strictObject({
+  status: z.enum(['open', 'closed']).default('open'),
+});
+export type UnregisteredListQuery = z.infer<typeof unregisteredListSchema>;

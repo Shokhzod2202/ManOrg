@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { ApiError, post, SIGNED_OUT } from './api';
 import type { Basket } from './types';
+import type { ScanMeta } from './unregistered-report';
 
 /**
  * Decided 2026-12-12 (owner: "Try again" after a failed scan is not good enough): a scan the
@@ -18,6 +19,8 @@ export interface PendingScan {
   /** From the phone's copy of the store's barcodes, when it knows the item. */
   name: string | null;
   price: number | null;
+  /** How the code was read, for a report to the store if it is not in its list. */
+  meta?: ScanMeta;
 }
 
 export type AddOutcome =
@@ -128,12 +131,14 @@ export function addScan(
   known: { name: string; price: number | null } | null,
   send: Send = sendTo(storeId),
   delays: number[] = RETRY_DELAYS_MS,
+  meta?: ScanMeta,
 ): Promise<AddOutcome> {
   const scan: PendingScan = {
     key: newScanKey(),
     body,
     name: known?.name ?? null,
     price: known?.price ?? null,
+    meta,
   };
   return inBasketQueue(storeId, async (): Promise<AddOutcome> => {
     // Behind scans that are still waiting, so the basket keeps the order they were made in.

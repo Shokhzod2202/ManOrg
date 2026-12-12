@@ -86,6 +86,7 @@ const LABEL: Record<string, string> = {
   'checkout.name_mismatch': mark('A transfer was approved, and the amount or the name differs'),
   'checkout.refund_request': mark('A client asked for a refund'),
   'checkout.chat_message': mark('A message from a client'),
+  'checkout.unregistered_scan': mark('A client scanned a barcode that is not in our products'),
 };
 
 const same = (a: Rule, b: Rule) => JSON.stringify(a) === JSON.stringify(b);

@@ -11,6 +11,7 @@ import { dropWaiting, useWaitingScans } from '../../../lib/basket-sync';
 import { count, won } from '../../../lib/format';
 import { t } from '../../../lib/i18n';
 import { scanProblem } from '../../../lib/scan-result';
+import { reportUnregistered, unregisteredAnswer } from '../../../lib/unregistered-report';
 import { lastStore } from '../../../lib/store-choice';
 import type { Basket, Purchase, StorePage } from '../../../lib/types';
 import { useAction, useLoad } from '../../../lib/use-load';
@@ -42,6 +43,9 @@ function BasketScreen() {
     else if (outcome.kind === 'refused') {
       const code = 'code' in scan.body ? scan.body.code : undefined;
       setRefused(scanProblem(outcome.error, scan.name ? { name: scan.name } : null, code));
+      // Decided 2026-12-12 (owner): a code the store does not have goes to its admins by itself.
+      if (code && scan.meta && unregisteredAnswer(outcome.error))
+        void reportUnregistered(storeId, code, scan.meta, outcome.error);
     }
   });
 

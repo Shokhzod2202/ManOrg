@@ -18,6 +18,7 @@ import {
 } from '../lib/barcode';
 import { scanned, setSoundOn, soundOn, wakeSound, wakeSoundOnNextTap } from '../lib/feedback';
 import { t } from '../lib/i18n';
+import { PHOTO_MAX_PX, PHOTO_QUALITY, type ScanMeta, TYPED } from '../lib/unregistered-report';
 
 declare global {
   interface Window {
@@ -152,6 +153,8 @@ function AllowCamera({ detail }: { detail: string | null }) {
  * closed. The same code held in front of it counts once. A read code beeps and vibrates.
  * `continuous` (the Scan tab, decided 2026-12-12): after a read it waits COOLDOWN_MS and reads
  * the next item by itself, like a shop scanner; no tap in between.
+ * Each read comes with a small copy of the scan frame at that moment, made into a photo only if
+ * the store turns out not to have the code (decided 2026-12-12, reports to the store's admins).
  */
 function Camera({
   onCode,
@@ -159,7 +162,7 @@ function Camera({
   autoStart,
   onClose,
 }: {
-  onCode: (code: string) => void;
+  onCode: (code: string, meta: ScanMeta) => void;
   continuous: boolean;
   /** `allowed`: start only if the camera is already allowed. `now`: the person just asked. */
   autoStart: 'allowed' | 'now';
@@ -232,6 +235,42 @@ function Camera({
     if (!ctx) return null;
     ctx.drawImage(v, box.x, box.y, box.w, box.h, 0, 0, c.width, c.height);
     return c;
+  }, []);
+
+  /**
+   * A copy of the scan frame only (not the shopper or the room), at most PHOTO_MAX_PX on its
+   * longer side. Kept as pixels; made into a JPEG only when a report is sent.
+   */
+  const keepFrame = useCallback((v: HTMLVideoElement): ScanMeta['photo'] => {
+    const pic = { width: v.videoWidth, height: v.videoHeight };
+    const f = rects.current?.f;
+    const r = rects.current?.r;
+    if (!pic.width || !pic.height || !f || !r?.width || !r.height) return undefined;
+    const box = frameInPicture(
+      pic,
+      r,
+      { x: f.left - r.left, y: f.top - r.top, w: f.width, h: f.height },
+      0.05,
+    );
+    const k = fitScale(box, PHOTO_MAX_PX);
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(box.w * k));
+    c.height = Math.max(1, Math.round(box.h * k));
+    const ctx = c.getContext('2d');
+    if (!ctx) return undefined;
+    try {
+      ctx.drawImage(v, box.x, box.y, box.w, box.h, 0, 0, c.width, c.height);
+    } catch {
+      return undefined;
+    }
+    return () =>
+      new Promise<Blob | null>((done) => {
+        try {
+          c.toBlob((b) => done(b), 'image/jpeg', PHOTO_QUALITY);
+        } catch {
+          done(null);
+        }
+      });
   }, []);
 
   const start = useCallback(
@@ -327,7 +366,8 @@ function Camera({
           const wide = n % WIDE_EVERY === WIDE_EVERY - 1;
           n += 1;
           const c = grab(v, wide);
-          const code = c ? await read(c, wide) : null;
+          const got = c ? await read(c, wide) : null;
+          const code = got?.text ?? null;
           const now = Date.now();
           const sure = code !== null && (trustedAtOnce(code) || confirmed(seen.current, code, now));
           seen.current = code ? { code, at: now } : seen.current;
@@ -335,7 +375,11 @@ function Camera({
             last.current = { code, at: now };
             scanned();
             setHit(code);
-            report.current(code);
+            report.current(code, {
+              source: 'camera',
+              format: got?.format ?? null,
+              photo: keepFrame(v),
+            });
             if (!continuous) {
               stop();
               return;
@@ -350,7 +394,7 @@ function Camera({
         await nextFrame(v);
       }
     },
-    [continuous, grab, stop],
+    [continuous, grab, keepFrame, stop],
   );
 
   // Start by itself only when the camera is already allowed: no question pops up unasked.
@@ -502,7 +546,8 @@ export function Scanner({
   compact = false,
   label,
 }: {
-  onCode: (code: string) => void;
+  /** `meta`: how the code was read (camera, typed, the phone app), for reports to the store. */
+  onCode: (code: string, meta: ScanMeta) => void;
   live?: boolean;
   /** With `compact`: a big camera button with this text (the welcome's "Scan the QR poster"). */
   label?: string;
@@ -525,7 +570,7 @@ export function Scanner({
     if (!native) return;
     const got = (e: Event) => {
       const code = (e as CustomEvent<unknown>).detail;
-      if (typeof code === 'string') onCode(code);
+      if (typeof code === 'string') onCode(code, { source: 'app', format: null });
     };
     window.addEventListener('haydar:barcode', got);
     return () => window.removeEventListener('haydar:barcode', got);
@@ -543,16 +588,16 @@ export function Scanner({
     else setSheet(true);
   };
   const find = () => {
-    if (typed.trim()) onCode(typed.trim());
+    if (typed.trim()) onCode(typed.trim(), TYPED);
     setTyped('');
   };
   const showButton = native || (camera && !live);
   const sheetView = sheet ? (
     <div className="cam-sheet" role="dialog" aria-modal="true" aria-label={t('Scan a barcode')}>
       <Camera
-        onCode={(c) => {
+        onCode={(c, meta) => {
           setSheet(false);
-          onCode(c);
+          onCode(c, meta);
         }}
         continuous={false}
         autoStart="now"

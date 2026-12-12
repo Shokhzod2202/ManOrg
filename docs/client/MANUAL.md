@@ -223,6 +223,8 @@ Bottom tabs, from the owner's sketch: **Stores | Coupons | Scan | Transfers | Se
 
 Setup (bank account, auto-approve), Join link and QR poster, Menu, App prices, New products, Coupon offers, Clients, Transfers to approve (with a count badge, also on Today), Purchases, and Check a pass (opens Scan).
 
+Unknown barcodes (admins, added 2026-12-12): barcodes clients scanned that are not in the store's products, reported by the client's phone by itself with a photo of the barcode and what it read. One report per barcode with a count; Register product opens New product with the barcode filled in, Dismiss closes it. See `docs/DECISIONS.md`.
+
 Every screen follows `docs/design/UX-PRINCIPLES.md` and has empty, loading and error states.
 
 ## 9. Where the code goes

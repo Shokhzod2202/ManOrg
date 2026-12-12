@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
  */
 /** Decided 2026-12-08: chat photos and shared documents. */
 /** Decided 2026-12-10: transfer proofs for client purchases and coupons, and organization logos. */
+/** Decided 2026-12-12: photos of barcodes a shopper scanned that the store has not registered. */
 export type FileKind =
   | 'product'
   | 'task'
@@ -17,7 +18,8 @@ export type FileKind =
   | 'chat'
   | 'document'
   | 'transfer'
-  | 'logo';
+  | 'logo'
+  | 'scan';
 export type ImageExt = 'jpg' | 'png' | 'webp';
 /** Recipe videos (decided 2026-11-30). */
 export type VideoExt = 'mp4' | 'webm' | 'mov';
@@ -25,7 +27,7 @@ export type VideoExt = 'mp4' | 'webm' | 'mov';
 export type FileExt = ImageExt | 'pdf' | VideoExt;
 
 const KEY =
-  /^([0-9a-f-]{36})\.(product|task|payment|avatar|recipe|thumb|chat|document|transfer|logo)\.([0-9a-f-]{36})\.(jpg|png|webp|pdf|mp4|webm|mov)$/;
+  /^([0-9a-f-]{36})\.(product|task|payment|avatar|recipe|thumb|chat|document|transfer|logo|scan)\.([0-9a-f-]{36})\.(jpg|png|webp|pdf|mp4|webm|mov)$/;
 
 /**
  * Issue #13: the small copy of a profile picture sits next to the original under a name made

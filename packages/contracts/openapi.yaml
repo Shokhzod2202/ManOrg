@@ -13310,6 +13310,73 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /client/stores/{storeId}/unregistered-scans:
+    post:
+      operationId: reportUnregisteredScan
+      summary: A scanned barcode the store has not registered, reported by the phone by itself
+      description: >-
+        Decided 2026-12-12 (owner): multipart. When a scan matches no product of the store, the
+        phone sends the code, how it was read, a JSON `details` field (the forms it looked up, what
+        it sent and the server's answer) and, for a camera read, a small photo of the barcode cut to
+        the scan frame. The store's admins get one report per barcode with a count; the shopper is
+        never asked and sees nothing. Always 202, also when the code turned out to be registered or
+        the shopper's hourly limit was reached.
+      tags:
+        - client
+      x-tenant-scoped: false
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - code
+                - source
+              properties:
+                code:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+                format:
+                  type: string
+                  maxLength: 32
+                source:
+                  type: string
+                  enum: [camera, typed, app]
+                details:
+                  type: string
+                  maxLength: 4000
+                photo:
+                  type: string
+                  format: binary
+      responses:
+        '202':
+          description: Accepted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - received
+                properties:
+                  received:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /client/stores/{storeId}/basket:
     get:
       operationId: getBasket
@@ -15955,6 +16022,90 @@ paths:
                     $ref: '#/components/schemas/StorePurchase'
         '400':
           $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /checkout/unregistered-scans:
+    get:
+      operationId: listUnregisteredScans
+      summary: Barcodes shoppers scanned that the store has not registered
+      description: >-
+        Decided 2026-12-12 (owner): admins (checkout.manage) see one report per barcode, open by
+        default (newest scan first), with the count, first and last scan, what the newest scan read
+        and sent, up to three photos of the barcode and the shopper who scanned it last. An open
+        report whose barcode is registered since is closed as registered when read.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [open, closed]
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - reports
+                properties:
+                  reports:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/unregistered-scans/{id}/dismiss:
+    post:
+      operationId: dismissUnregisteredScan
+      summary: Close a report of an unregistered barcode that needs no product
+      description: >-
+        Decided 2026-12-12 (owner): admins only. A new scan of the barcode opens it again. 409 when
+        already closed. Audited.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - report
+                properties:
+                  report:
+                    type: object
+                    additionalProperties: true
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':

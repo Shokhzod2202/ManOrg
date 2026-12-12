@@ -5,6 +5,10 @@
 import { type INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hashPassToken } from '../../src/checkout/core';
+import {
+  SCANS_PER_HOUR,
+  UnregisteredScansService,
+} from '../../src/checkout/unregistered-scans.service';
 import { Api, auditFor, createTestApp, PNG, type Session } from '../helpers/app';
 import { asOwner, disconnectDatabases, resetDatabase } from '../helpers/db';
 
@@ -1346,5 +1350,133 @@ describe('one barcode in any written form, and Cancel all (decided 2026-12-12)',
       .items as { productId: string }[];
     expect(items.some((i) => i.productId === id)).toBe(false);
     await cl(client2).delete(`/client/stores/${storeId}/basket/lines`).expect(200);
+  });
+});
+
+describe('barcodes the store has not registered (decided 2026-12-12)', () => {
+  const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9]);
+  const report = (s: Session, code: string, source = 'camera', photo = true, store = storeId) => {
+    const req = cl(s)
+      .post(`/client/stores/${store}/unregistered-scans`)
+      .field('code', code)
+      .field('source', source)
+      .field('format', 'ean_13')
+      .field(
+        'details',
+        JSON.stringify({
+          forms: [code],
+          sent: { code },
+          answer: { status: 404, code: 'NOT_FOUND', message: 'Product not found.' },
+        }),
+      );
+    return photo ? req.attach('photo', JPEG, 'scan.jpg') : req;
+  };
+  const list = async (status = 'open') =>
+    (await adm().get(`/checkout/unregistered-scans?status=${status}`).expect(200)).body.reports as {
+      id: string;
+      code: string;
+      status: string;
+      scanCount: number;
+      photos: string[];
+      read: { format: string | null; source: string; answer: { status: number } | null };
+      lastShopper: { name: string } | null;
+      product: { id: string; name: string } | null;
+    }[];
+  const notices = () =>
+    asOwner({ organizationId: storeId, userId: owner.userId }, (tx) =>
+      tx.notification.findMany({
+        where: { organizationId: storeId, type: 'checkout.unregistered_scan' },
+      }),
+    );
+
+  it('reports an unknown scan with its photo once; repeats raise the count, admins hear once', async () => {
+    await report(client, '8807000000052').expect(202);
+    let r = (await list()).find((x) => x.code === '8807000000052')!;
+    expect(r).toMatchObject({
+      status: 'open',
+      scanCount: 1,
+      lastShopper: { name: expect.any(String) },
+    });
+    expect(r.read).toMatchObject({ format: 'ean_13', source: 'camera', answer: { status: 404 } });
+    expect(r.photos).toHaveLength(1);
+    expect(r.photos[0]).toMatch(/files\/[0-9a-f-]{36}\.scan\./);
+    const u = new URL(r.photos[0]!, 'http://x');
+    await api.http.get(u.pathname + u.search).expect(200);
+
+    // The same shopper again counts once; another shopper typing it raises the count.
+    await report(client, '8807000000052').expect(202);
+    await report(client2, '08807000000052', 'typed', false).expect(202);
+    r = (await list()).find((x) => x.code === '08807000000052' || x.code === '8807000000052')!;
+    expect(r).toMatchObject({ scanCount: 2, read: { source: 'typed' } });
+    expect(r.photos).toHaveLength(1);
+
+    const sent = (await notices()).filter(
+      (n) => (n.payload as { reportId: string }).reportId === r.id,
+    );
+    expect(sent.map((n) => n.userId)).toEqual([owner.userId]);
+  });
+
+  it('ignores a barcode the store has, and a store the shopper has not joined', async () => {
+    await report(client, '8801234567893').expect(202);
+    expect((await list()).some((x) => x.code === '8801234567893')).toBe(false);
+    await report(client, '8808000000068', 'camera', true, otherId).expect(404);
+    await cl(client)
+      .post(`/client/stores/${storeId}/unregistered-scans`)
+      .field('code', 'x')
+      .field('source', 'somewhere')
+      .expect(400);
+  });
+
+  it('only the store’s admins see the reports', async () => {
+    await emp().get('/checkout/unregistered-scans').expect(403);
+    const other = (
+      await api.as(otherAdmin, otherId).get('/checkout/unregistered-scans').expect(200)
+    ).body.reports;
+    expect(other).toEqual([]);
+  });
+
+  it('a dismissed report opens again on a new scan; a registered barcode closes it', async () => {
+    await report(client, 'BOX-LABEL-1').expect(202);
+    const r = (await list()).find((x) => x.code === 'BOX-LABEL-1')!;
+    await adm().post(`/checkout/unregistered-scans/${r.id}/dismiss`).expect(200);
+    await adm().post(`/checkout/unregistered-scans/${r.id}/dismiss`).expect(409);
+    expect((await list('closed')).find((x) => x.id === r.id)).toMatchObject({
+      status: 'dismissed',
+    });
+    await report(client2, 'BOX-LABEL-1').expect(202);
+    expect((await list()).find((x) => x.id === r.id)).toMatchObject({
+      status: 'open',
+      scanCount: 1,
+    });
+    expect(
+      (await notices()).filter((n) => (n.payload as { reportId: string }).reportId === r.id),
+    ).toHaveLength(2);
+
+    const id = await product('Box item', 1500, 'BOX-LABEL-1');
+    expect((await list()).some((x) => x.id === r.id)).toBe(false);
+    expect((await list('closed')).find((x) => x.id === r.id)).toMatchObject({
+      status: 'registered',
+      product: { id, name: 'Box item' },
+    });
+  });
+
+  it('keeps the photos of a closed report for 30 days', async () => {
+    await report(client, 'OLD-LABEL-1').expect(202);
+    const r = (await list()).find((x) => x.code === 'OLD-LABEL-1')!;
+    await adm().post(`/checkout/unregistered-scans/${r.id}/dismiss`).expect(200);
+    const svc = app.get(UnregisteredScansService);
+    await svc.removeOld(new Date(Date.now() + 29 * 86_400_000));
+    expect((await list('closed')).find((x) => x.id === r.id)?.photos).toHaveLength(1);
+    expect(await svc.removeOld(new Date(Date.now() + 31 * 86_400_000))).toBeGreaterThan(0);
+    expect((await list('closed')).find((x) => x.id === r.id)?.photos).toEqual([]);
+  });
+
+  it('takes at most a set number of reports an hour from one shopper', async () => {
+    const shopper = await signUp('Many Scans', '010-5555-0199');
+    await cl(shopper).post(`/client/join/${storeId}/${token}`).send({}).expect(200);
+    for (let i = 0; i <= SCANS_PER_HOUR; i++)
+      await report(shopper, `MANY-${i}`, 'typed', false).expect(202);
+    const mine = (await list()).filter((x) => x.code.startsWith('MANY-'));
+    expect(mine).toHaveLength(SCANS_PER_HOUR);
   });
 });

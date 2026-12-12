@@ -6188,6 +6188,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/client/stores/{storeId}/unregistered-scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A scanned barcode the store has not registered, reported by the phone by itself
+         * @description Decided 2026-12-12 (owner): multipart. When a scan matches no product of the store, the phone sends the code, how it was read, a JSON `details` field (the forms it looked up, what it sent and the server's answer) and, for a camera read, a small photo of the barcode cut to the scan frame. The store's admins get one report per barcode with a count; the shopper is never asked and sees nothing. Always 202, also when the code turned out to be registered or the shopper's hourly limit was reached.
+         */
+        post: operations["reportUnregisteredScan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/client/stores/{storeId}/basket": {
         parameters: {
             query?: never;
@@ -7097,6 +7117,46 @@ export interface paths {
          * @description Decided 2026-12-10 (owner): approve runs the HC-12 refund (stock and coupon back, pass cancelled; the transfer part is sent back by hand to the client's account); decline needs a reason the client sees. Admins only. 409 when already decided. Audited.
          */
         post: operations["decideRefundRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/unregistered-scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Barcodes shoppers scanned that the store has not registered
+         * @description Decided 2026-12-12 (owner): admins (checkout.manage) see one report per barcode, open by default (newest scan first), with the count, first and last scan, what the newest scan read and sent, up to three photos of the barcode and the shopper who scanned it last. An open report whose barcode is registered since is closed as registered when read.
+         */
+        get: operations["listUnregisteredScans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/unregistered-scans/{id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a report of an unregistered barcode that needs no product
+         * @description Decided 2026-12-12 (owner): admins only. A new scan of the barcode opens it again. 409 when already closed. Audited.
+         */
+        post: operations["dismissUnregisteredScan"];
         delete?: never;
         options?: never;
         head?: never;
@@ -23885,6 +23945,46 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    reportUnregisteredScan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    code: string;
+                    format?: string;
+                    /** @enum {string} */
+                    source: "camera" | "typed" | "app";
+                    details?: string;
+                    /** Format: binary */
+                    photo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Accepted. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        received: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     getBasket: {
         parameters: {
             query?: never;
@@ -25959,6 +26059,72 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listUnregisteredScans: {
+        parameters: {
+            query?: {
+                status?: "open" | "closed";
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        reports: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    dismissUnregisteredScan: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        report: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

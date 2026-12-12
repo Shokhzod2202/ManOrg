@@ -46,6 +46,7 @@ describe('scheduled jobs on Redis (BullMQ)', () => {
       'recurring-tasks',
       'stock-expiry',
       'task-overdue',
+      'unregistered-scans-retention',
     ]);
   });
 

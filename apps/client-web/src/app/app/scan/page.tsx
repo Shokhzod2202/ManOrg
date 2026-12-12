@@ -22,6 +22,11 @@ import { t } from '../../../lib/i18n';
 import { lastStore, refreshBar, STORE_EVENT } from '../../../lib/store-choice';
 import { matchCode, useScanCatalog } from '../../../lib/scan-catalog';
 import { scanProblem } from '../../../lib/scan-result';
+import {
+  reportUnregistered,
+  type ScanMeta,
+  unregisteredAnswer,
+} from '../../../lib/unregistered-report';
 import type { Basket, Card, Line, StorePage, StoreRow } from '../../../lib/types';
 import { useLoad } from '../../../lib/use-load';
 
@@ -114,9 +119,12 @@ function InStore({ storeId }: { storeId: string }) {
         say('ok', name ? t('Added {name}', { name }) : t('Added'));
       } else if (outcome.kind === 'refused') {
         say('error', scanProblem(outcome.error, scan.name ? { name: scan.name } : null, code));
+        // Decided 2026-12-12 (owner): a code the store does not have goes to its admins by itself.
+        if (code && scan.meta && unregisteredAnswer(outcome.error))
+          void reportUnregistered(storeId, code, scan.meta, outcome.error);
       }
     },
-    [show, say],
+    [show, say, storeId],
   );
   const snapshot = useCallback(
     () => new Map((latest.current?.basket.lines ?? []).map((l) => [l.id, l.quantity])),
@@ -137,10 +145,10 @@ function InStore({ storeId }: { storeId: string }) {
 
   /** Adds by barcode or by product; a scan the server cannot answer waits as Checking. */
   const add = useCallback(
-    (body: AddBody, known: { name: string; price: number | null } | null) => {
+    (body: AddBody, known: { name: string; price: number | null } | null, meta?: ScanMeta) => {
       setBusy((n) => n + 1);
       const before = snapshot();
-      void addScan(storeId, body, known)
+      void addScan(storeId, body, known, undefined, undefined, meta)
         .then((outcome) => {
           if (outcome.kind === 'waiting') {
             say(
@@ -153,7 +161,11 @@ function InStore({ storeId }: { storeId: string }) {
             );
             return;
           }
-          answered({ key: '', body, name: known?.name ?? null, price: null }, outcome, before);
+          answered(
+            { key: '', body, name: known?.name ?? null, price: null, meta },
+            outcome,
+            before,
+          );
         })
         .finally(() => setBusy((n) => n - 1));
     },
@@ -196,13 +208,14 @@ function InStore({ storeId }: { storeId: string }) {
   );
 
   const onCode = useCallback(
-    (code: string) => {
+    (code: string, meta: ScanMeta) => {
       const hit = matchCode(catalog, code);
       void add(
         { code },
         hit
           ? { name: hit.name, price: hit.price === null ? null : hit.price * hit.unitsPerScan }
           : null,
+        meta,
       );
     },
     [add, catalog],

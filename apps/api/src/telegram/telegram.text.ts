@@ -59,6 +59,11 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
           { amount: won(p.amount), depositor: p.depositor, sender: p.sender },
         ],
   'checkout.refund_request': () => ['A client asked for a refund.'],
+  // Decided 2026-12-12 (owner): a barcode shoppers scan that the store has not registered.
+  'checkout.unregistered_scan': (p) => [
+    'A shopper scanned a barcode that is not in your products: <b>{code}</b>. Open it to register the product.',
+    { code: p.code },
+  ],
   'checkout.chat_message': (p) => [
     'New message from {name}: {preview}',
     { name: p.clientName, preview: p.preview },

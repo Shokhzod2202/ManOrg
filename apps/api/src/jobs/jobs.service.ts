@@ -16,6 +16,7 @@ import { PaymentRequestsService } from '../finance/payment-requests.service';
 import { CatalogPostsService } from '../telegram/catalog-posts.service';
 import { TelegramGroupsService } from '../telegram/telegram-groups.service';
 import { TelegramService } from '../telegram/telegram.service';
+import { UnregisteredScansService } from '../checkout/unregistered-scans.service';
 
 /** Repeating work, by job name: what it does and how often. */
 const SCHEDULE = {
@@ -43,6 +44,8 @@ const SCHEDULE = {
   'order-automation': 5 * 60_000,
   /** SDD-6 (decided 2026-12-10): learned data deleted more than 30 days ago is removed. */
   'habits-purge': 24 * 60 * 60_000,
+  /** Decided 2026-12-12 (owner): photos of unregistered barcodes are kept for a limited time. */
+  'unregistered-scans-retention': 24 * 60 * 60_000,
 } as const;
 export type JobName = keyof typeof SCHEDULE;
 
@@ -91,6 +94,8 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
       return this.moduleRef.get(AnnouncementsService, { strict: false }).sendDue();
     if (name === 'stock-expiry')
       return this.moduleRef.get(InventoryService, { strict: false }).sendExpiryAlerts();
+    if (name === 'unregistered-scans-retention')
+      return this.moduleRef.get(UnregisteredScansService, { strict: false }).removeOld();
     if (name === 'habits-purge')
       return this.moduleRef.get(HabitsService, { strict: false }).purge();
     if (name === 'order-automation')

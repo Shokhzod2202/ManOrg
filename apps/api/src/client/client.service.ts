@@ -1400,7 +1400,7 @@ export class ClientService {
    * found under its other written forms (UPC-A with or without a 0 in front, UPC-E), because the
    * phone reports either form; the form as read wins when both are saved.
    */
-  private async findByCode(tx: Tx, storeId: string, raw: string) {
+  async findByCode(tx: Tx, storeId: string, raw: string) {
     const code = raw.trim();
     const where = (barcode: string | { in: string[] }) => ({
       organizationId: storeId,

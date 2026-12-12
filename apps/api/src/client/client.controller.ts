@@ -41,8 +41,14 @@ import {
   chatMessageSchema,
   type ChatPageQuery,
   chatPageSchema,
+  type UnregisteredScanInput,
+  unregisteredScanSchema,
 } from '../checkout/checkout.schemas';
 import { ClientChatService } from '../checkout/client-chat.service';
+import {
+  MAX_SCAN_PHOTO_BYTES,
+  UnregisteredScansService,
+} from '../checkout/unregistered-scans.service';
 import { ClientService, MAX_TRANSFER_PROOF_BYTES } from './client.service';
 
 const uuid = new ParseUUIDPipe();
@@ -82,7 +88,26 @@ export class ClientController {
   constructor(
     private readonly clients: ClientService,
     private readonly chat: ClientChatService,
+    private readonly unregistered: UnregisteredScansService,
   ) {}
+
+  /**
+   * Decided 2026-12-12 (owner): a scanned barcode the store has not registered, reported by the
+   * phone by itself (multipart; an optional photo of the barcode in `photo`). Always 202.
+   */
+  @Post('stores/:storeId/unregistered-scans')
+  @HttpCode(202)
+  @UseInterceptors(
+    FileInterceptor('photo', { limits: { fileSize: MAX_SCAN_PHOTO_BYTES + 1, files: 1 } }),
+  )
+  reportUnregistered(
+    @CurrentUser() user: AuthUser,
+    @Param('storeId', uuid) storeId: string,
+    @UploadedFile() photo: Express.Multer.File | undefined,
+    @ZodBody(unregisteredScanSchema) body: UnregisteredScanInput,
+  ) {
+    return this.unregistered.report(user.userId, storeId, body, photo);
+  }
 
   /** Decided 2026-12-10 (owner): the client's conversations with their stores. */
   @Get('chats')

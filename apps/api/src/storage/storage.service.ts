@@ -1,7 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -26,6 +27,7 @@ interface Driver {
   put(key: string, body: Buffer, contentType: string): Promise<void>;
   exists(key: string): Promise<boolean>;
   read(key: string): Promise<Buffer | null>;
+  remove(key: string): Promise<void>;
   signedUrl(key: string, ttlSeconds: number): Promise<string>;
 }
 
@@ -52,6 +54,10 @@ class LocalDriver implements Driver {
     } catch {
       return null;
     }
+  }
+
+  async remove(key: string): Promise<void> {
+    await rm(this.file(key), { force: true });
   }
 
   async signedUrl(key: string, ttlSeconds: number): Promise<string> {
@@ -103,6 +109,10 @@ class S3Driver implements Driver {
     } catch {
       return null;
     }
+  }
+
+  async remove(key: string): Promise<void> {
+    await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
   }
 
   signedUrl(key: string, ttlSeconds: number): Promise<string> {
@@ -161,6 +171,14 @@ export class StorageService {
   /** Only the local driver serves files through the API. */
   readLocal(key: string): Promise<Buffer | null> {
     return this.driver instanceof LocalDriver ? this.driver.read(key) : Promise.resolve(null);
+  }
+
+  /**
+   * Decided 2026-12-12: removes a stored file. Only for files kept for a limited time (photos of
+   * unregistered barcodes); a file that is already gone is fine.
+   */
+  remove(key: string): Promise<void> {
+    return this.driver.remove(key);
   }
 
   /** A stored file's bytes, from either driver (the avatar backfill reads originals). */
