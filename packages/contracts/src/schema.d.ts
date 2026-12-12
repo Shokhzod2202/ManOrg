@@ -1117,6 +1117,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organizations/{id}/invites/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join an organization with an emailed invite link
+         * @description Decided 2026-12-12 (owner): the signed-in account must use the email the invite was sent to (422 INVITE_OTHER_EMAIL); an expired, cancelled or used invite is 422 INVITE_INVALID. The person joins with the invite's role; their own waiting request to join is approved instead. Audited as `organization_invite.accept`.
+         */
+        post: operations["acceptOrganizationInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/organizations": {
         parameters: {
             query?: never;
@@ -3709,7 +3729,7 @@ export interface paths {
         put?: never;
         /**
          * Approve or reject a delivery correction (DEL-6)
-         * @description By the side that did not ask (403 otherwise). Approval applies the numbers, re-prices the delivery with the prices copied at completion (a closed settlement period gets an adjustment in the open one) and counts it as confirmed; rejection puts the delivery back to how it was. Audited; the side that asked is notified.
+         * @description By the side that did not ask (403 otherwise). Approval applies the numbers, re-prices the delivery with the prices copied at completion (a closed settlement period gets an adjustment in the open one) and counts it as confirmed; rejection puts the delivery back to how it was. Audited; the side that asked is notified. Decided 2026-12-12 (owner): when the store has Auto Stock In on and the delivery is in its stock (taken in by the switch or by hand), approval moves that stock to the corrected quantities (see updateStockSettings).
          */
         post: operations["decideDeliveryChange"];
         delete?: never;
@@ -3882,6 +3902,66 @@ export interface paths {
          * @description Contractor organizations take admins only.
          */
         post: operations["createMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/members/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a person by email, or email them an invite
+         * @description Decided 2026-12-12 (owner): an email with an account is added at once, as createMember, and told by email. One without gets an emailed invite: a one-time link to the store app's join page, valid for 14 days, that joins whoever signs up or in with that same email. A new invite to the same email cancels the earlier one. Only owners add or invite admins. Audited as `organization_invite.create`.
+         */
+        post: operations["inviteMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/members/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invites waiting to be accepted
+         * @description Not yet accepted, cancelled or expired. Newest first.
+         */
+        get: operations["listMemberInvites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/members/invites/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an invite
+         * @description Its link stops working. Only owners cancel an admin's invite. Audited as `organization_invite.revoke`.
+         */
+        post: operations["revokeMemberInvite"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5599,7 +5679,7 @@ export interface paths {
         get: operations["getStockSettings"];
         /**
          * Set expiry alert days and automatic stock-in of deliveries (M3)
-         * @description Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited.
+         * @description Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited. Shown to people as Auto Stock In. Decided 2026-12-12 (owner): with it on, an approved correction of a delivery already in stock (taken in by the switch or by hand, before or after it was turned on) moves the stock by the difference per item: more is received at the delivery's price, less is taken out as a correction (stock may go below 0 when some was sold, as with every stock change). A corrected line without a match is left to the admins (stock.receive_needed with correction true).
          */
         put: operations["updateStockSettings"];
         post?: never;
@@ -10225,6 +10305,46 @@ export interface components {
             email: string;
             role: components["schemas"]["MembershipRole"];
         };
+        InviteMemberRequest: {
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["MembershipRole"];
+        };
+        MemberInvite: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["MembershipRole"];
+            /** Format: uuid */
+            invitedBy: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            createdAt: string;
+            version: number;
+        };
+        InviteMemberResult: {
+            /**
+             * @description `added`: the email had an account and is a member now. `invited`: an invite link was emailed.
+             * @enum {string}
+             */
+            result: "added" | "invited";
+            member: components["schemas"]["Member"] | null;
+            invite: components["schemas"]["MemberInvite"] | null;
+        };
+        AcceptInviteRequest: {
+            token: string;
+        };
+        AcceptedInvite: {
+            organization: components["schemas"]["OrganizationSummary"];
+            membership: {
+                /** Format: uuid */
+                id: string;
+                role: components["schemas"]["MembershipRole"];
+                status: components["schemas"]["MembershipStatus"];
+            };
+        };
         UpdateMemberRequest: {
             /** @description Only owners make, demote or remove admins; an owner cannot be demoted or removed. */
             role?: components["schemas"]["MembershipRole"];
@@ -12480,6 +12600,37 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    acceptOrganizationInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInviteRequest"];
+            };
+        };
+        responses: {
+            /** @description Joined. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptedInvite"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
         };
@@ -18178,6 +18329,96 @@ export interface operations {
             422: components["responses"]["Unprocessable"];
         };
     };
+    inviteMember: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteMemberRequest"];
+            };
+        };
+        responses: {
+            /** @description Added, or invited. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteMemberResult"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    listMemberInvites: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MemberInvite"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    revokeMemberInvite: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cancelled invite. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberInvite"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     processOrder: {
         parameters: {
             query?: never;
@@ -21873,6 +22114,15 @@ export interface operations {
                     "application/json": {
                         /** @description In stock: taken in and not all taken out again for a correction (decided 2026-12-10). */
                         received: boolean;
+                        /** @description Decided 2026-12-12 (owner): whether this store's Auto Stock In switch is on, and whether it took this delivery in or moved its stock to an approved correction (from the audit log). */
+                        autoStockIn: {
+                            /** @description Auto Stock In is on for this store. */
+                            on: boolean;
+                            /** @description Auto Stock In took this delivery into stock. */
+                            received: boolean;
+                            /** @description Auto Stock In moved this delivery's stock to an approved correction. */
+                            corrected: boolean;
+                        };
                         /** @description This person may add new items. */
                         canCreate: boolean;
                         /** @description Decided 2026-12-10 (owner): set once this store asked for a correction of a delivery it has in stock, whatever the supplier decides. suggested is what was taken in beyond the corrected quantities after an approved correction, else all of it. */

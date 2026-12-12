@@ -1975,6 +1975,35 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /organizations/{id}/invites/accept:
+    post:
+      operationId: acceptOrganizationInvite
+      summary: Join an organization with an emailed invite link
+      description: >-
+        Decided 2026-12-12 (owner): the signed-in account must use the email the invite was sent to
+        (422 INVITE_OTHER_EMAIL); an expired, cancelled or used invite is 422 INVITE_INVALID. The
+        person joins with the invite's role; their own waiting request to join is approved instead.
+        Audited as `organization_invite.accept`.
+      tags: [organizations]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AcceptInviteRequest' }
+      responses:
+        '200':
+          description: Joined.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AcceptedInvite' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   /me/organizations:
     get:
       operationId: listMyOrganizations
@@ -6524,7 +6553,9 @@ paths:
         By the side that did not ask (403 otherwise). Approval applies the numbers, re-prices the
         delivery with the prices copied at completion (a closed settlement period gets an
         adjustment in the open one) and counts it as confirmed; rejection puts the delivery back
-        to how it was. Audited; the side that asked is notified.
+        to how it was. Audited; the side that asked is notified. Decided 2026-12-12 (owner): when
+        the store has Auto Stock In on and the delivery is in its stock (taken in by the switch or
+        by hand), approval moves that stock to the corrected quantities (see updateStockSettings).
       tags: [deliveries]
       parameters:
         - $ref: '#/components/parameters/IdPath'
@@ -6786,6 +6817,80 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /members/invite:
+    post:
+      operationId: inviteMember
+      summary: Add a person by email, or email them an invite
+      description: >-
+        Decided 2026-12-12 (owner): an email with an account is added at once, as createMember, and
+        told by email. One without gets an emailed invite: a one-time link to the store app's join
+        page, valid for 14 days, that joins whoever signs up or in with that same email. A new
+        invite to the same email cancels the earlier one. Only owners add or invite admins. Audited
+        as `organization_invite.create`.
+      tags: [members]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InviteMemberRequest' }
+      responses:
+        '201':
+          description: Added, or invited.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InviteMemberResult' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /members/invites:
+    get:
+      operationId: listMemberInvites
+      summary: Invites waiting to be accepted
+      description: Not yet accepted, cancelled or expired. Newest first.
+      tags: [members]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/MemberInvite' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /members/invites/{id}/revoke:
+    post:
+      operationId: revokeMemberInvite
+      summary: Cancel an invite
+      description: Its link stops working. Only owners cancel an admin's invite. Audited as `organization_invite.revoke`.
+      tags: [members]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The cancelled invite.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MemberInvite' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
 
   /orders/{id}/process:
     post:
@@ -10658,11 +10763,25 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [received, canCreate, lines]
+                required: [received, autoStockIn, canCreate, lines]
                 properties:
                   received:
                     type: boolean
                     description: 'In stock: taken in and not all taken out again for a correction (decided 2026-12-10).'
+                  autoStockIn:
+                    type: object
+                    description: "Decided 2026-12-12 (owner): whether this store's Auto Stock In switch is on, and whether it took this delivery in or moved its stock to an approved correction (from the audit log)."
+                    required: [on, received, corrected]
+                    properties:
+                      on:
+                        type: boolean
+                        description: Auto Stock In is on for this store.
+                      received:
+                        type: boolean
+                        description: Auto Stock In took this delivery into stock.
+                      corrected:
+                        type: boolean
+                        description: Auto Stock In moved this delivery's stock to an approved correction.
                   canCreate: { type: boolean, description: This person may add new items. }
                   takeOut:
                     description: 'Decided 2026-12-10 (owner): set once this store asked for a correction of a delivery it has in stock, whatever the supplier decides. suggested is what was taken in beyond the corrected quantities after an approved correction, else all of it.'
@@ -11493,7 +11612,13 @@ paths:
         this store accepts (or that its seller needs no acceptance for) goes into stock at the items
         with the same barcodes, or the items matched last time, at the delivered quantities. If any
         line has no match nothing is taken in and the store's admins are told to choose
-        (stock.receive_needed). Off by default: the store opts in. Admins only; audited.
+        (stock.receive_needed). Off by default: the store opts in. Admins only; audited. Shown to
+        people as Auto Stock In. Decided 2026-12-12 (owner): with it on, an approved correction of
+        a delivery already in stock (taken in by the switch or by hand, before or after it was
+        turned on) moves the stock by the difference per item: more is received at the delivery's
+        price, less is taken out as a correction (stock may go below 0 when some was sold, as with
+        every stock change). A corrected line without a match is left to the admins
+        (stock.receive_needed with correction true).
       tags:
         - market
       x-tenant-scoped: true
@@ -21060,6 +21185,58 @@ components:
       properties:
         email: { type: string, format: email }
         role: { $ref: '#/components/schemas/MembershipRole' }
+    InviteMemberRequest:
+      type: object
+      additionalProperties: false
+      required: [email, role]
+      properties:
+        email: { type: string, format: email }
+        role: { $ref: '#/components/schemas/MembershipRole' }
+    MemberInvite:
+      type: object
+      required: [id, email, role, invitedBy, expiresAt, createdAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        role: { $ref: '#/components/schemas/MembershipRole' }
+        invitedBy: { type: string, format: uuid }
+        expiresAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        version: { type: integer }
+    InviteMemberResult:
+      type: object
+      required: [result, member, invite]
+      properties:
+        result:
+          type: string
+          description: '`added`: the email had an account and is a member now. `invited`: an invite link was emailed.'
+          enum: [added, invited]
+        member:
+          oneOf:
+            - $ref: '#/components/schemas/Member'
+            - type: 'null'
+        invite:
+          oneOf:
+            - $ref: '#/components/schemas/MemberInvite'
+            - type: 'null'
+    AcceptInviteRequest:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token: { type: string, pattern: '^[A-Za-z0-9_-]{16,64}$' }
+    AcceptedInvite:
+      type: object
+      required: [organization, membership]
+      properties:
+        organization: { $ref: '#/components/schemas/OrganizationSummary' }
+        membership:
+          type: object
+          required: [id, role, status]
+          properties:
+            id: { type: string, format: uuid }
+            role: { $ref: '#/components/schemas/MembershipRole' }
+            status: { $ref: '#/components/schemas/MembershipStatus' }
     UpdateMemberRequest:
       type: object
       additionalProperties: false

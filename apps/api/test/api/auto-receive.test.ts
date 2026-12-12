@@ -15,6 +15,7 @@ let api: Api;
 let w: World;
 let shelfId: string;
 let plainId: string;
+let plainShelf: string;
 const CODE = '8801234500017';
 const ago = (n: number) => addDays(localDate('Asia/Seoul'), -n);
 const bakery = () => api.as(w.a.admin, w.a.id);
@@ -169,9 +170,8 @@ describe('automatic stock-in of accepted deliveries (decided 2026-12-11)', () =>
       inbox.body.items.find((n: { type: string }) => n.type === 'stock.receive_needed'),
     ).toMatchObject({ payload: { deliveryId: d.id, items: ['Plain bun'] } });
     // Chosen by hand once, it can be taken in as usual.
-    const plainShelf = (
-      await store().post('/market/products').send({ name: 'Bun (shelf)' }).expect(201)
-    ).body.id;
+    plainShelf = (await store().post('/market/products').send({ name: 'Bun (shelf)' }).expect(201))
+      .body.id;
     await store()
       .post(`/market/stock/receive-delivery/${d.id}`)
       .send({ lines: [{ supplierProductId: plainId, productId: plainShelf }] })
@@ -189,9 +189,13 @@ describe('automatic stock-in of accepted deliveries (decided 2026-12-11)', () =>
 
 describe('taking a delivery out of stock after asking to correct it (decided 2026-12-10)', () => {
   it('needs a correction request; suggests the difference once approved; audited; can go in again', async () => {
+    // By hand: with Auto Stock In off, an approved correction leaves stock to the store.
+    await store().put('/market/stock/settings').send({ autoReceiveDeliveries: false }).expect(200);
     const start = await onHand(shelfId);
     const d = await deliver(ago(6), [{ productId: w.a.productId, name: 'Alpha Bread', n: 10 }]);
     await store().post(`/deliveries/${d.id}/confirm`).expect(200);
+    expect(await onHand(shelfId)).toBe(start);
+    await store().post(`/market/stock/receive-delivery/${d.id}`).send({ lines: [] }).expect(200);
     expect(await onHand(shelfId)).toBe(start + 10);
     const url = `/market/stock/receive-delivery/${d.id}/take-out`;
     const takeOut = (quantity: number) =>
@@ -263,5 +267,136 @@ describe('taking a delivery out of stock after asking to correct it (decided 202
     expect(preview.body).toMatchObject({ received: false, takeOut: null });
     await store().post(`/market/stock/receive-delivery/${d.id}`).send({ lines: [] }).expect(200);
     expect(await onHand(shelfId)).toBe(start + 7);
+  });
+});
+
+describe('Auto Stock In follows an approved correction (decided 2026-12-12)', () => {
+  const settings = (on: boolean) =>
+    store().put('/market/stock/settings').send({ autoReceiveDeliveries: on }).expect(200);
+  const ask = (
+    who: () => ReturnType<typeof store>,
+    id: string,
+    lines: { productId: string; deliveredQuantity: number }[],
+  ) =>
+    who()
+      .post(`/deliveries/${id}/change-requests`)
+      .send({ lines, reason: 'Counted again' })
+      .expect(201)
+      .then((r) => r.body.pendingChange.id as string);
+  const decide = (who: () => ReturnType<typeof store>, id: string, requestId: string) =>
+    who()
+      .post(`/deliveries/${id}/change-requests/${requestId}/decision`)
+      .send({ decision: 'approve' });
+  const preview = async (id: string) =>
+    (await store().get(`/market/stock/receive-delivery/${id}`).expect(200)).body;
+
+  it('20 taken in by itself, corrected to 15: stock goes down 5, linked and audited, once', async () => {
+    await settings(true);
+    const start = await onHand(shelfId);
+    const d = await deliver(ago(5), [{ productId: w.a.productId, name: 'Alpha Bread', n: 20 }]);
+    await store().post(`/deliveries/${d.id}/confirm`).expect(200);
+    expect(await onHand(shelfId)).toBe(start + 20);
+
+    const requestId = await ask(store, d.id, [{ productId: w.a.productId, deliveredQuantity: 15 }]);
+    // Not before the other side agrees.
+    expect(await onHand(shelfId)).toBe(start + 20);
+    await decide(bakery, d.id, requestId).expect(200);
+    expect(await onHand(shelfId)).toBe(start + 15);
+
+    const moves = await store().get(`/market/stock/movements?product_id=${shelfId}`).expect(200);
+    expect(
+      moves.body.items.filter((m: { refId: string | null }) => m.refId === d.id),
+    ).toContainEqual(
+      expect.objectContaining({
+        kind: 'adjust',
+        quantity: -5,
+        reason: 'Delivery correction (Auto Stock In)',
+      }),
+    );
+    const audit = await auditFor(d.id, {
+      organizationId: w.contractor.id,
+      userId: w.contractor.admin.userId,
+    });
+    expect(audit.find((a) => a.action === 'stock.auto_correct')).toMatchObject({
+      actorId: w.a.admin.userId,
+      before: { [shelfId]: 20 },
+      after: { lines: [{ productId: shelfId, quantity: 15 }], requestId },
+    });
+    expect((await preview(d.id)).autoStockIn).toEqual({
+      on: true,
+      received: true,
+      corrected: true,
+    });
+    // Deciding again changes nothing.
+    await decide(bakery, d.id, requestId).expect(409);
+    expect(await onHand(shelfId)).toBe(start + 15);
+    // Taking it in by hand is still refused.
+    await store().post(`/market/stock/receive-delivery/${d.id}`).send({ lines: [] }).expect(409);
+  });
+
+  it('corrected up, with a product added: the rest comes in at the matched items', async () => {
+    const shelf = await onHand(shelfId);
+    const bun = await onHand(plainShelf);
+    const d = await deliver(ago(4), [{ productId: w.a.productId, name: 'Alpha Bread', n: 3 }]);
+    await store().post(`/deliveries/${d.id}/confirm`).expect(200);
+    expect(await onHand(shelfId)).toBe(shelf + 3);
+    // The bakery asks this time; the store agrees.
+    const requestId = await ask(bakery, d.id, [
+      { productId: w.a.productId, deliveredQuantity: 5 },
+      { productId: plainId, deliveredQuantity: 4 },
+    ]);
+    await decide(store, d.id, requestId).expect(200);
+    expect(await onHand(shelfId)).toBe(shelf + 5);
+    // Plain bun was matched by hand earlier, so it is remembered.
+    expect(await onHand(plainShelf)).toBe(bun + 4);
+  });
+
+  it('already sold: stock goes below 0 and shows the shortfall, as other stock changes do', async () => {
+    const d = await deliver(ago(3), [{ productId: plainId, name: 'Plain bun', n: 4 }]);
+    await store().post(`/deliveries/${d.id}/confirm`).expect(200);
+    const have = await onHand(plainShelf);
+    await store()
+      .post('/market/stock/adjust')
+      .send({ productId: plainShelf, quantity: -have, reason: 'Sold at the counter' })
+      .expect(200);
+    expect(await onHand(plainShelf)).toBe(0);
+    const requestId = await ask(store, d.id, [{ productId: plainId, deliveredQuantity: 1 }]);
+    await decide(bakery, d.id, requestId).expect(200);
+    expect(await onHand(plainShelf)).toBe(-3);
+  });
+
+  it('taken in by hand before the switch was on: corrected all the same', async () => {
+    await settings(false);
+    const start = await onHand(shelfId);
+    const d = await deliver(ago(2), [{ productId: w.a.productId, name: 'Alpha Bread', n: 6 }]);
+    await store().post(`/deliveries/${d.id}/confirm`).expect(200);
+    expect(await onHand(shelfId)).toBe(start);
+    await store().post(`/market/stock/receive-delivery/${d.id}`).send({ lines: [] }).expect(200);
+    expect((await preview(d.id)).autoStockIn).toEqual({
+      on: false,
+      received: false,
+      corrected: false,
+    });
+    await settings(true);
+    const requestId = await ask(store, d.id, [{ productId: w.a.productId, deliveredQuantity: 2 }]);
+    await decide(bakery, d.id, requestId).expect(200);
+    expect(await onHand(shelfId)).toBe(start + 2);
+    expect((await preview(d.id)).autoStockIn).toEqual({
+      on: true,
+      received: false,
+      corrected: true,
+    });
+  });
+
+  it('a rejected correction leaves stock as it is', async () => {
+    const start = await onHand(shelfId);
+    const d = await deliver(ago(1), [{ productId: w.a.productId, name: 'Alpha Bread', n: 4 }]);
+    await store().post(`/deliveries/${d.id}/confirm`).expect(200);
+    const requestId = await ask(store, d.id, [{ productId: w.a.productId, deliveredQuantity: 1 }]);
+    await bakery()
+      .post(`/deliveries/${d.id}/change-requests/${requestId}/decision`)
+      .send({ decision: 'reject' })
+      .expect(200);
+    expect(await onHand(shelfId)).toBe(start + 4);
   });
 });

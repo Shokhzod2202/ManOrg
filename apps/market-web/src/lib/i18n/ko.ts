@@ -358,6 +358,13 @@ export const ko: Record<string, string> = {
   'Join link': '가입 링크',
   'Join link for stores': '매장용 가입 링크',
   'Join your workplace': '직장에 합류',
+  'Create an account or sign in. You then come back here and ask to join.':
+    '계정을 만들거나 로그인하세요. 그다음 이곳으로 돌아와 가입을 요청합니다.',
+  'Open the app': '앱 열기',
+  'Signed in as {name}. The workplace’s admins approve your request.':
+    '{name}(으)로 로그인됨. 직장 관리자가 요청을 승인합니다.',
+  'First your account, then you ask to join the workplace that sent you the link.':
+    '먼저 계정을 만들고, 링크를 보낸 직장에 가입을 요청합니다.',
   Key: '키',
   'Kind of business': '사업 종류',
   Language: '언어',
@@ -2264,4 +2271,30 @@ export const ko: Record<string, string> = {
   'Pick list copy': '피킹 목록 복사',
   'Left out, no unit barcode: {names}': '낱개 바코드가 없어 빠짐: {names}',
   'Left out, no product code: {names}': '제품 코드가 없어 빠짐: {names}',
+  'You were invited. Create an account or sign in with the email address the invite was sent to.':
+    '초대를 받았습니다. 초대받은 이메일 주소로 계정을 만들거나 로그인하세요.',
+  'Signed in as {name}. Accept the invite to join with the role it gives you.':
+    '{name}(으)로 로그인했습니다. 초대를 수락하면 초대된 역할로 합류합니다.',
+  'Accept invite': '초대 수락',
+  'Use the email address the invite was sent to. You then accept it.':
+    '초대받은 이메일 주소를 사용하세요. 그다음 초대를 수락합니다.',
+  '{email} is on your staff now.': '{email}님이 이제 직원입니다.',
+  'Invite sent to {email}. The link works for 14 days.':
+    '{email}(으)로 초대를 보냈습니다. 링크는 14일 동안 사용할 수 있습니다.',
+  'Add by email': '이메일로 추가',
+  'Someone who already has an account is added now. Anyone else gets an email with a link to join.':
+    '이미 계정이 있는 사람은 바로 추가됩니다. 그 외에는 합류 링크가 담긴 이메일을 받습니다.',
+  'Only an owner can add admins.': '관리자는 소유자만 추가할 수 있습니다.',
+  Invited: '초대함',
+  'The link works until {date}.': '링크는 {date}까지 사용할 수 있습니다.',
+  'Cancel invite': '초대 취소',
+  // Decided 2026-12-12 (owner): Auto Stock In.
+  'Auto Stock In': '자동 입고',
+  'Every delivery you accept goes into stock by itself, and an approved correction changes the stock to the corrected amounts. Each item goes to your item with the same barcode, or the one you chose last time. If one has no match, you are asked to choose.':
+    '수락한 배송은 저절로 재고에 들어가고, 승인된 정정은 재고를 정정된 수량으로 바꿉니다. 각 품목은 바코드가 같은 내 품목, 또는 지난번에 고른 품목으로 들어갑니다. 맞는 품목이 없으면 선택을 요청합니다.',
+  'In stock · Auto Stock In': '재고 반영됨 · 자동 입고',
+  'Auto Stock In is on: this delivery goes into stock by itself once it is accepted.':
+    '자동 입고가 켜져 있습니다: 이 배송은 수락되면 저절로 재고에 들어갑니다.',
+  'Auto Stock In changed the stock to the approved correction.':
+    '자동 입고가 재고를 승인된 정정에 맞게 바꿨습니다.',
 };
