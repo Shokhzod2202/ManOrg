@@ -169,7 +169,8 @@ Client (`/client/...`, signed in as the client):
 - `POST /client/join/{code}`, `GET /client/stores`, `DELETE /client/stores/{orgId}`
 - `GET /client/stores/{orgId}` (name, menu, new products, app sales, coupon offers, bank account)
 - `GET /client/stores/{orgId}/barcodes/{code}` (product, picture, price; scale labels)
-- `GET|PUT /client/stores/{orgId}/basket`, `POST .../basket/lines`, `PATCH|DELETE .../basket/lines/{id}`
+- `GET /client/stores/{orgId}/scan-catalog` (the store's barcodes and client prices, for matching scans on the phone)
+- `GET|PUT /client/stores/{orgId}/basket`, `POST|DELETE .../basket/lines` (POST takes an `Idempotency-Key`; DELETE: Cancel all), `PATCH|DELETE .../basket/lines/{id}`
 - `POST /client/stores/{orgId}/basket/pay` `{ couponAmount }` → purchase (the rest, if any, is paid by transfer)
 - `POST /client/purchases/{id}/sent` (I have sent it; multipart with the required `proof` file), `POST /client/purchases/{id}/cancel`
 - `GET /client/purchases`, `GET /client/purchases/{id}`, `POST /client/purchases/{id}/pass` (a fresh token while unused)
@@ -221,6 +222,8 @@ Bottom tabs, from the owner's sketch: **Stores | Coupons | Scan | Transfers | Se
 ### 8.2 Store app, More → Handheld checkout
 
 Setup (bank account, auto-approve), Join link and QR poster, Menu, App prices, New products, Coupon offers, Clients, Transfers to approve (with a count badge, also on Today), Purchases, and Check a pass (opens Scan).
+
+Unknown barcodes (admins, added 2026-12-12): barcodes clients scanned that are not in the store's products, reported by the client's phone by itself with a photo of the barcode and what it read. One report per barcode with a count; Register product opens New product with the barcode filled in, Dismiss closes it. See `docs/DECISIONS.md`.
 
 Every screen follows `docs/design/UX-PRINCIPLES.md` and has empty, loading and error states.
 

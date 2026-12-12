@@ -417,6 +417,8 @@ model Organization {
   storeClients                StoreClient[]
   checkoutSettings            CheckoutSettings?
   bankSmsMessages             BankSmsMessage[]
+  unregisteredScans           UnregisteredScan[]
+  unregisteredScanSightings   UnregisteredScanSighting[]
   menuItems                   MenuItem[]
   appPrices                   AppPrice[]
   newProducts                 NewProduct[]
@@ -2857,6 +2859,60 @@ model BankSmsMessage {
   @@map("bank_sms_messages")
 }
 
+/// Decided 2026-12-12 (owner): a barcode a shopper scanned in the client app that matched no
+/// product of the store, reported to the store's admins without asking the shopper. Repeat scans
+/// of one barcode raise the count of one report; a new scan opens a closed report again.
+model UnregisteredScan {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  /// The barcode as the app looks it up: a shop barcode without its leading zeros.
+  code           String
+  /// open, registered or dismissed.
+  status         String    @default("open")
+  scanCount      Int       @default(1) @map("scan_count")
+  firstSeenAt    DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz(3)
+  lastSeenAt     DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  /// What the newest scan read and sent: raw text, format, source, forms looked up, the answer.
+  lastRead       Json      @map("last_read")
+  /// Up to three of the newest barcode photos, cropped to the scan frame, newest first.
+  photoKeys      String[]  @default([]) @map("photo_keys")
+  lastUserId     String?   @map("last_user_id") @db.Uuid
+  /// The product the barcode belongs to, once it was registered.
+  productId      String?   @map("product_id") @db.Uuid
+  resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz(3)
+  resolvedById   String?   @map("resolved_by") @db.Uuid
+  /// Raised each time a new scan opens a closed report again; admins hear once per round.
+  round          Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization               @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  sightings    UnregisteredScanSighting[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, status, lastSeenAt])
+  @@map("unregistered_scans")
+}
+
+/// One shopper's scan counted on an unregistered-barcode report, for the count and the limits.
+/// Kept 90 days.
+model UnregisteredScanSighting {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  reportId       String   @map("report_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  /// camera, typed or app (the phone app's own scanner).
+  source         String
+  at             DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  report       UnregisteredScan @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, userId, at])
+  @@index([reportId, at])
+  @@map("unregistered_scan_sightings")
+}
+
 /// HC-4: products on the client menu (items without barcodes), in the admin's order.
 model MenuItem {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -2923,6 +2979,9 @@ model ClientPurchase {
   /// The coupon balance the coupon part came from (null: the store's own balance).
   couponGroupId     String?   @map("coupon_group_id") @db.Uuid
   lastActivityAt    DateTime  @default(now()) @map("last_activity_at") @db.Timestamptz(3)
+  /// Decided 2026-12-12: the keys of the last scans added to this basket (at most 50), so a scan
+  /// the phone sends again after a lost answer is not added twice.
+  scanKeys          String[]  @default([]) @map("scan_keys")
   orderedAt         DateTime? @map("ordered_at") @db.Timestamptz(3)
   sentAt            DateTime? @map("sent_at") @db.Timestamptz(3)
   paidAt            DateTime? @map("paid_at") @db.Timestamptz(3)

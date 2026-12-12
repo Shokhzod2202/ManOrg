@@ -2,6 +2,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   HttpCode,
   Param,
   ParseUUIDPipe,
@@ -13,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { Errors } from '../common/errors';
 import { type AuthUser, CurrentUser, Public } from '../common/request-context';
 import { ZodBody, ZodQuery } from '../common/zod';
 import {
@@ -39,8 +41,14 @@ import {
   chatMessageSchema,
   type ChatPageQuery,
   chatPageSchema,
+  type UnregisteredScanInput,
+  unregisteredScanSchema,
 } from '../checkout/checkout.schemas';
 import { ClientChatService } from '../checkout/client-chat.service';
+import {
+  MAX_SCAN_PHOTO_BYTES,
+  UnregisteredScansService,
+} from '../checkout/unregistered-scans.service';
 import { ClientService, MAX_TRANSFER_PROOF_BYTES } from './client.service';
 
 const uuid = new ParseUUIDPipe();
@@ -80,7 +88,26 @@ export class ClientController {
   constructor(
     private readonly clients: ClientService,
     private readonly chat: ClientChatService,
+    private readonly unregistered: UnregisteredScansService,
   ) {}
+
+  /**
+   * Decided 2026-12-12 (owner): a scanned barcode the store has not registered, reported by the
+   * phone by itself (multipart; an optional photo of the barcode in `photo`). Always 202.
+   */
+  @Post('stores/:storeId/unregistered-scans')
+  @HttpCode(202)
+  @UseInterceptors(
+    FileInterceptor('photo', { limits: { fileSize: MAX_SCAN_PHOTO_BYTES + 1, files: 1 } }),
+  )
+  reportUnregistered(
+    @CurrentUser() user: AuthUser,
+    @Param('storeId', uuid) storeId: string,
+    @UploadedFile() photo: Express.Multer.File | undefined,
+    @ZodBody(unregisteredScanSchema) body: UnregisteredScanInput,
+  ) {
+    return this.unregistered.report(user.userId, storeId, body, photo);
+  }
 
   /** Decided 2026-12-10 (owner): the client's conversations with their stores. */
   @Get('chats')
@@ -168,18 +195,38 @@ export class ClientController {
     return this.clients.lookup(user.userId, storeId, code.slice(0, 64));
   }
 
+  /** Barcodes and client prices, for matching scans on the phone (decided 2026-12-12). */
+  @Get('stores/:storeId/scan-catalog')
+  scanCatalog(@CurrentUser() user: AuthUser, @Param('storeId', uuid) storeId: string) {
+    return this.clients.scanCatalog(user.userId, storeId);
+  }
+
   @Get('stores/:storeId/basket')
   basket(@CurrentUser() user: AuthUser, @Param('storeId', uuid) storeId: string) {
     return this.clients.basket(user.userId, storeId);
   }
 
+  /** Decided 2026-12-12: an Idempotency-Key the basket already took adds nothing again. */
   @Post('stores/:storeId/basket/lines')
   addLine(
     @CurrentUser() user: AuthUser,
     @Param('storeId', uuid) storeId: string,
     @ZodBody(addLineSchema) body: AddLineInput,
+    @Headers('idempotency-key') key: string | undefined,
   ) {
-    return this.clients.addLine(user.userId, storeId, body);
+    if (key !== undefined && (key.length < 8 || key.length > 100)) {
+      throw Errors.badRequest(
+        'INVALID_IDEMPOTENCY_KEY',
+        'Idempotency-Key must be 8 to 100 characters.',
+      );
+    }
+    return this.clients.addLine(user.userId, storeId, body, key);
+  }
+
+  /** Cancel all: empties the open basket (decided 2026-12-12). */
+  @Delete('stores/:storeId/basket/lines')
+  clearBasket(@CurrentUser() user: AuthUser, @Param('storeId', uuid) storeId: string) {
+    return this.clients.clearBasket(user.userId, storeId);
   }
 
   @Patch('stores/:storeId/basket/lines/:lineId')
