@@ -233,3 +233,20 @@ export async function deliveryInStock(
     rows.flatMap((r) => ((r._sum.quantity ?? 0) > 0 ? [[r.productId, r._sum.quantity!]] : [])),
   );
 }
+
+/**
+ * Decided 2026-12-12 (owner): everything a delivery moved in a store's stock, per store product,
+ * zeros included: its receipts less what was taken out again. Empty when it was never in stock.
+ */
+export async function deliveryNet(
+  tx: Tx,
+  organizationId: string,
+  deliveryId: string,
+): Promise<Map<string, number>> {
+  const rows = await tx.stockMovement.groupBy({
+    by: ['productId'],
+    where: { organizationId, refType: 'delivery', refId: deliveryId },
+    _sum: { quantity: true },
+  });
+  return new Map(rows.map((r) => [r.productId, r._sum.quantity ?? 0]));
+}

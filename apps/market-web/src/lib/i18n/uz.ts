@@ -2259,4 +2259,13 @@ export const uz: Record<string, string> = {
   'Poster language': 'Poster tili',
   'Making the PDF…': 'PDF tayyorlanmoqda…',
   'Could not make the PDF. Try again.': 'PDF yaratilmadi. Qayta urinib ko‘ring.',
+  // Decided 2026-12-12 (owner): Auto Stock In.
+  'Auto Stock In': 'Avtomatik kirim',
+  'Every delivery you accept goes into stock by itself, and an approved correction changes the stock to the corrected amounts. Each item goes to your item with the same barcode, or the one you chose last time. If one has no match, you are asked to choose.':
+    "Qabul qilgan har bir yetkazib berish omborga o'zi kiradi, tasdiqlangan tuzatish esa omborni tuzatilgan miqdorlarga o'zgartiradi. Har bir mahsulot shtrix-kodi bir xil mahsulotingizga yoki oxirgi marta tanlaganingizga qo'shiladi. Mosi bo'lmasa, tanlash so'raladi.",
+  'In stock · Auto Stock In': 'Omborda · Avtomatik kirim',
+  'Auto Stock In is on: this delivery goes into stock by itself once it is accepted.':
+    "Avtomatik kirim yoqilgan: bu yetkazib berish qabul qilingach omborga o'zi kiradi.",
+  'Auto Stock In changed the stock to the approved correction.':
+    "Avtomatik kirim omborni tasdiqlangan tuzatishga moslab o'zgartirdi.",
 };

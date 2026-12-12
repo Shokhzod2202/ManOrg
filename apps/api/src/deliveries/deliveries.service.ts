@@ -336,14 +336,25 @@ export class DeliveriesService {
     await this.paymentRequests.afterDelivery(tx, d.id);
   }
 
-  /** Decided 2026-12-11 (owner): a confirmed delivery goes into the store's stock if it asked. */
-  private stockIn(tx: Tx, user: AuthUser, deliveryId: string, backTo: string) {
+  /**
+   * Auto Stock In (decided 2026-12-11, owner): a confirmed delivery goes into the store's stock if
+   * it turned the switch on; decided 2026-12-12, an approved correction moves that stock to the
+   * corrected quantities.
+   */
+  private stockIn(
+    tx: Tx,
+    user: AuthUser,
+    deliveryId: string,
+    backTo: string,
+    correction?: { requestId: string },
+  ) {
     return autoReceiveDelivery(
       tx,
       { audit: this.audit, notifications: this.notifications },
       deliveryId,
       actorFor(user),
       backTo,
+      correction,
     );
   }
 
@@ -569,8 +580,10 @@ export class DeliveriesService {
           version: { increment: 1 },
         },
       });
-      // Decided 2026-12-11 (owner): agreed numbers can go into the store's stock (once).
-      if (approve && next === 'confirmed') await this.stockIn(tx, user, id, d.organizationId);
+      // Decided 2026-12-11 (owner): agreed numbers can go into the store's stock (once); decided
+      // 2026-12-12, stock the delivery already put in moves to the corrected numbers.
+      if (approve && next === 'confirmed')
+        await this.stockIn(tx, user, id, d.organizationId, { requestId });
       await this.audit.record(tx, {
         organizationId: d.organizationId,
         actor: actorFor(user),

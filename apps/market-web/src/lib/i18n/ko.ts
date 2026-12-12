@@ -2220,4 +2220,13 @@ export const ko: Record<string, string> = {
   'Poster language': '포스터 언어',
   'Making the PDF…': 'PDF 만드는 중…',
   'Could not make the PDF. Try again.': 'PDF를 만들지 못했습니다. 다시 시도하세요.',
+  // Decided 2026-12-12 (owner): Auto Stock In.
+  'Auto Stock In': '자동 입고',
+  'Every delivery you accept goes into stock by itself, and an approved correction changes the stock to the corrected amounts. Each item goes to your item with the same barcode, or the one you chose last time. If one has no match, you are asked to choose.':
+    '수락한 배송은 저절로 재고에 들어가고, 승인된 정정은 재고를 정정된 수량으로 바꿉니다. 각 품목은 바코드가 같은 내 품목, 또는 지난번에 고른 품목으로 들어갑니다. 맞는 품목이 없으면 선택을 요청합니다.',
+  'In stock · Auto Stock In': '재고 반영됨 · 자동 입고',
+  'Auto Stock In is on: this delivery goes into stock by itself once it is accepted.':
+    '자동 입고가 켜져 있습니다: 이 배송은 수락되면 저절로 재고에 들어갑니다.',
+  'Auto Stock In changed the stock to the approved correction.':
+    '자동 입고가 재고를 승인된 정정에 맞게 바꿨습니다.',
 };

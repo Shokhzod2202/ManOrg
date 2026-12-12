@@ -6516,7 +6516,9 @@ paths:
         By the side that did not ask (403 otherwise). Approval applies the numbers, re-prices the
         delivery with the prices copied at completion (a closed settlement period gets an
         adjustment in the open one) and counts it as confirmed; rejection puts the delivery back
-        to how it was. Audited; the side that asked is notified.
+        to how it was. Audited; the side that asked is notified. Decided 2026-12-12 (owner): when
+        the store has Auto Stock In on and the delivery is in its stock (taken in by the switch or
+        by hand), approval moves that stock to the corrected quantities (see updateStockSettings).
       tags: [deliveries]
       parameters:
         - $ref: '#/components/parameters/IdPath'
@@ -10645,11 +10647,25 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [received, canCreate, lines]
+                required: [received, autoStockIn, canCreate, lines]
                 properties:
                   received:
                     type: boolean
                     description: 'In stock: taken in and not all taken out again for a correction (decided 2026-12-10).'
+                  autoStockIn:
+                    type: object
+                    description: "Decided 2026-12-12 (owner): whether this store's Auto Stock In switch is on, and whether it took this delivery in or moved its stock to an approved correction (from the audit log)."
+                    required: [on, received, corrected]
+                    properties:
+                      on:
+                        type: boolean
+                        description: Auto Stock In is on for this store.
+                      received:
+                        type: boolean
+                        description: Auto Stock In took this delivery into stock.
+                      corrected:
+                        type: boolean
+                        description: Auto Stock In moved this delivery's stock to an approved correction.
                   canCreate: { type: boolean, description: This person may add new items. }
                   takeOut:
                     description: 'Decided 2026-12-10 (owner): set once this store asked for a correction of a delivery it has in stock, whatever the supplier decides. suggested is what was taken in beyond the corrected quantities after an approved correction, else all of it.'
@@ -11480,7 +11496,13 @@ paths:
         this store accepts (or that its seller needs no acceptance for) goes into stock at the items
         with the same barcodes, or the items matched last time, at the delivered quantities. If any
         line has no match nothing is taken in and the store's admins are told to choose
-        (stock.receive_needed). Off by default: the store opts in. Admins only; audited.
+        (stock.receive_needed). Off by default: the store opts in. Admins only; audited. Shown to
+        people as Auto Stock In. Decided 2026-12-12 (owner): with it on, an approved correction of
+        a delivery already in stock (taken in by the switch or by hand, before or after it was
+        turned on) moves the stock by the difference per item: more is received at the delivery's
+        price, less is taken out as a correction (stock may go below 0 when some was sold, as with
+        every stock change). A corrected line without a match is left to the admins
+        (stock.receive_needed with correction true).
       tags:
         - market
       x-tenant-scoped: true
