@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
-import { Qr } from '../../../components/qr';
+import { JoinPoster } from '../../../components/join-poster';
 import { TextChat } from '../../../components/text-chat';
 import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui';
 import { ApiError, get, patch, post, put } from '../../../lib/api';
@@ -1811,21 +1811,7 @@ function ClientJoinLink() {
               {t('Turn off')}
             </button>
           </div>
-          {poster ? (
-            <div
-              className="stack"
-              style={{ alignItems: 'center', textAlign: 'center' }}
-              data-testid="qr-poster"
-            >
-              <h2 style={{ margin: 0 }}>{org?.organization.name}</h2>
-              <b>{t('Scan, pay on your phone, go.')}</b>
-              <Qr text={`${url}?src=qr`} size={260} label={t('QR code for the join link')} />
-              <span className="muted small">{t('Open your camera and point it at the code.')}</span>
-              <button type="button" className="ghost no-print" onClick={() => window.print()}>
-                {t('Print')}
-              </button>
-            </div>
-          ) : null}
+          {poster ? <JoinPoster joinUrl={url} storeName={org?.organization.name ?? ''} /> : null}
         </>
       ) : (
         <button type="button" disabled={act.busy} onClick={() => void make(false)}>

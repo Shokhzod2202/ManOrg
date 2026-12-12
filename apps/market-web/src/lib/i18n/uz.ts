@@ -2241,4 +2241,22 @@ export const uz: Record<string, string> = {
   'SMS received': 'SMS keldi',
   'To confirm transfers from a bank SMS, set it up in Settings.':
     'Bank SMS dan o‘tkazmani tasdiqlash uchun Sozlamalarda tayyorlang.',
+  'For customers': 'Mijozlar uchun',
+  'Bank Transfers': 'O‘tkazmalar',
+  '& Coupons': 'va kuponlar',
+  'Shop from your phone. No queue, no cash needed.':
+    'Telefondan xarid qiling. Navbat ham, naqd pul ham shart emas.',
+  'SCAN ME': 'SKANERLANG',
+  '★ NEW': '★ YANGI',
+  'Point your camera': 'Kamerani qarating',
+  'Add your items': 'Mahsulot qo‘shing',
+  'Pay or transfer': 'To‘lang yoki o‘tkazing',
+  'Scan items with your phone': 'Telefondan mahsulotni skaner qiling',
+  'Bonus: pay {pay},': 'Bonus: {pay} to‘lang,',
+  'get {get}': '{get} oling',
+  'Pay by coupon or bank transfer': 'Kupon yoki o‘tkazma bilan to‘lang',
+  'Alerts on Telegram {bot}': 'Telegram ogohlantirish {bot}',
+  'Poster language': 'Poster tili',
+  'Making the PDF…': 'PDF tayyorlanmoqda…',
+  'Could not make the PDF. Try again.': 'PDF yaratilmadi. Qayta urinib ko‘ring.',
 };

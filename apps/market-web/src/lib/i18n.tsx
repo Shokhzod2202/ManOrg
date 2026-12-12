@@ -83,6 +83,20 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+/**
+ * The same lookup as `t`, for a language chosen on one screen (the join poster) while the rest
+ * of the app stays in the person's language. The English text is still the key.
+ */
+export function posterCopy(
+  text: string,
+  locale: Locale,
+  vars?: Record<string, string | number | null | undefined>,
+): string {
+  const out = DICTS[locale]?.[text] ?? text;
+  if (!vars) return out;
+  return out.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k] ?? '') : m));
+}
+
 /** Translates English text into the chosen language; `{key}` parts are filled from `vars`. */
 export function t(
   text: string | null | undefined,
