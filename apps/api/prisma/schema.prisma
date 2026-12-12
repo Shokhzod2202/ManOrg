@@ -220,6 +220,7 @@ model User {
   passwordResets       PasswordReset[]
   deviceTokens         DeviceToken[]
   telegramStoreLink    TelegramStoreLink?
+  telegramStoreChat    TelegramStoreChatLink?
   telegramLink         TelegramLink?
   telegramLinkCodes    TelegramLinkCode[]
   platformAdmin        PlatformAdmin?
@@ -1318,6 +1319,8 @@ model TelegramLinkCode {
 /// Decided 2026-12-10: the person's private chat with the store bot (@Haydar_store_bot), which
 /// sends store, distributor and client notices. Separate from telegram_links: the chat id is the
 /// same with both bots.
+/// Unused since 2026-12-12: replaced by telegram_store_chat_links, where one chat may serve several
+/// accounts. Kept in place (migrations only add) so a rollback still finds its rows.
 model TelegramStoreLink {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId    String   @unique @map("user_id") @db.Uuid
@@ -1330,6 +1333,24 @@ model TelegramStoreLink {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("telegram_store_links")
+}
+
+/// Decided 2026-12-11 (owner): a person's private chat with the store bot. Each account has at
+/// most one chat, but one chat may serve several accounts (a person's client account and their
+/// store admin account), so connecting one never disconnects the other.
+model TelegramStoreChatLink {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  chatId    BigInt   @map("chat_id")
+  username  String?
+  linkedAt  DateTime @default(now()) @map("linked_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([chatId])
+  @@map("telegram_store_chat_links")
 }
 
 /// AI bot conversation of one admin (spec section 10).
