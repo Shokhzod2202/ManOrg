@@ -21,7 +21,9 @@ export function sourceKeys(): string[] {
       if (statSync(p).isDirectory()) walk(p);
       else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) && !p.includes('/i18n/')) {
         const src = readFileSync(p, 'utf8');
-        for (const m of src.matchAll(new RegExp(String.raw`\b(?:t|mark|posterCopy)\(\s*` + STRING, 'g')))
+        for (const m of src.matchAll(
+          new RegExp(String.raw`\b(?:t|mark|posterCopy)\(\s*` + STRING, 'g'),
+        ))
           keys.add(unq(m));
         for (const m of src.matchAll(
           new RegExp(String.raw`\bcount\([^,()]+(?:\([^()]*\))?[^,()]*,\s*` + STRING, 'g'),
