@@ -344,6 +344,7 @@ model Organization {
   promotionProducts           PromotionProduct[]
   promotionEvents             PromotionEvent[]
   storeJoinLinks              StoreJoinLink[]
+  organizationInvites         OrganizationInvite[]
   telegramChatLinks           TelegramChatLink[]
   telegramChatCodes           TelegramChatCode[]
   telegramOrderDrafts         TelegramOrderDraft[]
@@ -1690,6 +1691,32 @@ model StoreJoinLink {
 
   @@index([organizationId])
   @@map("store_join_links")
+}
+
+/// Decided 2026-12-12 (owner): an owner or admin adds someone by email who has no account yet.
+/// A one-time link is emailed (only its SHA-256 hash is kept); whoever opens it and signs in with
+/// that email joins with the role chosen. Works 14 days, once; a new invite to the same email, or
+/// Cancel, stops the old one. The link carries the organization id, so it is read inside it (RLS).
+model OrganizationInvite {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  email          String
+  role           MembershipRole
+  tokenHash      String         @unique @map("token_hash")
+  invitedById    String         @map("invited_by") @db.Uuid
+  expiresAt      DateTime       @map("expires_at") @db.Timestamptz(3)
+  acceptedAt     DateTime?      @map("accepted_at") @db.Timestamptz(3)
+  acceptedById   String?        @map("accepted_by") @db.Uuid
+  revokedAt      DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  revokedById    String?        @map("revoked_by") @db.Uuid
+  version        Int            @default(1)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, email])
+  @@map("organization_invites")
 }
 
 /// Decided 2026-12-10 (owner, CAT-1 to CAT-10): a distributor's public catalog link. Anyone with

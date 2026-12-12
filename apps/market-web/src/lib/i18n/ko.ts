@@ -2227,4 +2227,21 @@ export const ko: Record<string, string> = {
   'Poster language': '포스터 언어',
   'Making the PDF…': 'PDF 만드는 중…',
   'Could not make the PDF. Try again.': 'PDF를 만들지 못했습니다. 다시 시도하세요.',
+  'You were invited. Create an account or sign in with the email address the invite was sent to.':
+    '초대를 받았습니다. 초대받은 이메일 주소로 계정을 만들거나 로그인하세요.',
+  'Signed in as {name}. Accept the invite to join with the role it gives you.':
+    '{name}(으)로 로그인했습니다. 초대를 수락하면 초대된 역할로 합류합니다.',
+  'Accept invite': '초대 수락',
+  'Use the email address the invite was sent to. You then accept it.':
+    '초대받은 이메일 주소를 사용하세요. 그다음 초대를 수락합니다.',
+  '{email} is on your staff now.': '{email}님이 이제 직원입니다.',
+  'Invite sent to {email}. The link works for 14 days.':
+    '{email}(으)로 초대를 보냈습니다. 링크는 14일 동안 사용할 수 있습니다.',
+  'Add by email': '이메일로 추가',
+  'Someone who already has an account is added now. Anyone else gets an email with a link to join.':
+    '이미 계정이 있는 사람은 바로 추가됩니다. 그 외에는 합류 링크가 담긴 이메일을 받습니다.',
+  'Only an owner can add admins.': '관리자는 소유자만 추가할 수 있습니다.',
+  Invited: '초대함',
+  'The link works until {date}.': '링크는 {date}까지 사용할 수 있습니다.',
+  'Cancel invite': '초대 취소',
 };

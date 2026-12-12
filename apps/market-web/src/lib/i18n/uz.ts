@@ -2266,4 +2266,21 @@ export const uz: Record<string, string> = {
   'Poster language': 'Poster tili',
   'Making the PDF…': 'PDF tayyorlanmoqda…',
   'Could not make the PDF. Try again.': 'PDF yaratilmadi. Qayta urinib ko‘ring.',
+  'You were invited. Create an account or sign in with the email address the invite was sent to.':
+    'Sizni taklif qilishdi. Taklif yuborilgan email manzili bilan hisob yarating yoki kiring.',
+  'Signed in as {name}. Accept the invite to join with the role it gives you.':
+    '{name} sifatida kirdingiz. Taklifni qabul qiling va undagi rol bilan qo‘shiling.',
+  'Accept invite': 'Taklifni qabul qilish',
+  'Use the email address the invite was sent to. You then accept it.':
+    'Taklif yuborilgan email manzilidan foydalaning. Keyin uni qabul qilasiz.',
+  '{email} is on your staff now.': '{email} endi xodimlaringiz orasida.',
+  'Invite sent to {email}. The link works for 14 days.':
+    '{email} manziliga taklif yuborildi. Havola 14 kun ishlaydi.',
+  'Add by email': 'Email orqali qo‘shish',
+  'Someone who already has an account is added now. Anyone else gets an email with a link to join.':
+    'Hisobi bor odam darhol qo‘shiladi. Boshqalarga qo‘shilish havolasi bilan email yuboriladi.',
+  'Only an owner can add admins.': 'Adminlarni faqat egasi qo‘sha oladi.',
+  Invited: 'Taklif qilinganlar',
+  'The link works until {date}.': 'Havola {date} gacha ishlaydi.',
+  'Cancel invite': 'Taklifni bekor qilish',
 };

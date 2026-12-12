@@ -1967,6 +1967,35 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /organizations/{id}/invites/accept:
+    post:
+      operationId: acceptOrganizationInvite
+      summary: Join an organization with an emailed invite link
+      description: >-
+        Decided 2026-12-12 (owner): the signed-in account must use the email the invite was sent to
+        (422 INVITE_OTHER_EMAIL); an expired, cancelled or used invite is 422 INVITE_INVALID. The
+        person joins with the invite's role; their own waiting request to join is approved instead.
+        Audited as `organization_invite.accept`.
+      tags: [organizations]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AcceptInviteRequest' }
+      responses:
+        '200':
+          description: Joined.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AcceptedInvite' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   /me/organizations:
     get:
       operationId: listMyOrganizations
@@ -6778,6 +6807,80 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /members/invite:
+    post:
+      operationId: inviteMember
+      summary: Add a person by email, or email them an invite
+      description: >-
+        Decided 2026-12-12 (owner): an email with an account is added at once, as createMember, and
+        told by email. One without gets an emailed invite: a one-time link to the store app's join
+        page, valid for 14 days, that joins whoever signs up or in with that same email. A new
+        invite to the same email cancels the earlier one. Only owners add or invite admins. Audited
+        as `organization_invite.create`.
+      tags: [members]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InviteMemberRequest' }
+      responses:
+        '201':
+          description: Added, or invited.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InviteMemberResult' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /members/invites:
+    get:
+      operationId: listMemberInvites
+      summary: Invites waiting to be accepted
+      description: Not yet accepted, cancelled or expired. Newest first.
+      tags: [members]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/MemberInvite' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /members/invites/{id}/revoke:
+    post:
+      operationId: revokeMemberInvite
+      summary: Cancel an invite
+      description: Its link stops working. Only owners cancel an admin's invite. Audited as `organization_invite.revoke`.
+      tags: [members]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The cancelled invite.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MemberInvite' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
 
   /orders/{id}/process:
     post:
@@ -20778,6 +20881,58 @@ components:
       properties:
         email: { type: string, format: email }
         role: { $ref: '#/components/schemas/MembershipRole' }
+    InviteMemberRequest:
+      type: object
+      additionalProperties: false
+      required: [email, role]
+      properties:
+        email: { type: string, format: email }
+        role: { $ref: '#/components/schemas/MembershipRole' }
+    MemberInvite:
+      type: object
+      required: [id, email, role, invitedBy, expiresAt, createdAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        role: { $ref: '#/components/schemas/MembershipRole' }
+        invitedBy: { type: string, format: uuid }
+        expiresAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        version: { type: integer }
+    InviteMemberResult:
+      type: object
+      required: [result, member, invite]
+      properties:
+        result:
+          type: string
+          description: '`added`: the email had an account and is a member now. `invited`: an invite link was emailed.'
+          enum: [added, invited]
+        member:
+          oneOf:
+            - $ref: '#/components/schemas/Member'
+            - type: 'null'
+        invite:
+          oneOf:
+            - $ref: '#/components/schemas/MemberInvite'
+            - type: 'null'
+    AcceptInviteRequest:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token: { type: string, pattern: '^[A-Za-z0-9_-]{16,64}$' }
+    AcceptedInvite:
+      type: object
+      required: [organization, membership]
+      properties:
+        organization: { $ref: '#/components/schemas/OrganizationSummary' }
+        membership:
+          type: object
+          required: [id, role, status]
+          properties:
+            id: { type: string, format: uuid }
+            role: { $ref: '#/components/schemas/MembershipRole' }
+            status: { $ref: '#/components/schemas/MembershipStatus' }
     UpdateMemberRequest:
       type: object
       additionalProperties: false
