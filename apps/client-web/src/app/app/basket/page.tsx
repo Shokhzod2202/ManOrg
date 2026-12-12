@@ -7,8 +7,10 @@ import { Thumb } from '../../../components/cards';
 import { Icon } from '../../../components/icons';
 import { ErrorNote, Loaded } from '../../../components/ui';
 import { del, get, patch, post } from '../../../lib/api';
-import { won } from '../../../lib/format';
+import { dropWaiting, useWaitingScans } from '../../../lib/basket-sync';
+import { count, won } from '../../../lib/format';
 import { t } from '../../../lib/i18n';
+import { scanProblem } from '../../../lib/scan-result';
 import { lastStore } from '../../../lib/store-choice';
 import type { Basket, Purchase, StorePage } from '../../../lib/types';
 import { useAction, useLoad } from '../../../lib/use-load';
@@ -32,6 +34,16 @@ function BasketScreen() {
   const [changed, setChanged] = useState(false);
   const [way, setWay] = useState<Way | null>(null);
   const [couponPart, setCouponPart] = useState('');
+  const [refused, setRefused] = useState<string | null>(null);
+  // Decided 2026-12-12: scans still waiting for the connection keep Pay closed until each one is
+  // added or refused, so the total paid never leaves out an item in the shopper's hands.
+  const waiting = useWaitingScans(storeId, (scan, outcome) => {
+    if (outcome.kind === 'added') basket.setData({ basket: outcome.basket });
+    else if (outcome.kind === 'refused') {
+      const code = 'code' in scan.body ? scan.body.code : undefined;
+      setRefused(scanProblem(outcome.error, scan.name ? { name: scan.name } : null, code));
+    }
+  });
 
   const b = basket.data?.basket;
   const balance = page.data?.coupon.balance ?? 0;
@@ -78,6 +90,7 @@ function BasketScreen() {
   /** Decided 2026-12-12 (owner): Cancel all empties the basket and goes back to Scan. */
   const cancelAll = () =>
     act.run(async () => {
+      dropWaiting(storeId);
       basket.setData(await del<{ basket: Basket }>(`/client/stores/${storeId}/basket/lines`));
       router.push('/app/scan');
     });
@@ -112,6 +125,24 @@ function BasketScreen() {
         </Link>
         <h1>{page.data ? page.data.store.name : t('Basket')}</h1>
       </header>
+      {waiting.length ? (
+        <div className="notice" role="status" data-testid="basket-waiting">
+          {t(
+            'Waiting for the connection to check {items}: {names}. Pay opens once they are added.',
+            {
+              items: count(waiting.length, 'item'),
+              names: waiting
+                .map((w) => w.name ?? ('code' in w.body ? w.body.code : t('Item')))
+                .join(', '),
+            },
+          )}
+        </div>
+      ) : null}
+      {refused ? (
+        <div className="notice error" role="status">
+          {refused}
+        </div>
+      ) : null}
       <Loaded
         state={basket}
         isEmpty={(d) => d.basket.lines.length === 0}
@@ -258,7 +289,7 @@ function BasketScreen() {
               <ErrorNote error={act.error} />
               <button
                 onClick={() => void pay()}
-                disabled={act.busy || problem !== null}
+                disabled={act.busy || problem !== null || waiting.length > 0}
                 data-testid="pay"
               >
                 {act.busy ? t('Working…') : t('Pay {amount}', { amount: won(bk.total) })}

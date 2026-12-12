@@ -2923,6 +2923,9 @@ model ClientPurchase {
   /// The coupon balance the coupon part came from (null: the store's own balance).
   couponGroupId     String?   @map("coupon_group_id") @db.Uuid
   lastActivityAt    DateTime  @default(now()) @map("last_activity_at") @db.Timestamptz(3)
+  /// Decided 2026-12-12: the keys of the last scans added to this basket (at most 50), so a scan
+  /// the phone sends again after a lost answer is not added twice.
+  scanKeys          String[]  @default([]) @map("scan_keys")
   orderedAt         DateTime? @map("ordered_at") @db.Timestamptz(3)
   sentAt            DateTime? @map("sent_at") @db.Timestamptz(3)
   paidAt            DateTime? @map("paid_at") @db.Timestamptz(3)

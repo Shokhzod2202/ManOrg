@@ -2,6 +2,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   HttpCode,
   Param,
   ParseUUIDPipe,
@@ -13,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { Errors } from '../common/errors';
 import { type AuthUser, CurrentUser, Public } from '../common/request-context';
 import { ZodBody, ZodQuery } from '../common/zod';
 import {
@@ -168,18 +170,32 @@ export class ClientController {
     return this.clients.lookup(user.userId, storeId, code.slice(0, 64));
   }
 
+  /** Barcodes and client prices, for matching scans on the phone (decided 2026-12-12). */
+  @Get('stores/:storeId/scan-catalog')
+  scanCatalog(@CurrentUser() user: AuthUser, @Param('storeId', uuid) storeId: string) {
+    return this.clients.scanCatalog(user.userId, storeId);
+  }
+
   @Get('stores/:storeId/basket')
   basket(@CurrentUser() user: AuthUser, @Param('storeId', uuid) storeId: string) {
     return this.clients.basket(user.userId, storeId);
   }
 
+  /** Decided 2026-12-12: an Idempotency-Key the basket already took adds nothing again. */
   @Post('stores/:storeId/basket/lines')
   addLine(
     @CurrentUser() user: AuthUser,
     @Param('storeId', uuid) storeId: string,
     @ZodBody(addLineSchema) body: AddLineInput,
+    @Headers('idempotency-key') key: string | undefined,
   ) {
-    return this.clients.addLine(user.userId, storeId, body);
+    if (key !== undefined && (key.length < 8 || key.length > 100)) {
+      throw Errors.badRequest(
+        'INVALID_IDEMPOTENCY_KEY',
+        'Idempotency-Key must be 8 to 100 characters.',
+      );
+    }
+    return this.clients.addLine(user.userId, storeId, body, key);
   }
 
   /** Cancel all: empties the open basket (decided 2026-12-12). */

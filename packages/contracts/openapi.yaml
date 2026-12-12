@@ -13244,6 +13244,72 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /client/stores/{storeId}/scan-catalog:
+    get:
+      operationId: clientScanCatalog
+      summary: Barcodes and client prices, for matching scans on the phone (CL-5, CL-9)
+      tags:
+        - client
+      x-tenant-scoped: false
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - productId
+                        - name
+                        - pack
+                        - price
+                        - barcodes
+                      properties:
+                        productId:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        pack:
+                          type: string
+                          nullable: true
+                        price:
+                          type: integer
+                          nullable: true
+                        barcodes:
+                          type: array
+                          items:
+                            type: object
+                            required:
+                              - code
+                              - unitsPerScan
+                            properties:
+                              code:
+                                type: string
+                              unitsPerScan:
+                                type: integer
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /client/stores/{storeId}/basket:
     get:
       operationId: getBasket
@@ -13293,6 +13359,11 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
       requestBody:
         required: true
         content:

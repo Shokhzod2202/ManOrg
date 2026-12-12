@@ -173,8 +173,6 @@ export const ko: Record<string, string> = {
   'The store did not find your transfer: {reason}': '매장에서 송금을 찾지 못했습니다: {reason}',
   'This is a store or bakery account. Shopping needs its own client account: sign out and create one.':
     '매장 또는 베이커리 계정입니다. 쇼핑에는 별도의 고객 계정이 필요합니다. 로그아웃하고 새로 만드세요.',
-  'This item is not sold in the app here. Pay for it at the counter.':
-    '이 상품은 이 매장 앱에서 팔지 않습니다. 계산대에서 결제하세요.',
   'This page does not exist.': '없는 페이지입니다.',
   'This page updates by itself. Keep your items with you until it says Paid.':
     '이 화면은 자동으로 새로고침됩니다. 결제됨이 표시될 때까지 상품을 가지고 계세요.',
@@ -337,6 +335,25 @@ export const ko: Record<string, string> = {
   'Point at the next barcode': '다음 바코드를 비추세요',
   'No connection, so the item was not checked.': '연결이 없어 상품을 확인하지 못했습니다.',
   'The item could not be checked just now.': '지금은 상품을 확인할 수 없습니다.',
+  '{name} is no longer sold in the app here. Pay for it at the counter.':
+    '{name}은(는) 이 매장 앱에서 더 이상 판매하지 않습니다. 계산대에서 결제해 주세요.',
+  'Barcode {code} is not in this store’s list. Pay for this item at the counter.':
+    '바코드 {code}는 이 매장 목록에 없습니다. 이 상품은 계산대에서 결제해 주세요.',
+  'This item is not in this store’s list. Pay for it at the counter.':
+    '이 상품은 이 매장 목록에 없습니다. 계산대에서 결제해 주세요.',
+  '{name} has no price in the app yet. Pay for it at the counter.':
+    '{name}은(는) 아직 앱 가격이 없습니다. 계산대에서 결제해 주세요.',
+  'This item has no price in the app yet. Pay for it at the counter.':
+    '이 상품은 아직 앱 가격이 없습니다. 계산대에서 결제해 주세요.',
+  'No connection. {name} waits as Checking and is added once it is back.':
+    '연결이 없습니다. {name}은(는) 확인 중으로 두었다가 연결되면 자동으로 담깁니다.',
+  'No connection. The item waits as Checking and is added once it is back.':
+    '연결이 없습니다. 상품을 확인 중으로 두었다가 연결되면 자동으로 담깁니다.',
+  '{n} checking': '{n}개 확인 중',
+  'Checking…': '확인 중…',
+  Item: '상품',
+  'Waiting for the connection to check {items}: {names}. Pay opens once they are added.':
+    '연결을 기다리며 {items}을(를) 확인하고 있습니다: {names}. 모두 담기면 결제할 수 있습니다.',
   'Removed {name}': '{name} 뺐습니다',
   'Remove {name}': '{name} 빼기',
   'One less {name}': '{name} 하나 빼기',

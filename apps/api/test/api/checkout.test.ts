@@ -1289,4 +1289,62 @@ describe('one barcode in any written form, and Cancel all (decided 2026-12-12)',
     await cl(client2).delete(`/client/stores/not-a-uuid/basket/lines`).expect(400);
     await api.http.delete(`/api/v1/client/stores/${storeId}/basket/lines`).expect(401);
   });
+
+  it('gives the phone every barcode with its client price, priced or not', async () => {
+    const priced = await product('Dates', 9900, '8802000000019');
+    const unpriced = await product('Figs', null, '8803000000023');
+    const items = (await cl().get(`/client/stores/${storeId}/scan-catalog`).expect(200)).body
+      .items as { productId: string; price: number | null; barcodes: { code: string }[] }[];
+    expect(items.find((i) => i.productId === priced)).toMatchObject({
+      name: 'Dates',
+      price: 9900,
+      barcodes: [{ code: '8802000000019', unitsPerScan: 1 }],
+    });
+    expect(items.find((i) => i.productId === unpriced)).toMatchObject({ price: null });
+    await cl(client2).get(`/client/stores/${otherId}/scan-catalog`).expect(404);
+    await api.http.get(`/api/v1/client/stores/${storeId}/scan-catalog`).expect(401);
+  });
+
+  it('adds a scan sent again with the same key only once', async () => {
+    const id = await product('Honey', 12000, '8805000000041');
+    await cl(client2).delete(`/client/stores/${storeId}/basket/lines`).expect(200);
+    const send = (key: string) =>
+      cl(client2)
+        .post(`/client/stores/${storeId}/basket/lines`)
+        .set('Idempotency-Key', key)
+        .send({ code: '8805000000041' })
+        .expect(201);
+    const qty = (b: { lines: { productId: string; quantity: number }[] }) =>
+      b.lines.find((l) => l.productId === id)?.quantity;
+    expect(qty((await send('scan-key-0001')).body.basket)).toBe(1);
+    expect(qty((await send('scan-key-0001')).body.basket)).toBe(1);
+    expect(qty((await send('scan-key-0002')).body.basket)).toBe(2);
+    await cl(client2)
+      .post(`/client/stores/${storeId}/basket/lines`)
+      .set('Idempotency-Key', 'short')
+      .send({ code: '8805000000041' })
+      .expect(400);
+    await cl(client2).delete(`/client/stores/${storeId}/basket/lines`).expect(200);
+  });
+
+  it('does not take payment for an item the store deleted after it was scanned', async () => {
+    const id = await product('Olives', 4500, '8804000000037');
+    await cl(client2).delete(`/client/stores/${storeId}/basket/lines`).expect(200);
+    await cl(client2)
+      .post(`/client/stores/${storeId}/basket/lines`)
+      .send({ code: '8804000000037' })
+      .expect(201);
+    await asOwner({ organizationId: storeId, userId: owner.userId }, (tx) =>
+      tx.product.update({ where: { id }, data: { deletedAt: new Date() } }),
+    );
+    const res = await cl(client2)
+      .post(`/client/stores/${storeId}/basket/pay`)
+      .send({ couponAmount: 0 })
+      .expect(422);
+    expect(res.body.error.code).toBe('ITEM_GONE');
+    const items = (await cl().get(`/client/stores/${storeId}/scan-catalog`).expect(200)).body
+      .items as { productId: string }[];
+    expect(items.some((i) => i.productId === id)).toBe(false);
+    await cl(client2).delete(`/client/stores/${storeId}/basket/lines`).expect(200);
+  });
 });

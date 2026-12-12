@@ -173,8 +173,6 @@ export const uz: Record<string, string> = {
   'The store did not find your transfer: {reason}': 'Doʻkon oʻtkazmangizni topmadi: {reason}',
   'This is a store or bakery account. Shopping needs its own client account: sign out and create one.':
     'Bu doʻkon yoki novvoyxona hisobi. Xarid uchun alohida mijoz hisobi kerak: chiqing va yangisini yarating.',
-  'This item is not sold in the app here. Pay for it at the counter.':
-    'Bu mahsulot bu yerda ilovada sotilmaydi. Kassada toʻlang.',
   'This page does not exist.': 'Bu sahifa mavjud emas.',
   'This page updates by itself. Keep your items with you until it says Paid.':
     'Bu sahifa oʻzi yangilanadi. Toʻlandi deb chiqquncha mahsulotlarni yoningizda saqlang.',
@@ -339,6 +337,25 @@ export const uz: Record<string, string> = {
   'Point at the next barcode': 'Keyingi shtrix-kodga qarating',
   'No connection, so the item was not checked.': 'Internet yoʻq, mahsulot tekshirilmadi.',
   'The item could not be checked just now.': 'Hozir mahsulotni tekshirib boʻlmadi.',
+  '{name} is no longer sold in the app here. Pay for it at the counter.':
+    '{name} bu doʻkonda ilova orqali endi sotilmaydi. Kassada toʻlang.',
+  'Barcode {code} is not in this store’s list. Pay for this item at the counter.':
+    '{code} shtrix-kodi bu doʻkon roʻyxatida yoʻq. Bu mahsulotni kassada toʻlang.',
+  'This item is not in this store’s list. Pay for it at the counter.':
+    'Bu mahsulot doʻkon roʻyxatida yoʻq. Kassada toʻlang.',
+  '{name} has no price in the app yet. Pay for it at the counter.':
+    '{name} uchun ilovada hali narx yoʻq. Kassada toʻlang.',
+  'This item has no price in the app yet. Pay for it at the counter.':
+    'Bu mahsulot uchun ilovada hali narx yoʻq. Kassada toʻlang.',
+  'No connection. {name} waits as Checking and is added once it is back.':
+    'Internet yoʻq. {name} “Tekshirilmoqda” boʻlib turadi va internet qaytgach qoʻshiladi.',
+  'No connection. The item waits as Checking and is added once it is back.':
+    'Internet yoʻq. Mahsulot “Tekshirilmoqda” boʻlib turadi va internet qaytgach qoʻshiladi.',
+  '{n} checking': '{n} ta tekshirilmoqda',
+  'Checking…': 'Tekshirilmoqda…',
+  Item: 'Mahsulot',
+  'Waiting for the connection to check {items}: {names}. Pay opens once they are added.':
+    'Internet kutilmoqda, {items} tekshiriladi: {names}. Ular qoʻshilgach, toʻlov ochiladi.',
   'Removed {name}': 'Olib tashlandi: {name}',
   'Remove {name}': 'Olib tashlash: {name}',
   'One less {name}': 'Bittaga kamaytirish: {name}',

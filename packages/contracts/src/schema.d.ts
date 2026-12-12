@@ -6171,6 +6171,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/client/stores/{storeId}/scan-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Barcodes and client prices, for matching scans on the phone (CL-5, CL-9) */
+        get: operations["clientScanCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/client/stores/{storeId}/basket": {
         parameters: {
             query?: never;
@@ -23830,6 +23847,44 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    clientScanCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            pack: string | null;
+                            price: number | null;
+                            barcodes: {
+                                code: string;
+                                unitsPerScan: number;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     getBasket: {
         parameters: {
             query?: never;
@@ -23861,7 +23916,9 @@ export interface operations {
     addBasketLine: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
             path: {
                 storeId: string;
             };

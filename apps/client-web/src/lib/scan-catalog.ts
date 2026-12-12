@@ -1,0 +1,95 @@
+import { useEffect, useState } from 'react';
+import { get, SIGNED_OUT } from './api';
+import { itemKey } from './barcode';
+
+/**
+ * Decided 2026-12-12 (owner: a product in the system was sometimes "not sold in the app"): the
+ * phone keeps the store's barcodes and client prices, loaded when the store opens and refreshed
+ * in the background, so a scan is matched at once and only an unknown code is asked about. The
+ * server still adds and prices every line, and checks prices again at Pay.
+ */
+export interface CatalogItem {
+  productId: string;
+  name: string;
+  pack: string | null;
+  price: number | null;
+  unitsPerScan: number;
+}
+
+export interface CatalogResponse {
+  items: {
+    productId: string;
+    name: string;
+    pack: string | null;
+    price: number | null;
+    barcodes: { code: string; unitsPerScan: number }[];
+  }[];
+}
+
+export type ScanCatalog = Map<string, CatalogItem>;
+
+/** Every barcode under its item key, so 711844120013 and 0711844120013 find the same item. */
+export function indexCatalog(res: CatalogResponse): ScanCatalog {
+  const out: ScanCatalog = new Map();
+  for (const i of res.items) {
+    for (const b of i.barcodes) {
+      out.set(itemKey(b.code), {
+        productId: i.productId,
+        name: i.name,
+        pack: i.pack,
+        price: i.price,
+        unitsPerScan: b.unitsPerScan,
+      });
+    }
+  }
+  return out;
+}
+
+/** What the phone knows of a scanned code; null when it does not know it (ask the server). */
+export function matchCode(catalog: ScanCatalog | null, code: string): CatalogItem | null {
+  return catalog?.get(itemKey(code.trim())) ?? null;
+}
+
+/** How often the catalog is read again while the Scan tab is open. */
+export const CATALOG_REFRESH_MS = 5 * 60_000;
+
+/** In memory only, one per store, kept while moving between tabs; gone on reload or sign-out. */
+const cache = new Map<string, ScanCatalog>();
+
+if (typeof window !== 'undefined') window.addEventListener(SIGNED_OUT, () => cache.clear());
+
+/**
+ * The store's catalog: the copy in memory at once, then a fresh one, again when the app comes
+ * back to the front, when the connection returns, and every few minutes. A failed read keeps the
+ * last copy (scans the phone does not know are asked about anyway).
+ */
+export function useScanCatalog(storeId: string): ScanCatalog | null {
+  const [catalog, setCatalog] = useState<ScanCatalog | null>(() => cache.get(storeId) ?? null);
+  useEffect(() => {
+    let live = true;
+    setCatalog(cache.get(storeId) ?? null);
+    const load = () => {
+      get<CatalogResponse>(`/client/stores/${storeId}/scan-catalog`)
+        .then((res) => {
+          const next = indexCatalog(res);
+          cache.set(storeId, next);
+          if (live) setCatalog(next);
+        })
+        .catch(() => undefined);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+    load();
+    const timer = setInterval(load, CATALOG_REFRESH_MS);
+    window.addEventListener('online', load);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      window.removeEventListener('online', load);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [storeId]);
+  return catalog;
+}

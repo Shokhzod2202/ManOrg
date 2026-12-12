@@ -439,6 +439,57 @@ export class ClientService {
     });
   }
 
+  /**
+   * CL-5, CL-9. Decided 2026-12-12 (owner: a product in the system was sometimes "not sold"): every
+   * barcode of the store with its client price, so the phone matches a scan by itself at once and
+   * asks the server only about a code it does not know. Weighed labels are not listed; the phone
+   * asks the server for those. Adding still goes through the server, which prices every line.
+   */
+  scanCatalog(userId: string, storeId: string) {
+    return this.inStore(userId, storeId, async (tx) => {
+      const rows = await tx.productBarcode.findMany({
+        where: { organizationId: storeId, product: { deletedAt: null } },
+        select: {
+          barcode: true,
+          unitsPerScan: true,
+          product: { select: { id: true, name: true, packQuantity: true, packUnit: true } },
+        },
+        orderBy: { barcode: 'asc' },
+      });
+      const prices = await clientPrices(
+        tx,
+        storeId,
+        rows.map((r) => r.product.id),
+      );
+      const items = new Map<
+        string,
+        {
+          productId: string;
+          name: string;
+          pack: string | null;
+          price: number | null;
+          barcodes: { code: string; unitsPerScan: number }[];
+        }
+      >();
+      for (const r of rows) {
+        const p = r.product;
+        let item = items.get(p.id);
+        if (!item) {
+          item = {
+            productId: p.id,
+            name: p.name,
+            pack: p.packQuantity && p.packUnit ? `${Number(p.packQuantity)} ${p.packUnit}` : null,
+            price: prices.get(p.id)?.price ?? null,
+            barcodes: [],
+          };
+          items.set(p.id, item);
+        }
+        item.barcodes.push({ code: r.barcode, unitsPerScan: r.unitsPerScan });
+      }
+      return { items: [...items.values()] };
+    });
+  }
+
   // ---------------------------------------------------------------------------------------------
   // CL-5 to CL-11: the basket (a client_purchases row in status open)
   // ---------------------------------------------------------------------------------------------
@@ -450,9 +501,23 @@ export class ClientService {
     });
   }
 
-  /** CL-5, CL-7: by barcode (scale labels too) or a product shown on the store page. */
-  addLine(userId: string, storeId: string, input: AddLineInput) {
+  /**
+   * CL-5, CL-7: by barcode (scale labels too) or a product shown on the store page. Decided
+   * 2026-12-12: with a scan key the phone may send the same scan again after a lost answer; a key
+   * this basket already took answers with the basket and adds nothing.
+   */
+  addLine(userId: string, storeId: string, input: AddLineInput, scanKey?: string) {
     return this.inStore(userId, storeId, async (tx) => {
+      if (scanKey) {
+        const open = await this.openBasket(tx, userId, storeId, false);
+        const seen = open
+          ? await tx.clientPurchase.findFirst({
+              where: { id: open.id, scanKeys: { has: scanKey } },
+              select: { id: true },
+            })
+          : null;
+        if (seen) return { basket: await this.presentBasket(tx, seen.id) };
+      }
       let productId: string;
       let quantity: number;
       let scale: { label: string; price: number } | null = null;
@@ -516,6 +581,16 @@ export class ClientService {
             priceSource: source,
             scaleLabel: scale?.label ?? null,
           },
+        });
+      }
+      if (scanKey) {
+        const row = await tx.clientPurchase.findUniqueOrThrow({
+          where: { id: basket.id },
+          select: { scanKeys: true },
+        });
+        await tx.clientPurchase.update({
+          where: { id: basket.id },
+          data: { scanKeys: [...row.scanKeys, scanKey].slice(-SCAN_KEYS_KEPT) },
         });
       }
       await this.recount(tx, basket.id);
@@ -583,6 +658,21 @@ export class ClientService {
       if (!basket) throw Errors.unprocessable('EMPTY_BASKET', 'The basket is empty.');
       const lines = await tx.clientPurchaseLine.findMany({ where: { purchaseId: basket.id } });
       if (!lines.length) throw Errors.unprocessable('EMPTY_BASKET', 'The basket is empty.');
+      // Decided 2026-12-12: an item the store deleted after it was scanned is not paid for.
+      const gone = await tx.product.findFirst({
+        where: {
+          id: { in: lines.map((l) => l.productId) },
+          organizationId: storeId,
+          deletedAt: { not: null },
+        },
+        select: { name: true },
+      });
+      if (gone) {
+        throw Errors.unprocessable(
+          'ITEM_GONE',
+          `${gone.name} is no longer sold in the app. Remove it, then pay.`,
+        );
+      }
       const prices = await clientPrices(
         tx,
         storeId,
@@ -1609,6 +1699,9 @@ const emptyBasket = (storeId: string) => ({
   updatedAt: null,
   lines: [],
 });
+
+/** How many scan keys a basket remembers (decided 2026-12-12). */
+const SCAN_KEYS_KEPT = 50;
 
 const noPrice = () =>
   Errors.unprocessable('NO_PRICE', 'This item has no price in the app. Ask staff for it.');

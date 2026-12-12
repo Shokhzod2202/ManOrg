@@ -169,7 +169,8 @@ Client (`/client/...`, signed in as the client):
 - `POST /client/join/{code}`, `GET /client/stores`, `DELETE /client/stores/{orgId}`
 - `GET /client/stores/{orgId}` (name, menu, new products, app sales, coupon offers, bank account)
 - `GET /client/stores/{orgId}/barcodes/{code}` (product, picture, price; scale labels)
-- `GET|PUT /client/stores/{orgId}/basket`, `POST|DELETE .../basket/lines` (DELETE: Cancel all), `PATCH|DELETE .../basket/lines/{id}`
+- `GET /client/stores/{orgId}/scan-catalog` (the store's barcodes and client prices, for matching scans on the phone)
+- `GET|PUT /client/stores/{orgId}/basket`, `POST|DELETE .../basket/lines` (POST takes an `Idempotency-Key`; DELETE: Cancel all), `PATCH|DELETE .../basket/lines/{id}`
 - `POST /client/stores/{orgId}/basket/pay` `{ couponAmount }` → purchase (the rest, if any, is paid by transfer)
 - `POST /client/purchases/{id}/sent` (I have sent it; multipart with the required `proof` file), `POST /client/purchases/{id}/cancel`
 - `GET /client/purchases`, `GET /client/purchases/{id}`, `POST /client/purchases/{id}/pass` (a fresh token while unused)

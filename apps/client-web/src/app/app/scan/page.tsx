@@ -7,10 +7,20 @@ import { Scanner } from '../../../components/scanner';
 import { TelegramPrompt } from '../../../components/telegram';
 import { ErrorNote, Loaded } from '../../../components/ui';
 import { CancelAll } from '../../../components/cancel-all';
-import { del, get, patch, post } from '../../../lib/api';
+import { del, get, patch } from '../../../lib/api';
+import {
+  type AddBody,
+  type AddOutcome,
+  addScan,
+  dropWaiting,
+  inBasketQueue,
+  type PendingScan,
+  useWaitingScans,
+} from '../../../lib/basket-sync';
 import { count, won } from '../../../lib/format';
 import { t } from '../../../lib/i18n';
 import { lastStore, refreshBar, STORE_EVENT } from '../../../lib/store-choice';
+import { matchCode, useScanCatalog } from '../../../lib/scan-catalog';
 import { scanProblem } from '../../../lib/scan-result';
 import type { Basket, Card, Line, StorePage, StoreRow } from '../../../lib/types';
 import { useLoad } from '../../../lib/use-load';
@@ -68,28 +78,19 @@ function InStore({ storeId }: { storeId: string }) {
     () => get<{ basket: Basket }>(`/client/stores/${storeId}/basket`),
     [storeId],
   );
-  const [note, setNote] = useState<{ ok: boolean; text: string; retry?: () => void } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const catalog = useScanCatalog(storeId);
+  const [note, setNote] = useState<{ kind: 'ok' | 'wait' | 'error'; text: string } | null>(null);
+  const [busy, setBusy] = useState(0);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const setBasket = basket.setData;
   /** The newest basket, also between two queued changes (before the screen has redrawn). */
   const latest = useRef(basket.data);
   latest.current = basket.data;
-  /**
-   * Decided 2026-12-12: with continuous scanning, reads can come quicker than answers, so basket
-   * changes go to the server one at a time, in the order they were made.
-   */
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
-  const inQueue = useCallback(<T,>(job: () => Promise<T>) => {
-    const next = queue.current.then(job, job);
-    queue.current = next.catch(() => undefined);
-    return next;
-  }, []);
 
-  const say = useCallback((ok: boolean, text: string, retry?: () => void) => {
-    setNote({ ok, text, retry });
+  const say = useCallback((kind: 'ok' | 'wait' | 'error', text: string) => {
+    setNote({ kind, text });
     if (noteTimer.current) clearTimeout(noteTimer.current);
-    noteTimer.current = setTimeout(() => setNote(null), ok ? 2500 : retry ? 10000 : 6000);
+    noteTimer.current = setTimeout(() => setNote(null), kind === 'ok' ? 2500 : 6000);
   }, []);
   useEffect(() => () => void (noteTimer.current && clearTimeout(noteTimer.current)), []);
 
@@ -102,37 +103,67 @@ function InStore({ storeId }: { storeId: string }) {
     [setBasket],
   );
 
-  /** Adds by barcode or by product; says what was added, by comparing the basket before and after. */
+  /** Says what an answered scan did: the line that changed, or why it was not added. */
+  const answered = useCallback(
+    (scan: PendingScan, outcome: AddOutcome, before: Map<string, number>) => {
+      const code = 'code' in scan.body ? scan.body.code : undefined;
+      if (outcome.kind === 'added') {
+        show({ basket: outcome.basket });
+        const changed = outcome.basket.lines.find((l) => before.get(l.id) !== l.quantity);
+        const name = changed?.name ?? scan.name;
+        say('ok', name ? t('Added {name}', { name }) : t('Added'));
+      } else if (outcome.kind === 'refused') {
+        say('error', scanProblem(outcome.error, scan.name ? { name: scan.name } : null, code));
+      }
+    },
+    [show, say],
+  );
+  const snapshot = useCallback(
+    () => new Map((latest.current?.basket.lines ?? []).map((l) => [l.id, l.quantity])),
+    [],
+  );
+
+  // Decided 2026-12-12: scans kept as Checking are sent again by themselves.
+  const waiting = useWaitingScans(storeId, (scan, outcome) => answered(scan, outcome, snapshot()));
+
+  /** One basket change at a time; `busy` counts the ones not answered yet. */
+  const queued = useCallback(
+    <T,>(job: () => Promise<T>): Promise<T> => {
+      setBusy((n) => n + 1);
+      return inBasketQueue(storeId, job).finally(() => setBusy((n) => n - 1));
+    },
+    [storeId],
+  );
+
+  /** Adds by barcode or by product; a scan the server cannot answer waits as Checking. */
   const add = useCallback(
-    (body: { code: string } | { productId: string; quantity: number }): Promise<void> =>
-      inQueue(async () => {
-        setBusy(true);
-        try {
-          const before = new Map(
-            (latest.current?.basket.lines ?? []).map((l) => [l.id, l.quantity]),
-          );
-          const res = await post<{ basket: Basket }>(
-            `/client/stores/${storeId}/basket/lines`,
-            body,
-          );
-          show(res);
-          const changed = res.basket.lines.find((l) => before.get(l.id) !== l.quantity);
-          say(true, changed ? t('Added {name}', { name: changed.name }) : t('Added'));
-        } catch (e) {
-          const p = scanProblem(e);
-          say(false, p.text, p.retry ? () => void add(body) : undefined);
-        } finally {
-          setBusy(false);
-        }
-      }),
-    [inQueue, storeId, show, say],
+    (body: AddBody, known: { name: string; price: number | null } | null) => {
+      setBusy((n) => n + 1);
+      const before = snapshot();
+      void addScan(storeId, body, known)
+        .then((outcome) => {
+          if (outcome.kind === 'waiting') {
+            say(
+              'wait',
+              known
+                ? t('No connection. {name} waits as Checking and is added once it is back.', {
+                    name: known.name,
+                  })
+                : t('No connection. The item waits as Checking and is added once it is back.'),
+            );
+            return;
+          }
+          answered({ key: '', body, name: known?.name ?? null, price: null }, outcome, before);
+        })
+        .finally(() => setBusy((n) => n - 1));
+    },
+    [storeId, say, answered, snapshot],
   );
 
   /** Decided 2026-12-12 (owner): one less of a line on the Scan tab; a weighed pack goes whole. */
   const removeOne = useCallback(
     (l: Line) =>
-      void inQueue(async () => {
-        setBusy(true);
+      void queued(async () => {
         try {
           const path = `/client/stores/${storeId}/basket/lines/${l.id}`;
           const res =
@@ -140,71 +171,71 @@ function InStore({ storeId }: { storeId: string }) {
               ? await del<{ basket: Basket }>(path)
               : await patch<{ basket: Basket }>(path, { quantity: l.quantity - 1 });
           show(res);
-          say(true, t('Removed {name}', { name: l.name }));
+          say('ok', t('Removed {name}', { name: l.name }));
         } catch (e) {
-          say(false, scanProblem(e).text);
+          say('error', scanProblem(e));
           basket.reload();
-        } finally {
-          setBusy(false);
         }
       }),
-    [inQueue, storeId, show, say, basket],
+    [queued, storeId, show, say, basket],
   );
 
   const cancelAll = useCallback(
     () =>
-      void inQueue(async () => {
-        setBusy(true);
+      void queued(async () => {
+        dropWaiting(storeId);
         try {
           show(await del<{ basket: Basket }>(`/client/stores/${storeId}/basket/lines`));
-          say(true, t('Your basket is empty. Scan an item to start again.'));
+          say('ok', t('Your basket is empty. Scan an item to start again.'));
         } catch (e) {
-          say(false, scanProblem(e).text);
+          say('error', scanProblem(e));
           basket.reload();
-        } finally {
-          setBusy(false);
         }
       }),
-    [inQueue, storeId, show, say, basket],
+    [queued, storeId, show, say, basket],
   );
 
-  const onCode = useCallback((code: string) => void add({ code }), [add]);
-  const onTile = useCallback((c: Card) => void add({ productId: c.productId, quantity: 1 }), [add]);
+  const onCode = useCallback(
+    (code: string) => {
+      const hit = matchCode(catalog, code);
+      void add(
+        { code },
+        hit
+          ? { name: hit.name, price: hit.price === null ? null : hit.price * hit.unitsPerScan }
+          : null,
+      );
+    },
+    [add, catalog],
+  );
+  const onTile = useCallback(
+    (c: Card) =>
+      void add({ productId: c.productId, quantity: 1 }, { name: c.name, price: c.price }),
+    [add],
+  );
   const b = basket.data?.basket;
+  const anyLines = Boolean(b?.lines.length) || waiting.length > 0;
 
   return (
     <div className="stack scan-page">
       <Scanner onCode={onCode} live />
       {note ? (
         <div
-          className={`notice${note.ok ? ' ok' : ' error'}${note.retry ? ' row between' : ''}`}
+          className={`notice${note.kind === 'ok' ? ' ok' : note.kind === 'error' ? ' error' : ''}`}
           role="status"
           data-testid="scan-note"
         >
-          <span>{note.text}</span>
-          {note.retry ? (
-            <button
-              type="button"
-              className="ghost"
-              onClick={() => {
-                const again = note.retry;
-                setNote(null);
-                again?.();
-              }}
-              data-testid="scan-retry"
-            >
-              {t('Try again')}
-            </button>
-          ) : null}
+          {note.text}
         </div>
       ) : null}
       <ErrorNote error={basket.error} />
-      {b && b.lines.length ? (
+      {b && anyLines ? (
         <ScannedList
           basket={b}
+          waiting={waiting}
           storeId={storeId}
-          busy={busy}
+          busy={busy > 0}
           onRemoveOne={removeOne}
+          onDropWaiting={(s) => dropWaiting(storeId, s.key)}
           onCancelAll={cancelAll}
         />
       ) : null}
@@ -219,7 +250,7 @@ function InStore({ storeId }: { storeId: string }) {
                 </div>
                 <div className="menu-grid" data-testid="menu">
                   {p.menu.map((c) => (
-                    <ProductTile key={c.productId} card={c} onAdd={onTile} busy={busy} />
+                    <ProductTile key={c.productId} card={c} onAdd={onTile} busy={busy > 0} />
                   ))}
                 </div>
               </section>
@@ -239,10 +270,13 @@ function InStore({ storeId }: { storeId: string }) {
           </>
         )}
       </Loaded>
-      {b && b.itemCount > 0 ? (
+      {b && (b.itemCount > 0 || waiting.length > 0) ? (
         <Link className="pay-bar" href={`/app/basket?store=${storeId}`} data-testid="go-pay">
           <span>
-            <span className="muted small">{count(b.itemCount, 'item')}</span>
+            <span className="muted small">
+              {count(b.itemCount, 'item')}
+              {waiting.length ? ` · ${t('{n} checking', { n: waiting.length })}` : ''}
+            </span>
             <b data-testid="basket-total">{won(b.total)}</b>
           </span>
           <span className="pay-bar-go">{t('Review and pay')} →</span>
@@ -260,19 +294,24 @@ function InStore({ storeId }: { storeId: string }) {
  * Decided 2026-12-10 (owner): what was scanned, newest first, in a small window under the camera
  * that scrolls by itself; the menu keeps the room below. Weighed packs are one line each.
  * Decided 2026-12-12 (owner): − on each line takes one item out (a weighed pack goes whole), and
- * Cancel all empties the basket after a second tap.
+ * Cancel all empties the basket after a second tap. A scan waiting for the connection shows on
+ * top as Checking, with its price when the phone knows it, and is not in the total yet.
  */
 function ScannedList({
   basket: b,
+  waiting,
   storeId,
   busy,
   onRemoveOne,
+  onDropWaiting,
   onCancelAll,
 }: {
   basket: Basket;
+  waiting: PendingScan[];
   storeId: string;
   busy: boolean;
   onRemoveOne: (l: Line) => void;
+  onDropWaiting: (s: PendingScan) => void;
   onCancelAll: () => void;
 }) {
   const lines = [...b.lines].reverse();
@@ -285,9 +324,28 @@ function ScannedList({
             {count(b.itemCount, 'item')} · {won(b.total)}
           </span>
         </Link>
-        <CancelAll items={b.itemCount} onConfirm={onCancelAll} busy={busy} />
+        <CancelAll items={b.itemCount + waiting.length} onConfirm={onCancelAll} busy={busy} />
       </div>
       <div className="scanned-list">
+        {[...waiting].reverse().map((s) => {
+          const name = s.name ?? ('code' in s.body ? s.body.code : t('Item'));
+          return (
+            <div key={s.key} className="scanned-row waiting" data-testid="scanned-waiting">
+              <span className="scanned-name">{name}</span>
+              <span className="scanned-qty">{t('Checking…')}</span>
+              <b>{s.price !== null ? won(s.price) : ''}</b>
+              <button
+                type="button"
+                className="ghost scanned-minus"
+                aria-label={t('Remove {name}', { name })}
+                onClick={() => onDropWaiting(s)}
+                data-testid="scanned-remove-waiting"
+              >
+                −
+              </button>
+            </div>
+          );
+        })}
         {lines.map((l) => (
           <div key={l.id} className="scanned-row" data-testid="scanned-row">
             <span className="scanned-name">{l.name}</span>

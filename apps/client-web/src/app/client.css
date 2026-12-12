@@ -591,6 +591,13 @@ button.cancel-all {
   border-top: 0;
   animation: scanned-in 0.35s ease-out;
 }
+/* Decided 2026-12-12: a scan waiting for the connection, not in the total yet. */
+.scanned-row.waiting {
+  color: var(--muted);
+}
+.scanned-row.waiting .scanned-qty {
+  font-style: italic;
+}
 .scanned-name {
   overflow: hidden;
   text-overflow: ellipsis;
