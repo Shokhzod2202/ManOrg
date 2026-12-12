@@ -84,6 +84,9 @@ export class CheckoutService {
         ...(input.pointsRate !== undefined
           ? { pointsRateBp: Math.round(input.pointsRate * 100) }
           : {}),
+        ...(input.unregisteredReports !== undefined
+          ? { unregisteredReports: input.unregisteredReports }
+          : {}),
       };
       const row = before
         ? await tx.checkoutSettings.update({
@@ -1731,6 +1734,7 @@ function present(s: {
   passMinutes: number;
   pointsEnabled: boolean;
   pointsRateBp: number;
+  unregisteredReports: boolean;
   version: number;
 }) {
   return {
@@ -1742,6 +1746,7 @@ function present(s: {
     accountHolder: s.accountHolder,
     autoApproveTransfers: s.autoApproveTransfers,
     autoApproveCoupons: s.autoApproveCoupons,
+    unregisteredReports: s.unregisteredReports,
     passMinutes: s.passMinutes,
     ready: hasBankAccount(s),
     version: s.version,
