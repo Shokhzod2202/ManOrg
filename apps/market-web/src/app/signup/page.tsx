@@ -141,7 +141,11 @@ function SignUp() {
         {mode === 'join' ? (
           toJoinLink ? (
             <p className="muted small" data-testid="signup-join-link">
-              {t('First your account, then you ask to join the workplace that sent you the link.')}
+              {next?.includes('&invite=')
+                ? t('Use the email address the invite was sent to. You then accept it.')
+                : t(
+                    'First your account, then you ask to join the workplace that sent you the link.',
+                  )}
             </p>
           ) : me ? (
             <OrgSearch

@@ -1,4 +1,5 @@
-const JOIN = /^\/join\?org=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const JOIN =
+  /^\/join\?org=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(&invite=[A-Za-z0-9_-]{16,64})?$/i;
 
 /**
  * Decided 2026-12-07: sign-up and sign-in can send the person back to a join link afterwards
@@ -20,9 +21,12 @@ export function nextQuery(next: string | null, first: '?' | '&' = '?'): string {
   return next ? `${first}next=${encodeURIComponent(next)}` : '';
 }
 
-/** The staff invite link's page for one organization (the Staff page shares it). */
-export function joinPath(organizationId: string): string {
-  return `/join?org=${organizationId}`;
+/**
+ * The staff invite link's page for one organization (the Staff page shares it), or, with the code
+ * from an emailed invite (decided 2026-12-12), that invite's page.
+ */
+export function joinPath(organizationId: string, invite?: string | null): string {
+  return `/join?org=${organizationId}${invite ? `&invite=${invite}` : ''}`;
 }
 
 /** True for a staff invite link's page, as joinPath makes it. */
