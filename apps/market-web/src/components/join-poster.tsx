@@ -5,6 +5,7 @@ import { get } from '../lib/api';
 import { ErrorNote } from './ui';
 import { getLocale, LOCALES, t, useLocale, type Locale } from '../lib/i18n';
 import { posterCopyFor } from '../lib/poster/copy';
+import { posterFontFaceCss } from '../lib/poster/font-urls';
 import {
   BRAND_SIZE,
   BRAND_TOP,
@@ -243,7 +244,8 @@ export function JoinPoster({ joinUrl, storeName }: { joinUrl: string; storeName:
     try {
       const { downloadPosterPdf } = await import('../lib/poster/pdf');
       await downloadPosterPdf({ joinUrl, storeName: name, locale, bonus, logo: logoFile });
-    } catch {
+    } catch (err) {
+      console.error(err);
       setError(t('Could not make the PDF. Try again.'));
     } finally {
       setBusy(false);
@@ -261,6 +263,7 @@ export function JoinPoster({ joinUrl, storeName }: { joinUrl: string; storeName:
 
   return (
     <div className="poster-block" data-testid="qr-poster" data-poster-locale={locale}>
+      <style>{posterFontFaceCss()}</style>
       <Frame>
         <div
           className="poster-hero"

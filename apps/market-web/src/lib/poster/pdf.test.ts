@@ -1,9 +1,19 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readBarcodes } from 'zxing-wasm/reader';
 import { HEAD_TOP, PAGE_H, PAGE_W, PT_PER_MM, QR_MM } from './layout';
 import { posterQrText, qrMatrix } from './model';
 import { buildPosterPdf, type PosterFontBytes } from './pdf';
+
+// The browser file (dist/fontkit.es.js) is `export default fontkit` only. Node and Vitest
+// resolve the CJS build, which has a named create, so a raw namespace import passes here
+// and throws in the browser. This mock is the browser shape.
+vi.mock('@pdf-lib/fontkit', async () => {
+  const real = await vi.importActual<Record<string, unknown>>('@pdf-lib/fontkit');
+  const nested = real.default;
+  const fontkit = nested && typeof nested === 'object' ? nested : real;
+  return { default: fontkit };
+});
 
 const join = 'https://haydar.store/client/join/store-1/secret-token';
 const fontsDir = new URL('../../../public/poster-fonts/', import.meta.url);
@@ -51,6 +61,7 @@ describe('join poster PDF', () => {
     );
 
     for (const { pdf } of built) {
+      expect(Buffer.from(pdf.subarray(0, 5)).toString('ascii')).toBe('%PDF-');
       expect(pdf.byteLength).toBeGreaterThan(10_000);
       // The token is only the QR pattern, never a string in the file.
       expect(Buffer.from(pdf).includes(Buffer.from('secret-token'))).toBe(false);

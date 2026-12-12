@@ -8,8 +8,10 @@ import {
   type PDFPage,
   type RGB,
 } from 'pdf-lib';
+import { withBase } from '../base-path';
 import { type Locale } from '../i18n';
 import { posterCopyFor } from './copy';
+import { POSTER_FONT_FILES } from './font-urls';
 import { ICONS, roundRectPath, type IconName } from './icons';
 import {
   ACCENT,
@@ -82,12 +84,25 @@ export interface PosterPdfInput {
 }
 
 const FONT_URLS: Record<keyof PosterFontBytes, string> = {
-  jakarta600: '/poster-fonts/PlusJakartaSans-SemiBold.ttf',
-  jakarta700: '/poster-fonts/PlusJakartaSans-Bold.ttf',
-  jakarta800: '/poster-fonts/PlusJakartaSans-ExtraBold.ttf',
-  kr700: '/poster-fonts/NotoSansKR-Bold.woff',
-  kr800: '/poster-fonts/NotoSansKR-ExtraBold.woff',
+  jakarta600: withBase(POSTER_FONT_FILES.jakarta600),
+  jakarta700: withBase(POSTER_FONT_FILES.jakarta700),
+  jakarta800: withBase(POSTER_FONT_FILES.jakarta800),
+  kr700: withBase(POSTER_FONT_FILES.kr700),
+  kr800: withBase(POSTER_FONT_FILES.kr800),
 };
+
+/**
+ * dist/fontkit.es.js (what the browser bundle loads) is `export default fontkit` only.
+ * Vitest resolves the CJS build and exposes `create` on the module, so the old test passed.
+ */
+type FontkitApi = {
+  create: (data: Uint8Array, postscriptName?: string) => FkFont;
+};
+
+function fontkitFrom(mod: FontkitApi & { default?: FontkitApi }): FontkitApi {
+  const nested = mod.default;
+  return nested && typeof nested.create === 'function' ? nested : mod;
+}
 
 type Weight = 600 | 700 | 800;
 
@@ -610,7 +625,10 @@ export async function buildPosterPdf(
   input: PosterPdfInput,
   bytes: PosterFontBytes,
 ): Promise<Uint8Array> {
-  const fontkit = await import('@pdf-lib/fontkit');
+  const mod = (await import('@pdf-lib/fontkit')) as unknown as FontkitApi & {
+    default?: FontkitApi;
+  };
+  const fontkit = fontkitFrom(mod);
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   doc.setTitle(`${input.storeName} poster`);
@@ -793,5 +811,6 @@ export async function downloadPosterPdf(input: PosterPdfInput): Promise<void> {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(href);
+  // iOS Safari cancels the download if the blob URL is revoked in the same turn.
+  setTimeout(() => URL.revokeObjectURL(href), 10_000);
 }
