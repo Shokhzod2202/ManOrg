@@ -141,9 +141,7 @@ function SignUp() {
         {mode === 'join' ? (
           toJoinLink ? (
             <p className="muted small" data-testid="signup-join-link">
-              {t(
-                'First your account, then you ask to join the workplace that sent you the link.',
-              )}
+              {t('First your account, then you ask to join the workplace that sent you the link.')}
             </p>
           ) : me ? (
             <OrgSearch
