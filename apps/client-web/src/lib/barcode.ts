@@ -42,8 +42,15 @@ interface NativeDetectorClass {
   getSupportedFormats?: () => Promise<string[]>;
 }
 
+/** A code read off a picture, with the kind of barcode the reader says it was. */
+export interface Read {
+  text: string;
+  /** As the reader names it (ean_13 from the phone's reader, EAN-13 from zxing); null if unsaid. */
+  format: string | null;
+}
+
 /** Reads one code from a picture, or null. `wide`: also try harder (turned, whole picture). */
-export type Reader = (canvas: HTMLCanvasElement, wide: boolean) => Promise<string | null>;
+export type Reader = (canvas: HTMLCanvasElement, wide: boolean) => Promise<Read | null>;
 
 let loading: Promise<Reader> | null = null;
 
@@ -59,7 +66,7 @@ export function loadReader(): Promise<Reader> {
         return async (canvas) => {
           const found = await d.detect(canvas).catch(() => []);
           const hit = found.find((f) => plausible(f.format, f.rawValue?.trim() ?? ''));
-          return hit ? hit.rawValue.trim() : null;
+          return hit ? { text: hit.rawValue.trim(), format: hit.format ?? null } : null;
         };
       }
     }
@@ -89,7 +96,7 @@ export function loadReader(): Promise<Reader> {
         })
         .catch(() => []);
       const hit = found.find((r) => r.isValid && r.text);
-      return hit ? hit.text.trim() : null;
+      return hit ? { text: hit.text.trim(), format: hit.format || null } : null;
     };
   })();
   loading.catch(() => {
@@ -117,16 +124,16 @@ async function workerReader(): Promise<Reader | null> {
     return null;
   }
   let seq = 0;
-  const waiting = new Map<number, (text: string | null) => void>();
+  const waiting = new Map<number, (read: Read | null) => void>();
   const ask = (image?: ImageData, wide?: boolean) =>
-    new Promise<string | null>((done) => {
+    new Promise<Read | null>((done) => {
       const id = ++seq;
       // A read that never comes back (thread busy or gone) must not stop the scanning.
       const timer = image ? setTimeout(() => waiting.get(id)?.(null), 4000) : undefined;
-      waiting.set(id, (text) => {
+      waiting.set(id, (read) => {
         clearTimeout(timer);
         waiting.delete(id);
-        done(text);
+        done(read);
       });
       if (image) worker.postMessage({ id, image, wide }, [image.data.buffer]);
       else worker.postMessage({ id });
@@ -137,14 +144,16 @@ async function workerReader(): Promise<Reader | null> {
       clearTimeout(timer);
       done(false);
     };
-    worker.onmessage = (e: MessageEvent<{ id: number; text: string | null; failed?: string }>) => {
+    worker.onmessage = (
+      e: MessageEvent<{ id: number; text: string | null; format?: string; failed?: string }>,
+    ) => {
       const answer = waiting.get(e.data.id);
       waiting.delete(e.data.id);
       if (e.data.id === 1) {
         clearTimeout(timer);
         done(!e.data.failed);
       }
-      answer?.(e.data.text);
+      answer?.(e.data.text ? { text: e.data.text, format: e.data.format || null } : null);
     };
     void ask();
   });
@@ -231,10 +240,26 @@ export function isInstalled(): boolean {
 }
 
 /**
- * The same code read again within this time is the same item still in front of the camera, not a
- * second one.
+ * Decided 2026-12-12 (owner: "keep scanning after a little delay like real barcode scanners"):
+ * the Scan tab reads item after item with no tap in between, the way a shop scanner in
+ * continuous mode does.
+ *
+ * - After a code is taken, nothing is read for COOLDOWN_MS, so the beep and the green frame are
+ *   seen and the hand can move to the next item.
+ * - The same code is ignored while it stays in front of the camera: it counts again only once it
+ *   has not been seen for REPEAT_MS (every read of it starts that time again). A second unit of
+ *   the same item is scanned after taking the first away, or added with + in the basket.
  */
-export const REPEAT_MS = 2500;
+export const COOLDOWN_MS = 800;
+export const REPEAT_MS = 2000;
+
+/**
+ * One key per item: a shop barcode written with or without a leading 0 (UPC-A read as EAN-13,
+ * 711844120013 or 0711844120013) is the same item, so it is never counted twice.
+ */
+export function itemKey(code: string): string {
+  return /^\d{8,14}$/.test(code) && validGtin(code) ? code.replace(/^0+/, '') : code;
+}
 
 /**
  * A code counts once it was read the same way twice in a row (within this time): one stray
@@ -247,22 +272,23 @@ export function confirmed(
   code: string,
   now: number,
 ): boolean {
-  return Boolean(seen && seen.code === code && now - seen.at < CONFIRM_MS);
+  return Boolean(seen && itemKey(seen.code) === itemKey(code) && now - seen.at < CONFIRM_MS);
 }
 
 /**
  * Decided 2026-12-10 (owner: faster scanning): a shop barcode (EAN-13, EAN-8, UPC-A, including
  * scale labels) carries a check digit, so one read that passes it is taken at once. Other codes
- * (Code 128, QR) still need two matching reads.
+ * (Code 128, QR, UPC-E) still need two matching reads.
  */
 export function trustedAtOnce(code: string): boolean {
   return /^(\d{8}|\d{12}|\d{13})$/.test(code) && validGtin(code);
 }
 
+/** The same item, still in front of the camera (last seen less than REPEAT_MS ago). */
 export function isRepeat(
   last: { code: string; at: number } | null,
   code: string,
   now: number,
 ): boolean {
-  return Boolean(last && last.code === code && now - last.at < REPEAT_MS);
+  return Boolean(last && itemKey(last.code) === itemKey(code) && now - last.at < REPEAT_MS);
 }

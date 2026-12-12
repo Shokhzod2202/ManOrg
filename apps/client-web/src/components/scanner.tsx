@@ -5,6 +5,7 @@ import {
   cameraPermission,
   canUseCamera,
   confirmed,
+  COOLDOWN_MS,
   fitScale,
   frameInPicture,
   isAndroid,
@@ -17,6 +18,7 @@ import {
 } from '../lib/barcode';
 import { scanned, setSoundOn, soundOn, wakeSound, wakeSoundOnNextTap } from '../lib/feedback';
 import { t } from '../lib/i18n';
+import { PHOTO_MAX_PX, PHOTO_QUALITY, type ScanMeta, TYPED } from '../lib/unregistered-report';
 
 declare global {
   interface Window {
@@ -149,6 +151,10 @@ function AllowCamera({ detail }: { detail: string | null }) {
  * The camera with a scan frame. It asks for the camera once, keeps it on while it is shown (so a
  * second item never asks again), turns it off when the page is hidden, and reads codes until
  * closed. The same code held in front of it counts once. A read code beeps and vibrates.
+ * `continuous` (the Scan tab, decided 2026-12-12): after a read it waits COOLDOWN_MS and reads
+ * the next item by itself, like a shop scanner; no tap in between.
+ * Each read comes with a small copy of the scan frame at that moment, made into a photo only if
+ * the store turns out not to have the code (decided 2026-12-12, reports to the store's admins).
  */
 function Camera({
   onCode,
@@ -156,7 +162,7 @@ function Camera({
   autoStart,
   onClose,
 }: {
-  onCode: (code: string) => void;
+  onCode: (code: string, meta: ScanMeta) => void;
   continuous: boolean;
   /** `allowed`: start only if the camera is already allowed. `now`: the person just asked. */
   autoStart: 'allowed' | 'now';
@@ -171,20 +177,23 @@ function Camera({
   const last = useRef<{ code: string; at: number } | null>(null);
   /** The code read just before, waiting for a second matching read. */
   const seen = useRef<{ code: string; at: number } | null>(null);
-  /** On the Scan tab a read pauses reading until the person taps to scan the next item. */
-  const paused = useRef(false);
+  /** After a read on the Scan tab, nothing is read until this time (performance.now()). */
+  const holdUntil = useRef(0);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wanted = useRef(false);
   const [state, setState] = useState<CamState>('idle');
   const [detail, setDetail] = useState<string | null>(null);
   const [torch, setTorch] = useState<boolean | null>(null);
   const [sound, setSound] = useState(true);
   const [hit, setHit] = useState<string | null>(null);
-  const [waiting, setWaiting] = useState(false);
+  /** The green frame, shown while the cooldown after a read runs. */
+  const [flash, setFlash] = useState(false);
   const [tip, setTip] = useState(false);
   const report = useRef(onCode);
   report.current = onCode;
 
   useEffect(() => setSound(soundOn()), []);
+  useEffect(() => () => void (flashTimer.current && clearTimeout(flashTimer.current)), []);
 
   const stop = useCallback(() => {
     run.current += 1;
@@ -226,6 +235,42 @@ function Camera({
     if (!ctx) return null;
     ctx.drawImage(v, box.x, box.y, box.w, box.h, 0, 0, c.width, c.height);
     return c;
+  }, []);
+
+  /**
+   * A copy of the scan frame only (not the shopper or the room), at most PHOTO_MAX_PX on its
+   * longer side. Kept as pixels; made into a JPEG only when a report is sent.
+   */
+  const keepFrame = useCallback((v: HTMLVideoElement): ScanMeta['photo'] => {
+    const pic = { width: v.videoWidth, height: v.videoHeight };
+    const f = rects.current?.f;
+    const r = rects.current?.r;
+    if (!pic.width || !pic.height || !f || !r?.width || !r.height) return undefined;
+    const box = frameInPicture(
+      pic,
+      r,
+      { x: f.left - r.left, y: f.top - r.top, w: f.width, h: f.height },
+      0.05,
+    );
+    const k = fitScale(box, PHOTO_MAX_PX);
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(box.w * k));
+    c.height = Math.max(1, Math.round(box.h * k));
+    const ctx = c.getContext('2d');
+    if (!ctx) return undefined;
+    try {
+      ctx.drawImage(v, box.x, box.y, box.w, box.h, 0, 0, c.width, c.height);
+    } catch {
+      return undefined;
+    }
+    return () =>
+      new Promise<Blob | null>((done) => {
+        try {
+          c.toBlob((b) => done(b), 'image/jpeg', PHOTO_QUALITY);
+        } catch {
+          done(null);
+        }
+      });
   }, []);
 
   const start = useCallback(
@@ -312,7 +357,7 @@ function Camera({
         const gap = READ_EVERY_MS - (performance.now() - started);
         if (gap > 0) await new Promise((r) => setTimeout(r, gap));
         if (id !== run.current) break;
-        if (paused.current) {
+        if (performance.now() < holdUntil.current) {
           await nextFrame(v);
           continue;
         }
@@ -321,7 +366,8 @@ function Camera({
           const wide = n % WIDE_EVERY === WIDE_EVERY - 1;
           n += 1;
           const c = grab(v, wide);
-          const code = c ? await read(c, wide) : null;
+          const got = c ? await read(c, wide) : null;
+          const code = got?.text ?? null;
           const now = Date.now();
           const sure = code !== null && (trustedAtOnce(code) || confirmed(seen.current, code, now));
           seen.current = code ? { code, at: now } : seen.current;
@@ -329,19 +375,26 @@ function Camera({
             last.current = { code, at: now };
             scanned();
             setHit(code);
-            report.current(code);
+            report.current(code, {
+              source: 'camera',
+              format: got?.format ?? null,
+              photo: keepFrame(v),
+            });
             if (!continuous) {
               stop();
               return;
             }
-            paused.current = true;
-            setWaiting(true);
-          } else if (code && sure) last.current = { code, at: now };
+            // Like a shop scanner: a short pause, then the next item is read by itself.
+            holdUntil.current = performance.now() + COOLDOWN_MS;
+            setFlash(true);
+            if (flashTimer.current) clearTimeout(flashTimer.current);
+            flashTimer.current = setTimeout(() => setFlash(false), COOLDOWN_MS);
+          } else if (code && sure) last.current = { code, at: now }; // still in front: wait on
         }
         await nextFrame(v);
       }
     },
-    [continuous, grab, stop],
+    [continuous, grab, keepFrame, stop],
   );
 
   // Start by itself only when the camera is already allowed: no question pops up unasked.
@@ -374,19 +427,10 @@ function Camera({
     };
   }, [start, stop]);
 
-  // Ready for the next item: the same item may be scanned again (a second unit).
-  const next = useCallback(() => {
-    paused.current = false;
-    last.current = null;
-    seen.current = null;
-    setWaiting(false);
-    setHit(null);
-  }, []);
-
   const idle = state === 'idle' || state === 'denied' || state === 'none' || state === 'error';
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <div className={`cam${hit ? ' cam-hit' : ''}`} data-testid="camera" data-state={state}>
+      <div className={`cam${flash ? ' cam-hit' : ''}`} data-testid="camera" data-state={state}>
         <video ref={video} muted playsInline autoPlay hidden={idle} />
         {idle ? (
           <button type="button" className="cam-start" onClick={() => void start(true)}>
@@ -407,27 +451,15 @@ function Camera({
             <div className="cam-frame" ref={frame} aria-hidden>
               <span className="cam-line" />
             </div>
-            {waiting ? (
-              <button
-                type="button"
-                className="cam-next"
-                onClick={next}
-                data-testid="scan-next"
-                aria-label={t('Scan the next item')}
-              >
-                <span className="cam-caption">
-                  ✓ {hit} · <b>{t('Tap to scan next')}</b>
-                </span>
-              </button>
-            ) : (
-              <span className="cam-caption" role="status">
-                {state === 'starting'
-                  ? t('Starting the camera…')
+            <span className="cam-caption" role="status" data-testid="cam-caption">
+              {state === 'starting'
+                ? t('Starting the camera…')
+                : hit && (flash || !continuous)
+                  ? `✓ ${hit}`
                   : hit
-                    ? `✓ ${hit}`
+                    ? `✓ ${hit} · ${t('Point at the next barcode')}`
                     : t('Point at a barcode')}
-              </span>
-            )}
+            </span>
             <span className="cam-tools">
               {torch !== null ? (
                 <button
@@ -475,13 +507,7 @@ function Camera({
           </button>
         ) : null}
       </div>
-      {/* Decided 2026-12-10 (owner): a clear Rescan button once an item was read and added. */}
-      {waiting ? (
-        <button type="button" className="rescan-btn" onClick={next} data-testid="rescan">
-          <Icon name="scan" size={20} />
-          {t('Rescan')}
-        </button>
-      ) : null}
+      {/* Decided 2026-12-12 (owner): no Rescan button; the Scan tab keeps reading by itself. */}
       {state === 'denied' ? <AllowCamera detail={detail} /> : null}
       {state === 'error' && detail ? (
         <span className="muted small">{t('Phone says: {detail}', { detail })}</span>
@@ -520,7 +546,8 @@ export function Scanner({
   compact = false,
   label,
 }: {
-  onCode: (code: string) => void;
+  /** `meta`: how the code was read (camera, typed, the phone app), for reports to the store. */
+  onCode: (code: string, meta: ScanMeta) => void;
   live?: boolean;
   /** With `compact`: a big camera button with this text (the welcome's "Scan the QR poster"). */
   label?: string;
@@ -543,7 +570,7 @@ export function Scanner({
     if (!native) return;
     const got = (e: Event) => {
       const code = (e as CustomEvent<unknown>).detail;
-      if (typeof code === 'string') onCode(code);
+      if (typeof code === 'string') onCode(code, { source: 'app', format: null });
     };
     window.addEventListener('haydar:barcode', got);
     return () => window.removeEventListener('haydar:barcode', got);
@@ -561,16 +588,16 @@ export function Scanner({
     else setSheet(true);
   };
   const find = () => {
-    if (typed.trim()) onCode(typed.trim());
+    if (typed.trim()) onCode(typed.trim(), TYPED);
     setTyped('');
   };
   const showButton = native || (camera && !live);
   const sheetView = sheet ? (
     <div className="cam-sheet" role="dialog" aria-modal="true" aria-label={t('Scan a barcode')}>
       <Camera
-        onCode={(c) => {
+        onCode={(c, meta) => {
           setSheet(false);
-          onCode(c);
+          onCode(c, meta);
         }}
         continuous={false}
         autoStart="now"

@@ -2,7 +2,7 @@
 /**
  * Reads barcodes off the page's main thread, so the screen stays smooth while the camera is on
  * (decided 2026-12-07, owner: lag on a mid-range phone). Used where the browser has no built-in
- * reader (iPhone). The page sends a picture; this answers with the code or null.
+ * reader (iPhone). The page sends a picture; this answers with the code (and its kind) or null.
  */
 import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
 
@@ -39,7 +39,7 @@ self.onmessage = async (e: MessageEvent<Ask>) => {
       maxNumberOfSymbols: 1,
     });
     const hit = found.find((r) => r.isValid && r.text);
-    self.postMessage({ id, text: hit ? hit.text.trim() : null });
+    self.postMessage({ id, text: hit ? hit.text.trim() : null, format: hit?.format });
   } catch (err) {
     self.postMessage({ id, text: null, failed: String(err) });
   }
