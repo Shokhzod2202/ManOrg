@@ -167,6 +167,8 @@ export function sendWaiting(
 ): Promise<void> {
   return inBasketQueue(storeId, async () => {
     for (const scan of waitingScans(storeId)) {
+      // Taken off the list (minus, Cancel all) while earlier ones were being sent.
+      if (!waitingScans(storeId).some((s) => s.key === scan.key)) continue;
       let outcome: AddOutcome;
       try {
         outcome = {
