@@ -2803,6 +2803,9 @@ model CheckoutSettings {
   pointsEnabled        Boolean  @default(false) @map("points_enabled")
   /// Points per won paid, in hundredths of a percent (100 = 1%, 1 to 2000).
   pointsRateBp         Int      @default(100) @map("points_rate_bp")
+  /// Decided 2026-12-12 (owner): clients' phones report barcodes the store has not registered.
+  /// On until an admin turns it off; off, nothing is sent or kept.
+  unregisteredReports  Boolean  @default(true) @map("unregistered_reports")
   /// Decided 2026-12-11: which bank's deposit SMS to read. Null until the store picks one.
   bankSmsBank          String?  @map("bank_sms_bank")
   /// Off until the store turns it on. A message is stored either way and never rejects a transfer.

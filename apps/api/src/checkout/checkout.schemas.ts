@@ -20,6 +20,8 @@ export const settingsSchema = z.strictObject({
   pointsEnabled: z.boolean().optional(),
   /** Percent of the transfer part given as points, 0.01 to 20. */
   pointsRate: z.number().min(0.01).max(20).optional(),
+  /** Decided 2026-12-12 (owner): reports of unknown barcodes; left out keeps it as it is. */
+  unregisteredReports: z.boolean().optional(),
 });
 export type SettingsInput = z.infer<typeof settingsSchema>;
 

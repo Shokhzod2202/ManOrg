@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { get, SIGNED_OUT } from './api';
 import { itemKey } from './barcode';
+import { setReportsAllowed } from './unregistered-report';
 
 /**
  * Decided 2026-12-12 (owner: a product in the system was sometimes "not sold in the app"): the
@@ -24,6 +25,8 @@ export interface CatalogResponse {
     price: number | null;
     barcodes: { code: string; unitsPerScan: number }[];
   }[];
+  /** Whether the store's admins want reports of codes it does not have (decided 2026-12-12). */
+  reportUnknown?: boolean;
 }
 
 export type ScanCatalog = Map<string, CatalogItem>;
@@ -73,6 +76,7 @@ export function useScanCatalog(storeId: string): ScanCatalog | null {
         .then((res) => {
           const next = indexCatalog(res);
           cache.set(storeId, next);
+          setReportsAllowed(storeId, res.reportUnknown === true);
           if (live) setCatalog(next);
         })
         .catch(() => undefined);

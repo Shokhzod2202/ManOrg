@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ApiError } from './api';
 import {
   forgetReports,
@@ -7,6 +7,7 @@ import {
   reportUnregistered,
   type ReportSend,
   SAME_CODE_MS,
+  setReportsAllowed,
   TYPED,
   unregisteredAnswer,
 } from './unregistered-report';
@@ -15,6 +16,10 @@ const notFound = new ApiError(404, 'NOT_FOUND', 'Product not found.');
 const offline = () => new ApiError(0, 'NETWORK', 'No connection');
 const noWait = async () => undefined;
 
+beforeEach(() => {
+  setReportsAllowed('s', true);
+  setReportsAllowed('t', true);
+});
 afterEach(() => forgetReports());
 
 describe('barcodes the store has not registered go to its admins (decided 2026-12-12)', () => {
@@ -87,5 +92,16 @@ describe('barcodes the store has not registered go to its admins (decided 2026-1
     now += SAME_CODE_MS + 1;
     expect(await reportUnregistered('s', '711844120013', TYPED, notFound, opts)).toBe(true);
     expect(calls).toBe(3);
+  });
+
+  it('sends nothing for a store whose admins turned the reports off, or not known yet', async () => {
+    let calls = 0;
+    const send: ReportSend = async () => {
+      calls += 1;
+    };
+    setReportsAllowed('s', false);
+    expect(await reportUnregistered('s', '0007', TYPED, notFound, { send })).toBe(false);
+    expect(await reportUnregistered('unknown', '0007', TYPED, notFound, { send })).toBe(false);
+    expect(calls).toBe(0);
   });
 });

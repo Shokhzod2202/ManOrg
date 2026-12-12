@@ -2291,4 +2291,9 @@ export const uz: Record<string, string> = {
   'first {time}': 'birinchi {time}',
   'last {time}': 'oxirgi {time}',
   '{name} dismissed it at {time}': '{name} uni {time} da yopdi',
+  'Report unknown barcodes': 'Noma’lum shtrix-kodlar haqida xabar olish',
+  'On: when a client scans a barcode you do not have, their phone sends it here.':
+    'Yoqilgan: mijoz sizda yo‘q shtrix-kodni skanerlasa, uning telefoni uni shu yerga yuboradi.',
+  'Off: clients’ phones send nothing, and no new reports are kept.':
+    'O‘chirilgan: mijozlar telefoni hech narsa yubormaydi va yangi xabarlar saqlanmaydi.',
 };

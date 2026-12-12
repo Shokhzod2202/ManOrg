@@ -71,6 +71,16 @@ export function reportForm(
 }
 
 const sentAt = new Map<string, number>();
+/** Per store, from its scan catalog: whether its admins keep the reports on. */
+const allowed = new Map<string, boolean>();
+
+/**
+ * Decided 2026-12-12 (owner): store admins turn the reports on and off. The phone sends one only
+ * when the store's catalog said they are on, so with them off no photo leaves the phone.
+ */
+export function setReportsAllowed(storeId: string, on: boolean) {
+  allowed.set(storeId, on);
+}
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export type ReportSend = (path: string, body: FormData) => Promise<unknown>;
@@ -92,6 +102,7 @@ export async function reportUnregistered(
   } = {},
 ): Promise<boolean> {
   const { send = post, delays = REPORT_RETRY_MS, wait = sleep, now = Date.now } = opts;
+  if (allowed.get(storeId) !== true) return false;
   const key = `${storeId}:${itemKey(code.trim())}`;
   const last = sentAt.get(key);
   if (last !== undefined && now() - last < SAME_CODE_MS) return false;
@@ -119,4 +130,9 @@ export function forgetReports() {
   sentAt.clear();
 }
 
-if (typeof window !== 'undefined') window.addEventListener(SIGNED_OUT, forgetReports);
+if (typeof window !== 'undefined') {
+  window.addEventListener(SIGNED_OUT, () => {
+    forgetReports();
+    allowed.clear();
+  });
+}

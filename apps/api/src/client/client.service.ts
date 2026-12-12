@@ -486,7 +486,9 @@ export class ClientService {
         }
         item.barcodes.push({ code: r.barcode, unitsPerScan: r.unitsPerScan });
       }
-      return { items: [...items.values()] };
+      // Decided 2026-12-12 (owner): whether the phone reports codes the store does not have.
+      const { unregisteredReports } = await settingsFor(tx, storeId);
+      return { items: [...items.values()], reportUnknown: unregisteredReports };
     });
   }
 

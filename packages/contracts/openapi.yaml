@@ -13267,7 +13267,13 @@ paths:
                 type: object
                 required:
                   - items
+                  - reportUnknown
                 properties:
+                  reportUnknown:
+                    type: boolean
+                    description: >-
+                      Whether the phone reports a scanned code the store does not have (the
+                      store's switch, decided 2026-12-12).
                   items:
                     type: array
                     items:
@@ -14492,6 +14498,11 @@ paths:
                   description: >-
                     Percent of the part paid by transfer given as points, rounded down; coupon
                     money earns none because it was already bought. Default 1. Left out keeps it.
+                unregisteredReports:
+                  type: boolean
+                  description: >-
+                    Clients' phones report barcodes the store has not registered (decided
+                    2026-12-12). Default on; off, nothing is sent or kept. Left out keeps it.
       responses:
         '200':
           description: OK.

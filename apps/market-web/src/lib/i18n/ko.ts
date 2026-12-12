@@ -2252,4 +2252,9 @@ export const ko: Record<string, string> = {
   'first {time}': '처음 {time}',
   'last {time}': '마지막 {time}',
   '{name} dismissed it at {time}': '{name}님이 {time}에 닫음',
+  'Report unknown barcodes': '모르는 바코드 보고받기',
+  'On: when a client scans a barcode you do not have, their phone sends it here.':
+    '켜짐: 고객이 없는 바코드를 스캔하면 고객 휴대폰이 여기로 보냅니다.',
+  'Off: clients’ phones send nothing, and no new reports are kept.':
+    '꺼짐: 고객 휴대폰은 아무것도 보내지 않고, 새 보고도 남기지 않습니다.',
 };

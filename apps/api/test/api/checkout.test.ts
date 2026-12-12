@@ -1479,4 +1479,32 @@ describe('barcodes the store has not registered (decided 2026-12-12)', () => {
     const mine = (await list()).filter((x) => x.code.startsWith('MANY-'));
     expect(mine).toHaveLength(SCANS_PER_HOUR);
   });
+
+  it('a store admin can turn the reports off and on; off, nothing is kept', async () => {
+    const now = (await adm().get('/checkout/settings').expect(200)).body.settings;
+    expect(now.unregisteredReports).toBe(true);
+    const save = (on: boolean) =>
+      adm()
+        .put('/checkout/settings')
+        .send({
+          bankName: now.bankName,
+          accountNumber: now.accountNumber,
+          accountHolder: now.accountHolder,
+          autoApproveTransfers: now.autoApproveTransfers,
+          passMinutes: now.passMinutes,
+          unregisteredReports: on,
+        })
+        .expect(200);
+    expect((await save(false)).body.settings.unregisteredReports).toBe(false);
+    const catalog = async () =>
+      (await cl().get(`/client/stores/${storeId}/scan-catalog`).expect(200)).body.reportUnknown;
+    expect(await catalog()).toBe(false);
+    await report(client, '8809000000070').expect(202);
+    expect((await list()).some((x) => x.code === '8809000000070')).toBe(false);
+
+    expect((await save(true)).body.settings.unregisteredReports).toBe(true);
+    expect(await catalog()).toBe(true);
+    await report(client, '8809000000070').expect(202);
+    expect((await list()).some((x) => x.code === '8809000000070')).toBe(true);
+  });
 });

@@ -84,6 +84,7 @@ export async function settingsFor(tx: Tx, organizationId: string) {
       basketHours: 12,
       pointsEnabled: false,
       pointsRateBp: 100,
+      unregisteredReports: true,
       version: 0,
     }
   );

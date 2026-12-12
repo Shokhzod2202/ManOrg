@@ -589,6 +589,54 @@ const SCAN_SOURCE: Record<string, string> = {
 };
 
 /**
+ * Decided 2026-12-12 (owner: "enable the admin to turn on and off these unknown barcode
+ * reports"): on by default. Off, clients' phones send nothing and the server keeps nothing; the
+ * reports already here stay. Saves at once, keeping the rest of Setup as it is.
+ */
+function ReportsSwitch() {
+  const state = useLoad(() => get<{ settings: Settings }>('/checkout/settings'));
+  const act = useAction();
+  const s = state.data?.settings;
+  if (!s) return <ErrorNote error={state.error} />;
+  const toggle = async (on: boolean) => {
+    const ok = await act.run(() =>
+      put('/checkout/settings', {
+        bankName: s.bankName,
+        accountNumber: s.accountNumber,
+        accountHolder: s.accountHolder,
+        autoApproveTransfers: s.autoApproveTransfers,
+        passMinutes: s.passMinutes,
+        unregisteredReports: on,
+      }),
+    );
+    if (ok) await state.reload();
+  };
+  return (
+    <div className="card">
+      <label className="switch-row">
+        <span>
+          {t('Report unknown barcodes')}
+          <span className="muted small co-switch-sub">
+            {s.unregisteredReports
+              ? t('On: when a client scans a barcode you do not have, their phone sends it here.')
+              : t('Off: clients’ phones send nothing, and no new reports are kept.')}
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={s.unregisteredReports}
+          disabled={act.busy}
+          onChange={(e) => void toggle(e.target.checked)}
+          data-testid="unregistered-reports"
+        />
+      </label>
+      <ErrorNote error={act.error} />
+    </div>
+  );
+}
+
+/**
  * Decided 2026-12-12 (owner: "send that message to the store's admin as a not registered
  * product … the admin then checks that product and registers it later"): when a client scans a
  * barcode the store does not have, their phone sends a report by itself. One report per barcode,
@@ -617,6 +665,7 @@ function UnregisteredScans() {
   };
   return (
     <div className="stack">
+      <ReportsSwitch />
       <p className="muted small">
         {t(
           'Barcodes clients scanned that are not in your products. Clients were told to pay at the counter. Register the product so the next scan works.',
@@ -1785,6 +1834,8 @@ interface Settings {
   passMinutes: number;
   pointsEnabled: boolean;
   pointsRate: number;
+  /** Decided 2026-12-12: reports of unknown barcodes (set in the Unknown barcodes tab). */
+  unregisteredReports: boolean;
   ready: boolean;
 }
 

@@ -11,6 +11,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { CONTENT_TYPES, newKey, sniffImage } from '../storage/storage-keys';
 import { StorageService } from '../storage/storage.service';
 import { type UnregisteredScanInput } from './checkout.schemas';
+import { settingsFor } from './core';
 
 /**
  * Decided 2026-12-12 (owner): a barcode a shopper scans that matches no product of the store is
@@ -138,6 +139,8 @@ export class UnregisteredScansService {
         select: { id: true },
       });
       if (!sc) throw Errors.notFound('Store');
+      // Decided 2026-12-12 (owner): an admin turned the reports off; nothing is kept.
+      if (!(await settingsFor(tx, storeId)).unregisteredReports) return;
       // The store has the barcode (the phone's list was old, or it was just registered).
       if (await this.clients.findByCode(tx, storeId, raw)) return;
       const now = new Date();

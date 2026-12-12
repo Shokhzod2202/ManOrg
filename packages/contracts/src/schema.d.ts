@@ -23925,6 +23925,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description Whether the phone reports a scanned code the store does not have (the store's switch, decided 2026-12-12). */
+                        reportUnknown: boolean;
                         items: {
                             /** Format: uuid */
                             productId: string;
@@ -24797,6 +24799,8 @@ export interface operations {
                     pointsEnabled?: boolean;
                     /** @description Percent of the part paid by transfer given as points, rounded down; coupon money earns none because it was already bought. Default 1. Left out keeps it. */
                     pointsRate?: number;
+                    /** @description Clients' phones report barcodes the store has not registered (decided 2026-12-12). Default on; off, nothing is sent or kept. Left out keeps it. */
+                    unregisteredReports?: boolean;
                 };
             };
         };
