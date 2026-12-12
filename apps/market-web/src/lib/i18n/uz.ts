@@ -2266,6 +2266,43 @@ export const uz: Record<string, string> = {
   'Poster language': 'Poster tili',
   'Making the PDF…': 'PDF tayyorlanmoqda…',
   'Could not make the PDF. Try again.': 'PDF yaratilmadi. Qayta urinib ko‘ring.',
+  'Unknown barcodes': 'Noma’lum shtrix-kodlar',
+  'A client scanned a barcode that is not in our products':
+    'Mijoz mahsulotlarimizda yo‘q shtrix-kodni skanerladi',
+  'A client scanned a barcode that is not in your products: {code}.':
+    'Mijoz mahsulotlaringizda yo‘q shtrix-kodni skanerladi: {code}.',
+  'Barcodes clients scanned that are not in your products. Clients were told to pay at the counter. Register the product so the next scan works.':
+    'Mijozlar skanerlagan, lekin mahsulotlaringizda yo‘q shtrix-kodlar. Mijozlarga kassada to‘lash aytildi. Keyingi skanerlash ishlashi uchun mahsulotni ro‘yxatga oling.',
+  'Close the report for barcode {code}? It opens again if a client scans it.':
+    '{code} shtrix-kodi bo‘yicha xabar yopilsinmi? Mijoz uni yana skanerlasa, qayta ochiladi.',
+  'Dismissed {time}': '{time} da yopildi',
+  'Haydar Store app scanner': 'Haydar Store ilovasi skaneri',
+  'Hide what the phone read': 'Telefon o‘qiganini yashirish',
+  'Last scanned by {name}': 'Oxirgi skanerlagan: {name}',
+  'Looked up on the phone as': 'Telefonda qidirilgan ko‘rinishi',
+  'Looked up on the server as': 'Serverda qidirilgan ko‘rinishi',
+  'No photo of this barcode.': 'Bu shtrix-kodning surati yo‘q.',
+  'No unknown barcodes to check.': 'Tekshiriladigan noma’lum shtrix-kodlar yo‘q.',
+  'Phone camera': 'Telefon kamerasi',
+  'Photo of barcode {code}': '{code} shtrix-kodi surati',
+  'Read with': 'Qanday o‘qildi',
+  'Register product': 'Mahsulotni ro‘yxatga olish',
+  'Registered as {name}': '{name} sifatida ro‘yxatga olindi',
+  'Scanned {count}': 'Skanerlandi: {count}',
+  '{n} time': '{n} marta',
+  '{n} times': '{n} marta',
+  'Sent to the server': 'Serverga yuborilgan',
+  'Server answered': 'Server javobi',
+  'Typed by the client': 'Mijoz qo‘lda kiritgan',
+  'What the phone read': 'Telefon nimani o‘qidi',
+  'first {time}': 'birinchi {time}',
+  'last {time}': 'oxirgi {time}',
+  '{name} dismissed it at {time}': '{name} uni {time} da yopdi',
+  'Report unknown barcodes': 'Noma’lum shtrix-kodlar haqida xabar olish',
+  'On: when a client scans a barcode you do not have, their phone sends it here.':
+    'Yoqilgan: mijoz sizda yo‘q shtrix-kodni skanerlasa, uning telefoni uni shu yerga yuboradi.',
+  'Off: clients’ phones send nothing, and no new reports are kept.':
+    'O‘chirilgan: mijozlar telefoni hech narsa yubormaydi va yangi xabarlar saqlanmaydi.',
   'You were invited. Create an account or sign in with the email address the invite was sent to.':
     'Sizni taklif qilishdi. Taklif yuborilgan email manzili bilan hisob yarating yoki kiring.',
   'Signed in as {name}. Accept the invite to join with the role it gives you.':
