@@ -6,6 +6,7 @@ import { installHeadScript } from '../lib/install-script';
 import { SessionProvider } from '../lib/session';
 import './globals.css';
 import './client.css';
+import './install.css';
 
 const BASE = process.env.NEXT_PUBLIC_CLIENT_BASE_PATH ?? '';
 
