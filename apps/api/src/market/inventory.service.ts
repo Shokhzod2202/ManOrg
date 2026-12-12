@@ -27,7 +27,7 @@ import {
   resolveLocation,
   takeStock,
 } from './stock-ledger';
-import { supplierMatches } from './auto-receive';
+import { AUTO_CORRECT, AUTO_RECEIVE, supplierMatches } from './auto-receive';
 import { parseSaleTime } from './sale-time';
 import { matchesSearch } from './search-text';
 import { parseScaleBarcode, scaleItemBarcodes } from './scale-barcode';
@@ -284,6 +284,7 @@ export class InventoryService {
       const inStock = await deliveryInStock(tx, org.organizationId, d.id);
       return {
         received: inStock.size > 0,
+        autoStockIn: await this.autoStockIn(tx, org, d.id),
         canCreate: orgCan(org, 'market.products.manage'),
         takeOut: await this.takeOutPlan(tx, org, d, inStock, found),
         lines: d.lines
@@ -300,6 +301,33 @@ export class InventoryService {
           }),
       };
     });
+  }
+
+  /**
+   * Decided 2026-12-12 (owner): the delivery screen says whether Auto Stock In is on, and whether
+   * it took this delivery in or corrected its stock (read back from the audit log).
+   */
+  private async autoStockIn(tx: Tx, org: OrgContext, deliveryId: string) {
+    const [o, done] = await Promise.all([
+      tx.organization.findUnique({
+        where: { id: org.organizationId },
+        select: { autoReceiveDeliveries: true },
+      }),
+      tx.auditLog.findMany({
+        where: {
+          organizationId: org.organizationId,
+          entity: 'delivery',
+          entityId: deliveryId,
+          action: { in: [AUTO_RECEIVE, AUTO_CORRECT] },
+        },
+        select: { action: true },
+      }),
+    ]);
+    return {
+      on: o?.autoReceiveDeliveries ?? false,
+      received: done.some((a) => a.action === AUTO_RECEIVE),
+      corrected: done.some((a) => a.action === AUTO_CORRECT),
+    };
   }
 
   /**

@@ -260,6 +260,8 @@ export function InvoiceView({
 
 interface StockState {
   received: boolean;
+  /** Decided 2026-12-12 (owner): the store's Auto Stock In switch and what it did here. */
+  autoStockIn?: { on: boolean; received: boolean; corrected: boolean };
   takeOut: {
     correction: 'pending' | 'approved' | 'rejected';
     lines: { productId: string; productName: string; inStock: number; suggested: number }[];
@@ -270,6 +272,10 @@ interface StockState {
  * The delivery and this store's stock. Not in stock: Take into stock. In stock: a pill, and,
  * decided 2026-12-10 (owner), once the store asked for a correction (answered or not), Take out
  * of stock, to take back what did not come. When all of it is out, it can be taken in again.
+ * Decided 2026-12-12 (owner): the pill says when Auto Stock In took it in, a line says when Auto
+ * Stock In changed it to an approved correction (then nothing is left to take out by hand), and
+ * while it waits for acceptance with the switch on, a line says it will go in by itself (taking
+ * it in by hand first stays possible).
  */
 function StockActions({ i, onChanged }: { i: Invoice; onChanged: () => void }) {
   const state = useLoad(() => get<StockState>(`/market/stock/receive-delivery/${i.id}`), [i.id]);
@@ -277,6 +283,10 @@ function StockActions({ i, onChanged }: { i: Invoice; onChanged: () => void }) {
   const s = state.data;
   // Unknown (still loading, or not readable here): the usual button, which explains itself.
   const canTakeIn = !s || !s.received;
+  const auto = s?.autoStockIn;
+  const waiting = auto?.on && (i.status === 'completed' || i.status === 'change_requested');
+  const showTakeOut =
+    s?.received && s.takeOut && !(auto?.corrected && s.takeOut.correction === 'approved');
   const done = () => {
     setOpen(null);
     void state.reload();
@@ -295,9 +305,11 @@ function StockActions({ i, onChanged }: { i: Invoice; onChanged: () => void }) {
             {t('Take into stock')}
           </button>
         ) : (
-          <span className="pill ok">{t('In stock')}</span>
+          <span className="pill ok" data-testid="in-stock-pill">
+            {auto?.received ? t('In stock · Auto Stock In') : t('In stock')}
+          </span>
         )}
-        {s?.received && s.takeOut ? (
+        {showTakeOut ? (
           <button
             type="button"
             className="ghost"
@@ -309,6 +321,16 @@ function StockActions({ i, onChanged }: { i: Invoice; onChanged: () => void }) {
           </button>
         ) : null}
       </div>
+      {waiting && canTakeIn ? (
+        <p className="muted small" style={{ margin: 0 }} data-testid="auto-stock-waiting">
+          {t('Auto Stock In is on: this delivery goes into stock by itself once it is accepted.')}
+        </p>
+      ) : null}
+      {auto?.corrected ? (
+        <p className="muted small" style={{ margin: 0 }} data-testid="auto-stock-corrected">
+          {t('Auto Stock In changed the stock to the approved correction.')}
+        </p>
+      ) : null}
       {open === 'in' ? <TakeIntoStock i={i} onDone={done} /> : null}
       {open === 'out' && s?.takeOut ? (
         <TakeOutOfStock id={i.id} plan={s.takeOut} onDone={done} />

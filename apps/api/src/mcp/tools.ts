@@ -152,9 +152,9 @@ export const TOOLS: Tool[] = [
   // Stock
   tool({
     name: 'set_stock_settings',
-    title: 'Stock settings: expiry alerts and automatic stock-in',
+    title: 'Stock settings: expiry alerts and Auto Stock In',
     description:
-      'auto_receive_deliveries true: deliveries this store accepts go into its stock by themselves, at its items with the same barcodes (or the items matched last time); if a line has no match, nothing is taken in and the admins are asked to choose. expiry_alert_days: days before expiry that admins are alerted, at most 5. Send either or both.',
+      'auto_receive_deliveries true (shown as Auto Stock In): deliveries this store accepts go into its stock by themselves, at its items with the same barcodes (or the items matched last time); if a line has no match, nothing is taken in and the admins are asked to choose. With it on, an approved correction of a delivery already in stock moves the stock to the corrected quantities. expiry_alert_days: days before expiry that admins are alerted, at most 5. Send either or both.',
     input: z.object({
       auto_receive_deliveries: z.boolean().optional(),
       expiry_alert_days: z.array(z.number().int().min(0).max(365)).max(5).optional(),

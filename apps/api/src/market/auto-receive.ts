@@ -1,7 +1,7 @@
 import { type AuditActor, type AuditService } from '../audit/audit.service';
 import { switchOrganization, type Tx } from '../database/prisma-client';
 import { type NotificationsService } from '../notifications/notifications.service';
-import { addStock, defaultLocation, deliveryInStock } from './stock-ledger';
+import { addStock, defaultLocation, deliveryInStock, deliveryNet, takeStock } from './stock-ledger';
 
 /**
  * Decided 2026-12-09 (owner): a supplier's product and a store's item are the same when they
@@ -72,13 +72,29 @@ export async function supplierMatches(
   );
 }
 
+type Done = 'received' | 'needs_match' | 'empty' | 'corrected' | 'unchanged';
+/** What the switch did to a delivery (see autoReceiveDelivery). */
+export type AutoStockResult = 'off' | 'already' | Done;
+
+/** The audit actions the switch writes; the delivery screen reads them back. */
+export const AUTO_RECEIVE = 'stock.auto_receive';
+export const AUTO_CORRECT = 'stock.auto_correct';
+
 /**
- * Decided 2026-12-11 (owner): when a store that turned on "put accepted deliveries into stock"
- * has a delivery confirmed (it accepts it, or its seller needs no acceptance), every delivered
- * line goes into stock at the item with the same barcode (or the item matched last time), at the
- * delivered quantity and the delivery's price. If any line has no match, nothing is taken in and
- * the store's admins are asked to choose, so a delivery is never half in stock. Taken in once:
- * a delivery already in stock is left alone. Audited in the store's organization.
+ * Auto Stock In. Decided 2026-12-11 (owner): when a store that turned on Auto Stock In (field
+ * autoReceiveDeliveries) has a delivery confirmed (it accepts it, or its seller needs no
+ * acceptance), every delivered line goes into stock at the item with the same barcode (or the
+ * item matched last time), at the delivered quantity and the delivery's price. If any line has no
+ * match, nothing is taken in and the store's admins are asked to choose, so a delivery is never
+ * half in stock. Taken in once: a delivery already in stock is left alone.
+ *
+ * Decided 2026-12-12 (owner): with `correction`, an approved correction of a delivery that was
+ * already in this store's stock (taken in by the switch or by hand, before or after the switch
+ * was turned on) moves the stock to the corrected quantities: per item, the difference between
+ * the corrected quantity and what this delivery still counts in stock. More comes in as a
+ * receipt at the delivery's price; less goes out as a correction, which may leave stock below 0
+ * when some was sold already, as every other stock change does. The difference is computed from
+ * the stock movements, so running it again changes nothing. Audited in the store's organization.
  *
  * Returns the transaction to `backTo` (the caller's organization) before it ends.
  */
@@ -88,7 +104,8 @@ export async function autoReceiveDelivery(
   deliveryId: string,
   actor: AuditActor,
   backTo: string,
-): Promise<'off' | 'already' | 'received' | 'needs_match' | 'empty'> {
+  correction?: { requestId: string },
+): Promise<AutoStockResult> {
   const d = await tx.delivery.findFirst({
     where: { id: deliveryId },
     include: { lines: true, bakery: { select: { name: true } } },
@@ -101,6 +118,9 @@ export async function autoReceiveDelivery(
       select: { autoReceiveDeliveries: true },
     });
     if (!store?.autoReceiveDeliveries) return 'off';
+    const net = await deliveryNet(tx, d.contractorOrgId, d.id);
+    // A correction of a delivery that went into stock at some point: the stock follows it.
+    if (correction && net.size) return await correctStock(tx, deps, d, net, actor, correction);
     // In stock already (and not taken out again for a correction): left alone.
     if ((await deliveryInStock(tx, d.contractorOrgId, d.id)).size) return 'already';
     const lines = d.lines.filter((l) => l.deliveredQuantity > 0);
@@ -113,18 +133,7 @@ export async function autoReceiveDelivery(
     );
     const missing = lines.filter((l) => !found.get(l.productId)?.match);
     if (missing.length) {
-      await deps.notifications.notify(tx, {
-        organizationId: d.contractorOrgId,
-        userIds: await deps.notifications.admins(tx, d.contractorOrgId),
-        type: 'stock.receive_needed',
-        payload: {
-          deliveryId: d.id,
-          deliveryDate: d.deliveryDate.toISOString().slice(0, 10),
-          supplier: d.bakery.name,
-          items: missing.map((l) => l.productName),
-        },
-        dedupeKey: `receive:${d.id}`,
-      });
+      await askToChoose(tx, deps, d, missing);
       return 'needs_match';
     }
     const locationId = await defaultLocation(tx, d.contractorOrgId);
@@ -147,7 +156,7 @@ export async function autoReceiveDelivery(
     await deps.audit.record(tx, {
       organizationId: d.contractorOrgId,
       actor,
-      action: 'stock.auto_receive',
+      action: AUTO_RECEIVE,
       entity: 'delivery',
       entityId: d.id,
       after: { lines: taken, reason: 'auto_receive_on' },
@@ -156,4 +165,132 @@ export async function autoReceiveDelivery(
   } finally {
     await switchOrganization(tx, backTo);
   }
+}
+
+interface DeliveryForStock {
+  id: string;
+  organizationId: string;
+  contractorOrgId: string;
+  deliveryDate: Date;
+  bakery: { name: string };
+  lines: {
+    productId: string;
+    productName: string;
+    deliveredQuantity: number;
+    unitPrice: number | null;
+  }[];
+}
+
+/** The store's admins are asked to choose items for lines without a match (one notice). */
+async function askToChoose(
+  tx: Tx,
+  deps: { notifications: NotificationsService },
+  d: DeliveryForStock,
+  missing: { productName: string }[],
+  correction = false,
+) {
+  await deps.notifications.notify(tx, {
+    organizationId: d.contractorOrgId,
+    userIds: await deps.notifications.admins(tx, d.contractorOrgId),
+    type: 'stock.receive_needed',
+    payload: {
+      deliveryId: d.id,
+      deliveryDate: d.deliveryDate.toISOString().slice(0, 10),
+      supplier: d.bakery.name,
+      items: missing.map((l) => l.productName),
+      ...(correction ? { correction: true } : {}),
+    },
+    dedupeKey: `receive:${d.id}${correction ? ':correction' : ''}`,
+  });
+}
+
+/**
+ * Decided 2026-12-12 (owner): stock follows an approved correction (see autoReceiveDelivery).
+ * Lines are matched to the store's items as when taking a delivery in. A corrected line with no
+ * match cannot be counted: its quantity is left for the admins (asked as for a new delivery), and
+ * items this delivery put in that no line points to any more are then left alone too, since they
+ * may be that line's.
+ */
+async function correctStock(
+  tx: Tx,
+  deps: { audit: AuditService; notifications: NotificationsService },
+  d: DeliveryForStock,
+  net: Map<string, number>,
+  actor: AuditActor,
+  correction: { requestId: string },
+): Promise<AutoStockResult> {
+  const found = await supplierMatches(
+    tx,
+    d.contractorOrgId,
+    d.organizationId,
+    d.lines.map((l) => l.productId),
+  );
+  const expected = new Map<string, { quantity: number; unitCost: number | null }>();
+  const missing: DeliveryForStock['lines'] = [];
+  for (const l of d.lines) {
+    const own = found.get(l.productId)?.match?.id;
+    if (!own) {
+      if (l.deliveredQuantity > 0) missing.push(l);
+      continue;
+    }
+    const was = expected.get(own);
+    expected.set(own, {
+      quantity: (was?.quantity ?? 0) + l.deliveredQuantity,
+      unitCost: was?.unitCost ?? l.unitPrice,
+    });
+  }
+  const changes: { productId: string; from: number; to: number }[] = [];
+  for (const productId of new Set([...expected.keys(), ...net.keys()])) {
+    const want = expected.get(productId);
+    if (!want && missing.length) continue;
+    const from = net.get(productId) ?? 0;
+    const to = want?.quantity ?? 0;
+    if (from !== to) changes.push({ productId, from, to });
+  }
+  const reason = 'Delivery correction (Auto Stock In)';
+  if (changes.length) {
+    const locationId = await defaultLocation(tx, d.contractorOrgId);
+    for (const c of changes) {
+      if (c.to > c.from) {
+        await addStock(tx, {
+          organizationId: d.contractorOrgId,
+          productId: c.productId,
+          locationId,
+          quantity: c.to - c.from,
+          kind: 'receive',
+          actorId: actor.id,
+          reason,
+          refType: 'delivery',
+          refId: d.id,
+          unitCost: expected.get(c.productId)?.unitCost ?? null,
+        });
+      } else {
+        await takeStock(tx, {
+          organizationId: d.contractorOrgId,
+          productId: c.productId,
+          quantity: c.from - c.to,
+          kind: 'adjust',
+          actorId: actor.id,
+          reason,
+          refType: 'delivery',
+          refId: d.id,
+        });
+      }
+    }
+    await deps.audit.record(tx, {
+      organizationId: d.contractorOrgId,
+      actor,
+      action: AUTO_CORRECT,
+      entity: 'delivery',
+      entityId: d.id,
+      before: Object.fromEntries(changes.map((c) => [c.productId, c.from])),
+      after: {
+        lines: changes.map((c) => ({ productId: c.productId, quantity: c.to })),
+        requestId: correction.requestId,
+        reason: 'auto_receive_on',
+      },
+    });
+  }
+  if (missing.length) await askToChoose(tx, deps, d, missing, true);
+  return changes.length ? 'corrected' : 'unchanged';
 }

@@ -3709,7 +3709,7 @@ export interface paths {
         put?: never;
         /**
          * Approve or reject a delivery correction (DEL-6)
-         * @description By the side that did not ask (403 otherwise). Approval applies the numbers, re-prices the delivery with the prices copied at completion (a closed settlement period gets an adjustment in the open one) and counts it as confirmed; rejection puts the delivery back to how it was. Audited; the side that asked is notified.
+         * @description By the side that did not ask (403 otherwise). Approval applies the numbers, re-prices the delivery with the prices copied at completion (a closed settlement period gets an adjustment in the open one) and counts it as confirmed; rejection puts the delivery back to how it was. Audited; the side that asked is notified. Decided 2026-12-12 (owner): when the store has Auto Stock In on and the delivery is in its stock (taken in by the switch or by hand), approval moves that stock to the corrected quantities (see updateStockSettings).
          */
         post: operations["decideDeliveryChange"];
         delete?: never;
@@ -5599,7 +5599,7 @@ export interface paths {
         get: operations["getStockSettings"];
         /**
          * Set expiry alert days and automatic stock-in of deliveries (M3)
-         * @description Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited.
+         * @description Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited. Shown to people as Auto Stock In. Decided 2026-12-12 (owner): with it on, an approved correction of a delivery already in stock (taken in by the switch or by hand, before or after it was turned on) moves the stock by the difference per item: more is received at the delivery's price, less is taken out as a correction (stock may go below 0 when some was sold, as with every stock change). A corrected line without a match is left to the admins (stock.receive_needed with correction true).
          */
         put: operations["updateStockSettings"];
         post?: never;
@@ -21791,6 +21791,15 @@ export interface operations {
                     "application/json": {
                         /** @description In stock: taken in and not all taken out again for a correction (decided 2026-12-10). */
                         received: boolean;
+                        /** @description Decided 2026-12-12 (owner): whether this store's Auto Stock In switch is on, and whether it took this delivery in or moved its stock to an approved correction (from the audit log). */
+                        autoStockIn: {
+                            /** @description Auto Stock In is on for this store. */
+                            on: boolean;
+                            /** @description Auto Stock In took this delivery into stock. */
+                            received: boolean;
+                            /** @description Auto Stock In moved this delivery's stock to an approved correction. */
+                            corrected: boolean;
+                        };
                         /** @description This person may add new items. */
                         canCreate: boolean;
                         /** @description Decided 2026-12-10 (owner): set once this store asked for a correction of a delivery it has in stock, whatever the supplier decides. suggested is what was taken in beyond the corrected quantities after an approved correction, else all of it. */

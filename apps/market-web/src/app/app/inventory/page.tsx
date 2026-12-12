@@ -9,13 +9,13 @@ import {
   useState,
 } from 'react';
 import { AiPrompt } from '../../../components/ai-prompt';
+import { AutoStockInSection } from '../../../components/auto-stock-in';
 import { STOCK_PROMPT } from '../../../lib/ai-prompts';
 import { Icon } from '../../../components/icons';
 import { Scanner } from '../../../components/scanner';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { ApiError, get, post, put } from '../../../lib/api';
 import { daysUntil, shortDate } from '../../../lib/format';
-import { Switch } from '../../../components/settings-sections';
 import { useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
 import { scaleItemBarcodes } from '../../../lib/scale-barcode';
@@ -233,37 +233,6 @@ function AlertDays() {
       </button>
       <ErrorNote error={act.error} />
     </form>
-  );
-}
-
-/**
- * Decided 2026-12-11 (owner): a store can have deliveries it accepts put into stock by themselves,
- * at its items with the same barcodes. Off until the store turns it on (its consent).
- */
-function AutoReceive() {
-  const state = useLoad(() => get<{ autoReceiveDeliveries: boolean }>('/market/stock/settings'));
-  const act = useAction();
-  const on = state.data?.autoReceiveDeliveries ?? false;
-  return (
-    <div className="card stack" data-testid="auto-receive">
-      <Switch
-        label={t('Put accepted deliveries into stock automatically')}
-        sub={t(
-          'Each item goes to your item with the same barcode, or the one you chose last time. If one has no match, nothing goes in and you are asked to choose.',
-        )}
-        checked={on}
-        disabled={act.busy || !state.data}
-        onChange={async (next) => {
-          const r = await act.run(() =>
-            put<{ autoReceiveDeliveries: boolean }>('/market/stock/settings', {
-              autoReceiveDeliveries: next,
-            }),
-          );
-          if (r) state.setData({ ...state.data!, autoReceiveDeliveries: r.autoReceiveDeliveries });
-        }}
-      />
-      <ErrorNote error={act.error} />
-    </div>
   );
 }
 
@@ -1093,7 +1062,7 @@ export default function Inventory() {
             </>
           )}
           {admin ? <AlertDays /> : null}
-          {admin && !seller ? <AutoReceive /> : null}
+          {admin && !seller ? <AutoStockInSection /> : null}
         </>
       ) : null}
       {view === 'expiring' ? <ExpiringList state={expiring} onDone={reload} /> : null}

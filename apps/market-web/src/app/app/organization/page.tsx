@@ -12,6 +12,7 @@ import {
 } from '../../../components/settings-sections';
 import Link from 'next/link';
 import { useState } from 'react';
+import { AutoStockInSection } from '../../../components/auto-stock-in';
 import { JoinOrganization, MyOrganizations } from '../../../components/join-org';
 import { MyDocuments } from '../../../components/shared-docs';
 import { Loaded, PageHead } from '../../../components/ui';
@@ -24,7 +25,8 @@ import { t } from '../../../lib/i18n';
  * Decided 2026-12-10 (owner, docs/store/CATALOG-AND-ORGANIZATION.md ORG-1 to ORG-10): everything
  * about the organization in one place, for its admins: name and logo, business details,
  * documents shared with partners, admins and owners, and for stores the shop location, employee
- * access and who works shifts. Personal settings stay in Settings.
+ * access and who works shifts. Personal settings stay in Settings. Decided 2026-12-12 (owner):
+ * stores also turn Auto Stock In on or off here.
  */
 export default function OrganizationManagement() {
   const { org } = useSession();
@@ -90,6 +92,7 @@ export default function OrganizationManagement() {
       {store ? (
         <>
           <LocationSection />
+          <AutoStockInSection />
           <EmployeeAccessSection />
           <WhoWorksShiftsSection />
         </>
