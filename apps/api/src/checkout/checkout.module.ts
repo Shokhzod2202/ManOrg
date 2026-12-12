@@ -11,6 +11,7 @@ import { BankSmsService } from './bank-sms.service';
 import { CheckoutController } from './checkout.controller';
 import { CheckoutService } from './checkout.service';
 import { ClientChatService } from './client-chat.service';
+import { UnregisteredScansService } from './unregistered-scans.service';
 
 /** Decided 2026-12-09 (docs/client/MANUAL.md): clients and Handheld Checkout. */
 @Module({
@@ -22,6 +23,13 @@ import { ClientChatService } from './client-chat.service';
     CheckoutController,
     BankSmsController,
   ],
-  providers: [ClientService, CheckoutService, ClientChatService, BankSmsService],
+  providers: [
+    ClientService,
+    CheckoutService,
+    ClientChatService,
+    BankSmsService,
+    UnregisteredScansService,
+  ],
+  exports: [UnregisteredScansService],
 })
 export class CheckoutModule {}

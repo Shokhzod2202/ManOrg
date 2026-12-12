@@ -55,6 +55,9 @@ export const TEXT: Record<string, string> = {
   'checkout.name_mismatch': mark('A transfer was approved, but the depositor name differs.'),
   'checkout.refund_request': mark('A client asked for a refund.'),
   'checkout.chat_message': mark('New message from {clientName}.'),
+  'checkout.unregistered_scan': mark(
+    'A client scanned a barcode that is not in your products: {code}.',
+  ),
   'partner.details.request': mark('{partnerName} asked to change their business details.'),
   // Decided 2026-12-11 (owner): stock notices said "stock.expiring" and opened Today.
   'stock.expiring': mark('{item} expires on {expiresOn}.'),
@@ -98,6 +101,7 @@ export function textOf(n: Notice, member: boolean): string {
   return t(TEXT[n.type] ?? n.type, {
     partnerName: String(n.payload.partnerName ?? ''),
     clientName: String(n.payload.clientName ?? ''),
+    code: String(n.payload.code ?? ''),
     item: String(n.payload.item ?? ''),
     supplier: String(n.payload.supplier ?? ''),
     expiresOn: typeof n.payload.expiresOn === 'string' ? shortDate(n.payload.expiresOn) : '',
@@ -126,6 +130,8 @@ export function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: b
     if (n.type === 'checkout.chat_message' && typeof n.payload.userId === 'string') {
       return `/app/checkout?tab=messages&client=${n.payload.userId}`;
     }
+    // Decided 2026-12-12 (owner): an unknown barcode opens the list where it is registered.
+    if (n.type === 'checkout.unregistered_scan') return '/app/checkout?tab=unregistered';
     return n.type === 'checkout.refund_request'
       ? '/app/checkout?tab=refunds'
       : '/app/checkout?tab=transfers';

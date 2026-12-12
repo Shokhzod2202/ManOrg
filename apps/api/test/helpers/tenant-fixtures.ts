@@ -570,6 +570,13 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         purchaseId: purchase.id,
       },
     });
+    // Decided 2026-12-12: a barcode a client scanned that the store has not registered.
+    const unregistered = await tx.unregisteredScan.create({
+      data: { ...org, code: `fixture-${org.organizationId}`, lastRead: {}, lastUserId: client.id },
+    });
+    await tx.unregisteredScanSighting.create({
+      data: { ...mine, reportId: unregistered.id, source: 'typed' },
+    });
     // Decided 2026-12-10: a refund a client asked for.
     await tx.refundRequest.create({
       data: { ...mine, purchaseId: purchase.id, reason: 'Stale', refundAccount: 'KB 1' },
