@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { ApiError, post, SIGNED_OUT } from './api';
 import type { Basket } from './types';
 
@@ -57,12 +57,10 @@ export async function withRetries<T>(
 
 export type Send = (body: AddBody, key: string) => Promise<{ basket: Basket }>;
 
-export const sendTo =
-  (storeId: string): Send =>
-  (body, key) =>
-    post<{ basket: Basket }>(`/client/stores/${storeId}/basket/lines`, body, {
-      idempotencyKey: key,
-    });
+export function sendTo(storeId: string): Send {
+  const path = `/client/stores/${storeId}/basket/lines`;
+  return (body, key) => post<{ basket: Basket }>(path, body, { idempotencyKey: key });
+}
 
 export function newScanKey(): string {
   const c = globalThis.crypto;
@@ -100,6 +98,8 @@ if (typeof window !== 'undefined') {
   });
 }
 
+const noneOnServer = () => NONE;
+
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => void listeners.delete(l);
@@ -115,10 +115,8 @@ const queues = new Map<string, Promise<unknown>>();
  */
 export function inBasketQueue<T>(storeId: string, job: () => Promise<T>): Promise<T> {
   const next = (queues.get(storeId) ?? Promise.resolve()).then(job, job);
-  queues.set(
-    storeId,
-    next.catch(() => undefined),
-  );
+  const settled = next.catch(() => undefined);
+  queues.set(storeId, settled);
   return next;
 }
 
@@ -143,10 +141,8 @@ export function addScan(
       return { kind: 'waiting' };
     }
     try {
-      return {
-        kind: 'added',
-        basket: (await withRetries(() => send(body, scan.key), delays)).basket,
-      };
+      const res = await withRetries(() => send(body, scan.key), delays);
+      return { kind: 'added', basket: res.basket };
     } catch (e) {
       if (!transient(e)) return { kind: 'refused', error: e };
       keepWaiting(storeId, scan);
@@ -171,10 +167,8 @@ export function sendWaiting(
       if (!waitingScans(storeId).some((s) => s.key === scan.key)) continue;
       let outcome: AddOutcome;
       try {
-        outcome = {
-          kind: 'added',
-          basket: (await withRetries(() => send(scan.body, scan.key), delays)).basket,
-        };
+        const res = await withRetries(() => send(scan.body, scan.key), delays);
+        outcome = { kind: 'added', basket: res.basket };
       } catch (e) {
         if (transient(e)) return;
         outcome = { kind: 'refused', error: e };
@@ -193,23 +187,22 @@ export function useWaitingScans(
   storeId: string,
   onAnswer: (scan: PendingScan, outcome: AddOutcome) => void,
 ): PendingScan[] {
-  const list = useSyncExternalStore(
-    subscribe,
-    () => waitingScans(storeId),
-    () => NONE,
-  );
+  const read = useCallback(() => waitingScans(storeId), [storeId]);
+  const list = useSyncExternalStore(subscribe, read, noneOnServer);
   const answer = useRef(onAnswer);
   answer.current = onAnswer;
   const any = list.length > 0;
   useEffect(() => {
     if (!any) return;
     let sending = false;
+    const done = () => {
+      sending = false;
+    };
     const run = () => {
       if (sending || document.visibilityState === 'hidden') return;
       sending = true;
-      void sendWaiting(storeId, (s, o) => answer.current(s, o)).finally(() => {
-        sending = false;
-      });
+      const reply = (s: PendingScan, o: AddOutcome) => answer.current(s, o);
+      void sendWaiting(storeId, reply).then(done, done);
     };
     const timer = setInterval(run, WAITING_RETRY_MS);
     window.addEventListener('online', run);
