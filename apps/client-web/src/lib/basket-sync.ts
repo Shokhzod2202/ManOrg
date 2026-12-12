@@ -21,9 +21,7 @@ export interface PendingScan {
 }
 
 export type AddOutcome =
-  | { kind: 'added'; basket: Basket }
-  | { kind: 'waiting' }
-  | { kind: 'refused'; error: unknown };
+  { kind: 'added'; basket: Basket } | { kind: 'waiting' } | { kind: 'refused'; error: unknown };
 
 /** No answer that says anything about the item: no connection, a busy or restarting server. */
 export function transient(e: unknown): boolean {
@@ -45,14 +43,13 @@ export async function withRetries<T>(
   delays: number[] = RETRY_DELAYS_MS,
   wait: (ms: number) => Promise<void> = sleep,
 ): Promise<T> {
-  for (let i = 0; ; i += 1) {
-    try {
-      return await send();
-    } catch (e) {
-      if (!transient(e) || i >= delays.length) throw e;
-    }
-    await wait(delays[i]!);
+  try {
+    return await send();
+  } catch (e) {
+    if (!transient(e) || delays.length === 0) throw e;
   }
+  await wait(delays[0]!);
+  return withRetries(send, delays.slice(1), wait);
 }
 
 export type Send = (body: AddBody, key: string) => Promise<{ basket: Basket }>;
@@ -73,7 +70,9 @@ export function newScanKey(): string {
 const waiting = new Map<string, PendingScan[]>();
 const listeners = new Set<() => void>();
 const NONE: PendingScan[] = [];
-const emit = () => listeners.forEach((l) => l());
+function emit() {
+  for (const l of listeners) l();
+}
 
 export function waitingScans(storeId: string): PendingScan[] {
   return waiting.get(storeId) ?? NONE;
@@ -100,10 +99,12 @@ if (typeof window !== 'undefined') {
 
 const noneOnServer = () => NONE;
 
-const subscribe = (l: () => void) => {
+function subscribe(l: () => void) {
   listeners.add(l);
-  return () => void listeners.delete(l);
-};
+  return () => {
+    listeners.delete(l);
+  };
+}
 
 // ---- One basket change at a time, per store ----------------------------------------------
 
