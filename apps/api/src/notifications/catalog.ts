@@ -273,6 +273,14 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
     orgs: STORE,
     staff: true,
   },
+  // Decided 2026-12-12 (owner): a shopper scanned a barcode the store has not registered.
+  {
+    type: 'checkout.unregistered_scan',
+    group: 'checkout',
+    audience: 'admins',
+    employees: true,
+    orgs: STORE,
+  },
 ];
 
 export const NOTICE_BY_TYPE: ReadonlyMap<string, NoticeType> = new Map(

@@ -45,6 +45,7 @@ import { MeService } from './me/me.service';
 import { HabitsController } from './me/habits.controller';
 import { HabitsService } from './me/habits.service';
 import { MembersController } from './members/members.controller';
+import { InvitesService } from './members/invites.service';
 import { MembersService } from './members/members.service';
 import { OrganizationsController } from './organizations/organizations.controller';
 import { OrgLifecycleController } from './organizations/org-lifecycle.controller';
@@ -113,6 +114,7 @@ import { AnnouncementsModule } from './announcements/announcements.module';
     OrgLifecycleService,
     ApplicationsService,
     MembersService,
+    InvitesService,
     SettingsService,
     IngredientsService,
     SourcesService,

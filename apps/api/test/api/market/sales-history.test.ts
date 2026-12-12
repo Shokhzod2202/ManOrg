@@ -284,7 +284,17 @@ describe('moving misdated sales', () => {
 
 describe('sales recorded before entries had references (the 10 nights recorded on one day)', () => {
   it('groups each stock-out by who recorded it and when, and moves it as one', async () => {
-    const t0 = Date.now() - 60 * 60_000;
+    // The entries list is the store's Seoul day (Asia/Seoul), not the UTC day.
+    // An hour before "now" is still yesterday there whenever this runs between
+    // 00:00 and 01:00 KST, so the rows used to miss the list. Stamp them just
+    // after midnight on the day the list opens, and name that day on the request.
+    const recordedOn = localDate(TZ);
+    const midnight = zonedToUtc(recordedOn, '00:00', TZ).getTime();
+    const t0 = midnight + 10 * 60_000;
+    // 00:30 KST is on recordedOn; an hour earlier is the previous Seoul day.
+    const halfPast = midnight + 30 * 60_000;
+    expect(localDate(TZ, new Date(halfPast))).toBe(recordedOn);
+    expect(localDate(TZ, new Date(halfPast - 60 * 60_000))).not.toBe(recordedOn);
     const rows = await asOwner({ organizationId: storeId, userId: admin.userId }, async (tx) => {
       const loc = await tx.stockLocation.findFirstOrThrow({ where: { organizationId: storeId } });
       const add = (productId: string, quantity: number, ms: number) =>
@@ -302,13 +312,13 @@ describe('sales recorded before entries had references (the 10 nights recorded o
       // Night one: two lines 300 ms apart; night two, recorded a minute later.
       return [await add(cola, 3, 0), await add(bread, 2, 300), await add(cola, 4, 60_000)];
     });
-    const list = await store().get('/market/sales/entries').expect(200);
+    const list = await store().get(`/market/sales/entries?recordedOn=${recordedOn}`).expect(200);
     const legacy = list.body.entries.filter((e: { entryId: string }) =>
       e.entryId.startsWith('at:'),
     );
     expect(legacy.map((e: { units: number }) => e.units)).toEqual([5, 4]);
     expect(legacy[0].movementIds.sort()).toEqual([rows[0]!.id, rows[1]!.id].sort());
-    const night = addDays(today, -5);
+    const night = addDays(recordedOn, -5);
     await store()
       .post('/market/sales/redate')
       .send({ entryIds: [legacy[0].entryId], soldAt: night, reason: 'Night one' })

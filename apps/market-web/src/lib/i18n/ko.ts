@@ -358,6 +358,13 @@ export const ko: Record<string, string> = {
   'Join link': '가입 링크',
   'Join link for stores': '매장용 가입 링크',
   'Join your workplace': '직장에 합류',
+  'Create an account or sign in. You then come back here and ask to join.':
+    '계정을 만들거나 로그인하세요. 그다음 이곳으로 돌아와 가입을 요청합니다.',
+  'Open the app': '앱 열기',
+  'Signed in as {name}. The workplace’s admins approve your request.':
+    '{name}(으)로 로그인됨. 직장 관리자가 요청을 승인합니다.',
+  'First your account, then you ask to join the workplace that sent you the link.':
+    '먼저 계정을 만들고, 링크를 보낸 직장에 가입을 요청합니다.',
   Key: '키',
   'Kind of business': '사업 종류',
   Language: '언어',
@@ -2202,4 +2209,92 @@ export const ko: Record<string, string> = {
   'SMS received': 'SMS 받음',
   'To confirm transfers from a bank SMS, set it up in Settings.':
     '은행 문자로 이체를 확인하려면 설정에서 준비하세요.',
+  'For customers': '고객을 위한',
+  'Bank Transfers': '계좌이체와',
+  '& Coupons': '쿠폰',
+  'Shop from your phone. No queue, no cash needed.':
+    '휴대폰으로 쇼핑하세요. 줄도, 현금도 필요 없습니다.',
+  'SCAN ME': '스캔하세요',
+  '★ NEW': '★ 신규',
+  'Point your camera': '카메라를 비추세요',
+  'Add your items': '상품을 담으세요',
+  'Pay or transfer': '결제하거나 이체하세요',
+  'Scan items with your phone': '휴대폰으로 상품을 스캔',
+  'Bonus: pay {pay},': '보너스: {pay} 결제 시',
+  'get {get}': '{get} 받기',
+  'Pay by coupon or bank transfer': '쿠폰 또는 계좌이체로 결제',
+  'Alerts on Telegram {bot}': '텔레그램 알림 {bot}',
+  'Poster language': '포스터 언어',
+  'Making the PDF…': 'PDF 만드는 중…',
+  'Could not make the PDF. Try again.': 'PDF를 만들지 못했습니다. 다시 시도하세요.',
+  'Unknown barcodes': '모르는 바코드',
+  'A client scanned a barcode that is not in our products':
+    '고객이 우리 상품에 없는 바코드를 스캔함',
+  'A client scanned a barcode that is not in your products: {code}.':
+    '고객이 상품에 없는 바코드를 스캔했습니다: {code}.',
+  'Barcodes clients scanned that are not in your products. Clients were told to pay at the counter. Register the product so the next scan works.':
+    '고객이 스캔했지만 상품에 없는 바코드입니다. 고객에게는 카운터에서 결제하라고 안내했습니다. 다음 스캔이 되도록 상품을 등록하세요.',
+  'Close the report for barcode {code}? It opens again if a client scans it.':
+    '바코드 {code} 보고를 닫을까요? 고객이 다시 스캔하면 다시 열립니다.',
+  'Dismissed {time}': '{time}에 닫음',
+  'Haydar Store app scanner': 'Haydar Store 앱 스캐너',
+  'Hide what the phone read': '휴대폰이 읽은 내용 숨기기',
+  'Last scanned by {name}': '마지막 스캔: {name}',
+  'Looked up on the phone as': '휴대폰에서 찾은 형태',
+  'Looked up on the server as': '서버에서 찾은 형태',
+  'No photo of this barcode.': '이 바코드의 사진이 없습니다.',
+  'No unknown barcodes to check.': '확인할 모르는 바코드가 없습니다.',
+  'Phone camera': '휴대폰 카메라',
+  'Photo of barcode {code}': '바코드 {code} 사진',
+  'Read with': '읽은 방법',
+  'Register product': '상품 등록',
+  'Registered as {name}': '{name}(으)로 등록됨',
+  'Scanned {count}': '스캔 {count}',
+  '{n} time': '{n}회',
+  '{n} times': '{n}회',
+  'Sent to the server': '서버로 보낸 내용',
+  'Server answered': '서버 응답',
+  'Typed by the client': '고객이 직접 입력',
+  'What the phone read': '휴대폰이 읽은 내용',
+  'first {time}': '처음 {time}',
+  'last {time}': '마지막 {time}',
+  '{name} dismissed it at {time}': '{name}님이 {time}에 닫음',
+  'Report unknown barcodes': '모르는 바코드 보고받기',
+  'On: when a client scans a barcode you do not have, their phone sends it here.':
+    '켜짐: 고객이 없는 바코드를 스캔하면 고객 휴대폰이 여기로 보냅니다.',
+  'Off: clients’ phones send nothing, and no new reports are kept.':
+    '꺼짐: 고객 휴대폰은 아무것도 보내지 않고, 새 보고도 남기지 않습니다.',
+  'by Product Code': '제품 코드로',
+  'by Barcode': '바코드로',
+  'Full copy': '전체 복사',
+  'Copy as': '복사 방식',
+  'Pick list copy': '피킹 목록 복사',
+  'Left out, no unit barcode: {names}': '낱개 바코드가 없어 빠짐: {names}',
+  'Left out, no product code: {names}': '제품 코드가 없어 빠짐: {names}',
+  'You were invited. Create an account or sign in with the email address the invite was sent to.':
+    '초대를 받았습니다. 초대받은 이메일 주소로 계정을 만들거나 로그인하세요.',
+  'Signed in as {name}. Accept the invite to join with the role it gives you.':
+    '{name}(으)로 로그인했습니다. 초대를 수락하면 초대된 역할로 합류합니다.',
+  'Accept invite': '초대 수락',
+  'Use the email address the invite was sent to. You then accept it.':
+    '초대받은 이메일 주소를 사용하세요. 그다음 초대를 수락합니다.',
+  '{email} is on your staff now.': '{email}님이 이제 직원입니다.',
+  'Invite sent to {email}. The link works for 14 days.':
+    '{email}(으)로 초대를 보냈습니다. 링크는 14일 동안 사용할 수 있습니다.',
+  'Add by email': '이메일로 추가',
+  'Someone who already has an account is added now. Anyone else gets an email with a link to join.':
+    '이미 계정이 있는 사람은 바로 추가됩니다. 그 외에는 합류 링크가 담긴 이메일을 받습니다.',
+  'Only an owner can add admins.': '관리자는 소유자만 추가할 수 있습니다.',
+  Invited: '초대함',
+  'The link works until {date}.': '링크는 {date}까지 사용할 수 있습니다.',
+  'Cancel invite': '초대 취소',
+  // Decided 2026-12-12 (owner): Auto Stock In.
+  'Auto Stock In': '자동 입고',
+  'Every delivery you accept goes into stock by itself, and an approved correction changes the stock to the corrected amounts. Each item goes to your item with the same barcode, or the one you chose last time. If one has no match, you are asked to choose.':
+    '수락한 배송은 저절로 재고에 들어가고, 승인된 정정은 재고를 정정된 수량으로 바꿉니다. 각 품목은 바코드가 같은 내 품목, 또는 지난번에 고른 품목으로 들어갑니다. 맞는 품목이 없으면 선택을 요청합니다.',
+  'In stock · Auto Stock In': '재고 반영됨 · 자동 입고',
+  'Auto Stock In is on: this delivery goes into stock by itself once it is accepted.':
+    '자동 입고가 켜져 있습니다: 이 배송은 수락되면 저절로 재고에 들어갑니다.',
+  'Auto Stock In changed the stock to the approved correction.':
+    '자동 입고가 재고를 승인된 정정에 맞게 바꿨습니다.',
 };

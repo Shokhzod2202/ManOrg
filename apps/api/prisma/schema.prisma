@@ -220,6 +220,7 @@ model User {
   passwordResets       PasswordReset[]
   deviceTokens         DeviceToken[]
   telegramStoreLink    TelegramStoreLink?
+  telegramStoreChat    TelegramStoreChatLink?
   telegramLink         TelegramLink?
   telegramLinkCodes    TelegramLinkCode[]
   platformAdmin        PlatformAdmin?
@@ -344,6 +345,7 @@ model Organization {
   promotionProducts           PromotionProduct[]
   promotionEvents             PromotionEvent[]
   storeJoinLinks              StoreJoinLink[]
+  organizationInvites         OrganizationInvite[]
   telegramChatLinks           TelegramChatLink[]
   telegramChatCodes           TelegramChatCode[]
   telegramOrderDrafts         TelegramOrderDraft[]
@@ -417,6 +419,8 @@ model Organization {
   storeClients                StoreClient[]
   checkoutSettings            CheckoutSettings?
   bankSmsMessages             BankSmsMessage[]
+  unregisteredScans           UnregisteredScan[]
+  unregisteredScanSightings   UnregisteredScanSighting[]
   menuItems                   MenuItem[]
   appPrices                   AppPrice[]
   newProducts                 NewProduct[]
@@ -1315,10 +1319,28 @@ model TelegramLinkCode {
 /// Decided 2026-12-10: the person's private chat with the store bot (@Haydar_store_bot), which
 /// sends store, distributor and client notices. Separate from telegram_links: the chat id is the
 /// same with both bots.
+/// Unused since 2026-12-12: replaced by telegram_store_chat_links, where one chat may serve several
+/// accounts. Kept in place (migrations only add) so a rollback still finds its rows.
 model TelegramStoreLink {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId    String   @unique @map("user_id") @db.Uuid
-  /// Decided 2026-12-11 (owner): not unique; one chat may serve a client and a store account.
+  chatId    BigInt   @unique @map("chat_id")
+  username  String?
+  linkedAt  DateTime @default(now()) @map("linked_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("telegram_store_links")
+}
+
+/// Decided 2026-12-11 (owner): a person's private chat with the store bot. Each account has at
+/// most one chat, but one chat may serve several accounts (a person's client account and their
+/// store admin account), so connecting one never disconnects the other.
+model TelegramStoreChatLink {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
   chatId    BigInt   @map("chat_id")
   username  String?
   linkedAt  DateTime @default(now()) @map("linked_at") @db.Timestamptz(3)
@@ -1328,7 +1350,7 @@ model TelegramStoreLink {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([chatId])
-  @@map("telegram_store_links")
+  @@map("telegram_store_chat_links")
 }
 
 /// AI bot conversation of one admin (spec section 10).
@@ -1692,6 +1714,32 @@ model StoreJoinLink {
 
   @@index([organizationId])
   @@map("store_join_links")
+}
+
+/// Decided 2026-12-12 (owner): an owner or admin adds someone by email who has no account yet.
+/// A one-time link is emailed (only its SHA-256 hash is kept); whoever opens it and signs in with
+/// that email joins with the role chosen. Works 14 days, once; a new invite to the same email, or
+/// Cancel, stops the old one. The link carries the organization id, so it is read inside it (RLS).
+model OrganizationInvite {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  email          String
+  role           MembershipRole
+  tokenHash      String         @unique @map("token_hash")
+  invitedById    String         @map("invited_by") @db.Uuid
+  expiresAt      DateTime       @map("expires_at") @db.Timestamptz(3)
+  acceptedAt     DateTime?      @map("accepted_at") @db.Timestamptz(3)
+  acceptedById   String?        @map("accepted_by") @db.Uuid
+  revokedAt      DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  revokedById    String?        @map("revoked_by") @db.Uuid
+  version        Int            @default(1)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, email])
+  @@map("organization_invites")
 }
 
 /// Decided 2026-12-10 (owner, CAT-1 to CAT-10): a distributor's public catalog link. Anyone with
@@ -2803,6 +2851,9 @@ model CheckoutSettings {
   pointsEnabled        Boolean  @default(false) @map("points_enabled")
   /// Points per won paid, in hundredths of a percent (100 = 1%, 1 to 2000).
   pointsRateBp         Int      @default(100) @map("points_rate_bp")
+  /// Decided 2026-12-12 (owner): clients' phones report barcodes the store has not registered.
+  /// On until an admin turns it off; off, nothing is sent or kept.
+  unregisteredReports  Boolean  @default(true) @map("unregistered_reports")
   /// Decided 2026-12-11: which bank's deposit SMS to read. Null until the store picks one.
   bankSmsBank          String?  @map("bank_sms_bank")
   /// Off until the store turns it on. A message is stored either way and never rejects a transfer.
@@ -2857,6 +2908,60 @@ model BankSmsMessage {
   @@unique([organizationId, messageHash])
   @@index([organizationId, createdAt])
   @@map("bank_sms_messages")
+}
+
+/// Decided 2026-12-12 (owner): a barcode a shopper scanned in the client app that matched no
+/// product of the store, reported to the store's admins without asking the shopper. Repeat scans
+/// of one barcode raise the count of one report; a new scan opens a closed report again.
+model UnregisteredScan {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  /// The barcode as the app looks it up: a shop barcode without its leading zeros.
+  code           String
+  /// open, registered or dismissed.
+  status         String    @default("open")
+  scanCount      Int       @default(1) @map("scan_count")
+  firstSeenAt    DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz(3)
+  lastSeenAt     DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  /// What the newest scan read and sent: raw text, format, source, forms looked up, the answer.
+  lastRead       Json      @map("last_read")
+  /// Up to three of the newest barcode photos, cropped to the scan frame, newest first.
+  photoKeys      String[]  @default([]) @map("photo_keys")
+  lastUserId     String?   @map("last_user_id") @db.Uuid
+  /// The product the barcode belongs to, once it was registered.
+  productId      String?   @map("product_id") @db.Uuid
+  resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz(3)
+  resolvedById   String?   @map("resolved_by") @db.Uuid
+  /// Raised each time a new scan opens a closed report again; admins hear once per round.
+  round          Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization               @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  sightings    UnregisteredScanSighting[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, status, lastSeenAt])
+  @@map("unregistered_scans")
+}
+
+/// One shopper's scan counted on an unregistered-barcode report, for the count and the limits.
+/// Kept 90 days.
+model UnregisteredScanSighting {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  reportId       String   @map("report_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  /// camera, typed or app (the phone app's own scanner).
+  source         String
+  at             DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  report       UnregisteredScan @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, userId, at])
+  @@index([reportId, at])
+  @@map("unregistered_scan_sightings")
 }
 
 /// HC-4: products on the client menu (items without barcodes), in the admin's order.
@@ -2925,6 +3030,9 @@ model ClientPurchase {
   /// The coupon balance the coupon part came from (null: the store's own balance).
   couponGroupId     String?   @map("coupon_group_id") @db.Uuid
   lastActivityAt    DateTime  @default(now()) @map("last_activity_at") @db.Timestamptz(3)
+  /// Decided 2026-12-12: the keys of the last scans added to this basket (at most 50), so a scan
+  /// the phone sends again after a lost answer is not added twice.
+  scanKeys          String[]  @default([]) @map("scan_keys")
   orderedAt         DateTime? @map("ordered_at") @db.Timestamptz(3)
   sentAt            DateTime? @map("sent_at") @db.Timestamptz(3)
   paidAt            DateTime? @map("paid_at") @db.Timestamptz(3)

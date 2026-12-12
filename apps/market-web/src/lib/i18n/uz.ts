@@ -364,6 +364,13 @@ export const uz: Record<string, string> = {
   'Join link': 'Qo‘shilish havolasi',
   'Join link for stores': 'Do‘konlar uchun qo‘shilish havolasi',
   'Join your workplace': 'Ish joyingizga qo‘shiling',
+  'Create an account or sign in. You then come back here and ask to join.':
+    'Hisob yarating yoki kiring. Keyin shu yerga qaytib, qo‘shilishni so‘raysiz.',
+  'Open the app': 'Ilovani ochish',
+  'Signed in as {name}. The workplace’s admins approve your request.':
+    '{name} sifatida kirdingiz. So‘rovingizni ish joyi adminlari tasdiqlaydi.',
+  'First your account, then you ask to join the workplace that sent you the link.':
+    'Avval hisobingizni yarating, keyin havolani yuborgan ish joyiga qo‘shilishni so‘raysiz.',
   Key: 'Kalit',
   'Kind of business': 'Biznes turi',
   Language: 'Til',
@@ -2241,4 +2248,92 @@ export const uz: Record<string, string> = {
   'SMS received': 'SMS keldi',
   'To confirm transfers from a bank SMS, set it up in Settings.':
     'Bank SMS dan o‘tkazmani tasdiqlash uchun Sozlamalarda tayyorlang.',
+  'For customers': 'Mijozlar uchun',
+  'Bank Transfers': 'O‘tkazmalar',
+  '& Coupons': 'va kuponlar',
+  'Shop from your phone. No queue, no cash needed.':
+    'Telefondan xarid qiling. Navbat ham, naqd pul ham shart emas.',
+  'SCAN ME': 'SKANERLANG',
+  '★ NEW': '★ YANGI',
+  'Point your camera': 'Kamerani qarating',
+  'Add your items': 'Mahsulot qo‘shing',
+  'Pay or transfer': 'To‘lang yoki o‘tkazing',
+  'Scan items with your phone': 'Telefondan mahsulotni skaner qiling',
+  'Bonus: pay {pay},': 'Bonus: {pay} to‘lang,',
+  'get {get}': '{get} oling',
+  'Pay by coupon or bank transfer': 'Kupon yoki o‘tkazma bilan to‘lang',
+  'Alerts on Telegram {bot}': 'Telegram ogohlantirish {bot}',
+  'Poster language': 'Poster tili',
+  'Making the PDF…': 'PDF tayyorlanmoqda…',
+  'Could not make the PDF. Try again.': 'PDF yaratilmadi. Qayta urinib ko‘ring.',
+  'Unknown barcodes': 'Noma’lum shtrix-kodlar',
+  'A client scanned a barcode that is not in our products':
+    'Mijoz mahsulotlarimizda yo‘q shtrix-kodni skanerladi',
+  'A client scanned a barcode that is not in your products: {code}.':
+    'Mijoz mahsulotlaringizda yo‘q shtrix-kodni skanerladi: {code}.',
+  'Barcodes clients scanned that are not in your products. Clients were told to pay at the counter. Register the product so the next scan works.':
+    'Mijozlar skanerlagan, lekin mahsulotlaringizda yo‘q shtrix-kodlar. Mijozlarga kassada to‘lash aytildi. Keyingi skanerlash ishlashi uchun mahsulotni ro‘yxatga oling.',
+  'Close the report for barcode {code}? It opens again if a client scans it.':
+    '{code} shtrix-kodi bo‘yicha xabar yopilsinmi? Mijoz uni yana skanerlasa, qayta ochiladi.',
+  'Dismissed {time}': '{time} da yopildi',
+  'Haydar Store app scanner': 'Haydar Store ilovasi skaneri',
+  'Hide what the phone read': 'Telefon o‘qiganini yashirish',
+  'Last scanned by {name}': 'Oxirgi skanerlagan: {name}',
+  'Looked up on the phone as': 'Telefonda qidirilgan ko‘rinishi',
+  'Looked up on the server as': 'Serverda qidirilgan ko‘rinishi',
+  'No photo of this barcode.': 'Bu shtrix-kodning surati yo‘q.',
+  'No unknown barcodes to check.': 'Tekshiriladigan noma’lum shtrix-kodlar yo‘q.',
+  'Phone camera': 'Telefon kamerasi',
+  'Photo of barcode {code}': '{code} shtrix-kodi surati',
+  'Read with': 'Qanday o‘qildi',
+  'Register product': 'Mahsulotni ro‘yxatga olish',
+  'Registered as {name}': '{name} sifatida ro‘yxatga olindi',
+  'Scanned {count}': 'Skanerlandi: {count}',
+  '{n} time': '{n} marta',
+  '{n} times': '{n} marta',
+  'Sent to the server': 'Serverga yuborilgan',
+  'Server answered': 'Server javobi',
+  'Typed by the client': 'Mijoz qo‘lda kiritgan',
+  'What the phone read': 'Telefon nimani o‘qidi',
+  'first {time}': 'birinchi {time}',
+  'last {time}': 'oxirgi {time}',
+  '{name} dismissed it at {time}': '{name} uni {time} da yopdi',
+  'Report unknown barcodes': 'Noma’lum shtrix-kodlar haqida xabar olish',
+  'On: when a client scans a barcode you do not have, their phone sends it here.':
+    'Yoqilgan: mijoz sizda yo‘q shtrix-kodni skanerlasa, uning telefoni uni shu yerga yuboradi.',
+  'Off: clients’ phones send nothing, and no new reports are kept.':
+    'O‘chirilgan: mijozlar telefoni hech narsa yubormaydi va yangi xabarlar saqlanmaydi.',
+  'by Product Code': 'Mahsulot kodi bo‘yicha',
+  'by Barcode': 'Shtrix-kod bo‘yicha',
+  'Full copy': 'To‘liq nusxa',
+  'Copy as': 'Nusxalash turi',
+  'Pick list copy': 'Yig‘ish ro‘yxatini nusxalash',
+  'Left out, no unit barcode: {names}': 'Dona shtrix-kodi yo‘q, qo‘shilmadi: {names}',
+  'Left out, no product code: {names}': 'Mahsulot kodi yo‘q, qo‘shilmadi: {names}',
+  'You were invited. Create an account or sign in with the email address the invite was sent to.':
+    'Sizni taklif qilishdi. Taklif yuborilgan email manzili bilan hisob yarating yoki kiring.',
+  'Signed in as {name}. Accept the invite to join with the role it gives you.':
+    '{name} sifatida kirdingiz. Taklifni qabul qiling va undagi rol bilan qo‘shiling.',
+  'Accept invite': 'Taklifni qabul qilish',
+  'Use the email address the invite was sent to. You then accept it.':
+    'Taklif yuborilgan email manzilidan foydalaning. Keyin uni qabul qilasiz.',
+  '{email} is on your staff now.': '{email} endi xodimlaringiz orasida.',
+  'Invite sent to {email}. The link works for 14 days.':
+    '{email} manziliga taklif yuborildi. Havola 14 kun ishlaydi.',
+  'Add by email': 'Email orqali qo‘shish',
+  'Someone who already has an account is added now. Anyone else gets an email with a link to join.':
+    'Hisobi bor odam darhol qo‘shiladi. Boshqalarga qo‘shilish havolasi bilan email yuboriladi.',
+  'Only an owner can add admins.': 'Adminlarni faqat egasi qo‘sha oladi.',
+  Invited: 'Taklif qilinganlar',
+  'The link works until {date}.': 'Havola {date} gacha ishlaydi.',
+  'Cancel invite': 'Taklifni bekor qilish',
+  // Decided 2026-12-12 (owner): Auto Stock In.
+  'Auto Stock In': 'Avtomatik kirim',
+  'Every delivery you accept goes into stock by itself, and an approved correction changes the stock to the corrected amounts. Each item goes to your item with the same barcode, or the one you chose last time. If one has no match, you are asked to choose.':
+    "Qabul qilgan har bir yetkazib berish omborga o'zi kiradi, tasdiqlangan tuzatish esa omborni tuzatilgan miqdorlarga o'zgartiradi. Har bir mahsulot shtrix-kodi bir xil mahsulotingizga yoki oxirgi marta tanlaganingizga qo'shiladi. Mosi bo'lmasa, tanlash so'raladi.",
+  'In stock · Auto Stock In': 'Omborda · Avtomatik kirim',
+  'Auto Stock In is on: this delivery goes into stock by itself once it is accepted.':
+    "Avtomatik kirim yoqilgan: bu yetkazib berish qabul qilingach omborga o'zi kiradi.",
+  'Auto Stock In changed the stock to the approved correction.':
+    "Avtomatik kirim omborni tasdiqlangan tuzatishga moslab o'zgartirdi.",
 };

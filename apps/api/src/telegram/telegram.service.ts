@@ -102,7 +102,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
   /** This person's chat with one bot; each bot keeps its own table (the chat id is the same). */
   private findLink(tx: Tx, bot: Bot, where: { userId: string }) {
     return bot === 'store'
-      ? tx.telegramStoreLink.findUnique({ where })
+      ? tx.telegramStoreChatLink.findUnique({ where })
       : tx.telegramLink.findUnique({ where });
   }
 
@@ -112,14 +112,14 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
    */
   private async linksOfChat(tx: Tx, bot: Bot, chatId: bigint): Promise<Link[]> {
     if (bot === 'store')
-      return tx.telegramStoreLink.findMany({ where: { chatId }, orderBy: { linkedAt: 'asc' } });
+      return tx.telegramStoreChatLink.findMany({ where: { chatId }, orderBy: { linkedAt: 'asc' } });
     const one = await tx.telegramLink.findUnique({ where: { chatId } });
     return one ? [one] : [];
   }
 
   private deleteLink(tx: Tx, bot: Bot, id: string) {
     return bot === 'store'
-      ? tx.telegramStoreLink.deleteMany({ where: { id } })
+      ? tx.telegramStoreChatLink.deleteMany({ where: { id } })
       : tx.telegramLink.deleteMany({ where: { id } });
   }
 
@@ -239,7 +239,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
 
   private async chatLocale(chatId: bigint, telegramLanguage?: string): Promise<string | null> {
     const link = await this.db.run({ organizationId: null, userId: null }, (tx) =>
-      tx.telegramStoreLink.findFirst({
+      tx.telegramStoreChatLink.findFirst({
         where: { chatId },
         orderBy: { linkedAt: 'desc' },
         select: { user: { select: { locale: true } } },
@@ -287,7 +287,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
       // client account and store account can both send here.
       const link =
         bot === 'store'
-          ? await tx.telegramStoreLink.upsert({
+          ? await tx.telegramStoreChatLink.upsert({
               where: { userId: found.userId },
               create: { userId: found.userId, chatId, username },
               update: { chatId, username, linkedAt: new Date() },
@@ -393,7 +393,9 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
       const [bakery, store] = await this.db.run({ organizationId: null, userId: null }, (tx) =>
         Promise.all([
           this.clients.bakery ? tx.telegramLink.findMany({ orderBy: { linkedAt: 'asc' } }) : [],
-          this.clients.store ? tx.telegramStoreLink.findMany({ orderBy: { linkedAt: 'asc' } }) : [],
+          this.clients.store
+            ? tx.telegramStoreChatLink.findMany({ orderBy: { linkedAt: 'asc' } })
+            : [],
         ]),
       );
       const people = new Map<string, { bakery?: Link; store?: Link }>();

@@ -90,6 +90,17 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     await tx.storeJoinLink.create({
       data: { ...org, token: `fixture-${org.organizationId}`, createdById: employee!.id },
     });
+    // Decided 2026-12-12 (owner): an emailed invite for someone with no account yet.
+    await tx.organizationInvite.create({
+      data: {
+        ...org,
+        email: `invitee.${tag}@test.local`,
+        role: 'employee',
+        tokenHash: `fixture-${org.organizationId}`,
+        invitedById: admin!.id,
+        expiresAt: new Date(Date.now() + 86_400_000),
+      },
+    });
     // Decided 2026-12-08 (MCP connector): a consent screen's one-time code.
     const oauthClient = await tx.oAuthClient.create({
       data: { name: 'Fixture app', redirectUris: ['https://example.com/cb'] },
@@ -569,6 +580,13 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         result: 'approved',
         purchaseId: purchase.id,
       },
+    });
+    // Decided 2026-12-12: a barcode a client scanned that the store has not registered.
+    const unregistered = await tx.unregisteredScan.create({
+      data: { ...org, code: `fixture-${org.organizationId}`, lastRead: {}, lastUserId: client.id },
+    });
+    await tx.unregisteredScanSighting.create({
+      data: { ...mine, reportId: unregistered.id, source: 'typed' },
     });
     // Decided 2026-12-10: a refund a client asked for.
     await tx.refundRequest.create({

@@ -10,6 +10,8 @@ export const HABITS = {
   'reports.view': ['day', 'hour', 'month', 'product'],
   'reports.range': ['7', '30', 'month', '12m'],
   'stock.cover': ['7', '14', '28'],
+  // Decided 2026-12-11 (owner): how the distributor's pick list is copied.
+  'pick.copy': ['code', 'barcode', 'full'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type HabitKey = keyof typeof HABITS;
