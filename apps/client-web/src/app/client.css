@@ -492,12 +492,6 @@ button.menu-card:active {
 .scan-page > .stack {
   gap: 10px;
 }
-.rescan-btn {
-  width: 100%;
-  min-height: 48px;
-  font-size: 1rem;
-  border-radius: 14px;
-}
 .section-head {
   display: flex;
   align-items: baseline;
@@ -538,14 +532,47 @@ button.menu-card:active {
 .scanned-head {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  color: inherit;
-  text-decoration: none;
+  align-items: center;
+  gap: 10px;
   padding-bottom: 4px;
   font-size: 0.9rem;
 }
+.scanned-title {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+/* Decided 2026-12-12 (owner): Cancel all, asked once more before the basket is emptied. */
+button.cancel-all {
+  color: var(--red);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.basket-cancel {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
+}
+.cancel-all-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+.cancel-all-ask button {
+  min-height: 34px;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+}
 .scanned-list {
-  max-height: 112px;
+  max-height: 140px;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -553,7 +580,7 @@ button.menu-card:active {
 }
 .scanned-row {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: 1fr auto auto auto;
   gap: 10px;
   align-items: center;
   font-size: 0.82rem;
@@ -572,6 +599,16 @@ button.menu-card:active {
 .scanned-qty {
   color: var(--muted, #888);
   font-variant-numeric: tabular-nums;
+}
+/* One less of a line: big enough for a thumb, small enough for the short window. */
+button.scanned-minus {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 1.1rem;
+  line-height: 1;
 }
 @keyframes scanned-in {
   from {

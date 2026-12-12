@@ -21,6 +21,7 @@ import { Errors } from '../common/errors';
 import { DatabaseService } from '../database/database.service';
 import { type Tx } from '../database/prisma-client';
 import { Prisma } from '../generated/prisma/client';
+import { barcodeForms } from '../market/gtin';
 import { parseScaleBarcode, scaleItemBarcodes } from '../market/scale-barcode';
 import { BankSmsService } from '../checkout/bank-sms.service';
 import { approveCouponOrder } from './coupon-approve';
@@ -551,6 +552,20 @@ export class ClientService {
         : null;
       if (!basket || !line) throw Errors.notFound('Line');
       await tx.clientPurchaseLine.delete({ where: { id: line.id } });
+      await this.recount(tx, basket.id);
+      return { basket: await this.presentBasket(tx, basket.id) };
+    });
+  }
+
+  /**
+   * CL-10: Cancel all (decided 2026-12-12, owner): every line leaves the open basket at once, so a
+   * client who changes their mind starts again with an empty basket. Nothing was paid or held yet.
+   */
+  clearBasket(userId: string, storeId: string) {
+    return this.inStore(userId, storeId, async (tx) => {
+      const basket = await this.openBasket(tx, userId, storeId, false);
+      if (!basket) return { basket: emptyBasket(storeId) };
+      await tx.clientPurchaseLine.deleteMany({ where: { purchaseId: basket.id } });
       await this.recount(tx, basket.id);
       return { basket: await this.presentBasket(tx, basket.id) };
     });
@@ -1290,13 +1305,29 @@ export class ClientService {
     return link;
   }
 
-  /** A barcode or a scale label in this store. */
+  /**
+   * A barcode or a scale label in this store. Decided 2026-12-12 (owner): a shop barcode is also
+   * found under its other written forms (UPC-A with or without a 0 in front, UPC-E), because the
+   * phone reports either form; the form as read wins when both are saved.
+   */
   private async findByCode(tx: Tx, storeId: string, raw: string) {
     const code = raw.trim();
-    const exact = await tx.productBarcode.findFirst({
-      where: { organizationId: storeId, barcode: code, product: { deletedAt: null } },
-      select: { productId: true, unitsPerScan: true },
+    const where = (barcode: string | { in: string[] }) => ({
+      organizationId: storeId,
+      barcode,
+      product: { deletedAt: null },
     });
+    const select = { productId: true, unitsPerScan: true } as const;
+    const others = barcodeForms(code).filter((f) => f !== code);
+    const exact =
+      (await tx.productBarcode.findFirst({ where: where(code), select })) ??
+      (others.length
+        ? await tx.productBarcode.findFirst({
+            where: where({ in: others }),
+            orderBy: { barcode: 'asc' },
+            select,
+          })
+        : null);
     if (exact) return { productId: exact.productId, unitsPerScan: exact.unitsPerScan, scale: null };
     const scale = parseScaleBarcode(code);
     if (!scale) return null;

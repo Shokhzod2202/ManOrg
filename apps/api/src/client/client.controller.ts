@@ -182,6 +182,12 @@ export class ClientController {
     return this.clients.addLine(user.userId, storeId, body);
   }
 
+  /** Cancel all: empties the open basket (decided 2026-12-12). */
+  @Delete('stores/:storeId/basket/lines')
+  clearBasket(@CurrentUser() user: AuthUser, @Param('storeId', uuid) storeId: string) {
+    return this.clients.clearBasket(user.userId, storeId);
+  }
+
   @Patch('stores/:storeId/basket/lines/:lineId')
   setQuantity(
     @CurrentUser() user: AuthUser,

@@ -6199,7 +6199,11 @@ export interface paths {
         put?: never;
         /** Add by barcode or a product shown to clients; the price comes from the server (CL-5, CL-7, CL-8) */
         post: operations["addBasketLine"];
-        delete?: never;
+        /**
+         * Cancel all, every line leaves the open basket (CL-10)
+         * @description Decided 2026-12-12 (owner) so a client who changes their mind can cancel and start again with one tap. Only the caller's own open basket in this store is emptied; nothing was paid or held yet. With no open basket the empty basket is returned.
+         */
+        delete: operations["clearBasket"];
         options?: never;
         head?: never;
         patch?: never;
@@ -23891,6 +23895,34 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["Unprocessable"];
+        };
+    };
+    clearBasket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        basket: components["schemas"]["ClientBasket"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     removeBasketLine: {

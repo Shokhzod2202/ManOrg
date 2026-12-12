@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import { CancelAll } from '../../../components/cancel-all';
 import { Thumb } from '../../../components/cards';
 import { Icon } from '../../../components/icons';
 import { ErrorNote, Loaded } from '../../../components/ui';
@@ -72,6 +73,13 @@ function BasketScreen() {
               quantity,
             });
       basket.setData(res);
+    });
+
+  /** Decided 2026-12-12 (owner): Cancel all empties the basket and goes back to Scan. */
+  const cancelAll = () =>
+    act.run(async () => {
+      basket.setData(await del<{ basket: Basket }>(`/client/stores/${storeId}/basket/lines`));
+      router.push('/app/scan');
     });
 
   const pay = () =>
@@ -183,6 +191,13 @@ function BasketScreen() {
                   </div>
                 </div>
               ))}
+              <div className="basket-cancel">
+                <CancelAll
+                  items={bk.itemCount}
+                  onConfirm={() => void cancelAll()}
+                  busy={act.busy}
+                />
+              </div>
             </div>
             <section className="card stack">
               <div className="row between">

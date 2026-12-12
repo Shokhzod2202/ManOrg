@@ -136,7 +136,6 @@ export const uz: Record<string, string> = {
   'Scan or type a barcode': 'Shtrix-kodni skanerlang yoki kiriting',
   'Scan the barcode of anything you pick up; the price is shown before you pay.':
     'Olgan narsangiz shtrix-kodini skanerlang; narx toʻlashdan oldin koʻrsatiladi.',
-  'Scan the next item': 'Keyingi mahsulotni skanerlash',
   'Scan what you buy, pay by transfer or coupon, and show the pass at the door.':
     'Xaridingizni skanerlang, oʻtkazma yoki kupon bilan toʻlang va eshikda ruxsatnomani koʻrsating.',
   'Scan with the camera': 'Kamera bilan skanerlash',
@@ -166,7 +165,6 @@ export const uz: Record<string, string> = {
   Tap: 'Bosing:',
   'Tap the icon left of the address →': 'Manzil chap tomonidagi belgini bosing →',
   'Tap to scan': 'Skanerlash uchun bosing',
-  'Tap to scan next': 'Keyingisini skanerlash uchun bosing',
   'The camera could not start. Close other apps using it and try again.':
     'Kamera ishga tushmadi. Uni ishlatayotgan boshqa ilovalarni yopib, qayta urining.',
   'The camera is blocked for this app.': 'Bu ilova uchun kamera bloklangan.',
@@ -320,7 +318,6 @@ export const uz: Record<string, string> = {
   'Join a store to write to it.': "Yozish uchun do'konga qo'shiling.",
   'No barcode? Tap to add.': "Shtrix-kod yo'qmi? Bosib qo'shing.",
   'No messages yet': "Hali xabar yo'q",
-  Rescan: 'Qayta skanerlash',
   You: 'Siz',
   Scanned: 'Skanerlangan',
   'Type a barcode instead': "Shtrix-kodni qo'lda kiritish",
@@ -338,4 +335,17 @@ export const uz: Record<string, string> = {
     'Telegram @{bot} ni ochadi. U yerda Start ni bosing va qayting.',
   Telegram: 'Telegram',
   'Waiting for Telegram…': 'Telegram kutilmoqda…',
+  // Decided 2026-12-12: continuous scanning, remove one, Cancel all.
+  'Point at the next barcode': 'Keyingi shtrix-kodga qarating',
+  'No connection, so the item was not checked.': 'Internet yoʻq, mahsulot tekshirilmadi.',
+  'The item could not be checked just now.': 'Hozir mahsulotni tekshirib boʻlmadi.',
+  'Removed {name}': 'Olib tashlandi: {name}',
+  'Remove {name}': 'Olib tashlash: {name}',
+  'One less {name}': 'Bittaga kamaytirish: {name}',
+  'Your basket is empty. Scan an item to start again.':
+    'Savat boʻsh. Qaytadan boshlash uchun mahsulotni skanerlang.',
+  'Cancel all': 'Hammasini bekor qilish',
+  'Remove all {items}?': 'Hammasi olib tashlansinmi ({items})?',
+  Keep: 'Qoldirish',
+  'Remove all': 'Hammasini olib tashlash',
 };

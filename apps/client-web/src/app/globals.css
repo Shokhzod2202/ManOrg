@@ -1311,7 +1311,7 @@ a.sheet-row:hover {
 .cam-hit .cam-frame {
   background-color: rgb(31 95 39 / 0.25);
 }
-/* Read: no sweeping line while the result shows (reading is paused). */
+/* Read: no sweeping line during the short pause after a read (decided 2026-12-12). */
 .cam-hit .cam-line {
   display: none;
 }
@@ -1351,25 +1351,6 @@ a.sheet-row:hover {
     animation: none;
     transform: translateY(50%);
   }
-}
-/* After a read on the Scan tab: the whole picture is one button to scan the next item. It stays
-   see-through when touched (phones keep the hover look after a tap). */
-button.cam-next,
-button.cam-next:hover {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: #fff;
-  box-shadow: none;
-}
-.cam-next .cam-caption {
-  background: rgb(31 95 39 / 0.92);
 }
 .cam-caption {
   position: absolute;

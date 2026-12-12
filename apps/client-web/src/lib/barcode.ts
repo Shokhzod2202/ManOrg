@@ -231,10 +231,26 @@ export function isInstalled(): boolean {
 }
 
 /**
- * The same code read again within this time is the same item still in front of the camera, not a
- * second one.
+ * Decided 2026-12-12 (owner: "keep scanning after a little delay like real barcode scanners"):
+ * the Scan tab reads item after item with no tap in between, the way a shop scanner in
+ * continuous mode does.
+ *
+ * - After a code is taken, nothing is read for COOLDOWN_MS, so the beep and the green frame are
+ *   seen and the hand can move to the next item.
+ * - The same code is ignored while it stays in front of the camera: it counts again only once it
+ *   has not been seen for REPEAT_MS (every read of it starts that time again). A second unit of
+ *   the same item is scanned after taking the first away, or added with + in the basket.
  */
-export const REPEAT_MS = 2500;
+export const COOLDOWN_MS = 800;
+export const REPEAT_MS = 2000;
+
+/**
+ * One key per item: a shop barcode written with or without a leading 0 (UPC-A read as EAN-13,
+ * 711844120013 or 0711844120013) is the same item, so it is never counted twice.
+ */
+export function itemKey(code: string): string {
+  return /^\d{8,14}$/.test(code) && validGtin(code) ? code.replace(/^0+/, '') : code;
+}
 
 /**
  * A code counts once it was read the same way twice in a row (within this time): one stray
@@ -247,22 +263,23 @@ export function confirmed(
   code: string,
   now: number,
 ): boolean {
-  return Boolean(seen && seen.code === code && now - seen.at < CONFIRM_MS);
+  return Boolean(seen && itemKey(seen.code) === itemKey(code) && now - seen.at < CONFIRM_MS);
 }
 
 /**
  * Decided 2026-12-10 (owner: faster scanning): a shop barcode (EAN-13, EAN-8, UPC-A, including
  * scale labels) carries a check digit, so one read that passes it is taken at once. Other codes
- * (Code 128, QR) still need two matching reads.
+ * (Code 128, QR, UPC-E) still need two matching reads.
  */
 export function trustedAtOnce(code: string): boolean {
   return /^(\d{8}|\d{12}|\d{13})$/.test(code) && validGtin(code);
 }
 
+/** The same item, still in front of the camera (last seen less than REPEAT_MS ago). */
 export function isRepeat(
   last: { code: string; at: number } | null,
   code: string,
   now: number,
 ): boolean {
-  return Boolean(last && last.code === code && now - last.at < REPEAT_MS);
+  return Boolean(last && itemKey(last.code) === itemKey(code) && now - last.at < REPEAT_MS);
 }

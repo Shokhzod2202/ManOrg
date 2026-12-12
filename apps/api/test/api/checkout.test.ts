@@ -1248,3 +1248,45 @@ describe('weighed packs are separate lines (decided 2026-12-10)', () => {
     for (const l of packs) await cl(client2).delete(path(l.id)).expect(200);
   });
 });
+
+describe('one barcode in any written form, and Cancel all (decided 2026-12-12)', () => {
+  it('finds a UPC-A product read as EAN-13 with a 0 in front, and the other way round', async () => {
+    const upc = await product('Apples', 6500, '711844120013');
+    const ean = await product('Pears', 7000, '0049000028911');
+    const lookup = (code: string) => cl().get(`/client/stores/${storeId}/barcodes/${code}`);
+    expect((await lookup('0711844120013').expect(200)).body.productId).toBe(upc);
+    expect((await lookup('711844120013').expect(200)).body.productId).toBe(upc);
+    // Too short to be a shop barcode: matched only as written.
+    await lookup('49000028911').expect(404);
+    expect((await lookup('049000028911').expect(200)).body.productId).toBe(ean);
+    // A wrong check digit is a misread, never another form of a real code.
+    await lookup('0711844120014').expect(404);
+    const b = (
+      await cl(client2)
+        .post(`/client/stores/${storeId}/basket/lines`)
+        .send({ code: '0711844120013' })
+        .expect(201)
+    ).body.basket;
+    expect(b.lines.map((l: { productId: string }) => l.productId)).toContain(upc);
+  });
+
+  it('Cancel all empties only the caller’s own open basket', async () => {
+    await cl(client2)
+      .post(`/client/stores/${storeId}/basket/lines`)
+      .send({ code: LABEL })
+      .expect(201);
+    const mine = (await cl().get(`/client/stores/${storeId}/basket`).expect(200)).body.basket;
+    const cleared = (await cl(client2).delete(`/client/stores/${storeId}/basket/lines`).expect(200))
+      .body.basket;
+    expect(cleared).toMatchObject({ lines: [], itemCount: 0, total: 0 });
+    // Another client's basket is untouched.
+    const after = (await cl().get(`/client/stores/${storeId}/basket`).expect(200)).body.basket;
+    expect(after.total).toBe(mine.total);
+    // Again with nothing in it: still an empty basket, not an error.
+    await cl(client2).delete(`/client/stores/${storeId}/basket/lines`).expect(200);
+    // Not a client of that store, a bad id, or no session.
+    await cl(client2).delete(`/client/stores/${otherId}/basket/lines`).expect(404);
+    await cl(client2).delete(`/client/stores/not-a-uuid/basket/lines`).expect(400);
+    await api.http.delete(`/api/v1/client/stores/${storeId}/basket/lines`).expect(401);
+  });
+});

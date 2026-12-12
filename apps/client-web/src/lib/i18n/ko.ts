@@ -136,7 +136,6 @@ export const ko: Record<string, string> = {
   'Scan or type a barcode': '바코드를 스캔하거나 입력',
   'Scan the barcode of anything you pick up; the price is shown before you pay.':
     '고른 상품의 바코드를 스캔하세요. 결제 전에 가격이 표시됩니다.',
-  'Scan the next item': '다음 품목 스캔',
   'Scan what you buy, pay by transfer or coupon, and show the pass at the door.':
     '살 상품을 스캔하고, 송금이나 쿠폰으로 결제하고, 출구에서 통과 코드를 보여주세요.',
   'Scan with the camera': '카메라로 스캔',
@@ -166,7 +165,6 @@ export const ko: Record<string, string> = {
   Tap: '누르기:',
   'Tap the icon left of the address →': '주소 왼쪽 아이콘 누르기 →',
   'Tap to scan': '눌러서 스캔',
-  'Tap to scan next': '눌러서 다음 스캔',
   'The camera could not start. Close other apps using it and try again.':
     '카메라를 켤 수 없습니다. 카메라를 쓰는 다른 앱을 닫고 다시 시도하세요.',
   'The camera is blocked for this app.': '이 앱의 카메라가 차단되었습니다.',
@@ -318,7 +316,6 @@ export const ko: Record<string, string> = {
   'Join a store to write to it.': '가게에 가입하면 메시지를 보낼 수 있어요.',
   'No barcode? Tap to add.': '바코드가 없나요? 눌러서 담기',
   'No messages yet': '아직 메시지가 없습니다',
-  Rescan: '다시 스캔',
   You: '나',
   Scanned: '스캔한 상품',
   'Type a barcode instead': '바코드 직접 입력',
@@ -336,4 +333,17 @@ export const ko: Record<string, string> = {
     '텔레그램에서 @{bot}이 열립니다. 시작을 누르고 돌아오세요.',
   Telegram: '텔레그램',
   'Waiting for Telegram…': '텔레그램 기다리는 중…',
+  // Decided 2026-12-12: continuous scanning, remove one, Cancel all.
+  'Point at the next barcode': '다음 바코드를 비추세요',
+  'No connection, so the item was not checked.': '연결이 없어 상품을 확인하지 못했습니다.',
+  'The item could not be checked just now.': '지금은 상품을 확인할 수 없습니다.',
+  'Removed {name}': '{name} 뺐습니다',
+  'Remove {name}': '{name} 빼기',
+  'One less {name}': '{name} 하나 빼기',
+  'Your basket is empty. Scan an item to start again.':
+    '장바구니가 비었습니다. 상품을 스캔해 다시 시작하세요.',
+  'Cancel all': '전체 취소',
+  'Remove all {items}?': '{items}을 모두 뺄까요?',
+  Keep: '유지',
+  'Remove all': '모두 빼기',
 };
