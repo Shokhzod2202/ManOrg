@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  COOLDOWN_MS,
   fitScale,
   FORMATS,
+  itemKey,
   frameInPicture,
   isRepeat,
   REPEAT_MS,
@@ -91,5 +93,22 @@ describe('trustedAtOnce (decided 2026-12-10: faster scanning)', () => {
     expect(trustedAtOnce('4607109845132')).toBe(false); // one digit wrong
     expect(trustedAtOnce('HP1.abc')).toBe(false); // a pass QR
     expect(trustedAtOnce('ABC-123')).toBe(false); // Code 128
+  });
+});
+
+describe('continuous scanning (decided 2026-12-12: like a shop scanner)', () => {
+  it('pauses briefly after a read, shorter than the same item is ignored', () => {
+    expect(COOLDOWN_MS).toBeGreaterThanOrEqual(500);
+    expect(COOLDOWN_MS).toBeLessThan(REPEAT_MS);
+  });
+
+  it('treats UPC-A read with or without a leading 0 as one item', () => {
+    expect(itemKey('0711844120013')).toBe(itemKey('711844120013'));
+    expect(isRepeat({ code: '711844120013', at: 1000 }, '0711844120013', 1500)).toBe(true);
+    expect(confirmed({ code: '0711844120013', at: 1000 }, '711844120013', 1066)).toBe(true);
+    // Different items, and codes without a valid check digit, stay apart.
+    expect(itemKey('8801234567893')).not.toBe(itemKey('0711844120013'));
+    expect(itemKey('0007')).toBe('0007');
+    expect(itemKey('0711844120014')).toBe('0711844120014');
   });
 });
