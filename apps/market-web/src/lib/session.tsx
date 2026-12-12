@@ -64,6 +64,9 @@ const ASKED = 'haydar.store.askedOrg';
  */
 function takeAskedFromUrl(): void {
   const url = new URL(window.location.href);
+  // On the join page ?org= is the workplace to ask to join, not one to open: taking it away left
+  // the staff invite link with no code (decided 2026-12-12).
+  if (url.pathname === '/join') return;
   const asked = url.searchParams.get('org');
   if (!asked) return;
   try {

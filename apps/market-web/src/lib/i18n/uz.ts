@@ -364,6 +364,13 @@ export const uz: Record<string, string> = {
   'Join link': 'Qo‘shilish havolasi',
   'Join link for stores': 'Do‘konlar uchun qo‘shilish havolasi',
   'Join your workplace': 'Ish joyingizga qo‘shiling',
+  'Create an account or sign in. You then come back here and ask to join.':
+    'Hisob yarating yoki kiring. Keyin shu yerga qaytib, qo‘shilishni so‘raysiz.',
+  'Open the app': 'Ilovani ochish',
+  'Signed in as {name}. The workplace’s admins approve your request.':
+    '{name} sifatida kirdingiz. So‘rovingizni ish joyi adminlari tasdiqlaydi.',
+  'First your account, then you ask to join the workplace that sent you the link.':
+    'Avval hisobingizni yarating, keyin havolani yuborgan ish joyiga qo‘shilishni so‘raysiz.',
   Key: 'Kalit',
   'Kind of business': 'Biznes turi',
   Language: 'Til',
