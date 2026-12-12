@@ -135,6 +135,8 @@ export interface CallOptions {
   ifMatch?: number;
   /** Return the body as a file (a PDF), not JSON. */
   blob?: boolean;
+  /** A key that makes sending the same request again safe (the server takes it once). */
+  idempotencyKey?: string;
 }
 
 export async function api<T>(
@@ -146,6 +148,7 @@ export async function api<T>(
   const headers: Record<string, string> = {};
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   if (opts.ifMatch !== undefined) headers['If-Match'] = `"${opts.ifMatch}"`;
+  if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey;
   let body: string | FormData | undefined;
   // A file upload (payment proof) goes as multipart; the browser sets its boundary.
   if (opts.body instanceof FormData) body = opts.body;
