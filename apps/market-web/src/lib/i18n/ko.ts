@@ -2264,6 +2264,13 @@ export const ko: Record<string, string> = {
     '켜짐: 고객이 없는 바코드를 스캔하면 고객 휴대폰이 여기로 보냅니다.',
   'Off: clients’ phones send nothing, and no new reports are kept.':
     '꺼짐: 고객 휴대폰은 아무것도 보내지 않고, 새 보고도 남기지 않습니다.',
+  'by Product Code': '제품 코드로',
+  'by Barcode': '바코드로',
+  'Full copy': '전체 복사',
+  'Copy as': '복사 방식',
+  'Pick list copy': '피킹 목록 복사',
+  'Left out, no unit barcode: {names}': '낱개 바코드가 없어 빠짐: {names}',
+  'Left out, no product code: {names}': '제품 코드가 없어 빠짐: {names}',
   'You were invited. Create an account or sign in with the email address the invite was sent to.':
     '초대를 받았습니다. 초대받은 이메일 주소로 계정을 만들거나 로그인하세요.',
   'Signed in as {name}. Accept the invite to join with the role it gives you.':

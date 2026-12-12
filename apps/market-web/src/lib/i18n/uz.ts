@@ -2303,6 +2303,13 @@ export const uz: Record<string, string> = {
     'Yoqilgan: mijoz sizda yo‘q shtrix-kodni skanerlasa, uning telefoni uni shu yerga yuboradi.',
   'Off: clients’ phones send nothing, and no new reports are kept.':
     'O‘chirilgan: mijozlar telefoni hech narsa yubormaydi va yangi xabarlar saqlanmaydi.',
+  'by Product Code': 'Mahsulot kodi bo‘yicha',
+  'by Barcode': 'Shtrix-kod bo‘yicha',
+  'Full copy': 'To‘liq nusxa',
+  'Copy as': 'Nusxalash turi',
+  'Pick list copy': 'Yig‘ish ro‘yxatini nusxalash',
+  'Left out, no unit barcode: {names}': 'Dona shtrix-kodi yo‘q, qo‘shilmadi: {names}',
+  'Left out, no product code: {names}': 'Mahsulot kodi yo‘q, qo‘shilmadi: {names}',
   'You were invited. Create an account or sign in with the email address the invite was sent to.':
     'Sizni taklif qilishdi. Taklif yuborilgan email manzili bilan hisob yarating yoki kiring.',
   'Signed in as {name}. Accept the invite to join with the role it gives you.':

@@ -14,12 +14,15 @@ import {
 import { ErrorNote, Loaded } from '../../../../components/ui';
 import { get, patch, post } from '../../../../lib/api';
 import { shortDate } from '../../../../lib/format';
-import { getLocale, t } from '../../../../lib/i18n';
+import { useHabit } from '../../../../lib/habits';
+import { getLocale, mark, t } from '../../../../lib/i18n';
+import { COPY_TYPES, type CopyType, pickCopy } from '../../../../lib/pick-copy';
 import { useAction, useLoad } from '../../../../lib/use-load';
 
 interface PickItem {
   productId: string;
   code: string | null;
+  barcode: string | null;
   name: string;
   quantity: number;
   caseQuantity: number | null;
@@ -181,54 +184,95 @@ function Body({ o, reload, set }: { o: Order; reload: () => void; set: (o: Order
   );
 }
 
+const COPY_LABELS: Record<CopyType, string> = {
+  code: mark('by Product Code'),
+  barcode: mark('by Barcode'),
+  full: mark('Full copy'),
+};
+
 function PickList({ id }: { id: string }) {
   const list = useLoad(() => get<{ items: PickItem[] }>(`/orders/${id}/pick-list`), [id]);
   const [copied, setCopied] = useState(false);
+  // Decided 2026-12-11 (owner): copy by product code (default), by barcode, or the full table,
+  // for bulk input into a store's inventory app. Smart defaults learn the type copied most.
+  const [type, setType, learned] = useHabit<CopyType>('pick.copy', 'code', COPY_TYPES);
   const amount = (i: PickItem) =>
     i.boxes !== null && i.caseQuantity
       ? `${i.quantity} (${t('{n} boxes', { n: i.boxes })}${i.loose ? ` + ${i.loose}` : ''})`
       : String(i.quantity);
   return (
     <Loaded state={list}>
-      {(d) => (
-        <div className="stack" data-testid="pick-list">
-          <table>
-            <thead>
-              <tr>
-                <th>{t('Code')}</th>
-                <th>{t('Product')}</th>
-                <th className="num">{t('Amount')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.items.map((i) => (
-                <tr key={i.productId}>
-                  <td className="muted">{i.code ?? '—'}</td>
-                  <td>{i.name}</td>
-                  <td className="num">
-                    <b>{amount(i)}</b>
-                  </td>
+      {(d) => {
+        const copy = pickCopy(d.items, type, (i) => `${i.code ?? '-'}\t${i.name}\t${amount(i)}`);
+        return (
+          <div className="stack" data-testid="pick-list">
+            <table>
+              <thead>
+                <tr>
+                  <th>{t('Code')}</th>
+                  <th>{t('Product')}</th>
+                  <th className="num">{t('Amount')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="row">
-            <button
-              type="button"
-              className="small-btn ghost"
-              onClick={() =>
-                void navigator.clipboard
-                  .writeText(
-                    d.items.map((i) => `${i.code ?? '-'}\t${i.name}\t${amount(i)}`).join('\n'),
-                  )
-                  .then(() => setCopied(true))
-              }
-            >
-              {copied ? t('Copied') : t('Copy')}
-            </button>
+              </thead>
+              <tbody>
+                {d.items.map((i) => (
+                  <tr key={i.productId}>
+                    <td className="muted">{i.code ?? '—'}</td>
+                    <td>{i.name}</td>
+                    <td className="num">
+                      <b>{amount(i)}</b>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="row">
+              <button
+                type="button"
+                className="small-btn ghost"
+                disabled={!copy.text}
+                data-testid="pick-copy"
+                onClick={() =>
+                  void navigator.clipboard.writeText(copy.text).then(() => {
+                    setCopied(true);
+                    setType(type);
+                  })
+                }
+              >
+                {copied ? t('Copied') : t('Copy')}
+              </button>
+              <select
+                value={type}
+                style={{ width: 'auto' }}
+                aria-label={t('Copy as')}
+                data-testid="pick-copy-type"
+                onChange={(e) => {
+                  setType(e.target.value as CopyType, false);
+                  setCopied(false);
+                }}
+              >
+                {COPY_TYPES.map((c) => (
+                  <option key={c} value={c}>
+                    {t(COPY_LABELS[c])}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {copy.missing.length ? (
+              <span className="muted small" data-testid="pick-copy-missing">
+                {type === 'barcode'
+                  ? t('Left out, no unit barcode: {names}', { names: copy.missing.join(', ') })
+                  : t('Left out, no product code: {names}', { names: copy.missing.join(', ') })}
+              </span>
+            ) : null}
+            {learned ? (
+              <span className="muted small" data-testid="smart-default-note">
+                {t('✨ Opened on what you usually pick. Change it any time.')}
+              </span>
+            ) : null}
           </div>
-        </div>
-      )}
+        );
+      }}
     </Loaded>
   );
 }
