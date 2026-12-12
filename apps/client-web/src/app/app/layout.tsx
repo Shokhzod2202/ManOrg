@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 import { AppBar } from '../../components/app-bar';
 import { Icon, type IconName } from '../../components/icons';
+import { InstallBanner } from '../../components/install';
 import { t, tabLabel } from '../../lib/i18n';
 import { mark } from '../../lib/mark';
 import { useSession } from '../../lib/session';
@@ -37,7 +38,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     <>
       <main className="client">
         {/* Decided 2026-12-10 (owner): the top bar on the main tabs; detail screens keep Back. */}
-        {TABS.some((tab) => tab.href === path) ? <AppBar path={path} /> : null}
+        {TABS.some((tab) => tab.href === path) ? (
+          <>
+            <AppBar path={path} />
+            <InstallBanner />
+          </>
+        ) : null}
         {children}
       </main>
       <nav className="tabbar client-tabs" aria-label={t('Main')}>
