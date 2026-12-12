@@ -2202,4 +2202,22 @@ export const ko: Record<string, string> = {
   'SMS received': 'SMS 받음',
   'To confirm transfers from a bank SMS, set it up in Settings.':
     '은행 문자로 이체를 확인하려면 설정에서 준비하세요.',
+  'For customers': '고객을 위한',
+  'Bank Transfers': '계좌이체와',
+  '& Coupons': '쿠폰',
+  'Shop from your phone. No queue, no cash needed.':
+    '휴대폰으로 쇼핑하세요. 줄도, 현금도 필요 없습니다.',
+  'SCAN ME': '스캔하세요',
+  '★ NEW': '★ 신규',
+  'Point your camera': '카메라를 비추세요',
+  'Add your items': '상품을 담으세요',
+  'Pay or transfer': '결제하거나 이체하세요',
+  'Scan items with your phone': '휴대폰으로 상품을 스캔',
+  'Bonus: pay {pay},': '보너스: {pay} 결제 시',
+  'get {get}': '{get} 받기',
+  'Pay by coupon or bank transfer': '쿠폰 또는 계좌이체로 결제',
+  'Alerts on Telegram {bot}': '텔레그램 알림 {bot}',
+  'Poster language': '포스터 언어',
+  'Making the PDF…': 'PDF 만드는 중…',
+  'Could not make the PDF. Try again.': 'PDF를 만들지 못했습니다. 다시 시도하세요.',
 };
