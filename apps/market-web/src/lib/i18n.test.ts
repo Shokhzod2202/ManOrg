@@ -9,8 +9,8 @@ import { count } from './format';
 const STRING = String.raw`(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')`;
 
 /**
- * Every text the store app shows, read from the source: t('…') and mark('…') calls, and the
- * "{n} word" / "{n} words" pairs of count(n, 'word').
+ * Every text the store app shows, read from the source: t('…'), mark('…') and posterCopy('…')
+ * calls, and the "{n} word" / "{n} words" pairs of count(n, 'word').
  */
 export function sourceKeys(): string[] {
   const keys = new Set<string>();
@@ -19,9 +19,9 @@ export function sourceKeys(): string[] {
     for (const name of readdirSync(dir)) {
       const p = join(dir, name);
       if (statSync(p).isDirectory()) walk(p);
-      else if (/\.tsx?$/.test(name) && !name.endsWith('.test.ts') && !p.includes('/i18n/')) {
+      else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) && !p.includes('/i18n/')) {
         const src = readFileSync(p, 'utf8');
-        for (const m of src.matchAll(new RegExp(String.raw`\b(?:t|mark)\(\s*` + STRING, 'g')))
+        for (const m of src.matchAll(new RegExp(String.raw`\b(?:t|mark|posterCopy)\(\s*` + STRING, 'g')))
           keys.add(unq(m));
         for (const m of src.matchAll(
           new RegExp(String.raw`\bcount\([^,()]+(?:\([^()]*\))?[^,()]*,\s*` + STRING, 'g'),
