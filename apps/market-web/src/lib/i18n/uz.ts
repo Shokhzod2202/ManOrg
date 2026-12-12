@@ -364,6 +364,13 @@ export const uz: Record<string, string> = {
   'Join link': 'Qo‘shilish havolasi',
   'Join link for stores': 'Do‘konlar uchun qo‘shilish havolasi',
   'Join your workplace': 'Ish joyingizga qo‘shiling',
+  'Create an account or sign in. You then come back here and ask to join.':
+    'Hisob yarating yoki kiring. Keyin shu yerga qaytib, qo‘shilishni so‘raysiz.',
+  'Open the app': 'Ilovani ochish',
+  'Signed in as {name}. The workplace’s admins approve your request.':
+    '{name} sifatida kirdingiz. So‘rovingizni ish joyi adminlari tasdiqlaydi.',
+  'First your account, then you ask to join the workplace that sent you the link.':
+    'Avval hisobingizni yarating, keyin havolani yuborgan ish joyiga qo‘shilishni so‘raysiz.',
   Key: 'Kalit',
   'Kind of business': 'Biznes turi',
   Language: 'Til',
@@ -2296,4 +2303,30 @@ export const uz: Record<string, string> = {
     'Yoqilgan: mijoz sizda yo‘q shtrix-kodni skanerlasa, uning telefoni uni shu yerga yuboradi.',
   'Off: clients’ phones send nothing, and no new reports are kept.':
     'O‘chirilgan: mijozlar telefoni hech narsa yubormaydi va yangi xabarlar saqlanmaydi.',
+  'You were invited. Create an account or sign in with the email address the invite was sent to.':
+    'Sizni taklif qilishdi. Taklif yuborilgan email manzili bilan hisob yarating yoki kiring.',
+  'Signed in as {name}. Accept the invite to join with the role it gives you.':
+    '{name} sifatida kirdingiz. Taklifni qabul qiling va undagi rol bilan qo‘shiling.',
+  'Accept invite': 'Taklifni qabul qilish',
+  'Use the email address the invite was sent to. You then accept it.':
+    'Taklif yuborilgan email manzilidan foydalaning. Keyin uni qabul qilasiz.',
+  '{email} is on your staff now.': '{email} endi xodimlaringiz orasida.',
+  'Invite sent to {email}. The link works for 14 days.':
+    '{email} manziliga taklif yuborildi. Havola 14 kun ishlaydi.',
+  'Add by email': 'Email orqali qo‘shish',
+  'Someone who already has an account is added now. Anyone else gets an email with a link to join.':
+    'Hisobi bor odam darhol qo‘shiladi. Boshqalarga qo‘shilish havolasi bilan email yuboriladi.',
+  'Only an owner can add admins.': 'Adminlarni faqat egasi qo‘sha oladi.',
+  Invited: 'Taklif qilinganlar',
+  'The link works until {date}.': 'Havola {date} gacha ishlaydi.',
+  'Cancel invite': 'Taklifni bekor qilish',
+  // Decided 2026-12-12 (owner): Auto Stock In.
+  'Auto Stock In': 'Avtomatik kirim',
+  'Every delivery you accept goes into stock by itself, and an approved correction changes the stock to the corrected amounts. Each item goes to your item with the same barcode, or the one you chose last time. If one has no match, you are asked to choose.':
+    "Qabul qilgan har bir yetkazib berish omborga o'zi kiradi, tasdiqlangan tuzatish esa omborni tuzatilgan miqdorlarga o'zgartiradi. Har bir mahsulot shtrix-kodi bir xil mahsulotingizga yoki oxirgi marta tanlaganingizga qo'shiladi. Mosi bo'lmasa, tanlash so'raladi.",
+  'In stock · Auto Stock In': 'Omborda · Avtomatik kirim',
+  'Auto Stock In is on: this delivery goes into stock by itself once it is accepted.':
+    "Avtomatik kirim yoqilgan: bu yetkazib berish qabul qilingach omborga o'zi kiradi.",
+  'Auto Stock In changed the stock to the approved correction.':
+    "Avtomatik kirim omborni tasdiqlangan tuzatishga moslab o'zgartirdi.",
 };
