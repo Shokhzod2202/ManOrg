@@ -38,9 +38,12 @@ import {
   reviewSchema,
   type SettingsInput,
   settingsSchema,
+  type UnregisteredListQuery,
+  unregisteredListSchema,
 } from './checkout.schemas';
 import { CheckoutService } from './checkout.service';
 import { ClientChatService } from './client-chat.service';
+import { UnregisteredScansService } from './unregistered-scans.service';
 
 const uuid = new ParseUUIDPipe();
 
@@ -53,7 +56,30 @@ export class CheckoutController {
   constructor(
     private readonly checkout: CheckoutService,
     private readonly chat: ClientChatService,
+    private readonly unregistered: UnregisteredScansService,
   ) {}
+
+  /** Decided 2026-12-12 (owner): barcodes shoppers scanned that the store has not registered. */
+  @Get('unregistered-scans')
+  @RequireOrg('checkout.manage')
+  unregisteredScans(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(unregisteredListSchema) q: UnregisteredListQuery,
+  ) {
+    return this.unregistered.list(user, org, q.status);
+  }
+
+  @Post('unregistered-scans/:id/dismiss')
+  @HttpCode(200)
+  @RequireOrg('checkout.manage')
+  dismissUnregistered(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+  ) {
+    return this.unregistered.dismiss(user, org, id);
+  }
 
   @Get('summary')
   @RequireOrg('checkout.transfers.review')
