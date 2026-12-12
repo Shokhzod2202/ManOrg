@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { TelegramHandoff } from '../components/install';
 import { LocaleRoot } from '../lib/i18n';
+import { installHeadScript } from '../lib/install-script';
 import { SessionProvider } from '../lib/session';
 import './globals.css';
 import './client.css';
+import './install.css';
 
 const BASE = process.env.NEXT_PUBLIC_CLIENT_BASE_PATH ?? '';
 
@@ -33,10 +36,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         />
+        {/* Decided 2026-12-11 (owner): keeps the browser's install event for the Install button. */}
+        <script dangerouslySetInnerHTML={{ __html: installHeadScript(BASE) }} />
       </head>
       <body>
         <SessionProvider>
-          <LocaleRoot>{children}</LocaleRoot>
+          <LocaleRoot>
+            <TelegramHandoff />
+            {children}
+          </LocaleRoot>
         </SessionProvider>
       </body>
     </html>
