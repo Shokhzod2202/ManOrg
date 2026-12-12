@@ -1,12 +1,12 @@
 'use client';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { type FormEvent, Suspense, useState } from 'react';
+import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { FieldError, ErrorNote } from '../../components/ui';
 import { post, sessionCall } from '../../lib/api';
 import { BAKERY_APP_URL } from '../../lib/links';
 import { useSession } from '../../lib/session';
-import { nextQuery, safeNext } from '../../lib/next-page';
+import { isJoinPath, nextQuery, safeNext } from '../../lib/next-page';
 import { useAction } from '../../lib/use-load';
 import { SiteBrand } from '../../components/top-bar';
 import { OrgSearch } from '../../components/join-org';
@@ -48,6 +48,9 @@ function SignUp() {
   const fromLink = kindFrom(params.get('type'));
   // Decided 2026-12-07: from a join link, back to it (it then connects the new store).
   const next = safeNext(params.get('next'));
+  // Decided 2026-12-12 (owner): from a staff invite link, sign-up makes the account and goes back
+  // to the link to ask to join; it never offers to create an organization in its place.
+  const toJoinLink = isJoinPath(next);
   const [kind, setKind] = useState<Kind>(fromLink ?? 'contractor');
   const [picking, setPicking] = useState(fromLink === null);
   const [name, setName] = useState('');
@@ -56,12 +59,16 @@ function SignUp() {
   const [orgName, setOrgName] = useState('');
   // Decided 2026-12-11 (owner): sign-up offers Create or Join an existing organization.
   const [mode, setMode] = useState<'create' | 'join'>(
-    params.get('mode') === 'join' ? 'join' : 'create',
+    params.get('mode') === 'join' || toJoinLink ? 'join' : 'create',
   );
   // Search needs an account, so joining makes the account first, then finds the organization.
   const [fresh, setFresh] = useState(false);
   const act = useAction();
   const chosen = KINDS.find((k) => k.kind === kind) ?? KINDS[1]!;
+  // Already signed in: the invite link's own page asks to join.
+  useEffect(() => {
+    if (me && toJoinLink && next && !fresh) router.replace(next);
+  }, [me, toJoinLink, next, fresh, router]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -70,6 +77,7 @@ function SignUp() {
         await sessionCall('register', { name, email, password });
         setFresh(true);
         await reloadMe();
+        if (toJoinLink && next) router.push(next);
       });
       return;
     }
@@ -107,29 +115,37 @@ function SignUp() {
               : t('Create an organization')
             : t('Create your account')}
         </h2>
-        <div className="mode-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'create'}
-            className={mode === 'create' ? 'on' : ''}
-            onClick={() => setMode('create')}
-          >
-            {t('Create an organization')}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'join'}
-            className={mode === 'join' ? 'on' : ''}
-            onClick={() => setMode('join')}
-            data-testid="mode-join"
-          >
-            {t('Join an organization')}
-          </button>
-        </div>
+        {toJoinLink ? null : (
+          <div className="mode-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'create'}
+              className={mode === 'create' ? 'on' : ''}
+              onClick={() => setMode('create')}
+            >
+              {t('Create an organization')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'join'}
+              className={mode === 'join' ? 'on' : ''}
+              onClick={() => setMode('join')}
+              data-testid="mode-join"
+            >
+              {t('Join an organization')}
+            </button>
+          </div>
+        )}
         {mode === 'join' ? (
-          me ? (
+          toJoinLink ? (
+            <p className="muted small" data-testid="signup-join-link">
+              {t(
+                'First your account, then you ask to join the workplace that sent you the link.',
+              )}
+            </p>
+          ) : me ? (
             <OrgSearch
               onSent={(o) =>
                 // A new account sets itself up while the request waits; others see the waiting page.
@@ -233,7 +249,9 @@ function SignUp() {
             {act.busy
               ? t('Creating…')
               : mode === 'join'
-                ? t('Create account and find the organization')
+                ? toJoinLink
+                  ? t('Create account')
+                  : t('Create account and find the organization')
                 : me
                   ? t('Create organization')
                   : t('Create account')}

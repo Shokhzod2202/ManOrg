@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextQuery, safeNext } from './next-page';
+import { isJoinPath, joinPath, nextQuery, safeNext } from './next-page';
 
 describe('safeNext (decided 2026-12-07)', () => {
   it('keeps this app’s connect page', () => {
@@ -15,6 +15,22 @@ describe('safeNext (decided 2026-12-07)', () => {
     });
     expect(safeNext(`/oauth/authorize?${q}`)).toBe(`/oauth/authorize?${q}`);
     expect(safeNext('/oauth/authorize/../x?a=1')).toBeNull();
+  });
+  it('keeps the staff invite link, so its code survives sign-up and sign-in (2026-12-12)', () => {
+    const id = '3f2b8a1c-9d4e-4f5a-8b6c-7d8e9f0a1b2c';
+    expect(joinPath(id)).toBe(`/join?org=${id}`);
+    expect(safeNext(joinPath(id))).toBe(`/join?org=${id}`);
+    expect(isJoinPath(joinPath(id))).toBe(true);
+    expect(nextQuery(joinPath(id), '&')).toBe(`&next=%2Fjoin%3Forg%3D${id}`);
+    for (const bad of [
+      'join',
+      '/join',
+      '/join?org=abc',
+      '/join?org=',
+      `/join?org=${id}&x=1`,
+      `//join?org=${id}`,
+    ])
+      expect(safeNext(bad)).toBeNull();
   });
   it('drops anything else', () => {
     for (const bad of [

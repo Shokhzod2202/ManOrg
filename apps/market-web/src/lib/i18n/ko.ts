@@ -358,6 +358,13 @@ export const ko: Record<string, string> = {
   'Join link': '가입 링크',
   'Join link for stores': '매장용 가입 링크',
   'Join your workplace': '직장에 합류',
+  'Create an account or sign in. You then come back here and ask to join.':
+    '계정을 만들거나 로그인하세요. 그다음 이곳으로 돌아와 가입을 요청합니다.',
+  'Open the app': '앱 열기',
+  'Signed in as {name}. The workplace’s admins approve your request.':
+    '{name}(으)로 로그인됨. 직장 관리자가 요청을 승인합니다.',
+  'First your account, then you ask to join the workplace that sent you the link.':
+    '먼저 계정을 만들고, 링크를 보낸 직장에 가입을 요청합니다.',
   Key: '키',
   'Kind of business': '사업 종류',
   Language: '언어',
