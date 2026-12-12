@@ -4,7 +4,7 @@ import { Welcome } from '../../../components/welcome';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ProductTile } from '../../../components/cards';
 import { Scanner } from '../../../components/scanner';
-import { TelegramPrompt } from '../../../components/telegram';
+import { TelegramPopup } from '../../../components/telegram';
 import { ErrorNote, Loaded } from '../../../components/ui';
 import { CancelAll } from '../../../components/cancel-all';
 import { del, get, patch } from '../../../lib/api';
@@ -37,12 +37,6 @@ import { useLoad } from '../../../lib/use-load';
 export default function Scan() {
   const stores = useLoad(() => get<{ stores: StoreRow[] }>('/client/stores'));
   const [storeId, setStoreId] = useState<string | null>(null);
-  // Just joined a store (?telegram=1): offer Telegram updates once.
-  const [justJoined, setJustJoined] = useState(false);
-  useEffect(() => {
-    setJustJoined(new URLSearchParams(window.location.search).get('telegram') === '1');
-  }, []);
-
   // Decided 2026-12-10 (owner): the store is switched in the top bar.
   useEffect(() => {
     const onStore = (e: Event) => setStoreId((e as CustomEvent<string>).detail);
@@ -69,7 +63,7 @@ export default function Scan() {
     >
       {() => (
         <>
-          {justJoined ? <TelegramPrompt /> : null}
+          <TelegramPopup />
           {storeId ? <InStore key={storeId} storeId={storeId} /> : null}
         </>
       )}
