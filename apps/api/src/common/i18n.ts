@@ -211,6 +211,15 @@ const KO: Record<string, string> = {
   'Open the catalog': '카탈로그 열기',
   Catalog: '카탈로그',
   'No products to show right now.': '지금 보여줄 상품이 없습니다.',
+  // Decided 2026-12-12 (owner): Add by email on the Staff page.
+  'You are invited to {org} on Haydar Systems': 'Haydar Systems의 {org}에 초대되었습니다',
+  'Hello,\n\n{name} invited you to join {org} on Haydar Systems as {role}. To accept, open this link within {days} days, then sign up or sign in with this email address:\n\n{link}\n\nIf you did not expect this, ignore this email.':
+    '안녕하세요.\n\n{name}님이 Haydar Systems의 {org}에 {role}(으)로 초대했습니다. 수락하려면 {days}일 안에 이 링크를 열고 이 이메일 주소로 가입하거나 로그인하세요:\n\n{link}\n\n예상하지 못한 메일이라면 무시하세요.',
+  'You were added to {org} on Haydar Systems': 'Haydar Systems의 {org}에 추가되었습니다',
+  'Hello {person},\n\n{name} added you to {org} on Haydar Systems as {role}. Sign in to start. If you belong to more than one organization, switch to {org} at the top of the app.':
+    '{person}님, 안녕하세요.\n\n{name}님이 Haydar Systems의 {org}에 {role}(으)로 추가했습니다. 로그인해서 시작하세요. 여러 조직에 속해 있다면 앱 위쪽에서 {org}(으)로 전환하세요.',
+  'an admin': '관리자',
+  'a staff member': '직원',
 };
 
 const UZ: Record<string, string> = {
@@ -429,6 +438,16 @@ const UZ: Record<string, string> = {
   'Open the catalog': 'Katalogni ochish',
   Catalog: 'Katalog',
   'No products to show right now.': 'Hozircha koʻrsatadigan mahsulot yoʻq.',
+  // Decided 2026-12-12 (owner): Add by email on the Staff page.
+  'You are invited to {org} on Haydar Systems':
+    'Siz Haydar Systemsdagi {org} ga taklif qilindingiz',
+  'Hello,\n\n{name} invited you to join {org} on Haydar Systems as {role}. To accept, open this link within {days} days, then sign up or sign in with this email address:\n\n{link}\n\nIf you did not expect this, ignore this email.':
+    'Salom.\n\n{name} sizni Haydar Systemsdagi {org} ga {role} sifatida taklif qildi. Qabul qilish uchun ushbu havolani {days} kun ichida oching, soʻng shu email manzili bilan roʻyxatdan oʻting yoki kiring:\n\n{link}\n\nAgar buni kutmagan boʻlsangiz, bu xatni eʼtiborsiz qoldiring.',
+  'You were added to {org} on Haydar Systems': 'Siz Haydar Systemsdagi {org} ga qoʻshildingiz',
+  'Hello {person},\n\n{name} added you to {org} on Haydar Systems as {role}. Sign in to start. If you belong to more than one organization, switch to {org} at the top of the app.':
+    'Salom, {person}.\n\n{name} sizni Haydar Systemsdagi {org} ga {role} sifatida qoʻshdi. Boshlash uchun kiring. Agar bir nechta tashkilotga aʼzo boʻlsangiz, ilova tepasida {org} ga oʻting.',
+  'an admin': 'admin',
+  'a staff member': 'xodim',
 };
 
 export const SERVER_TEXT: Record<Exclude<Locale, 'en'>, Record<string, string>> = {

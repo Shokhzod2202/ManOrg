@@ -24,17 +24,23 @@ import {
   passwordCheckSchema,
   handOverSchema,
   createMemberSchema,
+  type InviteMemberInput,
+  inviteMemberSchema,
   type ListMembersInput,
   listMembersSchema,
   type UpdateMemberInput,
   updateMemberSchema,
 } from './members.schemas';
+import { InvitesService } from './invites.service';
 import { MembersService } from './members.service';
 
 @Controller('members')
 @RequireOrg('members.manage')
 export class MembersController {
-  constructor(private readonly members: MembersService) {}
+  constructor(
+    private readonly members: MembersService,
+    private readonly invites: InvitesService,
+  ) {}
 
   @Get()
   list(
@@ -52,6 +58,36 @@ export class MembersController {
     @ZodBody(createMemberSchema) body: CreateMemberInput,
   ) {
     return this.members.create(user, org, body);
+  }
+
+  /**
+   * Decided 2026-12-12 (owner): Add by email. An email with an account is added at once; one
+   * without gets an emailed one-time invite link. Only owners add or invite admins.
+   */
+  @Post('invite')
+  invite(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(inviteMemberSchema) body: InviteMemberInput,
+  ) {
+    return this.invites.invite(user, org, body);
+  }
+
+  /** Invites still waiting for the person to accept. */
+  @Get('invites')
+  listInvites(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.invites.list(user, org);
+  }
+
+  /** Cancel an invite; its link stops working. */
+  @Post('invites/:id/revoke')
+  @HttpCode(200)
+  revokeInvite(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.invites.revoke(user, org, id);
   }
 
   @Patch(':id')

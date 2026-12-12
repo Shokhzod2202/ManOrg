@@ -22,12 +22,19 @@ describe('safeNext (decided 2026-12-07)', () => {
     expect(safeNext(joinPath(id))).toBe(`/join?org=${id}`);
     expect(isJoinPath(joinPath(id))).toBe(true);
     expect(nextQuery(joinPath(id), '&')).toBe(`&next=%2Fjoin%3Forg%3D${id}`);
+    // An emailed invite's link keeps its one-time code too.
+    const code = 'Ab3_-xYz0123456789Q';
+    expect(joinPath(id, code)).toBe(`/join?org=${id}&invite=${code}`);
+    expect(safeNext(joinPath(id, code))).toBe(joinPath(id, code));
+    expect(isJoinPath(joinPath(id, code))).toBe(true);
     for (const bad of [
       'join',
       '/join',
       '/join?org=abc',
       '/join?org=',
       `/join?org=${id}&x=1`,
+      `/join?org=${id}&invite=short`,
+      `/join?org=${id}&invite=${'a'.repeat(20)}&x=1`,
       `//join?org=${id}`,
     ])
       expect(safeNext(bad)).toBeNull();

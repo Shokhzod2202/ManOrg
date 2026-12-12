@@ -58,3 +58,19 @@ export const passwordCheckSchema = z.strictObject({
   password: z.string().min(1, 'Enter your password.').max(200),
 });
 export type PasswordCheckInput = z.infer<typeof passwordCheckSchema>;
+
+/**
+ * Decided 2026-12-12 (owner): Add by email on the Staff page. An email with an account is added at
+ * once (as POST /members); an email without one gets an emailed invite.
+ */
+export const inviteMemberSchema = z.strictObject({
+  email,
+  role: z.enum(['admin', 'employee']),
+});
+export type InviteMemberInput = z.infer<typeof inviteMemberSchema>;
+
+/** The one-time code from an emailed invite link. */
+export const acceptInviteSchema = z.strictObject({
+  token: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/, 'This invite link is not valid.'),
+});
+export type AcceptInviteInput = z.infer<typeof acceptInviteSchema>;
