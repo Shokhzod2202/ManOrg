@@ -66,7 +66,7 @@ const short = (v: unknown, max: number) =>
 export function readDetails(
   details: string | undefined,
 ): Pick<ScanRead, 'forms' | 'sent' | 'answer'> {
-  let d: unknown = null;
+  let d: unknown;
   try {
     d = details ? JSON.parse(details) : null;
   } catch {
