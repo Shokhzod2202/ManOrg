@@ -9,6 +9,7 @@ import { StorageService } from '../storage/storage.service';
 import {
   type AddCustomItemInput,
   type CreateCustomSupplierInput,
+  type MergeCustomSupplierInput,
   type UpdateCustomItemInput,
   type UpdateCustomSupplierInput,
 } from './custom-suppliers.schemas';
@@ -18,6 +19,7 @@ type SupplierRow = {
   name: string;
   phone: string | null;
   note: string | null;
+  mergedIntoOrgId: string | null;
   archivedAt: Date | null;
   version: number;
 };
@@ -78,13 +80,16 @@ export class CustomSuppliersService {
     private readonly storage: StorageService,
   ) {}
 
-  private supplier(s: SupplierRow, itemCount?: number) {
+  private supplier(s: SupplierRow, itemCount?: number, orgNames?: Map<string, string>) {
     return {
       id: s.id,
       name: s.name,
       phone: s.phone,
       note: s.note,
       archived: s.archivedAt !== null,
+      mergedInto: s.mergedIntoOrgId
+        ? { id: s.mergedIntoOrgId, name: orgNames?.get(s.mergedIntoOrgId) ?? null }
+        : null,
       ...(itemCount !== undefined ? { itemCount } : {}),
       version: s.version,
     };
@@ -119,7 +124,8 @@ export class CustomSuppliersService {
       });
       // Working suppliers first, then archived ones.
       const sorted = [...rows].sort((a, b) => Number(!!a.archivedAt) - Number(!!b.archivedAt));
-      return { items: sorted.map((r) => this.supplier(r, r._count.items)) };
+      const names = await this.orgNames(tx, rows);
+      return { items: sorted.map((r) => this.supplier(r, r._count.items, names)) };
     });
   }
 
@@ -157,7 +163,7 @@ export class CustomSuppliersService {
       });
       const shown = await Promise.all(items.map((i) => this.item(i)));
       return {
-        ...this.supplier(s, shown.filter((i) => !i.archived).length),
+        ...this.supplier(s, shown.filter((i) => !i.archived).length, await this.orgNames(tx, [s])),
         items: shown,
       };
     });
@@ -186,6 +192,8 @@ export class CustomSuppliersService {
           ...(input.archived !== undefined
             ? { archivedAt: input.archived ? (before.archivedAt ?? new Date()) : null }
             : {}),
+          // Bringing a merged supplier back undoes the merge: the store orders here again.
+          ...(restored ? { mergedIntoOrgId: null } : {}),
           version: { increment: 1 },
         },
       });
@@ -203,7 +211,61 @@ export class CustomSuppliersService {
         before: this.supplier(before),
         after: this.supplier(after),
       });
-      return this.supplier(after);
+      return this.supplier(after, undefined, await this.orgNames(tx, [after]));
+    });
+  }
+
+  /**
+   * Decided 2026-12-13 (owner): the supplier joined ManOrg, so the store moves over to its real
+   * account. The store must already be connected with that account (asked or approved). The custom
+   * supplier is archived and points at the real one; its open orders stay, so the store can still
+   * take them into stock or cancel them. Bringing the supplier back undoes the merge.
+   */
+  merge(
+    user: AuthUser,
+    org: OrgContext,
+    id: string,
+    version: number,
+    input: MergeCustomSupplierInput,
+  ) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await this.find(tx, org, id);
+      if (before.mergedIntoOrgId)
+        throw Errors.conflict('ALREADY_MERGED', 'This supplier already moved to its own account.');
+      const link = await tx.contractorLink.findFirst({
+        where: {
+          contractorOrgId: org.organizationId,
+          organizationId: input.organizationId,
+          status: { in: ['pending', 'approved'] },
+        },
+        select: { id: true },
+      });
+      if (!link)
+        throw Errors.unprocessable(
+          'NOT_CONNECTED',
+          'Connect with this supplier first, then move over.',
+        );
+      const result = await tx.customSupplier.updateMany({
+        where: { id, organizationId: org.organizationId, version },
+        data: {
+          mergedIntoOrgId: input.organizationId,
+          archivedAt: before.archivedAt ?? new Date(),
+          version: { increment: 1 },
+        },
+      });
+      if (result.count === 0) throw Errors.versionConflict();
+      const after = await this.find(tx, org, id);
+      const names = await this.orgNames(tx, [after]);
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'custom_supplier.merge',
+        entity: 'custom_supplier',
+        entityId: id,
+        before: this.supplier(before),
+        after: this.supplier(after, undefined, names),
+      });
+      return this.supplier(after, undefined, names);
     });
   }
 
@@ -346,6 +408,19 @@ export class CustomSuppliersService {
       imageKey: i.imageKey,
       archived: i.archivedAt !== null,
     };
+  }
+
+  /** Names of the real organizations merged suppliers moved to (any signed-in user reads them). */
+  private async orgNames(tx: Tx, rows: { mergedIntoOrgId: string | null }[]) {
+    const ids = [
+      ...new Set(rows.map((r) => r.mergedIntoOrgId).filter((v): v is string => v !== null)),
+    ];
+    if (!ids.length) return new Map<string, string>();
+    const orgs = await tx.organization.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, name: true },
+    });
+    return new Map(orgs.map((o) => [o.id, o.name]));
   }
 
   private async find(tx: Tx, org: OrgContext, id: string) {

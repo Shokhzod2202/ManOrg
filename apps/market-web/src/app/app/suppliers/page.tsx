@@ -29,6 +29,7 @@ interface OwnSupplier {
   name: string;
   phone: string | null;
   archived: boolean;
+  mergedInto: { id: string; name: string | null } | null;
   itemCount: number;
 }
 interface Listed {
@@ -190,7 +191,11 @@ function OwnSuppliers() {
                 >
                   <div className="row between">
                     <h3>{s.name}</h3>
-                    {s.archived ? <span className="pill grey">{t('Archived')}</span> : null}
+                    {s.mergedInto ? (
+                      <span className="pill">{t('On Haydar Store')}</span>
+                    ) : s.archived ? (
+                      <span className="pill grey">{t('Archived')}</span>
+                    ) : null}
                   </div>
                   <span className="muted small">
                     {[s.phone, t('{n} items', { n: s.itemCount })].filter(Boolean).join(' · ')}

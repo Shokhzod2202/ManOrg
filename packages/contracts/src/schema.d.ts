@@ -5436,6 +5436,26 @@ export interface paths {
         patch: operations["updateCustomSupplier"];
         trace?: never;
     };
+    "/market/custom-suppliers/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a private supplier over to its real ManOrg account (store admins)
+         * @description Decided 2026-12-13 (owner). The supplier joined ManOrg and the store is connected with it (asked or approved; 422 NOT_CONNECTED otherwise). The private supplier is archived and points at the real account; its open orders stay, so the store can still take them into stock or cancel them. 409 ALREADY_MERGED. Bringing the supplier back (PATCH archived false) undoes the merge. Audited.
+         */
+        post: operations["mergeCustomSupplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/custom-suppliers/{id}/items": {
         parameters: {
             query?: never;
@@ -7901,6 +7921,12 @@ export interface components {
             phone: string | null;
             note: string | null;
             archived: boolean;
+            /** @description The real ManOrg account the store moved this supplier over to, if any. */
+            mergedInto: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+            } | null;
             itemCount?: number;
             version: number;
         };
@@ -22202,6 +22228,50 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    mergeCustomSupplier: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description The supplier's real ManOrg organization.
+                     */
+                    organizationId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplier"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
             428: components["responses"]["PreconditionRequired"];
         };
     };

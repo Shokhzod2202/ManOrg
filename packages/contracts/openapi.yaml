@@ -10284,6 +10284,47 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-suppliers/{id}/merge:
+    post:
+      operationId: mergeCustomSupplier
+      summary: Move a private supplier over to its real ManOrg account (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). The supplier joined ManOrg and the store is connected with it
+        (asked or approved; 422 NOT_CONNECTED otherwise). The private supplier is archived and
+        points at the real account; its open orders stay, so the store can still take them into
+        stock or cancel them. 409 ALREADY_MERGED. Bringing the supplier back (PATCH archived
+        false) undoes the merge. Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [organizationId]
+              properties:
+                organizationId:
+                  description: The supplier's real ManOrg organization.
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplier' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
   /market/custom-suppliers/{id}/items:
     post:
       operationId: addCustomSupplierItem
@@ -17924,13 +17965,20 @@ components:
           type: integer
     CustomSupplier:
       type: object
-      required: [id, name, phone, note, archived, version]
+      required: [id, name, phone, note, archived, mergedInto, version]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         phone: { type: [string, 'null'] }
         note: { type: [string, 'null'] }
         archived: { type: boolean }
+        mergedInto:
+          description: The real ManOrg account the store moved this supplier over to, if any.
+          type: [object, 'null']
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: [string, 'null'] }
         itemCount: { type: integer }
         version: { type: integer }
     CustomSupplierItem:

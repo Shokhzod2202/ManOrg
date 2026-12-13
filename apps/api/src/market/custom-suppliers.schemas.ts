@@ -17,6 +17,9 @@ export const updateCustomSupplierSchema = z
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
 
+/** Decided 2026-12-13 (owner): the supplier joined ManOrg; move over to its real account. */
+export const mergeCustomSupplierSchema = z.strictObject({ organizationId: z.uuid() });
+
 const unit = z.enum(['box', 'piece']);
 const unitsPerBox = z.number().int().min(1).max(10_000);
 /** Won per ordered unit (per box or per piece); optional, so ordering works without prices. */
@@ -38,5 +41,6 @@ export const updateCustomItemSchema = z
 
 export type CreateCustomSupplierInput = z.infer<typeof createCustomSupplierSchema>;
 export type UpdateCustomSupplierInput = z.infer<typeof updateCustomSupplierSchema>;
+export type MergeCustomSupplierInput = z.infer<typeof mergeCustomSupplierSchema>;
 export type AddCustomItemInput = z.infer<typeof addCustomItemSchema>;
 export type UpdateCustomItemInput = z.infer<typeof updateCustomItemSchema>;
