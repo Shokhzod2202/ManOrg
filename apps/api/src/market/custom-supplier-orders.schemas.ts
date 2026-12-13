@@ -27,5 +27,30 @@ export const updateCustomOrderSchema = z
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
 
+/**
+ * Decided 2026-12-13 (owner): what the supplier may change on the order link, all optional: how
+ * many they have of an item (null: as ordered), that they have none, and their price (null: none).
+ */
+export const supplierOrderSchema = z
+  .strictObject({
+    note,
+    lines: z
+      .array(
+        z
+          .strictObject({
+            id: z.uuid(),
+            quantity: z.number().int().min(0).max(100_000).nullable(),
+            outOfStock: z.boolean(),
+            price: z.number().int().min(0).max(100_000_000).nullable(),
+          })
+          .partial({ quantity: true, outOfStock: true, price: true }),
+      )
+      .max(500)
+      .refine((l) => new Set(l.map((x) => x.id)).size === l.length, 'Each line only once.'),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
+
 export type PlaceCustomOrderInput = z.infer<typeof placeCustomOrderSchema>;
 export type UpdateCustomOrderInput = z.infer<typeof updateCustomOrderSchema>;
+export type SupplierOrderInput = z.infer<typeof supplierOrderSchema>;

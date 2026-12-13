@@ -1,16 +1,21 @@
 import { Injectable } from '@nestjs/common';
-import { actorFor, AuditService } from '../audit/audit.service';
+import { actorFor, type AuditActor, AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
 import { localDate } from '../common/time';
 import { DatabaseService } from '../database/database.service';
 import { type Tx } from '../database/prisma-client';
 import { StorageService } from '../storage/storage.service';
+import { catalogTokenOrg, newCatalogToken } from './catalog-links.service';
 import {
   type PlaceCustomOrderInput,
+  type SupplierOrderInput,
   type UpdateCustomOrderInput,
 } from './custom-supplier-orders.schemas';
 import { itemBarcode } from './custom-suppliers.service';
+
+/** The supplier has no account: changes made on the order link name the system stand-in. */
+const SYSTEM: AuditActor = { type: 'user', id: '00000000-0000-4000-8000-000000000000' };
 
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -41,6 +46,9 @@ type LineRow = {
   unitsPerBox: number;
   quantity: number;
   price: number | null;
+  supplierQuantity: number | null;
+  outOfStock: boolean;
+  supplierPrice: number | null;
   item: {
     imageKey: string | null;
     product: { imageUrl: string; barcodes: { barcode: string; unitsPerScan: number }[] };
@@ -56,23 +64,47 @@ type OrderRow = {
   status: string;
   createdAt: Date;
   version: number;
+  shareToken: string | null;
+  supplierUpdatedAt: Date | null;
+  supplierNote: string | null;
   supplier: { name: string };
-  lines: { quantity: number; price: number | null }[];
+  lines: PricedLine[];
 };
+
+type PricedLine = {
+  quantity: number;
+  price: number | null;
+  supplierQuantity: number | null;
+  outOfStock: boolean;
+  supplierPrice: number | null;
+};
+
+/**
+ * What a line comes to once the supplier has looked at it: their quantity when they changed it
+ * (none when out of stock), and their price, else the store's.
+ */
+function settled(l: PricedLine) {
+  const quantity = l.outOfStock ? 0 : (l.supplierQuantity ?? l.quantity);
+  const unitPrice = l.supplierPrice ?? l.price;
+  return { quantity, unitPrice, amount: unitPrice === null ? null : unitPrice * quantity };
+}
 
 type FullOrder = Omit<OrderRow, 'supplier' | 'lines'> & {
   supplier: { name: string; phone: string | null };
   lines: LineRow[];
 };
 
-/** What the priced lines add up to, and how many lines have no price yet. */
-function totals(lines: { quantity: number; price: number | null }[]) {
+/** What the priced lines add up to, and how many lines still coming have no price yet. */
+function totals(lines: PricedLine[]) {
+  const s = lines.map(settled);
   return {
     lineCount: lines.length,
-    total: lines.reduce((sum, l) => sum + (l.price ?? 0) * l.quantity, 0),
-    unpricedLines: lines.filter((l) => l.price === null).length,
+    total: s.reduce((sum, l) => sum + (l.amount ?? 0), 0),
+    unpricedLines: s.filter((l) => l.unitPrice === null && l.quantity > 0).length,
   };
 }
+
+const sharePath = (token: string | null) => (token ? `/o/${token}` : null);
 
 /**
  * Decided 2026-12-13 (owner): a store orders from one of its own suppliers like from a
@@ -100,12 +132,16 @@ export class CustomSupplierOrdersService {
       status: o.status as 'placed' | 'cancelled' | 'received',
       placedAt: o.createdAt.toISOString(),
       ...totals(o.lines),
+      sharePath: sharePath(o.shareToken),
+      supplierUpdatedAt: o.supplierUpdatedAt?.toISOString() ?? null,
+      supplierNote: o.supplierNote,
       version: o.version,
     };
   }
 
   private async line(l: LineRow) {
     const key = l.item.imageKey || l.item.product.imageUrl || null;
+    const s = settled(l);
     return {
       id: l.id,
       itemId: l.itemId,
@@ -116,9 +152,14 @@ export class CustomSupplierOrdersService {
       unit: l.unit as 'box' | 'piece',
       unitsPerBox: l.unitsPerBox,
       quantity: l.quantity,
-      pieces: l.quantity * l.unitsPerBox,
       price: l.price,
-      amount: l.price === null ? null : l.price * l.quantity,
+      supplierQuantity: l.supplierQuantity,
+      outOfStock: l.outOfStock,
+      supplierPrice: l.supplierPrice,
+      finalQuantity: s.quantity,
+      pieces: s.quantity * l.unitsPerBox,
+      unitPrice: s.unitPrice,
+      amount: s.amount,
     };
   }
 
@@ -155,12 +196,13 @@ export class CustomSupplierOrdersService {
           pickupOn: day(input.pickupOn),
           note: input.note ?? null,
           createdById: user.userId,
+          shareToken: newCatalogToken(org.organizationId),
         },
       });
       await tx.customSupplierOrderLine.createMany({
         data: data.map((d) => ({ ...d, orderId: order.id })),
       });
-      const after = await this.load(tx, org, order.id);
+      const after = await this.load(tx, org.organizationId, order.id);
       await this.audit.record(tx, {
         organizationId: org.organizationId,
         actor: actorFor(user),
@@ -176,7 +218,7 @@ export class CustomSupplierOrdersService {
   /** The order as an invoice: the store, the supplier, every line and the totals. */
   get(user: AuthUser, org: OrgContext, orderId: string) {
     return this.db.run(dbContext(user, org), async (tx) =>
-      this.detail(tx, org, await this.load(tx, org, orderId)),
+      this.detail(tx, org, await this.load(tx, org.organizationId, orderId)),
     );
   }
 
@@ -188,7 +230,7 @@ export class CustomSupplierOrdersService {
     input: UpdateCustomOrderInput,
   ) {
     return this.db.run(dbContext(user, org), async (tx) => {
-      const before = await this.load(tx, org, orderId);
+      const before = await this.load(tx, org.organizationId, orderId);
       if (before.status !== 'placed')
         throw Errors.conflict('ORDER_CLOSED', 'This order can no longer be changed.');
       if (input.pickupOn !== undefined) await this.assertPickupDay(tx, org, input.pickupOn);
@@ -203,7 +245,18 @@ export class CustomSupplierOrdersService {
       });
       if (result.count === 0) throw Errors.versionConflict();
       if (input.lines && !input.cancelled) {
-        const data = await this.lineData(tx, org, before.supplierId, input.lines);
+        // The store's new quantities stand; what the supplier said about an item (none in
+        // stock, their price) stays with that item.
+        const kept = new Map(
+          before.lines.map((l) => [
+            l.itemId,
+            { outOfStock: l.outOfStock, supplierPrice: l.supplierPrice },
+          ]),
+        );
+        const data = (await this.lineData(tx, org, before.supplierId, input.lines)).map((d) => ({
+          ...d,
+          ...kept.get(d.itemId),
+        }));
         await tx.customSupplierOrderLine.deleteMany({
           where: { organizationId: org.organizationId, orderId },
         });
@@ -211,7 +264,7 @@ export class CustomSupplierOrdersService {
           data: data.map((d) => ({ ...d, orderId })),
         });
       }
-      const after = await this.load(tx, org, orderId);
+      const after = await this.load(tx, org.organizationId, orderId);
       await this.audit.record(tx, {
         organizationId: org.organizationId,
         actor: actorFor(user),
@@ -223,6 +276,142 @@ export class CustomSupplierOrdersService {
       });
       return this.detail(tx, org, after);
     });
+  }
+
+  /** The supplier's link for an order; orders placed before links existed get one now. */
+  share(user: AuthUser, org: OrgContext, orderId: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      let o = await this.load(tx, org.organizationId, orderId);
+      if (!o.shareToken) {
+        await tx.customSupplierOrder.update({
+          where: { id: orderId },
+          data: { shareToken: newCatalogToken(org.organizationId) },
+        });
+        await this.audit.record(tx, {
+          organizationId: org.organizationId,
+          actor: actorFor(user),
+          action: 'custom_supplier_order.share',
+          entity: 'custom_supplier_order',
+          entityId: orderId,
+          before: { link: false },
+          after: { link: true },
+        });
+        o = await this.load(tx, org.organizationId, orderId);
+      }
+      return this.detail(tx, org, o);
+    });
+  }
+
+  /**
+   * The order as the supplier sees it on the link: the store, the pickup day and each line with
+   * its photo, barcode, quantity and price. Nothing else of the store's. A wrong link answers 404.
+   */
+  async publicOrder(token: string) {
+    const found = await this.byToken(token);
+    return this.db.run(found.ctx, async (tx) =>
+      this.publicView(tx, found.storeId, await this.load(tx, found.storeId, found.id)),
+    );
+  }
+
+  /** The supplier's changes from the link, while the order is still placed. */
+  async supplierUpdate(token: string, version: number, input: SupplierOrderInput) {
+    const found = await this.byToken(token);
+    return this.db.run(found.ctx, async (tx) => {
+      const before = await this.load(tx, found.storeId, found.id);
+      if (before.status !== 'placed')
+        throw Errors.conflict('ORDER_CLOSED', 'This order can no longer be changed.');
+      const byId = new Map(before.lines.map((l) => [l.id, l]));
+      const unknown = (input.lines ?? []).filter((l) => !byId.has(l.id));
+      if (unknown.length) throw Errors.validation({ lines: ['A line is not on this order.'] });
+      const result = await tx.customSupplierOrder.updateMany({
+        where: { id: found.id, organizationId: found.storeId, version },
+        data: {
+          ...(input.note !== undefined ? { supplierNote: input.note } : {}),
+          supplierUpdatedAt: new Date(),
+          version: { increment: 1 },
+        },
+      });
+      if (result.count === 0) throw Errors.versionConflict();
+      for (const l of input.lines ?? []) {
+        const was = byId.get(l.id)!;
+        const quantity =
+          l.quantity === undefined ? undefined : l.quantity === was.quantity ? null : l.quantity;
+        await tx.customSupplierOrderLine.update({
+          where: { id: l.id },
+          data: {
+            ...(quantity !== undefined ? { supplierQuantity: quantity } : {}),
+            ...(l.outOfStock !== undefined ? { outOfStock: l.outOfStock } : {}),
+            ...(l.price !== undefined ? { supplierPrice: l.price } : {}),
+          },
+        });
+      }
+      const after = await this.load(tx, found.storeId, found.id);
+      await this.audit.record(tx, {
+        organizationId: found.storeId,
+        actor: SYSTEM,
+        action: 'custom_supplier_order.supplier_update',
+        entity: 'custom_supplier_order',
+        entityId: found.id,
+        before: { via: 'order_link', ...this.auditView(before) },
+        after: { via: 'order_link', ...this.auditView(after) },
+      });
+      return this.publicView(tx, found.storeId, after);
+    });
+  }
+
+  /**
+   * The order a link points at. The token carries the store's id, so the order is looked up
+   * inside that store with row-level security on; it is then read on behalf of the admin who
+   * placed it (as catalog links are), since organizations are readable to signed-in people only.
+   */
+  private async byToken(token: string) {
+    const storeId = catalogTokenOrg(token);
+    if (!storeId) throw Errors.notFound('Order');
+    const row = await this.db.run({ organizationId: storeId, userId: null }, (tx) =>
+      tx.customSupplierOrder.findFirst({
+        where: { organizationId: storeId, shareToken: token },
+        select: { id: true, createdById: true },
+      }),
+    );
+    if (!row) throw Errors.notFound('Order');
+    return { id: row.id, storeId, ctx: { organizationId: storeId, userId: row.createdById } };
+  }
+
+  private async publicView(tx: Tx, storeId: string, o: FullOrder) {
+    const store = await tx.organization.findUniqueOrThrow({
+      where: { id: storeId },
+      select: { name: true, phone: true, address: true },
+    });
+    const lines = await Promise.all(o.lines.map((l) => this.line(l)));
+    return {
+      store,
+      supplierName: o.supplier.name,
+      number: o.number,
+      pickupOn: iso(o.pickupOn),
+      placedAt: o.createdAt.toISOString(),
+      note: o.note,
+      status: o.status as 'placed' | 'cancelled' | 'received',
+      supplierNote: o.supplierNote,
+      supplierUpdatedAt: o.supplierUpdatedAt?.toISOString() ?? null,
+      ...totals(o.lines),
+      version: o.version,
+      lines: lines.map((l) => ({
+        id: l.id,
+        name: l.name,
+        barcode: l.barcode,
+        imageUrl: l.imageUrl,
+        unit: l.unit,
+        unitsPerBox: l.unitsPerBox,
+        quantity: l.quantity,
+        price: l.price,
+        supplierQuantity: l.supplierQuantity,
+        outOfStock: l.outOfStock,
+        supplierPrice: l.supplierPrice,
+        finalQuantity: l.finalQuantity,
+        unitPrice: l.unitPrice,
+        amount: l.amount,
+      })),
+    };
   }
 
   private async detail(tx: Tx, org: OrgContext, o: FullOrder) {
@@ -238,9 +427,9 @@ export class CustomSupplierOrdersService {
     };
   }
 
-  private async load(tx: Tx, org: OrgContext, orderId: string): Promise<FullOrder> {
+  private async load(tx: Tx, organizationId: string, orderId: string): Promise<FullOrder> {
     const o = await tx.customSupplierOrder.findFirst({
-      where: { id: orderId, organizationId: org.organizationId },
+      where: { id: orderId, organizationId },
       include: {
         supplier: { select: { name: true, phone: true } },
         lines: { orderBy: { sortOrder: 'asc' }, include: LINE_INCLUDE },
@@ -310,7 +499,7 @@ export class CustomSupplierOrdersService {
 
   private auditView(
     o: { pickupOn: Date; note: string | null; status: string } & {
-      lines: { name: string; quantity: number; unit: string; price: number | null }[];
+      lines: (PricedLine & { name: string; unit: string })[];
     },
   ) {
     return {
@@ -322,6 +511,9 @@ export class CustomSupplierOrdersService {
         quantity: l.quantity,
         unit: l.unit,
         price: l.price,
+        supplierQuantity: l.supplierQuantity,
+        outOfStock: l.outOfStock,
+        supplierPrice: l.supplierPrice,
       })),
     };
   }

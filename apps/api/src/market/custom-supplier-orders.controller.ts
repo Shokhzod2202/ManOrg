@@ -1,16 +1,29 @@
-import { Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { IfMatchVersion } from '../common/if-match';
 import {
   type AuthUser,
   CurrentOrg,
   CurrentUser,
   type OrgContext,
+  Public,
   RequireOrg,
 } from '../common/request-context';
 import { ZodBody } from '../common/zod';
 import {
   type PlaceCustomOrderInput,
   placeCustomOrderSchema,
+  type SupplierOrderInput,
+  supplierOrderSchema,
   type UpdateCustomOrderInput,
   updateCustomOrderSchema,
 } from './custom-supplier-orders.schemas';
@@ -64,5 +77,46 @@ export class CustomSupplierOrdersController {
     @ZodBody(updateCustomOrderSchema) body: UpdateCustomOrderInput,
   ) {
     return this.orders.update(user, org, orderId, version, body);
+  }
+
+  /** The supplier's no-sign-in link for an order, made now if the order has none yet. */
+  @Post('custom-supplier-orders/:orderId/share')
+  @HttpCode(200)
+  @RequireOrg('market.customSuppliers.manage')
+  share(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('orderId', uuid) orderId: string,
+  ) {
+    return this.orders.share(user, org, orderId);
+  }
+}
+
+/**
+ * Decided 2026-12-13 (owner): the order link a store sends its own supplier. No account; the
+ * token is the only key, and requests are rate-limited per network address.
+ */
+@Controller('public/custom-orders')
+export class CustomSupplierOrderLinkController {
+  constructor(private readonly orders: CustomSupplierOrdersService) {}
+
+  @Get(':token')
+  @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  view(@Param('token') token: string) {
+    return this.orders.publicOrder(token);
+  }
+
+  @Patch(':token')
+  @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  change(
+    @Param('token') token: string,
+    @IfMatchVersion() version: number,
+    @ZodBody(supplierOrderSchema) body: SupplierOrderInput,
+  ) {
+    return this.orders.supplierUpdate(token, version, body);
   }
 }
