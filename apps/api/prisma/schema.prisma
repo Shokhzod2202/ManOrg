@@ -411,6 +411,8 @@ model Organization {
   saleImports                 SaleImport[]
   userHabits                  UserHabit[]
   supplierProductMaps         SupplierProductMap[]
+  customSuppliers             CustomSupplier[]
+  customSupplierItems         CustomSupplierItem[]
   operationManuals            OperationManual[]
   expenses                    Expense[]
   subscription                Subscription?
@@ -658,6 +660,7 @@ model Product {
   appPrices        AppPrice[]
   newProducts      NewProduct[]
   clientLines      ClientPurchaseLine[]
+  customItems      CustomSupplierItem[]
 
   @@unique([id, organizationId])
   @@map("products")
@@ -2591,6 +2594,61 @@ model SupplierProductMap {
 
   @@unique([organizationId, supplierProductId])
   @@map("supplier_product_maps")
+}
+
+/// Decided 2026-12-13 (owner): a supplier a store keeps for itself, e.g. a big wholesaler that will
+/// never open a Haydar account. Only that store sees it: the row is the store's own data (tenant
+/// RLS), so it never shows in search, the directory or another store. Archived, never deleted.
+model CustomSupplier {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  name            String
+  phone           String?
+  note            String?
+  /// For the later merge: the real organization this supplier turned out to be, once it joined.
+  mergedIntoOrgId String?   @map("merged_into_org_id") @db.Uuid
+  createdById     String    @map("created_by") @db.Uuid
+  archivedAt      DateTime? @map("archived_at") @db.Timestamptz(3)
+  version         Int       @default(1)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  items        CustomSupplierItem[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, archivedAt])
+  @@map("custom_suppliers")
+}
+
+/// One of the store's own items it buys from a custom supplier, with the store's photo of how the
+/// supplier's product looks, whether it is ordered by the box or by the piece, and an optional
+/// price per ordered unit (won). The barcode is the item's own (product_barcodes).
+model CustomSupplierItem {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  supplierId     String    @map("supplier_id") @db.Uuid
+  productId      String    @map("product_id") @db.Uuid
+  /// A storage key of kind 'product' in this organization; empty uses the item's own picture.
+  imageKey       String?   @map("image_key")
+  /// 'box' or 'piece'.
+  unit           String    @default("box")
+  /// Pieces in one box; 1 when ordered by the piece.
+  unitsPerBox    Int       @default(1) @map("units_per_box")
+  price          Int?
+  sortOrder      Int       @default(0) @map("sort_order")
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier     CustomSupplier @relation(fields: [supplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  product      Product        @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@index([organizationId, supplierId])
+  @@map("custom_supplier_items")
 }
 
 // ---------------------------------------------------------------------------

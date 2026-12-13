@@ -542,6 +542,13 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         createdById: admin!.id,
       },
     });
+    // Decided 2026-12-13: a store's own supplier with one item on its list.
+    const customSupplier = await tx.customSupplier.create({
+      data: { ...org, name: 'Fixture supplier', createdById: admin!.id },
+    });
+    await tx.customSupplierItem.create({
+      data: { ...org, supplierId: customSupplier.id, productId: product.id },
+    });
     // Decided 2026-12-09 (docs/client/MANUAL.md): clients and Handheld Checkout.
     const mine = { ...org, userId: client.id };
     await tx.clientJoinLink.create({

@@ -1,0 +1,42 @@
+import { z } from 'zod';
+
+/** Decided 2026-12-13 (owner): a store's own private suppliers and what it buys there. */
+
+const name = z.string().trim().min(1, 'Give the supplier a name.').max(120);
+const phone = z.string().trim().max(40).nullable();
+const note = z.string().trim().max(500).nullable();
+
+export const createCustomSupplierSchema = z.strictObject({
+  name,
+  phone: phone.optional(),
+  note: note.optional(),
+});
+
+export const updateCustomSupplierSchema = z
+  .strictObject({ name, phone, note, archived: z.boolean() })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
+
+const unit = z.enum(['box', 'piece']);
+const unitsPerBox = z.number().int().min(1).max(10_000);
+/** Won per ordered unit (per box or per piece); optional, so ordering works without prices. */
+const price = z.number().int().min(0).max(100_000_000).nullable();
+const imageKey = z.string().trim().min(1).max(200).nullable();
+
+export const addCustomItemSchema = z.strictObject({
+  productId: z.uuid(),
+  unit: unit.default('box'),
+  unitsPerBox: unitsPerBox.optional(),
+  price: price.optional(),
+  imageKey: imageKey.optional(),
+});
+
+export const updateCustomItemSchema = z
+  .strictObject({ unit, unitsPerBox, price, imageKey, archived: z.boolean() })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
+
+export type CreateCustomSupplierInput = z.infer<typeof createCustomSupplierSchema>;
+export type UpdateCustomSupplierInput = z.infer<typeof updateCustomSupplierSchema>;
+export type AddCustomItemInput = z.infer<typeof addCustomItemSchema>;
+export type UpdateCustomItemInput = z.infer<typeof updateCustomItemSchema>;

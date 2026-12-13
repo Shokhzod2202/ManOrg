@@ -1,0 +1,384 @@
+import { Injectable } from '@nestjs/common';
+import { actorFor, AuditService } from '../audit/audit.service';
+import { Errors } from '../common/errors';
+import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
+import { DatabaseService } from '../database/database.service';
+import { type Tx } from '../database/prisma-client';
+import { parseKey } from '../storage/storage-keys';
+import { StorageService } from '../storage/storage.service';
+import {
+  type AddCustomItemInput,
+  type CreateCustomSupplierInput,
+  type UpdateCustomItemInput,
+  type UpdateCustomSupplierInput,
+} from './custom-suppliers.schemas';
+
+type SupplierRow = {
+  id: string;
+  name: string;
+  phone: string | null;
+  note: string | null;
+  archivedAt: Date | null;
+  version: number;
+};
+
+const ITEM_INCLUDE = {
+  product: {
+    select: {
+      name: true,
+      imageUrl: true,
+      productCode: true,
+      caseQuantity: true,
+      deletedAt: true,
+      barcodes: {
+        select: { barcode: true, unitsPerScan: true },
+        orderBy: { createdAt: 'asc' as const },
+      },
+    },
+  },
+} as const;
+
+type ItemRow = {
+  id: string;
+  productId: string;
+  imageKey: string | null;
+  unit: string;
+  unitsPerBox: number;
+  price: number | null;
+  sortOrder: number;
+  archivedAt: Date | null;
+  version: number;
+  product: {
+    name: string;
+    imageUrl: string;
+    productCode: string | null;
+    caseQuantity: number | null;
+    deletedAt: Date | null;
+    barcodes: { barcode: string; unitsPerScan: number }[];
+  };
+};
+
+/** The item's own barcode: the one that counts one piece, or else the first one added. */
+export function itemBarcode(barcodes: { barcode: string; unitsPerScan: number }[]): string | null {
+  return (barcodes.find((b) => b.unitsPerScan === 1) ?? barcodes[0])?.barcode ?? null;
+}
+
+/**
+ * Decided 2026-12-13 (owner): custom suppliers. A store adds a supplier that has no Haydar account
+ * (e.g. a big wholesaler) and the list of its own items it buys there, each with the store's photo
+ * of the supplier's product, box or piece, and an optional price. The rows are the store's own
+ * (tenant RLS), so nobody else ever sees them. Admins only; every change is audited; nothing is
+ * deleted (archived instead).
+ */
+@Injectable()
+export class CustomSuppliersService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly audit: AuditService,
+    private readonly storage: StorageService,
+  ) {}
+
+  private supplier(s: SupplierRow, itemCount?: number) {
+    return {
+      id: s.id,
+      name: s.name,
+      phone: s.phone,
+      note: s.note,
+      archived: s.archivedAt !== null,
+      ...(itemCount !== undefined ? { itemCount } : {}),
+      version: s.version,
+    };
+  }
+
+  private async item(i: ItemRow) {
+    const key = i.imageKey || i.product.imageUrl || null;
+    return {
+      id: i.id,
+      productId: i.productId,
+      name: i.product.name,
+      productCode: i.product.productCode,
+      barcode: itemBarcode(i.product.barcodes),
+      imageKey: i.imageKey,
+      imageUrl: key ? await this.storage.signedUrl(key) : null,
+      unit: i.unit as 'box' | 'piece',
+      unitsPerBox: i.unitsPerBox,
+      price: i.price,
+      archived: i.archivedAt !== null || i.product.deletedAt !== null,
+      version: i.version,
+    };
+  }
+
+  list(user: AuthUser, org: OrgContext) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const rows = await tx.customSupplier.findMany({
+        where: { organizationId: org.organizationId },
+        orderBy: { name: 'asc' },
+        include: {
+          _count: { select: { items: { where: { archivedAt: null } } } },
+        },
+      });
+      // Working suppliers first, then archived ones.
+      const sorted = [...rows].sort((a, b) => Number(!!a.archivedAt) - Number(!!b.archivedAt));
+      return { items: sorted.map((r) => this.supplier(r, r._count.items)) };
+    });
+  }
+
+  create(user: AuthUser, org: OrgContext, input: CreateCustomSupplierInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      await this.assertNameFree(tx, org, input.name);
+      const s = await tx.customSupplier.create({
+        data: {
+          organizationId: org.organizationId,
+          name: input.name,
+          phone: input.phone ?? null,
+          note: input.note ?? null,
+          createdById: user.userId,
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'custom_supplier.create',
+        entity: 'custom_supplier',
+        entityId: s.id,
+        after: this.supplier(s),
+      });
+      return this.supplier(s, 0);
+    });
+  }
+
+  get(user: AuthUser, org: OrgContext, id: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const s = await this.find(tx, org, id);
+      const items = await tx.customSupplierItem.findMany({
+        where: { organizationId: org.organizationId, supplierId: id },
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        include: ITEM_INCLUDE,
+      });
+      const shown = await Promise.all(items.map((i) => this.item(i)));
+      return {
+        ...this.supplier(s, shown.filter((i) => !i.archived).length),
+        items: shown,
+      };
+    });
+  }
+
+  update(
+    user: AuthUser,
+    org: OrgContext,
+    id: string,
+    version: number,
+    input: UpdateCustomSupplierInput,
+  ) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await this.find(tx, org, id);
+      const name = input.name ?? before.name;
+      const renamed = name.toLowerCase() !== before.name.toLowerCase();
+      const restored = input.archived === false && before.archivedAt !== null;
+      // A name stays free while the supplier is archived, so check it again when it comes back.
+      if ((renamed && !before.archivedAt) || restored) await this.assertNameFree(tx, org, name);
+      const result = await tx.customSupplier.updateMany({
+        where: { id, organizationId: org.organizationId, version },
+        data: {
+          ...(input.name !== undefined ? { name: input.name } : {}),
+          ...(input.phone !== undefined ? { phone: input.phone } : {}),
+          ...(input.note !== undefined ? { note: input.note } : {}),
+          ...(input.archived !== undefined
+            ? { archivedAt: input.archived ? (before.archivedAt ?? new Date()) : null }
+            : {}),
+          version: { increment: 1 },
+        },
+      });
+      if (result.count === 0) throw Errors.versionConflict();
+      const after = await this.find(tx, org, id);
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action:
+          input.archived === true && !before.archivedAt
+            ? 'custom_supplier.archive'
+            : 'custom_supplier.update',
+        entity: 'custom_supplier',
+        entityId: id,
+        before: this.supplier(before),
+        after: this.supplier(after),
+      });
+      return this.supplier(after);
+    });
+  }
+
+  /**
+   * Adds one of the store's own items to the supplier's list. Box is the default with the item's
+   * case quantity as the pieces in a box; by the piece is always one. An item is listed once.
+   */
+  addItem(user: AuthUser, org: OrgContext, supplierId: string, input: AddCustomItemInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const s = await this.find(tx, org, supplierId);
+      if (s.archivedAt)
+        throw Errors.conflict('SUPPLIER_ARCHIVED', 'Bring this supplier back before adding items.');
+      const product = await tx.product.findFirst({
+        where: { id: input.productId, organizationId: org.organizationId, deletedAt: null },
+        select: { id: true, caseQuantity: true },
+      });
+      if (!product) throw Errors.notFound('Product');
+      const listed = await tx.customSupplierItem.findFirst({
+        where: {
+          organizationId: org.organizationId,
+          supplierId,
+          productId: product.id,
+          archivedAt: null,
+        },
+        select: { id: true },
+      });
+      if (listed)
+        throw Errors.conflict('ITEM_LISTED', 'This item is already on this supplier’s list.');
+      if (input.imageKey) await this.assertImage(org, input.imageKey);
+      const last = await tx.customSupplierItem.aggregate({
+        where: { organizationId: org.organizationId, supplierId },
+        _max: { sortOrder: true },
+      });
+      const unitsPerBox =
+        input.unit === 'piece' ? 1 : (input.unitsPerBox ?? product.caseQuantity ?? 1);
+      const created = await tx.customSupplierItem.create({
+        data: {
+          organizationId: org.organizationId,
+          supplierId,
+          productId: product.id,
+          unit: input.unit,
+          unitsPerBox,
+          price: input.price ?? null,
+          imageKey: input.imageKey ?? null,
+          sortOrder: (last._max.sortOrder ?? -1) + 1,
+        },
+        include: ITEM_INCLUDE,
+      });
+      const shown = await this.item(created);
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'custom_supplier_item.add',
+        entity: 'custom_supplier_item',
+        entityId: created.id,
+        after: this.auditItem(created),
+      });
+      return shown;
+    });
+  }
+
+  updateItem(
+    user: AuthUser,
+    org: OrgContext,
+    supplierId: string,
+    itemId: string,
+    version: number,
+    input: UpdateCustomItemInput,
+  ) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      await this.find(tx, org, supplierId);
+      const before = await tx.customSupplierItem.findFirst({
+        where: { id: itemId, organizationId: org.organizationId, supplierId },
+        include: ITEM_INCLUDE,
+      });
+      if (!before) throw Errors.notFound('Item');
+      if (input.imageKey) await this.assertImage(org, input.imageKey);
+      if (input.archived === false && before.archivedAt) {
+        const listed = await tx.customSupplierItem.findFirst({
+          where: {
+            organizationId: org.organizationId,
+            supplierId,
+            productId: before.productId,
+            archivedAt: null,
+          },
+          select: { id: true },
+        });
+        if (listed)
+          throw Errors.conflict('ITEM_LISTED', 'This item is already on this supplier’s list.');
+      }
+      const unit = input.unit ?? before.unit;
+      const unitsPerBox =
+        unit === 'piece'
+          ? 1
+          : (input.unitsPerBox ??
+            (input.unit === 'box' && before.unit === 'piece'
+              ? (before.product.caseQuantity ?? 1)
+              : before.unitsPerBox));
+      const result = await tx.customSupplierItem.updateMany({
+        where: { id: itemId, organizationId: org.organizationId, version },
+        data: {
+          unit,
+          unitsPerBox,
+          ...(input.price !== undefined ? { price: input.price } : {}),
+          ...(input.imageKey !== undefined ? { imageKey: input.imageKey } : {}),
+          ...(input.archived !== undefined
+            ? { archivedAt: input.archived ? (before.archivedAt ?? new Date()) : null }
+            : {}),
+          version: { increment: 1 },
+        },
+      });
+      if (result.count === 0) throw Errors.versionConflict();
+      const after = await tx.customSupplierItem.findUniqueOrThrow({
+        where: { id: itemId },
+        include: ITEM_INCLUDE,
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action:
+          input.archived === true && !before.archivedAt
+            ? 'custom_supplier_item.archive'
+            : 'custom_supplier_item.update',
+        entity: 'custom_supplier_item',
+        entityId: itemId,
+        before: this.auditItem(before),
+        after: this.auditItem(after),
+      });
+      return this.item(after);
+    });
+  }
+
+  private auditItem(i: ItemRow) {
+    return {
+      productId: i.productId,
+      name: i.product.name,
+      unit: i.unit,
+      unitsPerBox: i.unitsPerBox,
+      price: i.price,
+      imageKey: i.imageKey,
+      archived: i.archivedAt !== null,
+    };
+  }
+
+  private async find(tx: Tx, org: OrgContext, id: string) {
+    const s = await tx.customSupplier.findFirst({
+      where: { id, organizationId: org.organizationId },
+    });
+    if (!s) throw Errors.notFound('Supplier');
+    return s;
+  }
+
+  /** Two working suppliers with the same name would be confused on the Suppliers page. */
+  private async assertNameFree(tx: Tx, org: OrgContext, name: string) {
+    const same = await tx.customSupplier.findFirst({
+      where: {
+        organizationId: org.organizationId,
+        archivedAt: null,
+        name: { equals: name, mode: 'insensitive' },
+      },
+      select: { id: true },
+    });
+    if (same) throw Errors.conflict('NAME_TAKEN', 'You already have a supplier with this name.');
+  }
+
+  /** The photo must be one uploaded for this store's products (POST /market/product-images). */
+  private async assertImage(org: OrgContext, key: string) {
+    const parsed = parseKey(key);
+    if (
+      !parsed ||
+      parsed.organizationId !== org.organizationId ||
+      parsed.kind !== 'product' ||
+      !(await this.storage.exists(key))
+    ) {
+      throw Errors.validation({ imageKey: ['Upload the photo first and send its imageKey.'] });
+    }
+  }
+}
