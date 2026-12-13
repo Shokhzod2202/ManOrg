@@ -9967,6 +9967,7 @@ paths:
         counts the items still on its list.
       tags: [market]
       x-tenant-scoped: true
+      x-tenant-actor: contractor
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
       responses:
@@ -10026,6 +10027,7 @@ paths:
         and an optional price per ordered unit. Archived items stay in the list, marked.
       tags: [market]
       x-tenant-scoped: true
+      x-tenant-actor: contractor
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
         - $ref: '#/components/parameters/OrganizationId'
