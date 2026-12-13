@@ -531,6 +531,10 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         productId: product.id,
       },
     });
+    // Decided 2026-12-13 (#53): a store's Auto Stock In switch for one supplier.
+    await tx.storeSupplierAutoStockIn.create({
+      data: { ...org, supplierOrgId: bakery.id, autoStockIn: true },
+    });
     // Store platform M4.
     await tx.operationManual.create({ data: { ...org, title: 'Opening', createdById: admin!.id } });
     await tx.expense.create({

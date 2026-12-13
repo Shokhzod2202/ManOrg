@@ -457,6 +457,15 @@ describe('taking an order into stock', () => {
   });
 
   it('takes what is coming into stock in pieces, at the supplier’s price per piece', async () => {
+    // Decided 2026-12-13 (owner, #53): the supplier's Auto Stock In switch is stored only; its
+    // orders are still taken in by hand.
+    const sup = await store().get(`/market/custom-suppliers/${supplierId}`).expect(200);
+    await store()
+      .patch(`/market/custom-suppliers/${supplierId}`)
+      .set('If-Match', String(sup.body.version))
+      .send({ autoStockIn: true })
+      .expect(200);
+    expect(await moves(linkOrder)).toHaveLength(0);
     const now = await store().get(`/market/custom-supplier-orders/${linkOrder}`).expect(200);
     // Rice: 5 boxes of 4 at the supplier's 50,000 a box. Oil: out of stock.
     expect(now.body.lines[0]).toMatchObject({ finalQuantity: 5, pieces: 20, unitPrice: 50_000 });

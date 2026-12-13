@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Icon } from '../../../../components/icons';
+import { SupplierAutoStockIn } from '../../../../components/auto-stock-in';
 import { InvoiceList, useInvoices } from '../../../../components/invoices';
 import { Chat } from '../../../../components/chat';
 import { OrderForm } from '../../../../components/order-form';
@@ -117,6 +118,13 @@ export default function DistributorPage() {
                     .join(' · ')}
                 </span>
               </div>
+              {/* Decided 2026-12-13 (owner, #53): this supplier's own Auto Stock In switch. */}
+              <SupplierAutoStockIn
+                key={s.organization.id}
+                supplierId={s.organization.id}
+                initial={s.autoStockIn ?? false}
+                admin={org?.role === 'admin'}
+              />
               <nav className="tabs" role="tablist" aria-label={s.organization.name}>
                 {TABS.map(([k, label, icon]) => (
                   <button

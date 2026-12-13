@@ -2375,6 +2375,14 @@ export const ko: Record<string, string> = {
   'Cancel invite': '초대 취소',
   // Decided 2026-12-12 (owner): Auto Stock In.
   'Auto Stock In': '자동 입고',
+  // Decided 2026-12-13 (owner, #53): Auto Stock In per supplier.
+  'Auto Stock In for all suppliers': '모든 공급업체 자동 입고',
+  'Auto Stock In for {name}': '{name} 자동 입고',
+  'Or turn it on for each supplier in Suppliers': '또는 공급업체에서 공급업체별로 켜세요',
+  'Deliveries from this supplier go into stock by themselves.':
+    '이 공급업체의 배송은 저절로 재고에 들어갑니다.',
+  'Saved for this supplier. Its orders still go into stock when you tap Take into stock.':
+    '이 공급업체에 저장됩니다. 주문은 여전히 재고로 받기를 누르면 재고에 들어갑니다.',
   'Every delivery you accept goes into stock by itself, and an approved correction changes the stock to the corrected amounts. Each item goes to your item with the same barcode, or the one you chose last time. If one has no match, you are asked to choose.':
     '수락한 배송은 저절로 재고에 들어가고, 승인된 정정은 재고를 정정된 수량으로 바꿉니다. 각 품목은 바코드가 같은 내 품목, 또는 지난번에 고른 품목으로 들어갑니다. 맞는 품목이 없으면 선택을 요청합니다.',
   'In stock · Auto Stock In': '재고 반영됨 · 자동 입고',

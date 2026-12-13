@@ -68,6 +68,7 @@ describe('custom suppliers', () => {
       phone: '010-1234-5678',
       note: null,
       archived: false,
+      autoStockIn: false,
       itemCount: 0,
       version: 1,
     });
@@ -192,6 +193,48 @@ describe('custom suppliers', () => {
       .set('If-Match', '3')
       .send({ archived: false })
       .expect(409);
+  });
+
+  it('keeps an Auto Stock In switch, off at first; only admins change it, audited (#53)', async () => {
+    const made = await store()
+      .post('/market/custom-suppliers')
+      .send({ name: 'Seoul Spices' })
+      .expect(201);
+    const id = made.body.id as string;
+    expect(made.body.autoStockIn).toBe(false);
+    await api
+      .as(worker, storeId)
+      .patch(`/market/custom-suppliers/${id}`)
+      .set('If-Match', '1')
+      .send({ autoStockIn: true })
+      .expect(403);
+    await api
+      .as(otherAdmin, otherId)
+      .patch(`/market/custom-suppliers/${id}`)
+      .set('If-Match', '1')
+      .send({ autoStockIn: true })
+      .expect(404);
+    await store()
+      .patch(`/market/custom-suppliers/${id}`)
+      .set('If-Match', '1')
+      .send({ autoStockIn: 'yes' })
+      .expect(400);
+    const on = await store()
+      .patch(`/market/custom-suppliers/${id}`)
+      .set('If-Match', '1')
+      .send({ autoStockIn: true })
+      .expect(200);
+    expect(on.body).toMatchObject({ autoStockIn: true, version: 2 });
+    const list = await store().get('/market/custom-suppliers').expect(200);
+    const rows = list.body.items as { id: string; autoStockIn: boolean }[];
+    expect(rows.find((s) => s.id === id)?.autoStockIn).toBe(true);
+    // Turning one on changes no other supplier.
+    expect(rows.filter((s) => s.id !== id).every((s) => !s.autoStockIn)).toBe(true);
+    const audit = await auditFor(id, { organizationId: storeId, userId: admin.userId });
+    expect(audit.find((a) => a.action === 'custom_supplier.update')).toMatchObject({
+      before: { autoStockIn: false },
+      after: { autoStockIn: true },
+    });
   });
 });
 

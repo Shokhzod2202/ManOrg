@@ -5919,9 +5919,29 @@ export interface paths {
         get: operations["getStockSettings"];
         /**
          * Set expiry alert days and automatic stock-in of deliveries (M3)
-         * @description Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited. Shown to people as Auto Stock In. Decided 2026-12-12 (owner): with it on, an approved correction of a delivery already in stock (taken in by the switch or by hand, before or after it was turned on) moves the stock by the difference per item: more is received at the delivery's price, less is taken out as a correction (stock may go below 0 when some was sold, as with every stock change). A corrected line without a match is left to the admins (stock.receive_needed with correction true).
+         * @description Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited. Shown to people as Auto Stock In. Decided 2026-12-12 (owner): with it on, an approved correction of a delivery already in stock (taken in by the switch or by hand, before or after it was turned on) moves the stock by the difference per item: more is received at the delivery's price, less is taken out as a correction (stock may go below 0 when some was sold, as with every stock change). A corrected line without a match is left to the admins (stock.receive_needed with correction true). Decided 2026-12-13 (owner, #53): this is the switch for all suppliers; a delivery also goes in by itself when its own supplier's switch is on (setSupplierAutoStockIn).
          */
         put: operations["updateStockSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/stock/suppliers/{supplierId}/auto-stock-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn Auto Stock In on or off for one supplier (store admins)
+         * @description Decided 2026-12-13 (owner, issue #53). A delivery from this supplier goes into the store's stock by itself once it is confirmed, as with the switch for all suppliers (same matching by barcode or last choice; a line without a match takes nothing in and the admins are asked), and an approved correction moves that stock. Other suppliers are not changed. Every supplier starts off. The supplier must be one this store buys from (an approved link); otherwise 404. Store admins only (market.stock.settings); audited (stock.supplier_auto_stock_in).
+         */
+        put: operations["setSupplierAutoStockIn"];
         post?: never;
         delete?: never;
         options?: never;
@@ -7941,6 +7961,8 @@ export interface components {
             phone: string | null;
             note: string | null;
             archived: boolean;
+            /** @description Decided 2026-12-13 (owner, #53). Auto Stock In for this supplier, off at first. Stored and shown only; its orders are taken into stock by hand. Kept here when it is moved to a real account. */
+            autoStockIn: boolean;
             /** @description The real ManOrg account the store moved this supplier over to, if any. */
             mergedInto: {
                 /** Format: uuid */
@@ -22275,6 +22297,8 @@ export interface operations {
                     phone?: string | null;
                     note?: string | null;
                     archived?: boolean;
+                    /** @description Decided 2026-12-13 (owner, #53). Stored and shown only: orders from a private supplier are still taken into stock by hand. */
+                    autoStockIn?: boolean;
                 };
             };
         };
@@ -22527,6 +22551,8 @@ export interface operations {
                             /** @description Decided 2026-12-06. The store's price tier at this supplier. */
                             tier?: Record<string, never> | null;
                             terms?: components["schemas"]["MarketOrderTerms"];
+                            /** @description Decided 2026-12-13 (owner, #53). Auto Stock In is on for this supplier (setSupplierAutoStockIn); off until a store admin turns it on. */
+                            autoStockIn?: boolean;
                             /** @description Distributors only; the next three weeks' delivery days. */
                             nextDeliveryDays?: {
                                 /** Format: date */
@@ -23106,7 +23132,7 @@ export interface operations {
                         received: boolean;
                         /** @description Decided 2026-12-12 (owner): whether this store's Auto Stock In switch is on, and whether it took this delivery in or moved its stock to an approved correction (from the audit log). */
                         autoStockIn: {
-                            /** @description Auto Stock In is on for this store. */
+                            /** @description Auto Stock In is on for this delivery: the store's switch for all suppliers, or (decided 2026-12-13, owner, #53) its switch for this delivery's supplier. */
                             on: boolean;
                             /** @description Auto Stock In took this delivery into stock. */
                             received: boolean;
@@ -23718,7 +23744,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         expiryAlertDays: number[];
-                        /** @description Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner). */
+                        /** @description Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner). Decided 2026-12-13 (owner, #53): shown as Auto Stock In for all suppliers; each supplier also has its own switch (setSupplierAutoStockIn), and either one on is enough. */
                         autoReceiveDeliveries: boolean;
                     };
                 };
@@ -23742,6 +23768,7 @@ export interface operations {
             content: {
                 "application/json": {
                     expiryAlertDays?: number[];
+                    /** @description Auto Stock In for all suppliers (decided 2026-12-13, owner, */
                     autoReceiveDeliveries?: boolean;
                 };
             };
@@ -23755,8 +23782,47 @@ export interface operations {
                 content: {
                     "application/json": {
                         expiryAlertDays: number[];
-                        /** @description Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner). */
+                        /** @description Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner). Decided 2026-12-13 (owner, #53): shown as Auto Stock In for all suppliers; each supplier also has its own switch (setSupplierAutoStockIn), and either one on is enough. */
                         autoReceiveDeliveries: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setSupplierAutoStockIn: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                supplierId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    on: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        supplierId: string;
+                        autoStockIn: boolean;
                     };
                 };
             };

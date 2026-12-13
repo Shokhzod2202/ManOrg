@@ -10308,6 +10308,11 @@ paths:
                 phone: { type: [string, 'null'], maxLength: 40 }
                 note: { type: [string, 'null'], maxLength: 500 }
                 archived: { type: boolean }
+                autoStockIn:
+                  type: boolean
+                  description: >-
+                    Decided 2026-12-13 (owner, #53). Stored and shown only: orders from a private
+                    supplier are still taken into stock by hand.
       responses:
         '200':
           description: OK.
@@ -10552,6 +10557,11 @@ paths:
                           type: [object, 'null']
                         terms:
                           $ref: '#/components/schemas/MarketOrderTerms'
+                        autoStockIn:
+                          type: boolean
+                          description: >-
+                            Decided 2026-12-13 (owner, #53). Auto Stock In is on for this supplier
+                            (setSupplierAutoStockIn); off until a store admin turns it on.
                         nextDeliveryDays:
                           description: Distributors only; the next three weeks' delivery days.
                           type: array
@@ -11322,7 +11332,9 @@ paths:
                     properties:
                       on:
                         type: boolean
-                        description: Auto Stock In is on for this store.
+                        description: >-
+                          Auto Stock In is on for this delivery: the store's switch for all suppliers,
+                          or (decided 2026-12-13, owner, #53) its switch for this delivery's supplier.
                       received:
                         type: boolean
                         description: Auto Stock In took this delivery into stock.
@@ -12144,7 +12156,11 @@ paths:
                       type: integer
                   autoReceiveDeliveries:
                     type: boolean
-                    description: Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner).
+                    description: >-
+                      Deliveries this store accepts go into stock by themselves (decided 2026-12-11,
+                      owner). Decided 2026-12-13 (owner, #53): shown as Auto Stock In for all
+                      suppliers; each supplier also has its own switch
+                      (setSupplierAutoStockIn), and either one on is enough.
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -12165,7 +12181,9 @@ paths:
         turned on) moves the stock by the difference per item: more is received at the delivery's
         price, less is taken out as a correction (stock may go below 0 when some was sold, as with
         every stock change). A corrected line without a match is left to the admins
-        (stock.receive_needed with correction true).
+        (stock.receive_needed with correction true). Decided 2026-12-13 (owner, #53): this is the
+        switch for all suppliers; a delivery also goes in by itself when its own supplier's switch
+        is on (setSupplierAutoStockIn).
       tags:
         - market
       x-tenant-scoped: true
@@ -12189,6 +12207,7 @@ paths:
                     maximum: 365
                 autoReceiveDeliveries:
                   type: boolean
+                  description: Auto Stock In for all suppliers (decided 2026-12-13, owner, #53).
       responses:
         '200':
           description: OK.
@@ -12206,7 +12225,59 @@ paths:
                       type: integer
                   autoReceiveDeliveries:
                     type: boolean
-                    description: Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner).
+                    description: >-
+                      Deliveries this store accepts go into stock by themselves (decided 2026-12-11,
+                      owner). Decided 2026-12-13 (owner, #53): shown as Auto Stock In for all
+                      suppliers; each supplier also has its own switch
+                      (setSupplierAutoStockIn), and either one on is enough.
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/suppliers/{supplierId}/auto-stock-in:
+    put:
+      operationId: setSupplierAutoStockIn
+      summary: Turn Auto Stock In on or off for one supplier (store admins)
+      description: >-
+        Decided 2026-12-13 (owner, issue #53). A delivery from this supplier goes into the store's
+        stock by itself once it is confirmed, as with the switch for all suppliers (same matching by
+        barcode or last choice; a line without a match takes nothing in and the admins are asked),
+        and an approved correction moves that stock. Other suppliers are not changed. Every
+        supplier starts off. The supplier must be one this store buys from (an approved link);
+        otherwise 404. Store admins only (market.stock.settings); audited
+        (stock.supplier_auto_stock_in).
+      tags:
+        - market
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - { name: supplierId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [on]
+              properties:
+                on: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [supplierId, autoStockIn]
+                properties:
+                  supplierId: { type: string, format: uuid }
+                  autoStockIn: { type: boolean }
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
@@ -18001,13 +18072,19 @@ components:
           type: integer
     CustomSupplier:
       type: object
-      required: [id, name, phone, note, archived, mergedInto, version]
+      required: [id, name, phone, note, archived, mergedInto, autoStockIn, version]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         phone: { type: [string, 'null'] }
         note: { type: [string, 'null'] }
         archived: { type: boolean }
+        autoStockIn:
+          description: >-
+            Decided 2026-12-13 (owner, #53). Auto Stock In for this supplier, off at first. Stored
+            and shown only; its orders are taken into stock by hand. Kept here when it is moved to a
+            real account.
+          type: boolean
         mergedInto:
           description: The real ManOrg account the store moved this supplier over to, if any.
           type: [object, 'null']

@@ -172,6 +172,10 @@ export const stockSettingsSchema = z
   );
 export type StockSettingsInput = z.infer<typeof stockSettingsSchema>;
 
+/** Decided 2026-12-13 (owner, #53): Auto Stock In for one supplier of this store. */
+export const supplierAutoStockInSchema = z.strictObject({ on: z.boolean() });
+export type SupplierAutoStockInInput = z.infer<typeof supplierAutoStockInSchema>;
+
 export type StockQuery = z.infer<typeof stockQuerySchema>;
 export type ReceiveInput = z.infer<typeof receiveSchema>;
 export type ReceiveDeliveryInput = z.infer<typeof receiveDeliverySchema>;

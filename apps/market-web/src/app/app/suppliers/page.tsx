@@ -2,10 +2,11 @@
 import { type Terms, termsText } from '../../../components/terms';
 import Link from 'next/link';
 import { useState } from 'react';
+import { QuickAutoStockIn } from '../../../components/auto-stock-in';
 import { Avatar } from '../../../components/settings-sections';
 import { SupplierForm } from '../../../components/own-supplier-form';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
-import { get, post } from '../../../lib/api';
+import { get, patch, post } from '../../../lib/api';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
 import { t } from '../../../lib/i18n';
 import { useSession } from '../../../lib/session';
@@ -30,7 +31,10 @@ interface OwnSupplier {
   phone: string | null;
   archived: boolean;
   mergedInto: { id: string; name: string | null } | null;
+  /** Decided 2026-12-13 (owner, #53): stored and shown; its orders are taken in by hand. */
+  autoStockIn: boolean;
   itemCount: number;
+  version: number;
 }
 interface Listed {
   id: string;
@@ -151,6 +155,23 @@ function OwnSuppliers() {
   const items = state.data?.items ?? [];
   const archivedCount = items.filter((s) => s.archived).length;
 
+  // Decided 2026-12-13 (owner, #53): each supplier's Auto Stock In switch, on its card.
+  async function setAutoStockIn(s: OwnSupplier, on: boolean) {
+    const r = await act.run(() =>
+      patch<OwnSupplier>(
+        `/market/custom-suppliers/${s.id}`,
+        { autoStockIn: on },
+        { ifMatch: s.version },
+      ),
+    );
+    if (r)
+      state.setData({
+        items: items.map((x) =>
+          x.id === s.id ? { ...x, autoStockIn: r.autoStockIn, version: r.version } : x,
+        ),
+      });
+  }
+
   return (
     <div className="stack">
       <div className="row between" style={{ marginTop: '1rem' }}>
@@ -184,23 +205,34 @@ function OwnSuppliers() {
             {d.items
               .filter((s) => showArchived || !s.archived)
               .map((s) => (
-                <Link
+                <div
                   key={s.id}
-                  href={`/app/suppliers/own/${s.id}`}
-                  className={`card stack${s.archived ? ' muted' : ''}`}
+                  className={`card own-supplier-card${s.archived ? ' muted' : ''}`}
+                  data-testid="own-supplier"
                 >
-                  <div className="row between">
-                    <h3>{s.name}</h3>
-                    {s.mergedInto ? (
-                      <span className="pill">{t('On Haydar Store')}</span>
-                    ) : s.archived ? (
-                      <span className="pill grey">{t('Archived')}</span>
-                    ) : null}
-                  </div>
-                  <span className="muted small">
-                    {[s.phone, t('{n} items', { n: s.itemCount })].filter(Boolean).join(' · ')}
-                  </span>
-                </Link>
+                  <Link href={`/app/suppliers/own/${s.id}`} className="stack own-supplier-link">
+                    <div className="row between">
+                      <h3>{s.name}</h3>
+                      {s.mergedInto ? (
+                        <span className="pill">{t('On Haydar Store')}</span>
+                      ) : s.archived ? (
+                        <span className="pill grey">{t('Archived')}</span>
+                      ) : null}
+                    </div>
+                    <span className="muted small">
+                      {[s.phone, t('{n} items', { n: s.itemCount })].filter(Boolean).join(' · ')}
+                    </span>
+                  </Link>
+                  {/* Beside the link, so turning it never opens the supplier. */}
+                  {!s.archived ? (
+                    <QuickAutoStockIn
+                      name={s.name}
+                      checked={s.autoStockIn}
+                      disabled={act.busy}
+                      onChange={(on) => void setAutoStockIn(s, on)}
+                    />
+                  ) : null}
+                </div>
               ))}
           </div>
         )}

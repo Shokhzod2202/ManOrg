@@ -1201,6 +1201,16 @@ export class CatalogService {
           },
         },
       });
+      // Decided 2026-12-13 (owner, #53): each supplier's Auto Stock In switch (the store's own rows,
+      // read before switching into the sellers' organizations below). No row means off.
+      const autoStockIn = new Set(
+        (
+          await tx.storeSupplierAutoStockIn.findMany({
+            where: { organizationId: org.organizationId, autoStockIn: true },
+            select: { supplierOrgId: true },
+          })
+        ).map((r) => r.supplierOrgId),
+      );
       // A tier belongs to the seller, so it is read inside the seller's organization (RLS).
       const tiers = new Map<string, { name: string; discountPercent: number }>();
       for (const l of links) {
@@ -1236,6 +1246,7 @@ export class CatalogService {
               l.status === 'approved' && l.bakery.type === 'distributor'
                 ? deliveryDays(terms as OrderTerms, today, now, 21)
                 : [],
+            autoStockIn: autoStockIn.has(l.organizationId),
           };
         }),
         nextCursor: null,
