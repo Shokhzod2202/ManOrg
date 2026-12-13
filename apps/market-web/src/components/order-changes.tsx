@@ -263,16 +263,40 @@ interface OrderLike {
   lines: { productId: string; productName: string; quantity: number }[];
 }
 
+/** What the seller answered: every item accepted at once when it accepts changes automatically. */
+export interface SentChange {
+  items: { status: 'pending' | 'accepted' | 'rejected' }[];
+}
+
 /**
  * The store asks to change an order: the quantities start at what was ordered (smart default),
  * 0 removes a line, and products from the supplier's catalog can be added.
+ *
+ * Decided 2026-12-14 (owner): from an order already placed for a day, the products the store has
+ * just picked (`extra`) start added on top of what was ordered, so one request carries both.
  */
-export function RequestChange({ order, onDone }: { order: OrderLike; onDone: () => void }) {
-  const [qty, setQty] = useState<Record<string, number>>(
-    Object.fromEntries(order.lines.map((l) => [l.productId, l.quantity])),
-  );
-  const [names, setNames] = useState<Record<string, string>>(
-    Object.fromEntries(order.lines.map((l) => [l.productId, l.productName])),
+export function RequestChange({
+  order,
+  onDone,
+  extra = [],
+  onSent,
+}: {
+  order: OrderLike;
+  onDone: () => void;
+  extra?: { productId: string; productName: string; quantity: number }[];
+  onSent?: (r: SentChange) => void;
+}) {
+  const [qty, setQty] = useState<Record<string, number>>(() => {
+    const start: Record<string, number> = Object.fromEntries(
+      order.lines.map((l) => [l.productId, l.quantity]),
+    );
+    for (const l of extra) start[l.productId] = (start[l.productId] ?? 0) + l.quantity;
+    return start;
+  });
+  const [names, setNames] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      [...extra, ...order.lines].map((l) => [l.productId, l.productName] as const),
+    ),
   );
   const [adding, setAdding] = useState('');
   const [note, setNote] = useState('');
@@ -294,14 +318,17 @@ export function RequestChange({ order, onDone }: { order: OrderLike; onDone: () 
 
   const send = async () => {
     const r = await act.run(() =>
-      post(`/orders/${order.id}/change-requests`, {
+      post<SentChange>(`/orders/${order.id}/change-requests`, {
         lines: Object.entries(qty)
           .filter(([, q]) => q > 0)
           .map(([productId, quantity]) => ({ productId, quantity })),
         ...(note.trim() ? { note: note.trim() } : {}),
       }),
     );
-    if (r !== undefined) onDone();
+    if (r !== undefined) {
+      onSent?.(r);
+      onDone();
+    }
   };
 
   return (

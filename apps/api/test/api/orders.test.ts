@@ -312,6 +312,29 @@ describe('order change requests (ORD-3, decided 2026-11-13)', () => {
     const order = await cafe().get(`/orders/${orderId}`).expect(200);
     expect(order.body).toMatchObject({ status: 'cancelled', lines: [] });
   });
+
+  it('frees the day for a new order once the old one is cancelled (decided 2026-12-14)', async () => {
+    const again = await cafe()
+      .post('/orders')
+      .send({
+        providerId: w.a.id,
+        deliveryDate: tomorrow(),
+        lines: [{ productId: pilaf, quantity: 2 }],
+      })
+      .expect(201);
+    expect(again.body).toMatchObject({ status: 'placed', deliveryDate: tomorrow() });
+    expect(again.body.id).not.toBe(orderId);
+    // The new order stands, so another one for the day is refused again.
+    const third = await cafe()
+      .post('/orders')
+      .send({
+        providerId: w.a.id,
+        deliveryDate: tomorrow(),
+        lines: [{ productId: pilaf, quantity: 1 }],
+      })
+      .expect(409);
+    expect(third.body.error.code).toBe('ORDER_EXISTS');
+  });
 });
 
 describe('admin corrections', () => {
