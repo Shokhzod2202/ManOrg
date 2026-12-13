@@ -86,11 +86,7 @@ function useViewportReset() {
  * Decided 2026-12-14 (issue #52): the shell's scroller (phone widths) opens each page at the top,
  * and Back returns to where that page was left, as the page scroll did before.
  */
-function useShellScroll(
-  scroller: RefObject<HTMLDivElement | null>,
-  path: string,
-  shown: boolean,
-) {
+function useShellScroll(scroller: RefObject<HTMLDivElement | null>, path: string, shown: boolean) {
   const saved = useRef(new Map<string, number>());
   const popped = useRef(false);
   useEffect(() => {
