@@ -1,30 +1,28 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Icon } from '../../../components/icons';
 import { JoinLinkCard } from '../../../components/join-link';
+import type { Order } from '../../../components/order-process';
 import { StoreGroups } from '../../../components/store-groups';
-import { Switch } from '../../../components/settings-sections';
 import { type Terms, TermsForm, termsText, type TierOption } from '../../../components/terms';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, post, put } from '../../../lib/api';
+import { seoulDate, won } from '../../../lib/format';
+import { matchesSearch } from '../../../lib/search';
+import { type Customer, openByStore, type StoreFilter, storeMatches } from '../../../lib/stores';
+import { dayLabel } from '../../../lib/suppliers';
 import { useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
 import { t } from '../../../lib/i18n';
 
-interface Customer {
-  linkId: string;
-  status: 'pending' | 'approved';
-  organization: { id: string; name: string; typeLabel: string };
-  tier: { id: string; name: string; discountPercent: number } | null;
-  terms: Terms;
-  /** Decided 2026-12-07: the store approves each delivery; off, it is confirmed when completed. */
-  storeApproval: boolean;
-}
-
 /**
  * The stores that buy from this distributor. A request is accepted with the store's price tier,
  * delivery days, cut-off and minimum order (decided 2026-12-06, store plan).
+ *
+ * Decided 2026-12-14 (owner): this is the Stores tab of the phone tab bar. Stores are searched and
+ * filtered; a red count shows the open orders for each store's delivery due next, and a store
+ * opens its own page (its due order, orders, chat, documents and terms).
  */
 export default function Customers() {
   const admin = useSession().org?.role === 'admin';
@@ -40,34 +38,28 @@ export default function Customers() {
   );
   const unreadOf = (orgId: string) =>
     chats.data?.items.find((x) => x.partnerId === orgId)?.unread ?? 0;
+  // Every order not yet delivered, as on the Orders page, for the red counts.
+  const today = seoulDate();
+  const orders = useLoad(() =>
+    get<{ items: Order[] }>(`/orders?from=${seoulDate(-21)}&to=${seoulDate(41)}`),
+  );
+  const due = useMemo(() => openByStore(orders.data?.items ?? []), [orders.data]);
   const act = useAction();
-  const [open, setOpen] = useState<string | null>(null);
+  const [q, setQ] = useState('');
+  const [filter, setFilter] = useState<StoreFilter>('all');
 
-  const saveTerms = async (
-    c: Customer,
-    v: { tierId: string | null } & Terms,
-    approveFirst: boolean,
-  ) => {
+  const accept = async (c: Customer, v: { tierId: string | null } & Terms) => {
     const ok = await act.run(async () => {
-      if (approveFirst) await post(`/applications/${c.linkId}/approve`);
+      await post(`/applications/${c.linkId}/approve`);
       await put(`/market/customers/${c.linkId}/terms`, v);
       return true;
     });
-    if (ok) {
-      setOpen(null);
-      await state.reload();
-    }
-  };
-
-  const setApproval = async (c: Customer, on: boolean) => {
-    const ok = await act.run(() => put(`/contractors/${c.organization.id}/store-approval`, { on }));
     if (ok) await state.reload();
   };
 
   return (
     <div className="stack">
       <PageHead title={t('Stores')} />
-      <JoinLinkCard />
       <ErrorNote error={act.error} />
       <Loaded
         state={state}
@@ -96,7 +88,7 @@ export default function Customers() {
                     terms={x.terms}
                     submitLabel="Accept"
                     busy={act.busy}
-                    onSubmit={(v) => void saveTerms(x, v, true)}
+                    onSubmit={(v) => void accept(x, v)}
                   />
                   <button
                     className="ghost"
@@ -110,80 +102,20 @@ export default function Customers() {
                   </button>
                 </section>
               ))}
-            <div className="list">
-              {c.items
-                .filter((x) => x.status === 'approved')
-                .map((x) => (
-                  <div key={x.linkId}>
-                    <button
-                      type="button"
-                      className="list-row as-button"
-                      aria-expanded={open === x.linkId}
-                      onClick={() => setOpen(open === x.linkId ? null : x.linkId)}
-                    >
-                      <span className="ico">
-                        <Icon name="store" />
-                      </span>
-                      <span className="grow">
-                        <b>{x.organization.name}</b>
-                        <span className="muted small">
-                          {termsText(x.terms)}
-                          {x.storeApproval ? t(' · approves each delivery') : ''}
-                        </span>
-                      </span>
-                      {unreadOf(x.organization.id) ? (
-                        <span
-                          className="tab-badge"
-                          aria-label={t('{n} unread', { n: unreadOf(x.organization.id) })}
-                        >
-                          {unreadOf(x.organization.id)}
-                        </span>
-                      ) : null}
-                      <span className="pill">{x.tier ? x.tier.name : t('Base price')}</span>
-                    </button>
-                    {open === x.linkId ? (
-                      <div className="stack" style={{ padding: '0 0 16px' }}>
-                        <div className="row">
-                          <Link
-                            className="btn ghost"
-                            href={`/app/customers/${x.organization.id}?tab=chat`}
-                          >
-                            <Icon name="chat" size={18} /> {t('Chat')}
-                          </Link>
-                          <Link
-                            className="btn ghost"
-                            href={`/app/customers/${x.organization.id}?tab=documents`}
-                          >
-                            <Icon name="doc" size={18} /> {t('Documents')}
-                          </Link>
-                        </div>
-                        <Switch
-                          label={t('Store approves each delivery')}
-                          sub={
-                            x.storeApproval
-                              ? t('A delivery counts as confirmed once the store taps Approve.')
-                              : t('Off: a delivery is confirmed as soon as you complete it.')
-                          }
-                          checked={x.storeApproval}
-                          disabled={act.busy}
-                          onChange={(on) => void setApproval(x, on)}
-                        />
-                        <TermsForm
-                          tiers={tier.items}
-                          tierId={x.tier?.id ?? null}
-                          terms={x.terms}
-                          submitLabel="Save"
-                          busy={act.busy}
-                          onSubmit={(v) => void saveTerms(x, v, false)}
-                        />
-                      </div>
-                    ) : null}
-                  </div>
-                ))}
-            </div>
+            <StoreList
+              stores={c.items.filter((x) => x.status === 'approved')}
+              due={due}
+              today={today}
+              unreadOf={unreadOf}
+              q={q}
+              setQ={setQ}
+              filter={filter}
+              setFilter={setFilter}
+            />
           </>
         )}
       </Loaded>
+      <JoinLinkCard />
       {state.data && admin ? (
         <StoreGroups
           stores={state.data[0].items
@@ -192,5 +124,134 @@ export default function Customers() {
         />
       ) : null}
     </div>
+  );
+}
+
+/** The approved stores: search, filters and one row per store, each opening the store's page. */
+function StoreList({
+  stores,
+  due,
+  today,
+  unreadOf,
+  q,
+  setQ,
+  filter,
+  setFilter,
+}: {
+  stores: Customer[];
+  due: ReturnType<typeof openByStore>;
+  today: string;
+  unreadOf: (orgId: string) => number;
+  q: string;
+  setQ: (v: string) => void;
+  filter: StoreFilter;
+  setFilter: (f: StoreFilter) => void;
+}) {
+  const found = stores
+    .filter((x) => matchesSearch(q, [x.organization.name, x.tier?.name]))
+    .sort((a, b) => {
+      const da = due.get(a.organization.id)?.due.deliveryDate ?? '9999';
+      const db = due.get(b.organization.id)?.due.deliveryDate ?? '9999';
+      return da.localeCompare(db) || a.organization.name.localeCompare(b.organization.name);
+    });
+  const n = (f: StoreFilter) => found.filter((x) => storeMatches(f, due.has(x.organization.id)));
+  const shown = n(filter);
+  const FILTERS: [StoreFilter, string][] = [
+    ['all', t('All')],
+    ['due', t('Order due')],
+    ['none', t('No order')],
+  ];
+  if (!stores.length) return null;
+  return (
+    <section className="stack" data-testid="store-list">
+      <div className="order-search">
+        <span className="order-search-box">
+          <Icon name="search" size={18} />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={t('Search stores')}
+            aria-label={t('Search stores')}
+            enterKeyHint="search"
+            data-testid="store-search"
+          />
+        </span>
+      </div>
+      <div className="chip-scroll" role="group" aria-label={t('Show')} data-testid="store-filter">
+        {FILTERS.map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            className={`chip-btn${filter === k ? ' on' : ''}`}
+            aria-pressed={filter === k}
+            onClick={() => setFilter(k)}
+          >
+            {label} <span className="chip-n">{n(k).length}</span>
+          </button>
+        ))}
+      </div>
+      {shown.length ? (
+        <div className="list">
+          {shown.map((x) => {
+            const d = due.get(x.organization.id);
+            const unread = unreadOf(x.organization.id);
+            return (
+              <Link
+                key={x.linkId}
+                href={`/app/customers/${x.organization.id}`}
+                className="list-row"
+                data-testid="store-row"
+              >
+                <span className="ico">
+                  <Icon name="store" />
+                </span>
+                <span className="grow">
+                  <b>{x.organization.name}</b>
+                  <span className="muted small">
+                    {d
+                      ? [
+                          d.due.deliveryDate < today
+                            ? t('Late, due {date}', { date: dayLabel(d.due.deliveryDate) })
+                            : t('Next order {date}', { date: dayLabel(d.due.deliveryDate) }),
+                          d.due.value ? won(d.due.value.amount) : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')
+                      : `${termsText(x.terms)}${x.storeApproval ? t(' · approves each delivery') : ''}`}
+                  </span>
+                </span>
+                {unread ? (
+                  <span
+                    className="pill"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                    aria-label={t('{n} unread', { n: unread })}
+                  >
+                    <Icon name="chat" size={14} />
+                    {unread}
+                  </span>
+                ) : null}
+                {d ? (
+                  <span
+                    className="tab-badge"
+                    style={{ gap: 3, height: 24, padding: '0 8px' }}
+                    aria-label={t('{n} open orders', { n: d.dueCount })}
+                    data-testid="store-order-badge"
+                  >
+                    <Icon name="orders" size={13} />
+                    {d.dueCount}
+                  </span>
+                ) : null}
+                <span aria-hidden>›</span>
+              </Link>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="muted small" style={{ margin: 0 }}>
+          {q ? t('No store matches.') : t('No stores here.')}
+        </p>
+      )}
+    </section>
   );
 }

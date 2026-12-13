@@ -34,6 +34,13 @@ export interface Delivery {
   totalValue?: number | null;
 }
 
+/** Saves the delivered amounts for this order's store and day, then completes the delivery. */
+function completeDelivery(o: Order, amount: (l: Order['lines'][number]) => number) {
+  return put<Delivery>(`/deliveries/${o.contractor.id}/${o.deliveryDate}`, {
+    lines: o.lines.map((l) => ({ productId: l.productId, deliveredQuantity: amount(l) })),
+  }).then((d) => post(`/deliveries/${d.id}/complete`));
+}
+
 /** A distributor records delivered quantities and completes the delivery (DEL-1, store M3). */
 export function Deliver({ o, onDone }: { o: Order; onDone: () => void }) {
   const [qty, setQty] = useState(
@@ -41,15 +48,7 @@ export function Deliver({ o, onDone }: { o: Order; onDone: () => void }) {
   );
   const act = useAction();
   async function save() {
-    const ok = await act.run(async () => {
-      const d = await put<Delivery>(`/deliveries/${o.contractor.id}/${o.deliveryDate}`, {
-        lines: o.lines.map((l) => ({
-          productId: l.productId,
-          deliveredQuantity: Number(qty[l.productId] ?? 0),
-        })),
-      });
-      return post(`/deliveries/${d.id}/complete`);
-    });
+    const ok = await act.run(() => completeDelivery(o, (l) => Number(qty[l.productId] ?? 0)));
     if (ok !== undefined) onDone();
   }
   return (
@@ -159,4 +158,74 @@ export function stage(o: Order): [string, string] {
   if (delivered(o)) return [t('Delivered'), 'ok'];
   if (o.confirmedAt) return [t('Confirmed'), ''];
   return o.processingAt ? [t('Processing'), 'warn'] : [t('New'), 'warn'];
+}
+
+/**
+ * Decided 2026-12-14 (owner): one button completes the delivery with the amounts on the order,
+ * after a second question ("Have you completed the delivery?") with a green Yes and a red No. To
+ * deliver other amounts, Record delivery stays next to it.
+ */
+export function CompleteDelivery({ o, onDone }: { o: Order; onDone: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const act = useAction();
+  async function yes() {
+    const ok = await act.run(() => completeDelivery(o, (l) => l.quantity).then(() => true));
+    if (ok) {
+      setAsking(false);
+      onDone();
+    }
+  }
+  return (
+    <>
+      <button type="button" onClick={() => setAsking(true)} data-testid="complete-delivery">
+        {t('Complete the Delivery')}
+      </button>
+      {asking ? (
+        <div className="sheet-wrap" onClick={() => !act.busy && setAsking(false)}>
+          <div
+            className="sheet stack"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('Have you completed the delivery?')}
+            onClick={(e) => e.stopPropagation()}
+            data-testid="complete-delivery-ask"
+          >
+            <span className="grab" aria-hidden />
+            <b style={{ fontSize: '1.2rem' }}>{t('Have you completed the delivery?')}</b>
+            <span className="muted">
+              {t(
+                '{name} gets every product as ordered. To change an amount, choose No and use Record delivery.',
+                {
+                  name: o.contractor.name,
+                },
+              )}
+            </span>
+            <ErrorNote error={act.error} />
+            <div className="row" style={{ gap: 12 }}>
+              <button
+                type="button"
+                className="grow"
+                style={{ flex: 1, background: 'var(--ok)' }}
+                disabled={act.busy}
+                onClick={() => void yes()}
+                data-testid="complete-delivery-yes"
+              >
+                {t('Yes')}
+              </button>
+              <button
+                type="button"
+                className="danger grow"
+                style={{ flex: 1 }}
+                disabled={act.busy}
+                onClick={() => setAsking(false)}
+                data-testid="complete-delivery-no"
+              >
+                {t('No')}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
 }
