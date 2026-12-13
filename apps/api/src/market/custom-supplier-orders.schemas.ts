@@ -51,6 +51,28 @@ export const supplierOrderSchema = z
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
 
+/**
+ * Decided 2026-12-13 (owner): taking an order into stock when the goods arrive. Each line defaults
+ * to what is coming (the supplier's quantity, none when out of stock) in pieces; the store can
+ * change how many pieces came and add an expiry date or lot code. 0 skips a line.
+ */
+export const receiveCustomOrderSchema = z.strictObject({
+  locationId: z.uuid().optional(),
+  lines: z
+    .array(
+      z.strictObject({
+        id: z.uuid(),
+        pieces: z.number().int().min(0).max(1_000_000).optional(),
+        expiresOn: isoDate.optional(),
+        lotCode: z.string().trim().max(64).optional(),
+      }),
+    )
+    .max(500)
+    .refine((l) => new Set(l.map((x) => x.id)).size === l.length, 'Each line only once.')
+    .default([]),
+});
+
 export type PlaceCustomOrderInput = z.infer<typeof placeCustomOrderSchema>;
 export type UpdateCustomOrderInput = z.infer<typeof updateCustomOrderSchema>;
 export type SupplierOrderInput = z.infer<typeof supplierOrderSchema>;
+export type ReceiveCustomOrderInput = z.infer<typeof receiveCustomOrderSchema>;

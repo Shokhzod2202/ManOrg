@@ -1208,6 +1208,11 @@ export const uz: Record<string, string> = {
   'Order for {name}': '{name} uchun buyurtma',
   'Link for {name}': '{name} uchun havola',
   'Make link': 'Havola yaratish',
+  // Decided 2026-12-13: taking an order from a store's own supplier into stock.
+  '{price} a piece': 'Donasi {price}',
+  Pieces: 'Donalar',
+  'Taken in: {n} pcs': 'Omborga olindi: {n} dona',
+  'Taken into stock {date}': '{date} kuni omborga olindi',
   'Note to them (optional)': 'Ularga izoh (ixtiyoriy)',
   'Nothing added yet': 'Hali hech narsa qo‘shilmagan',
   'Nothing filled in yet.': 'Hali hech narsa to‘ldirilmagan.',
