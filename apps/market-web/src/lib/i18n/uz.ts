@@ -1212,6 +1212,11 @@ export const uz: Record<string, string> = {
   'Order for {name}': '{name} uchun buyurtma',
   'Link for {name}': '{name} uchun havola',
   'Make link': 'Havola yaratish',
+  'Order and generate': 'Buyurtma berish va havola yaratish',
+  'Order placed. Send this link to {name}.': 'Buyurtma berildi. Bu havolani {name}ga yuboring.',
+  'See invoice': 'Hisob-fakturani ko‘rish',
+  'Fewer {name}': '{name}ni kamaytirish',
+  'More {name}': '{name}ni ko‘paytirish',
   // Decided 2026-12-13: taking an order from a store's own supplier into stock.
   '{price} a piece': 'Donasi {price}',
   Pieces: 'Donalar',
@@ -1305,6 +1310,9 @@ export const uz: Record<string, string> = {
   'Discard this order?': 'Buyurtma o‘chirilsinmi?',
   'Keep it': 'Qoldirish',
   'Keep ordering': 'Buyurtmani davom ettirish',
+  'Cancel all': 'Hammasini bekor qilish',
+  'Take all {n} products out of this order?':
+    'Bu buyurtmadagi {n} ta mahsulotning hammasini olib tashlaysizmi?',
   'Leave this order?': 'Buyurtmadan chiqasizmi?',
   'Save on truck': 'Yuk mashinasiga saqlash',
   'The truck is empty.': 'Yuk mashinasi bo‘sh.',
