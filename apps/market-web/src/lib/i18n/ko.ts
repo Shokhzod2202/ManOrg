@@ -1279,6 +1279,8 @@ export const ko: Record<string, string> = {
   'Discard this order?': '이 주문을 버릴까요?',
   'Keep it': '그대로 두기',
   'Keep ordering': '계속 주문하기',
+  'Cancel all': '모두 취소',
+  'Take all {n} products out of this order?': '이 주문에서 상품 {n}개를 모두 뺄까요?',
   'Leave this order?': '주문을 나갈까요?',
   'Save on truck': '트럭에 저장',
   'The truck is empty.': '트럭이 비어 있습니다.',

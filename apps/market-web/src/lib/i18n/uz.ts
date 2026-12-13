@@ -1305,6 +1305,9 @@ export const uz: Record<string, string> = {
   'Discard this order?': 'Buyurtma o‘chirilsinmi?',
   'Keep it': 'Qoldirish',
   'Keep ordering': 'Buyurtmani davom ettirish',
+  'Cancel all': 'Hammasini bekor qilish',
+  'Take all {n} products out of this order?':
+    'Bu buyurtmadagi {n} ta mahsulotning hammasini olib tashlaysizmi?',
   'Leave this order?': 'Buyurtmadan chiqasizmi?',
   'Save on truck': 'Yuk mashinasiga saqlash',
   'The truck is empty.': 'Yuk mashinasi bo‘sh.',
