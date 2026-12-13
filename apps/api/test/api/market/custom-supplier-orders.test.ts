@@ -6,7 +6,7 @@ import { type INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { addDays, localDate } from '../../../src/common/time';
 import { Api, auditFor, createTestApp, type Session } from '../../helpers/app';
-import { disconnectDatabases, resetDatabase } from '../../helpers/db';
+import { asOwner, disconnectDatabases, resetDatabase } from '../../helpers/db';
 
 let app: INestApplication;
 let api: Api;
@@ -219,6 +219,205 @@ describe('ordering from a custom supplier', () => {
       .send({ pickupOn: today(), lines: [{ itemId: riceItem, quantity: 1 }] })
       .expect(409);
     expect(res.body.error.code).toBe('SUPPLIER_ARCHIVED');
+  });
+});
+
+describe("the supplier's order link (no account)", () => {
+  let linkOrder: string;
+  let token: string;
+  const pub = () => ({
+    get: (t: string) => api.http.get(`/api/v1/public/custom-orders/${t}`),
+    patch: (t: string) => api.http.patch(`/api/v1/public/custom-orders/${t}`),
+  });
+
+  it('gives each new order a link that shows the order without signing in', async () => {
+    const detail = await store().get(`/market/custom-suppliers/${supplierId}`).expect(200);
+    await store()
+      .patch(`/market/custom-suppliers/${supplierId}`)
+      .set('If-Match', String(detail.body.version))
+      .send({ archived: false })
+      .expect(200);
+    const placed = await store()
+      .post(`/market/custom-suppliers/${supplierId}/orders`)
+      .send({
+        pickupOn: tomorrow(),
+        lines: [
+          { itemId: riceItem, quantity: 3 },
+          { itemId: oilItem, quantity: 10 },
+        ],
+      })
+      .expect(201);
+    linkOrder = placed.body.id;
+    expect(placed.body.sharePath).toMatch(/^\/o\/[A-Za-z0-9_-]{38}$/);
+    token = placed.body.sharePath.slice(3);
+
+    const res = await pub().get(token).expect(200);
+    expect(res.body).toMatchObject({
+      store: { name: 'Halal Mart' },
+      supplierName: 'KB Halal',
+      pickupOn: tomorrow(),
+      status: 'placed',
+      total: 225_000,
+      supplierNote: null,
+      supplierUpdatedAt: null,
+    });
+    expect(res.body.lines).toEqual([
+      expect.objectContaining({ name: 'Basmati rice 5 kg', unit: 'box', quantity: 3 }),
+      expect.objectContaining({ name: 'Sunflower oil 1 L', unit: 'piece', quantity: 10 }),
+    ]);
+    // Only what the supplier needs: no ids of the store's items, products or people.
+    expect(res.body.lines[0].itemId).toBeUndefined();
+    expect(res.body.lines[0].productId).toBeUndefined();
+    expect(JSON.stringify(res.body)).not.toContain(admin.userId);
+  });
+
+  it('a wrong link answers 404', async () => {
+    await pub().get('nope').expect(404);
+    await pub()
+      .get(`${token.slice(0, -2)}AA`)
+      .expect(404);
+  });
+
+  it('lets the supplier change quantities, mark out of stock and add prices', async () => {
+    const before = await pub().get(token).expect(200);
+    const [rice, oil] = before.body.lines;
+    await pub().patch(token).send({ note: 'x' }).expect(428);
+    const res = await pub()
+      .patch(token)
+      .set('If-Match', String(before.body.version))
+      .send({
+        note: 'Only 2 boxes of rice left',
+        lines: [
+          { id: rice.id, quantity: 2, price: 50_000 },
+          { id: oil.id, outOfStock: true },
+        ],
+      })
+      .expect(200);
+    expect(res.body).toMatchObject({
+      supplierNote: 'Only 2 boxes of rice left',
+      total: 100_000,
+      unpricedLines: 0,
+      version: before.body.version + 1,
+    });
+    expect(res.body.supplierUpdatedAt).not.toBeNull();
+    expect(res.body.lines[0]).toMatchObject({
+      quantity: 3,
+      supplierQuantity: 2,
+      finalQuantity: 2,
+      price: 60_000,
+      supplierPrice: 50_000,
+      unitPrice: 50_000,
+      amount: 100_000,
+    });
+    expect(res.body.lines[1]).toMatchObject({ outOfStock: true, finalQuantity: 0, amount: 0 });
+
+    const invoice = await store().get(`/market/custom-supplier-orders/${linkOrder}`).expect(200);
+    expect(invoice.body).toMatchObject({
+      total: 100_000,
+      supplierNote: 'Only 2 boxes of rice left',
+    });
+    expect(invoice.body.lines[0]).toMatchObject({
+      supplierQuantity: 2,
+      pieces: 8,
+      amount: 100_000,
+    });
+
+    // An old version, or a line from another order, is refused.
+    await pub()
+      .patch(token)
+      .set('If-Match', String(before.body.version))
+      .send({ note: 'y' })
+      .expect(409);
+    await pub()
+      .patch(token)
+      .set('If-Match', String(res.body.version))
+      .send({ lines: [{ id: orderId, quantity: 1 }] })
+      .expect(400);
+  });
+
+  it('the same quantity as ordered counts as unchanged', async () => {
+    const now = await pub().get(token).expect(200);
+    const res = await pub()
+      .patch(token)
+      .set('If-Match', String(now.body.version))
+      .send({ lines: [{ id: now.body.lines[0].id, quantity: 3 }] })
+      .expect(200);
+    expect(res.body.lines[0]).toMatchObject({ supplierQuantity: null, finalQuantity: 3 });
+  });
+
+  it('when the store changes its quantities, the supplier’s prices and out of stock stay', async () => {
+    const now = await store().get(`/market/custom-supplier-orders/${linkOrder}`).expect(200);
+    const res = await store()
+      .patch(`/market/custom-supplier-orders/${linkOrder}`)
+      .set('If-Match', String(now.body.version))
+      .send({
+        lines: [
+          { itemId: riceItem, quantity: 5 },
+          { itemId: oilItem, quantity: 4 },
+        ],
+      })
+      .expect(200);
+    expect(res.body.lines[0]).toMatchObject({
+      quantity: 5,
+      supplierQuantity: null,
+      supplierPrice: 50_000,
+      amount: 250_000,
+    });
+    expect(res.body.lines[1]).toMatchObject({ quantity: 4, outOfStock: true, finalQuantity: 0 });
+    expect(res.body.total).toBe(250_000);
+  });
+
+  it('records the supplier’s changes as made from the link', async () => {
+    const audit = await auditFor(linkOrder, { organizationId: storeId, userId: admin.userId });
+    const fromLink = audit.filter((a) => a.action === 'custom_supplier_order.supplier_update');
+    expect(fromLink).toHaveLength(2);
+    expect(fromLink[0]!.actorId).toBe('00000000-0000-4000-8000-000000000000');
+    expect(fromLink[0]!.after).toMatchObject({ via: 'order_link' });
+  });
+
+  it('a cancelled order shows on its link but can no longer change', async () => {
+    const shared = await store()
+      .post(`/market/custom-supplier-orders/${orderId}/share`)
+      .expect(200);
+    const t = shared.body.sharePath.slice(3);
+    const res = await pub().get(t).expect(200);
+    expect(res.body.status).toBe('cancelled');
+    const closed = await pub()
+      .patch(t)
+      .set('If-Match', String(res.body.version))
+      .send({ note: 'late' })
+      .expect(409);
+    expect(closed.body.error.code).toBe('ORDER_CLOSED');
+  });
+
+  it('an order placed before links existed gets one when the store shares it', async () => {
+    await asOwner({ organizationId: storeId, userId: admin.userId }, (tx) =>
+      tx.customSupplierOrder.update({ where: { id: linkOrder }, data: { shareToken: null } }),
+    );
+    await pub().get(token).expect(404);
+    const before = await store().get(`/market/custom-supplier-orders/${linkOrder}`).expect(200);
+    expect(before.body.sharePath).toBeNull();
+    const shared = await store()
+      .post(`/market/custom-supplier-orders/${linkOrder}/share`)
+      .expect(200);
+    expect(shared.body.sharePath).toMatch(/^\/o\//);
+    expect(shared.body.sharePath).not.toBe(`/o/${token}`);
+    const again = await store()
+      .post(`/market/custom-supplier-orders/${linkOrder}/share`)
+      .expect(200);
+    expect(again.body.sharePath).toBe(shared.body.sharePath);
+    await pub().get(shared.body.sharePath.slice(3)).expect(200);
+  });
+
+  it('another store and staff cannot make links', async () => {
+    await api
+      .as(otherAdmin, otherId)
+      .post(`/market/custom-supplier-orders/${linkOrder}/share`)
+      .expect(404);
+    await api
+      .as(worker, storeId)
+      .post(`/market/custom-supplier-orders/${linkOrder}/share`)
+      .expect(403);
   });
 });
 

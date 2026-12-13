@@ -5324,6 +5324,50 @@ export interface paths {
         patch: operations["updateCustomSupplierOrder"];
         trace?: never;
     };
+    "/market/custom-supplier-orders/{orderId}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The supplier's no-sign-in link for an order (store admins)
+         * @description Decided 2026-12-13 (owner). Orders get a link when placed; an older order without one gets it now (audited). Returns the order with sharePath.
+         */
+        post: operations["shareCustomSupplierOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/custom-orders/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An order as the store's own supplier sees it (no account)
+         * @description Decided 2026-12-13 (owner). Rate-limited per network address. The token carries the store's id; the order is read inside that store with row-level security on. The store's name, phone and address, the pickup day and each line; nothing else of the store's. 404 for a wrong link.
+         */
+        get: operations["publicCustomSupplierOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * The supplier changes quantities, marks items out of stock or adds prices
+         * @description Decided 2026-12-13 (owner). Everything is optional. quantity null goes back to the quantity ordered; price null removes the supplier's price. Only while the order is placed (409 ORDER_CLOSED). Audited as made from the order link.
+         */
+        patch: operations["supplierChangeCustomOrder"];
+        trace?: never;
+    };
     "/market/custom-suppliers": {
         parameters: {
             query?: never;
@@ -7882,6 +7926,11 @@ export interface components {
             lineCount: number;
             total: number;
             unpricedLines: number;
+            /** @description The supplier's no-sign-in link, relative to the store app; null until made. */
+            sharePath: string | null;
+            /** Format: date-time */
+            supplierUpdatedAt: string | null;
+            supplierNote: string | null;
             version: number;
         };
         CustomSupplierOrderLine: {
@@ -7897,10 +7946,63 @@ export interface components {
             /** @enum {string} */
             unit: "box" | "piece";
             unitsPerBox: number;
+            /** @description As the store ordered it, in boxes or pieces (unit). */
             quantity: number;
-            pieces: number;
+            /** @description The store's price when ordered. */
             price: number | null;
+            /** @description The quantity the supplier has, when they changed it on the link. */
+            supplierQuantity: number | null;
+            outOfStock: boolean;
+            supplierPrice: number | null;
+            /** @description What is coming; 0 when out of stock, else the supplier's quantity or the order's. */
+            finalQuantity: number;
+            /** @description finalQuantity in pieces. */
+            pieces: number;
+            /** @description The supplier's price, else the store's. */
+            unitPrice: number | null;
+            /** @description unitPrice times finalQuantity; null without a price. */
             amount: number | null;
+        };
+        CustomSupplierOrderLink: {
+            store: {
+                name: string;
+                phone: string | null;
+                address: string | null;
+            };
+            supplierName: string;
+            number: number;
+            /** Format: date */
+            pickupOn: string;
+            /** Format: date-time */
+            placedAt: string;
+            note: string | null;
+            /** @enum {string} */
+            status: "placed" | "cancelled" | "received";
+            supplierNote: string | null;
+            /** Format: date-time */
+            supplierUpdatedAt: string | null;
+            lineCount: number;
+            total: number;
+            unpricedLines: number;
+            version: number;
+            lines: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                barcode: string | null;
+                imageUrl: string | null;
+                /** @enum {string} */
+                unit: "box" | "piece";
+                unitsPerBox: number;
+                quantity: number;
+                price: number | null;
+                supplierQuantity: number | null;
+                outOfStock: boolean;
+                supplierPrice: number | null;
+                finalQuantity: number;
+                unitPrice: number | null;
+                amount: number | null;
+            }[];
         };
         CustomSupplierOrderDetail: components["schemas"]["CustomSupplierOrder"] & {
             supplierPhone: string | null;
@@ -21792,6 +21894,101 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    shareCustomSupplierOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierOrderDetail"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    publicCustomSupplierOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierOrderLink"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    supplierChangeCustomOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note?: string | null;
+                    lines?: {
+                        /** Format: uuid */
+                        id: string;
+                        quantity?: number | null;
+                        outOfStock?: boolean;
+                        price?: number | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierOrderLink"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+            429: components["responses"]["RateLimited"];
         };
     };
     listCustomSuppliers: {

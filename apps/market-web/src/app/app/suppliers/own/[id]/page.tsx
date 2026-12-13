@@ -143,6 +143,7 @@ interface OrderRow {
   status: 'placed' | 'cancelled' | 'received';
   lineCount: number;
   total: number;
+  supplierUpdatedAt: string | null;
 }
 
 /** The last few orders to this supplier, each opening its invoice. */
@@ -173,6 +174,8 @@ function RecentOrders({ supplierId }: { supplierId: string }) {
                 <span className="pill bad">{t('Cancelled')}</span>
               ) : o.status === 'received' ? (
                 <span className="pill grey">{t('Taken into stock')}</span>
+              ) : o.supplierUpdatedAt ? (
+                <span className="pill">{t('Checked by supplier')}</span>
               ) : null}
             </span>
           </Link>

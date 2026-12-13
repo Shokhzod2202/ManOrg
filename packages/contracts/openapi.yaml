@@ -10021,6 +10021,94 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-supplier-orders/{orderId}/share:
+    post:
+      operationId: shareCustomSupplierOrder
+      summary: The supplier's no-sign-in link for an order (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). Orders get a link when placed; an older order without one gets
+        it now (audited). Returns the order with sharePath.
+      tags: [market]
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierOrderDetail' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /public/custom-orders/{token}:
+    get:
+      operationId: publicCustomSupplierOrder
+      summary: An order as the store's own supplier sees it (no account)
+      description: >-
+        Decided 2026-12-13 (owner). Rate-limited per network address. The token carries the
+        store's id; the order is read inside that store with row-level security on. The store's
+        name, phone and address, the pickup day and each line; nothing else of the store's. 404 for
+        a wrong link.
+      tags: [market]
+      security: []
+      x-tenant-scoped: false
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierOrderLink' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    patch:
+      operationId: supplierChangeCustomOrder
+      summary: The supplier changes quantities, marks items out of stock or adds prices
+      description: >-
+        Decided 2026-12-13 (owner). Everything is optional. quantity null goes back to the
+        quantity ordered; price null removes the supplier's price. Only while the order is placed
+        (409 ORDER_CLOSED). Audited as made from the order link.
+      tags: [market]
+      security: []
+      x-tenant-scoped: false
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                note: { type: [string, 'null'], maxLength: 500 }
+                lines:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [id]
+                    properties:
+                      id: { type: string, format: uuid }
+                      quantity: { type: [integer, 'null'], minimum: 0, maximum: 100000 }
+                      outOfStock: { type: boolean }
+                      price: { type: [integer, 'null'], minimum: 0, maximum: 100000000 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierOrderLink' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
   /market/custom-suppliers:
     get:
       operationId: listCustomSuppliers
@@ -17850,6 +17938,9 @@ components:
           lineCount,
           total,
           unpricedLines,
+          sharePath,
+          supplierUpdatedAt,
+          supplierNote,
           version,
         ]
       properties:
@@ -17864,6 +17955,11 @@ components:
         lineCount: { type: integer }
         total: { type: integer }
         unpricedLines: { type: integer }
+        sharePath:
+          description: The supplier's no-sign-in link, relative to the store app; null until made.
+          type: [string, 'null']
+        supplierUpdatedAt: { type: [string, 'null'], format: date-time }
+        supplierNote: { type: [string, 'null'] }
         version: { type: integer }
     CustomSupplierOrderLine:
       type: object
@@ -17878,8 +17974,13 @@ components:
           unit,
           unitsPerBox,
           quantity,
-          pieces,
           price,
+          supplierQuantity,
+          outOfStock,
+          supplierPrice,
+          finalQuantity,
+          pieces,
+          unitPrice,
           amount,
         ]
       properties:
@@ -17891,10 +17992,104 @@ components:
         imageUrl: { type: [string, 'null'] }
         unit: { type: string, enum: [box, piece] }
         unitsPerBox: { type: integer }
-        quantity: { type: integer }
-        pieces: { type: integer }
-        price: { type: [integer, 'null'] }
-        amount: { type: [integer, 'null'] }
+        quantity:
+          description: As the store ordered it, in boxes or pieces (unit).
+          type: integer
+        price:
+          description: The store's price when ordered.
+          type: [integer, 'null']
+        supplierQuantity:
+          description: The quantity the supplier has, when they changed it on the link.
+          type: [integer, 'null']
+        outOfStock: { type: boolean }
+        supplierPrice: { type: [integer, 'null'] }
+        finalQuantity:
+          description: What is coming; 0 when out of stock, else the supplier's quantity or the order's.
+          type: integer
+        pieces:
+          description: finalQuantity in pieces.
+          type: integer
+        unitPrice:
+          description: The supplier's price, else the store's.
+          type: [integer, 'null']
+        amount:
+          description: unitPrice times finalQuantity; null without a price.
+          type: [integer, 'null']
+    CustomSupplierOrderLink:
+      type: object
+      required:
+        [
+          store,
+          supplierName,
+          number,
+          pickupOn,
+          placedAt,
+          note,
+          status,
+          supplierNote,
+          supplierUpdatedAt,
+          lineCount,
+          total,
+          unpricedLines,
+          version,
+          lines,
+        ]
+      properties:
+        store:
+          type: object
+          required: [name, phone, address]
+          properties:
+            name: { type: string }
+            phone: { type: [string, 'null'] }
+            address: { type: [string, 'null'] }
+        supplierName: { type: string }
+        number: { type: integer }
+        pickupOn: { type: string, format: date }
+        placedAt: { type: string, format: date-time }
+        note: { type: [string, 'null'] }
+        status: { type: string, enum: [placed, cancelled, received] }
+        supplierNote: { type: [string, 'null'] }
+        supplierUpdatedAt: { type: [string, 'null'], format: date-time }
+        lineCount: { type: integer }
+        total: { type: integer }
+        unpricedLines: { type: integer }
+        version: { type: integer }
+        lines:
+          type: array
+          items:
+            type: object
+            required:
+              [
+                id,
+                name,
+                barcode,
+                imageUrl,
+                unit,
+                unitsPerBox,
+                quantity,
+                price,
+                supplierQuantity,
+                outOfStock,
+                supplierPrice,
+                finalQuantity,
+                unitPrice,
+                amount,
+              ]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              barcode: { type: [string, 'null'] }
+              imageUrl: { type: [string, 'null'] }
+              unit: { type: string, enum: [box, piece] }
+              unitsPerBox: { type: integer }
+              quantity: { type: integer }
+              price: { type: [integer, 'null'] }
+              supplierQuantity: { type: [integer, 'null'] }
+              outOfStock: { type: boolean }
+              supplierPrice: { type: [integer, 'null'] }
+              finalQuantity: { type: integer }
+              unitPrice: { type: [integer, 'null'] }
+              amount: { type: [integer, 'null'] }
     CustomSupplierOrderDetail:
       allOf:
         - $ref: '#/components/schemas/CustomSupplierOrder'

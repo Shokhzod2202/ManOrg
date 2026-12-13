@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { OwnOrderShare } from '../../../../../../../components/own-order-share';
 import { ErrorNote, Loaded } from '../../../../../../../components/ui';
 import { get, patch } from '../../../../../../../lib/api';
 import { count, shortDate, won } from '../../../../../../../lib/format';
@@ -15,8 +16,13 @@ interface Line {
   unit: 'box' | 'piece';
   unitsPerBox: number;
   quantity: number;
-  pieces: number;
   price: number | null;
+  supplierQuantity: number | null;
+  outOfStock: boolean;
+  supplierPrice: number | null;
+  finalQuantity: number;
+  pieces: number;
+  unitPrice: number | null;
   amount: number | null;
 }
 interface Order {
@@ -31,6 +37,9 @@ interface Order {
   placedAt: string;
   total: number;
   unpricedLines: number;
+  sharePath: string | null;
+  supplierUpdatedAt: string | null;
+  supplierNote: string | null;
   version: number;
   store: { name: string; phone: string | null; address: string | null };
   lines: Line[];
@@ -134,11 +143,27 @@ export default function OwnSupplierOrder() {
                         </div>
                       </td>
                       <td className="num">
-                        {l.unit === 'box'
-                          ? t('{n} box ({pieces} pcs)', { n: l.quantity, pieces: l.pieces })
-                          : t('{n} pcs', { n: l.quantity })}
+                        {l.outOfStock ? (
+                          <span className="danger-text">{t('Out of stock')}</span>
+                        ) : l.unit === 'box' ? (
+                          t('{n} box ({pieces} pcs)', { n: l.finalQuantity, pieces: l.pieces })
+                        ) : (
+                          t('{n} pcs', { n: l.finalQuantity })
+                        )}
+                        {l.finalQuantity !== l.quantity ? (
+                          <div className="muted small">{t('Ordered {n}', { n: l.quantity })}</div>
+                        ) : null}
                       </td>
-                      <td className="num">{l.price !== null ? won(l.price) : '–'}</td>
+                      <td className="num">
+                        {l.unitPrice !== null ? won(l.unitPrice) : '–'}
+                        {l.supplierPrice !== null &&
+                        l.price !== null &&
+                        l.supplierPrice !== l.price ? (
+                          <div className="muted small">
+                            {t('Yours: {price}', { price: won(l.price) })}
+                          </div>
+                        ) : null}
+                      </td>
                       <td className="num">{l.amount !== null ? won(l.amount) : '–'}</td>
                     </tr>
                   ))}
@@ -158,6 +183,23 @@ export default function OwnSupplierOrder() {
                 ) : null}
               </div>
               {o.note ? <p className="small">{o.note}</p> : null}
+              {o.supplierUpdatedAt ? (
+                <div className="notice small">
+                  {t('{name} checked this order on {date}.', {
+                    name: o.supplierName,
+                    date: shortDate(o.supplierUpdatedAt),
+                  })}
+                  {o.supplierNote ? <div>{o.supplierNote}</div> : null}
+                </div>
+              ) : null}
+              {o.status === 'placed' ? (
+                <OwnOrderShare
+                  orderId={o.id}
+                  supplierName={o.supplierName}
+                  sharePath={o.sharePath}
+                  onMade={() => void state.reload()}
+                />
+              ) : null}
               <div className="row wrap no-print">
                 <button type="button" className="ghost" onClick={() => window.print()}>
                   {t('Print')}
