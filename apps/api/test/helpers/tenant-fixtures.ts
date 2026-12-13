@@ -546,8 +546,29 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     const customSupplier = await tx.customSupplier.create({
       data: { ...org, name: 'Fixture supplier', createdById: admin!.id },
     });
-    await tx.customSupplierItem.create({
+    const customItem = await tx.customSupplierItem.create({
       data: { ...org, supplierId: customSupplier.id, productId: product.id },
+    });
+    const customOrder = await tx.customSupplierOrder.create({
+      data: {
+        ...org,
+        supplierId: customSupplier.id,
+        number: 1,
+        pickupOn: new Date('2026-11-14'),
+        createdById: admin!.id,
+      },
+    });
+    await tx.customSupplierOrderLine.create({
+      data: {
+        ...org,
+        orderId: customOrder.id,
+        itemId: customItem.id,
+        productId: product.id,
+        name: 'Bread',
+        unit: 'box',
+        unitsPerBox: 1,
+        quantity: 1,
+      },
     });
     // Decided 2026-12-09 (docs/client/MANUAL.md): clients and Handheld Checkout.
     const mine = { ...org, userId: client.id };
