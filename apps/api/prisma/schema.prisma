@@ -2669,6 +2669,8 @@ model CustomSupplierOrder {
   status         String    @default("placed")
   createdById    String    @map("created_by") @db.Uuid
   cancelledAt    DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  /// When the store took the order into stock (status 'received').
+  receivedAt     DateTime? @map("received_at") @db.Timestamptz(3)
   /// The no-sign-in link for the supplier: the store's id and 12 random bytes (base64url).
   shareToken        String?   @unique @map("share_token")
   /// When the supplier last saved changes on the link, and their note to the store.
@@ -2706,6 +2708,8 @@ model CustomSupplierOrderLine {
   supplierQuantity Int?    @map("supplier_quantity")
   outOfStock       Boolean @default(false) @map("out_of_stock")
   supplierPrice    Int?    @map("supplier_price")
+  /// How many pieces the store took into stock for this line (set when the order is received).
+  receivedPieces   Int?    @map("received_pieces")
 
   organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   order        CustomSupplierOrder @relation(fields: [orderId, organizationId], references: [id, organizationId], onDelete: Cascade)

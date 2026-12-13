@@ -22,6 +22,8 @@ import { ZodBody } from '../common/zod';
 import {
   type PlaceCustomOrderInput,
   placeCustomOrderSchema,
+  type ReceiveCustomOrderInput,
+  receiveCustomOrderSchema,
   type SupplierOrderInput,
   supplierOrderSchema,
   type UpdateCustomOrderInput,
@@ -89,6 +91,20 @@ export class CustomSupplierOrdersController {
     @Param('orderId', uuid) orderId: string,
   ) {
     return this.orders.share(user, org, orderId);
+  }
+
+  /** Takes an order into stock when the goods arrive, with cost when priced. */
+  @Post('custom-supplier-orders/:orderId/receive')
+  @HttpCode(200)
+  @RequireOrg('market.customSuppliers.manage')
+  receive(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('orderId', uuid) orderId: string,
+    @IfMatchVersion() version: number,
+    @ZodBody(receiveCustomOrderSchema) body: ReceiveCustomOrderInput,
+  ) {
+    return this.orders.receive(user, org, orderId, version, body);
   }
 }
 

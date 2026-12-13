@@ -5344,6 +5344,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/custom-supplier-orders/{orderId}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take an order with a private supplier into stock (store admins)
+         * @description Decided 2026-12-13 (owner). Only a placed order (409 ALREADY_RECEIVED or ORDER_CLOSED). Each line goes to the store's item it was ordered as, in pieces: by default what is coming (finalQuantity in pieces), or pieces as given; 0 skips a line. Cost per piece is unitPrice divided by the pieces in a box; unpriced lines have no cost. The order becomes received. 422 PRODUCT_DELETED when an item with pieces was deleted. Audited.
+         */
+        post: operations["receiveCustomSupplierOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/custom-orders/{token}": {
         parameters: {
             query?: never;
@@ -7931,6 +7951,11 @@ export interface components {
             /** Format: date-time */
             supplierUpdatedAt: string | null;
             supplierNote: string | null;
+            /**
+             * Format: date-time
+             * @description When the store took the order into stock.
+             */
+            receivedAt: string | null;
             version: number;
         };
         CustomSupplierOrderLine: {
@@ -7962,6 +7987,8 @@ export interface components {
             unitPrice: number | null;
             /** @description unitPrice times finalQuantity; null without a price. */
             amount: number | null;
+            /** @description Pieces taken into stock for this line; null until the order is received. */
+            receivedPieces: number | null;
         };
         CustomSupplierOrderLink: {
             store: {
@@ -21922,6 +21949,59 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    receiveCustomSupplierOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description Where the stock goes; the store's default location when left out.
+                     */
+                    locationId?: string;
+                    lines?: {
+                        /** Format: uuid */
+                        id: string;
+                        /** @description How many pieces came; defaults to what is coming. */
+                        pieces?: number;
+                        /** Format: date */
+                        expiresOn?: string;
+                        lotCode?: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierOrderDetail"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            428: components["responses"]["PreconditionRequired"];
         };
     };
     publicCustomSupplierOrder: {

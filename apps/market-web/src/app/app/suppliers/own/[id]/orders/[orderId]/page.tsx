@@ -1,6 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useState } from 'react';
+import { OwnOrderReceive } from '../../../../../../../components/own-order-receive';
 import { OwnOrderShare } from '../../../../../../../components/own-order-share';
 import { ErrorNote, Loaded } from '../../../../../../../components/ui';
 import { get, patch } from '../../../../../../../lib/api';
@@ -24,6 +26,7 @@ interface Line {
   pieces: number;
   unitPrice: number | null;
   amount: number | null;
+  receivedPieces: number | null;
 }
 interface Order {
   id: string;
@@ -40,6 +43,7 @@ interface Order {
   sharePath: string | null;
   supplierUpdatedAt: string | null;
   supplierNote: string | null;
+  receivedAt: string | null;
   version: number;
   store: { name: string; phone: string | null; address: string | null };
   lines: Line[];
@@ -54,12 +58,13 @@ function StatusPill({ status }: { status: Order['status'] }) {
 /**
  * Decided 2026-12-13 (owner): the invoice for an order to one of the store's own suppliers. It keeps
  * the names and prices the order was placed with. While the order is placed, the store can change it
- * or cancel it.
+ * or cancel it, and take it into stock when the goods arrive.
  */
 export default function OwnSupplierOrder() {
   const { id, orderId } = useParams<{ id: string; orderId: string }>();
   const state = useLoad(() => get<Order>(`/market/custom-supplier-orders/${orderId}`), [orderId]);
   const act = useAction();
+  const [receiving, setReceiving] = useState(false);
 
   const cancel = (o: Order) => {
     if (!window.confirm(t('Cancel order #{n}?', { n: o.number }))) return;
@@ -90,6 +95,11 @@ export default function OwnSupplierOrder() {
                   <div className="muted small">
                     {t('Placed {date}', { date: shortDate(o.placedAt) })}
                   </div>
+                  {o.receivedAt ? (
+                    <div className="muted small">
+                      {t('Taken into stock {date}', { date: shortDate(o.receivedAt) })}
+                    </div>
+                  ) : null}
                 </div>
                 <StatusPill status={o.status} />
               </div>
@@ -153,6 +163,11 @@ export default function OwnSupplierOrder() {
                         {l.finalQuantity !== l.quantity ? (
                           <div className="muted small">{t('Ordered {n}', { n: l.quantity })}</div>
                         ) : null}
+                        {l.receivedPieces !== null && l.receivedPieces !== l.pieces ? (
+                          <div className="muted small">
+                            {t('Taken in: {n} pcs', { n: l.receivedPieces })}
+                          </div>
+                        ) : null}
                       </td>
                       <td className="num">
                         {l.unitPrice !== null ? won(l.unitPrice) : '–'}
@@ -200,7 +215,27 @@ export default function OwnSupplierOrder() {
                   onMade={() => void state.reload()}
                 />
               ) : null}
+              {receiving && o.status === 'placed' ? (
+                <OwnOrderReceive
+                  orderId={o.id}
+                  version={o.version}
+                  lines={o.lines}
+                  onDone={() => {
+                    setReceiving(false);
+                    void state.reload();
+                  }}
+                />
+              ) : null}
               <div className="row wrap no-print">
+                {o.status === 'placed' ? (
+                  <button
+                    type="button"
+                    aria-expanded={receiving}
+                    onClick={() => setReceiving(!receiving)}
+                  >
+                    {t('Take into stock')}
+                  </button>
+                ) : null}
                 <button type="button" className="ghost" onClick={() => window.print()}>
                   {t('Print')}
                 </button>

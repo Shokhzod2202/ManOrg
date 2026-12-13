@@ -1188,6 +1188,11 @@ export const ko: Record<string, string> = {
   'Order for {name}': '{name} 주문',
   'Link for {name}': '{name}에 보낼 링크',
   'Make link': '링크 만들기',
+  // Decided 2026-12-13: taking an order from a store's own supplier into stock.
+  '{price} a piece': '개당 {price}',
+  Pieces: '개수',
+  'Taken in: {n} pcs': '입고: {n}개',
+  'Taken into stock {date}': '{date} 입고',
   'Note to them (optional)': '상대방에게 메모 (선택)',
   'Nothing added yet': '아직 담은 상품 없음',
   'Nothing filled in yet.': '아직 입력된 정보가 없습니다.',

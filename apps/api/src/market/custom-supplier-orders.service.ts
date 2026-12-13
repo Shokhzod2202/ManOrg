@@ -9,10 +9,12 @@ import { StorageService } from '../storage/storage.service';
 import { catalogTokenOrg, newCatalogToken } from './catalog-links.service';
 import {
   type PlaceCustomOrderInput,
+  type ReceiveCustomOrderInput,
   type SupplierOrderInput,
   type UpdateCustomOrderInput,
 } from './custom-supplier-orders.schemas';
 import { itemBarcode } from './custom-suppliers.service';
+import { addStock, resolveLocation } from './stock-ledger';
 
 /** The supplier has no account: changes made on the order link name the system stand-in. */
 const SYSTEM: AuditActor = { type: 'user', id: '00000000-0000-4000-8000-000000000000' };
@@ -49,6 +51,7 @@ type LineRow = {
   supplierQuantity: number | null;
   outOfStock: boolean;
   supplierPrice: number | null;
+  receivedPieces: number | null;
   item: {
     imageKey: string | null;
     product: { imageUrl: string; barcodes: { barcode: string; unitsPerScan: number }[] };
@@ -67,6 +70,7 @@ type OrderRow = {
   shareToken: string | null;
   supplierUpdatedAt: Date | null;
   supplierNote: string | null;
+  receivedAt: Date | null;
   supplier: { name: string };
   lines: PricedLine[];
 };
@@ -135,6 +139,7 @@ export class CustomSupplierOrdersService {
       sharePath: sharePath(o.shareToken),
       supplierUpdatedAt: o.supplierUpdatedAt?.toISOString() ?? null,
       supplierNote: o.supplierNote,
+      receivedAt: o.receivedAt?.toISOString() ?? null,
       version: o.version,
     };
   }
@@ -160,6 +165,7 @@ export class CustomSupplierOrdersService {
       pieces: s.quantity * l.unitsPerBox,
       unitPrice: s.unitPrice,
       amount: s.amount,
+      receivedPieces: l.receivedPieces,
     };
   }
 
@@ -299,6 +305,109 @@ export class CustomSupplierOrdersService {
         o = await this.load(tx, org.organizationId, orderId);
       }
       return this.detail(tx, org, o);
+    });
+  }
+
+  /**
+   * Decided 2026-12-13 (owner): when the goods arrive the store takes the order into stock. Each
+   * line goes to the store's own item it was ordered as, in pieces: by default what is coming
+   * (the supplier's quantity, none when out of stock), or how many came. Its cost per piece is the
+   * supplier's price, else the store's, divided by the pieces in a box; unpriced lines go in
+   * without a cost. The order becomes `received` and can no longer be changed. Audited.
+   */
+  receive(
+    user: AuthUser,
+    org: OrgContext,
+    orderId: string,
+    version: number,
+    input: ReceiveCustomOrderInput,
+  ) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await this.load(tx, org.organizationId, orderId);
+      if (before.status === 'received')
+        throw Errors.conflict('ALREADY_RECEIVED', 'This order is already in stock.');
+      if (before.status !== 'placed')
+        throw Errors.conflict('ORDER_CLOSED', 'A cancelled order cannot be taken into stock.');
+      const given = new Map(input.lines.map((l) => [l.id, l]));
+      if (input.lines.some((l) => !before.lines.some((b) => b.id === l.id)))
+        throw Errors.validation({ lines: ['A line is not on this order.'] });
+      const plan = before.lines.map((l) => {
+        const s = settled(l);
+        const g = given.get(l.id);
+        return {
+          line: l,
+          pieces: g?.pieces ?? s.quantity * l.unitsPerBox,
+          unitCost: s.unitPrice === null ? null : Math.round(s.unitPrice / l.unitsPerBox),
+          expiresOn: g?.expiresOn,
+          lotCode: g?.lotCode,
+        };
+      });
+      const taking = plan.filter((p) => p.pieces > 0);
+      if (!taking.length) throw Errors.validation({ lines: ['Enter how many pieces came.'] });
+      const live = new Set(
+        (
+          await tx.product.findMany({
+            where: {
+              organizationId: org.organizationId,
+              id: { in: taking.map((p) => p.line.productId) },
+              deletedAt: null,
+            },
+            select: { id: true },
+          })
+        ).map((p) => p.id),
+      );
+      const gone = taking.filter((p) => !live.has(p.line.productId));
+      if (gone.length)
+        throw Errors.unprocessable(
+          'PRODUCT_DELETED',
+          `These items were deleted from your items: ${gone.map((p) => p.line.name).join(', ')}. Set them to 0.`,
+        );
+      const result = await tx.customSupplierOrder.updateMany({
+        where: { id: orderId, organizationId: org.organizationId, version, status: 'placed' },
+        data: { status: 'received', receivedAt: new Date(), version: { increment: 1 } },
+      });
+      if (result.count === 0) throw Errors.versionConflict();
+      const locationId = await resolveLocation(tx, org.organizationId, input.locationId);
+      for (const p of plan) {
+        await tx.customSupplierOrderLine.update({
+          where: { id: p.line.id },
+          data: { receivedPieces: p.pieces },
+        });
+        if (p.pieces <= 0) continue;
+        await addStock(tx, {
+          organizationId: org.organizationId,
+          productId: p.line.productId,
+          locationId,
+          quantity: p.pieces,
+          kind: 'receive',
+          actorId: user.userId,
+          expiresOn: p.expiresOn,
+          lotCode: p.lotCode,
+          refType: 'custom_supplier_order',
+          refId: orderId,
+          unitCost: p.unitCost,
+        });
+      }
+      const after = await this.load(tx, org.organizationId, orderId);
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'custom_supplier_order.receive',
+        entity: 'custom_supplier_order',
+        entityId: orderId,
+        before: { status: before.status },
+        after: {
+          status: 'received',
+          locationId,
+          lines: plan.map((p) => ({
+            name: p.line.name,
+            productId: p.line.productId,
+            pieces: p.pieces,
+            unitCost: p.unitCost,
+          })),
+        },
+      });
+      return this.detail(tx, org, after);
     });
   }
 

@@ -421,6 +421,137 @@ describe("the supplier's order link (no account)", () => {
   });
 });
 
+describe('taking an order into stock', () => {
+  let linkOrder: string;
+  const ctx = () => ({ organizationId: storeId, userId: admin.userId });
+  const moves = (refId: string) =>
+    asOwner(ctx(), (tx) =>
+      tx.stockMovement.findMany({
+        where: { organizationId: storeId, refType: 'custom_supplier_order', refId },
+        include: { lot: { select: { expiresOn: true, lotCode: true } } },
+      }),
+    );
+  const receive = (id: string, version: number, body: Record<string, unknown> = {}) =>
+    store()
+      .post(`/market/custom-supplier-orders/${id}/receive`)
+      .set('If-Match', String(version))
+      .send(body);
+
+  it('staff, another store and a missing version are refused', async () => {
+    const list = await store().get(`/market/custom-suppliers/${supplierId}/orders`).expect(200);
+    linkOrder = list.body.items.find((o: { status: string }) => o.status === 'placed').id;
+    const now = await store().get(`/market/custom-supplier-orders/${linkOrder}`).expect(200);
+    await api
+      .as(worker, storeId)
+      .post(`/market/custom-supplier-orders/${linkOrder}/receive`)
+      .set('If-Match', String(now.body.version))
+      .send({})
+      .expect(403);
+    await api
+      .as(otherAdmin, otherId)
+      .post(`/market/custom-supplier-orders/${linkOrder}/receive`)
+      .set('If-Match', String(now.body.version))
+      .send({})
+      .expect(404);
+    await store().post(`/market/custom-supplier-orders/${linkOrder}/receive`).send({}).expect(428);
+  });
+
+  it('takes what is coming into stock in pieces, at the supplier’s price per piece', async () => {
+    const now = await store().get(`/market/custom-supplier-orders/${linkOrder}`).expect(200);
+    // Rice: 5 boxes of 4 at the supplier's 50,000 a box. Oil: out of stock.
+    expect(now.body.lines[0]).toMatchObject({ finalQuantity: 5, pieces: 20, unitPrice: 50_000 });
+    expect(now.body.lines[1]).toMatchObject({ outOfStock: true, pieces: 0 });
+    const res = await receive(linkOrder, now.body.version).expect(200);
+    expect(res.body).toMatchObject({ status: 'received', version: now.body.version + 1 });
+    expect(res.body.receivedAt).not.toBeNull();
+    expect(res.body.lines[0].receivedPieces).toBe(20);
+    expect(res.body.lines[1].receivedPieces).toBe(0);
+    const rows = await moves(linkOrder);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      productId: now.body.lines[0].productId,
+      kind: 'receive',
+      quantity: 20,
+      unitCost: 12_500,
+      actorId: admin.userId,
+    });
+  });
+
+  it('is taken in once, and a received order no longer changes', async () => {
+    const now = await store().get(`/market/custom-supplier-orders/${linkOrder}`).expect(200);
+    const again = await receive(linkOrder, now.body.version).expect(409);
+    expect(again.body.error.code).toBe('ALREADY_RECEIVED');
+    const change = await store()
+      .patch(`/market/custom-supplier-orders/${linkOrder}`)
+      .set('If-Match', String(now.body.version))
+      .send({ note: 'late' })
+      .expect(409);
+    expect(change.body.error.code).toBe('ORDER_CLOSED');
+    const link = await api.http
+      .patch(`/api/v1/public/custom-orders/${now.body.sharePath.slice(3)}`)
+      .set('If-Match', String(now.body.version))
+      .send({ note: 'late' })
+      .expect(409);
+    expect(link.body.error.code).toBe('ORDER_CLOSED');
+    expect(await moves(linkOrder)).toHaveLength(1);
+    const audit = await auditFor(linkOrder, ctx());
+    const received = audit.filter((a) => a.action === 'custom_supplier_order.receive');
+    expect(received).toHaveLength(1);
+    expect(received[0]!.after).toMatchObject({
+      status: 'received',
+      lines: [
+        expect.objectContaining({ name: 'Basmati rice 5 kg', pieces: 20, unitCost: 12_500 }),
+        expect.objectContaining({ name: 'Sunflower oil 1 L', pieces: 0 }),
+      ],
+    });
+  });
+
+  it('takes in how many came, with an expiry date; unpriced lines have no cost', async () => {
+    const placed = await store()
+      .post(`/market/custom-suppliers/${supplierId}/orders`)
+      .send({
+        pickupOn: tomorrow(),
+        lines: [
+          { itemId: oilItem, quantity: 6 },
+          { itemId: teaItem, quantity: 2 },
+        ],
+      })
+      .expect(201);
+    const [oil, tea] = placed.body.lines;
+    await receive(placed.body.id, placed.body.version, {
+      lines: [{ id: orderId, pieces: 1 }],
+    }).expect(400);
+    await receive(placed.body.id, placed.body.version, {
+      lines: [
+        { id: oil.id, pieces: 0 },
+        { id: tea.id, pieces: 0 },
+      ],
+    }).expect(400);
+    const res = await receive(placed.body.id, placed.body.version, {
+      lines: [{ id: oil.id, pieces: 5, expiresOn: '2027-06-30', lotCode: 'B12' }],
+    }).expect(200);
+    expect(res.body.lines.map((l: { receivedPieces: number }) => l.receivedPieces)).toEqual([
+      5,
+      tea.pieces,
+    ]);
+    const rows = await moves(placed.body.id);
+    expect(rows).toHaveLength(2);
+    const oilIn = rows.find((r) => r.productId === oil.productId);
+    const teaIn = rows.find((r) => r.productId === tea.productId);
+    expect(oilIn).toMatchObject({ quantity: 5, unitCost: 4_500 });
+    expect(oilIn!.lot?.expiresOn?.toISOString().slice(0, 10)).toBe('2027-06-30');
+    expect(oilIn!.lot?.lotCode).toBe('B12');
+    expect(teaIn).toMatchObject({ quantity: tea.pieces, unitCost: null });
+  });
+
+  it('a cancelled order cannot be taken in', async () => {
+    const cancelled = await store().get(`/market/custom-supplier-orders/${orderId}`).expect(200);
+    expect(cancelled.body.status).toBe('cancelled');
+    const res = await receive(orderId, cancelled.body.version).expect(409);
+    expect(res.body.error.code).toBe('ORDER_CLOSED');
+  });
+});
+
 describe('custom supplier orders stay private', () => {
   it('another store cannot see or change them', async () => {
     const other = api.as(otherAdmin, otherId);

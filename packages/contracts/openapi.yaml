@@ -10041,6 +10041,62 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /market/custom-supplier-orders/{orderId}/receive:
+    post:
+      operationId: receiveCustomSupplierOrder
+      summary: Take an order with a private supplier into stock (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). Only a placed order (409 ALREADY_RECEIVED or ORDER_CLOSED).
+        Each line goes to the store's item it was ordered as, in pieces: by default what is
+        coming (finalQuantity in pieces), or pieces as given; 0 skips a line. Cost per piece is
+        unitPrice divided by the pieces in a box; unpriced lines have no cost. The order becomes
+        received. 422 PRODUCT_DELETED when an item with pieces was deleted. Audited.
+      tags: [market]
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                locationId:
+                  description: Where the stock goes; the store's default location when left out.
+                  type: string
+                  format: uuid
+                lines:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [id]
+                    properties:
+                      id: { type: string, format: uuid }
+                      pieces:
+                        description: How many pieces came; defaults to what is coming.
+                        type: integer
+                        minimum: 0
+                        maximum: 1000000
+                      expiresOn: { type: string, format: date }
+                      lotCode: { type: string, maxLength: 64 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierOrderDetail' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
   /public/custom-orders/{token}:
     get:
       operationId: publicCustomSupplierOrder
@@ -17941,6 +17997,7 @@ components:
           sharePath,
           supplierUpdatedAt,
           supplierNote,
+          receivedAt,
           version,
         ]
       properties:
@@ -17960,6 +18017,10 @@ components:
           type: [string, 'null']
         supplierUpdatedAt: { type: [string, 'null'], format: date-time }
         supplierNote: { type: [string, 'null'] }
+        receivedAt:
+          description: When the store took the order into stock.
+          type: [string, 'null']
+          format: date-time
         version: { type: integer }
     CustomSupplierOrderLine:
       type: object
@@ -17982,6 +18043,7 @@ components:
           pieces,
           unitPrice,
           amount,
+          receivedPieces,
         ]
       properties:
         id: { type: string, format: uuid }
@@ -18014,6 +18076,9 @@ components:
           type: [integer, 'null']
         amount:
           description: unitPrice times finalQuantity; null without a price.
+          type: [integer, 'null']
+        receivedPieces:
+          description: Pieces taken into stock for this line; null until the order is received.
           type: [integer, 'null']
     CustomSupplierOrderLink:
       type: object
