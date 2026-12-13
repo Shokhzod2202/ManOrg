@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
+import { OwnOrderCorrect } from '../../../../../../../components/own-order-correct';
 import { OwnOrderReceive } from '../../../../../../../components/own-order-receive';
 import { OwnOrderShare } from '../../../../../../../components/own-order-share';
 import { ErrorNote, Loaded } from '../../../../../../../components/ui';
@@ -59,12 +60,15 @@ function StatusPill({ status }: { status: Order['status'] }) {
  * Decided 2026-12-13 (owner): the invoice for an order to one of the store's own suppliers. It keeps
  * the names and prices the order was placed with. While the order is placed, the store can change it
  * or cancel it, and take it into stock when the goods arrive.
+ * Decided 2026-12-14 (owner): the store corrects the invoice itself, with no request to the
+ * supplier, while it is placed or after it was taken into stock.
  */
 export default function OwnSupplierOrder() {
   const { id, orderId } = useParams<{ id: string; orderId: string }>();
   const state = useLoad(() => get<Order>(`/market/custom-supplier-orders/${orderId}`), [orderId]);
   const act = useAction();
   const [receiving, setReceiving] = useState(false);
+  const [correcting, setCorrecting] = useState(false);
 
   const cancel = (o: Order) => {
     if (!window.confirm(t('Cancel order #{n}?', { n: o.number }))) return;
@@ -215,6 +219,20 @@ export default function OwnSupplierOrder() {
                   onMade={() => void state.reload()}
                 />
               ) : null}
+              {correcting && o.status !== 'cancelled' ? (
+                <OwnOrderCorrect
+                  orderId={o.id}
+                  version={o.version}
+                  supplierName={o.supplierName}
+                  received={o.status === 'received'}
+                  lines={o.lines}
+                  onCancel={() => setCorrecting(false)}
+                  onDone={() => {
+                    setCorrecting(false);
+                    void state.reload();
+                  }}
+                />
+              ) : null}
               {receiving && o.status === 'placed' ? (
                 <OwnOrderReceive
                   orderId={o.id}
@@ -231,9 +249,25 @@ export default function OwnSupplierOrder() {
                   <button
                     type="button"
                     aria-expanded={receiving}
-                    onClick={() => setReceiving(!receiving)}
+                    onClick={() => {
+                      setCorrecting(false);
+                      setReceiving(!receiving);
+                    }}
                   >
                     {t('Take into stock')}
+                  </button>
+                ) : null}
+                {o.status !== 'cancelled' && !correcting ? (
+                  <button
+                    type="button"
+                    className="ghost"
+                    data-testid="correct-invoice"
+                    onClick={() => {
+                      setReceiving(false);
+                      setCorrecting(true);
+                    }}
+                  >
+                    {t('Correct invoice')}
                   </button>
                 ) : null}
                 <button type="button" className="ghost" onClick={() => window.print()}>

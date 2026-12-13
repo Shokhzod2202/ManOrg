@@ -5364,6 +5364,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/custom-supplier-orders/{orderId}/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Correct the invoice of an order with a private supplier (store admins)
+         * @description Decided 2026-12-14 (owner). The store corrects a Manual supplier's invoice itself, with no request to the supplier. Per line: quantity (in the line's unit; the ordered quantity clears the change), outOfStock, and price (null or the store's own price clears it). Allowed while placed or after it was taken into stock; stock already taken in does not change. 409 ORDER_CLOSED for a cancelled order. Audited.
+         */
+        patch: operations["correctCustomSupplierOrder"];
+        trace?: never;
+    };
     "/market/custom-supplier-orders/{orderId}/receive": {
         parameters: {
             query?: never;
@@ -22040,6 +22060,51 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    correctCustomSupplierOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lines: {
+                        /** Format: uuid */
+                        id: string;
+                        quantity?: number;
+                        outOfStock?: boolean;
+                        price?: number | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierOrderDetail"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
         };
     };
     receiveCustomSupplierOrder: {

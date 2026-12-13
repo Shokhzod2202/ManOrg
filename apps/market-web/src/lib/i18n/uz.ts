@@ -1217,6 +1217,16 @@ export const uz: Record<string, string> = {
   Pieces: 'Donalar',
   'Taken in: {n} pcs': 'Omborga olindi: {n} dona',
   'Taken into stock {date}': '{date} kuni omborga olindi',
+  // Decided 2026-12-14: the store corrects a Manual supplier's invoice itself.
+  Boxes: 'Qutilar',
+  'Correct invoice': 'Hisob-fakturani tuzatish',
+  'None came': 'Kelmadi',
+  'Price a box': 'Quti narxi',
+  'Price a piece': 'Dona narxi',
+  'Save invoice': 'Hisob-fakturani saqlash',
+  'Stock you already took in stays as it is.': 'Omborga olingan mahsulotlar o‘zgarmaydi.',
+  'Your changes go on this invoice now. {name} is not asked.':
+    'O‘zgarishlar hisob-fakturaga darhol yoziladi. {name}dan so‘ralmaydi.',
   // Decided 2026-12-13: a store's own supplier that joined moves over to its real account.
   'Connect with them under suppliers first.':
     'Avval yetkazib beruvchilar bo‘limida ular bilan bog‘laning.',

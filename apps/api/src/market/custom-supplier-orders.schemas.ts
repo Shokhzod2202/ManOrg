@@ -52,6 +52,28 @@ export const supplierOrderSchema = z
   .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
 
 /**
+ * Decided 2026-12-14 (owner): the store corrects a Manual supplier's invoice itself, with no
+ * request to the supplier. Per line: how many came (in the line's unit), that none came, and the
+ * price (null: back to the store's own price).
+ */
+export const correctCustomOrderSchema = z.strictObject({
+  lines: z
+    .array(
+      z
+        .strictObject({
+          id: z.uuid(),
+          quantity: z.number().int().min(0).max(100_000),
+          outOfStock: z.boolean(),
+          price: z.number().int().min(0).max(100_000_000).nullable(),
+        })
+        .partial({ quantity: true, outOfStock: true, price: true }),
+    )
+    .min(1, 'Change at least one line.')
+    .max(500)
+    .refine((l) => new Set(l.map((x) => x.id)).size === l.length, 'Each line only once.'),
+});
+
+/**
  * Decided 2026-12-13 (owner): taking an order into stock when the goods arrive. Each line defaults
  * to what is coming (the supplier's quantity, none when out of stock) in pieces; the store can
  * change how many pieces came and add an expiry date or lot code. 0 skips a line.
@@ -75,4 +97,5 @@ export const receiveCustomOrderSchema = z.strictObject({
 export type PlaceCustomOrderInput = z.infer<typeof placeCustomOrderSchema>;
 export type UpdateCustomOrderInput = z.infer<typeof updateCustomOrderSchema>;
 export type SupplierOrderInput = z.infer<typeof supplierOrderSchema>;
+export type CorrectCustomOrderInput = z.infer<typeof correctCustomOrderSchema>;
 export type ReceiveCustomOrderInput = z.infer<typeof receiveCustomOrderSchema>;
