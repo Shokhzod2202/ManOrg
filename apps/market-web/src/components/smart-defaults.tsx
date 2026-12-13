@@ -39,6 +39,14 @@ const CHOICES: Record<string, { label: string; values: Record<string, string> }>
     label: mark('Order enough for'),
     values: { '7': mark('1 week'), '14': mark('2 weeks'), '28': mark('4 weeks') },
   },
+  'pick.copy': {
+    label: mark('Pick list copy'),
+    values: {
+      code: mark('by Product Code'),
+      barcode: mark('by Barcode'),
+      full: mark('Full copy'),
+    },
+  },
 };
 
 const valueLabel = (key: string, v: string) => t(CHOICES[key]?.values[v] ?? v);

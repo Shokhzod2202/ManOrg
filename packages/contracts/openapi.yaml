@@ -467,7 +467,9 @@ paths:
                       type: object
                       required: [key, value, lastValue, counts, uses, updatedAt]
                       properties:
-                        key: { type: string, enum: [reports.view, reports.range, stock.cover] }
+                        key:
+                          type: string
+                          enum: [reports.view, reports.range, stock.cover, pick.copy]
                         value:
                           {
                             type: [string, 'null'],
@@ -497,11 +499,13 @@ paths:
               additionalProperties: false
               required: [key, value]
               properties:
-                key: { type: string, enum: [reports.view, reports.range, stock.cover] }
+                key:
+                  type: string
+                  enum: [reports.view, reports.range, stock.cover, pick.copy]
                 value:
                   type: string
                   maxLength: 40
-                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28.'
+                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full.'
       responses:
         '200':
           description: Recorded; the learned value now.
@@ -556,7 +560,9 @@ paths:
               additionalProperties: false
               required: [key]
               properties:
-                key: { type: string, enum: [reports.view, reports.range, stock.cover] }
+                key:
+                  type: string
+                  enum: [reports.view, reports.range, stock.cover, pick.copy]
       responses:
         '200':
           description: Moved to Recently deleted.
@@ -597,7 +603,7 @@ paths:
               properties:
                 scope:
                   type: string
-                  enum: [all, reports.view, reports.range, stock.cover]
+                  enum: [all, reports.view, reports.range, stock.cover, pick.copy]
                 confirm: { type: string, enum: [DELETE] }
                 password: { type: string, minLength: 1, maxLength: 200 }
       responses:
@@ -641,7 +647,9 @@ paths:
                       type: object
                       required: [key, counts, uses, deletedAt, removeAfter]
                       properties:
-                        key: { type: string, enum: [reports.view, reports.range, stock.cover] }
+                        key:
+                          type: string
+                          enum: [reports.view, reports.range, stock.cover, pick.copy]
                         counts: { type: object, additionalProperties: { type: integer } }
                         uses: { type: integer }
                         deletedAt: { type: string, format: date-time }
@@ -672,7 +680,7 @@ paths:
               properties:
                 scope:
                   type: string
-                  enum: [all, reports.view, reports.range, stock.cover]
+                  enum: [all, reports.view, reports.range, stock.cover, pick.copy]
       responses:
         '200':
           description: Restored.
@@ -2046,6 +2054,35 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /organizations/{id}/invites/accept:
+    post:
+      operationId: acceptOrganizationInvite
+      summary: Join an organization with an emailed invite link
+      description: >-
+        Decided 2026-12-12 (owner): the signed-in account must use the email the invite was sent to
+        (422 INVITE_OTHER_EMAIL); an expired, cancelled or used invite is 422 INVITE_INVALID. The
+        person joins with the invite's role; their own waiting request to join is approved instead.
+        Audited as `organization_invite.accept`.
+      tags: [organizations]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AcceptInviteRequest' }
+      responses:
+        '200':
+          description: Joined.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AcceptedInvite' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
@@ -6863,6 +6900,80 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /members/invite:
+    post:
+      operationId: inviteMember
+      summary: Add a person by email, or email them an invite
+      description: >-
+        Decided 2026-12-12 (owner): an email with an account is added at once, as createMember, and
+        told by email. One without gets an emailed invite: a one-time link to the store app's join
+        page, valid for 14 days, that joins whoever signs up or in with that same email. A new
+        invite to the same email cancels the earlier one. Only owners add or invite admins. Audited
+        as `organization_invite.create`.
+      tags: [members]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InviteMemberRequest' }
+      responses:
+        '201':
+          description: Added, or invited.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InviteMemberResult' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /members/invites:
+    get:
+      operationId: listMemberInvites
+      summary: Invites waiting to be accepted
+      description: Not yet accepted, cancelled or expired. Newest first.
+      tags: [members]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/MemberInvite' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /members/invites/{id}/revoke:
+    post:
+      operationId: revokeMemberInvite
+      summary: Cancel an invite
+      description: Its link stops working. Only owners cancel an admin's invite. Audited as `organization_invite.revoke`.
+      tags: [members]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The cancelled invite.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MemberInvite' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
   /orders/{id}/process:
     post:
       operationId: processOrder
@@ -6931,7 +7042,10 @@ paths:
       summary: What to take from the warehouse for one order
       description: >-
         Decided 2026-12-10 (owner): each line's product code, name, amount and, for products sold
-        in boxes, whole boxes and loose items, in the distributor's product order.
+        in boxes, whole boxes and loose items, in the distributor's product order. Decided
+        2026-12-11 (owner): each line also carries the product's unit barcode (units per scan 1,
+        the oldest when there are several, null when it has only box barcodes or none), so the
+        list can be copied into a store's inventory app by barcode; quantity is always in units.
       tags: [orders]
       x-tenant-scoped: true
       parameters:
@@ -6952,10 +7066,12 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [productId, code, name, quantity, caseQuantity, boxes, loose]
+                      required:
+                        [productId, code, barcode, name, quantity, caseQuantity, boxes, loose]
                       properties:
                         productId: { type: string, format: uuid }
                         code: { type: [string, 'null'] }
+                        barcode: { type: [string, 'null'] }
                         name: { type: string }
                         quantity: { type: integer }
                         caseQuantity: { type: [integer, 'null'] }
@@ -9923,6 +10039,517 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /market/custom-supplier-orders/{orderId}:
+    get:
+      operationId: getCustomSupplierOrder
+      summary: One order with a private supplier, as an invoice (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). The store, the supplier, every line with its photo, barcode,
+        quantity and price as ordered, and the totals. total adds up the priced lines only;
+        unpricedLines counts the lines without a price.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierOrderDetail' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updateCustomSupplierOrder
+      summary: Change or cancel an order with a private supplier (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). Only a placed order can change (409 ORDER_CLOSED). lines
+        replaces every line, with each item's current name, unit and price. cancelled true cancels
+        it; nothing is deleted. The pickup day is today or later in the store's time zone. Audited.
+      tags: [market]
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                pickupOn: { type: string, format: date }
+                note: { type: [string, 'null'], maxLength: 500 }
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items: { $ref: '#/components/schemas/CustomSupplierOrderLineInput' }
+                cancelled: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierOrderDetail' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-supplier-orders/{orderId}/share:
+    post:
+      operationId: shareCustomSupplierOrder
+      summary: The supplier's no-sign-in link for an order (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). Orders get a link when placed; an older order without one gets
+        it now (audited). Returns the order with sharePath.
+      tags: [market]
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierOrderDetail' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/custom-supplier-orders/{orderId}/receive:
+    post:
+      operationId: receiveCustomSupplierOrder
+      summary: Take an order with a private supplier into stock (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). Only a placed order (409 ALREADY_RECEIVED or ORDER_CLOSED).
+        Each line goes to the store's item it was ordered as, in pieces: by default what is
+        coming (finalQuantity in pieces), or pieces as given; 0 skips a line. Cost per piece is
+        unitPrice divided by the pieces in a box; unpriced lines have no cost. The order becomes
+        received. 422 PRODUCT_DELETED when an item with pieces was deleted. Audited.
+      tags: [market]
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                locationId:
+                  description: Where the stock goes; the store's default location when left out.
+                  type: string
+                  format: uuid
+                lines:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [id]
+                    properties:
+                      id: { type: string, format: uuid }
+                      pieces:
+                        description: How many pieces came; defaults to what is coming.
+                        type: integer
+                        minimum: 0
+                        maximum: 1000000
+                      expiresOn: { type: string, format: date }
+                      lotCode: { type: string, maxLength: 64 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierOrderDetail' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /public/custom-orders/{token}:
+    get:
+      operationId: publicCustomSupplierOrder
+      summary: An order as the store's own supplier sees it (no account)
+      description: >-
+        Decided 2026-12-13 (owner). Rate-limited per network address. The token carries the
+        store's id; the order is read inside that store with row-level security on. The store's
+        name, phone and address, the pickup day and each line; nothing else of the store's. 404 for
+        a wrong link.
+      tags: [market]
+      security: []
+      x-tenant-scoped: false
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierOrderLink' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    patch:
+      operationId: supplierChangeCustomOrder
+      summary: The supplier changes quantities, marks items out of stock or adds prices
+      description: >-
+        Decided 2026-12-13 (owner). Everything is optional. quantity null goes back to the
+        quantity ordered; price null removes the supplier's price. Only while the order is placed
+        (409 ORDER_CLOSED). Audited as made from the order link.
+      tags: [market]
+      security: []
+      x-tenant-scoped: false
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                note: { type: [string, 'null'], maxLength: 500 }
+                lines:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [id]
+                    properties:
+                      id: { type: string, format: uuid }
+                      quantity: { type: [integer, 'null'], minimum: 0, maximum: 100000 }
+                      outOfStock: { type: boolean }
+                      price: { type: [integer, 'null'], minimum: 0, maximum: 100000000 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierOrderLink' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /market/custom-suppliers:
+    get:
+      operationId: listCustomSuppliers
+      summary: The store's own private suppliers, working ones first (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). A custom supplier is one with no Haydar account (e.g. a big
+        wholesaler). It is the store's own data, so no other organization ever sees it. itemCount
+        counts the items still on its list.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/CustomSupplier' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createCustomSupplier
+      summary: Add a private supplier (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). Two working suppliers may not share a name (409 NAME_TAKEN).
+        Audited.
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+                phone: { type: [string, 'null'], maxLength: 40 }
+                note: { type: [string, 'null'], maxLength: 500 }
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplier' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /market/custom-suppliers/{id}:
+    get:
+      operationId: getCustomSupplier
+      summary: A private supplier with its list of items (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). Each item is one of the store's own products, with the store's
+        photo of the supplier's product (or the product's own picture), its barcode, box or piece,
+        and an optional price per ordered unit. Archived items stay in the list, marked.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierDetail' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updateCustomSupplier
+      summary: Rename, edit or archive a private supplier (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). Nothing is deleted: archived suppliers stay, out of ordering.
+        Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+                phone: { type: [string, 'null'], maxLength: 40 }
+                note: { type: [string, 'null'], maxLength: 500 }
+                archived: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplier' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-suppliers/{id}/merge:
+    post:
+      operationId: mergeCustomSupplier
+      summary: Move a private supplier over to its real ManOrg account (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). The supplier joined ManOrg and the store is connected with it
+        (asked or approved; 422 NOT_CONNECTED otherwise). The private supplier is archived and
+        points at the real account; its open orders stay, so the store can still take them into
+        stock or cancel them. 409 ALREADY_MERGED. Bringing the supplier back (PATCH archived
+        false) undoes the merge. Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [organizationId]
+              properties:
+                organizationId:
+                  description: The supplier's real ManOrg organization.
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplier' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-suppliers/{id}/items:
+    post:
+      operationId: addCustomSupplierItem
+      summary: Put one of the store's own items on a private supplier's list (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). The store finds its item (by barcode or name) and may add its
+        own photo, uploaded first with POST /market/product-images. unit is box when left out;
+        unitsPerBox is then the item's case quantity unless given, and always 1 by the piece. price
+        is optional. An item is listed once per supplier (409 ITEM_LISTED). Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [productId]
+              properties:
+                productId: { type: string, format: uuid }
+                unit: { type: string, enum: [box, piece] }
+                unitsPerBox: { type: integer, minimum: 1, maximum: 10000 }
+                price: { type: [integer, 'null'], minimum: 0, maximum: 100000000 }
+                imageKey: { type: [string, 'null'], maxLength: 200 }
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierItem' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /market/custom-suppliers/{id}/items/{itemId}:
+    patch:
+      operationId: updateCustomSupplierItem
+      summary: Change an item on a private supplier's list, or take it off (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). archived true takes the item off the list; nothing is deleted.
+        Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                unit: { type: string, enum: [box, piece] }
+                unitsPerBox: { type: integer, minimum: 1, maximum: 10000 }
+                price: { type: [integer, 'null'], minimum: 0, maximum: 100000000 }
+                imageKey: { type: [string, 'null'], maxLength: 200 }
+                archived: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierItem' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-suppliers/{id}/orders:
+    get:
+      operationId: listCustomSupplierOrders
+      summary: A private supplier's orders, newest first (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). Up to the last 100 orders, with their totals. The newest one
+        that is not cancelled is what "Repeat last order" copies.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/CustomSupplierOrder' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: placeCustomSupplierOrder
+      summary: Order from a private supplier (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). Items from this supplier's list, each once, with a pickup day
+        today or later in the store's time zone. Each line keeps the item's name, unit and price as
+        they are now. Numbered 1, 2, 3... per supplier. Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [pickupOn, lines]
+              properties:
+                pickupOn: { type: string, format: date }
+                note: { type: [string, 'null'], maxLength: 500 }
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items: { $ref: '#/components/schemas/CustomSupplierOrderLineInput' }
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierOrderDetail' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /market/suppliers:
     get:
       operationId: listMarketSuppliers
@@ -17423,6 +18050,263 @@ components:
         createdById: *id001
         version:
           type: integer
+    CustomSupplier:
+      type: object
+      required: [id, name, phone, note, archived, mergedInto, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        phone: { type: [string, 'null'] }
+        note: { type: [string, 'null'] }
+        archived: { type: boolean }
+        mergedInto:
+          description: The real ManOrg account the store moved this supplier over to, if any.
+          type: [object, 'null']
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: [string, 'null'] }
+        itemCount: { type: integer }
+        version: { type: integer }
+    CustomSupplierItem:
+      type: object
+      required:
+        [
+          id,
+          productId,
+          name,
+          productCode,
+          barcode,
+          imageKey,
+          imageUrl,
+          unit,
+          unitsPerBox,
+          price,
+          archived,
+          version,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        productId: { type: string, format: uuid }
+        name: { type: string }
+        productCode: { type: [string, 'null'] }
+        barcode: { type: [string, 'null'] }
+        imageKey: { type: [string, 'null'] }
+        imageUrl: { type: [string, 'null'] }
+        unit: { type: string, enum: [box, piece] }
+        unitsPerBox: { type: integer }
+        price: { type: [integer, 'null'] }
+        archived: { type: boolean }
+        version: { type: integer }
+    CustomSupplierDetail:
+      allOf:
+        - $ref: '#/components/schemas/CustomSupplier'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/CustomSupplierItem' }
+    CustomSupplierOrderLineInput:
+      type: object
+      additionalProperties: false
+      required: [itemId, quantity]
+      properties:
+        itemId: { type: string, format: uuid }
+        quantity: { type: integer, minimum: 1, maximum: 100000 }
+    CustomSupplierOrder:
+      type: object
+      required:
+        [
+          id,
+          supplierId,
+          supplierName,
+          number,
+          pickupOn,
+          note,
+          status,
+          placedAt,
+          lineCount,
+          total,
+          unpricedLines,
+          sharePath,
+          supplierUpdatedAt,
+          supplierNote,
+          receivedAt,
+          version,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        supplierId: { type: string, format: uuid }
+        supplierName: { type: string }
+        number: { type: integer }
+        pickupOn: { type: string, format: date }
+        note: { type: [string, 'null'] }
+        status: { type: string, enum: [placed, cancelled, received] }
+        placedAt: { type: string, format: date-time }
+        lineCount: { type: integer }
+        total: { type: integer }
+        unpricedLines: { type: integer }
+        sharePath:
+          description: The supplier's no-sign-in link, relative to the store app; null until made.
+          type: [string, 'null']
+        supplierUpdatedAt: { type: [string, 'null'], format: date-time }
+        supplierNote: { type: [string, 'null'] }
+        receivedAt:
+          description: When the store took the order into stock.
+          type: [string, 'null']
+          format: date-time
+        version: { type: integer }
+    CustomSupplierOrderLine:
+      type: object
+      required:
+        [
+          id,
+          itemId,
+          productId,
+          name,
+          barcode,
+          imageUrl,
+          unit,
+          unitsPerBox,
+          quantity,
+          price,
+          supplierQuantity,
+          outOfStock,
+          supplierPrice,
+          finalQuantity,
+          pieces,
+          unitPrice,
+          amount,
+          receivedPieces,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        itemId: { type: string, format: uuid }
+        productId: { type: string, format: uuid }
+        name: { type: string }
+        barcode: { type: [string, 'null'] }
+        imageUrl: { type: [string, 'null'] }
+        unit: { type: string, enum: [box, piece] }
+        unitsPerBox: { type: integer }
+        quantity:
+          description: As the store ordered it, in boxes or pieces (unit).
+          type: integer
+        price:
+          description: The store's price when ordered.
+          type: [integer, 'null']
+        supplierQuantity:
+          description: The quantity the supplier has, when they changed it on the link.
+          type: [integer, 'null']
+        outOfStock: { type: boolean }
+        supplierPrice: { type: [integer, 'null'] }
+        finalQuantity:
+          description: What is coming; 0 when out of stock, else the supplier's quantity or the order's.
+          type: integer
+        pieces:
+          description: finalQuantity in pieces.
+          type: integer
+        unitPrice:
+          description: The supplier's price, else the store's.
+          type: [integer, 'null']
+        amount:
+          description: unitPrice times finalQuantity; null without a price.
+          type: [integer, 'null']
+        receivedPieces:
+          description: Pieces taken into stock for this line; null until the order is received.
+          type: [integer, 'null']
+    CustomSupplierOrderLink:
+      type: object
+      required:
+        [
+          store,
+          supplierName,
+          number,
+          pickupOn,
+          placedAt,
+          note,
+          status,
+          supplierNote,
+          supplierUpdatedAt,
+          lineCount,
+          total,
+          unpricedLines,
+          version,
+          lines,
+        ]
+      properties:
+        store:
+          type: object
+          required: [name, phone, address]
+          properties:
+            name: { type: string }
+            phone: { type: [string, 'null'] }
+            address: { type: [string, 'null'] }
+        supplierName: { type: string }
+        number: { type: integer }
+        pickupOn: { type: string, format: date }
+        placedAt: { type: string, format: date-time }
+        note: { type: [string, 'null'] }
+        status: { type: string, enum: [placed, cancelled, received] }
+        supplierNote: { type: [string, 'null'] }
+        supplierUpdatedAt: { type: [string, 'null'], format: date-time }
+        lineCount: { type: integer }
+        total: { type: integer }
+        unpricedLines: { type: integer }
+        version: { type: integer }
+        lines:
+          type: array
+          items:
+            type: object
+            required:
+              [
+                id,
+                name,
+                barcode,
+                imageUrl,
+                unit,
+                unitsPerBox,
+                quantity,
+                price,
+                supplierQuantity,
+                outOfStock,
+                supplierPrice,
+                finalQuantity,
+                unitPrice,
+                amount,
+              ]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              barcode: { type: [string, 'null'] }
+              imageUrl: { type: [string, 'null'] }
+              unit: { type: string, enum: [box, piece] }
+              unitsPerBox: { type: integer }
+              quantity: { type: integer }
+              price: { type: [integer, 'null'] }
+              supplierQuantity: { type: [integer, 'null'] }
+              outOfStock: { type: boolean }
+              supplierPrice: { type: [integer, 'null'] }
+              finalQuantity: { type: integer }
+              unitPrice: { type: [integer, 'null'] }
+              amount: { type: [integer, 'null'] }
+    CustomSupplierOrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/CustomSupplierOrder'
+        - type: object
+          required: [supplierPhone, store, lines]
+          properties:
+            supplierPhone: { type: [string, 'null'] }
+            store:
+              type: object
+              required: [name, phone, address]
+              properties:
+                name: { type: string }
+                phone: { type: [string, 'null'] }
+                address: { type: [string, 'null'] }
+            lines:
+              type: array
+              items: { $ref: '#/components/schemas/CustomSupplierOrderLine' }
     StockLocation:
       type: object
       required:
@@ -21219,6 +22103,58 @@ components:
       properties:
         email: { type: string, format: email }
         role: { $ref: '#/components/schemas/MembershipRole' }
+    InviteMemberRequest:
+      type: object
+      additionalProperties: false
+      required: [email, role]
+      properties:
+        email: { type: string, format: email }
+        role: { $ref: '#/components/schemas/MembershipRole' }
+    MemberInvite:
+      type: object
+      required: [id, email, role, invitedBy, expiresAt, createdAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        role: { $ref: '#/components/schemas/MembershipRole' }
+        invitedBy: { type: string, format: uuid }
+        expiresAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        version: { type: integer }
+    InviteMemberResult:
+      type: object
+      required: [result, member, invite]
+      properties:
+        result:
+          type: string
+          description: '`added`: the email had an account and is a member now. `invited`: an invite link was emailed.'
+          enum: [added, invited]
+        member:
+          oneOf:
+            - $ref: '#/components/schemas/Member'
+            - type: 'null'
+        invite:
+          oneOf:
+            - $ref: '#/components/schemas/MemberInvite'
+            - type: 'null'
+    AcceptInviteRequest:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token: { type: string, pattern: '^[A-Za-z0-9_-]{16,64}$' }
+    AcceptedInvite:
+      type: object
+      required: [organization, membership]
+      properties:
+        organization: { $ref: '#/components/schemas/OrganizationSummary' }
+        membership:
+          type: object
+          required: [id, role, status]
+          properties:
+            id: { type: string, format: uuid }
+            role: { $ref: '#/components/schemas/MembershipRole' }
+            status: { $ref: '#/components/schemas/MembershipStatus' }
     UpdateMemberRequest:
       type: object
       additionalProperties: false

@@ -401,4 +401,7 @@ export const ko: Record<string, string> = {
   'Remove all {items}?': '{items}을 모두 뺄까요?',
   Keep: '유지',
   'Remove all': '모두 빼기',
+  'Telegram is connected': '텔레그램이 연결되었습니다',
+  'Store notices now also come to you in Telegram.': '이제 매장 알림이 텔레그램으로도 옵니다.',
+  Done: '완료',
 };

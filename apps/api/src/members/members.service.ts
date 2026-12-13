@@ -710,7 +710,7 @@ async function confirmPassword(tx: Tx, userId: string, password: string): Promis
     throw Errors.validation({ password: ['Your password is incorrect.'] });
 }
 
-function ownerOnly(user: AuthUser, org: OrgContext): void {
+export function ownerOnly(user: AuthUser, org: OrgContext): void {
   if (!org.owner || user.viaBot) {
     throw Errors.forbidden('Only an owner can do this.');
   }

@@ -7,6 +7,13 @@ import { JoinLinksController } from './join-links.controller';
 import { JoinLinksService } from './join-links.service';
 import { CatalogLinksController } from './catalog-links.controller';
 import { CatalogLinksService } from './catalog-links.service';
+import {
+  CustomSupplierOrderLinkController,
+  CustomSupplierOrdersController,
+} from './custom-supplier-orders.controller';
+import { CustomSupplierOrdersService } from './custom-supplier-orders.service';
+import { CustomSuppliersController } from './custom-suppliers.controller';
+import { CustomSuppliersService } from './custom-suppliers.service';
 import { PromotionsController } from './promotions.controller';
 import { PromotionsService } from './promotions.service';
 import { OrderDraftsController } from './order-drafts.controller';
@@ -27,6 +34,9 @@ import { WorkplaceService } from './workplace.service';
     WorkplaceController,
     JoinLinksController,
     CatalogLinksController,
+    CustomSuppliersController,
+    CustomSupplierOrdersController,
+    CustomSupplierOrderLinkController,
     PromotionsController,
     PartnersController,
     OrderDraftsController,
@@ -38,6 +48,8 @@ import { WorkplaceService } from './workplace.service';
     WorkplaceService,
     JoinLinksService,
     CatalogLinksService,
+    CustomSuppliersService,
+    CustomSupplierOrdersService,
     PromotionsService,
     PartnersService,
     OrderDraftsService,

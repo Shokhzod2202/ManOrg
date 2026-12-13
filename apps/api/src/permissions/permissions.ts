@@ -138,6 +138,9 @@ const MATRIX = {
   'market.products.read': { employee: 'any', org_admin: 'any', contractor_admin: 'any' },
   'market.tiers.manage': { employee: false, org_admin: 'any', contractor_admin: false },
   'market.catalog.browse': { employee: false, org_admin: false, contractor_admin: 'own' },
+  // Decided 2026-12-13 (owner): a store's own private suppliers (no Haydar account). Store admins
+  // only, like ordering from a real supplier.
+  'market.customSuppliers.manage': { employee: false, org_admin: false, contractor_admin: 'any' },
   'market.profile.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   // M3 inventory: staff receive, count and write off stock; corrections are admin-only.
   'market.stock.read': { employee: 'any', org_admin: 'any', contractor_admin: 'any' },

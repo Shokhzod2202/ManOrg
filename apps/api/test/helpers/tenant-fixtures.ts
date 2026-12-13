@@ -90,6 +90,17 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     await tx.storeJoinLink.create({
       data: { ...org, token: `fixture-${org.organizationId}`, createdById: employee!.id },
     });
+    // Decided 2026-12-12 (owner): an emailed invite for someone with no account yet.
+    await tx.organizationInvite.create({
+      data: {
+        ...org,
+        email: `invitee.${tag}@test.local`,
+        role: 'employee',
+        tokenHash: `fixture-${org.organizationId}`,
+        invitedById: admin!.id,
+        expiresAt: new Date(Date.now() + 86_400_000),
+      },
+    });
     // Decided 2026-12-08 (MCP connector): a consent screen's one-time code.
     const oauthClient = await tx.oAuthClient.create({
       data: { name: 'Fixture app', redirectUris: ['https://example.com/cb'] },
@@ -529,6 +540,34 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         category: 'Rent',
         amount: 1,
         createdById: admin!.id,
+      },
+    });
+    // Decided 2026-12-13: a store's own supplier with one item on its list.
+    const customSupplier = await tx.customSupplier.create({
+      data: { ...org, name: 'Fixture supplier', createdById: admin!.id },
+    });
+    const customItem = await tx.customSupplierItem.create({
+      data: { ...org, supplierId: customSupplier.id, productId: product.id },
+    });
+    const customOrder = await tx.customSupplierOrder.create({
+      data: {
+        ...org,
+        supplierId: customSupplier.id,
+        number: 1,
+        pickupOn: new Date('2026-11-14'),
+        createdById: admin!.id,
+      },
+    });
+    await tx.customSupplierOrderLine.create({
+      data: {
+        ...org,
+        orderId: customOrder.id,
+        itemId: customItem.id,
+        productId: product.id,
+        name: 'Bread',
+        unit: 'box',
+        unitsPerBox: 1,
+        quantity: 1,
       },
     });
     // Decided 2026-12-09 (docs/client/MANUAL.md): clients and Handheld Checkout.

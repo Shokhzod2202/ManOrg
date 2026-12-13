@@ -1184,6 +1184,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organizations/{id}/invites/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join an organization with an emailed invite link
+         * @description Decided 2026-12-12 (owner): the signed-in account must use the email the invite was sent to (422 INVITE_OTHER_EMAIL); an expired, cancelled or used invite is 422 INVITE_INVALID. The person joins with the invite's role; their own waiting request to join is approved instead. Audited as `organization_invite.accept`.
+         */
+        post: operations["acceptOrganizationInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/organizations": {
         parameters: {
             query?: never;
@@ -3955,6 +3975,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/members/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a person by email, or email them an invite
+         * @description Decided 2026-12-12 (owner): an email with an account is added at once, as createMember, and told by email. One without gets an emailed invite: a one-time link to the store app's join page, valid for 14 days, that joins whoever signs up or in with that same email. A new invite to the same email cancels the earlier one. Only owners add or invite admins. Audited as `organization_invite.create`.
+         */
+        post: operations["inviteMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/members/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invites waiting to be accepted
+         * @description Not yet accepted, cancelled or expired. Newest first.
+         */
+        get: operations["listMemberInvites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/members/invites/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an invite
+         * @description Its link stops working. Only owners cancel an admin's invite. Audited as `organization_invite.revoke`.
+         */
+        post: operations["revokeMemberInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/{id}/process": {
         parameters: {
             query?: never;
@@ -4004,7 +4084,7 @@ export interface paths {
         };
         /**
          * What to take from the warehouse for one order
-         * @description Decided 2026-12-10 (owner): each line's product code, name, amount and, for products sold in boxes, whole boxes and loose items, in the distributor's product order.
+         * @description Decided 2026-12-10 (owner): each line's product code, name, amount and, for products sold in boxes, whole boxes and loose items, in the distributor's product order. Decided 2026-12-11 (owner): each line also carries the product's unit barcode (units per scan 1, the oldest when there are several, null when it has only box barcodes or none), so the list can be copied into a store's inventory app by barcode; quantity is always in units.
          */
         get: operations["orderPickList"];
         put?: never;
@@ -5281,6 +5361,226 @@ export interface paths {
         get: operations["marketDirectory"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-supplier-orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One order with a private supplier, as an invoice (store admins)
+         * @description Decided 2026-12-13 (owner). The store, the supplier, every line with its photo, barcode, quantity and price as ordered, and the totals. total adds up the priced lines only; unpricedLines counts the lines without a price.
+         */
+        get: operations["getCustomSupplierOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change or cancel an order with a private supplier (store admins)
+         * @description Decided 2026-12-13 (owner). Only a placed order can change (409 ORDER_CLOSED). lines replaces every line, with each item's current name, unit and price. cancelled true cancels it; nothing is deleted. The pickup day is today or later in the store's time zone. Audited.
+         */
+        patch: operations["updateCustomSupplierOrder"];
+        trace?: never;
+    };
+    "/market/custom-supplier-orders/{orderId}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The supplier's no-sign-in link for an order (store admins)
+         * @description Decided 2026-12-13 (owner). Orders get a link when placed; an older order without one gets it now (audited). Returns the order with sharePath.
+         */
+        post: operations["shareCustomSupplierOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-supplier-orders/{orderId}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take an order with a private supplier into stock (store admins)
+         * @description Decided 2026-12-13 (owner). Only a placed order (409 ALREADY_RECEIVED or ORDER_CLOSED). Each line goes to the store's item it was ordered as, in pieces: by default what is coming (finalQuantity in pieces), or pieces as given; 0 skips a line. Cost per piece is unitPrice divided by the pieces in a box; unpriced lines have no cost. The order becomes received. 422 PRODUCT_DELETED when an item with pieces was deleted. Audited.
+         */
+        post: operations["receiveCustomSupplierOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/custom-orders/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An order as the store's own supplier sees it (no account)
+         * @description Decided 2026-12-13 (owner). Rate-limited per network address. The token carries the store's id; the order is read inside that store with row-level security on. The store's name, phone and address, the pickup day and each line; nothing else of the store's. 404 for a wrong link.
+         */
+        get: operations["publicCustomSupplierOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * The supplier changes quantities, marks items out of stock or adds prices
+         * @description Decided 2026-12-13 (owner). Everything is optional. quantity null goes back to the quantity ordered; price null removes the supplier's price. Only while the order is placed (409 ORDER_CLOSED). Audited as made from the order link.
+         */
+        patch: operations["supplierChangeCustomOrder"];
+        trace?: never;
+    };
+    "/market/custom-suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's own private suppliers, working ones first (store admins)
+         * @description Decided 2026-12-13 (owner). A custom supplier is one with no Haydar account (e.g. a big wholesaler). It is the store's own data, so no other organization ever sees it. itemCount counts the items still on its list.
+         */
+        get: operations["listCustomSuppliers"];
+        put?: never;
+        /**
+         * Add a private supplier (store admins)
+         * @description Decided 2026-12-13 (owner). Two working suppliers may not share a name (409 NAME_TAKEN). Audited.
+         */
+        post: operations["createCustomSupplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A private supplier with its list of items (store admins)
+         * @description Decided 2026-12-13 (owner). Each item is one of the store's own products, with the store's photo of the supplier's product (or the product's own picture), its barcode, box or piece, and an optional price per ordered unit. Archived items stay in the list, marked.
+         */
+        get: operations["getCustomSupplier"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename, edit or archive a private supplier (store admins)
+         * @description Decided 2026-12-13 (owner). Nothing is deleted: archived suppliers stay, out of ordering. Audited.
+         */
+        patch: operations["updateCustomSupplier"];
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a private supplier over to its real ManOrg account (store admins)
+         * @description Decided 2026-12-13 (owner). The supplier joined ManOrg and the store is connected with it (asked or approved; 422 NOT_CONNECTED otherwise). The private supplier is archived and points at the real account; its open orders stay, so the store can still take them into stock or cancel them. 409 ALREADY_MERGED. Bringing the supplier back (PATCH archived false) undoes the merge. Audited.
+         */
+        post: operations["mergeCustomSupplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put one of the store's own items on a private supplier's list (store admins)
+         * @description Decided 2026-12-13 (owner). The store finds its item (by barcode or name) and may add its own photo, uploaded first with POST /market/product-images. unit is box when left out; unitsPerBox is then the item's case quantity unless given, and always 1 by the piece. price is optional. An item is listed once per supplier (409 ITEM_LISTED). Audited.
+         */
+        post: operations["addCustomSupplierItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change an item on a private supplier's list, or take it off (store admins)
+         * @description Decided 2026-12-13 (owner). archived true takes the item off the list; nothing is deleted. Audited.
+         */
+        patch: operations["updateCustomSupplierItem"];
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A private supplier's orders, newest first (store admins)
+         * @description Decided 2026-12-13 (owner). Up to the last 100 orders, with their totals. The newest one that is not cancelled is what "Repeat last order" copies.
+         */
+        get: operations["listCustomSupplierOrders"];
+        put?: never;
+        /**
+         * Order from a private supplier (store admins)
+         * @description Decided 2026-12-13 (owner). Items from this supplier's list, each once, with a pickup day today or later in the store's time zone. Each line keeps the item's name, unit and price as they are now. Numbered 1, 2, 3... per supplier. Audited.
+         */
+        post: operations["placeCustomSupplierOrder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7680,6 +7980,158 @@ export interface components {
             /** Format: uuid */
             createdById?: string;
             version: number;
+        };
+        CustomSupplier: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone: string | null;
+            note: string | null;
+            archived: boolean;
+            /** @description The real ManOrg account the store moved this supplier over to, if any. */
+            mergedInto: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+            } | null;
+            itemCount?: number;
+            version: number;
+        };
+        CustomSupplierItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            productId: string;
+            name: string;
+            productCode: string | null;
+            barcode: string | null;
+            imageKey: string | null;
+            imageUrl: string | null;
+            /** @enum {string} */
+            unit: "box" | "piece";
+            unitsPerBox: number;
+            price: number | null;
+            archived: boolean;
+            version: number;
+        };
+        CustomSupplierDetail: components["schemas"]["CustomSupplier"] & {
+            items: components["schemas"]["CustomSupplierItem"][];
+        };
+        CustomSupplierOrderLineInput: {
+            /** Format: uuid */
+            itemId: string;
+            quantity: number;
+        };
+        CustomSupplierOrder: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            supplierId: string;
+            supplierName: string;
+            number: number;
+            /** Format: date */
+            pickupOn: string;
+            note: string | null;
+            /** @enum {string} */
+            status: "placed" | "cancelled" | "received";
+            /** Format: date-time */
+            placedAt: string;
+            lineCount: number;
+            total: number;
+            unpricedLines: number;
+            /** @description The supplier's no-sign-in link, relative to the store app; null until made. */
+            sharePath: string | null;
+            /** Format: date-time */
+            supplierUpdatedAt: string | null;
+            supplierNote: string | null;
+            /**
+             * Format: date-time
+             * @description When the store took the order into stock.
+             */
+            receivedAt: string | null;
+            version: number;
+        };
+        CustomSupplierOrderLine: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            productId: string;
+            name: string;
+            barcode: string | null;
+            imageUrl: string | null;
+            /** @enum {string} */
+            unit: "box" | "piece";
+            unitsPerBox: number;
+            /** @description As the store ordered it, in boxes or pieces (unit). */
+            quantity: number;
+            /** @description The store's price when ordered. */
+            price: number | null;
+            /** @description The quantity the supplier has, when they changed it on the link. */
+            supplierQuantity: number | null;
+            outOfStock: boolean;
+            supplierPrice: number | null;
+            /** @description What is coming; 0 when out of stock, else the supplier's quantity or the order's. */
+            finalQuantity: number;
+            /** @description finalQuantity in pieces. */
+            pieces: number;
+            /** @description The supplier's price, else the store's. */
+            unitPrice: number | null;
+            /** @description unitPrice times finalQuantity; null without a price. */
+            amount: number | null;
+            /** @description Pieces taken into stock for this line; null until the order is received. */
+            receivedPieces: number | null;
+        };
+        CustomSupplierOrderLink: {
+            store: {
+                name: string;
+                phone: string | null;
+                address: string | null;
+            };
+            supplierName: string;
+            number: number;
+            /** Format: date */
+            pickupOn: string;
+            /** Format: date-time */
+            placedAt: string;
+            note: string | null;
+            /** @enum {string} */
+            status: "placed" | "cancelled" | "received";
+            supplierNote: string | null;
+            /** Format: date-time */
+            supplierUpdatedAt: string | null;
+            lineCount: number;
+            total: number;
+            unpricedLines: number;
+            version: number;
+            lines: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                barcode: string | null;
+                imageUrl: string | null;
+                /** @enum {string} */
+                unit: "box" | "piece";
+                unitsPerBox: number;
+                quantity: number;
+                price: number | null;
+                supplierQuantity: number | null;
+                outOfStock: boolean;
+                supplierPrice: number | null;
+                finalQuantity: number;
+                unitPrice: number | null;
+                amount: number | null;
+            }[];
+        };
+        CustomSupplierOrderDetail: components["schemas"]["CustomSupplierOrder"] & {
+            supplierPhone: string | null;
+            store: {
+                name: string;
+                phone: string | null;
+                address: string | null;
+            };
+            lines: components["schemas"]["CustomSupplierOrderLine"][];
         };
         StockLocation: {
             /** Format: uuid */
@@ -10326,6 +10778,46 @@ export interface components {
             email: string;
             role: components["schemas"]["MembershipRole"];
         };
+        InviteMemberRequest: {
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["MembershipRole"];
+        };
+        MemberInvite: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["MembershipRole"];
+            /** Format: uuid */
+            invitedBy: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            createdAt: string;
+            version: number;
+        };
+        InviteMemberResult: {
+            /**
+             * @description `added`: the email had an account and is a member now. `invited`: an invite link was emailed.
+             * @enum {string}
+             */
+            result: "added" | "invited";
+            member: components["schemas"]["Member"] | null;
+            invite: components["schemas"]["MemberInvite"] | null;
+        };
+        AcceptInviteRequest: {
+            token: string;
+        };
+        AcceptedInvite: {
+            organization: components["schemas"]["OrganizationSummary"];
+            membership: {
+                /** Format: uuid */
+                id: string;
+                role: components["schemas"]["MembershipRole"];
+                status: components["schemas"]["MembershipStatus"];
+            };
+        };
         UpdateMemberRequest: {
             /** @description Only owners make, demote or remove admins; an owner cannot be demoted or removed. */
             role?: components["schemas"]["MembershipRole"];
@@ -10922,7 +11414,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             /** @enum {string} */
-                            key: "reports.view" | "reports.range" | "stock.cover";
+                            key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
                             /** @description The learned value */
                             value: string | null;
                             lastValue: string;
@@ -10955,8 +11447,8 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    key: "reports.view" | "reports.range" | "stock.cover";
-                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28. */
+                    key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
+                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full. */
                     value: string;
                 };
             };
@@ -11012,7 +11504,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    key: "reports.view" | "reports.range" | "stock.cover";
+                    key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
                 };
             };
         };
@@ -11050,7 +11542,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    scope: "all" | "reports.view" | "reports.range" | "stock.cover";
+                    scope: "all" | "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
                     /** @enum {string} */
                     confirm: "DELETE";
                     password: string;
@@ -11098,7 +11590,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             /** @enum {string} */
-                            key: "reports.view" | "reports.range" | "stock.cover";
+                            key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
                             counts: {
                                 [key: string]: number;
                             };
@@ -11130,7 +11622,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    scope: "all" | "reports.view" | "reports.range" | "stock.cover";
+                    scope: "all" | "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
                 };
             };
         };
@@ -12671,6 +13163,37 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    acceptOrganizationInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInviteRequest"];
+            };
+        };
+        responses: {
+            /** @description Joined. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptedInvite"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
         };
@@ -18369,6 +18892,96 @@ export interface operations {
             422: components["responses"]["Unprocessable"];
         };
     };
+    inviteMember: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteMemberRequest"];
+            };
+        };
+        responses: {
+            /** @description Added, or invited. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteMemberResult"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    listMemberInvites: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MemberInvite"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    revokeMemberInvite: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cancelled invite. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberInvite"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     processOrder: {
         parameters: {
             query?: never;
@@ -18468,6 +19081,7 @@ export interface operations {
                             /** Format: uuid */
                             productId: string;
                             code: string | null;
+                            barcode: string | null;
                             name: string;
                             quantity: number;
                             caseQuantity: number | null;
@@ -21453,6 +22067,559 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getCustomSupplierOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierOrderDetail"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateCustomSupplierOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    pickupOn?: string;
+                    note?: string | null;
+                    lines?: components["schemas"]["CustomSupplierOrderLineInput"][];
+                    cancelled?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierOrderDetail"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    shareCustomSupplierOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierOrderDetail"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    receiveCustomSupplierOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description Where the stock goes; the store's default location when left out.
+                     */
+                    locationId?: string;
+                    lines?: {
+                        /** Format: uuid */
+                        id: string;
+                        /** @description How many pieces came; defaults to what is coming. */
+                        pieces?: number;
+                        /** Format: date */
+                        expiresOn?: string;
+                        lotCode?: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierOrderDetail"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    publicCustomSupplierOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierOrderLink"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    supplierChangeCustomOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note?: string | null;
+                    lines?: {
+                        /** Format: uuid */
+                        id: string;
+                        quantity?: number | null;
+                        outOfStock?: boolean;
+                        price?: number | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierOrderLink"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    listCustomSuppliers: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CustomSupplier"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createCustomSupplier: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    phone?: string | null;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplier"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getCustomSupplier: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierDetail"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateCustomSupplier: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    phone?: string | null;
+                    note?: string | null;
+                    archived?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplier"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    mergeCustomSupplier: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description The supplier's real ManOrg organization.
+                     */
+                    organizationId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplier"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    addCustomSupplierItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    productId: string;
+                    /** @enum {string} */
+                    unit?: "box" | "piece";
+                    unitsPerBox?: number;
+                    price?: number | null;
+                    imageKey?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierItem"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateCustomSupplierItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    unit?: "box" | "piece";
+                    unitsPerBox?: number;
+                    price?: number | null;
+                    imageKey?: string | null;
+                    archived?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierItem"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    listCustomSupplierOrders: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CustomSupplierOrder"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    placeCustomSupplierOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    pickupOn: string;
+                    note?: string | null;
+                    lines: components["schemas"]["CustomSupplierOrderLineInput"][];
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierOrderDetail"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listMarketSuppliers: {

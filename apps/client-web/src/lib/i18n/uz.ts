@@ -405,4 +405,8 @@ export const uz: Record<string, string> = {
   'Remove all {items}?': 'Hammasi olib tashlansinmi ({items})?',
   Keep: 'Qoldirish',
   'Remove all': 'Hammasini olib tashlash',
+  'Telegram is connected': 'Telegram ulandi',
+  'Store notices now also come to you in Telegram.':
+    'Doʻkon xabarlari endi sizga Telegramda ham keladi.',
+  Done: 'Bajarildi',
 };
