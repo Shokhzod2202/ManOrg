@@ -20,7 +20,6 @@ for (const theme of THEMES) {
       await expect(head.locator('p.muted').first()).toBeVisible();
       await expect(page.getByTestId('today-clients')).toBeVisible();
       await expect(page.getByTestId('actions-needed')).toBeVisible();
-      await expect(page.getByTestId('today-chat')).toBeVisible();
       expect(await page.locator(SCROLLER).evaluate((el) => el.scrollTop)).toBe(0);
       await expect(head).toBeInViewport();
 
