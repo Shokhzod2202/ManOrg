@@ -53,6 +53,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in inside the Telegram Mini App
+         * @description Decided 2026-12-13 (owner: automatic sign-in inside the Telegram Mini App when the person's Telegram is connected, but never a sign-up from Telegram alone). The page sends Telegram's signed launch string (`Telegram.WebApp.initData`) unchanged. The server checks its signature with the store bot's token, then the bakery bot's, and refuses launches older than 10 minutes. The account is found by the signed Telegram user id among connections made with either bot (a connection is made in a private chat, whose chat id is the user id); the @username is never used, since usernames change and can be taken by someone else. No account is ever created: with none connected the answer is 401 TELEGRAM_NOT_LINKED and the page shows the usual form. When one Telegram is connected to several accounts, the answer lists them with no tokens; the page asks which one and sends its `userId` with fresh launch data. Rate-limited like sign-in, and each sign-in is audited as `auth.telegram_sign_in`.
+         */
+        post: operations["telegramSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/password-reset": {
         parameters: {
             query?: never;
@@ -8537,6 +8557,24 @@ export interface components {
             email: string;
             password: string;
         };
+        TelegramSignInRequest: {
+            /** @description Telegram.WebApp.initData exactly as Telegram gave it to the page. */
+            initData: string;
+            /**
+             * Format: uuid
+             * @description Which connected account to sign in, when the last answer listed several.
+             */
+            userId?: string;
+        };
+        TelegramAccountChoice: {
+            accounts: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** Format: email */
+                email: string | null;
+            }[];
+        };
         RefreshRequest: {
             refreshToken: string;
         };
@@ -10893,6 +10931,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthResult"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    telegramSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in, or a list of the connected accounts to pick from. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthResult"] | components["schemas"]["TelegramAccountChoice"];
                 };
             };
             400: components["responses"]["ValidationFailed"];

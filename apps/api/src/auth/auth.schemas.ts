@@ -22,9 +22,19 @@ export const registerSchema = z.strictObject({ name: personName, email, password
 export const loginSchema = z.strictObject({ email, password: z.string().min(1).max(200) });
 export const refreshSchema = z.strictObject({ refreshToken: z.string().min(10).max(500) });
 
+/**
+ * Decided 2026-12-13: sign-in inside the Telegram Mini App. `initData` is Telegram's signed launch
+ * string, passed through unchanged; `userId` picks one of several connected accounts.
+ */
+export const telegramSignInSchema = z.strictObject({
+  initData: z.string().min(1).max(4096),
+  userId: z.uuid().optional(),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RefreshInput = z.infer<typeof refreshSchema>;
+export type TelegramSignInInput = z.infer<typeof telegramSignInSchema>;
 
 /** Decided 2026-11-29: "Forgot password". */
 export const passwordResetRequestSchema = z.strictObject({ email });

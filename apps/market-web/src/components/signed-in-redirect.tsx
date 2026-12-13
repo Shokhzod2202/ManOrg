@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { session } from '../lib/api';
 import { useSession } from '../lib/session';
+import { telegramLaunchUsable } from '../lib/telegram-signin';
 import { t } from '../lib/i18n';
 
 /**
@@ -17,7 +18,9 @@ export function SignedInRedirect({ to = '/app' }: { to?: string }) {
   const [known, setKnown] = useState(false);
 
   useEffect(() => {
-    setKnown(Boolean(session.org()));
+    // Also while the Telegram Mini App signs in by itself (decided 2026-12-13), so the form does
+    // not flash first.
+    setKnown(Boolean(session.org()) || telegramLaunchUsable());
   }, []);
   useEffect(() => {
     if (ready && me) router.replace(to);

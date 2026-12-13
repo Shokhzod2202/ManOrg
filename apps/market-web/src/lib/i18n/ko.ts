@@ -709,6 +709,7 @@ export const ko: Record<string, string> = {
   'Sign in': '로그인',
   'sign in': '로그인',
   'Sign in to continue': '계속하려면 로그인',
+  'Sign in with email instead': '이메일로 로그인',
   'Sign in with HAYDAR': 'HAYDAR로 로그인',
   'Sign in with HAYDAR when asked, and choose what it may do.':
     '요청하면 HAYDAR로 로그인하고 권한을 고르세요.',
@@ -884,6 +885,7 @@ export const ko: Record<string, string> = {
   'What you owe, payments, send a payment': '미지급액, 결제, 입금 보내기',
   Where: '장소',
   'Where are you counting? e.g. aisle 3': '어디를 조사하나요? 예: 3번 통로',
+  'Which account do you want to open?': '어느 계정을 여시겠어요?',
   'Which store?': '어느 매장?',
   'Who is in now, the week plan and hours for pay.': '지금 근무 중인 사람, 주간 계획, 급여용 시간.',
   'Why?': '이유',
@@ -941,6 +943,8 @@ export const ko: Record<string, string> = {
     '공급업체가 줄마다 수락하거나 거절합니다. 알림을 받게 됩니다.',
   'Your supplier logged a payment. Confirm it in Payments.':
     '공급업체가 입금을 기록했습니다. 결제에서 확인하세요.',
+  'Your Telegram is connected to more than one Haydar account.':
+    '텔레그램이 여러 Haydar 계정에 연결되어 있습니다.',
   'Your work today.': '오늘의 업무.',
   '{days} · order by {time}, {before}': '{days} · {before} {time}까지 주문',
   '{day} (closed)': '{day} (마감)',

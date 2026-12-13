@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { TelegramAccounts } from '../components/telegram-accounts';
 import { LocaleRoot } from '../lib/i18n';
 import { SessionProvider } from '../lib/session';
 import { THEME_BOOT } from '../lib/theme';
@@ -31,7 +32,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         {/* The session stays mounted when the language changes; the screens re-render. */}
         <SessionProvider>
-          <LocaleRoot>{children}</LocaleRoot>
+          <LocaleRoot>
+            {children}
+            {/* Decided 2026-12-13: which connected account to open in the Telegram Mini App. */}
+            <TelegramAccounts />
+          </LocaleRoot>
         </SessionProvider>
       </body>
     </html>
