@@ -22,6 +22,14 @@ import {
 import { isLocale, type Locale, setLocale, storedLocale, takePicked } from './i18n';
 import { BAKERY_APP_URL } from './links';
 import { mark } from './mark';
+import {
+  captureTelegramLaunch,
+  markTelegramSignedOut,
+  skipTelegramLaunch,
+  type TelegramAccount,
+  telegramLaunchUsable,
+  telegramSignIn,
+} from './telegram-signin';
 
 export type OrgType = 'provider' | 'contractor' | 'distributor';
 
@@ -117,6 +125,13 @@ interface SessionValue {
   signOut: () => Promise<void>;
   /** Changes the language now and saves it on the account. */
   setLanguage: (locale: Locale) => void;
+  /**
+   * Decided 2026-12-13: in the Telegram Mini App, the accounts connected to this Telegram when
+   * there are several, so the person picks one; null otherwise.
+   */
+  telegramAccounts: TelegramAccount[] | null;
+  /** Signs in as one of `telegramAccounts`, or (null) goes on to the usual sign-in form. */
+  pickTelegramAccount: (id: string | null) => Promise<void>;
 }
 
 const Ctx = createContext<SessionValue | null>(null);
@@ -125,6 +140,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [ready, setReady] = useState(false);
   const [orgId, setOrgId] = useState<string | null>(null);
+  const [telegramAccounts, setTelegramAccounts] = useState<TelegramAccount[] | null>(null);
 
   /** The organization picked on this page; it wins over the server's copy while that saves. */
   const picked = useRef<string | null>(null);
@@ -182,7 +198,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void (async () => {
       takeAskedFromUrl();
+      captureTelegramLaunch();
       if (session.access() || (await refresh())) await reloadMe();
+      // Decided 2026-12-13 (owner): no session, but opened as the Telegram Mini App by someone
+      // whose Telegram is connected: sign in without the form (never a sign-up).
+      else if (telegramLaunchUsable()) {
+        const result = await telegramSignIn();
+        if (result.kind === 'signed-in') await reloadMe();
+        else if (result.kind === 'choose') setTelegramAccounts(result.accounts);
+      }
       setOrgId((id) => id ?? session.org());
       setReady(true);
     })();
@@ -238,11 +262,26 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [org]);
 
   const signOut = useCallback(async () => {
+    // Signed out stays signed out until the Mini App is opened again from the bot.
+    markTelegramSignedOut();
     await sessionCall('logout');
     picked.current = null;
     setMe(null);
     setOrgId(null);
   }, []);
+
+  const pickTelegramAccount = useCallback(
+    async (id: string | null) => {
+      setTelegramAccounts(null);
+      if (!id) {
+        skipTelegramLaunch();
+        return;
+      }
+      const result = await telegramSignIn(id);
+      if (result.kind === 'signed-in') await reloadMe();
+    },
+    [reloadMe],
+  );
 
   const setLanguage = useCallback((locale: Locale) => {
     setLocale(locale);
@@ -252,7 +291,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <Ctx.Provider value={{ me, ready, org, orgs, chooseOrg, reloadMe, signOut, setLanguage }}>
+    <Ctx.Provider
+      value={{
+        me,
+        ready,
+        org,
+        orgs,
+        chooseOrg,
+        reloadMe,
+        signOut,
+        setLanguage,
+        telegramAccounts,
+        pickTelegramAccount,
+      }}
+    >
       {children}
     </Ctx.Provider>
   );

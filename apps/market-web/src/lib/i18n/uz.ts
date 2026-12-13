@@ -721,6 +721,7 @@ export const uz: Record<string, string> = {
   'Sign in': 'Kirish',
   'sign in': 'kiring',
   'Sign in to continue': 'Davom etish uchun kiring',
+  'Sign in with email instead': 'Email bilan kirish',
   'Sign in with HAYDAR': 'HAYDAR bilan kirish',
   'Sign in with HAYDAR when asked, and choose what it may do.':
     'So‘ralganda HAYDAR bilan kiring va nima qila olishini tanlang.',
@@ -901,6 +902,7 @@ export const uz: Record<string, string> = {
   'What you owe, payments, send a payment': 'Qarzingiz, to‘lovlar, to‘lov yuborish',
   Where: 'Qayerda',
   'Where are you counting? e.g. aisle 3': 'Qayerni sanayapsiz? masalan 3-qator',
+  'Which account do you want to open?': 'Qaysi hisobni ochmoqchisiz?',
   'Which store?': 'Qaysi do‘kon?',
   'Who is in now, the week plan and hours for pay.':
     'Hozir kim ishda, haftalik reja va maosh uchun soatlar.',
@@ -959,6 +961,8 @@ export const uz: Record<string, string> = {
     'Yetkazib beruvchingiz har bir qatorni qabul qiladi yoki rad etadi. Sizga xabar keladi.',
   'Your supplier logged a payment. Confirm it in Payments.':
     'Yetkazib beruvchingiz to‘lovni qayd etdi. Uni To‘lovlar bo‘limida tasdiqlang.',
+  'Your Telegram is connected to more than one Haydar account.':
+    'Telegramingiz bir nechta Haydar hisobiga ulangan.',
   'Your work today.': 'Bugungi ishingiz.',
   '{days} · order by {time}, {before}': '{days} · {before} {time} gacha buyurtma',
   '{day} (closed)': '{day} (yopiq)',

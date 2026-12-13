@@ -7,7 +7,8 @@ import { NextResponse } from 'next/server';
  */
 const API = `${process.env.API_ORIGIN ?? 'http://localhost:3001'}/api/v1`;
 const COOKIE = 'haydar_store_rt';
-const ACTIONS = new Set(['login', 'register', 'refresh', 'logout']);
+// Decided 2026-12-13: `telegram` is sign-in inside the Telegram Mini App (lib/telegram-signin.ts).
+const ACTIONS = new Set(['login', 'register', 'refresh', 'logout', 'telegram']);
 
 interface Tokens {
   accessToken: string;
