@@ -75,6 +75,24 @@ describe('navFor (decided 2026-12-06, store plan)', () => {
     expect(allowedPaths(navFor('distributor', 'admin'))).not.toContain('/app/checkout');
   });
 
+  it('opens Transfer History for store admins only (decided 2026-12-13, issue #51)', () => {
+    const groups = navFor('contractor', 'admin').groups;
+    const running = groups.find((g) => g.name === 'Running the store');
+    expect(running?.items.map((i) => i.href)).toEqual(
+      expect.arrayContaining(['/app/checkout', '/app/transfer-history']),
+    );
+    expect(allowedPaths(navFor('contractor', 'admin'))).toContain('/app/transfer-history');
+    expect(labels('contractor', 'admin')).toContain('Transfer History');
+    for (const [type, role] of [
+      ['contractor', 'employee'],
+      ['distributor', 'admin'],
+      ['distributor', 'employee'],
+    ] as const) {
+      expect(allowedPaths(navFor(type, role))).not.toContain('/app/transfer-history');
+      expect(labels(type, role)).not.toContain('Transfer History');
+    }
+  });
+
   it('matches a page and the pages under it', () => {
     expect(isUnder('/app', '/app')).toBe(true);
     expect(isUnder('/app/orders', '/app')).toBe(false);

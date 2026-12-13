@@ -1,7 +1,9 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { actorFor, AuditService, type AuditActor } from '../audit/audit.service';
 import { AppError, Errors } from '../common/errors';
+import { pageArgs, toPage } from '../common/pagination';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
+import { addDays, localDate, zonedToUtc } from '../common/time';
 import { env } from '../config/env';
 import { DatabaseService } from '../database/database.service';
 import { type Tx } from '../database/prisma-client';
@@ -28,13 +30,20 @@ import {
   type TransferCandidate,
 } from './bank-sms.match';
 import { type Bank, isBank, parseBankMessage, suggestBank } from './bank-sms.parse';
-import { bankSmsJsonSchema, type BankSmsSettingsInput, textFromJson } from './bank-sms.schemas';
+import {
+  type BankSmsHistoryQuery,
+  bankSmsJsonSchema,
+  type BankSmsSettingsInput,
+  textFromJson,
+} from './bank-sms.schemas';
 
 /** The same stand-in the scheduled jobs use when no person is the actor. */
 const SYSTEM_USER = '00000000-0000-4000-8000-000000000000';
 const SYSTEM: AuditActor = { type: 'user', id: SYSTEM_USER };
 const MAX_BODY = 8000;
 const LOG_LIMIT = 30;
+const TZ = 'Asia/Seoul';
+const startOfSeoulDay = (day: string) => zonedToUtc(day, '00:00', TZ);
 
 export interface IngestInput {
   organizationId: string;
@@ -167,6 +176,110 @@ export class BankSmsService {
         after: { hadSecret: true },
       });
       return { settings: await this.present(tx, org.organizationId) };
+    });
+  }
+
+  /**
+   * Decided 2026-12-13 (owner, issue #51): More → Transfer History. Every real deposit that
+   * arrived on one Seoul day (00:00 to 24:00), newest first, matched or not. "Not a deposit"
+   * (`unparsed`) and anything without an amount is left out of the list, the count and the total.
+   * The summary always covers the whole day, whatever page is asked for. Read-only.
+   */
+  history(user: AuthUser, org: OrgContext, q: BankSmsHistoryQuery) {
+    this.assertStore(org);
+    const date = q.date ?? localDate(TZ, new Date());
+    const where = {
+      organizationId: org.organizationId,
+      createdAt: { gte: startOfSeoulDay(date), lt: startOfSeoulDay(addDays(date, 1)) },
+      result: { not: 'unparsed' },
+      amount: { not: null },
+    };
+    const page = { limit: q.limit, cursor: q.cursor };
+    return this.db.run(dbContext(user, org), async (tx) => {
+      // One query at a time: a transaction holds one connection.
+      const groups = await tx.bankSmsMessage.groupBy({
+        by: ['result'],
+        where,
+        _count: { _all: true },
+        _sum: { amount: true },
+      });
+      const rows = await tx.bankSmsMessage.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: {
+          id: true,
+          createdAt: true,
+          amount: true,
+          depositor: true,
+          result: true,
+          matchKind: true,
+          matchLevel: true,
+          matchScore: true,
+          amountDiffers: true,
+          purchaseId: true,
+          couponOrderId: true,
+        },
+        ...pageArgs(page),
+      });
+      const shown = rows.slice(0, q.limit);
+      const purchaseIds = shown.flatMap((m) => (m.purchaseId ? [m.purchaseId] : []));
+      const couponIds = shown.flatMap((m) => (m.couponOrderId ? [m.couponOrderId] : []));
+      const purchases = purchaseIds.length
+        ? await tx.clientPurchase.findMany({
+            where: { id: { in: purchaseIds }, organizationId: org.organizationId },
+            select: { id: true, userId: true },
+          })
+        : [];
+      const coupons = couponIds.length
+        ? await tx.couponOrder.findMany({
+            where: { id: { in: couponIds }, organizationId: org.organizationId },
+            select: { id: true, userId: true },
+          })
+        : [];
+      const buyer = new Map([...purchases, ...coupons].map((r) => [r.id, r.userId]));
+      const people = buyer.size
+        ? await tx.user.findMany({
+            where: { id: { in: [...new Set(buyer.values())] } },
+            select: { id: true, name: true },
+          })
+        : [];
+      const names = new Map(people.map((p) => [p.id, p.name]));
+      const tally = (result: string) => groups.find((g) => g.result === result)?._count._all ?? 0;
+      const listed = toPage(rows, page, (m) => {
+        const matchedId = m.purchaseId ?? m.couponOrderId;
+        const userId = matchedId ? buyer.get(matchedId) : undefined;
+        return {
+          id: m.id,
+          receivedAt: m.createdAt,
+          amount: m.amount ?? 0,
+          depositor: m.depositor,
+          result: m.result,
+          matchKind: isMatchKind(m.matchKind) ? m.matchKind : null,
+          matchLevel: m.matchLevel && isNameLevel(m.matchLevel) ? m.matchLevel : null,
+          matchScore: m.matchScore,
+          amountDiffers: m.amountDiffers,
+          matched: matchedId
+            ? {
+                kind: m.purchaseId ? ('purchase' as const) : ('coupon' as const),
+                id: matchedId,
+                receiptNo: receiptNo(matchedId),
+                clientName: (userId && names.get(userId)) || null,
+              }
+            : null,
+        };
+      });
+      return {
+        date,
+        summary: {
+          count: groups.reduce((n, g) => n + g._count._all, 0),
+          totalAmount: groups.reduce((n, g) => n + (g._sum.amount ?? 0), 0),
+          matched: tally('approved'),
+          noMatch: tally('unmatched'),
+          needsPerson: tally('ambiguous'),
+          autoConfirmOff: tally('disabled'),
+        },
+        ...listed,
+      };
     });
   }
 
