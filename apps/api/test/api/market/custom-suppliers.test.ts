@@ -1,0 +1,242 @@
+/**
+ * Decided 2026-12-13 (owner): custom suppliers. A store keeps a private supplier with no Haydar
+ * account (e.g. a big wholesaler) and the list of its own items it buys there. Only that store
+ * sees it, and only its admins change it.
+ */
+import { type INestApplication } from '@nestjs/common';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Api, auditFor, createTestApp, PNG, type Session } from '../../helpers/app';
+import { disconnectDatabases, resetDatabase } from '../../helpers/db';
+
+let app: INestApplication;
+let api: Api;
+let admin: Session;
+let worker: Session;
+let storeId: string;
+let otherAdmin: Session;
+let otherId: string;
+let distAdmin: Session;
+let distId: string;
+let riceId: string;
+let oilId: string;
+let supplierId: string;
+const store = () => api.as(admin, storeId);
+
+beforeAll(async () => {
+  await resetDatabase();
+  app = await createTestApp();
+  api = new Api(app);
+  admin = await api.register('Store Admin');
+  otherAdmin = await api.register('Other Store Admin');
+  distAdmin = await api.register('Dist Admin');
+  storeId = await api.createOrganization(admin, 'Halal Mart', 'contractor');
+  otherId = await api.createOrganization(otherAdmin, 'Other Mart', 'contractor');
+  distId = await api.createOrganization(distAdmin, 'Wholesale', 'distributor');
+  worker = await api.hireEmployee(storeId, admin, 'Cashier');
+  riceId = (
+    await store()
+      .post('/market/products')
+      .send({
+        name: 'Basmati rice 5 kg',
+        caseQuantity: 4,
+        barcodes: [{ barcode: '8801234500017' }],
+      })
+      .expect(201)
+  ).body.id;
+  oilId = (
+    await store()
+      .post('/market/products')
+      .send({ name: 'Sunflower oil 1 L', barcodes: [{ barcode: '8801234500024' }] })
+      .expect(201)
+  ).body.id;
+});
+
+afterAll(async () => {
+  await app.close();
+  await disconnectDatabases();
+});
+
+describe('custom suppliers', () => {
+  it('a store admin adds one, audited', async () => {
+    const res = await store()
+      .post('/market/custom-suppliers')
+      .send({ name: 'KB Halal', phone: '010-1234-5678' })
+      .expect(201);
+    supplierId = res.body.id;
+    expect(res.body).toMatchObject({
+      name: 'KB Halal',
+      phone: '010-1234-5678',
+      note: null,
+      archived: false,
+      itemCount: 0,
+      version: 1,
+    });
+    const audit = await auditFor(supplierId, { organizationId: storeId, userId: admin.userId });
+    expect(audit.map((a) => a.action)).toEqual(['custom_supplier.create']);
+  });
+
+  it('refuses a second working supplier with the same name', async () => {
+    const res = await store()
+      .post('/market/custom-suppliers')
+      .send({ name: 'kb halal' })
+      .expect(409);
+    expect(res.body.error.code).toBe('NAME_TAKEN');
+    await store().post('/market/custom-suppliers').send({ name: ' ' }).expect(400);
+  });
+
+  it('items are the store’s own products, box with the case quantity by default', async () => {
+    const rice = await store()
+      .post(`/market/custom-suppliers/${supplierId}/items`)
+      .send({ productId: riceId, price: 52_000 })
+      .expect(201);
+    expect(rice.body).toMatchObject({
+      productId: riceId,
+      name: 'Basmati rice 5 kg',
+      barcode: '8801234500017',
+      unit: 'box',
+      unitsPerBox: 4,
+      price: 52_000,
+      imageKey: null,
+      archived: false,
+    });
+    // By the piece is always one, and the price is optional.
+    const oil = await store()
+      .post(`/market/custom-suppliers/${supplierId}/items`)
+      .send({ productId: oilId, unit: 'piece', unitsPerBox: 12 })
+      .expect(201);
+    expect(oil.body).toMatchObject({ unit: 'piece', unitsPerBox: 1, price: null });
+    // An item is listed once.
+    const again = await store()
+      .post(`/market/custom-suppliers/${supplierId}/items`)
+      .send({ productId: riceId })
+      .expect(409);
+    expect(again.body.error.code).toBe('ITEM_LISTED');
+  });
+
+  it('takes the store’s own photo of the supplier’s product', async () => {
+    const img = await store()
+      .post('/market/product-images')
+      .attach('file', PNG, 'rice.png')
+      .expect(201);
+    const detail = await store().get(`/market/custom-suppliers/${supplierId}`).expect(200);
+    const rice = detail.body.items.find((i: { productId: string }) => i.productId === riceId);
+    const res = await store()
+      .patch(`/market/custom-suppliers/${supplierId}/items/${rice.id}`)
+      .set('If-Match', String(rice.version))
+      .send({ imageKey: img.body.imageKey, unitsPerBox: 6 })
+      .expect(200);
+    expect(res.body).toMatchObject({ imageKey: img.body.imageKey, unitsPerBox: 6 });
+    expect(res.body.imageUrl).toEqual(expect.any(String));
+    // A key that is not this store's upload is refused.
+    await store()
+      .patch(`/market/custom-suppliers/${supplierId}/items/${rice.id}`)
+      .set('If-Match', String(res.body.version))
+      .send({ imageKey: `${otherId}.product.00000000-0000-4000-8000-000000000000.png` })
+      .expect(400);
+  });
+
+  it('lists the supplier with its items; archiving takes an item off', async () => {
+    let detail = await store().get(`/market/custom-suppliers/${supplierId}`).expect(200);
+    expect(detail.body.items).toHaveLength(2);
+    expect(detail.body.itemCount).toBe(2);
+    const oil = detail.body.items.find((i: { productId: string }) => i.productId === oilId);
+    await store()
+      .patch(`/market/custom-suppliers/${supplierId}/items/${oil.id}`)
+      .set('If-Match', String(oil.version))
+      .send({ archived: true })
+      .expect(200);
+    detail = await store().get(`/market/custom-suppliers/${supplierId}`).expect(200);
+    expect(detail.body.itemCount).toBe(1);
+    const list = await store().get('/market/custom-suppliers').expect(200);
+    expect(list.body.items).toEqual([
+      expect.objectContaining({ id: supplierId, name: 'KB Halal', itemCount: 1 }),
+    ]);
+    const audit = await auditFor(oil.id, { organizationId: storeId, userId: admin.userId });
+    expect(audit.map((a) => a.action)).toEqual([
+      'custom_supplier_item.add',
+      'custom_supplier_item.archive',
+    ]);
+  });
+
+  it('edits and archives the supplier with the version', async () => {
+    await store()
+      .patch(`/market/custom-suppliers/${supplierId}`)
+      .send({ note: 'Pick up at the back door' })
+      .expect(428);
+    const edited = await store()
+      .patch(`/market/custom-suppliers/${supplierId}`)
+      .set('If-Match', '1')
+      .send({ note: 'Pick up at the back door' })
+      .expect(200);
+    expect(edited.body).toMatchObject({ note: 'Pick up at the back door', version: 2 });
+    await store()
+      .patch(`/market/custom-suppliers/${supplierId}`)
+      .set('If-Match', '1')
+      .send({ archived: true })
+      .expect(409);
+    const archived = await store()
+      .patch(`/market/custom-suppliers/${supplierId}`)
+      .set('If-Match', '2')
+      .send({ archived: true })
+      .expect(200);
+    expect(archived.body.archived).toBe(true);
+    const add = await store()
+      .post(`/market/custom-suppliers/${supplierId}/items`)
+      .send({ productId: oilId })
+      .expect(409);
+    expect(add.body.error.code).toBe('SUPPLIER_ARCHIVED');
+    // The name is free again once archived.
+    await store().post('/market/custom-suppliers').send({ name: 'KB Halal' }).expect(201);
+    await store()
+      .patch(`/market/custom-suppliers/${supplierId}`)
+      .set('If-Match', '3')
+      .send({ archived: false })
+      .expect(409);
+  });
+});
+
+describe('custom suppliers stay private', () => {
+  it('another store sees none of them and cannot use their ids', async () => {
+    const other = api.as(otherAdmin, otherId);
+    const list = await other.get('/market/custom-suppliers').expect(200);
+    expect(list.body.items).toEqual([]);
+    await other.get(`/market/custom-suppliers/${supplierId}`).expect(404);
+    await other
+      .patch(`/market/custom-suppliers/${supplierId}`)
+      .set('If-Match', '1')
+      .send({ name: 'Mine now' })
+      .expect(404);
+    await other
+      .post(`/market/custom-suppliers/${supplierId}/items`)
+      .send({ productId: riceId })
+      .expect(404);
+  });
+
+  it('cannot list another store’s product', async () => {
+    const mine = await api
+      .as(otherAdmin, otherId)
+      .post('/market/custom-suppliers')
+      .send({ name: 'Corner wholesaler' })
+      .expect(201);
+    await api
+      .as(otherAdmin, otherId)
+      .post(`/market/custom-suppliers/${mine.body.id}/items`)
+      .send({ productId: riceId })
+      .expect(404);
+  });
+
+  it('never shows in the distributor directory', async () => {
+    const dir = await store().get('/market/directory?limit=50&q=KB').expect(200);
+    expect(dir.body.items).toEqual([]);
+  });
+
+  it('staff and distributors are refused', async () => {
+    await api.as(worker, storeId).get('/market/custom-suppliers').expect(403);
+    await api
+      .as(worker, storeId)
+      .post('/market/custom-suppliers')
+      .send({ name: 'Mine' })
+      .expect(403);
+    await api.as(distAdmin, distId).get('/market/custom-suppliers').expect(403);
+  });
+});

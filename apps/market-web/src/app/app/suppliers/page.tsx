@@ -3,10 +3,12 @@ import { type Terms, termsText } from '../../../components/terms';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Avatar } from '../../../components/settings-sections';
+import { SupplierForm } from '../../../components/own-supplier-form';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, post } from '../../../lib/api';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
 import { t } from '../../../lib/i18n';
+import { useSession } from '../../../lib/session';
 
 interface Supplier {
   linkId: string;
@@ -21,6 +23,13 @@ interface Supplier {
   };
   tier: { name: string; discountPercent: number } | null;
   terms: Terms;
+}
+interface OwnSupplier {
+  id: string;
+  name: string;
+  phone: string | null;
+  archived: boolean;
+  itemCount: number;
 }
 interface Listed {
   id: string;
@@ -40,6 +49,8 @@ export default function Suppliers() {
     [query],
   );
   const act = useAction();
+  const { org } = useSession();
+  const admin = org?.role === 'admin';
   const linked = new Set((mine.data?.items ?? []).map((s) => s.organization.id));
 
   return (
@@ -88,6 +99,7 @@ export default function Suppliers() {
           </div>
         )}
       </Loaded>
+      {admin ? <OwnSuppliers /> : null}
       <h2 style={{ marginTop: '1rem' }}>{t('Find a distributor')}</h2>
       <input placeholder={t('Search by name')} value={q} onChange={(e) => setQ(e.target.value)} />
       <ErrorNote error={act.error} />
@@ -122,6 +134,77 @@ export default function Suppliers() {
           </div>
         )}
       </Loaded>
+    </div>
+  );
+}
+
+/**
+ * Decided 2026-12-13 (owner): suppliers with no Haydar account that the store keeps for itself
+ * (e.g. a big wholesaler). Only this store sees them; store admins add and change them.
+ */
+function OwnSuppliers() {
+  const state = useLoad(() => get<{ items: OwnSupplier[] }>('/market/custom-suppliers'));
+  const act = useAction();
+  const [adding, setAdding] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
+  const items = state.data?.items ?? [];
+  const archivedCount = items.filter((s) => s.archived).length;
+
+  return (
+    <div className="stack">
+      <div className="row between" style={{ marginTop: '1rem' }}>
+        <h2>{t('Your own suppliers')}</h2>
+        {!adding ? <button onClick={() => setAdding(true)}>{t('Add supplier')}</button> : null}
+      </div>
+      <ErrorNote error={act.error} />
+      {adding ? (
+        <SupplierForm
+          busy={act.busy}
+          fields={act.fields}
+          onCancel={() => setAdding(false)}
+          onSave={(v) =>
+            void act
+              .run(() => post('/market/custom-suppliers', v))
+              .then((r) => {
+                if (!r) return;
+                setAdding(false);
+                void state.reload();
+              })
+          }
+        />
+      ) : null}
+      <Loaded
+        state={state}
+        isEmpty={(d) => !d.items.length}
+        empty={t('No suppliers of your own yet.')}
+      >
+        {(d) => (
+          <div className="grid2">
+            {d.items
+              .filter((s) => showArchived || !s.archived)
+              .map((s) => (
+                <Link
+                  key={s.id}
+                  href={`/app/suppliers/own/${s.id}`}
+                  className={`card stack${s.archived ? ' muted' : ''}`}
+                >
+                  <div className="row between">
+                    <h3>{s.name}</h3>
+                    {s.archived ? <span className="pill grey">{t('Archived')}</span> : null}
+                  </div>
+                  <span className="muted small">
+                    {[s.phone, t('{n} items', { n: s.itemCount })].filter(Boolean).join(' · ')}
+                  </span>
+                </Link>
+              ))}
+          </div>
+        )}
+      </Loaded>
+      {archivedCount ? (
+        <button className="ghost" onClick={() => setShowArchived((v) => !v)}>
+          {showArchived ? t('Hide archived') : t('Show archived ({n})', { n: archivedCount })}
+        </button>
+      ) : null}
     </div>
   );
 }

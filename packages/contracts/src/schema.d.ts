@@ -5300,6 +5300,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/custom-suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's own private suppliers, working ones first (store admins)
+         * @description Decided 2026-12-13 (owner). A custom supplier is one with no Haydar account (e.g. a big wholesaler). It is the store's own data, so no other organization ever sees it. itemCount counts the items still on its list.
+         */
+        get: operations["listCustomSuppliers"];
+        put?: never;
+        /**
+         * Add a private supplier (store admins)
+         * @description Decided 2026-12-13 (owner). Two working suppliers may not share a name (409 NAME_TAKEN). Audited.
+         */
+        post: operations["createCustomSupplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A private supplier with its list of items (store admins)
+         * @description Decided 2026-12-13 (owner). Each item is one of the store's own products, with the store's photo of the supplier's product (or the product's own picture), its barcode, box or piece, and an optional price per ordered unit. Archived items stay in the list, marked.
+         */
+        get: operations["getCustomSupplier"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename, edit or archive a private supplier (store admins)
+         * @description Decided 2026-12-13 (owner). Nothing is deleted: archived suppliers stay, out of ordering. Audited.
+         */
+        patch: operations["updateCustomSupplier"];
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put one of the store's own items on a private supplier's list (store admins)
+         * @description Decided 2026-12-13 (owner). The store finds its item (by barcode or name) and may add its own photo, uploaded first with POST /market/product-images. unit is box when left out; unitsPerBox is then the item's case quantity unless given, and always 1 by the piece. price is optional. An item is listed once per supplier (409 ITEM_LISTED). Audited.
+         */
+        post: operations["addCustomSupplierItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change an item on a private supplier's list, or take it off (store admins)
+         * @description Decided 2026-12-13 (owner). archived true takes the item off the list; nothing is deleted. Audited.
+         */
+        patch: operations["updateCustomSupplierItem"];
+        trace?: never;
+    };
     "/market/suppliers": {
         parameters: {
             query?: never;
@@ -7693,6 +7781,36 @@ export interface components {
             /** Format: uuid */
             createdById?: string;
             version: number;
+        };
+        CustomSupplier: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone: string | null;
+            note: string | null;
+            archived: boolean;
+            itemCount?: number;
+            version: number;
+        };
+        CustomSupplierItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            productId: string;
+            name: string;
+            productCode: string | null;
+            barcode: string | null;
+            imageKey: string | null;
+            imageUrl: string | null;
+            /** @enum {string} */
+            unit: "box" | "piece";
+            unitsPerBox: number;
+            price: number | null;
+            archived: boolean;
+            version: number;
+        };
+        CustomSupplierDetail: components["schemas"]["CustomSupplier"] & {
+            items: components["schemas"]["CustomSupplierItem"][];
         };
         StockLocation: {
             /** Format: uuid */
@@ -21504,6 +21622,227 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
+        };
+    };
+    listCustomSuppliers: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CustomSupplier"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createCustomSupplier: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    phone?: string | null;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplier"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getCustomSupplier: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierDetail"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateCustomSupplier: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    phone?: string | null;
+                    note?: string | null;
+                    archived?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplier"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    addCustomSupplierItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    productId: string;
+                    /** @enum {string} */
+                    unit?: "box" | "piece";
+                    unitsPerBox?: number;
+                    price?: number | null;
+                    imageKey?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierItem"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateCustomSupplierItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    unit?: "box" | "piece";
+                    unitsPerBox?: number;
+                    price?: number | null;
+                    imageKey?: string | null;
+                    archived?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierItem"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
         };
     };
     listMarketSuppliers: {

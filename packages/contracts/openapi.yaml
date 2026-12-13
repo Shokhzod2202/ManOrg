@@ -9957,6 +9957,202 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /market/custom-suppliers:
+    get:
+      operationId: listCustomSuppliers
+      summary: The store's own private suppliers, working ones first (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). A custom supplier is one with no Haydar account (e.g. a big
+        wholesaler). It is the store's own data, so no other organization ever sees it. itemCount
+        counts the items still on its list.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/CustomSupplier' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createCustomSupplier
+      summary: Add a private supplier (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). Two working suppliers may not share a name (409 NAME_TAKEN).
+        Audited.
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+                phone: { type: [string, 'null'], maxLength: 40 }
+                note: { type: [string, 'null'], maxLength: 500 }
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplier' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /market/custom-suppliers/{id}:
+    get:
+      operationId: getCustomSupplier
+      summary: A private supplier with its list of items (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). Each item is one of the store's own products, with the store's
+        photo of the supplier's product (or the product's own picture), its barcode, box or piece,
+        and an optional price per ordered unit. Archived items stay in the list, marked.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierDetail' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updateCustomSupplier
+      summary: Rename, edit or archive a private supplier (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). Nothing is deleted: archived suppliers stay, out of ordering.
+        Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+                phone: { type: [string, 'null'], maxLength: 40 }
+                note: { type: [string, 'null'], maxLength: 500 }
+                archived: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplier' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-suppliers/{id}/items:
+    post:
+      operationId: addCustomSupplierItem
+      summary: Put one of the store's own items on a private supplier's list (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). The store finds its item (by barcode or name) and may add its
+        own photo, uploaded first with POST /market/product-images. unit is box when left out;
+        unitsPerBox is then the item's case quantity unless given, and always 1 by the piece. price
+        is optional. An item is listed once per supplier (409 ITEM_LISTED). Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [productId]
+              properties:
+                productId: { type: string, format: uuid }
+                unit: { type: string, enum: [box, piece] }
+                unitsPerBox: { type: integer, minimum: 1, maximum: 10000 }
+                price: { type: [integer, 'null'], minimum: 0, maximum: 100000000 }
+                imageKey: { type: [string, 'null'], maxLength: 200 }
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierItem' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /market/custom-suppliers/{id}/items/{itemId}:
+    patch:
+      operationId: updateCustomSupplierItem
+      summary: Change an item on a private supplier's list, or take it off (store admins)
+      description: >-
+        Decided 2026-12-13 (owner). archived true takes the item off the list; nothing is deleted.
+        Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                unit: { type: string, enum: [box, piece] }
+                unitsPerBox: { type: integer, minimum: 1, maximum: 10000 }
+                price: { type: [integer, 'null'], minimum: 0, maximum: 100000000 }
+                imageKey: { type: [string, 'null'], maxLength: 200 }
+                archived: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierItem' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
   /market/suppliers:
     get:
       operationId: listMarketSuppliers
@@ -17452,6 +17648,56 @@ components:
         createdById: *id001
         version:
           type: integer
+    CustomSupplier:
+      type: object
+      required: [id, name, phone, note, archived, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        phone: { type: [string, 'null'] }
+        note: { type: [string, 'null'] }
+        archived: { type: boolean }
+        itemCount: { type: integer }
+        version: { type: integer }
+    CustomSupplierItem:
+      type: object
+      required:
+        [
+          id,
+          productId,
+          name,
+          productCode,
+          barcode,
+          imageKey,
+          imageUrl,
+          unit,
+          unitsPerBox,
+          price,
+          archived,
+          version,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        productId: { type: string, format: uuid }
+        name: { type: string }
+        productCode: { type: [string, 'null'] }
+        barcode: { type: [string, 'null'] }
+        imageKey: { type: [string, 'null'] }
+        imageUrl: { type: [string, 'null'] }
+        unit: { type: string, enum: [box, piece] }
+        unitsPerBox: { type: integer }
+        price: { type: [integer, 'null'] }
+        archived: { type: boolean }
+        version: { type: integer }
+    CustomSupplierDetail:
+      allOf:
+        - $ref: '#/components/schemas/CustomSupplier'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/CustomSupplierItem' }
     StockLocation:
       type: object
       required:
