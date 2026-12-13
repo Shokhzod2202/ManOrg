@@ -1,11 +1,12 @@
 'use client';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { Scanner } from '../../../../../components/scanner';
 import { SupplierForm } from '../../../../../components/own-supplier-form';
 import { ErrorNote, Loaded, PageHead } from '../../../../../components/ui';
 import { ApiError, get, patch, post } from '../../../../../lib/api';
-import { won } from '../../../../../lib/format';
+import { shortDate, won } from '../../../../../lib/format';
 import { t } from '../../../../../lib/i18n';
 import { useAction, useDebounced, useLoad } from '../../../../../lib/use-load';
 
@@ -104,6 +105,12 @@ export default function OwnSupplier() {
                 ) : null}
               </div>
             )}
+            {!d.archived && d.items.some((i) => !i.archived) ? (
+              <Link className="btn" href={`/app/suppliers/own/${d.id}/order`}>
+                {t('Order')}
+              </Link>
+            ) : null}
+            <RecentOrders supplierId={d.id} />
             {!d.archived ? <AddItem supplierId={d.id} onAdded={() => void state.reload()} /> : null}
             <h2>{t('Items you buy here')}</h2>
             {d.items.length ? (
@@ -126,6 +133,52 @@ export default function OwnSupplier() {
         )}
       </Loaded>
     </div>
+  );
+}
+
+interface OrderRow {
+  id: string;
+  number: number;
+  pickupOn: string;
+  status: 'placed' | 'cancelled' | 'received';
+  lineCount: number;
+  total: number;
+}
+
+/** The last few orders to this supplier, each opening its invoice. */
+function RecentOrders({ supplierId }: { supplierId: string }) {
+  const orders = useLoad(
+    () => get<{ items: OrderRow[] }>(`/market/custom-suppliers/${supplierId}/orders`),
+    [supplierId],
+  );
+  const rows = orders.data?.items.slice(0, 5) ?? [];
+  if (!rows.length) return null;
+  return (
+    <>
+      <h2>{t('Orders')}</h2>
+      <div className="stack" style={{ gap: 6 }}>
+        {rows.map((o) => (
+          <Link
+            key={o.id}
+            className="card row between"
+            href={`/app/suppliers/own/${supplierId}/orders/${o.id}`}
+          >
+            <span>
+              {t('Order #{n}', { n: o.number })} ·{' '}
+              {t('Pickup {date}', { date: shortDate(o.pickupOn) })}
+            </span>
+            <span className="row" style={{ gap: 6 }}>
+              {o.total ? <b>{won(o.total)}</b> : null}
+              {o.status === 'cancelled' ? (
+                <span className="pill bad">{t('Cancelled')}</span>
+              ) : o.status === 'received' ? (
+                <span className="pill grey">{t('Taken into stock')}</span>
+              ) : null}
+            </span>
+          </Link>
+        ))}
+      </div>
+    </>
   );
 }
 

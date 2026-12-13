@@ -413,6 +413,8 @@ model Organization {
   supplierProductMaps         SupplierProductMap[]
   customSuppliers             CustomSupplier[]
   customSupplierItems         CustomSupplierItem[]
+  customSupplierOrders        CustomSupplierOrder[]
+  customSupplierOrderLines    CustomSupplierOrderLine[]
   operationManuals            OperationManual[]
   expenses                    Expense[]
   subscription                Subscription?
@@ -2613,8 +2615,9 @@ model CustomSupplier {
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   items        CustomSupplierItem[]
+  orders       CustomSupplierOrder[]
 
   @@unique([id, organizationId])
   @@index([organizationId, archivedAt])
@@ -2642,13 +2645,66 @@ model CustomSupplierItem {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  supplier     CustomSupplier @relation(fields: [supplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
-  product      Product        @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  organization Organization              @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier     CustomSupplier            @relation(fields: [supplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  product      Product                   @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  orderLines   CustomSupplierOrderLine[]
 
   @@unique([id, organizationId])
   @@index([organizationId, supplierId])
   @@map("custom_supplier_items")
+}
+
+/// Decided 2026-12-13 (owner): an order a store places with one of its own suppliers, picked up
+/// by the store on `pickupOn`. Numbered per supplier (1, 2, 3...) for the invoice. 'placed' can
+/// still be changed or cancelled; 'received' comes with stock in.
+model CustomSupplierOrder {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  supplierId     String    @map("supplier_id") @db.Uuid
+  number         Int
+  pickupOn       DateTime  @map("pickup_on") @db.Date
+  note           String?
+  /// 'placed', 'cancelled' or 'received'.
+  status         String    @default("placed")
+  createdById    String    @map("created_by") @db.Uuid
+  cancelledAt    DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization              @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier     CustomSupplier            @relation(fields: [supplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  lines        CustomSupplierOrderLine[]
+
+  @@unique([id, organizationId])
+  @@unique([organizationId, supplierId, number])
+  @@index([organizationId, supplierId, createdAt])
+  @@map("custom_supplier_orders")
+}
+
+/// One line of a custom supplier order: the item, how many boxes or pieces, and the item's name,
+/// unit and price as they were when ordered (an invoice must not change afterwards).
+model CustomSupplierOrderLine {
+  id             String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  orderId        String @map("order_id") @db.Uuid
+  itemId         String @map("item_id") @db.Uuid
+  productId      String @map("product_id") @db.Uuid
+  name           String
+  unit           String
+  unitsPerBox    Int    @map("units_per_box")
+  quantity       Int
+  price          Int?
+  sortOrder      Int    @default(0) @map("sort_order")
+
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  order        CustomSupplierOrder @relation(fields: [orderId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  item         CustomSupplierItem  @relation(fields: [itemId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@index([organizationId, orderId])
+  @@map("custom_supplier_order_lines")
 }
 
 // ---------------------------------------------------------------------------
