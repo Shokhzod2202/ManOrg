@@ -507,6 +507,14 @@ describe('taking an order into stock', () => {
   });
 
   it('takes in how many came, with an expiry date; unpriced lines have no cost', async () => {
+    // Tea was taken off the list in an earlier test; put it back.
+    const detail = await store().get(`/market/custom-suppliers/${supplierId}`).expect(200);
+    const teaRow = detail.body.items.find((i: { id: string }) => i.id === teaItem);
+    await store()
+      .patch(`/market/custom-suppliers/${supplierId}/items/${teaItem}`)
+      .set('If-Match', String(teaRow.version))
+      .send({ archived: false })
+      .expect(200);
     const placed = await store()
       .post(`/market/custom-suppliers/${supplierId}/orders`)
       .send({
