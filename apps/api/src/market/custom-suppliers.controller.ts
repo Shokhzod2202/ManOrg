@@ -1,4 +1,4 @@
-import { Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { IfMatchVersion } from '../common/if-match';
 import {
   type AuthUser,
@@ -13,6 +13,8 @@ import {
   addCustomItemSchema,
   type CreateCustomSupplierInput,
   createCustomSupplierSchema,
+  type MergeCustomSupplierInput,
+  mergeCustomSupplierSchema,
   type UpdateCustomItemInput,
   updateCustomItemSchema,
   type UpdateCustomSupplierInput,
@@ -62,6 +64,19 @@ export class CustomSuppliersController {
     @ZodBody(updateCustomSupplierSchema) body: UpdateCustomSupplierInput,
   ) {
     return this.suppliers.update(user, org, id, version, body);
+  }
+
+  @Post(':id/merge')
+  @HttpCode(200)
+  @RequireOrg('market.customSuppliers.manage')
+  merge(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @IfMatchVersion() version: number,
+    @ZodBody(mergeCustomSupplierSchema) body: MergeCustomSupplierInput,
+  ) {
+    return this.suppliers.merge(user, org, id, version, body);
   }
 
   @Post(':id/items')

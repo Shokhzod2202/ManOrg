@@ -195,6 +195,74 @@ describe('custom suppliers', () => {
   });
 });
 
+describe('moving over to the supplier’s real ManOrg account', () => {
+  let movingId: string;
+  const merge = (version: string) =>
+    store()
+      .post(`/market/custom-suppliers/${movingId}/merge`)
+      .set('If-Match', version)
+      .send({ organizationId: distId });
+
+  it('needs the store to be connected with that account first', async () => {
+    movingId = (
+      await store().post('/market/custom-suppliers').send({ name: 'Cash and carry' }).expect(201)
+    ).body.id;
+    await store()
+      .post(`/market/custom-suppliers/${movingId}/merge`)
+      .send({ organizationId: distId })
+      .expect(428);
+    const res = await merge('1').expect(422);
+    expect(res.body.error.code).toBe('NOT_CONNECTED');
+    await api
+      .as(worker, storeId)
+      .post(`/market/custom-suppliers/${movingId}/merge`)
+      .set('If-Match', '1')
+      .send({ organizationId: distId })
+      .expect(403);
+    await api
+      .as(otherAdmin, otherId)
+      .post(`/market/custom-suppliers/${movingId}/merge`)
+      .set('If-Match', '1')
+      .send({ organizationId: distId })
+      .expect(404);
+  });
+
+  it('archives the supplier and points it at the real account, audited', async () => {
+    // The store asks to connect with the distributor (still waiting for approval is enough).
+    const join = await api.as(distAdmin, distId).post('/market/join-link').expect(201);
+    const u = new URL(join.body.link.path, 'http://x');
+    await store()
+      .post(`/market/join/${u.searchParams.get('to')}/${u.searchParams.get('key')}`)
+      .expect(201);
+    const res = await merge('1').expect(200);
+    expect(res.body).toMatchObject({
+      archived: true,
+      mergedInto: { id: distId, name: 'Wholesale' },
+      version: 2,
+    });
+    const list = await store().get('/market/custom-suppliers').expect(200);
+    expect(list.body.items.find((s: { id: string }) => s.id === movingId).mergedInto).toEqual({
+      id: distId,
+      name: 'Wholesale',
+    });
+    const again = await merge('2').expect(409);
+    expect(again.body.error.code).toBe('ALREADY_MERGED');
+    const audit = await auditFor(movingId, { organizationId: storeId, userId: admin.userId });
+    expect(audit.map((a) => a.action)).toEqual(['custom_supplier.create', 'custom_supplier.merge']);
+  });
+
+  it('bringing the supplier back undoes the move', async () => {
+    const res = await store()
+      .patch(`/market/custom-suppliers/${movingId}`)
+      .set('If-Match', '2')
+      .send({ archived: false })
+      .expect(200);
+    expect(res.body).toMatchObject({ archived: false, mergedInto: null, version: 3 });
+    const detail = await store().get(`/market/custom-suppliers/${movingId}`).expect(200);
+    expect(detail.body.mergedInto).toBeNull();
+  });
+});
+
 describe('custom suppliers stay private', () => {
   it('another store sees none of them and cannot use their ids', async () => {
     const other = api.as(otherAdmin, otherId);

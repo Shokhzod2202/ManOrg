@@ -30,6 +30,7 @@ interface Detail {
   phone: string | null;
   note: string | null;
   archived: boolean;
+  mergedInto: { id: string; name: string | null } | null;
   itemCount: number;
   version: number;
   items: Item[];
@@ -50,6 +51,7 @@ export default function OwnSupplier() {
   const state = useLoad(() => get<Detail>(`/market/custom-suppliers/${id}`), [id]);
   const act = useAction();
   const [editing, setEditing] = useState(false);
+  const [moving, setMoving] = useState(false);
   const d = state.data;
 
   const saveSupplier = async (body: Record<string, unknown>) => {
@@ -73,7 +75,25 @@ export default function OwnSupplier() {
       <Loaded state={state}>
         {(d) => (
           <>
-            {d.archived ? (
+            {d.mergedInto ? (
+              <div className="notice row between">
+                <span>
+                  {t('Now on Haydar Store as {name}.', { name: d.mergedInto.name ?? d.name })}
+                </span>
+                <span className="row">
+                  <Link className="btn" href={`/app/order?supplier=${d.mergedInto.id}`}>
+                    {t('Order from them')}
+                  </Link>
+                  <button
+                    className="ghost"
+                    disabled={act.busy}
+                    onClick={() => void saveSupplier({ archived: false })}
+                  >
+                    {t('Undo move')}
+                  </button>
+                </span>
+              </div>
+            ) : d.archived ? (
               <div className="notice row between">
                 <span>{t('This supplier is archived.')}</span>
                 <button disabled={act.busy} onClick={() => void saveSupplier({ archived: false })}>
@@ -103,8 +123,23 @@ export default function OwnSupplier() {
                     {t('Archive supplier')}
                   </button>
                 ) : null}
+                {!d.mergedInto && !moving ? (
+                  <button className="ghost" onClick={() => setMoving(true)}>
+                    {t('Joined Haydar Store?')}
+                  </button>
+                ) : null}
               </div>
             )}
+            {moving && !d.mergedInto ? (
+              <MoveOver
+                supplier={d}
+                onCancel={() => setMoving(false)}
+                onMoved={() => {
+                  setMoving(false);
+                  void state.reload();
+                }}
+              />
+            ) : null}
             {!d.archived && d.items.some((i) => !i.archived) ? (
               <Link className="btn" href={`/app/suppliers/own/${d.id}/order`}>
                 {t('Order')}
@@ -132,6 +167,73 @@ export default function OwnSupplier() {
           </>
         )}
       </Loaded>
+    </div>
+  );
+}
+
+interface LinkedSupplier {
+  status: 'pending' | 'approved';
+  organization: { id: string; name: string };
+}
+
+/**
+ * Decided 2026-12-13 (owner): the supplier joined Haydar Store, so the store moves over to its real
+ * account, picked from the suppliers the store is connected with. This one is archived and points
+ * there; its open orders stay.
+ */
+function MoveOver({
+  supplier,
+  onCancel,
+  onMoved,
+}: {
+  supplier: Detail;
+  onCancel: () => void;
+  onMoved: () => void;
+}) {
+  const linked = useLoad(() => get<{ items: LinkedSupplier[] }>('/market/suppliers'));
+  const act = useAction();
+  const [orgId, setOrgId] = useState('');
+  const options = linked.data?.items ?? [];
+
+  const move = async () => {
+    const r = await act.run(() =>
+      post(
+        `/market/custom-suppliers/${supplier.id}/merge`,
+        { organizationId: orgId },
+        { ifMatch: supplier.version },
+      ),
+    );
+    if (r) onMoved();
+  };
+
+  return (
+    <div className="card stack">
+      <h3>{t('Joined Haydar Store?')}</h3>
+      <Loaded
+        state={linked}
+        isEmpty={(d) => !d.items.length}
+        empty={t('Connect with them under suppliers first.')}
+      >
+        {() => (
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            <select value={orgId} onChange={(e) => setOrgId(e.target.value)}>
+              <option value="">{t('Their Haydar Store account')}</option>
+              {options.map((o) => (
+                <option key={o.organization.id} value={o.organization.id}>
+                  {o.organization.name}
+                </option>
+              ))}
+            </select>
+            <button disabled={!orgId || act.busy} onClick={() => void move()}>
+              {t('Move over')}
+            </button>
+          </div>
+        )}
+      </Loaded>
+      <ErrorNote error={act.error} />
+      <button className="ghost" onClick={onCancel}>
+        {t('Cancel')}
+      </button>
     </div>
   );
 }

@@ -1213,6 +1213,16 @@ export const uz: Record<string, string> = {
   Pieces: 'Donalar',
   'Taken in: {n} pcs': 'Omborga olindi: {n} dona',
   'Taken into stock {date}': '{date} kuni omborga olindi',
+  // Decided 2026-12-13: a store's own supplier that joined moves over to its real account.
+  'Connect with them under suppliers first.':
+    'Avval yetkazib beruvchilar bo‘limida ular bilan bog‘laning.',
+  'Joined Haydar Store?': 'Haydar Store’ga qo‘shildimi?',
+  'Move over': 'O‘tkazish',
+  'Now on Haydar Store as {name}.': 'Endi Haydar Store’da {name} sifatida.',
+  'On Haydar Store': 'Haydar Store’da',
+  'Order from them': 'Ulardan buyurtma berish',
+  'Their Haydar Store account': 'Ularning Haydar Store hisobi',
+  'Undo move': 'O‘tkazishni bekor qilish',
   'Note to them (optional)': 'Ularga izoh (ixtiyoriy)',
   'Nothing added yet': 'Hali hech narsa qo‘shilmagan',
   'Nothing filled in yet.': 'Hali hech narsa to‘ldirilmagan.',
