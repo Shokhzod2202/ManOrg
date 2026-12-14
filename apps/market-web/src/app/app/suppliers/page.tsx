@@ -175,7 +175,7 @@ function OwnSuppliers() {
   return (
     <div className="stack">
       <div className="row between" style={{ marginTop: '1rem' }}>
-        <h2>{t('Your own suppliers')}</h2>
+        <h2>{t('Manual suppliers')}</h2>
         {!adding ? <button onClick={() => setAdding(true)}>{t('Add supplier')}</button> : null}
       </div>
       <ErrorNote error={act.error} />
@@ -195,11 +195,7 @@ function OwnSuppliers() {
           }
         />
       ) : null}
-      <Loaded
-        state={state}
-        isEmpty={(d) => !d.items.length}
-        empty={t('No suppliers of your own yet.')}
-      >
+      <Loaded state={state} isEmpty={(d) => !d.items.length} empty={t('No Manual suppliers yet.')}>
         {(d) => (
           <div className="grid2">
             {d.items
