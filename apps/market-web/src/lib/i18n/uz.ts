@@ -2520,4 +2520,13 @@ export const uz: Record<string, string> = {
     "Avtomatik kirim yoqilgan: bu yetkazib berish qabul qilingach omborga o'zi kiradi.",
   'Auto Stock In changed the stock to the approved correction.':
     "Avtomatik kirim omborni tasdiqlangan tuzatishga moslab o'zgartirdi.",
+  'Connect Telegram group or channel': 'Telegram guruh yoki kanalini ulash',
+  'No chat is connected for {name} yet.': '{name} uchun hali chat ulanmagan.',
+  'No products here.': 'Bu yerda mahsulot yoʻq.',
+  'No stores yet. Send your join link from More → Store settings.':
+    'Hali doʻkonlar yoʻq. Qoʻshilish havolasini Yana → Doʻkon sozlamalaridan yuboring.',
+  Search: 'Qidirish',
+  'Store settings': 'Doʻkon sozlamalari',
+  'The join link for new stores, and your store groups.':
+    'Yangi doʻkonlar uchun qoʻshilish havolasi va doʻkon guruhlaringiz.',
 };
