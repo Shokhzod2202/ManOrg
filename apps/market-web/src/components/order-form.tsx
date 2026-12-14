@@ -219,6 +219,15 @@ export function OrderForm({
     return true;
   }
 
+  /** Decided 2026-12-13 (owner): Cancel all in Review order takes every product out. */
+  async function cancelAll() {
+    const n = Object.values(qty).filter((x) => x > 0).length;
+    if (!window.confirm(t('Take all {n} products out of this order?', { n }))) return;
+    if (!(await discard())) return;
+    setUnits({});
+    setReviewing(false);
+  }
+
   // Event handlers read the latest values through this ref.
   const latest = useRef({ dirty, saveOnTruck, done: false });
   latest.current.dirty = dirty;
@@ -707,14 +716,27 @@ export function OrderForm({
             <span className="grab" aria-hidden />
             <div className="row between">
               <b style={{ fontSize: '1.2rem' }}>{t('Review order')}</b>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label={t('Close')}
-                onClick={() => setReviewing(false)}
-              >
-                ✕
-              </button>
+              <span className="row" style={{ gap: 4 }}>
+                {/* Decided 2026-12-13 (owner): one tap empties the order (after a check), and it
+                    comes off the truck too. Nothing is placed or deleted on the server. */}
+                <button
+                  type="button"
+                  className="ghost danger-text small"
+                  disabled={act.busy || saving.busy}
+                  data-testid="cancel-all"
+                  onClick={() => void cancelAll()}
+                >
+                  {t('Cancel all')}
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={t('Close')}
+                  onClick={() => setReviewing(false)}
+                >
+                  ✕
+                </button>
+              </span>
             </div>
             <label>
               {t('Delivery day')}

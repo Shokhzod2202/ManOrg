@@ -9,7 +9,6 @@ import {
   useState,
 } from 'react';
 import { AiPrompt } from '../../../components/ai-prompt';
-import { AutoStockInSection } from '../../../components/auto-stock-in';
 import { STOCK_PROMPT } from '../../../lib/ai-prompts';
 import { Icon } from '../../../components/icons';
 import { Scanner } from '../../../components/scanner';
@@ -1062,7 +1061,8 @@ export default function Inventory() {
             </>
           )}
           {admin ? <AlertDays /> : null}
-          {admin && !seller ? <AutoStockInSection /> : null}
+          {/* Decided 2026-12-13 (owner, #53): Auto Stock In is no longer here, after every item;
+              it is switched per supplier, and for all suppliers in Organization management. */}
         </>
       ) : null}
       {view === 'expiring' ? <ExpiringList state={expiring} onDone={reload} /> : null}

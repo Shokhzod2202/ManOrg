@@ -40,6 +40,9 @@ body {
   padding: 0;
 }
 body {
+  /* With viewport-fit=cover (issue #52), keep clear of the notch in landscape. */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
   font-family: var(--font);
   background: var(--paper);
   color: var(--ink);
@@ -578,6 +581,45 @@ main.content {
 .side {
   display: none;
 }
+/* Decided 2026-12-14 (issue #52): on phone widths the shell is its own scroller and the tab bar
+   sits inside it, not position: fixed on the page. iOS 26 can leave the page shifted after the
+   keyboard or a picker closes and then painted the fixed bar mid-screen; a shell that never moves
+   keeps it at the bottom. Same look: a floating pill 12px from the edges, over the content. */
+@media (max-width: 899px) {
+  html:has(.shell),
+  html:has(.shell) body {
+    height: 100%;
+    overflow: hidden;
+  }
+  .shell {
+    position: relative;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .main-col {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    /* What a page scrolls to (scrollIntoView, #anchors) stops under the top bar. */
+    scroll-padding-top: 64px;
+    scroll-padding-bottom: calc(64px + 24px + env(safe-area-inset-bottom));
+  }
+  .top {
+    padding-top: max(8px, env(safe-area-inset-top));
+  }
+  /* The last row always clears the bar: its height, its gap and the safe area. */
+  main.content {
+    padding-bottom: calc(64px + 24px + max(12px, env(safe-area-inset-bottom)));
+  }
+  .tabbar {
+    position: absolute;
+  }
+}
 .sheet-wrap {
   position: fixed;
   inset: 0;
@@ -646,6 +688,32 @@ main.content {
 }
 .list-row:last-child {
   border-bottom: 0;
+}
+/* Decided 2026-12-13 (owner, #53): a supplier row with its Auto Stock In switch beside the link. */
+.list-row-with-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.list-row-with-switch:last-child {
+  border-bottom: 0;
+}
+.list-row-with-switch > .list-row {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+.own-supplier-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.own-supplier-link {
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
 }
 .list-row.later {
   opacity: 0.55;
@@ -1227,7 +1295,9 @@ button.notice-row:hover {
 .switch-row:first-child {
   border-top: 0;
 }
-.switch-row input[type='checkbox'] {
+.switch-row input[type='checkbox'],
+.switch-card-row input[type='checkbox'],
+.quick-switch input[type='checkbox'] {
   appearance: none;
   flex: none;
   width: 44px;
@@ -1238,7 +1308,9 @@ button.notice-row:hover {
   cursor: pointer;
   transition: background 0.15s;
 }
-.switch-row input[type='checkbox']::after {
+.switch-row input[type='checkbox']::after,
+.switch-card-row input[type='checkbox']::after,
+.quick-switch input[type='checkbox']::after {
   content: '';
   position: absolute;
   top: 3px;
@@ -1250,15 +1322,51 @@ button.notice-row:hover {
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
   transition: transform 0.15s;
 }
-.switch-row input[type='checkbox']:checked {
+.switch-row input[type='checkbox']:checked,
+.switch-card-row input[type='checkbox']:checked,
+.quick-switch input[type='checkbox']:checked {
   background: var(--green);
 }
-.switch-row input[type='checkbox']:checked::after {
+.switch-row input[type='checkbox']:checked::after,
+.switch-card-row input[type='checkbox']:checked::after,
+.quick-switch input[type='checkbox']:checked::after {
   transform: translateX(18px);
 }
-.switch-row input[type='checkbox']:disabled {
+.switch-row input[type='checkbox']:disabled,
+.switch-card-row input[type='checkbox']:disabled,
+.quick-switch input[type='checkbox']:disabled {
   opacity: 0.5;
   cursor: default;
+}
+/* Decided 2026-12-13 (owner, #53): a switch card (title on its own line, description under it,
+   switch on the right) and a small labelled switch beside a supplier's row or card. */
+.switch-card {
+  display: grid;
+  gap: 8px;
+}
+.switch-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+.switch-card-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.quick-switch {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  flex: none;
+  cursor: pointer;
+}
+.quick-switch span {
+  font-size: 0.68rem;
+  color: var(--muted);
+  white-space: nowrap;
 }
 a.sheet-row,
 a.sheet-row:hover {
@@ -2345,8 +2453,31 @@ html[data-typing] .order-pill {
 .s3d-bar.zero {
   --c1: var(--line);
   --c2: var(--line);
-  --top: #f3f5f9;
-  --side: #d5dae4;
+  --top: color-mix(in srgb, var(--line) 55%, var(--card));
+  --side: color-mix(in srgb, var(--line) 75%, var(--muted));
+}
+/* Decided 2026-12-14 (issue #52): today before its first sale, a soft see-through placeholder. */
+.s3d-bar.waiting {
+  --h: 22%;
+  --c1: color-mix(in srgb, #4f7bff 18%, transparent);
+  --c2: color-mix(in srgb, #4f7bff 8%, transparent);
+  --top: color-mix(in srgb, #4f7bff 26%, transparent);
+  --side: color-mix(in srgb, #4f7bff 14%, transparent);
+  outline: 1.5px dashed color-mix(in srgb, #4f7bff 55%, transparent);
+  outline-offset: -1.5px;
+  box-shadow: none;
+}
+.s3d-tip.s3d-tip-soft {
+  bottom: calc(22% + var(--d) + 6px);
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+/* A picked day: the other bars stay lit, the picked one lifts a little. */
+.s3d-col[aria-pressed='true'] .s3d-bar {
+  box-shadow: 0 12px 28px -8px rgba(36, 86, 230, 0.65);
+  filter: saturate(1.15);
 }
 .s3d-tip {
   position: absolute;
@@ -3229,9 +3360,40 @@ button.s3d-col:focus-visible {
   outline-offset: 2px;
 }
 .sales-day {
-  background: var(--bg, #f3f5f9);
+  /* The canvas colour, so it reads right in every look (was a fixed light grey, issue #52). */
+  background: var(--paper);
+  border: 1px solid var(--line);
   border-radius: 14px;
   padding: 12px 14px;
+  animation: sales-day-in 0.28s ease-out both;
+}
+@keyframes sales-day-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+button.sales-day-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+button.sales-day-close:hover {
+  background: var(--paper);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sales-day {
+    animation: none;
+  }
 }
 .sales-day-total {
   font-size: 1.3rem;

@@ -1,9 +1,9 @@
 'use client';
 import Link from 'next/link';
-import { type CSSProperties, useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Loaded } from './ui';
 import { get } from '../lib/api';
-import { won } from '../lib/format';
+import { seoulDate, won } from '../lib/format';
 import { intl, mark, t } from '../lib/i18n';
 import { useLoad } from '../lib/use-load';
 
@@ -87,8 +87,16 @@ function Bars3D({
   const max = Math.max(1, ...r.days.map((d) => d.total));
   const last = r.days.length - 1;
   const lit = picked ? r.days.findIndex((d) => d.date === picked) : last;
+  // Decided 2026-12-14 (issue #52): just after midnight today has no sales yet. Its bar is a soft
+  // placeholder with a note, not a flat grey slab that reads as a broken chart.
+  const today = seoulDate();
   return (
-    <div className={`s3d${month ? ' s3d-month' : ''}`} role="group" aria-label={t('Sales by day')}>
+    <div
+      className={`s3d${month ? ' s3d-month' : ''}${picked ? ' s3d-picking' : ''}`}
+      role="group"
+      aria-label={t('Sales by day')}
+      data-testid="sales-bars"
+    >
       <div className="s3d-stage">
         {r.days.map((d, i) => (
           <button
@@ -101,9 +109,15 @@ function Bars3D({
             onClick={() => onPick(picked === d.date ? null : d.date)}
             data-testid={`sales-day-${d.date}`}
           >
-            {i === lit && d.total > 0 ? <span className="s3d-tip">{won(d.total)}</span> : null}
+            {i === lit && (d.total > 0 || picked) ? (
+              <span className="s3d-tip">{won(d.total)}</span>
+            ) : i === lit && d.date === today ? (
+              <span className="s3d-tip s3d-tip-soft">{t('No sales yet today')}</span>
+            ) : null}
             <div
-              className={`s3d-bar${i === lit ? ' now' : ''}${d.total ? '' : ' zero'}`}
+              className={`s3d-bar${i === lit ? ' now' : ''}${
+                d.total ? '' : d.date === today && !picked ? ' waiting' : ' zero'
+              }`}
               title={`${dayLabel(d.date, month)} · ${won(d.total)}`}
             />
           </button>
@@ -133,10 +147,19 @@ interface DayRow {
   label: string;
   total: number;
   units: number;
+  profit: number;
 }
 
 /** One picked day: its total, items sold and best sellers, and the full report for that day. */
 function DayDetail({ date, onClose }: { date: string; onClose: () => void }) {
+  // Decided 2026-12-14 (issue #52): the day card slides into view when a bar is tapped.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.scrollIntoView({
+      block: 'nearest',
+      behavior: reducedMotion() ? 'auto' : 'smooth',
+    });
+  }, [date]);
   const day = useLoad(
     () =>
       get<{ total: number; units: number; rows: DayRow[] }>(
@@ -145,11 +168,17 @@ function DayDetail({ date, onClose }: { date: string; onClose: () => void }) {
     [date],
   );
   return (
-    <div className="sales-day card-inset stack" data-testid="sales-day">
+    <div className="sales-day card-inset stack" data-testid="sales-day" ref={box} key={date}>
       <div className="row between">
         <b>{longDay(date)}</b>
-        <button type="button" className="ghost small" onClick={onClose} aria-label={t('Close')}>
-          ✕
+        <button
+          type="button"
+          className="sales-day-close"
+          onClick={onClose}
+          data-testid="sales-day-close"
+        >
+          <span aria-hidden="true">✕</span>
+          {t('Hide')}
         </button>
       </div>
       <Loaded state={day}>
@@ -160,14 +189,27 @@ function DayDetail({ date, onClose }: { date: string; onClose: () => void }) {
               <span className="muted small">{t('{n} sold', { n: d.units.toLocaleString() })}</span>
             </div>
             {d.rows.length ? (
-              <div className="stack" style={{ gap: 4 }}>
-                {d.rows.slice(0, 5).map((p) => (
-                  <div key={p.key} className="row between small">
-                    <span className="ellipsis">
-                      {p.label} <span className="muted">× {p.units.toLocaleString()}</span>
-                    </span>
-                    <b>{won(p.total)}</b>
-                  </div>
+              // Decided 2026-12-14 (owner): a picked day's best sellers use the same gradient bars,
+              // share of sales and profit as Best sellers, not a plain list.
+              <div className="stack" style={{ gap: 12 }}>
+                {d.rows.slice(0, 5).map((p, i) => (
+                  <MoneyBar
+                    key={p.key}
+                    label={`${p.label} · ${p.units.toLocaleString()}`}
+                    value={won(p.total)}
+                    share={p.total / (d.rows[0]?.total || 1)}
+                    delay={150 + i * 120}
+                    note={
+                      d.total > 0 && p.total > 0
+                        ? [
+                            t('{pct}% of sales', { pct: Math.round((p.total / d.total) * 100) }),
+                            p.profit ? t('profit {amount}', { amount: won(p.profit) }) : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')
+                        : undefined
+                    }
+                  />
                 ))}
               </div>
             ) : (
@@ -321,6 +363,19 @@ function Report({ r }: { r: SalesReport }) {
 export function SalesCard() {
   const [period, setPeriod] = useState<Period>('today');
   const report = useLoad(() => get<SalesReport>(`/market/sales/report?period=${period}`), [period]);
+  // Decided 2026-12-14 (issue #52): the bars rise again when the app comes back to the front, as
+  // they do when Today is opened or the period or date changes (the report is keyed on them).
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    let hiddenAt = 0;
+    const back = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+      // Not after a quick switch, which would also close a day picked a moment ago.
+      else if (hiddenAt && Date.now() - hiddenAt > 30_000) setShown((n) => n + 1);
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, []);
   return (
     <section className="card stack sales-card">
       <h2 style={{ margin: 0 }}>{t('Sales')}</h2>
@@ -343,7 +398,7 @@ export function SalesCard() {
         isEmpty={(r) => r.units === 0 && r.previous.units === 0 && !r.days.some((d) => d.units)}
         empty={t('No sales recorded yet. Record what sells with Sold on the Scan tab.')}
       >
-        {(r) => <Report key={r.period} r={r} />}
+        {(r) => <Report key={`${r.period}:${r.from}:${r.to}:${shown}`} r={r} />}
       </Loaded>
       <Link href="/app/reports" data-testid="sales-all-reports">
         {t('By hour, day, month or product')} →

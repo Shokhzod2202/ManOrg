@@ -86,6 +86,23 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # Issue #52: the store app's phone layout (Today, pinned tab bar) at 390x844 in all four
+      # looks, against the built app with the API mocked in the browser.
+      - name: Install Playwright browser
+        run: pnpm --filter @manorg/market-web exec playwright install --with-deps chromium
+
+      - name: Phone layout browser tests
+        run: pnpm --filter @manorg/market-web test:e2e
+
+      - name: Upload phone screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-web-phone-shots
+          path: apps/market-web/test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
   secret-scan:
     name: Secret scan
     runs-on: ubuntu-latest

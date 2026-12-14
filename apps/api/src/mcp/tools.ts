@@ -152,9 +152,12 @@ export const TOOLS: Tool[] = [
   // Stock
   tool({
     name: 'set_stock_settings',
-    title: 'Stock settings: expiry alerts and Auto Stock In',
+    title: 'Stock settings: expiry alerts',
+    // Decided 2026-12-13 (owner, #53): Auto Stock In is switched per supplier, by a store admin
+    // in the app. This tool never turns it on: auto_receive_deliveries is accepted for older
+    // assistants but ignored, and the current settings are returned.
     description:
-      'auto_receive_deliveries true (shown as Auto Stock In): deliveries this store accepts go into its stock by themselves, at its items with the same barcodes (or the items matched last time); if a line has no match, nothing is taken in and the admins are asked to choose. With it on, an approved correction of a delivery already in stock moves the stock to the corrected quantities. expiry_alert_days: days before expiry that admins are alerted, at most 5. Send either or both.',
+      'expiry_alert_days: days before expiry that admins are alerted, at most 5. Returns the stock settings. Auto Stock In (deliveries going into stock by themselves) is switched on per supplier by a store admin in the app, not here; auto_receive_deliveries is ignored.',
     input: z.object({
       auto_receive_deliveries: z.boolean().optional(),
       expiry_alert_days: z.array(z.number().int().min(0).max(365)).max(5).optional(),
@@ -162,16 +165,14 @@ export const TOOLS: Tool[] = [
     write: true,
     scope: 'inventory',
     types: ['distributor', 'contractor'],
-    call: (a) => ({
-      method: 'PUT',
-      path: '/market/stock/settings',
-      body: {
-        ...(a.auto_receive_deliveries !== undefined
-          ? { autoReceiveDeliveries: a.auto_receive_deliveries }
-          : {}),
-        ...(a.expiry_alert_days !== undefined ? { expiryAlertDays: a.expiry_alert_days } : {}),
-      },
-    }),
+    call: (a) =>
+      a.expiry_alert_days !== undefined
+        ? {
+            method: 'PUT',
+            path: '/market/stock/settings',
+            body: { expiryAlertDays: a.expiry_alert_days },
+          }
+        : { method: 'GET', path: '/market/stock/settings' },
   }),
   tool({
     name: 'stock_levels',

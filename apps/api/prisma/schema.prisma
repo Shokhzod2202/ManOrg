@@ -314,6 +314,8 @@ model Organization {
   /// Store platform M3: days before expiry that stock alerts go out (e.g. 7, 3 and 1).
   expiryAlertDays        Int[]            @default([7, 3, 1]) @map("expiry_alert_days")
   /// Decided 2026-12-11 (owner): deliveries this store accepts go into stock by themselves.
+  /// Decided 2026-12-13 (owner, #53): shown as "Auto Stock In for all suppliers"; each supplier
+  /// also has its own switch (StoreSupplierAutoStockIn). Either one on is enough.
   autoReceiveDeliveries  Boolean          @default(false) @map("auto_receive_deliveries")
   /// Store platform M5: set by the system admin; a suspended organization's members are refused.
   suspendedAt            DateTime?        @map("suspended_at") @db.Timestamptz(3)
@@ -411,6 +413,7 @@ model Organization {
   saleImports                 SaleImport[]
   userHabits                  UserHabit[]
   supplierProductMaps         SupplierProductMap[]
+  supplierAutoStockIns        StoreSupplierAutoStockIn[]
   customSuppliers             CustomSupplier[]
   customSupplierItems         CustomSupplierItem[]
   customSupplierOrders        CustomSupplierOrder[]
@@ -511,6 +514,9 @@ model ContractorLink {
   autoConfirmMax    Int?       @map("auto_confirm_max")
   /// Decided 2026-12-10: the delivery day the store was last asked to order.
   orderPromptedFor  DateTime?  @map("order_prompted_for") @db.Date
+  /// Decided 2026-12-14 (owner): which order reminders the store already got, by delivery day:
+  /// { "YYYY-MM-DD": ["3@09:00", "last@18:00"] }. Days before today are dropped on the next write.
+  orderRemindersSent Json?   @map("order_reminders_sent")
   /// Decided 2026-12-08 (owner): the buyer's business details as the seller accepted them
   /// (partner_detail_changes); empty means the buyer's own current details.
   buyerDetails      Json?      @map("buyer_details")
@@ -2149,6 +2155,11 @@ model OrderPromptSetting {
   enabled        Boolean  @default(false)
   /// HH:MM in the organization's time zone, on the last day to order.
   time           String   @default("09:00")
+  /// Decided 2026-12-14 (owner): several reminders, like calendar alerts:
+  /// [{ "daysBefore": 3 | null, "time": "HH:MM" }], days before the delivery day (0 is the day
+  /// itself) or null for the last day to order. Empty (null) means the one reminder above, on the
+  /// last day to order at `time`, as before; `time` keeps the first reminder's time.
+  reminders      Json?
   version        Int      @default(1)
   updatedById    String?  @map("updated_by") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -2598,6 +2609,23 @@ model SupplierProductMap {
   @@map("supplier_product_maps")
 }
 
+/// Decided 2026-12-13 (owner, #53): Auto Stock In for one linked supplier of a store. The row is the
+/// store's own (tenant RLS on organization_id), so the store writes it without touching the
+/// supplier's contractor link. No row means off.
+model StoreSupplierAutoStockIn {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  supplierOrgId  String   @map("supplier_org_id") @db.Uuid
+  autoStockIn    Boolean  @default(false) @map("auto_stock_in")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, supplierOrgId])
+  @@map("store_supplier_auto_stock_in")
+}
+
 /// Decided 2026-12-13 (owner): a supplier a store keeps for itself, e.g. a big wholesaler that will
 /// never open a Haydar account. Only that store sees it: the row is the store's own data (tenant
 /// RLS), so it never shows in search, the directory or another store. Archived, never deleted.
@@ -2609,6 +2637,9 @@ model CustomSupplier {
   note            String?
   /// For the later merge: the real organization this supplier turned out to be, once it joined.
   mergedIntoOrgId String?   @map("merged_into_org_id") @db.Uuid
+  /// Decided 2026-12-13 (owner, #53): Auto Stock In for this supplier; stored and shown only, since
+  /// its orders are taken in by hand. Kept here when it moves to a real account.
+  autoStockIn     Boolean   @default(false) @map("auto_stock_in")
   createdById     String    @map("created_by") @db.Uuid
   archivedAt      DateTime? @map("archived_at") @db.Timestamptz(3)
   version         Int       @default(1)

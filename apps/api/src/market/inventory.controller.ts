@@ -34,6 +34,8 @@ import {
   stockQuerySchema,
   stockSettingsSchema,
   type StockSettingsInput,
+  type SupplierAutoStockInInput,
+  supplierAutoStockInSchema,
   updateLocationSchema,
 } from './inventory.schemas';
 import { InventoryService } from './inventory.service';
@@ -233,5 +235,17 @@ export class InventoryController {
     @ZodBody(stockSettingsSchema) body: StockSettingsInput,
   ) {
     return this.inventory.updateSettings(user, org, body);
+  }
+
+  /** Decided 2026-12-13 (owner, #53): Auto Stock In for one supplier; store admins only. */
+  @Put('suppliers/:supplierId/auto-stock-in')
+  @RequireOrg('market.stock.settings')
+  setSupplierAutoStockIn(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('supplierId', new ParseUUIDPipe()) supplierId: string,
+    @ZodBody(supplierAutoStockInSchema) body: SupplierAutoStockInInput,
+  ) {
+    return this.inventory.setSupplierAutoStockIn(user, org, supplierId, body.on);
   }
 }

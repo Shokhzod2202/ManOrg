@@ -154,6 +154,8 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
           REPORTS,
           // Decided 2026-12-09 (owner, docs/client/MANUAL.md): clients pay with their phone.
           CHECKOUT,
+          // Decided 2026-12-13 (owner, issue #51): every bank deposit by day; admins only.
+          { href: '/app/transfer-history', label: mark('Transfer History'), icon: 'wallet' },
         ],
       },
       { name: mark('Team'), items: [TASKS, SHIFTS, STAFF, MANUALS] },

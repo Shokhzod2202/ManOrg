@@ -25,6 +25,8 @@ export interface Supplier {
   tier: { name: string; discountPercent: number } | null;
   terms: Terms;
   nextDeliveryDays: DeliveryDay[];
+  /** Decided 2026-12-13 (owner, #53): Auto Stock In for this supplier (off at first). */
+  autoStockIn?: boolean;
 }
 
 /**
