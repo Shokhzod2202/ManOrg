@@ -2040,6 +2040,7 @@ export const ko: Record<string, string> = {
     '작업 담당자처럼 한 사람에게만 가는 알림입니다.',
   'Time to order from a supplier': '공급업체에 주문할 시간',
   'Who gets notifications': '알림 받는 사람',
+  'Your delivery is today': '오늘 배송 예정',
   'Add @{bot} to the chat, then send the code there. A code works once, for one hour.':
     '@{bot}을 채팅에 추가한 뒤 그곳에 코드를 보내세요. 코드는 한 번, 1시간 동안 쓸 수 있습니다.',
   'Add to a channel': '채널에 추가',
@@ -2112,6 +2113,11 @@ export const ko: Record<string, string> = {
   'reminds {n} days after an unpaid delivery': '미결제 배송 {n}일 후 알림',
   '{store} owes nothing now.': '{store}의 미결제 금액이 없어요.',
   '{store} was already reminded today.': '{store}에는 오늘 이미 알림을 보냈어요.',
+  '+ Add reminder': '+ 알림 추가',
+  '1 day before delivery': '배송 1일 전',
+  'A reminder is not sent once that store can no longer order for that day.':
+    '매장의 그날 주문이 마감된 뒤에는 알림을 보내지 않아요.',
+  'Add at least one reminder, or switch them off.': '알림을 하나 이상 추가하거나 알림을 끄세요.',
   'Ask stores to order': '매장에 주문 요청',
   'Ask stores to order, and confirm trusted stores at once.':
     '매장에 주문을 요청하고, 믿을 수 있는 매장은 바로 확정해요.',
@@ -2127,22 +2133,33 @@ export const ko: Record<string, string> = {
   'No distributors yet. Standing orders work with distributors.':
     '아직 도매처가 없어요. 정기 주문은 도매처와 함께 써요.',
   'No products yet. Start from your usual order.': '아직 상품이 없어요. 평소 주문으로 시작하세요.',
+  'On the delivery day': '배송 당일',
+  'On the delivery day, stores with an order for that day are told their delivery is today.':
+    '배송 당일에는 그날 주문이 있는 매장에 오늘 배송이 있다고 알려요.',
+  'On the last day to order': '주문 마감일',
   'On the last day to order, stores without an order get a message. Their usual order is ready to check and confirm.':
     '주문 마감일에 아직 주문하지 않은 매장에 메시지를 보내요. 평소 주문이 준비되어 확인 후 확정할 수 있어요.',
   'Order automation': '주문 자동화',
+  'Remove reminder': '알림 삭제',
   'Repeat this order': '이 주문 반복',
   'Send order reminders': '주문 알림 보내기',
   'Standing orders': '정기 주문',
+  'Stores without an order for a delivery day get a reminder at each time you set. Their usual order is ready to check and confirm.':
+    '배송일 주문이 없는 매장은 정한 시간마다 알림을 받아요. 평소 주문이 준비되어 확인 후 확정할 수 있어요.',
   'The same order every week. We get it ready for you to check and place.':
     '매주 같은 주문을 준비해 드려요. 확인하고 주문하세요.',
+  'The same reminder twice is kept once.': '같은 알림은 한 번만 저장돼요.',
   'Time to order: your usual order is ready to check.':
     '주문할 시간이에요. 평소 주문을 확인하세요.',
   'Up to (won, empty for any amount)': '최대 금액 (원, 비우면 제한 없음)',
   'Use my usual order': '평소 주문 사용',
+  When: '언제',
   'You confirm each order': '주문마다 직접 확정',
+  'Your delivery from {sellerName} is today.': '오늘 {sellerName} 배송이 있어요.',
   'Your standing order is ready to check and place.':
     '정기 주문이 준비됐어요. 확인하고 주문하세요.',
   'not available now': '지금 주문 불가',
+  '{n} days before delivery': '배송 {n}일 전',
   '1 order': '주문 1건',
   '1 product': '상품 1개',
   'Actions for {name}': '{name}에 대한 작업',

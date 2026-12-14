@@ -5,6 +5,7 @@ import { type AuthUser, dbContext, type OrgContext } from '../common/request-con
 import { addDays } from '../common/time';
 import { DatabaseService } from '../database/database.service';
 import { switchOrganization, type Tx } from '../database/prisma-client';
+import { Prisma } from '../generated/prisma/client';
 import { deliveryDays, localNow, type OrderTerms } from '../market/order-terms';
 import { NotificationsService } from '../notifications/notifications.service';
 
@@ -12,11 +13,24 @@ const SYSTEM_USER = '00000000-0000-4000-8000-000000000000';
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
+/**
+ * Decided 2026-12-14 (owner): one order reminder, like a calendar alert. `daysBefore` counts back
+ * from the delivery day (0 is the day itself); null is the last day to order, as before.
+ */
+export interface Reminder {
+  daysBefore: number | null;
+  time: string;
+}
 export interface PromptInput {
   version: number;
   enabled: boolean;
-  time: string;
+  /** Older screens send only `time`: one reminder on the last day to order. */
+  time?: string;
+  reminders?: Reminder[];
 }
+/** At most this many reminders, and this many days ahead (the days the job looks at). */
+export const MAX_REMINDERS = 5;
+export const MAX_DAYS_BEFORE = 14;
 export interface AutoConfirmInput {
   autoConfirm: boolean;
   autoConfirmMax: number | null;
@@ -37,6 +51,11 @@ interface StandingLine {
  * - Order prompts: on the last day to order for a delivery day, at the distributor's chosen time,
  *   each store without an order for that day is asked to order; the order screen opens with its
  *   usual quantities as grey guesses to accept or change. Once per delivery day.
+ *   Decided 2026-12-14 (owner): several reminders, like calendar alerts, each N days before the
+ *   delivery day or on the last day to order, at its own time. Each is sent once per store and
+ *   delivery day, only while that store can still order for it. A reminder on the delivery day
+ *   itself (0 days before) is instead "your delivery is today", sent to a store that has an order
+ *   for today whose delivery is not done yet.
  * - Standing orders: a store saves a repeating order per supplier and its delivery weekdays. From
  *   the day before the last day to order, it becomes a saved order (truck draft) for the person
  *   who set it up, who is asked to confirm it. Never placed on its own; a draft already open for
@@ -65,7 +84,23 @@ export class OrderAutomationService {
       const id = org.organizationId;
       const before = await tx.orderPromptSetting.findUnique({ where: { organizationId: id } });
       if ((before?.version ?? 0) !== input.version) throw Errors.versionConflict();
-      const data = { enabled: input.enabled, time: input.time, updatedById: user.userId };
+      const reminders = tidyReminders(
+        input.reminders ?? (input.time ? [{ daysBefore: null, time: input.time }] : []),
+      );
+      if (input.enabled && !reminders.length)
+        throw Errors.validation({ reminders: ['Add at least one reminder, or switch them off.'] });
+      // `time` keeps a time that older code understands: the last-day reminder's, else the first.
+      const time =
+        reminders.find((r) => r.daysBefore === null)?.time ??
+        reminders[0]?.time ??
+        before?.time ??
+        '09:00';
+      const data = {
+        enabled: input.enabled,
+        time,
+        reminders: reminders as unknown as object[],
+        updatedById: user.userId,
+      };
       if (before) {
         const r = await tx.orderPromptSetting.updateMany({
           where: { organizationId: id, version: input.version },
@@ -81,8 +116,8 @@ export class OrderAutomationService {
         action: 'order_prompts.update',
         entity: 'order_prompt_setting',
         entityId: id,
-        before: before ? { enabled: before.enabled, time: before.time } : null,
-        after: { enabled: input.enabled, time: input.time },
+        before: before ? { enabled: before.enabled, reminders: remindersOf(before) } : null,
+        after: { enabled: input.enabled, reminders },
       });
       return this.present(tx, id);
     });
@@ -131,7 +166,12 @@ export class OrderAutomationService {
       }),
     ]);
     return {
-      prompt: { version: p?.version ?? 0, enabled: p?.enabled ?? false, time: p?.time ?? '09:00' },
+      prompt: {
+        version: p?.version ?? 0,
+        enabled: p?.enabled ?? false,
+        time: p?.time ?? '09:00',
+        reminders: p ? remindersOf(p) : [{ daysBefore: null, time: '09:00' }],
+      },
       stores: links
         .sort((a, b) => a.contractor.name.localeCompare(b.contractor.name))
         .map((l) => ({
@@ -285,7 +325,10 @@ export class OrderAutomationService {
 
   // ------------------------------------------------------------------ the job
 
-  /** Every 5 minutes: order prompts and standing orders, each at most once per delivery day. */
+  /**
+   * Every 5 minutes: order reminders (each at most once per store and delivery day) and standing
+   * orders (at most once per delivery day).
+   */
   async runDue(now = new Date()): Promise<{ prompts: number; standing: number }> {
     const orgs = await this.db.run({ organizationId: null, userId: SYSTEM_USER }, (tx) =>
       tx.organization.findMany({
@@ -308,8 +351,11 @@ export class OrderAutomationService {
             cutoffDaysBefore: true,
             cutoffTime: true,
             orderPromptedFor: true,
+            orderRemindersSent: true,
           },
         });
+        const reminders = prompt?.enabled ? remindersOf(prompt) : [];
+        const ahead = Math.max(14, ...reminders.map((r) => (r.daysBefore ?? 0) + 1));
         let p = 0;
         let s = 0;
         for (const l of links) {
@@ -318,13 +364,22 @@ export class OrderAutomationService {
             cutoffDaysBefore: l.cutoffDaysBefore,
             cutoffTime: l.cutoffTime ?? o.orderCutoffTime,
           };
-          const open = deliveryDays(terms, local.today, local.now).filter((d) => d.open);
-          if (prompt?.enabled && local.now >= prompt.time) {
-            // The delivery day whose last day to order is today.
-            const d = open.find((x) => x.orderBy.date === local.today);
-            if (d && (!l.orderPromptedFor || iso(l.orderPromptedFor) !== d.date)) {
-              if (await this.promptStore(tx, o, l, d.date, d.orderBy.time)) p++;
+          // Only days the store can still order for: a reminder after the cut-off is never sent.
+          const open = deliveryDays(terms, local.today, local.now, ahead).filter((d) => d.open);
+          for (const r of reminders) {
+            if (local.now < r.time) continue;
+            if (r.daysBefore === 0) {
+              if (await this.deliveryToday(tx, o, l, r, local.today)) p++;
+              continue;
             }
+            // The delivery day this reminder is for today: N days ahead, or the one whose last
+            // day to order is today.
+            const d =
+              r.daysBefore === null
+                ? open.find((x) => x.orderBy.date === local.today)
+                : open.find((x) => x.date === addDays(local.today, r.daysBefore ?? 0));
+            if (!d) continue;
+            if (await this.promptStore(tx, o, l, d, r, local.today)) p++;
           }
           s += await this.standingFor(tx, o, l.contractorOrgId, open, local.today);
         }
@@ -352,27 +407,145 @@ export class OrderAutomationService {
   private async promptStore(
     tx: Tx,
     seller: { id: string; name: string },
-    l: { id: string; contractorOrgId: string; orderPromptedFor: Date | null },
-    date: string,
-    orderByTime: string,
+    l: {
+      id: string;
+      contractorOrgId: string;
+      orderPromptedFor: Date | null;
+      orderRemindersSent: Prisma.JsonValue;
+    },
+    d: { date: string; orderBy: { date: string; time: string } },
+    r: Reminder,
+    today: string,
   ): Promise<boolean> {
-    // Claimed first, so two API instances never ask twice.
-    const claimed = await tx.contractorLink.updateMany({
-      where: {
-        id: l.id,
-        OR: [{ orderPromptedFor: null }, { orderPromptedFor: { not: day(date) } }],
-      },
-      data: { orderPromptedFor: day(date) },
-    });
-    if (claimed.count !== 1) return false;
+    const key = reminderKey(r);
+    const date = d.date;
+    // Asked before this change (one reminder, on the last day to order): not asked again.
+    if (
+      r.daysBefore === null &&
+      l.orderPromptedFor &&
+      iso(l.orderPromptedFor) === date &&
+      !sentOf(l.orderRemindersSent)[date]
+    )
+      return false;
+    if (!(await this.claimReminder(tx, l, date, key, today))) return false;
     if (await this.hasOrder(tx, seller.id, l.contractorOrgId, date)) return false;
-    await this.tell(tx, seller.id, l.contractorOrgId, null, 'order.prompt', {
-      sellerId: seller.id,
-      sellerName: seller.name,
-      deliveryDate: date,
-      orderBy: orderByTime,
-    });
+    await this.tell(
+      tx,
+      seller.id,
+      l.contractorOrgId,
+      null,
+      'order.prompt',
+      {
+        sellerId: seller.id,
+        sellerName: seller.name,
+        deliveryDate: date,
+        orderBy: d.orderBy.time,
+        orderByDate: d.orderBy.date,
+        // 1 when orders close on a later day than this reminder (the message says which day).
+        closesLater: d.orderBy.date > today ? 1 : 0,
+      },
+      key,
+    );
     return true;
+  }
+
+  /**
+   * Decided 2026-12-14 (owner): the reminder on the delivery day tells a store with an order for
+   * today that its delivery is today (with the expected time when the seller set one). Not sent
+   * once that delivery is completed.
+   */
+  private async deliveryToday(
+    tx: Tx,
+    seller: { id: string; name: string },
+    l: { id: string; contractorOrgId: string; orderRemindersSent: Prisma.JsonValue },
+    r: Reminder,
+    today: string,
+  ): Promise<boolean> {
+    const order = await tx.order.findFirst({
+      where: {
+        organizationId: seller.id,
+        contractorOrgId: l.contractorOrgId,
+        deliveryDate: day(today),
+        status: 'placed',
+      },
+      select: { id: true, expectedTime: true },
+    });
+    if (!order) return false;
+    const done = await tx.delivery.findFirst({
+      where: {
+        organizationId: seller.id,
+        contractorOrgId: l.contractorOrgId,
+        deliveryDate: day(today),
+        status: { not: 'draft' },
+      },
+      select: { id: true },
+    });
+    if (done) return false;
+    const key = reminderKey(r);
+    if (!(await this.claimReminder(tx, l, today, key, today, false))) return false;
+    await this.tell(
+      tx,
+      seller.id,
+      l.contractorOrgId,
+      null,
+      'order.delivery_today',
+      {
+        sellerId: seller.id,
+        sellerName: seller.name,
+        deliveryDate: today,
+        orderId: order.id,
+        expectedTime: order.expectedTime ?? '',
+      },
+      key,
+    );
+    return true;
+  }
+
+  /**
+   * Marks one reminder as sent for one store and delivery day. Claimed before sending, by
+   * comparing the whole sent list, so two API instances never send the same one twice.
+   */
+  private async claimReminder(
+    tx: Tx,
+    l: { id: string; orderRemindersSent: Prisma.JsonValue },
+    date: string,
+    key: string,
+    today: string,
+    /** Order reminders also mark the day the store was last asked to order. */
+    asked = true,
+  ): Promise<boolean> {
+    let current = l.orderRemindersSent;
+    for (let tries = 0; tries < 3; tries++) {
+      const sent = sentOf(current);
+      if (sent[date]?.includes(key)) return false;
+      const next: Record<string, string[]> = {};
+      for (const [k, v] of Object.entries(sent)) if (k >= today) next[k] = v;
+      next[date] = [...(next[date] ?? []), key];
+      const claimed = await tx.contractorLink.updateMany({
+        where: {
+          id: l.id,
+          orderRemindersSent:
+            current === null
+              ? { equals: Prisma.DbNull }
+              : { equals: current as Prisma.InputJsonValue },
+        },
+        data: {
+          orderRemindersSent: next,
+          ...(asked ? { orderPromptedFor: day(date) } : {}),
+        },
+      });
+      if (claimed.count === 1) {
+        l.orderRemindersSent = next;
+        return true;
+      }
+      const fresh = await tx.contractorLink.findUnique({
+        where: { id: l.id },
+        select: { orderRemindersSent: true },
+      });
+      if (!fresh) return false;
+      current = fresh.orderRemindersSent;
+    }
+    return false;
   }
 
   /**
@@ -472,8 +645,10 @@ export class OrderAutomationService {
     sellerId: string,
     storeId: string,
     userIds: string[] | null,
-    type: 'order.prompt' | 'order.standing_due',
+    type: 'order.prompt' | 'order.standing_due' | 'order.delivery_today',
     payload: Record<string, string | number>,
+    /** Which reminder, when a store may get several for one delivery day. */
+    variant?: string,
   ) {
     let to = userIds;
     if (!to) {
@@ -491,7 +666,7 @@ export class OrderAutomationService {
       type,
       payload,
       audienceOrgId: storeId,
-      dedupeKey: `${type}:${sellerId}:${storeId}:${payload.deliveryDate}`,
+      dedupeKey: `${type}:${sellerId}:${storeId}:${payload.deliveryDate}${variant ? `:${variant}` : ''}`,
     });
   }
 
@@ -502,6 +677,48 @@ export class OrderAutomationService {
   private assertStore(org: OrgContext) {
     if (org.organizationType !== 'contractor') throw Errors.forbidden();
   }
+}
+
+/** A reminder's identity for "already sent": when it goes, not which row of the list it is. */
+function reminderKey(r: Reminder): string {
+  return `${r.daysBefore ?? 'last'}@${r.time}`;
+}
+
+function sentOf(v: Prisma.JsonValue): Record<string, string[]> {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  const out: Record<string, string[]> = {};
+  for (const [k, list] of Object.entries(v))
+    if (Array.isArray(list)) out[k] = list.filter((x): x is string => typeof x === 'string');
+  return out;
+}
+
+/** The saved reminders; before 2026-12-14 that was one, on the last day to order at `time`. */
+export function remindersOf(p: { time: string; reminders: Prisma.JsonValue }): Reminder[] {
+  if (!Array.isArray(p.reminders)) return [{ daysBefore: null, time: p.time }];
+  return tidyReminders(
+    p.reminders.flatMap((r) =>
+      r && typeof r === 'object' && !Array.isArray(r) && typeof r.time === 'string'
+        ? [{ daysBefore: typeof r.daysBefore === 'number' ? r.daysBefore : null, time: r.time }]
+        : [],
+    ),
+  );
+}
+
+/**
+ * The same reminder twice is kept once. Sorted like a calendar's alerts: the last day to order
+ * first, then the earliest (most days before), then by time.
+ */
+export function tidyReminders(list: Reminder[]): Reminder[] {
+  const seen = new Set<string>();
+  const out: Reminder[] = [];
+  for (const r of list) {
+    const k = reminderKey(r);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push({ daysBefore: r.daysBefore, time: r.time });
+  }
+  const rank = (r: Reminder) => (r.daysBefore === null ? Infinity : r.daysBefore);
+  return out.sort((a, b) => rank(b) - rank(a) || a.time.localeCompare(b.time));
 }
 
 function merge(lines: StandingLine[]): StandingLine[] {

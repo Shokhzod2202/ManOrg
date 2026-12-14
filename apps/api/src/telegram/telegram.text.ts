@@ -176,10 +176,25 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     'Your order for {date} is expected at <b>{time}</b>.',
     { date: p.deliveryDate, time: p.time },
   ],
-  'order.prompt': (p) => [
-    'Time to order from <b>{seller}</b> for {date}. Orders close at {time}; your usual order is ready to check.',
-    { seller: p.sellerName, date: p.deliveryDate, time: p.orderBy },
-  ],
+  // Decided 2026-12-14 (owner): a reminder days ahead says which day orders close.
+  'order.prompt': (p) =>
+    p.closesLater
+      ? [
+          'Time to order from <b>{seller}</b> for {date}. Orders close on {day} at {time}; your usual order is ready to check.',
+          { seller: p.sellerName, date: p.deliveryDate, day: p.orderByDate, time: p.orderBy },
+        ]
+      : [
+          'Time to order from <b>{seller}</b> for {date}. Orders close at {time}; your usual order is ready to check.',
+          { seller: p.sellerName, date: p.deliveryDate, time: p.orderBy },
+        ],
+  // Decided 2026-12-14 (owner): the supplier's reminder on the delivery day.
+  'order.delivery_today': (p) =>
+    p.expectedTime
+      ? [
+          'Your delivery from <b>{seller}</b> is today, expected at {time}.',
+          { seller: p.sellerName, time: p.expectedTime },
+        ]
+      : ['Your delivery from <b>{seller}</b> is today.', { seller: p.sellerName }],
   'order.standing_due': (p) => [
     'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.',
     { seller: p.sellerName, date: p.deliveryDate, time: p.orderBy },
