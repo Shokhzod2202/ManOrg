@@ -5510,10 +5510,16 @@ paths:
   /order-automation/prompt:
     put:
       operationId: saveOrderPrompt
-      summary: Switch order prompts on or off and set their time
+      summary: Switch order reminders on or off and set when they go
       description: >-
         Decided 2026-12-10 (owner): a store is asked once per delivery day, never when it already
         ordered for that day. Needs the current `version` (0 before the first save); audited.
+        Decided 2026-12-14 (owner): up to 5 `reminders`, like calendar alerts, each `daysBefore`
+        the delivery day (1 to 14) or null for the last day to order, at `time`. Each goes once
+        per store and delivery day, and only while that store can still order for that day. A
+        reminder with `daysBefore` 0 is instead "your delivery is today" (`order.delivery_today`),
+        sent once to a store with an order for today whose delivery is not completed. The same reminder twice is kept once; on with none is 400. Older
+        screens may send only `time`, meaning one reminder on the last day to order.
       tags: [orders]
       x-tenant-scoped: true
       parameters:
@@ -5525,11 +5531,18 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [version, enabled, time]
+              required: [version, enabled]
               properties:
                 version: { type: integer, minimum: 0 }
                 enabled: { type: boolean }
-                time: { type: string, pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }
+                time:
+                  type: string
+                  pattern: '^([01]\\d|2[0-3]):[0-5]\\d$'
+                  description: Older screens only; ignored when `reminders` is sent.
+                reminders:
+                  type: array
+                  maxItems: 5
+                  items: { $ref: '#/components/schemas/OrderReminder' }
       responses:
         '200':
           description: Saved.
@@ -17335,11 +17348,16 @@ components:
       properties:
         prompt:
           type: object
-          required: [version, enabled, time]
+          required: [version, enabled, time, reminders]
           properties:
             version: { type: integer }
             enabled: { type: boolean }
-            time: { type: string }
+            time:
+              type: string
+              description: The last-day reminder's time, else the first reminder's (older screens).
+            reminders:
+              type: array
+              items: { $ref: '#/components/schemas/OrderReminder' }
         stores:
           type: array
           items:
@@ -17355,6 +17373,17 @@ components:
               autoConfirm: { type: boolean }
               autoConfirmMax: { type: [integer, 'null'] }
               promptedFor: { type: [string, 'null'], format: date }
+    OrderReminder:
+      type: object
+      additionalProperties: false
+      required: [daysBefore, time]
+      description: >-
+        Decided 2026-12-14 (owner): when a store is reminded. `daysBefore` counts back from the
+        delivery day; null is the last day to order; 0 is the delivery day itself, when a store
+        with an order is told its delivery is today.
+      properties:
+        daysBefore: { type: [integer, 'null'], minimum: 0, maximum: 14 }
+        time: { type: string, pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }
     StandingOrders:
       type: object
       required: [items]
