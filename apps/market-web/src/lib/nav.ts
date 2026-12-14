@@ -23,7 +23,8 @@ export type IconName =
   | 'store'
   | 'plus'
   | 'star'
-  | 'truckOpen';
+  | 'truckOpen'
+  | 'map';
 
 export interface NavItem {
   href: string;
@@ -92,12 +93,16 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
     // Decided 2026-12-14 (owner): Stores takes Scan's place in the middle of the tab bar; Scan
     // moves into More, under Selling.
     const stores: NavItem = { href: '/app/customers', label: mark('Stores'), icon: 'store' };
+    // Decided 2026-12-15 (owner): the second tab is the halal shops Map; orders are on Today,
+    // under its four cards, and still open on their own page from More → Selling → Orders.
+    const map: NavItem = { href: '/app/map', label: mark('Map'), icon: 'map' };
     return {
-      tabs: [TODAY, ORDERS, stores, warehouse, MORE],
+      tabs: [TODAY, map, stores, warehouse, MORE],
       groups: [
         {
           name: mark('Selling'),
           items: [
+            ORDERS,
             { href: '/app/products', label: mark('Catalog & Products'), icon: 'tag' },
             { href: '/app/promotions', label: mark('Promotions'), icon: 'star' },
             { href: '/app/tiers', label: mark('Price tiers'), icon: 'wallet' },

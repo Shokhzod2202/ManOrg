@@ -4,6 +4,7 @@ import { Announcements } from '../../components/announcements';
 import { ToApprove } from '../../components/approve';
 import { CorrectionsWaiting } from '../../components/delivery-changes';
 import { ChangesWaiting } from '../../components/order-changes';
+import { SellerOrders } from '../../components/seller-orders';
 import { Icon } from '../../components/icons';
 import { SalesCard } from '../../components/sales-report';
 import { SellerToday } from '../../components/today-grid';
@@ -85,6 +86,9 @@ function AdminToday({ seller }: { seller: boolean }) {
         <CorrectionsWaiting />
         <ChangesWaiting seller />
         <SellerToday />
+        {/* Decided 2026-12-15 (owner): orders sit on Today, under the four cards; the tab bar's
+            second place is the Map. */}
+        <SellerOrders embedded />
       </>
     );
   return <StoreToday />;
