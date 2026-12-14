@@ -1954,6 +1954,7 @@ export const uz: Record<string, string> = {
   Ended: 'Tugagan',
   'A stock count is waiting for your approval.': "Ombor sanog'i tasdiqlashingizni kutmoqda.",
   'Nothing sold on this day.': 'Bu kuni hech narsa sotilmagan.',
+  'No sales yet today': 'Bugun hali savdo yoʻq',
   'Sales by day': 'Kunlik savdo',
   'This day by hour and product →': "Bu kun soat va mahsulot bo'yicha →",
   'Your order was confirmed.': 'Buyurtmangiz tasdiqlandi.',
