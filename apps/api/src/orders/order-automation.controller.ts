@@ -8,14 +8,25 @@ import {
   RequireOrg,
 } from '../common/request-context';
 import { ZodBody } from '../common/zod';
-import { OrderAutomationService } from './order-automation.service';
+import { MAX_DAYS_BEFORE, MAX_REMINDERS, OrderAutomationService } from './order-automation.service';
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM.');
-const promptSchema = z.strictObject({
-  version: z.number().int().min(0),
-  enabled: z.boolean(),
+const reminderSchema = z.strictObject({
+  daysBefore: z.number().int().min(0).max(MAX_DAYS_BEFORE).nullable(),
   time,
 });
+/** Decided 2026-12-14 (owner): `reminders`; older screens still send one `time`. */
+const promptSchema = z
+  .strictObject({
+    version: z.number().int().min(0),
+    enabled: z.boolean(),
+    time: time.optional(),
+    reminders: z.array(reminderSchema).max(MAX_REMINDERS).optional(),
+  })
+  .refine((b) => b.time !== undefined || b.reminders !== undefined, {
+    message: 'Send reminders.',
+    path: ['reminders'],
+  });
 const autoConfirmSchema = z.strictObject({
   autoConfirm: z.boolean(),
   autoConfirmMax: z.number().int().min(0).max(1_000_000_000).nullable(),
