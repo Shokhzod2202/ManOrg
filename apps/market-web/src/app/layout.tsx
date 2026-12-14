@@ -14,7 +14,14 @@ export const metadata: Metadata = {
   icons: { icon: '/logo.png' },
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#f2f4f8' };
+// viewportFit cover: env(safe-area-inset-*) works, so the tab bar keeps its gap above the
+// home indicator in the installed app (issue #52).
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#f2f4f8',
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
