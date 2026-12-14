@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { OrgSearch, PendingRequests, type MyOrg } from '../../components/join-org';
 import { get } from '../../lib/api';
 import { useLoad } from '../../lib/use-load';
@@ -20,6 +20,12 @@ import { BAKERY_APP_URL, bakeryAppLink, rememberLastOrg, useSession } from '../.
 import { tabLabel, t } from '../../lib/i18n';
 
 const TYPED = /^(text|number|search|email|tel|password|url|date|time)$/;
+const typing = (el: EventTarget | null) =>
+  el instanceof HTMLTextAreaElement ||
+  el instanceof HTMLSelectElement ||
+  (el instanceof HTMLInputElement && TYPED.test(el.type));
+/** Under this width the app shell, not the page, is the scroller (globals.css, issue #52). */
+const PHONE = '(max-width: 899px)';
 
 /**
  * Decided 2026-12-08 (owner): while the phone keyboard is open, the tab bar and the order pill
@@ -29,10 +35,6 @@ function useTypingFlag() {
   useEffect(() => {
     if (!window.matchMedia('(pointer: coarse)').matches) return;
     const root = document.documentElement;
-    const typing = (el: EventTarget | null) =>
-      el instanceof HTMLTextAreaElement ||
-      el instanceof HTMLSelectElement ||
-      (el instanceof HTMLInputElement && TYPED.test(el.type));
     const on = (e: FocusEvent) => {
       if (typing(e.target)) root.dataset.typing = '1';
     };
@@ -49,6 +51,80 @@ function useTypingFlag() {
   }, []);
 }
 
+/**
+ * Decided 2026-12-14 (issue #52): on iOS 26 the page can stay shifted after the keyboard or a
+ * picker closes (visualViewport.offsetTop above 0), which painted the tab bar mid-screen. On phone
+ * widths the page itself never scrolls (the shell does), so once no field has focus the page is
+ * put back at 0. Not while zoomed in, so pinch-zoom still pans.
+ */
+function useViewportReset() {
+  useEffect(() => {
+    const phone = window.matchMedia(PHONE);
+    const vv = window.visualViewport;
+    let timer = 0;
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (!phone.matches || typing(document.activeElement)) return;
+        if (vv && Math.abs(vv.scale - 1) > 0.01) return;
+        if (window.scrollX || window.scrollY || (vv && vv.offsetTop > 0)) window.scrollTo(0, 0);
+      }, 150);
+    };
+    document.addEventListener('focusout', reset);
+    vv?.addEventListener('resize', reset);
+    vv?.addEventListener('scroll', reset);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('focusout', reset);
+      vv?.removeEventListener('resize', reset);
+      vv?.removeEventListener('scroll', reset);
+    };
+  }, []);
+}
+
+/**
+ * Decided 2026-12-14 (issue #52): the shell's scroller (phone widths) opens each page at the top,
+ * and Back returns to where that page was left, as the page scroll did before.
+ */
+function useShellScroll(scroller: RefObject<HTMLDivElement | null>, path: string, shown: boolean) {
+  const saved = useRef(new Map<string, number>());
+  const popped = useRef(false);
+  useEffect(() => {
+    const onPop = () => {
+      popped.current = true;
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const here = () => window.location.pathname + window.location.search;
+    const key = here();
+    const back = popped.current ? saved.current.get(key) : undefined;
+    popped.current = false;
+    let frame = 0;
+    if (back === undefined) {
+      if (!window.location.hash) el.scrollTop = 0;
+    } else {
+      // The page's data may still be loading: try again until it is tall enough, for up to 1 s.
+      const until = performance.now() + 1000;
+      const restore = () => {
+        el.scrollTop = back;
+        if (Math.abs(el.scrollTop - back) > 1 && performance.now() < until)
+          frame = requestAnimationFrame(restore);
+      };
+      restore();
+    }
+    const onScroll = () => saved.current.set(here(), el.scrollTop);
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener('scroll', onScroll);
+    };
+  }, [scroller, path, shown]);
+}
+
 export default function AppLayout({ children }: { children: ReactNode }) {
   const { me, ready, org } = useSession();
   const path = usePathname();
@@ -56,8 +132,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const type = org?.organization.type;
   const role = org?.role;
   const nav = useMemo(() => (type && role ? navFor(type, role) : null), [type, role]);
+  const scroller = useRef<HTMLDivElement>(null);
   useBackTracker();
   useTypingFlag();
+  useViewportReset();
 
   useEffect(() => {
     if (ready && !me) router.replace('/login');
@@ -83,6 +161,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     if (!toBakery) return;
     void rememberLastOrg(toBakery).finally(() => window.location.replace(bakeryAppLink(toBakery)));
   }, [toBakery]);
+
+  useShellScroll(scroller, path, Boolean(ready && me && org && !toBakery));
 
   if (!ready || !me || toBakery) return <div className="empty">{t('Loading…')}</div>;
 
@@ -149,7 +229,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </Link>
         </div>
       </aside>
-      <div className="main-col">
+      <div className="main-col" ref={scroller} data-testid="shell-scroller">
         <header className="top">
           <BackButton />
           <div className="brand-row">
