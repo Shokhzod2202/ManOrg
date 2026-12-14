@@ -199,7 +199,9 @@
 [data-theme='night'] .tabbar {
   box-shadow: 0 8px 24px -12px rgb(0 0 0 / 70%);
 }
-[data-theme='night'] .switch-row input[type='checkbox']::after {
+[data-theme='night'] .switch-row input[type='checkbox']::after,
+[data-theme='night'] .switch-card-row input[type='checkbox']::after,
+[data-theme='night'] .quick-switch input[type='checkbox']::after {
   background: #e8edf5;
 }
 [data-theme='night'] img.avatar,

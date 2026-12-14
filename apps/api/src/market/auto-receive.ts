@@ -72,6 +72,26 @@ export async function supplierMatches(
   );
 }
 
+/**
+ * Decided 2026-12-13 (owner, issue #53): Auto Stock In is on for a delivery when the store-wide
+ * switch ("Auto Stock In for all suppliers", organizations.auto_receive_deliveries) is on, or the
+ * store turned it on for that delivery's supplier. Every supplier starts off (no row). Reads in the
+ * store's organization, so the transaction must be there.
+ */
+export async function autoStockInOn(tx: Tx, storeOrgId: string, supplierOrgId: string) {
+  const [store, supplier] = await Promise.all([
+    tx.organization.findUnique({
+      where: { id: storeOrgId },
+      select: { autoReceiveDeliveries: true },
+    }),
+    tx.storeSupplierAutoStockIn.findUnique({
+      where: { organizationId_supplierOrgId: { organizationId: storeOrgId, supplierOrgId } },
+      select: { autoStockIn: true },
+    }),
+  ]);
+  return Boolean(store?.autoReceiveDeliveries || supplier?.autoStockIn);
+}
+
 type Done = 'received' | 'needs_match' | 'empty' | 'corrected' | 'unchanged';
 /** What the switch did to a delivery (see autoReceiveDelivery). */
 export type AutoStockResult = 'off' | 'already' | Done;
@@ -81,8 +101,9 @@ export const AUTO_RECEIVE = 'stock.auto_receive';
 export const AUTO_CORRECT = 'stock.auto_correct';
 
 /**
- * Auto Stock In. Decided 2026-12-11 (owner): when a store that turned on Auto Stock In (field
- * autoReceiveDeliveries) has a delivery confirmed (it accepts it, or its seller needs no
+ * Auto Stock In. Decided 2026-12-11 (owner): when a store that turned on Auto Stock In (since
+ * 2026-12-13, #53: for all suppliers, or for this delivery's supplier; see autoStockInOn) has a
+ * delivery confirmed (it accepts it, or its seller needs no
  * acceptance), every delivered line goes into stock at the item with the same barcode (or the
  * item matched last time), at the delivered quantity and the delivery's price. If any line has no
  * match, nothing is taken in and the store's admins are asked to choose, so a delivery is never
@@ -113,11 +134,7 @@ export async function autoReceiveDelivery(
   if (!d) return 'off';
   try {
     await switchOrganization(tx, d.contractorOrgId);
-    const store = await tx.organization.findUnique({
-      where: { id: d.contractorOrgId },
-      select: { autoReceiveDeliveries: true },
-    });
-    if (!store?.autoReceiveDeliveries) return 'off';
+    if (!(await autoStockInOn(tx, d.contractorOrgId, d.organizationId))) return 'off';
     const net = await deliveryNet(tx, d.contractorOrgId, d.id);
     // A correction of a delivery that went into stock at some point: the stock follows it.
     if (correction && net.size) return await correctStock(tx, deps, d, net, actor, correction);

@@ -20,6 +20,7 @@ type SupplierRow = {
   phone: string | null;
   note: string | null;
   mergedIntoOrgId: string | null;
+  autoStockIn: boolean;
   archivedAt: Date | null;
   version: number;
 };
@@ -90,6 +91,8 @@ export class CustomSuppliersService {
       mergedInto: s.mergedIntoOrgId
         ? { id: s.mergedIntoOrgId, name: orgNames?.get(s.mergedIntoOrgId) ?? null }
         : null,
+      // Decided 2026-12-13 (owner, #53): stored and shown; its orders are still taken in by hand.
+      autoStockIn: s.autoStockIn,
       ...(itemCount !== undefined ? { itemCount } : {}),
       version: s.version,
     };
@@ -189,6 +192,7 @@ export class CustomSuppliersService {
           ...(input.name !== undefined ? { name: input.name } : {}),
           ...(input.phone !== undefined ? { phone: input.phone } : {}),
           ...(input.note !== undefined ? { note: input.note } : {}),
+          ...(input.autoStockIn !== undefined ? { autoStockIn: input.autoStockIn } : {}),
           ...(input.archived !== undefined
             ? { archivedAt: input.archived ? (before.archivedAt ?? new Date()) : null }
             : {}),

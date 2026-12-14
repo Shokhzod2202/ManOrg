@@ -2435,6 +2435,15 @@ export const uz: Record<string, string> = {
   'Cancel invite': 'Taklifni bekor qilish',
   // Decided 2026-12-12 (owner): Auto Stock In.
   'Auto Stock In': 'Avtomatik kirim',
+  // Decided 2026-12-13 (owner, #53): Auto Stock In per supplier.
+  'Auto Stock In for all suppliers': 'Barcha yetkazib beruvchilar uchun avtomatik kirim',
+  'Auto Stock In for {name}': '{name} uchun avtomatik kirim',
+  'Or turn it on for each supplier in Suppliers':
+    "Yoki Yetkazib beruvchilar bo'limida har biri uchun alohida yoqing",
+  'Deliveries from this supplier go into stock by themselves.':
+    "Bu yetkazib beruvchining yetkazib berishlari omborga o'zi kiradi.",
+  'Saved for this supplier. Its orders still go into stock when you tap Take into stock.':
+    'Bu yetkazib beruvchi uchun saqlanadi. Buyurtmalari hamon Zaxiraga olish bosilganda omborga kiradi.',
   'Every delivery you accept goes into stock by itself, and an approved correction changes the stock to the corrected amounts. Each item goes to your item with the same barcode, or the one you chose last time. If one has no match, you are asked to choose.':
     "Qabul qilgan har bir yetkazib berish omborga o'zi kiradi, tasdiqlangan tuzatish esa omborni tuzatilgan miqdorlarga o'zgartiradi. Har bir mahsulot shtrix-kodi bir xil mahsulotingizga yoki oxirgi marta tanlaganingizga qo'shiladi. Mosi bo'lmasa, tanlash so'raladi.",
   'In stock · Auto Stock In': 'Omborda · Avtomatik kirim',

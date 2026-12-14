@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
+import { QuickAutoStockIn } from '../../../components/auto-stock-in';
 import { Icon } from '../../../components/icons';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, put } from '../../../lib/api';
@@ -38,6 +39,18 @@ export default function Suppliers() {
   const [local, setLocal] = useState<string[] | null>(null);
   const saved = local ?? me?.preferences?.supplierOrder?.[orgId] ?? [];
   const act = useAction();
+  const admin = org?.role === 'admin';
+  // Decided 2026-12-13 (owner, #53): Auto Stock In per supplier, switched from its row.
+  const [auto, setAuto] = useState<Record<string, boolean>>({});
+  const autoAct = useAction();
+
+  async function setAutoStockIn(id: string, on: boolean) {
+    setAuto((a) => ({ ...a, [id]: on }));
+    const r = await autoAct.run(() =>
+      put<{ autoStockIn: boolean }>(`/market/stock/suppliers/${id}/auto-stock-in`, { on }),
+    );
+    setAuto((a) => ({ ...a, [id]: r ? r.autoStockIn : !on }));
+  }
 
   async function shift(items: Supplier[], id: string, by: -1 | 1) {
     const ids = move(
@@ -72,7 +85,7 @@ export default function Suppliers() {
           </>
         }
       />
-      <ErrorNote error={act.error} />
+      <ErrorNote error={act.error ?? autoAct.error} />
       <Loaded
         state={list}
         isEmpty={(d) => !d.items.length}
@@ -146,7 +159,7 @@ export default function Suppliers() {
                       <span className="pill warn">{t('Waiting')}</span>
                     </div>
                   );
-                return (
+                const link = (
                   <Link
                     key={id}
                     href={`/app/distributors/${id}`}
@@ -168,6 +181,19 @@ export default function Suppliers() {
                     </span>
                     <Icon name="right" size={20} />
                   </Link>
+                );
+                if (!admin) return link;
+                // The switch sits beside the row's link, so turning it never opens the supplier.
+                return (
+                  <div key={id} className="list-row-with-switch">
+                    {link}
+                    <QuickAutoStockIn
+                      name={s.organization.name}
+                      checked={auto[id] ?? s.autoStockIn ?? false}
+                      disabled={autoAct.busy}
+                      onChange={(on) => void setAutoStockIn(id, on)}
+                    />
+                  </div>
                 );
               })}
             </div>

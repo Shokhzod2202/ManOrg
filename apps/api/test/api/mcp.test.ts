@@ -695,9 +695,16 @@ describe('barcode and stock-in tools (decided 2026-12-11)', () => {
     const storeKey = (
       await store().post('/agent-keys').send({ name: 'Stock bot', access: 'write' }).expect(201)
     ).body.key as string;
+    // Decided 2026-12-13 (owner, #53): the assistant never turns Auto Stock In on for every supplier.
     await call(storeKey, 'set_stock_settings', { auto_receive_deliveries: true }).expect(200);
-    const s = await store().get('/market/stock/settings').expect(200);
-    expect(s.body.autoReceiveDeliveries).toBe(true);
+    let s = await store().get('/market/stock/settings').expect(200);
+    expect(s.body.autoReceiveDeliveries).toBe(false);
+    await call(storeKey, 'set_stock_settings', {
+      auto_receive_deliveries: true,
+      expiry_alert_days: [5, 2],
+    }).expect(200);
+    s = await store().get('/market/stock/settings').expect(200);
+    expect(s.body).toEqual({ expiryAlertDays: [5, 2], autoReceiveDeliveries: false });
   });
 });
 

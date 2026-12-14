@@ -689,6 +689,32 @@ main.content {
 .list-row:last-child {
   border-bottom: 0;
 }
+/* Decided 2026-12-13 (owner, #53): a supplier row with its Auto Stock In switch beside the link. */
+.list-row-with-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.list-row-with-switch:last-child {
+  border-bottom: 0;
+}
+.list-row-with-switch > .list-row {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+.own-supplier-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.own-supplier-link {
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
 .list-row.later {
   opacity: 0.55;
 }
@@ -1269,7 +1295,9 @@ button.notice-row:hover {
 .switch-row:first-child {
   border-top: 0;
 }
-.switch-row input[type='checkbox'] {
+.switch-row input[type='checkbox'],
+.switch-card-row input[type='checkbox'],
+.quick-switch input[type='checkbox'] {
   appearance: none;
   flex: none;
   width: 44px;
@@ -1280,7 +1308,9 @@ button.notice-row:hover {
   cursor: pointer;
   transition: background 0.15s;
 }
-.switch-row input[type='checkbox']::after {
+.switch-row input[type='checkbox']::after,
+.switch-card-row input[type='checkbox']::after,
+.quick-switch input[type='checkbox']::after {
   content: '';
   position: absolute;
   top: 3px;
@@ -1292,15 +1322,51 @@ button.notice-row:hover {
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
   transition: transform 0.15s;
 }
-.switch-row input[type='checkbox']:checked {
+.switch-row input[type='checkbox']:checked,
+.switch-card-row input[type='checkbox']:checked,
+.quick-switch input[type='checkbox']:checked {
   background: var(--green);
 }
-.switch-row input[type='checkbox']:checked::after {
+.switch-row input[type='checkbox']:checked::after,
+.switch-card-row input[type='checkbox']:checked::after,
+.quick-switch input[type='checkbox']:checked::after {
   transform: translateX(18px);
 }
-.switch-row input[type='checkbox']:disabled {
+.switch-row input[type='checkbox']:disabled,
+.switch-card-row input[type='checkbox']:disabled,
+.quick-switch input[type='checkbox']:disabled {
   opacity: 0.5;
   cursor: default;
+}
+/* Decided 2026-12-13 (owner, #53): a switch card (title on its own line, description under it,
+   switch on the right) and a small labelled switch beside a supplier's row or card. */
+.switch-card {
+  display: grid;
+  gap: 8px;
+}
+.switch-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+.switch-card-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.quick-switch {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  flex: none;
+  cursor: pointer;
+}
+.quick-switch span {
+  font-size: 0.68rem;
+  color: var(--muted);
+  white-space: nowrap;
 }
 a.sheet-row,
 a.sheet-row:hover {
