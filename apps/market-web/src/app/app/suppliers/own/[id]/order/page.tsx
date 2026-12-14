@@ -1,6 +1,11 @@
 'use client';
+import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import { Icon } from '../../../../../../components/icons';
+import { OwnOrderShare } from '../../../../../../components/own-order-share';
+import { ProductCard } from '../../../../../../components/product-card';
+import { Scanner } from '../../../../../../components/scanner';
 import { ErrorNote, Loaded, PageHead } from '../../../../../../components/ui';
 import { get, patch, post } from '../../../../../../lib/api';
 import { seoulDate, won } from '../../../../../../lib/format';
@@ -33,6 +38,7 @@ interface OrderDetail {
   pickupOn: string;
   note: string | null;
   status: 'placed' | 'cancelled' | 'received';
+  sharePath: string | null;
   version: number;
   lines: { itemId: string; quantity: number }[];
 }
@@ -49,6 +55,12 @@ export default function OrderFromOwnSupplier() {
  * Decided 2026-12-13 (owner): ordering from one of the store's own suppliers, like from a
  * distributor: a quantity for each item on its list and a pickup day. "Repeat last order" fills in
  * the quantities of the newest order that was not cancelled. With ?edit= it changes a placed order.
+ *
+ * Decided 2026-12-13 (owner, later the same day): it looks and works like a connected supplier's
+ * catalog: search or scan at the top, a card with a − / + stepper for each item, the total in the
+ * floating pill, and Review order in a sheet with the pickup day, the lines, a note and Cancel all.
+ * The sheet ends with "Order and generate": it places the order and shows the order's link (its
+ * no-sign-in page) to copy or share with the real supplier, without leaving the sheet.
  */
 function OrderForm() {
   const { id } = useParams<{ id: string }>();
@@ -56,14 +68,19 @@ function OrderForm() {
   const router = useRouter();
   const supplier = useLoad(() => get<Supplier>(`/market/custom-suppliers/${id}`), [id]);
   const act = useAction();
-  const [qty, setQty] = useState<Record<string, string>>({});
+  const [qty, setQty] = useState<Record<string, number>>({});
+  const [q, setQ] = useState('');
   const [pickupOn, setPickupOn] = useState(seoulDate(1));
   const [note, setNote] = useState('');
   const [editing, setEditing] = useState<OrderDetail | null>(null);
   const [repeatNote, setRepeatNote] = useState<string | null>(null);
+  const [reviewing, setReviewing] = useState(false);
+  /** The order just placed with Order and generate, shown in the sheet with its link. */
+  const [placed, setPlaced] = useState<OrderDetail | null>(null);
+  const supplierName = supplier.data?.name ?? '';
 
   const fill = (o: OrderDetail) =>
-    setQty(Object.fromEntries(o.lines.map((l) => [l.itemId, String(l.quantity)])));
+    setQty(Object.fromEntries(o.lines.map((l) => [l.itemId, l.quantity])));
 
   useEffect(() => {
     if (!editId) return;
@@ -76,6 +93,15 @@ function OrderForm() {
     });
     // Load the order being changed once.
   }, [editId]);
+
+  useEffect(() => {
+    if (!reviewing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [reviewing, placed]);
 
   const repeat = () =>
     void act.run(async () => {
@@ -91,35 +117,70 @@ function OrderForm() {
     });
 
   const items = (supplier.data?.items ?? []).filter((i) => !i.archived);
-  const lines = items
-    .map((i) => ({ itemId: i.id, quantity: Number(qty[i.id] ?? '') }))
-    .filter((l) => Number.isInteger(l.quantity) && l.quantity > 0);
-  const total = items.reduce((sum, i) => {
-    const q = Number(qty[i.id] ?? '');
-    return sum + (i.price !== null && q > 0 ? i.price * q : 0);
-  }, 0);
+  const needle = q.trim().toLowerCase();
+  const shown = needle
+    ? items.filter(
+        (i) => i.name.toLowerCase().includes(needle) || (i.barcode ?? '').includes(needle),
+      )
+    : items;
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const lines = Object.entries(qty)
+    .filter(([itemId, n]) => n > 0 && byId.has(itemId))
+    .map(([itemId, quantity]) => ({ itemId, quantity }));
+  const priceOf = (itemId: string) => byId.get(itemId)?.price ?? null;
+  const total = lines.reduce((sum, l) => sum + (priceOf(l.itemId) ?? 0) * l.quantity, 0);
+  const unpriced = lines.filter((l) => priceOf(l.itemId) === null).length;
+  const setLine = (itemId: string, n: number) =>
+    setQty((x) => ({ ...x, [itemId]: Math.max(0, Math.floor(n) || 0) }));
+
+  function close() {
+    setReviewing(false);
+    if (placed) router.push(`/app/suppliers/own/${id}/orders/${placed.id}`);
+  }
+
+  function cancelAll() {
+    const ask = t('Take all {n} products out of this order?', { n: lines.length });
+    if (!window.confirm(ask)) return;
+    setQty({});
+    setReviewing(false);
+  }
+
+  /** After Make link on an order placed before links existed: load it again for its link. */
+  const reloadPlaced = (orderId: string) =>
+    void get<OrderDetail>(`/market/custom-supplier-orders/${orderId}`).then(setPlaced);
 
   const submit = () =>
     void act
       .run(() =>
         editing
-          ? patch<{ id: string }>(
+          ? patch<OrderDetail>(
               `/market/custom-supplier-orders/${editing.id}`,
               { pickupOn, note: note.trim() || null, lines },
               { ifMatch: editing.version },
             )
-          : post<{ id: string }>(`/market/custom-suppliers/${id}/orders`, {
+          : post<OrderDetail>(`/market/custom-suppliers/${id}/orders`, {
               pickupOn,
               note: note.trim() || null,
               lines,
             }),
       )
       .then((o) => {
-        if (o) router.push(`/app/suppliers/own/${id}/orders/${o.id}`);
+        if (!o) return;
+        if (editing) {
+          router.push(`/app/suppliers/own/${id}/orders/${o.id}`);
+        } else {
+          setPlaced(o);
+          setQty({});
+        }
       });
 
+  const unitText = (i: Item, n: number) =>
+    i.unit === 'box'
+      ? t('{n} box ({pieces} pcs)', { n, pieces: n * i.unitsPerBox })
+      : t('{n} pcs', { n });
+
   return (
-    <div className="stack">
+    <div className="stack order-form">
       <PageHead
         title={
           editing
@@ -127,7 +188,7 @@ function OrderForm() {
             : (supplier.data?.name ?? t('New order'))
         }
       />
-      <ErrorNote error={act.error} />
+      <ErrorNote error={reviewing ? null : act.error} />
       <Loaded
         state={supplier}
         isEmpty={() => !items.length}
@@ -135,6 +196,19 @@ function OrderForm() {
       >
         {() => (
           <>
+            <div className="order-search">
+              <span className="order-search-box">
+                <Icon name="search" size={18} />
+                <input
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder={t('Search your items by name or barcode')}
+                  aria-label={t('Search your items by name or barcode')}
+                  enterKeyHint="search"
+                />
+              </span>
+              <Scanner compact onCode={(c) => setQ(c)} />
+            </div>
             {!editing ? (
               <div className="row">
                 <button className="ghost" disabled={act.busy} onClick={repeat}>
@@ -143,74 +217,195 @@ function OrderForm() {
                 {repeatNote ? <span className="muted small">{repeatNote}</span> : null}
               </div>
             ) : null}
-            <div className="stack" style={{ gap: 6 }}>
-              {items.map((i) => (
-                <div key={i.id} className="card row" style={{ gap: 10 }}>
-                  {i.imageUrl ? (
-                    <img
-                      src={i.imageUrl}
-                      alt={i.name}
-                      width={56}
-                      height={56}
-                      style={{ objectFit: 'cover', borderRadius: 8 }}
-                    />
-                  ) : null}
-                  <div className="stack" style={{ gap: 2, flex: 1 }}>
-                    <strong>{i.name}</strong>
-                    <span className="muted small">
-                      {[
-                        i.unit === 'box'
-                          ? t('Box of {n}', { n: i.unitsPerBox })
-                          : t('By the piece'),
-                        i.price !== null ? won(i.price) : null,
-                        i.barcode,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
+            {!shown.length ? <div className="empty">{t('No items match.')}</div> : null}
+            <div className="catalog-grid">
+              {shown.map((i) => {
+                const n = qty[i.id] ?? 0;
+                return (
+                  <ProductCard
+                    key={i.id}
+                    p={{
+                      name: i.name,
+                      imageUrl: i.imageUrl,
+                      caseQuantity: i.unit === 'box' ? i.unitsPerBox : null,
+                    }}
+                    price={i.price}
+                    testId={`item-${i.name}`}
+                    side={
+                      <div className="unit-side">
+                        <span className="unit-only">
+                          {i.unit === 'box' ? t('By the box') : t('By the piece')}
+                        </span>
+                        {i.barcode ? <span className="muted small">{i.barcode}</span> : null}
+                      </div>
+                    }
+                  >
+                    <span className="stepper">
+                      <button
+                        type="button"
+                        className="ghost"
+                        aria-label={t('Fewer {name}', { name: i.name })}
+                        onClick={() => setLine(i.id, n - 1)}
+                      >
+                        −
+                      </button>
+                      <input
+                        type="number"
+                        min={0}
+                        inputMode="numeric"
+                        aria-label={
+                          i.unit === 'box'
+                            ? t('Boxes of {name}', { name: i.name })
+                            : t('Quantity of {name}', { name: i.name })
+                        }
+                        value={n || ''}
+                        onChange={(e) => setLine(i.id, Number(e.target.value))}
+                      />
+                      <button
+                        type="button"
+                        aria-label={t('More {name}', { name: i.name })}
+                        onClick={() => setLine(i.id, n + 1)}
+                      >
+                        +
+                      </button>
                     </span>
-                  </div>
-                  <input
-                    type="number"
-                    min={0}
-                    inputMode="numeric"
-                    aria-label={t('Quantity of {name}', { name: i.name })}
-                    style={{ width: 72 }}
-                    value={qty[i.id] ?? ''}
-                    onChange={(e) => setQty((q) => ({ ...q, [i.id]: e.target.value }))}
-                  />
-                </div>
-              ))}
-            </div>
-            <div className="card stack">
-              <label className="stack">
-                <span className="field-label">{t('Pickup day')}</span>
-                <input
-                  type="date"
-                  min={seoulDate()}
-                  value={pickupOn}
-                  onChange={(e) => setPickupOn(e.target.value)}
-                />
-              </label>
-              <label className="stack">
-                <span className="field-label">{t('Note (optional)')}</span>
-                <input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
-              </label>
-              {total > 0 ? (
-                <div className="row between">
-                  <span>{t('Total of priced items')}</span>
-                  <b>{won(total)}</b>
-                </div>
-              ) : null}
-              <button
-                disabled={act.busy || supplier.data?.archived || !lines.length || !pickupOn}
-                onClick={submit}
-              >
-                {editing ? t('Save changes') : t('Place order')}
-              </button>
+                  </ProductCard>
+                );
+              })}
             </div>
           </>
         )}
       </Loaded>
+
+      {lines.length && !reviewing ? (
+        <button
+          type="button"
+          className="order-pill"
+          onClick={() => setReviewing(true)}
+          data-testid="review-open"
+          aria-label={t('Review order')}
+        >
+          <span className="order-pill-count">{lines.length}</span>
+          <b>{won(total)}</b>
+          <span className="order-pill-go">
+            {t('Review')} <Icon name="right" size={16} />
+          </span>
+        </button>
+      ) : null}
+
+      {reviewing ? (
+        <div className="sheet-wrap" onClick={close}>
+          <div
+            className="sheet stack"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('Review order')}
+            onClick={(e) => e.stopPropagation()}
+            data-testid="review"
+          >
+            <span className="grab" aria-hidden />
+            {placed ? (
+              <>
+                <div className="row between">
+                  <b style={{ fontSize: '1.2rem' }}>{t('Order #{n}', { n: placed.number })}</b>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label={t('Close')}
+                    onClick={close}
+                  >
+                    ✕
+                  </button>
+                </div>
+                <div className="notice ok">
+                  {t('Order placed. Send this link to {name}.', { name: supplierName })}
+                </div>
+                <OwnOrderShare
+                  orderId={placed.id}
+                  supplierName={supplierName}
+                  sharePath={placed.sharePath}
+                  onMade={() => reloadPlaced(placed.id)}
+                />
+                <Link className="btn ghost" href={`/app/suppliers/own/${id}/orders/${placed.id}`}>
+                  {t('See invoice')}
+                </Link>
+              </>
+            ) : (
+              <>
+                <div className="row between">
+                  <b style={{ fontSize: '1.2rem' }}>{t('Review order')}</b>
+                  <span className="row" style={{ gap: 4 }}>
+                    <button
+                      type="button"
+                      className="ghost danger-text small"
+                      disabled={act.busy}
+                      data-testid="cancel-all"
+                      onClick={cancelAll}
+                    >
+                      {t('Cancel all')}
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={t('Close')}
+                      onClick={close}
+                    >
+                      ✕
+                    </button>
+                  </span>
+                </div>
+                <label>
+                  {t('Pickup day')}
+                  <input
+                    type="date"
+                    min={seoulDate()}
+                    value={pickupOn}
+                    onChange={(e) => setPickupOn(e.target.value)}
+                  />
+                </label>
+                <div className="list" style={{ padding: 0 }}>
+                  {lines.map((l) => {
+                    const i = byId.get(l.itemId)!;
+                    return (
+                      <div key={l.itemId} className="list-row">
+                        <span className="grow">
+                          <b>{i.name}</b>
+                          <span className="muted small">
+                            {unitText(i, l.quantity)}
+                            {i.price !== null ? ` · ${l.quantity} × ${won(i.price)}` : ''}
+                          </span>
+                        </span>
+                        <b>{i.price !== null ? won(i.price * l.quantity) : '–'}</b>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="row between">
+                  <b>{t('Total of priced items')}</b>
+                  <b>{won(total)}</b>
+                </div>
+                {unpriced ? (
+                  <span className="muted small">
+                    {t('{n} items have no price yet and are not in the total.', { n: unpriced })}
+                  </span>
+                ) : null}
+                <label>
+                  {t('Note (optional)')}
+                  <input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
+                </label>
+                <ErrorNote error={act.error} />
+                <button
+                  disabled={act.busy || supplier.data?.archived || !lines.length || !pickupOn}
+                  onClick={submit}
+                  data-testid="order-and-generate"
+                >
+                  {editing ? t('Save changes') : t('Order and generate')}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
