@@ -147,6 +147,7 @@ interface DayRow {
   label: string;
   total: number;
   units: number;
+  profit: number;
 }
 
 /** One picked day: its total, items sold and best sellers, and the full report for that day. */
@@ -188,14 +189,27 @@ function DayDetail({ date, onClose }: { date: string; onClose: () => void }) {
               <span className="muted small">{t('{n} sold', { n: d.units.toLocaleString() })}</span>
             </div>
             {d.rows.length ? (
-              <div className="stack" style={{ gap: 4 }}>
-                {d.rows.slice(0, 5).map((p) => (
-                  <div key={p.key} className="row between small">
-                    <span className="ellipsis">
-                      {p.label} <span className="muted">× {p.units.toLocaleString()}</span>
-                    </span>
-                    <b>{won(p.total)}</b>
-                  </div>
+              // Decided 2026-12-14 (owner): a picked day's best sellers use the same gradient bars,
+              // share of sales and profit as Best sellers, not a plain list.
+              <div className="stack" style={{ gap: 12 }}>
+                {d.rows.slice(0, 5).map((p, i) => (
+                  <MoneyBar
+                    key={p.key}
+                    label={`${p.label} · ${p.units.toLocaleString()}`}
+                    value={won(p.total)}
+                    share={p.total / (d.rows[0]?.total || 1)}
+                    delay={150 + i * 120}
+                    note={
+                      d.total > 0 && p.total > 0
+                        ? [
+                            t('{pct}% of sales', { pct: Math.round((p.total / d.total) * 100) }),
+                            p.profit ? t('profit {amount}', { amount: won(p.profit) }) : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')
+                        : undefined
+                    }
+                  />
                 ))}
               </div>
             ) : (
