@@ -20,6 +20,8 @@ import {
 } from '../common/request-context';
 import { ZodBody } from '../common/zod';
 import {
+  type CorrectCustomOrderInput,
+  correctCustomOrderSchema,
   type PlaceCustomOrderInput,
   placeCustomOrderSchema,
   type ReceiveCustomOrderInput,
@@ -79,6 +81,19 @@ export class CustomSupplierOrdersController {
     @ZodBody(updateCustomOrderSchema) body: UpdateCustomOrderInput,
   ) {
     return this.orders.update(user, org, orderId, version, body);
+  }
+
+  /** The store corrects a Manual supplier's invoice itself; no request to the supplier. */
+  @Patch('custom-supplier-orders/:orderId/invoice')
+  @RequireOrg('market.customSuppliers.manage')
+  correct(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('orderId', uuid) orderId: string,
+    @IfMatchVersion() version: number,
+    @ZodBody(correctCustomOrderSchema) body: CorrectCustomOrderInput,
+  ) {
+    return this.orders.correct(user, org, orderId, version, body);
   }
 
   /** The supplier's no-sign-in link for an order, made now if the order has none yet. */

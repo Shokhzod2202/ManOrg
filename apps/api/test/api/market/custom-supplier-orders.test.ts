@@ -569,6 +569,134 @@ describe('taking an order into stock', () => {
   });
 });
 
+/** Decided 2026-12-14 (owner): the store corrects a Manual supplier's invoice itself. */
+describe("correcting a Manual supplier's invoice", () => {
+  let id: string;
+  let rice: string;
+  let oil: string;
+  let ricePrice: number;
+  const ctx = () => ({ organizationId: storeId, userId: admin.userId });
+  const correct = (orderId: string, version: number | null, body: Record<string, unknown>) => {
+    const req = store().patch(`/market/custom-supplier-orders/${orderId}/invoice`);
+    return (version === null ? req : req.set('If-Match', String(version))).send(body);
+  };
+
+  beforeAll(async () => {
+    const placed = await store()
+      .post(`/market/custom-suppliers/${supplierId}/orders`)
+      .send({
+        pickupOn: tomorrow(),
+        lines: [
+          { itemId: riceItem, quantity: 2 },
+          { itemId: oilItem, quantity: 6 },
+        ],
+      })
+      .expect(201);
+    id = placed.body.id;
+    [rice, oil] = placed.body.lines.map((l: { id: string }) => l.id);
+    ricePrice = placed.body.lines[0].price;
+  });
+
+  it('staff, another store, a missing or old version and bad lines are refused', async () => {
+    const body = { lines: [{ id: rice, quantity: 1 }] };
+    await api
+      .as(worker, storeId)
+      .patch(`/market/custom-supplier-orders/${id}/invoice`)
+      .set('If-Match', '1')
+      .send(body)
+      .expect(403);
+    await api
+      .as(otherAdmin, otherId)
+      .patch(`/market/custom-supplier-orders/${id}/invoice`)
+      .set('If-Match', '1')
+      .send(body)
+      .expect(404);
+    await correct(id, null, body).expect(428);
+    await correct(id, 1, { lines: [] }).expect(400);
+    await correct(id, 1, { lines: [{ id: rice, quantity: -1 }] }).expect(400);
+    await correct(id, 1, {
+      lines: [
+        { id: rice, quantity: 1 },
+        { id: rice, price: 1 },
+      ],
+    }).expect(400);
+    const unknown = await correct(id, 1, { lines: [{ id: orderId, quantity: 1 }] }).expect(400);
+    expect(unknown.body.error.code).toBe('VALIDATION_FAILED');
+    await correct(id, 9, body).expect(409);
+  });
+
+  it('changes quantities, prices and out of stock on the invoice without asking anyone', async () => {
+    const res = await correct(id, 1, {
+      lines: [
+        { id: rice, quantity: 3, price: 50_000 },
+        { id: oil, outOfStock: true },
+      ],
+    }).expect(200);
+    expect(res.body).toMatchObject({
+      status: 'placed',
+      total: 150_000,
+      version: 2,
+      supplierUpdatedAt: null,
+    });
+    expect(res.body.lines[0]).toMatchObject({
+      quantity: 2,
+      supplierQuantity: 3,
+      finalQuantity: 3,
+      supplierPrice: 50_000,
+      unitPrice: 50_000,
+      amount: 150_000,
+    });
+    expect(res.body.lines[1]).toMatchObject({ outOfStock: true, finalQuantity: 0, amount: 0 });
+  });
+
+  it('the ordered quantity and the store’s own price undo a correction', async () => {
+    const res = await correct(id, 2, {
+      lines: [
+        { id: rice, quantity: 2, price: ricePrice },
+        { id: oil, outOfStock: false, price: null },
+      ],
+    }).expect(200);
+    expect(res.body.lines[0]).toMatchObject({ supplierQuantity: null, supplierPrice: null });
+    expect(res.body.lines[1]).toMatchObject({ outOfStock: false, supplierPrice: null });
+    expect(res.body.total).toBe(2 * ricePrice + 6 * 4_500);
+    const audit = await auditFor(id, ctx());
+    const corrections = audit.filter((a) => a.action === 'custom_supplier_order.correct');
+    expect(corrections).toHaveLength(2);
+    expect(corrections[0]).toMatchObject({ actorId: admin.userId });
+  });
+
+  it('corrects an order already taken into stock, and the stock stays as it came in', async () => {
+    const moves = () =>
+      asOwner(ctx(), (tx) =>
+        tx.stockMovement.findMany({
+          where: { organizationId: storeId, refType: 'custom_supplier_order', refId: id },
+        }),
+      );
+    const now = await store().get(`/market/custom-supplier-orders/${id}`).expect(200);
+    await store()
+      .post(`/market/custom-supplier-orders/${id}/receive`)
+      .set('If-Match', String(now.body.version))
+      .send({})
+      .expect(200);
+    const before = await moves();
+    const res = await correct(id, now.body.version + 1, {
+      lines: [{ id: oil, quantity: 5 }],
+    }).expect(200);
+    expect(res.body).toMatchObject({ status: 'received', total: 2 * ricePrice + 5 * 4_500 });
+    expect(res.body.lines[1].receivedPieces).toBe(6);
+    expect(await moves()).toEqual(before);
+  });
+
+  it('a cancelled order cannot be corrected', async () => {
+    const cancelled = await store().get(`/market/custom-supplier-orders/${orderId}`).expect(200);
+    expect(cancelled.body.status).toBe('cancelled');
+    const res = await correct(orderId, cancelled.body.version, {
+      lines: [{ id: cancelled.body.lines[0].id, quantity: 1 }],
+    }).expect(409);
+    expect(res.body.error.code).toBe('ORDER_CLOSED');
+  });
+});
+
 describe('custom supplier orders stay private', () => {
   it('another store cannot see or change them', async () => {
     const other = api.as(otherAdmin, otherId);

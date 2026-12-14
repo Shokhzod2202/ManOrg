@@ -8,6 +8,7 @@ import { type Tx } from '../database/prisma-client';
 import { StorageService } from '../storage/storage.service';
 import { catalogTokenOrg, newCatalogToken } from './catalog-links.service';
 import {
+  type CorrectCustomOrderInput,
   type PlaceCustomOrderInput,
   type ReceiveCustomOrderInput,
   type SupplierOrderInput,
@@ -275,6 +276,61 @@ export class CustomSupplierOrdersService {
         organizationId: org.organizationId,
         actor: actorFor(user),
         action: input.cancelled ? 'custom_supplier_order.cancel' : 'custom_supplier_order.update',
+        entity: 'custom_supplier_order',
+        entityId: orderId,
+        before: this.auditView(before),
+        after: this.auditView(after),
+      });
+      return this.detail(tx, org, after);
+    });
+  }
+
+  /**
+   * Decided 2026-12-14 (owner): the store corrects a Manual supplier's invoice itself, with no
+   * request to the supplier, since the supplier has no account to answer one. It sets the same
+   * fields the supplier's link does (how many, none in stock, price), while the order is placed
+   * or after it was taken into stock. Stock already taken in stays as it was taken; the invoice
+   * changes. A cancelled order cannot be corrected. Audited.
+   */
+  correct(
+    user: AuthUser,
+    org: OrgContext,
+    orderId: string,
+    version: number,
+    input: CorrectCustomOrderInput,
+  ) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await this.load(tx, org.organizationId, orderId);
+      if (before.status === 'cancelled')
+        throw Errors.conflict('ORDER_CLOSED', 'A cancelled order cannot be corrected.');
+      const byId = new Map(before.lines.map((l) => [l.id, l]));
+      if (input.lines.some((l) => !byId.has(l.id)))
+        throw Errors.validation({ lines: ['A line is not on this order.'] });
+      const result = await tx.customSupplierOrder.updateMany({
+        where: { id: orderId, organizationId: org.organizationId, version },
+        data: { version: { increment: 1 } },
+      });
+      if (result.count === 0) throw Errors.versionConflict();
+      for (const l of input.lines) {
+        const was = byId.get(l.id)!;
+        await tx.customSupplierOrderLine.update({
+          where: { id: l.id },
+          data: {
+            ...(l.quantity !== undefined
+              ? { supplierQuantity: l.quantity === was.quantity ? null : l.quantity }
+              : {}),
+            ...(l.outOfStock !== undefined ? { outOfStock: l.outOfStock } : {}),
+            ...(l.price !== undefined
+              ? { supplierPrice: l.price === was.price ? null : l.price }
+              : {}),
+          },
+        });
+      }
+      const after = await this.load(tx, org.organizationId, orderId);
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'custom_supplier_order.correct',
         entity: 'custom_supplier_order',
         entityId: orderId,
         before: this.auditView(before),

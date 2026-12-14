@@ -1197,6 +1197,16 @@ export const ko: Record<string, string> = {
   Pieces: '개수',
   'Taken in: {n} pcs': '입고: {n}개',
   'Taken into stock {date}': '{date} 입고',
+  // Decided 2026-12-14: the store corrects a Manual supplier's invoice itself.
+  Boxes: '박스',
+  'Correct invoice': '인보이스 수정',
+  'None came': '안 들어옴',
+  'Price a box': '박스당 가격',
+  'Price a piece': '개당 가격',
+  'Save invoice': '인보이스 저장',
+  'Stock you already took in stays as it is.': '이미 입고한 재고는 그대로입니다.',
+  'Your changes go on this invoice now. {name} is not asked.':
+    '변경 내용이 이 인보이스에 바로 반영됩니다. {name}에 요청하지 않습니다.',
   // Decided 2026-12-13: a store's own supplier that joined moves over to its real account.
   'Connect with them under suppliers first.': '먼저 공급업체 메뉴에서 연결하세요.',
   'Joined Haydar Store?': 'Haydar Store에 가입했나요?',
