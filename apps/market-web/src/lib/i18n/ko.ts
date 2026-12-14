@@ -2475,4 +2475,6 @@ export const ko: Record<string, string> = {
     '자동 입고가 켜져 있습니다: 이 배송은 수락되면 저절로 재고에 들어갑니다.',
   'Auto Stock In changed the stock to the approved correction.':
     '자동 입고가 재고를 승인된 정정에 맞게 바꿨습니다.',
+  Map: '지도',
+  'Halal shops map': '할랄 매장 지도',
 };

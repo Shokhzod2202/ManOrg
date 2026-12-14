@@ -2520,4 +2520,6 @@ export const uz: Record<string, string> = {
     "Avtomatik kirim yoqilgan: bu yetkazib berish qabul qilingach omborga o'zi kiradi.",
   'Auto Stock In changed the stock to the approved correction.':
     "Avtomatik kirim omborni tasdiqlangan tuzatishga moslab o'zgartirdi.",
+  Map: 'Xarita',
+  'Halal shops map': 'Halol doʻkonlar xaritasi',
 };

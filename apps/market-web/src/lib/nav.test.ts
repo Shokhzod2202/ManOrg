@@ -29,7 +29,8 @@ describe('navFor (decided 2026-12-06, store plan)', () => {
   it('gives distributor admins Warehouse and their selling pages', () => {
     const n = navFor('distributor', 'admin');
     // Decided 2026-12-14 (owner): Stores in the middle instead of Scan; Scan stays in More.
-    expect(n.tabs.map((t) => t.label)).toEqual(['Today', 'Orders', 'Stores', 'Warehouse', 'More']);
+    // Decided 2026-12-15 (owner): Map replaces the Orders tab; Orders sits on Today and in More.
+    expect(n.tabs.map((t) => t.label)).toEqual(['Today', 'Map', 'Stores', 'Warehouse', 'More']);
     expect(labels('distributor', 'admin')).toEqual(
       expect.arrayContaining(['Catalog & Products', 'Price tiers', 'Scan', 'Payments']),
     );

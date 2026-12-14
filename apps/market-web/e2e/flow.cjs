@@ -24,6 +24,8 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.waitForURL('**/app');
   await d.waitForSelector('h1:has-text("Today")');
   await shot(d, '02-dist-home');
+  // Decided 2026-12-15 (owner): Orders sit under Today's cards; the bottom-bar tab is Map.
+  await d.waitForSelector('[data-testid=today-seller-orders] >> text=Order automation');
   // Profile: list in directory
   // Decided 2026-12-10 (ORG-4): business details are under Organization management.
   await d.click('aside nav >> text=Organization management');
