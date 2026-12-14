@@ -61,6 +61,25 @@ describe('POST /product-images', () => {
 });
 
 describe('signed file links', () => {
+  it('streams an image with a year-long cache, an ETag and 304, and a byte range', async () => {
+    const res = await upload().expect(201);
+    const file = await fetchLink(res.body.imageUrl).expect(200);
+    expect(file.headers['content-type']).toBe('image/png');
+    expect(file.headers['content-length']).toBe(String(PNG.length));
+    expect(Buffer.from(file.body).equals(PNG)).toBe(true);
+    expect(file.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+    expect(file.headers.etag).toMatch(/^"[\w-]+"$/);
+    expect(file.headers['last-modified']).toMatch(/GMT$/);
+    const cached = await fetchLink(res.body.imageUrl).set('If-None-Match', file.headers.etag!);
+    expect(cached.status).toBe(304);
+    expect(Buffer.from(cached.body).length).toBe(0);
+    expect(cached.headers.etag).toBe(file.headers.etag);
+    const part = await fetchLink(res.body.imageUrl).set('Range', 'bytes=0-7').expect(206);
+    expect(part.headers['content-range']).toBe(`bytes 0-7/${PNG.length}`);
+    expect(part.headers['content-length']).toBe('8');
+    expect(Buffer.from(part.body).equals(PNG.subarray(0, 8))).toBe(true);
+  });
+
   it('refuse a changed signature, an expired link or a guessed key', async () => {
     const res = await upload().expect(201);
     const url = new URL(res.body.imageUrl);

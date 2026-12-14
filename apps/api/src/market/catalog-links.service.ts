@@ -166,7 +166,9 @@ export class CatalogLinksService {
   /**
    * CAT-2, CAT-3, CAT-8: the public page. Visible products only, with the anchor price per item
    * and per box and a running sale, unless the distributor hides prices. A wrong, old or
-   * turned-off link answers 404. A view is counted when the page opens (no search or filter).
+   * turned-off link answers 404. A view is counted when the first page opens (no search, filter
+   * or offset). Decided 2026-12-14: `limit` pages the list; without it every match is returned.
+   * `thumbnailUrl` is the small copy, null when that copy does not exist yet.
    */
   async publicCatalog(token: string, query: PublicCatalogQuery) {
     const { link, sellerId } = await this.find(token);
@@ -189,40 +191,48 @@ export class CatalogLinksService {
       if (!o || !isSeller(o.type)) throw Errors.notFound('Link');
       const visible = { organizationId: sellerId, deletedAt: null, hidden: false };
       const q = query.q;
-      const rows = await tx.product.findMany({
-        where: {
-          ...visible,
-          ...(query.type ? { typeId: query.type } : {}),
-          ...(q
-            ? {
-                OR: [
-                  { name: { contains: q, mode: 'insensitive' as const } },
-                  { productCode: { contains: q, mode: 'insensitive' as const } },
-                ],
-              }
-            : {}),
+      const where = {
+        ...visible,
+        ...(query.type ? { typeId: query.type } : {}),
+        ...(q
+          ? {
+              OR: [
+                { name: { contains: q, mode: 'insensitive' as const } },
+                { productCode: { contains: q, mode: 'insensitive' as const } },
+              ],
+            }
+          : {}),
+      };
+      const include = {
+        prices: {
+          orderBy: [{ effectiveFrom: 'desc' as const }, { createdAt: 'desc' as const }],
+          take: 1,
         },
-        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-        include: {
-          prices: {
-            orderBy: [{ effectiveFrom: 'desc' as const }, { createdAt: 'desc' as const }],
-            take: 1,
-          },
-          type: { select: { id: true, name: true } },
-        },
-      });
+        type: { select: { id: true, name: true } },
+      };
+      const paging = query.limit !== undefined;
+      const offset = paging ? (query.offset ?? 0) : 0;
+      const [total, rows] = await Promise.all([
+        tx.product.count({ where }),
+        tx.product.findMany({
+          where,
+          orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+          include,
+          ...(paging ? { take: query.limit, skip: offset } : {}),
+        }),
+      ]);
       const types = await tx.productType.findMany({
         where: { organizationId: sellerId, products: { some: visible } },
         orderBy: { name: 'asc' },
         select: { id: true, name: true },
       });
       const now = new Date();
-      const items = [];
-      for (const p of rows) {
+      const present = async (p: (typeof rows)[number]) => {
         const box = p.caseQuantity ?? null;
         const anchor = link.showPrices ? (p.prices[0]?.unitPrice ?? null) : null;
         const sale = link.showPrices ? await saleAt(tx, p.id, now) : null;
-        items.push({
+        const imageUrl = p.imageUrl ? await this.storage.signedUrl(p.imageUrl) : null;
+        return {
           id: p.id,
           name: p.name,
           productCode: p.productCode,
@@ -233,8 +243,12 @@ export class CatalogLinksService {
           halalStatus: p.halalStatus,
           available: p.available,
           type: p.type,
-          imageUrl: p.imageUrl ? await this.storage.signedUrl(p.imageUrl) : null,
+          imageUrl,
+          thumbnailUrl: p.imageUrl ? await this.storage.productThumbUrl(p.imageUrl) : null,
           moreImageUrls: await Promise.all(p.moreImageKeys.map((k) => this.storage.signedUrl(k))),
+          moreThumbnailUrls: await Promise.all(
+            p.moreImageKeys.map((k) => this.storage.productThumbUrl(k)),
+          ),
           price: anchor,
           boxPrice: anchor !== null && box ? anchor * box : null,
           sale: sale
@@ -244,16 +258,31 @@ export class CatalogLinksService {
                 until: lastSaleDay(sale.endsAt),
               }
             : null,
-        });
-      }
-      // PRM-3: promotions for public visitors show at the top too.
-      const counted = !q && !query.type && !query.preview;
+        };
+      };
+      const items = [];
+      for (const p of rows) items.push(await present(p));
+      // PRM-3: promotions for public visitors show at the top too. A later page is not another view.
+      const counted = !q && !query.type && !query.preview && offset === 0;
       const promotions = await promotionsFor(
         tx,
         sellerId,
         { storeId: null, tierId: null, groupIds: [] },
         counted,
       );
+      // The promoted products, so a page can still show them when they are not on it.
+      const featured = [];
+      if (paging) {
+        const ids = [...new Set(promotions.flatMap((p) => p.productIds))];
+        if (ids.length) {
+          const extra = await tx.product.findMany({
+            where: { ...visible, id: { in: ids } },
+            orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+            include,
+          });
+          for (const p of extra) featured.push(await present(p));
+        }
+      }
       if (counted) {
         await tx.catalogLinkEvent.create({
           data: { organizationId: sellerId, linkId: link.id, kind: 'view' },
@@ -276,6 +305,10 @@ export class CatalogLinksService {
         categories: types,
         promotions,
         items,
+        total,
+        limit: paging ? (query.limit ?? null) : null,
+        offset,
+        featured,
       };
     });
   }

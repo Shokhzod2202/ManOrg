@@ -127,7 +127,8 @@ describe('account settings (decided 2026-11-25)', () => {
     const file = await api.http.get(path).expect(200);
     expect(file.headers['content-type']).toContain('image/webp');
     expect(Number(file.headers['content-length'] ?? file.body.length)).toBeLessThan(80_000);
-    expect(file.headers['cache-control']).toMatch(/^private, max-age=\d+$/);
+    expect(file.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+    expect(file.headers['last-modified']).toMatch(/GMT$/);
     const etag = file.headers.etag as string;
     expect(etag).toMatch(/^"[\w-]+"$/);
     const cached = await api.http.get(path).set('If-None-Match', etag);

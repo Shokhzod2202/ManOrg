@@ -11,7 +11,8 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Injectable } from '@nestjs/common';
 import { env } from '../config/env';
-import { parseKey, thumbKey } from './storage-keys';
+import { smallProductPhoto } from './product-thumb';
+import { CONTENT_TYPES, parseKey, productThumbKey, thumbKey } from './storage-keys';
 
 /**
  * Issue #13: a link's expiry is rounded up to a fixed window, so asking again within the window
@@ -51,6 +52,18 @@ class LocalDriver implements Driver {
   async read(key: string): Promise<Buffer | null> {
     try {
       return await readFile(this.file(key));
+    } catch {
+      return null;
+    }
+  }
+
+  /** Size and modified time, without reading the bytes. Null when the file is not there. */
+  async stat(key: string): Promise<{ size: number; mtime: Date; filePath: string } | null> {
+    const filePath = this.file(key);
+    try {
+      const info = await stat(filePath);
+      if (!info.isFile()) return null;
+      return { size: info.size, mtime: info.mtime, filePath };
     } catch {
       return null;
     }
@@ -171,6 +184,42 @@ export class StorageService {
   /** Only the local driver serves files through the API. */
   readLocal(key: string): Promise<Buffer | null> {
     return this.driver instanceof LocalDriver ? this.driver.read(key) : Promise.resolve(null);
+  }
+
+  /**
+   * Where a local file sits, without reading it. The key is checked first, so the path cannot
+   * leave the storage directory. Null on S3 (those links are not served here) and when missing.
+   */
+  localStat(key: string): Promise<{ size: number; mtime: Date; filePath: string } | null> {
+    return this.driver instanceof LocalDriver ? this.driver.stat(key) : Promise.resolve(null);
+  }
+
+  /**
+   * Stores a product picture and, when it can be made, the small copy beside it. The original
+   * bytes are what `body` is; the copy is a new file.
+   */
+  async storeProductPhoto(key: string, body: Buffer, contentType: string): Promise<void> {
+    await this.put(key, body, contentType);
+    const smallKey = productThumbKey(key);
+    if (!smallKey) return;
+    const small = await smallProductPhoto(body);
+    if (!small) return;
+    await this.put(smallKey, small, CONTENT_TYPES.webp);
+    this.thumbs.add(smallKey);
+  }
+
+  /**
+   * A link to the small copy of a product picture, or null when that copy was never written.
+   * The grid uses null to show the original instead.
+   */
+  async productThumbUrl(key: string): Promise<string | null> {
+    const small = productThumbKey(key);
+    if (!small) return null;
+    if (this.thumbs.has(small) || (await this.exists(small))) {
+      this.thumbs.add(small);
+      return this.signedUrl(small);
+    }
+    return null;
   }
 
   /**
