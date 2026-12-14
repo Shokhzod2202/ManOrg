@@ -70,7 +70,7 @@ export default function OwnSupplier() {
   return (
     <div className="stack">
       <PageHead
-        title={d?.name ?? t('Your own supplier')}
+        title={d?.name ?? t('Manual supplier')}
         sub={d ? [d.phone, d.note].filter(Boolean).join(' · ') || undefined : undefined}
       />
       <ErrorNote error={act.error} />

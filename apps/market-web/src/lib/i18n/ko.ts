@@ -1147,13 +1147,14 @@ export const ko: Record<string, string> = {
     '아직 메시지가 없습니다. 주문, 가격, 배송에 대해 {name}에 물어보세요.',
   'No suppliers yet. Find one under Find suppliers.':
     '공급업체가 아직 없습니다. 공급업체 찾기에서 찾아보세요.',
-  // Decided 2026-12-13: a store's own suppliers (Suppliers page).
-  'Your own suppliers': '내 공급업체',
-  'Your own supplier': '내 공급업체',
+  // Decided 2026-12-13: a store's own suppliers (Suppliers page); named Manual suppliers 2026-12-14.
+  Manual: '수동',
+  'Manual suppliers': '수동 공급업체',
+  'Manual supplier': '수동 공급업체',
   'Add supplier': '공급업체 추가',
   'Supplier name': '공급업체 이름',
   'Phone (optional)': '전화번호 (선택)',
-  'No suppliers of your own yet.': '아직 추가한 공급업체가 없습니다.',
+  'No Manual suppliers yet.': '아직 수동 공급업체가 없습니다.',
   'Show archived ({n})': '보관된 항목 보기 ({n})',
   'Hide archived': '보관된 항목 숨기기',
   'This supplier is archived.': '보관된 공급업체입니다.',
