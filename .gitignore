@@ -3,6 +3,8 @@ dist/
 .next/
 .expo/
 coverage/
+test-results/
+playwright-report/
 *.tsbuildinfo
 .env
 .env.*

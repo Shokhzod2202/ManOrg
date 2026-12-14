@@ -1932,6 +1932,7 @@ export const ko: Record<string, string> = {
   Ended: '종료됨',
   'A stock count is waiting for your approval.': '재고 조사가 승인을 기다리고 있습니다.',
   'Nothing sold on this day.': '이날은 판매가 없습니다.',
+  'No sales yet today': '오늘은 아직 판매가 없습니다',
   'Sales by day': '일별 매출',
   'This day by hour and product →': '이날 시간별·상품별 보기 →',
   'Your order was confirmed.': '주문이 확인되었습니다.',
