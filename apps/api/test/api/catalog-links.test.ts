@@ -243,6 +243,38 @@ describe('public catalog link (CAT-1 to CAT-10)', () => {
     ).toEqual({ views: 0, requests: 0, orders: 0 });
   });
 
+  it('the link card is a short public summary and names no other organization', async () => {
+    const before = (await api.as(dist.admin, dist.id).get('/market/catalog-link').expect(200)).body
+      .last30Days.views;
+    const res = await api.http.get(`/api/v1/public/catalog/${token}/card`).expect(200);
+    expect(res.body).toMatchObject({
+      name: 'Halal Wholesale',
+      productCount: 2,
+      categories: ['Grains'],
+      logoUrl: null,
+      photos: [],
+      index: false,
+    });
+    expect(res.body.version).toMatch(/^\d+$/);
+    expect(res.body).not.toHaveProperty('token');
+    expect(res.body).not.toHaveProperty('items');
+    expect(res.body).not.toHaveProperty('price');
+    expect(JSON.stringify(res.body)).not.toContain('12000');
+    // The card is not a view.
+    expect(
+      (await api.as(dist.admin, dist.id).get('/market/catalog-link').expect(200)).body.last30Days
+        .views,
+    ).toBe(before);
+    await api.http.get('/api/v1/public/catalog/short/card').expect(404);
+    const otherLink = (await api.as(other.admin, other.id).get('/market/catalog-link').expect(200))
+      .body.link;
+    const otherCard = await api.http
+      .get(`/api/v1/public/catalog/${otherLink.token}/card`)
+      .expect(200);
+    expect(otherCard.body.name).toBe('Other Wholesale');
+    expect(otherCard.body.productCount).toBe(0);
+  });
+
   it('a new link stops the old one; off turns it off and says so', async () => {
     const d = () => api.as(dist.admin, dist.id);
     const kept = await d().post('/market/catalog-link/on').expect(200);
@@ -252,6 +284,7 @@ describe('public catalog link (CAT-1 to CAT-10)', () => {
     await pub(next.body.link.token).expect(200);
     expect((await d().post('/market/catalog-link/off').expect(200)).body).toEqual({ link: null });
     await pub(next.body.link.token).expect(404);
+    await api.http.get(`/api/v1/public/catalog/${next.body.link.token}/card`).expect(404);
     await d().post('/market/catalog-link/off').expect(404);
     await d().patch('/market/catalog-link').send({ showPrices: true }).expect(404);
     const audit = await auditFor(next.body.link.id, {

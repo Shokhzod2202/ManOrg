@@ -14,6 +14,7 @@ import type {
   CatalogOrderInput,
   PublicCatalogQuery,
 } from './catalog-links.schemas';
+import { catalogVersion, pickCatalogPhotos, topCategoryNames } from './catalog-card';
 import { promotionsFor } from './promotions.service';
 import { saleAt } from './tier-pricing';
 
@@ -421,6 +422,100 @@ export class CatalogLinksService {
         lines: lines.length,
       };
     });
+  }
+
+  /**
+   * Decided 2026-12-14 (owner): name, product count, busiest categories and a few pictures for the
+   * link card. Not counted as a view. No prices, stock, costs or other stores. A wrong or
+   * turned-off link is 404.
+   */
+  async card(token: string) {
+    const { link, sellerId } = await this.find(token);
+    return this.db.run({ organizationId: sellerId, userId: link.createdById }, async (tx) => {
+      const visible = { organizationId: sellerId, deletedAt: null, hidden: false };
+      const o = await tx.organization.findUnique({
+        where: { id: sellerId },
+        select: {
+          name: true,
+          type: true,
+          logoKey: true,
+          directoryListed: true,
+          updatedAt: true,
+        },
+      });
+      if (!o || !isSeller(o.type)) throw Errors.notFound('Link');
+      const productCount = await tx.product.count({ where: visible });
+      const maxProduct = await tx.product.aggregate({
+        where: visible,
+        _max: { updatedAt: true },
+      });
+      const grouped = await tx.product.groupBy({
+        by: ['typeId'],
+        where: { ...visible, typeId: { not: null } },
+        _count: { _all: true },
+      });
+      const typeIds = grouped.flatMap((g) => (g.typeId ? [g.typeId] : []));
+      const types = typeIds.length
+        ? await tx.productType.findMany({
+            where: { organizationId: sellerId, id: { in: typeIds } },
+            select: { id: true, name: true },
+          })
+        : [];
+      const countOf = new Map(grouped.map((g) => [g.typeId, g._count._all]));
+      const categories = topCategoryNames(
+        types.map((t) => ({ name: t.name, count: countOf.get(t.id) ?? 0 })),
+      );
+      const promotions = await promotionsFor(
+        tx,
+        sellerId,
+        { storeId: null, tierId: null, groupIds: [] },
+        false,
+      );
+      const promoIds = [...new Set(promotions.flatMap((p) => p.productIds))];
+      const withPicture = { ...visible, NOT: { imageUrl: '' } };
+      const promoPictured = promoIds.length
+        ? await tx.product.findMany({
+            where: { ...withPicture, id: { in: promoIds } },
+            select: { id: true, imageUrl: true },
+          })
+        : [];
+      const need = Math.max(0, 6 - pickCatalogPhotos(promoIds, promoPictured).length);
+      const filler = need
+        ? await tx.product.findMany({
+            where: {
+              ...withPicture,
+              ...(promoIds.length ? { id: { notIn: promoIds } } : {}),
+            },
+            orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+            take: need,
+            select: { id: true, imageUrl: true },
+          })
+        : [];
+      const picked = pickCatalogPhotos(promoIds, [...promoPictured, ...filler]);
+      const [logoUrl, photos] = await Promise.all([
+        this.signQuiet(o.logoKey),
+        Promise.all(picked.map((p) => this.signQuiet(p.imageUrl))),
+      ]);
+      return {
+        name: o.name,
+        productCount,
+        categories,
+        logoUrl,
+        photos: photos.filter((u): u is string => !!u),
+        version: catalogVersion([link.updatedAt, o.updatedAt, maxProduct._max.updatedAt]),
+        index: o.directoryListed,
+      };
+    });
+  }
+
+  /** A picture link, or null when storage cannot sign it. The card still renders. */
+  private async signQuiet(key: string | null): Promise<string | null> {
+    if (!key) return null;
+    try {
+      return await this.storage.signedUrl(key);
+    } catch {
+      return null;
+    }
   }
 
   private working(tx: Tx, organizationId: string) {

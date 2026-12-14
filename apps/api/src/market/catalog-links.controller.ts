@@ -71,6 +71,18 @@ export class CatalogLinksController {
     return this.links.publicCatalog(token, query);
   }
 
+  /**
+   * Decided 2026-12-14 (owner): the short summary the link card is built from. No account, not a
+   * view, and a wrong or turned-off link is 404 so the page can show a generic card.
+   */
+  @Get('public/catalog/:token/card')
+  @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  card(@Param('token') token: string) {
+    return this.links.card(token);
+  }
+
   /** CAT-5, CAT-6: a store admin orders from the link (X-Organization-Id is the store). */
   @Post('market/catalog/:token/order')
   @HttpCode(200)

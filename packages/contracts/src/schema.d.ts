@@ -5011,6 +5011,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/catalog/{token}/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Short summary for a catalog link card (no account)
+         * @description Decided 2026-12-14 (owner). What Telegram, KakaoTalk and WhatsApp read for /c/{token}: the organization name, how many visible products it has, up to three busiest categories, a logo link, up to six product picture links (promoted products first) and a version (the latest updatedAt of the link, the organization and its visible products). Not a view, so it does not count. No prices, stock, costs or other stores. 404 for a wrong, old or turned-off link, and the page then shows a generic Haydar card with no organization data. Minimum order and delivery days are per store, so they are not here.
+         */
+        get: operations["publicCatalogCard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/catalog/{token}/order": {
         parameters: {
             query?: never;
@@ -21314,6 +21334,38 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    publicCatalogCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link card. version is epoch milliseconds. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        productCount: number;
+                        categories: string[];
+                        logoUrl: string | null;
+                        photos: string[];
+                        version: string;
+                        index: boolean;
+                    };
+                };
+            };
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimited"];
         };
