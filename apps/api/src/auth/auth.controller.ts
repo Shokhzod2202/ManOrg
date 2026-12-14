@@ -73,7 +73,7 @@ export class AuthController {
    * Decided 2026-12-13 (owner): sign-in inside the Telegram Mini App for an account whose Telegram
    * is already connected. Never creates an account. Rate-limited like sign-in.
    */
-  @Post('telegram')
+  @Post('telegram/signin')
   @HttpCode(200)
   telegramSignIn(@ZodBody(telegramSignInSchema) body: TelegramSignInInput) {
     return this.telegram.signIn(body);

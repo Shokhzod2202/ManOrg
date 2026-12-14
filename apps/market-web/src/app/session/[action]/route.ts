@@ -72,7 +72,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
     upstream = await callApi('/auth/refresh', { refreshToken: current }, req);
   } else {
     const body = (await req.json().catch(() => null)) as unknown;
-    upstream = await callApi(`/auth/${action}`, body ?? {}, req);
+    // Prod (windows-prod-phase3) keeps the bakery Mini App's own POST /auth/telegram; the store
+    // app's connected-account sign-in (#50) is served at /auth/telegram/signin there.
+    const path = action === 'telegram' ? '/auth/telegram/signin' : `/auth/${action}`;
+    upstream = await callApi(path, body ?? {}, req);
   }
   const data = (await upstream.json().catch(() => null)) as { tokens?: Tokens } | null;
   if (!upstream.ok || !data?.tokens) {

@@ -141,7 +141,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
-  /auth/telegram:
+  /auth/telegram/signin:
     post:
       operationId: telegramSignIn
       summary: Sign in inside the Telegram Mini App

@@ -24,7 +24,7 @@ const BAKERY_TG = 70_002;
 const STRANGER_TG = 70_003;
 
 const signIn = (body: Record<string, unknown>, http = api.http) =>
-  http.post('/api/v1/auth/telegram').send(body);
+  http.post('/api/v1/auth/telegram/signin').send(body);
 
 const userCount = () => asOwner({ organizationId: null, userId: null }, (tx) => tx.user.count());
 
@@ -61,7 +61,7 @@ afterAll(async () => {
   await disconnectDatabases();
 });
 
-describe('POST /auth/telegram', () => {
+describe('POST /auth/telegram/signin', () => {
   it('signs a connected person in from a launch signed by either bot', async () => {
     const res = await signIn({ initData: launch(BAKERY_TG, STORE_TOKEN) }).expect(200);
     expect(res.body.user.id).toBe(bakeryPerson.userId);

@@ -70,7 +70,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/telegram": {
+    "/auth/telegram/signin": {
         parameters: {
             query?: never;
             header?: never;
