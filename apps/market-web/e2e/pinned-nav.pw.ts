@@ -93,3 +93,19 @@ test('a new page opens at the top of the shell', async ({ page }) => {
   await expect(page.locator('.today-head h1')).toHaveText('Today');
   expect(await page.locator(SCROLLER).evaluate((el) => el.scrollTop)).toBe(0);
 });
+
+/**
+ * Decided 2026-12-15 (owner): on iPhone 100vh is the tall viewport (browser bars hidden), so the
+ * shell's base min-height: 100vh opened it taller than the screen and the tab bar sat partly below
+ * it until the layout changed. Desktop Chromium has no such gap, so the guard is that phones drop
+ * the min-height entirely, and that the bar is pinned on first load.
+ */
+test('the shell has no 100vh min-height on phones, so the bar fits on first load', async ({
+  page,
+}) => {
+  await mockStore(page);
+  await page.goto('/app');
+  await expect(page.locator('.today-head h1')).toHaveText('Today');
+  expect(await page.locator('.shell').evaluate((el) => getComputedStyle(el).minHeight)).toBe('0px');
+  await expectPinned(page);
+});

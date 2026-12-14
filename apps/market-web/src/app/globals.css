@@ -595,9 +595,14 @@ main.content {
      In the iPhone home-screen app (iOS 26) 100dvh came out taller than the screen, so the shell ran
      off the bottom and the tab bar's labels were cut off. 100% is the same box the old
      position: fixed bar sat in. 100dvh stays only as a ceiling, for a browser whose page box
-     reaches under its own toolbar. */
+     reaches under its own toolbar.
+     Decided 2026-12-15 (owner): the shell's base min-height: 100vh is turned off here. On iPhone
+     100vh is the tall viewport (browser bars hidden), and a min-height wins over height and
+     max-height, so on opening the app the shell was taller than the screen and the tab bar sat
+     partly below it until something on the page changed its layout. */
   .shell {
     position: relative;
+    min-height: 0;
     height: 100%;
     max-height: 100dvh;
     display: flex;
