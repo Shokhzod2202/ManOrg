@@ -12,7 +12,10 @@ interface StoreRow {
   autoConfirmMax: number | null;
   promptedFor: string | null;
 }
-/** Decided 2026-12-14 (owner): `daysBefore` the delivery day (0: that day); null: last day to order. */
+/**
+ * Decided 2026-12-14 (owner): `daysBefore` the delivery day; null: last day to order. On the
+ * delivery day itself (0) the message is "your delivery is today", to stores with an order.
+ */
 interface Reminder {
   daysBefore: number | null;
   time: string;
@@ -186,6 +189,13 @@ function Prompt({ p, onSaved }: { p: Automation['prompt']; onSaved: (a: Automati
           <p className="muted small">
             {t('A reminder is not sent once that store can no longer order for that day.')}
           </p>
+          {list.some((r) => r.daysBefore === 0) ? (
+            <p className="muted small" data-testid="oa-delivery-today-note">
+              {t(
+                'On the delivery day, stores with an order for that day are told their delivery is today.',
+              )}
+            </p>
+          ) : null}
         </div>
       ) : null}
       <ErrorNote error={act.error} />

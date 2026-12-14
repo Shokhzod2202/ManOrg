@@ -303,8 +303,8 @@ describe('several order reminders, like calendar alerts (decided 2026-12-14)', (
 
   it('sends each reminder once per store and delivery day, only while it can still order', async () => {
     // Monday noon. 3 days before: Thursday's delivery, both stores. The last-day reminder for
-    // Tuesday already went to Mezana Market, and Regular Mart ordered for Tuesday. On the day
-    // itself orders are closed (they close a day before), so that one is not sent.
+    // Tuesday already went to Mezana Market, and Regular Mart ordered for Tuesday. Neither store
+    // has an order for today, so no "delivery is today" message.
     expect((await automation.runDue(NOON)).prompts).toBe(2);
     expect((await automation.runDue(NOON)).prompts).toBe(0);
     const asked = await noticesOf(shop.admin, 'order.prompt');
@@ -349,14 +349,54 @@ describe('several order reminders, like calendar alerts (decided 2026-12-14)', (
     ]);
   });
 
-  it('a reminder on the delivery day goes when that store can still order that day', async () => {
-    await setLink(shop.id, { cutoffDaysBefore: 0 });
+  it('on the delivery day, a store with an order is told its delivery is today', async () => {
+    const order = (storeId: string, by: Session, date: string, expectedTime: string | null) =>
+      asOwner({ organizationId: dist.id, userId: dist.admin.userId }, (tx) =>
+        tx.order.create({
+          data: {
+            organizationId: dist.id,
+            contractorOrgId: storeId,
+            deliveryDate: new Date(`${date}T00:00:00Z`),
+            placedById: by.userId,
+            expectedTime,
+            lines: { create: [{ productId: rice, productName: 'Rice', quantity: 1 }] },
+          },
+        }),
+      );
+    // Mezana Market has an order for Wednesday 11th; Regular Mart has none that day.
+    const placed = await order(shop.id, shop.admin, '2030-03-11', '14:00');
     version = (await save([{ daysBefore: 0, time: '09:00' }]).expect(200)).body.prompt.version;
+    const asked = (await noticesOf(shop.admin, 'order.prompt')).length;
     expect((await automation.runDue(at('2030-03-11', '08:00'))).prompts).toBe(0);
     expect((await automation.runDue(at('2030-03-11', '09:30'))).prompts).toBe(1);
-    const last = (await noticesOf(shop.admin, 'order.prompt')).at(-1)!;
-    expect(last.payload).toMatchObject({ deliveryDate: '2030-03-11', closesLater: 0 });
-    expect(await noticesOf(regular.admin, 'order.prompt')).toHaveLength(1);
+    expect((await automation.runDue(at('2030-03-11', '09:30'))).prompts).toBe(0);
+    const today = await noticesOf(shop.admin, 'order.delivery_today');
+    expect(today).toHaveLength(1);
+    expect(today[0]!.payload).toEqual({
+      sellerId: dist.id,
+      sellerName: 'Halal Wholesale',
+      deliveryDate: '2030-03-11',
+      orderId: placed.id,
+      expectedTime: '14:00',
+    });
+    expect(await noticesOf(regular.admin, 'order.delivery_today')).toHaveLength(0);
+    // It is not an order reminder.
+    expect(await noticesOf(shop.admin, 'order.prompt')).toHaveLength(asked);
+    // A delivery already completed that day is not announced.
+    await order(regular.id, regular.admin, '2030-03-12', null);
+    await asOwner({ organizationId: dist.id, userId: dist.admin.userId }, (tx) =>
+      tx.delivery.create({
+        data: {
+          organizationId: dist.id,
+          contractorOrgId: regular.id,
+          deliveryDate: new Date('2030-03-12T00:00:00Z'),
+          status: 'completed',
+          completedAt: new Date(),
+        },
+      }),
+    );
+    expect((await automation.runDue(at('2030-03-12', '10:00'))).prompts).toBe(0);
+    expect(await noticesOf(regular.admin, 'order.delivery_today')).toHaveLength(0);
   });
 
   it('switched off, nothing is sent', async () => {

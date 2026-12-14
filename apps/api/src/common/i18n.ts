@@ -67,6 +67,9 @@ const KO: Record<string, string> = {
     '<b>{seller}</b>에 {date} 주문할 시간이에요. 주문 마감은 {day} {time}이고, 평소 주문을 확인할 수 있어요.',
   'Time to order from <b>{seller}</b> for {date}. Orders close at {time}; your usual order is ready to check.':
     '<b>{seller}</b>에 {date} 주문할 시간이에요. 주문 마감은 {time}이고, 평소 주문을 확인할 수 있어요.',
+  'Your delivery from <b>{seller}</b> is today, expected at {time}.':
+    '오늘 <b>{seller}</b> 배송이 있어요. {time}에 도착할 예정이에요.',
+  'Your delivery from <b>{seller}</b> is today.': '오늘 <b>{seller}</b> 배송이 있어요.',
   'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.':
     '<b>{seller}</b> {date} 정기 주문이 준비됐어요. {time} 전에 확인하고 주문하세요.',
   'You are the driver for <b>{store}</b>, delivery {date}.':
@@ -295,6 +298,9 @@ const UZ: Record<string, string> = {
     '<b>{seller}</b>dan {date} uchun buyurtma berish vaqti. Buyurtmalar {day} kuni soat {time} da yopiladi; odatiy buyurtmangiz tekshirishga tayyor.',
   'Time to order from <b>{seller}</b> for {date}. Orders close at {time}; your usual order is ready to check.':
     '<b>{seller}</b>dan {date} uchun buyurtma berish vaqti. Buyurtmalar soat {time} da yopiladi; odatiy buyurtmangiz tekshirishga tayyor.',
+  'Your delivery from <b>{seller}</b> is today, expected at {time}.':
+    '<b>{seller}</b>dan yetkazma bugun, soat {time} da kutilmoqda.',
+  'Your delivery from <b>{seller}</b> is today.': '<b>{seller}</b>dan yetkazma bugun.',
   'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.':
     '<b>{seller}</b>dan {date} uchun doimiy buyurtmangiz tayyor. Uni tekshirib, soat {time} dan oldin bering.',
   'You are the driver for <b>{store}</b>, delivery {date}.':

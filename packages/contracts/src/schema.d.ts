@@ -3073,7 +3073,7 @@ export interface paths {
         get?: never;
         /**
          * Switch order reminders on or off and set when they go
-         * @description Decided 2026-12-10 (owner): a store is asked once per delivery day, never when it already ordered for that day. Needs the current `version` (0 before the first save); audited. Decided 2026-12-14 (owner): up to 5 `reminders`, like calendar alerts, each `daysBefore` the delivery day (0 is the day itself, up to 14) or null for the last day to order, at `time`. Each goes once per store and delivery day, and only while that store can still order for that day. The same reminder twice is kept once; on with none is 400. Older screens may send only `time`, meaning one reminder on the last day to order.
+         * @description Decided 2026-12-10 (owner): a store is asked once per delivery day, never when it already ordered for that day. Needs the current `version` (0 before the first save); audited. Decided 2026-12-14 (owner): up to 5 `reminders`, like calendar alerts, each `daysBefore` the delivery day (1 to 14) or null for the last day to order, at `time`. Each goes once per store and delivery day, and only while that store can still order for that day. A reminder with `daysBefore` 0 is instead "your delivery is today" (`order.delivery_today`), sent once to a store with an order for today whose delivery is not completed. The same reminder twice is kept once; on with none is 400. Older screens may send only `time`, meaning one reminder on the last day to order.
          */
         put: operations["saveOrderPrompt"];
         post?: never;
@@ -7620,7 +7620,7 @@ export interface components {
                 promptedFor: string | null;
             }[];
         };
-        /** @description Decided 2026-12-14 (owner): when a store is reminded to order. `daysBefore` counts back from the delivery day (0 is the day itself); null is the last day to order. */
+        /** @description Decided 2026-12-14 (owner): when a store is reminded. `daysBefore` counts back from the delivery day; null is the last day to order; 0 is the delivery day itself, when a store with an order is told its delivery is today. */
         OrderReminder: {
             daysBefore: number | null;
             time: string;

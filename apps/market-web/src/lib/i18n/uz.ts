@@ -2077,6 +2077,7 @@ export const uz: Record<string, string> = {
     'Bu bitta odamga boradi, masalan vazifa kimga berilgan boʻlsa.',
   'Time to order from a supplier': 'Yetkazib beruvchiga buyurtma berish vaqti',
   'Who gets notifications': 'Bildirishnomalarni kim oladi',
+  'Your delivery is today': 'Yetkazma bugun',
   'Add @{bot} to the chat, then send the code there. A code works once, for one hour.':
     '@{bot} ni chatga qoʻshing, soʻng kodni u yerga yuboring. Kod bir marta, bir soat ishlaydi.',
   'Add to a channel': 'Kanalga qoʻshish',
@@ -2174,6 +2175,8 @@ export const uz: Record<string, string> = {
   'No products yet. Start from your usual order.':
     'Hali mahsulotlar yoʻq. Odatiy buyurtmangizdan boshlang.',
   'On the delivery day': 'Yetkazish kuni',
+  'On the delivery day, stores with an order for that day are told their delivery is today.':
+    'Yetkazish kuni oʻsha kunga buyurtmasi bor doʻkonlarga yetkazma bugun ekani aytiladi.',
   'On the last day to order': 'Buyurtmaning oxirgi kunida',
   'On the last day to order, stores without an order get a message. Their usual order is ready to check and confirm.':
     'Buyurtmaning oxirgi kunida buyurtma bermagan doʻkonlarga xabar boradi. Odatiy buyurtmasi tekshirib tasdiqlashga tayyor.',
@@ -2193,6 +2196,7 @@ export const uz: Record<string, string> = {
   'Use my usual order': 'Odatiy buyurtmamni ishlatish',
   When: 'Qachon',
   'You confirm each order': 'Har bir buyurtmani oʻzingiz tasdiqlaysiz',
+  'Your delivery from {sellerName} is today.': '{sellerName}dan yetkazma bugun.',
   'Your standing order is ready to check and place.':
     'Doimiy buyurtmangiz tayyor. Tekshirib, bering.',
   'not available now': 'hozir mavjud emas',

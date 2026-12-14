@@ -52,8 +52,10 @@ interface StandingLine {
  *   each store without an order for that day is asked to order; the order screen opens with its
  *   usual quantities as grey guesses to accept or change. Once per delivery day.
  *   Decided 2026-12-14 (owner): several reminders, like calendar alerts, each N days before the
- *   delivery day (0 is the day itself) or on the last day to order, at its own time. Each is sent
- *   once per store and delivery day, only while that store can still order for it.
+ *   delivery day or on the last day to order, at its own time. Each is sent once per store and
+ *   delivery day, only while that store can still order for it. A reminder on the delivery day
+ *   itself (0 days before) is instead "your delivery is today", sent to a store that has an order
+ *   for today whose delivery is not done yet.
  * - Standing orders: a store saves a repeating order per supplier and its delivery weekdays. From
  *   the day before the last day to order, it becomes a saved order (truck draft) for the person
  *   who set it up, who is asked to confirm it. Never placed on its own; a draft already open for
@@ -366,12 +368,16 @@ export class OrderAutomationService {
           const open = deliveryDays(terms, local.today, local.now, ahead).filter((d) => d.open);
           for (const r of reminders) {
             if (local.now < r.time) continue;
+            if (r.daysBefore === 0) {
+              if (await this.deliveryToday(tx, o, l, r, local.today)) p++;
+              continue;
+            }
             // The delivery day this reminder is for today: N days ahead, or the one whose last
             // day to order is today.
             const d =
               r.daysBefore === null
                 ? open.find((x) => x.orderBy.date === local.today)
-                : open.find((x) => x.date === addDays(local.today, r.daysBefore!));
+                : open.find((x) => x.date === addDays(local.today, r.daysBefore ?? 0));
             if (!d) continue;
             if (await this.promptStore(tx, o, l, d, r, local.today)) p++;
           }
@@ -444,6 +450,58 @@ export class OrderAutomationService {
   }
 
   /**
+   * Decided 2026-12-14 (owner): the reminder on the delivery day tells a store with an order for
+   * today that its delivery is today (with the expected time when the seller set one). Not sent
+   * once that delivery is completed.
+   */
+  private async deliveryToday(
+    tx: Tx,
+    seller: { id: string; name: string },
+    l: { id: string; contractorOrgId: string; orderRemindersSent: Prisma.JsonValue },
+    r: Reminder,
+    today: string,
+  ): Promise<boolean> {
+    const order = await tx.order.findFirst({
+      where: {
+        organizationId: seller.id,
+        contractorOrgId: l.contractorOrgId,
+        deliveryDate: day(today),
+        status: 'placed',
+      },
+      select: { id: true, expectedTime: true },
+    });
+    if (!order) return false;
+    const done = await tx.delivery.findFirst({
+      where: {
+        organizationId: seller.id,
+        contractorOrgId: l.contractorOrgId,
+        deliveryDate: day(today),
+        status: { not: 'draft' },
+      },
+      select: { id: true },
+    });
+    if (done) return false;
+    const key = reminderKey(r);
+    if (!(await this.claimReminder(tx, l, today, key, today, false))) return false;
+    await this.tell(
+      tx,
+      seller.id,
+      l.contractorOrgId,
+      null,
+      'order.delivery_today',
+      {
+        sellerId: seller.id,
+        sellerName: seller.name,
+        deliveryDate: today,
+        orderId: order.id,
+        expectedTime: order.expectedTime ?? '',
+      },
+      key,
+    );
+    return true;
+  }
+
+  /**
    * Marks one reminder as sent for one store and delivery day. Claimed before sending, by
    * comparing the whole sent list, so two API instances never send the same one twice.
    */
@@ -453,6 +511,8 @@ export class OrderAutomationService {
     date: string,
     key: string,
     today: string,
+    /** Order reminders also mark the day the store was last asked to order. */
+    asked = true,
   ): Promise<boolean> {
     let current = l.orderRemindersSent;
     for (let tries = 0; tries < 3; tries++) {
@@ -469,7 +529,10 @@ export class OrderAutomationService {
               ? { equals: Prisma.DbNull }
               : { equals: current as Prisma.InputJsonValue },
         },
-        data: { orderRemindersSent: next, orderPromptedFor: day(date) },
+        data: {
+          orderRemindersSent: next,
+          ...(asked ? { orderPromptedFor: day(date) } : {}),
+        },
       });
       if (claimed.count === 1) {
         l.orderRemindersSent = next;
@@ -582,7 +645,7 @@ export class OrderAutomationService {
     sellerId: string,
     storeId: string,
     userIds: string[] | null,
-    type: 'order.prompt' | 'order.standing_due',
+    type: 'order.prompt' | 'order.standing_due' | 'order.delivery_today',
     payload: Record<string, string | number>,
     /** Which reminder, when a store may get several for one delivery day. */
     variant?: string,
