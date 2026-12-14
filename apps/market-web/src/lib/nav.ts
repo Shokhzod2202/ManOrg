@@ -37,7 +37,7 @@ export interface NavGroup {
   items: NavItem[];
 }
 export interface Nav {
-  /** The phone tab bar: four items and More, with Scan in the middle. */
+  /** The phone tab bar: four items and More; Scan in the middle, Stores for distributor admins. */
   tabs: NavItem[];
   /** Everything else, grouped by job, for the More page and the computer sidebar. */
   groups: NavGroup[];
@@ -89,8 +89,11 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
           { name: mark('Organization'), items: [ORGANIZATION] },
         ],
       };
+    // Decided 2026-12-14 (owner): Stores takes Scan's place in the middle of the tab bar; Scan
+    // moves into More, under Selling.
+    const stores: NavItem = { href: '/app/customers', label: mark('Stores'), icon: 'store' };
     return {
-      tabs: [TODAY, ORDERS, SCAN, warehouse, MORE],
+      tabs: [TODAY, ORDERS, stores, warehouse, MORE],
       groups: [
         {
           name: mark('Selling'),
@@ -98,7 +101,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
             { href: '/app/products', label: mark('Catalog & Products'), icon: 'tag' },
             { href: '/app/promotions', label: mark('Promotions'), icon: 'star' },
             { href: '/app/tiers', label: mark('Price tiers'), icon: 'wallet' },
-            { href: '/app/customers', label: mark('Stores'), icon: 'store' },
+            SCAN,
             PAYMENTS,
           ],
         },

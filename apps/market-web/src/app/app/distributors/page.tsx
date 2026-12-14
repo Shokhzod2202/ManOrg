@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { QuickAutoStockIn } from '../../../components/auto-stock-in';
 import { Icon } from '../../../components/icons';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
-import { get, put } from '../../../lib/api';
+import { get, patch, put } from '../../../lib/api';
 import { won } from '../../../lib/format';
 import { useSession } from '../../../lib/session';
 import { move, nextCutoff, sortSuppliers, type Supplier } from '../../../lib/suppliers';
@@ -15,14 +15,40 @@ interface Totals {
   totals: { outstanding: number; pendingPayments: number };
 }
 
+/** Decided 2026-12-14 (owner): a Manual supplier (no Haydar account), listed with the others. */
+interface ManualSupplier {
+  id: string;
+  name: string;
+  phone: string | null;
+  archived: boolean;
+  mergedInto: { id: string } | null;
+  autoStockIn: boolean;
+  itemCount: number;
+  version: number;
+}
+
 /**
  * Decided 2026-12-07 (owner): the store's Suppliers tab (first named Distributors). Every distributor and bakery it buys
  * from, in the order this person sets; a tap opens that supplier's page.
+ * Decided 2026-12-14 (owner): store admins also see their Manual suppliers here, after the
+ * connected ones, and a tap opens the Manual supplier's page to order from its catalog. A small
+ * green Connected label marks connected suppliers and a red Manual label marks Manual ones.
  */
 export default function Suppliers() {
   const { org, me, reloadMe } = useSession();
   const orgId = org?.organization.id ?? '';
   const list = useLoad(() => get<{ items: Supplier[] }>('/market/suppliers'));
+  const admin = org?.role === 'admin';
+  // Manual suppliers are the store admins' own (market.customSuppliers.manage).
+  const manual = useLoad(
+    async () =>
+      admin
+        ? (await get<{ items: ManualSupplier[] }>('/market/custom-suppliers')).items.filter(
+            (m) => !m.archived && !m.mergedInto,
+          )
+        : [],
+    [admin],
+  );
   const owed = useLoad(async () => {
     const approved = (list.data?.items ?? []).filter((s) => s.status === 'approved');
     const rows = await Promise.all(
@@ -39,7 +65,6 @@ export default function Suppliers() {
   const [local, setLocal] = useState<string[] | null>(null);
   const saved = local ?? me?.preferences?.supplierOrder?.[orgId] ?? [];
   const act = useAction();
-  const admin = org?.role === 'admin';
   // Decided 2026-12-13 (owner, #53): Auto Stock In per supplier, switched from its row.
   const [auto, setAuto] = useState<Record<string, boolean>>({});
   const autoAct = useAction();
@@ -50,6 +75,22 @@ export default function Suppliers() {
       put<{ autoStockIn: boolean }>(`/market/stock/suppliers/${id}/auto-stock-in`, { on }),
     );
     setAuto((a) => ({ ...a, [id]: r ? r.autoStockIn : !on }));
+  }
+
+  async function setManualAutoStockIn(m: ManualSupplier, on: boolean) {
+    const r = await autoAct.run(() =>
+      patch<ManualSupplier>(
+        `/market/custom-suppliers/${m.id}`,
+        { autoStockIn: on },
+        { ifMatch: m.version },
+      ),
+    );
+    if (r)
+      manual.setData(
+        (manual.data ?? []).map((x) =>
+          x.id === m.id ? { ...x, autoStockIn: r.autoStockIn, version: r.version } : x,
+        ),
+      );
   }
 
   async function shift(items: Supplier[], id: string, by: -1 | 1) {
@@ -85,10 +126,10 @@ export default function Suppliers() {
           </>
         }
       />
-      <ErrorNote error={act.error ?? autoAct.error} />
+      <ErrorNote error={act.error ?? autoAct.error ?? manual.error} />
       <Loaded
         state={list}
-        isEmpty={(d) => !d.items.length}
+        isEmpty={(d) => !d.items.length && !manual.data?.length}
         empty={t('No suppliers yet. Tap Find more to ask a distributor or bakery to supply you.')}
       >
         {(d) => {
@@ -173,11 +214,14 @@ export default function Suppliers() {
                       <b>{s.organization.name}</b>
                       <span className="muted small">{sub}</span>
                       {/* Decided 2026-12-08: under the name, so a phone keeps the name on one line. */}
-                      {due > 0 ? (
-                        <span className="pill warn" style={{ justifySelf: 'start', marginTop: 4 }}>
-                          {t('Owe {due}', { due: won(due) })}
+                      <span className="row" style={{ gap: 4, marginTop: 4, justifySelf: 'start' }}>
+                        {due > 0 ? (
+                          <span className="pill warn">{t('Owe {due}', { due: won(due) })}</span>
+                        ) : null}
+                        <span className="pill" data-testid="supplier-connected">
+                          {t('Connected')}
                         </span>
-                      ) : null}
+                      </span>
                     </span>
                     <Icon name="right" size={20} />
                   </Link>
@@ -192,6 +236,44 @@ export default function Suppliers() {
                       checked={auto[id] ?? s.autoStockIn ?? false}
                       disabled={autoAct.busy}
                       onChange={(on) => void setAutoStockIn(id, on)}
+                    />
+                  </div>
+                );
+              })}
+              {(manual.data ?? []).map((m) => {
+                const row = (
+                  <Link
+                    key={m.id}
+                    href={`/app/suppliers/own/${m.id}`}
+                    className="list-row"
+                    data-testid="manual-supplier"
+                  >
+                    <span className="ico">
+                      <Icon name="store" />
+                    </span>
+                    <span className="grow">
+                      <b>{m.name}</b>
+                      <span className="muted small">
+                        {[m.phone, t('{n} items', { n: m.itemCount })].filter(Boolean).join(' · ')}
+                      </span>
+                      <span className="row" style={{ gap: 4, marginTop: 4, justifySelf: 'start' }}>
+                        <span className="pill bad" data-testid="supplier-manual">
+                          {t('Manual')}
+                        </span>
+                      </span>
+                    </span>
+                    <Icon name="right" size={20} />
+                  </Link>
+                );
+                if (sorting) return row;
+                return (
+                  <div key={m.id} className="list-row-with-switch">
+                    {row}
+                    <QuickAutoStockIn
+                      name={m.name}
+                      checked={m.autoStockIn}
+                      disabled={autoAct.busy}
+                      onChange={(on) => void setManualAutoStockIn(m, on)}
                     />
                   </div>
                 );
