@@ -294,3 +294,101 @@ describe('public catalog link (CAT-1 to CAT-10)', () => {
     expect(audit.map((a) => a.action)).toContain('catalog_link.revoke');
   });
 });
+
+describe('public catalog pages and photo copies (decided 2026-12-14)', () => {
+  it('returns a page and still finds a later product by search or category', async () => {
+    const seller = await org('Paged Wholesale', 'distributor');
+    const d = () => api.as(seller.admin, seller.id);
+    const grains = (await d().post('/market/product-categories').send({ name: 'Grains' })).body;
+    const oils = (await d().post('/market/product-categories').send({ name: 'Oils' })).body;
+    const ids: string[] = [];
+    for (let n = 1; n <= 25; n += 1) {
+      const row = await d()
+        .post('/market/products')
+        .send({
+          name: `Paged item ${String(n).padStart(2, '0')}`,
+          anchorPrice: 1000 + n,
+          typeId: n === 25 ? oils.id : grains.id,
+        })
+        .expect(201);
+      ids.push(row.body.id as string);
+    }
+    const made = await d().post('/market/catalog-link').expect(201);
+    const link = made.body.link.token as string;
+    const before = (await d().get('/market/catalog-link').expect(200)).body.last30Days.views;
+    const all = await pub(link).expect(200);
+    expect(all.body.total).toBe(25);
+    expect(all.body.items).toHaveLength(25);
+    expect(all.body.limit).toBeNull();
+    expect(all.body.categories.map((c: { name: string }) => c.name).sort()).toEqual([
+      'Grains',
+      'Oils',
+    ]);
+    const page = await pub(link, '?limit=10').expect(200);
+    expect(page.body.items).toHaveLength(10);
+    expect(page.body.total).toBe(25);
+    expect(page.body.limit).toBe(10);
+    expect(page.body.offset).toBe(0);
+    expect(page.body.categories).toHaveLength(2);
+    const next = await pub(link, '?limit=10&offset=10').expect(200);
+    const pageIds = new Set(
+      [...page.body.items, ...next.body.items].map((i: { id: string }) => i.id),
+    );
+    expect(pageIds.size).toBe(20);
+    const needle = ids[24]!;
+    expect(page.body.items.map((i: { id: string }) => i.id)).not.toContain(needle);
+    const found = await pub(link, '?q=item%2025&limit=10').expect(200);
+    expect(found.body.items.map((i: { id: string }) => i.id)).toEqual([needle]);
+    expect(found.body.total).toBe(1);
+    const oilsOnly = await pub(link, `?type=${oils.id}&limit=10`).expect(200);
+    expect(oilsOnly.body.items.map((i: { id: string }) => i.id)).toEqual([needle]);
+    expect(oilsOnly.body.categories).toHaveLength(2);
+    // The first page counts one view; a later page and a search do not.
+    const views = (await d().get('/market/catalog-link').expect(200)).body.last30Days.views;
+    expect(views).toBe(before + 2);
+    await pub(link, '?limit=10&offset=20').expect(200);
+    await pub(link, '?q=item').expect(200);
+    expect((await d().get('/market/catalog-link').expect(200)).body.last30Days.views).toBe(views);
+    await pub(link, '?limit=0').expect(400);
+    await pub(link, '?limit=101').expect(400);
+  });
+
+  it('stores a small copy beside the original and the catalog points at both', async () => {
+    const sharp = (await import('sharp')).default;
+    const jpeg = await sharp({
+      create: { width: 900, height: 700, channels: 3, background: '#8b4513' },
+    })
+      .jpeg({ quality: 90 })
+      .toBuffer();
+    const seller = await org('Photo Wholesale', 'distributor');
+    const d = () => api.as(seller.admin, seller.id);
+    const image = await d()
+      .post('/market/product-images')
+      .attach('file', jpeg, 'can.jpg')
+      .expect(201);
+    expect(image.body.imageKey).toMatch(/\.product\..+\.jpg$/);
+    expect(image.body.thumbnailUrl).toMatch(/\.thumb\..+\.webp\?/);
+    const product = await d()
+      .post('/market/products')
+      .send({ name: 'Photo can', anchorPrice: 900, imageKey: image.body.imageKey })
+      .expect(201);
+    const link = (await d().post('/market/catalog-link').expect(201)).body.link.token as string;
+    const page = await pub(link).expect(200);
+    const item = page.body.items.find((i: { id: string }) => i.id === product.body.id);
+    expect(item.imageUrl).toContain(image.body.imageKey);
+    expect(item.thumbnailUrl).toMatch(/\.thumb\..+\.webp\?/);
+    expect(item.thumbnailUrl).not.toBe(item.imageUrl);
+    const original = await api.http.get(
+      new URL(item.imageUrl).pathname + new URL(item.imageUrl).search,
+    );
+    expect(original.status).toBe(200);
+    expect(Buffer.from(original.body).equals(jpeg)).toBe(true);
+    const thumb = await api.http.get(
+      new URL(item.thumbnailUrl).pathname + new URL(item.thumbnailUrl).search,
+    );
+    expect(thumb.status).toBe(200);
+    expect(thumb.headers['content-type']).toContain('image/webp');
+    expect(Number(thumb.headers['content-length'])).toBeLessThan(jpeg.length);
+    expect(thumb.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+  });
+});

@@ -40,6 +40,31 @@ export function thumbKey(avatarKey: string): string | null {
   return `${m[1]}.thumb.${m[3]}.webp`;
 }
 
+/**
+ * Decided 2026-12-14: the small copy of a product picture sits next to the original under a name
+ * made from it (`<organization id>.thumb.<uuid>.webp`). No database row points at it, and the
+ * original is kept. Null for keys that are not product pictures. The id in the name is the
+ * picture's own id, so it does not collide with a profile picture's copy.
+ */
+export function productThumbKey(productKey: string): string | null {
+  const m = KEY.exec(productKey);
+  if (!m || m[2] !== 'product') return null;
+  return `${m[1]}.thumb.${m[3]}.webp`;
+}
+
+/** Images never change once stored (a new upload is a new key), so browsers may keep them. */
+export function imageCacheControl(
+  ext: FileExt,
+  expires: number,
+  nowSec = Math.floor(Date.now() / 1000),
+): string {
+  if (ext === 'jpg' || ext === 'png' || ext === 'webp') {
+    return 'public, max-age=31536000, immutable';
+  }
+  const left = expires - nowSec;
+  return `private, max-age=${Math.max(0, Math.min(left, 86_400))}`;
+}
+
 export function newKey(organizationId: string, kind: FileKind, ext: FileExt): string {
   return `${organizationId}.${kind}.${randomUUID()}.${ext}`;
 }

@@ -125,8 +125,12 @@ export class CatalogService {
     const ext = sniffImage(file.buffer);
     if (!ext) throw Errors.validation({ file: ['Use a JPEG, PNG or WebP picture.'] });
     const key = newKey(org.organizationId, 'product', ext);
-    await this.storage.put(key, file.buffer, CONTENT_TYPES[ext]);
-    return { imageKey: key, imageUrl: await this.storage.signedUrl(key) };
+    await this.storage.storeProductPhoto(key, file.buffer, CONTENT_TYPES[ext]);
+    return {
+      imageKey: key,
+      imageUrl: await this.storage.signedUrl(key),
+      thumbnailUrl: await this.storage.productThumbUrl(key),
+    };
   }
 
   /** Links to a product's other pictures (decided 2026-12-10). */

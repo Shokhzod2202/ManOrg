@@ -75,7 +75,11 @@ export class ProductsService {
    */
   async placeholderImage(org: OrgContext): Promise<string> {
     const key = newKey(org.organizationId, 'product', 'png');
-    await this.storage.put(key, Buffer.from(PLACEHOLDER_PNG, 'base64'), CONTENT_TYPES.png);
+    await this.storage.storeProductPhoto(
+      key,
+      Buffer.from(PLACEHOLDER_PNG, 'base64'),
+      CONTENT_TYPES.png,
+    );
     return key;
   }
 
@@ -88,8 +92,12 @@ export class ProductsService {
     const ext = sniffImage(file.buffer);
     if (!ext) throw Errors.validation({ file: ['Use a JPEG, PNG or WebP picture.'] });
     const key = newKey(org.organizationId, 'product', ext);
-    await this.storage.put(key, file.buffer, CONTENT_TYPES[ext]);
-    return { imageKey: key, imageUrl: await this.storage.signedUrl(key) };
+    await this.storage.storeProductPhoto(key, file.buffer, CONTENT_TYPES[ext]);
+    return {
+      imageKey: key,
+      imageUrl: await this.storage.signedUrl(key),
+      thumbnailUrl: await this.storage.productThumbUrl(key),
+    };
   }
 
   list(user: AuthUser, org: OrgContext) {

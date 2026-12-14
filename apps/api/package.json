@@ -14,7 +14,8 @@
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset --force",
     "platform-admin:add": "tsx scripts/platform-admin-add.ts",
-    "avatars:backfill": "tsx scripts/avatar-thumbnails.ts"
+    "avatars:backfill": "tsx scripts/avatar-thumbnails.ts",
+    "product-thumbs:backfill": "tsx scripts/product-thumbnails.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.9.0",

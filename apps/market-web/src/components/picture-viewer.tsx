@@ -10,17 +10,32 @@ import { t } from '../lib/i18n';
  */
 export function PictureViewer({
   urls,
+  thumbs,
   name,
   onClose,
 }: {
+  /** The originals. Only the picture on screen is requested. */
   urls: string[];
+  /** Small copies, one per original. Left out, the originals are the pictures. */
+  thumbs?: (string | null)[];
   name: string;
   onClose: () => void;
 }) {
   const [i, setI] = useState(0);
   const [touchX, setTouchX] = useState<number | null>(null);
+  const [fullReady, setFullReady] = useState(false);
   const n = urls.length;
   const go = (d: number) => setI((v) => (v + d + n) % n);
+  const thumb = thumbs?.[i] || urls[i] || '';
+  const full = urls[i] ?? '';
+  const swap = Boolean(full && thumb && full !== thumb);
+  // Drop the previous original before paint, so the small copy stays up while the next one loads.
+  const fullKey = `${i}\0${full}`;
+  const [shownKey, setShownKey] = useState(fullKey);
+  if (shownKey !== fullKey) {
+    setShownKey(fullKey);
+    setFullReady(false);
+  }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -69,7 +84,31 @@ export function PictureViewer({
           setTouchX(null);
         }}
       >
-        <img src={urls[i]} alt={name} />
+        <img
+          src={thumb}
+          alt={name}
+          width={360}
+          height={360}
+          decoding="async"
+          data-testid="picture-preview"
+        />
+        {swap ? (
+          <img
+            className={fullReady ? 'pic-viewer-full on' : 'pic-viewer-full'}
+            src={full}
+            alt=""
+            width={360}
+            height={360}
+            decoding="async"
+            onLoad={() => setFullReady(true)}
+            data-testid="picture-full"
+          />
+        ) : null}
+        {swap && !fullReady ? (
+          <span className="pic-viewer-loading" role="status" data-testid="picture-loading">
+            {t('Loading…')}
+          </span>
+        ) : null}
         {n > 1 ? (
           <>
             <button
@@ -96,17 +135,20 @@ export function PictureViewer({
           <span className="pic-viewer-count">
             {i + 1} / {n}
           </span>
-          {urls.map((u, k) => (
-            <button
-              key={u}
-              type="button"
-              className={k === i ? 'on' : ''}
-              onClick={() => setI(k)}
-              aria-label={t('Picture {n}', { n: k + 1 })}
-            >
-              <img src={u} alt="" />
-            </button>
-          ))}
+          {urls.map((u, k) => {
+            const small = thumbs?.[k] || u;
+            return (
+              <button
+                key={u}
+                type="button"
+                className={k === i ? 'on' : ''}
+                onClick={() => setI(k)}
+                aria-label={t('Picture {n}', { n: k + 1 })}
+              >
+                <img src={small} alt="" width={48} height={48} loading="lazy" decoding="async" />
+              </button>
+            );
+          })}
         </div>
       ) : null}
     </div>,
