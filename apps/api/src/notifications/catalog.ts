@@ -55,6 +55,14 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
   },
   { type: 'order.prompt', group: 'orders', audience: 'admins', employees: true, orgs: STORE },
   { type: 'order.standing_due', group: 'orders', audience: 'admins', employees: true, orgs: STORE },
+  // Decided 2026-12-14 (owner): the supplier's reminder on the delivery day.
+  {
+    type: 'order.delivery_today',
+    group: 'orders',
+    audience: 'admins',
+    employees: true,
+    orgs: STORE,
+  },
   {
     type: 'order.expected_time',
     group: 'orders',

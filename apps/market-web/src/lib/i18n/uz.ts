@@ -2099,6 +2099,7 @@ export const uz: Record<string, string> = {
     'Bu bitta odamga boradi, masalan vazifa kimga berilgan boʻlsa.',
   'Time to order from a supplier': 'Yetkazib beruvchiga buyurtma berish vaqti',
   'Who gets notifications': 'Bildirishnomalarni kim oladi',
+  'Your delivery is today': 'Yetkazma bugun',
   'Add @{bot} to the chat, then send the code there. A code works once, for one hour.':
     '@{bot} ni chatga qoʻshing, soʻng kodni u yerga yuboring. Kod bir marta, bir soat ishlaydi.',
   'Add to a channel': 'Kanalga qoʻshish',
@@ -2173,6 +2174,12 @@ export const uz: Record<string, string> = {
   'reminds {n} days after an unpaid delivery': 'toʻlanmagan yetkazmadan {n} kun keyin eslatadi',
   '{store} owes nothing now.': '{store}ning hozir qarzi yoʻq.',
   '{store} was already reminded today.': '{store}ga bugun allaqachon eslatilgan.',
+  '+ Add reminder': '+ Eslatma qoʻshish',
+  '1 day before delivery': 'Yetkazishdan 1 kun oldin',
+  'A reminder is not sent once that store can no longer order for that day.':
+    'Doʻkon u kun uchun buyurtma bera olmay qolgach, eslatma yuborilmaydi.',
+  'Add at least one reminder, or switch them off.':
+    'Kamida bitta eslatma qoʻshing yoki eslatmalarni oʻchiring.',
   'Ask stores to order': 'Doʻkonlardan buyurtma soʻrash',
   'Ask stores to order, and confirm trusted stores at once.':
     'Doʻkonlardan buyurtma soʻrang, ishonchli doʻkonlarnikini darhol tasdiqlang.',
@@ -2189,22 +2196,33 @@ export const uz: Record<string, string> = {
     'Hali distribyutorlar yoʻq. Doimiy buyurtmalar distribyutorlar bilan ishlaydi.',
   'No products yet. Start from your usual order.':
     'Hali mahsulotlar yoʻq. Odatiy buyurtmangizdan boshlang.',
+  'On the delivery day': 'Yetkazish kuni',
+  'On the delivery day, stores with an order for that day are told their delivery is today.':
+    'Yetkazish kuni oʻsha kunga buyurtmasi bor doʻkonlarga yetkazma bugun ekani aytiladi.',
+  'On the last day to order': 'Buyurtmaning oxirgi kunida',
   'On the last day to order, stores without an order get a message. Their usual order is ready to check and confirm.':
     'Buyurtmaning oxirgi kunida buyurtma bermagan doʻkonlarga xabar boradi. Odatiy buyurtmasi tekshirib tasdiqlashga tayyor.',
   'Order automation': 'Buyurtmalarni avtomatlashtirish',
+  'Remove reminder': 'Eslatmani olib tashlash',
   'Repeat this order': 'Bu buyurtmani takrorlash',
   'Send order reminders': 'Buyurtma eslatmalarini yuborish',
   'Standing orders': 'Doimiy buyurtmalar',
+  'Stores without an order for a delivery day get a reminder at each time you set. Their usual order is ready to check and confirm.':
+    'Yetkazish kuni uchun buyurtma bermagan doʻkonlar siz belgilagan har bir vaqtda eslatma oladi. Odatiy buyurtmasi tekshirib tasdiqlashga tayyor.',
   'The same order every week. We get it ready for you to check and place.':
     'Har hafta bir xil buyurtma. Biz tayyorlaymiz, siz tekshirib berasiz.',
+  'The same reminder twice is kept once.': 'Bir xil eslatma bir marta saqlanadi.',
   'Time to order: your usual order is ready to check.':
     'Buyurtma vaqti: odatiy buyurtmangiz tekshirishga tayyor.',
   'Up to (won, empty for any amount)': 'Gacha (von, boʻsh boʻlsa istalgan summa)',
   'Use my usual order': 'Odatiy buyurtmamni ishlatish',
+  When: 'Qachon',
   'You confirm each order': 'Har bir buyurtmani oʻzingiz tasdiqlaysiz',
+  'Your delivery from {sellerName} is today.': '{sellerName}dan yetkazma bugun.',
   'Your standing order is ready to check and place.':
     'Doimiy buyurtmangiz tayyor. Tekshirib, bering.',
   'not available now': 'hozir mavjud emas',
+  '{n} days before delivery': 'Yetkazishdan {n} kun oldin',
   '1 order': '1 ta buyurtma',
   '1 product': '1 ta mahsulot',
   'Actions for {name}': '{name} uchun amallar',
