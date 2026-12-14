@@ -48,6 +48,11 @@ const schema = z
     REDIS_URL: z.string().default('redis://localhost:6379'),
     /** `true` on the API instances that should run scheduled jobs; any number may, each job runs once. */
     JOBS_ENABLED: z.enum(['true', 'false']).default('false'),
+    /**
+     * Decided 2026-12-14: `true` makes the missing small product pictures after startup, without
+     * blocking the API. Off unless set. The same work is `pnpm --filter @manorg/api product-thumbs:backfill`.
+     */
+    PRODUCT_THUMB_BACKFILL: z.enum(['true', 'false']).default('false'),
     /** Queue name; separate names keep test runs apart from a running server. */
     JOBS_QUEUE: z.string().default('manorg-jobs'),
     /** AI bot (spec section 10): the model sits behind a provider interface (open question 12). */

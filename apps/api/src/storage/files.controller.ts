@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
 import { Controller, Get, Headers, Param, Res } from '@nestjs/common';
 import { type Response } from 'express';
 import { z } from 'zod';
 import { Errors } from '../common/errors';
 import { Public } from '../common/request-context';
 import { ZodQuery } from '../common/zod';
-import { CONTENT_TYPES, parseKey } from './storage-keys';
+import { CONTENT_TYPES, imageCacheControl, parseKey } from './storage-keys';
 import { StorageService, verifyFileSignature } from './storage.service';
 
 const signedQuery = z.object({
@@ -16,6 +17,10 @@ const signedQuery = z.object({
 /**
  * Serves stored files for the local driver. The link itself is the credential: it names one file
  * and expires (SIGNED_URL_TTL_SECONDS), like a presigned S3 link. Production uses S3 links instead.
+ *
+ * Decided 2026-12-14: the bytes are streamed, not read into memory. An image never changes (every
+ * upload gets a new key), so its response is `public, max-age=31536000, immutable` with an ETag
+ * and Last-Modified. Other files keep the shorter private cache from issue #13.
  */
 @Public()
 @Controller('files')
@@ -34,17 +39,14 @@ export class FilesController {
     if (!parsed || !verifyFileSignature(key, query.expires, query.signature)) {
       throw Errors.notFound('File');
     }
-    const body = await this.storage.readLocal(key);
-    if (!body) throw Errors.notFound('File');
-    // Issue #13: a stored file never changes (every upload gets a new key), so its key names its
-    // content: the tag answers "not modified" even when the link's signature is a newer one, and
-    // the browser keeps it for as long as this link is valid (at most a day).
+    const file = await this.storage.localStat(key);
+    if (!file) throw Errors.notFound('File');
     const etag = `"${createHash('sha256').update(key).digest('base64url').slice(0, 27)}"`;
-    const left = query.expires - Math.floor(Date.now() / 1000);
-    const headers = {
+    const headers: Record<string, string> = {
       'Content-Type': CONTENT_TYPES[parsed.ext],
-      'Cache-Control': `private, max-age=${Math.max(0, Math.min(left, 86_400))}`,
+      'Cache-Control': imageCacheControl(parsed.ext, query.expires),
       ETag: etag,
+      'Last-Modified': file.mtime.toUTCString(),
       'X-Content-Type-Options': 'nosniff',
       'Accept-Ranges': 'bytes',
     };
@@ -54,10 +56,13 @@ export class FilesController {
     }
     // Decided 2026-11-30: parts of a file (HTTP Range), which phones need to play videos.
     const part = range ? /^bytes=(\d*)-(\d*)$/.exec(range.trim()) : null;
+    let start = 0;
+    let end = file.size - 1;
+    let status = 200;
     if (part && (part[1] || part[2])) {
-      const size = body.length;
-      let start = part[1] ? Number(part[1]) : size - Number(part[2]);
-      let end = part[1] && part[2] ? Number(part[2]) : size - 1;
+      const size = file.size;
+      start = part[1] ? Number(part[1]) : size - Number(part[2]);
+      end = part[1] && part[2] ? Number(part[2]) : size - 1;
       start = Math.max(0, start);
       end = Math.min(end, size - 1);
       if (start > end || start >= size) {
@@ -67,12 +72,23 @@ export class FilesController {
           .end();
         return;
       }
-      res
-        .status(206)
-        .set({ ...headers, 'Content-Range': `bytes ${start}-${end}/${size}` })
-        .send(body.subarray(start, end + 1));
-      return;
+      status = 206;
+      headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
     }
-    res.status(200).set(headers).send(body);
+    const length = end - start + 1;
+    headers['Content-Length'] = String(length);
+    const stream = createReadStream(file.filePath, status === 206 ? { start, end } : undefined);
+    await new Promise<void>((resolve) => {
+      stream.on('error', () => {
+        stream.destroy();
+        if (!res.headersSent) res.status(500).end();
+        else res.destroy();
+        resolve();
+      });
+      res.on('finish', () => resolve());
+      res.on('close', () => resolve());
+      res.status(status).set(headers);
+      stream.pipe(res);
+    });
   }
 }

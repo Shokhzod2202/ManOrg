@@ -680,6 +680,23 @@ export const ko: Record<string, string> = {
   Selling: '판매',
   'Send a payment': '입금 보내기',
   'Send change request': '변경 요청 보내기',
+  // Decided 2026-12-14 (owner): an order already placed for the chosen day.
+  'Add new products': '새 제품 추가',
+  'Add new products ({n})': '새 제품 추가 ({n})',
+  'Add the products you picked to this order, or change it.':
+    '고른 제품을 이 주문에 추가하거나 주문을 변경하세요.',
+  'Change the order': '주문 변경',
+  'Change this order or add new products to it. {name} confirms each change.':
+    '이 주문을 변경하거나 새 제품을 추가하세요. {name}이(가) 각 변경을 확인합니다.',
+  'For {day} · {items} · {pieces}': '{day} 배송 · {items} · {pieces}',
+  'New products to add': '추가할 새 제품',
+  'Order is Already Placed!': '이미 주문했습니다!',
+  'Products you add now go to your order for {day}.':
+    '지금 추가하는 제품은 {day} 주문에 들어갑니다.',
+  'Sent to {name}. They accept or reject each line, and you get a notice.':
+    '{name}에 보냈습니다. 품목마다 수락하거나 거절하며, 알림을 받습니다.',
+  'Show order': '주문 보기',
+  'Your order is updated.': '주문이 변경되었습니다.',
   'Send count': '조사 보내기',
   'Send it anywhere: chat, Telegram, a printed note. A store that opens it sees you and asks to buy in one tap. You accept it here, with its price tier and delivery days.':
     '어디로든 보내세요: 채팅, 텔레그램, 인쇄한 메모. 링크를 연 매장은 우리를 보고 한 번에 구매를 요청합니다. 여기서 가격 등급과 배송 요일을 정해 수락하세요.',
@@ -1147,13 +1164,14 @@ export const ko: Record<string, string> = {
     '아직 메시지가 없습니다. 주문, 가격, 배송에 대해 {name}에 물어보세요.',
   'No suppliers yet. Find one under Find suppliers.':
     '공급업체가 아직 없습니다. 공급업체 찾기에서 찾아보세요.',
-  // Decided 2026-12-13: a store's own suppliers (Suppliers page).
-  'Your own suppliers': '내 공급업체',
-  'Your own supplier': '내 공급업체',
+  // Decided 2026-12-13: a store's own suppliers (Suppliers page); named Manual suppliers 2026-12-14.
+  Manual: '수동',
+  'Manual suppliers': '수동 공급업체',
+  'Manual supplier': '수동 공급업체',
   'Add supplier': '공급업체 추가',
   'Supplier name': '공급업체 이름',
   'Phone (optional)': '전화번호 (선택)',
-  'No suppliers of your own yet.': '아직 추가한 공급업체가 없습니다.',
+  'No Manual suppliers yet.': '아직 수동 공급업체가 없습니다.',
   'Show archived ({n})': '보관된 항목 보기 ({n})',
   'Hide archived': '보관된 항목 숨기기',
   'This supplier is archived.': '보관된 공급업체입니다.',

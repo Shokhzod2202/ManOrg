@@ -24,7 +24,9 @@ interface Item {
   available: boolean;
   type: { id: string; name: string } | null;
   imageUrl: string | null;
+  thumbnailUrl?: string | null;
   moreImageUrls?: string[];
+  moreThumbnailUrls?: (string | null)[];
   price: number | null;
   boxPrice: number | null;
   sale: { salePrice: number; boxSalePrice: number | null; until: string | null } | null;
@@ -43,9 +45,16 @@ interface Catalog {
   showPrices: boolean;
   categories: { id: string; name: string }[];
   items: Item[];
+  /** How many products match, including ones not on this page. */
+  total?: number;
+  /** Products a promotion names, so they still show when the page does not include them. */
+  featured?: Item[];
   /** PRM-3: promotions the distributor shows to everyone who opens the link. */
   promotions?: { id: string; title: string; note: string | null; productIds: string[] }[];
 }
+
+/** Decided 2026-12-14: the grid draws this many products, then Show more. */
+const PAGE = 48;
 
 interface Ordered {
   status: 'pending' | 'approved';
@@ -91,6 +100,17 @@ export function PublicCatalog({ token }: { token: string }) {
   const [q, setQ] = useState('');
   const query = useDebounced(q, 250);
   const [cat, setCat] = useState('');
+  const [items, setItems] = useState<Item[]>([]);
+  const [total, setTotal] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const filterKey = `${token}\0${query}\0${cat}`;
+  const [offset, setOffset] = useState(0);
+  const [offsetFilter, setOffsetFilter] = useState(filterKey);
+  if (offsetFilter !== filterKey) {
+    setOffsetFilter(filterKey);
+    setOffset(0);
+  }
+  const offsetNow = offsetFilter === filterKey ? offset : 0;
   const [basket, setBasket] = useState<Basket>({});
   const [ordering, setOrdering] = useState(false);
   const [storeId, setStoreId] = useState<string | null>(null);
@@ -119,21 +139,32 @@ export function PublicCatalog({ token }: { token: string }) {
     const p = new URLSearchParams();
     if (query) p.set('q', query);
     if (cat) p.set('type', cat);
+    p.set('limit', String(PAGE));
+    p.set('offset', String(offsetNow));
     const s = p.toString();
     let live = true;
+    setBusy(true);
     load.setError(null);
-    get<Catalog>(`/public/catalog/${token}${s ? `?${s}` : ''}`, { org: null })
-      .then((r) => live && setData(r))
+    get<Catalog>(`/public/catalog/${token}?${s}`, { org: null })
+      .then((r) => {
+        if (!live) return;
+        setData(r);
+        setTotal(typeof r.total === 'number' ? r.total : r.items.length);
+        setItems((prev) => (offsetNow === 0 ? r.items : [...prev, ...r.items]));
+      })
       .catch((e) => {
         if (!live) return;
         if (e instanceof ApiError && e.status === 404) setMissing(true);
         else
           load.setError(e instanceof ApiError ? e.message : t('Something went wrong. Try again.'));
+      })
+      .finally(() => {
+        if (live) setBusy(false);
       });
     return () => {
       live = false;
     };
-  }, [token, query, cat]);
+  }, [token, query, cat, offsetNow]);
 
   // CAT-3: a store already accepted sees its own price.
   useEffect(() => {
@@ -191,7 +222,13 @@ export function PublicCatalog({ token }: { token: string }) {
     void order(stores[0]!.organization.id);
   }, [returned, ready, me, data, stores.length, lines.length]);
 
-  const shown = useMemo(() => data?.items ?? [], [data]);
+  const shown = items;
+  const byId = useMemo(() => {
+    const map = new Map<string, Item>();
+    for (const i of items) map.set(i.id, i);
+    for (const i of data?.featured ?? []) if (!map.has(i.id)) map.set(i.id, i);
+    return map;
+  }, [items, data?.featured]);
 
   if (missing)
     return (
@@ -279,7 +316,7 @@ export function PublicCatalog({ token }: { token: string }) {
       {!q && !cat
         ? (data.promotions ?? []).map((p) => {
             const list = p.productIds
-              .map((id) => data.items.find((i) => i.id === id))
+              .map((id) => byId.get(id))
               .filter((i): i is Item => !!i && i.available);
             if (!list.length) return null;
             return (
@@ -300,8 +337,15 @@ export function PublicCatalog({ token }: { token: string }) {
                         : (i.sale?.salePrice ?? i.price);
                     return (
                       <div key={i.id} className="promoted-card">
-                        {i.imageUrl ? (
-                          <img src={i.imageUrl} alt="" width={96} height={96} />
+                        {i.thumbnailUrl || i.imageUrl ? (
+                          <img
+                            src={i.thumbnailUrl || i.imageUrl || ''}
+                            alt=""
+                            width={96}
+                            height={96}
+                            loading="lazy"
+                            decoding="async"
+                          />
                         ) : (
                           <span className="promoted-noimg" />
                         )}
@@ -407,6 +451,22 @@ export function PublicCatalog({ token }: { token: string }) {
           {query || cat ? t('Nothing matches. Try another word.') : t('No products yet.')}
         </div>
       )}
+      {total > shown.length ? (
+        <div className="stack" style={{ gap: 8 }}>
+          <span className="small muted">
+            {t('Showing {n} of {total}', { n: shown.length, total })}
+          </span>
+          <button
+            type="button"
+            className="ghost"
+            disabled={busy}
+            onClick={() => setOffset(shown.length)}
+            data-testid="catalog-more"
+          >
+            {t('Show more')}
+          </button>
+        </div>
+      ) : null}
 
       {done ? (
         <div className="card stack catalog-bar" data-testid="catalog-sent">

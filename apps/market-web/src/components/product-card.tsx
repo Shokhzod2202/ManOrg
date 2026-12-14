@@ -18,8 +18,12 @@ export interface CardProduct {
   halalCertUntil?: string | null;
   expiryDate?: string | null;
   imageUrl?: string | null;
+  /** Decided 2026-12-14: the small copy the grid shows. The original stays in imageUrl. */
+  thumbnailUrl?: string | null;
   /** Decided 2026-12-10 (owner): the other pictures, seen when the picture is opened. */
   moreImageUrls?: string[];
+  /** Small copies of the other pictures, in the same order. Null where no copy exists. */
+  moreThumbnailUrls?: (string | null)[];
   available?: boolean;
   hidden?: boolean;
   sale?: { salePrice: number; until: string | null } | null;
@@ -70,6 +74,11 @@ export function ProductCard({
   const onSale = !!p.sale;
   const [viewing, setViewing] = useState(false);
   const pictures = p.imageUrl ? [p.imageUrl, ...(p.moreImageUrls ?? [])] : [];
+  const previews = pictures.map((url, i) => {
+    if (i === 0) return p.thumbnailUrl || url;
+    return p.moreThumbnailUrls?.[i - 1] || url;
+  });
+  const gridSrc = previews[0] ?? '';
   const struck = was != null && price != null && was > price ? was : null;
   return (
     <article className={`product-card${p.available === false ? ' off' : ''}`} data-testid={testId}>
@@ -85,7 +94,15 @@ export function ProductCard({
             aria-label={t('Open the pictures of {name}', { name: p.name })}
             data-testid="picture-open"
           >
-            <img src={p.imageUrl} alt="" loading="lazy" />
+            <img
+              src={gridSrc}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              width={104}
+              height={120}
+              data-testid="product-photo"
+            />
             {pictures.length > 1 ? (
               <span className="product-card-pic-count">+{pictures.length - 1}</span>
             ) : null}
@@ -98,7 +115,12 @@ export function ProductCard({
           </div>
         )}
         {viewing ? (
-          <PictureViewer urls={pictures} name={p.name} onClose={() => setViewing(false)} />
+          <PictureViewer
+            urls={pictures}
+            thumbs={previews}
+            name={p.name}
+            onClose={() => setViewing(false)}
+          />
         ) : null}
         {side}
       </div>

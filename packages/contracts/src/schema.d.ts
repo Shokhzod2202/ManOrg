@@ -1792,7 +1792,7 @@ export interface paths {
         };
         /**
          * Download a stored file through a signed, expiring link
-         * @description Links come from API responses (for example Product.imageUrl). Used with local storage. A link stays the same for a whole time window (valid between one and two link lifetimes), so repeat loads hit the browser cache. Profile pictures point at a 256 px WebP copy when one exists.
+         * @description Links come from API responses (for example Product.imageUrl). Used with local storage. A link stays the same for a whole time window (valid between one and two link lifetimes). The bytes are streamed. Images (a new upload is always a new key) send `Cache-Control: public, max-age=31536000, immutable`, an ETag, Last-Modified and Content-Length; If-None-Match returns 304. Other files keep `private, max-age` up to when the link expires (at most a day). Profile pictures point at a 256 px WebP copy when one exists. Product pictures point at a 360 px WebP copy from thumbnailUrl when one exists.
          */
         get: operations["getFile"];
         put?: never;
@@ -5067,9 +5067,29 @@ export interface paths {
         };
         /**
          * A distributor's public catalog (no account)
-         * @description Decided 2026-12-10 (owner, CAT-2, CAT-3, CAT-7, CAT-8). Read-only and rate-limited per network address. The token carries the organization id; the server reads the link inside that organization with row-level security on. Visible products only, with the anchor price per item and per box and a running sale, unless prices are hidden (then null). No stock, costs, other stores or tier names. index is false unless the distributor is listed in the directory (noindex). A view is counted when opened without search or filter. 404 for a wrong, old or turned-off link.
+         * @description Decided 2026-12-10 (owner, CAT-2, CAT-3, CAT-7, CAT-8). Read-only and rate-limited per network address. The token carries the organization id; the server reads the link inside that organization with row-level security on. Visible products only, with the anchor price per item and per box and a running sale, unless prices are hidden (then null). No stock, costs, other stores or tier names. index is false unless the distributor is listed in the directory (noindex). A view is counted on the first page (no offset) without search, category or preview. 404 for a wrong, old or turned-off link. Decided 2026-12-14: optional limit (1 to 100) and offset page the products; leaving limit out still returns every match. thumbnailUrl is the small copy and imageUrl stays the original. featured lists promotion products so a page can still show them.
          */
         get: operations["publicCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/catalog/{token}/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Short summary for a catalog link card (no account)
+         * @description Decided 2026-12-14 (owner). What Telegram, KakaoTalk and WhatsApp read for /c/{token}: the organization name, how many visible products it has, up to three busiest categories, a logo link, up to six product picture links (promoted products first) and a version (the latest updatedAt of the link, the organization and its visible products). Not a view, so it does not count. No prices, stock, costs or other stores. 404 for a wrong, old or turned-off link, and the page then shows a generic Haydar card with no organization data. Minimum order and delivery days are per store, so they are not here.
+         */
+        get: operations["publicCatalogCard"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14491,6 +14511,8 @@ export interface operations {
                         imageKey: string;
                         /** @description Short-lived link to the picture. */
                         imageUrl: string;
+                        /** @description Decided 2026-12-14: link to the small WebP copy, or null when it could not be made. The original is imageUrl. */
+                        thumbnailUrl?: string | null;
                     };
                 };
             };
@@ -14722,11 +14744,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The file, with an ETag and `Cache-Control private, max-age` up to when the link expires (at most a day). */
+            /** @description The file. Images send `Cache-Control: public, max-age=31536000, immutable`. Other files send `private, max-age` up to when the link expires (at most a day). */
             200: {
                 headers: {
                     ETag?: string;
                     "Cache-Control"?: string;
+                    "Last-Modified"?: string;
+                    "Content-Length"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -20282,6 +20306,8 @@ export interface operations {
                         imageKey: string;
                         /** @description Short-lived link to the picture. */
                         imageUrl: string;
+                        /** @description Decided 2026-12-14: link to the small WebP copy, or null when it could not be made. The original is imageUrl. */
+                        thumbnailUrl?: string | null;
                     };
                 };
             };
@@ -21438,6 +21464,10 @@ export interface operations {
                 type?: string;
                 /** @description 1 for the page's own link-card fetch (CAT-7); not counted as a view. */
                 preview?: "1";
+                /** @description How many products to return (1 to 100). Left out, every match is returned. */
+                limit?: number;
+                /** @description With limit, how many matching products to skip. A later page is not a view. */
+                offset?: number;
             };
             header?: never;
             path: {
@@ -21473,6 +21503,14 @@ export interface operations {
                             id: string;
                             name: string;
                         }[];
+                        /** @description How many products match, including ones not in items. */
+                        total?: number;
+                        limit?: number | null;
+                        offset?: number;
+                        /** @description Promotion products, so a paged catalog can still show them. */
+                        featured?: {
+                            [key: string]: unknown;
+                        }[];
                         items: {
                             /** Format: uuid */
                             id: string;
@@ -21491,7 +21529,11 @@ export interface operations {
                                 name?: string;
                             } | null;
                             imageUrl?: string | null;
+                            /** @description Small copy. Null when none exists; the grid then uses imageUrl. */
+                            thumbnailUrl?: string | null;
                             moreImageUrls?: string[];
+                            /** @description Small copies of moreImageUrls, in the same order. */
+                            moreThumbnailUrls?: (string | null)[];
                             price: number | null;
                             boxPrice: number | null;
                             sale: {
@@ -21505,6 +21547,38 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    publicCatalogCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link card. version is epoch milliseconds. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        productCount: number;
+                        categories: string[];
+                        logoUrl: string | null;
+                        photos: string[];
+                        version: string;
+                        index: boolean;
+                    };
+                };
+            };
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimited"];
         };
