@@ -13,9 +13,12 @@ import {
   refreshSchema,
   type RegisterInput,
   registerSchema,
+  type TelegramSignInInput,
+  telegramSignInSchema,
 } from './auth.schemas';
 import { AuthService } from './auth.service';
 import { PasswordResetService } from './password-reset.service';
+import { TelegramSignInService } from './telegram-signin.service';
 
 /**
  * Sign-in and registration are rate-limited per client (spec section 12). Refresh and sign-out get
@@ -30,6 +33,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly resets: PasswordResetService,
+    private readonly telegram: TelegramSignInService,
   ) {}
 
   /**
@@ -63,6 +67,16 @@ export class AuthController {
   @HttpCode(200)
   login(@ZodBody(loginSchema) body: LoginInput) {
     return this.auth.login(body);
+  }
+
+  /**
+   * Decided 2026-12-13 (owner): sign-in inside the Telegram Mini App for an account whose Telegram
+   * is already connected. Never creates an account. Rate-limited like sign-in.
+   */
+  @Post('telegram')
+  @HttpCode(200)
+  telegramSignIn(@ZodBody(telegramSignInSchema) body: TelegramSignInInput) {
+    return this.telegram.signIn(body);
   }
 
   /** Sign-out: revokes the refresh token's session. Always 204, so it reveals nothing. */

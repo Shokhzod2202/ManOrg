@@ -69,6 +69,7 @@ export const TEXT: Record<string, string> = {
   'order.confirmed': mark('Your order was confirmed.'),
   'order.prompt': mark('Time to order: your usual order is ready to check.'),
   'order.standing_due': mark('Your standing order is ready to check and place.'),
+  'order.delivery_today': mark('Your delivery from {sellerName} is today.'),
   'order.expected_time': mark('Your supplier set a delivery time for your order.'),
   'order.assigned': mark('You were given a delivery job.'),
   'partner.details.decided': mark('{partnerName} answered your change of business details.'),

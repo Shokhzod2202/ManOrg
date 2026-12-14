@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { withBase } from '../lib/base-path';
+import { TelegramAccounts } from '../components/telegram-accounts';
 import { LocaleRoot } from '../lib/i18n';
 import { SessionProvider } from '../lib/session';
 import { THEME_BOOT } from '../lib/theme';
@@ -23,7 +24,14 @@ export const metadata: Metadata = {
     'Order from halal distributors at your own price, keep stock and expiry dates in check, and run your store or warehouse in one place.',
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#f2f4f8' };
+// viewportFit cover: env(safe-area-inset-*) works, so the tab bar keeps its gap above the
+// home indicator in the installed app (issue #52).
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#f2f4f8',
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -41,7 +49,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         {/* The session stays mounted when the language changes; the screens re-render. */}
         <SessionProvider>
-          <LocaleRoot>{children}</LocaleRoot>
+          <LocaleRoot>
+            {children}
+            {/* Decided 2026-12-13: which connected account to open in the Telegram Mini App. */}
+            <TelegramAccounts />
+          </LocaleRoot>
         </SessionProvider>
       </body>
     </html>

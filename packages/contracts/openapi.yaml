@@ -141,6 +141,42 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /auth/telegram:
+    post:
+      operationId: telegramSignIn
+      summary: Sign in inside the Telegram Mini App
+      description: >-
+        Decided 2026-12-13 (owner: automatic sign-in inside the Telegram Mini App when the person's
+        Telegram is connected, but never a sign-up from Telegram alone). The page sends Telegram's
+        signed launch string (`Telegram.WebApp.initData`) unchanged. The server checks its signature
+        with the store bot's token, then the bakery bot's, and refuses launches older than 10 minutes.
+        The account is found by the signed Telegram user id among connections made with either bot
+        (a connection is made in a private chat, whose chat id is the user id); the @username is never
+        used, since usernames change and can be taken by someone else. No account is ever created:
+        with none connected the answer is 401 TELEGRAM_NOT_LINKED and the page shows the usual form.
+        When one Telegram is connected to several accounts, the answer lists them with no tokens; the
+        page asks which one and sends its `userId` with fresh launch data. Rate-limited like sign-in,
+        and each sign-in is audited as `auth.telegram_sign_in`.
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TelegramSignInRequest' }
+      responses:
+        '200':
+          description: Signed in, or a list of the connected accounts to pick from.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: '#/components/schemas/AuthResult' }
+                  - { $ref: '#/components/schemas/TelegramAccountChoice' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
   /auth/password-reset:
     post:
       operationId: requestPasswordReset
@@ -5556,10 +5592,16 @@ paths:
   /order-automation/prompt:
     put:
       operationId: saveOrderPrompt
-      summary: Switch order prompts on or off and set their time
+      summary: Switch order reminders on or off and set when they go
       description: >-
         Decided 2026-12-10 (owner): a store is asked once per delivery day, never when it already
         ordered for that day. Needs the current `version` (0 before the first save); audited.
+        Decided 2026-12-14 (owner): up to 5 `reminders`, like calendar alerts, each `daysBefore`
+        the delivery day (1 to 14) or null for the last day to order, at `time`. Each goes once
+        per store and delivery day, and only while that store can still order for that day. A
+        reminder with `daysBefore` 0 is instead "your delivery is today" (`order.delivery_today`),
+        sent once to a store with an order for today whose delivery is not completed. The same reminder twice is kept once; on with none is 400. Older
+        screens may send only `time`, meaning one reminder on the last day to order.
       tags: [orders]
       x-tenant-scoped: true
       parameters:
@@ -5571,11 +5613,18 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [version, enabled, time]
+              required: [version, enabled]
               properties:
                 version: { type: integer, minimum: 0 }
                 enabled: { type: boolean }
-                time: { type: string, pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }
+                time:
+                  type: string
+                  pattern: '^([01]\\d|2[0-3]):[0-5]\\d$'
+                  description: Older screens only; ignored when `reminders` is sent.
+                reminders:
+                  type: array
+                  maxItems: 5
+                  items: { $ref: '#/components/schemas/OrderReminder' }
       responses:
         '200':
           description: Saved.
@@ -10123,6 +10172,55 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /market/custom-supplier-orders/{orderId}/invoice:
+    patch:
+      operationId: correctCustomSupplierOrder
+      summary: Correct the invoice of an order with a private supplier (store admins)
+      description: >-
+        Decided 2026-12-14 (owner). The store corrects a Manual supplier's invoice itself, with no
+        request to the supplier. Per line: quantity (in the line's unit; the ordered quantity
+        clears the change), outOfStock, and price (null or the store's own price clears it).
+        Allowed while placed or after it was taken into stock; stock already taken in does not
+        change. 409 ORDER_CLOSED for a cancelled order. Audited.
+      tags: [market]
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [lines]
+              properties:
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [id]
+                    properties:
+                      id: { type: string, format: uuid }
+                      quantity: { type: integer, minimum: 0, maximum: 100000 }
+                      outOfStock: { type: boolean }
+                      price: { type: [integer, 'null'], minimum: 0, maximum: 100000000 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierOrderDetail' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
   /market/custom-supplier-orders/{orderId}/receive:
     post:
       operationId: receiveCustomSupplierOrder
@@ -10354,6 +10452,11 @@ paths:
                 phone: { type: [string, 'null'], maxLength: 40 }
                 note: { type: [string, 'null'], maxLength: 500 }
                 archived: { type: boolean }
+                autoStockIn:
+                  type: boolean
+                  description: >-
+                    Decided 2026-12-13 (owner, #53). Stored and shown only: orders from a private
+                    supplier are still taken into stock by hand.
       responses:
         '200':
           description: OK.
@@ -10598,6 +10701,11 @@ paths:
                           type: [object, 'null']
                         terms:
                           $ref: '#/components/schemas/MarketOrderTerms'
+                        autoStockIn:
+                          type: boolean
+                          description: >-
+                            Decided 2026-12-13 (owner, #53). Auto Stock In is on for this supplier
+                            (setSupplierAutoStockIn); off until a store admin turns it on.
                         nextDeliveryDays:
                           description: Distributors only; the next three weeks' delivery days.
                           type: array
@@ -11368,7 +11476,9 @@ paths:
                     properties:
                       on:
                         type: boolean
-                        description: Auto Stock In is on for this store.
+                        description: >-
+                          Auto Stock In is on for this delivery: the store's switch for all suppliers,
+                          or (decided 2026-12-13, owner, #53) its switch for this delivery's supplier.
                       received:
                         type: boolean
                         description: Auto Stock In took this delivery into stock.
@@ -12190,7 +12300,11 @@ paths:
                       type: integer
                   autoReceiveDeliveries:
                     type: boolean
-                    description: Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner).
+                    description: >-
+                      Deliveries this store accepts go into stock by themselves (decided 2026-12-11,
+                      owner). Decided 2026-12-13 (owner, #53): shown as Auto Stock In for all
+                      suppliers; each supplier also has its own switch
+                      (setSupplierAutoStockIn), and either one on is enough.
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -12211,7 +12325,9 @@ paths:
         turned on) moves the stock by the difference per item: more is received at the delivery's
         price, less is taken out as a correction (stock may go below 0 when some was sold, as with
         every stock change). A corrected line without a match is left to the admins
-        (stock.receive_needed with correction true).
+        (stock.receive_needed with correction true). Decided 2026-12-13 (owner, #53): this is the
+        switch for all suppliers; a delivery also goes in by itself when its own supplier's switch
+        is on (setSupplierAutoStockIn).
       tags:
         - market
       x-tenant-scoped: true
@@ -12235,6 +12351,7 @@ paths:
                     maximum: 365
                 autoReceiveDeliveries:
                   type: boolean
+                  description: Auto Stock In for all suppliers (decided 2026-12-13, owner, #53).
       responses:
         '200':
           description: OK.
@@ -12252,7 +12369,59 @@ paths:
                       type: integer
                   autoReceiveDeliveries:
                     type: boolean
-                    description: Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner).
+                    description: >-
+                      Deliveries this store accepts go into stock by themselves (decided 2026-12-11,
+                      owner). Decided 2026-12-13 (owner, #53): shown as Auto Stock In for all
+                      suppliers; each supplier also has its own switch
+                      (setSupplierAutoStockIn), and either one on is enough.
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/stock/suppliers/{supplierId}/auto-stock-in:
+    put:
+      operationId: setSupplierAutoStockIn
+      summary: Turn Auto Stock In on or off for one supplier (store admins)
+      description: >-
+        Decided 2026-12-13 (owner, issue #53). A delivery from this supplier goes into the store's
+        stock by itself once it is confirmed, as with the switch for all suppliers (same matching by
+        barcode or last choice; a line without a match takes nothing in and the admins are asked),
+        and an approved correction moves that stock. Other suppliers are not changed. Every
+        supplier starts off. The supplier must be one this store buys from (an approved link);
+        otherwise 404. Store admins only (market.stock.settings); audited
+        (stock.supplier_auto_stock_in).
+      tags:
+        - market
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - { name: supplierId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [on]
+              properties:
+                on: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [supplierId, autoStockIn]
+                properties:
+                  supplierId: { type: string, format: uuid }
+                  autoStockIn: { type: boolean }
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
@@ -15333,6 +15502,91 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /checkout/bank-sms/history:
+    get:
+      operationId: getBankDepositHistory
+      summary: Every real bank deposit of one Seoul day, matched or not
+      description: >-
+        Decided 2026-12-13 (owner, issue #51): More → Transfer History. Store admins only, this
+        store's messages only, read-only. One Seoul day (00:00 to 24:00, default today), newest
+        first, a page at a time; the summary always covers the whole day. "Not a deposit"
+        (unparsed) messages and messages without an amount never appear and are never counted.
+        The raw message, the webhook URL and the secret are never returned.
+      tags: [checkout]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: date
+          in: query
+          required: false
+          description: A real calendar day, YYYY-MM-DD. Default today in Asia/Seoul.
+          schema: { type: string, format: date }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: cursor
+          in: query
+          required: false
+          description: nextCursor from the page before.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, summary, items, nextCursor]
+                properties:
+                  date: { type: string, format: date }
+                  summary:
+                    type: object
+                    required: [count, totalAmount, matched, noMatch, needsPerson, autoConfirmOff]
+                    properties:
+                      count: { type: integer }
+                      totalAmount: { type: integer }
+                      matched: { type: integer, description: Approved a transfer. }
+                      noMatch: { type: integer, description: Matched no transfer. }
+                      needsPerson: { type: integer, description: More than one could match. }
+                      autoConfirmOff:
+                        type: integer
+                        description: Arrived while auto-confirm was off.
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, receivedAt, amount, depositor, result, matched]
+                      properties:
+                        id: { type: string, format: uuid }
+                        receivedAt: { type: string, format: date-time }
+                        amount: { type: integer }
+                        depositor: { type: string, nullable: true }
+                        result:
+                          type: string
+                          enum: [approved, ambiguous, unmatched, disabled]
+                        matchKind:
+                          type: string
+                          nullable: true
+                          enum: [exact, truncated, partial, name_mismatch]
+                        matchLevel: { type: string, nullable: true, enum: [low, normal, high] }
+                        matchScore: { type: integer, nullable: true }
+                        amountDiffers: { type: boolean }
+                        matched:
+                          type: object
+                          nullable: true
+                          required: [kind, id, receiptNo, clientName]
+                          properties:
+                            kind: { type: string, enum: [purchase, coupon] }
+                            id: { type: string, format: uuid }
+                            receiptNo: { type: string }
+                            clientName: { type: string, nullable: true }
+                  nextCursor: { type: string, nullable: true }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /checkout/bank-sms/regenerate:
     post:
       operationId: regenerateBankSmsSecret
@@ -17337,11 +17591,16 @@ components:
       properties:
         prompt:
           type: object
-          required: [version, enabled, time]
+          required: [version, enabled, time, reminders]
           properties:
             version: { type: integer }
             enabled: { type: boolean }
-            time: { type: string }
+            time:
+              type: string
+              description: The last-day reminder's time, else the first reminder's (older screens).
+            reminders:
+              type: array
+              items: { $ref: '#/components/schemas/OrderReminder' }
         stores:
           type: array
           items:
@@ -17357,6 +17616,17 @@ components:
               autoConfirm: { type: boolean }
               autoConfirmMax: { type: [integer, 'null'] }
               promptedFor: { type: [string, 'null'], format: date }
+    OrderReminder:
+      type: object
+      additionalProperties: false
+      required: [daysBefore, time]
+      description: >-
+        Decided 2026-12-14 (owner): when a store is reminded. `daysBefore` counts back from the
+        delivery day; null is the last day to order; 0 is the delivery day itself, when a store
+        with an order is told its delivery is today.
+      properties:
+        daysBefore: { type: [integer, 'null'], minimum: 0, maximum: 14 }
+        time: { type: string, pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }
     StandingOrders:
       type: object
       required: [items]
@@ -18052,13 +18322,19 @@ components:
           type: integer
     CustomSupplier:
       type: object
-      required: [id, name, phone, note, archived, mergedInto, version]
+      required: [id, name, phone, note, archived, mergedInto, autoStockIn, version]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         phone: { type: [string, 'null'] }
         note: { type: [string, 'null'] }
         archived: { type: boolean }
+        autoStockIn:
+          description: >-
+            Decided 2026-12-13 (owner, #53). Auto Stock In for this supplier, off at first. Stored
+            and shown only; its orders are taken into stock by hand. Kept here when it is moved to a
+            real account.
+          type: boolean
         mergedInto:
           description: The real ManOrg account the store moved this supplier over to, if any.
           type: [object, 'null']
@@ -19154,6 +19430,33 @@ components:
       properties:
         email: { type: string, format: email }
         password: { type: string, minLength: 1, maxLength: 200 }
+    TelegramSignInRequest:
+      type: object
+      additionalProperties: false
+      required: [initData]
+      properties:
+        initData:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: Telegram.WebApp.initData exactly as Telegram gave it to the page.
+        userId:
+          type: string
+          format: uuid
+          description: Which connected account to sign in, when the last answer listed several.
+    TelegramAccountChoice:
+      type: object
+      required: [accounts]
+      properties:
+        accounts:
+          type: array
+          items:
+            type: object
+            required: [id, name, email]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              email: { type: [string, 'null'], format: email }
     RefreshRequest:
       type: object
       additionalProperties: false

@@ -27,7 +27,7 @@ import {
   resolveLocation,
   takeStock,
 } from './stock-ledger';
-import { AUTO_CORRECT, AUTO_RECEIVE, supplierMatches } from './auto-receive';
+import { AUTO_CORRECT, AUTO_RECEIVE, autoStockInOn, supplierMatches } from './auto-receive';
 import { parseSaleTime } from './sale-time';
 import { matchesSearch } from './search-text';
 import { parseScaleBarcode, scaleItemBarcodes } from './scale-barcode';
@@ -284,7 +284,7 @@ export class InventoryService {
       const inStock = await deliveryInStock(tx, org.organizationId, d.id);
       return {
         received: inStock.size > 0,
-        autoStockIn: await this.autoStockIn(tx, org, d.id),
+        autoStockIn: await this.autoStockIn(tx, org, d.id, d.organizationId),
         canCreate: orgCan(org, 'market.products.manage'),
         takeOut: await this.takeOutPlan(tx, org, d, inStock, found),
         lines: d.lines
@@ -305,14 +305,12 @@ export class InventoryService {
 
   /**
    * Decided 2026-12-12 (owner): the delivery screen says whether Auto Stock In is on, and whether
-   * it took this delivery in or corrected its stock (read back from the audit log).
+   * it took this delivery in or corrected its stock (read back from the audit log). Decided
+   * 2026-12-13 (owner, #53): "on" is for this delivery's supplier (see autoStockInOn).
    */
-  private async autoStockIn(tx: Tx, org: OrgContext, deliveryId: string) {
-    const [o, done] = await Promise.all([
-      tx.organization.findUnique({
-        where: { id: org.organizationId },
-        select: { autoReceiveDeliveries: true },
-      }),
+  private async autoStockIn(tx: Tx, org: OrgContext, deliveryId: string, supplierId: string) {
+    const [on, done] = await Promise.all([
+      autoStockInOn(tx, org.organizationId, supplierId),
       tx.auditLog.findMany({
         where: {
           organizationId: org.organizationId,
@@ -324,7 +322,7 @@ export class InventoryService {
       }),
     ]);
     return {
-      on: o?.autoReceiveDeliveries ?? false,
+      on,
       received: done.some((a) => a.action === AUTO_RECEIVE),
       corrected: done.some((a) => a.action === AUTO_CORRECT),
     };
@@ -1202,6 +1200,46 @@ export class InventoryService {
         after: { expiryAlertDays: sorted, autoReceiveDeliveries: auto },
       });
       return { expiryAlertDays: sorted, autoReceiveDeliveries: auto };
+    });
+  }
+
+  /**
+   * Decided 2026-12-13 (owner, issue #53): Auto Stock In for one supplier this store buys from (an
+   * approved link). A delivery from that supplier then goes into stock by itself when it is
+   * confirmed, and an approved correction moves that stock; other suppliers are not touched. Every
+   * supplier starts off. Store admins only (market.stock.settings); audited.
+   */
+  setSupplierAutoStockIn(user: AuthUser, org: OrgContext, supplierId: string, on: boolean) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const link = await tx.contractorLink.findFirst({
+        where: {
+          organizationId: supplierId,
+          contractorOrgId: org.organizationId,
+          status: 'approved',
+        },
+        select: { id: true },
+      });
+      if (!link) throw Errors.notFound('Supplier');
+      const key = { organizationId: org.organizationId, supplierOrgId: supplierId };
+      const before = await tx.storeSupplierAutoStockIn.findUnique({
+        where: { organizationId_supplierOrgId: key },
+        select: { autoStockIn: true },
+      });
+      await tx.storeSupplierAutoStockIn.upsert({
+        where: { organizationId_supplierOrgId: key },
+        create: { ...key, autoStockIn: on },
+        update: { autoStockIn: on },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'stock.supplier_auto_stock_in',
+        entity: 'supplier',
+        entityId: supplierId,
+        before: { autoStockIn: before?.autoStockIn ?? false },
+        after: { autoStockIn: on },
+      });
+      return { supplierId, autoStockIn: on };
     });
   }
 

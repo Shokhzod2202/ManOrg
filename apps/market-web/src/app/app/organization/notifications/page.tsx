@@ -50,6 +50,7 @@ const LABEL: Record<string, string> = {
   'order.change_rejected': mark('Our order change was declined'),
   'order.prompt': mark('Time to order from a supplier'),
   'order.standing_due': mark('A standing order is ready to confirm'),
+  'order.delivery_today': mark('Your delivery is today'),
   'delivery.completed': mark('A delivery arrived'),
   'delivery.approx_time_changed': mark('Delivery time changed'),
   'delivery.change_requested': mark('A delivery correction was asked for'),

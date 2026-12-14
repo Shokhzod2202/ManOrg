@@ -149,6 +149,12 @@ export const ko: Record<string, string> = {
   'ChatGPT: Settings → Apps and connectors (with developer mode on) → create a connector with this URL.':
     'ChatGPT: 설정 → 앱 및 커넥터 (개발자 모드 켜기) → 이 URL로 커넥터 만들기.',
   'Check and confirm': '확인하고 승인',
+  'Complete the Delivery': '배송 완료',
+  'Have you completed the delivery?': '배송을 완료했나요?',
+  '{name} gets every product as ordered. To change an amount, choose No and use Record delivery.':
+    '{name}에 주문한 모든 제품이 주문 수량대로 배송됩니다. 수량을 바꾸려면 아니요를 누르고 배송 기록을 사용하세요.',
+  Yes: '예',
+  No: '아니요',
   'Check payment': '입금 확인',
   'Check what came, then approve. It is then recorded.':
     '들어온 것을 확인한 뒤 승인하세요. 그때 기록됩니다.',
@@ -709,6 +715,7 @@ export const ko: Record<string, string> = {
   'Sign in': '로그인',
   'sign in': '로그인',
   'Sign in to continue': '계속하려면 로그인',
+  'Sign in with email instead': '이메일로 로그인',
   'Sign in with HAYDAR': 'HAYDAR로 로그인',
   'Sign in with HAYDAR when asked, and choose what it may do.':
     '요청하면 HAYDAR로 로그인하고 권한을 고르세요.',
@@ -754,6 +761,22 @@ export const ko: Record<string, string> = {
   'Stores owe you': '매장 미수금',
   'Stores that buy from you, their price tier and delivery days.':
     '우리에게 구매하는 매장, 가격 등급, 배송 요일.',
+  'Late, due {date}': '지연, {date} 예정',
+  'Later orders': '이후 주문',
+  'Next order': '다음 주문',
+  'Next order {date}': '다음 주문 {date}',
+  'No delivered orders in the last three weeks.': '최근 3주 동안 배송된 주문이 없습니다.',
+  'No open order': '열린 주문 없음',
+  'No open order from {name}. Its next order shows here.':
+    '{name}의 열린 주문이 없습니다. 다음 주문이 여기에 표시됩니다.',
+  'No open orders.': '열린 주문이 없습니다.',
+  'No order': '주문 없음',
+  'No store matches.': '일치하는 매장이 없습니다.',
+  'No stores here.': '여기에 매장이 없습니다.',
+  'Order due': '주문 있음',
+  'Search stores': '매장 검색',
+  Terms: '조건',
+  '{n} open orders': '열린 주문 {n}건',
   Supplier: '공급업체',
   Suppliers: '공급업체',
   'Switch organization': '조직 전환',
@@ -884,6 +907,7 @@ export const ko: Record<string, string> = {
   'What you owe, payments, send a payment': '미지급액, 결제, 입금 보내기',
   Where: '장소',
   'Where are you counting? e.g. aisle 3': '어디를 조사하나요? 예: 3번 통로',
+  'Which account do you want to open?': '어느 계정을 여시겠어요?',
   'Which store?': '어느 매장?',
   'Who is in now, the week plan and hours for pay.': '지금 근무 중인 사람, 주간 계획, 급여용 시간.',
   'Why?': '이유',
@@ -941,6 +965,8 @@ export const ko: Record<string, string> = {
     '공급업체가 줄마다 수락하거나 거절합니다. 알림을 받게 됩니다.',
   'Your supplier logged a payment. Confirm it in Payments.':
     '공급업체가 입금을 기록했습니다. 결제에서 확인하세요.',
+  'Your Telegram is connected to more than one Haydar account.':
+    '텔레그램이 여러 Haydar 계정에 연결되어 있습니다.',
   'Your work today.': '오늘의 업무.',
   '{days} · order by {time}, {before}': '{days} · {before} {time}까지 주문',
   '{day} (closed)': '{day} (마감)',
@@ -1188,11 +1214,26 @@ export const ko: Record<string, string> = {
   'Order for {name}': '{name} 주문',
   'Link for {name}': '{name}에 보낼 링크',
   'Make link': '링크 만들기',
+  'Order and generate': '주문하고 링크 만들기',
+  'Order placed. Send this link to {name}.': '주문했습니다. 이 링크를 {name}에 보내세요.',
+  'See invoice': '인보이스 보기',
+  'Fewer {name}': '{name} 줄이기',
+  'More {name}': '{name} 늘리기',
   // Decided 2026-12-13: taking an order from a store's own supplier into stock.
   '{price} a piece': '개당 {price}',
   Pieces: '개수',
   'Taken in: {n} pcs': '입고: {n}개',
   'Taken into stock {date}': '{date} 입고',
+  // Decided 2026-12-14: the store corrects a Manual supplier's invoice itself.
+  Boxes: '박스',
+  'Correct invoice': '인보이스 수정',
+  'None came': '안 들어옴',
+  'Price a box': '박스당 가격',
+  'Price a piece': '개당 가격',
+  'Save invoice': '인보이스 저장',
+  'Stock you already took in stays as it is.': '이미 입고한 재고는 그대로입니다.',
+  'Your changes go on this invoice now. {name} is not asked.':
+    '변경 내용이 이 인보이스에 바로 반영됩니다. {name}에 요청하지 않습니다.',
   // Decided 2026-12-13: a store's own supplier that joined moves over to its real account.
   'Connect with them under suppliers first.': '먼저 공급업체 메뉴에서 연결하세요.',
   'Joined Haydar Store?': 'Haydar Store에 가입했나요?',
@@ -1275,6 +1316,8 @@ export const ko: Record<string, string> = {
   'Discard this order?': '이 주문을 버릴까요?',
   'Keep it': '그대로 두기',
   'Keep ordering': '계속 주문하기',
+  'Cancel all': '모두 취소',
+  'Take all {n} products out of this order?': '이 주문에서 상품 {n}개를 모두 뺄까요?',
   'Leave this order?': '주문을 나갈까요?',
   'Save on truck': '트럭에 저장',
   'The truck is empty.': '트럭이 비어 있습니다.',
@@ -1906,6 +1949,7 @@ export const ko: Record<string, string> = {
   Ended: '종료됨',
   'A stock count is waiting for your approval.': '재고 조사가 승인을 기다리고 있습니다.',
   'Nothing sold on this day.': '이날은 판매가 없습니다.',
+  'No sales yet today': '오늘은 아직 판매가 없습니다',
   'Sales by day': '일별 매출',
   'This day by hour and product →': '이날 시간별·상품별 보기 →',
   'Your order was confirmed.': '주문이 확인되었습니다.',
@@ -2035,6 +2079,7 @@ export const ko: Record<string, string> = {
     '작업 담당자처럼 한 사람에게만 가는 알림입니다.',
   'Time to order from a supplier': '공급업체에 주문할 시간',
   'Who gets notifications': '알림 받는 사람',
+  'Your delivery is today': '오늘 배송 예정',
   'Add @{bot} to the chat, then send the code there. A code works once, for one hour.':
     '@{bot}을 채팅에 추가한 뒤 그곳에 코드를 보내세요. 코드는 한 번, 1시간 동안 쓸 수 있습니다.',
   'Add to a channel': '채널에 추가',
@@ -2107,6 +2152,11 @@ export const ko: Record<string, string> = {
   'reminds {n} days after an unpaid delivery': '미결제 배송 {n}일 후 알림',
   '{store} owes nothing now.': '{store}의 미결제 금액이 없어요.',
   '{store} was already reminded today.': '{store}에는 오늘 이미 알림을 보냈어요.',
+  '+ Add reminder': '+ 알림 추가',
+  '1 day before delivery': '배송 1일 전',
+  'A reminder is not sent once that store can no longer order for that day.':
+    '매장의 그날 주문이 마감된 뒤에는 알림을 보내지 않아요.',
+  'Add at least one reminder, or switch them off.': '알림을 하나 이상 추가하거나 알림을 끄세요.',
   'Ask stores to order': '매장에 주문 요청',
   'Ask stores to order, and confirm trusted stores at once.':
     '매장에 주문을 요청하고, 믿을 수 있는 매장은 바로 확정해요.',
@@ -2122,22 +2172,33 @@ export const ko: Record<string, string> = {
   'No distributors yet. Standing orders work with distributors.':
     '아직 도매처가 없어요. 정기 주문은 도매처와 함께 써요.',
   'No products yet. Start from your usual order.': '아직 상품이 없어요. 평소 주문으로 시작하세요.',
+  'On the delivery day': '배송 당일',
+  'On the delivery day, stores with an order for that day are told their delivery is today.':
+    '배송 당일에는 그날 주문이 있는 매장에 오늘 배송이 있다고 알려요.',
+  'On the last day to order': '주문 마감일',
   'On the last day to order, stores without an order get a message. Their usual order is ready to check and confirm.':
     '주문 마감일에 아직 주문하지 않은 매장에 메시지를 보내요. 평소 주문이 준비되어 확인 후 확정할 수 있어요.',
   'Order automation': '주문 자동화',
+  'Remove reminder': '알림 삭제',
   'Repeat this order': '이 주문 반복',
   'Send order reminders': '주문 알림 보내기',
   'Standing orders': '정기 주문',
+  'Stores without an order for a delivery day get a reminder at each time you set. Their usual order is ready to check and confirm.':
+    '배송일 주문이 없는 매장은 정한 시간마다 알림을 받아요. 평소 주문이 준비되어 확인 후 확정할 수 있어요.',
   'The same order every week. We get it ready for you to check and place.':
     '매주 같은 주문을 준비해 드려요. 확인하고 주문하세요.',
+  'The same reminder twice is kept once.': '같은 알림은 한 번만 저장돼요.',
   'Time to order: your usual order is ready to check.':
     '주문할 시간이에요. 평소 주문을 확인하세요.',
   'Up to (won, empty for any amount)': '최대 금액 (원, 비우면 제한 없음)',
   'Use my usual order': '평소 주문 사용',
+  When: '언제',
   'You confirm each order': '주문마다 직접 확정',
+  'Your delivery from {sellerName} is today.': '오늘 {sellerName} 배송이 있어요.',
   'Your standing order is ready to check and place.':
     '정기 주문이 준비됐어요. 확인하고 주문하세요.',
   'not available now': '지금 주문 불가',
+  '{n} days before delivery': '배송 {n}일 전',
   '1 order': '주문 1건',
   '1 product': '상품 1개',
   'Actions for {name}': '{name}에 대한 작업',
@@ -2288,6 +2349,13 @@ export const ko: Record<string, string> = {
   'Auto-confirm was off': '자동 확인이 꺼져 있었음',
   'Matched order': '일치한 주문',
   'SMS received': 'SMS 받음',
+  'Transfer History': '입금 내역',
+  'Every bank deposit your phone forwarded, matched or not.':
+    '휴대폰이 보낸 모든 은행 입금을 일치 여부와 관계없이 보여 줍니다.',
+  Deposits: '입금 건수',
+  Matched: '일치',
+  'No match': '일치 없음',
+  'No bank deposits on this day.': '이날 은행 입금이 없습니다.',
   'To confirm transfers from a bank SMS, set it up in Settings.':
     '은행 문자로 이체를 확인하려면 설정에서 준비하세요.',
   'For customers': '고객을 위한',
@@ -2371,6 +2439,14 @@ export const ko: Record<string, string> = {
   'Cancel invite': '초대 취소',
   // Decided 2026-12-12 (owner): Auto Stock In.
   'Auto Stock In': '자동 입고',
+  // Decided 2026-12-13 (owner, #53): Auto Stock In per supplier.
+  'Auto Stock In for all suppliers': '모든 공급업체 자동 입고',
+  'Auto Stock In for {name}': '{name} 자동 입고',
+  'Or turn it on for each supplier in Suppliers': '또는 공급업체에서 공급업체별로 켜세요',
+  'Deliveries from this supplier go into stock by themselves.':
+    '이 공급업체의 배송은 저절로 재고에 들어갑니다.',
+  'Saved for this supplier. Its orders still go into stock when you tap Take into stock.':
+    '이 공급업체에 저장됩니다. 주문은 여전히 재고로 받기를 누르면 재고에 들어갑니다.',
   'Every delivery you accept goes into stock by itself, and an approved correction changes the stock to the corrected amounts. Each item goes to your item with the same barcode, or the one you chose last time. If one has no match, you are asked to choose.':
     '수락한 배송은 저절로 재고에 들어가고, 승인된 정정은 재고를 정정된 수량으로 바꿉니다. 각 품목은 바코드가 같은 내 품목, 또는 지난번에 고른 품목으로 들어갑니다. 맞는 품목이 없으면 선택을 요청합니다.',
   'In stock · Auto Stock In': '재고 반영됨 · 자동 입고',

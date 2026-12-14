@@ -151,6 +151,12 @@ export const uz: Record<string, string> = {
   'ChatGPT: Settings → Apps and connectors (with developer mode on) → create a connector with this URL.':
     'ChatGPT: Sozlamalar → Ilovalar va konnektorlar (dasturchi rejimi yoqilgan) → shu URL bilan konnektor yarating.',
   'Check and confirm': 'Tekshirib tasdiqlash',
+  'Complete the Delivery': 'Yetkazishni yakunlash',
+  'Have you completed the delivery?': 'Yetkazishni yakunladingizmi?',
+  '{name} gets every product as ordered. To change an amount, choose No and use Record delivery.':
+    '{name} har bir mahsulotni buyurtmadagidek oladi. Miqdorni o‘zgartirish uchun Yo‘q ni tanlang va Yetkazishni yozish dan foydalaning.',
+  Yes: 'Ha',
+  No: 'Yo‘q',
   'Check payment': 'To‘lovni tekshirish',
   'Check what came, then approve. It is then recorded.':
     'Nima kelganini tekshiring, so‘ng tasdiqlang. Shunda u qayd etiladi.',
@@ -721,6 +727,7 @@ export const uz: Record<string, string> = {
   'Sign in': 'Kirish',
   'sign in': 'kiring',
   'Sign in to continue': 'Davom etish uchun kiring',
+  'Sign in with email instead': 'Email bilan kirish',
   'Sign in with HAYDAR': 'HAYDAR bilan kirish',
   'Sign in with HAYDAR when asked, and choose what it may do.':
     'So‘ralganda HAYDAR bilan kiring va nima qila olishini tanlang.',
@@ -768,6 +775,22 @@ export const uz: Record<string, string> = {
   'Stores owe you': 'Do‘konlar qarzi',
   'Stores that buy from you, their price tier and delivery days.':
     'Sizdan xarid qiladigan do‘konlar, ularning narx darajasi va yetkazish kunlari.',
+  'Late, due {date}': 'Kechikdi, muddati {date}',
+  'Later orders': 'Keyingi buyurtmalar',
+  'Next order': 'Navbatdagi buyurtma',
+  'Next order {date}': 'Navbatdagi buyurtma {date}',
+  'No delivered orders in the last three weeks.': 'Oxirgi uch haftada yetkazilgan buyurtma yo‘q.',
+  'No open order': 'Ochiq buyurtma yo‘q',
+  'No open order from {name}. Its next order shows here.':
+    '{name} dan ochiq buyurtma yo‘q. Uning navbatdagi buyurtmasi shu yerda chiqadi.',
+  'No open orders.': 'Ochiq buyurtmalar yo‘q.',
+  'No order': 'Buyurtma yo‘q',
+  'No store matches.': 'Mos do‘kon yo‘q.',
+  'No stores here.': 'Bu yerda do‘kon yo‘q.',
+  'Order due': 'Buyurtma bor',
+  'Search stores': 'Do‘konlarni qidirish',
+  Terms: 'Shartlar',
+  '{n} open orders': '{n} ta ochiq buyurtma',
   Supplier: 'Yetkazib beruvchi',
   Suppliers: 'Yetkazib beruvchilar',
   'Switch organization': 'Tashkilotni almashtirish',
@@ -901,6 +924,7 @@ export const uz: Record<string, string> = {
   'What you owe, payments, send a payment': 'Qarzingiz, to‘lovlar, to‘lov yuborish',
   Where: 'Qayerda',
   'Where are you counting? e.g. aisle 3': 'Qayerni sanayapsiz? masalan 3-qator',
+  'Which account do you want to open?': 'Qaysi hisobni ochmoqchisiz?',
   'Which store?': 'Qaysi do‘kon?',
   'Who is in now, the week plan and hours for pay.':
     'Hozir kim ishda, haftalik reja va maosh uchun soatlar.',
@@ -959,6 +983,8 @@ export const uz: Record<string, string> = {
     'Yetkazib beruvchingiz har bir qatorni qabul qiladi yoki rad etadi. Sizga xabar keladi.',
   'Your supplier logged a payment. Confirm it in Payments.':
     'Yetkazib beruvchingiz to‘lovni qayd etdi. Uni To‘lovlar bo‘limida tasdiqlang.',
+  'Your Telegram is connected to more than one Haydar account.':
+    'Telegramingiz bir nechta Haydar hisobiga ulangan.',
   'Your work today.': 'Bugungi ishingiz.',
   '{days} · order by {time}, {before}': '{days} · {before} {time} gacha buyurtma',
   '{day} (closed)': '{day} (yopiq)',
@@ -1208,11 +1234,26 @@ export const uz: Record<string, string> = {
   'Order for {name}': '{name} uchun buyurtma',
   'Link for {name}': '{name} uchun havola',
   'Make link': 'Havola yaratish',
+  'Order and generate': 'Buyurtma berish va havola yaratish',
+  'Order placed. Send this link to {name}.': 'Buyurtma berildi. Bu havolani {name}ga yuboring.',
+  'See invoice': 'Hisob-fakturani ko‘rish',
+  'Fewer {name}': '{name}ni kamaytirish',
+  'More {name}': '{name}ni ko‘paytirish',
   // Decided 2026-12-13: taking an order from a store's own supplier into stock.
   '{price} a piece': 'Donasi {price}',
   Pieces: 'Donalar',
   'Taken in: {n} pcs': 'Omborga olindi: {n} dona',
   'Taken into stock {date}': '{date} kuni omborga olindi',
+  // Decided 2026-12-14: the store corrects a Manual supplier's invoice itself.
+  Boxes: 'Qutilar',
+  'Correct invoice': 'Hisob-fakturani tuzatish',
+  'None came': 'Kelmadi',
+  'Price a box': 'Quti narxi',
+  'Price a piece': 'Dona narxi',
+  'Save invoice': 'Hisob-fakturani saqlash',
+  'Stock you already took in stays as it is.': 'Omborga olingan mahsulotlar o‘zgarmaydi.',
+  'Your changes go on this invoice now. {name} is not asked.':
+    'O‘zgarishlar hisob-fakturaga darhol yoziladi. {name}dan so‘ralmaydi.',
   // Decided 2026-12-13: a store's own supplier that joined moves over to its real account.
   'Connect with them under suppliers first.':
     'Avval yetkazib beruvchilar bo‘limida ular bilan bog‘laning.',
@@ -1301,6 +1342,9 @@ export const uz: Record<string, string> = {
   'Discard this order?': 'Buyurtma o‘chirilsinmi?',
   'Keep it': 'Qoldirish',
   'Keep ordering': 'Buyurtmani davom ettirish',
+  'Cancel all': 'Hammasini bekor qilish',
+  'Take all {n} products out of this order?':
+    'Bu buyurtmadagi {n} ta mahsulotning hammasini olib tashlaysizmi?',
   'Leave this order?': 'Buyurtmadan chiqasizmi?',
   'Save on truck': 'Yuk mashinasiga saqlash',
   'The truck is empty.': 'Yuk mashinasi bo‘sh.',
@@ -1940,6 +1984,7 @@ export const uz: Record<string, string> = {
   Ended: 'Tugagan',
   'A stock count is waiting for your approval.': "Ombor sanog'i tasdiqlashingizni kutmoqda.",
   'Nothing sold on this day.': 'Bu kuni hech narsa sotilmagan.',
+  'No sales yet today': 'Bugun hali savdo yoʻq',
   'Sales by day': 'Kunlik savdo',
   'This day by hour and product →': "Bu kun soat va mahsulot bo'yicha →",
   'Your order was confirmed.': 'Buyurtmangiz tasdiqlandi.',
@@ -2072,6 +2117,7 @@ export const uz: Record<string, string> = {
     'Bu bitta odamga boradi, masalan vazifa kimga berilgan boʻlsa.',
   'Time to order from a supplier': 'Yetkazib beruvchiga buyurtma berish vaqti',
   'Who gets notifications': 'Bildirishnomalarni kim oladi',
+  'Your delivery is today': 'Yetkazma bugun',
   'Add @{bot} to the chat, then send the code there. A code works once, for one hour.':
     '@{bot} ni chatga qoʻshing, soʻng kodni u yerga yuboring. Kod bir marta, bir soat ishlaydi.',
   'Add to a channel': 'Kanalga qoʻshish',
@@ -2146,6 +2192,12 @@ export const uz: Record<string, string> = {
   'reminds {n} days after an unpaid delivery': 'toʻlanmagan yetkazmadan {n} kun keyin eslatadi',
   '{store} owes nothing now.': '{store}ning hozir qarzi yoʻq.',
   '{store} was already reminded today.': '{store}ga bugun allaqachon eslatilgan.',
+  '+ Add reminder': '+ Eslatma qoʻshish',
+  '1 day before delivery': 'Yetkazishdan 1 kun oldin',
+  'A reminder is not sent once that store can no longer order for that day.':
+    'Doʻkon u kun uchun buyurtma bera olmay qolgach, eslatma yuborilmaydi.',
+  'Add at least one reminder, or switch them off.':
+    'Kamida bitta eslatma qoʻshing yoki eslatmalarni oʻchiring.',
   'Ask stores to order': 'Doʻkonlardan buyurtma soʻrash',
   'Ask stores to order, and confirm trusted stores at once.':
     'Doʻkonlardan buyurtma soʻrang, ishonchli doʻkonlarnikini darhol tasdiqlang.',
@@ -2162,22 +2214,33 @@ export const uz: Record<string, string> = {
     'Hali distribyutorlar yoʻq. Doimiy buyurtmalar distribyutorlar bilan ishlaydi.',
   'No products yet. Start from your usual order.':
     'Hali mahsulotlar yoʻq. Odatiy buyurtmangizdan boshlang.',
+  'On the delivery day': 'Yetkazish kuni',
+  'On the delivery day, stores with an order for that day are told their delivery is today.':
+    'Yetkazish kuni oʻsha kunga buyurtmasi bor doʻkonlarga yetkazma bugun ekani aytiladi.',
+  'On the last day to order': 'Buyurtmaning oxirgi kunida',
   'On the last day to order, stores without an order get a message. Their usual order is ready to check and confirm.':
     'Buyurtmaning oxirgi kunida buyurtma bermagan doʻkonlarga xabar boradi. Odatiy buyurtmasi tekshirib tasdiqlashga tayyor.',
   'Order automation': 'Buyurtmalarni avtomatlashtirish',
+  'Remove reminder': 'Eslatmani olib tashlash',
   'Repeat this order': 'Bu buyurtmani takrorlash',
   'Send order reminders': 'Buyurtma eslatmalarini yuborish',
   'Standing orders': 'Doimiy buyurtmalar',
+  'Stores without an order for a delivery day get a reminder at each time you set. Their usual order is ready to check and confirm.':
+    'Yetkazish kuni uchun buyurtma bermagan doʻkonlar siz belgilagan har bir vaqtda eslatma oladi. Odatiy buyurtmasi tekshirib tasdiqlashga tayyor.',
   'The same order every week. We get it ready for you to check and place.':
     'Har hafta bir xil buyurtma. Biz tayyorlaymiz, siz tekshirib berasiz.',
+  'The same reminder twice is kept once.': 'Bir xil eslatma bir marta saqlanadi.',
   'Time to order: your usual order is ready to check.':
     'Buyurtma vaqti: odatiy buyurtmangiz tekshirishga tayyor.',
   'Up to (won, empty for any amount)': 'Gacha (von, boʻsh boʻlsa istalgan summa)',
   'Use my usual order': 'Odatiy buyurtmamni ishlatish',
+  When: 'Qachon',
   'You confirm each order': 'Har bir buyurtmani oʻzingiz tasdiqlaysiz',
+  'Your delivery from {sellerName} is today.': '{sellerName}dan yetkazma bugun.',
   'Your standing order is ready to check and place.':
     'Doimiy buyurtmangiz tayyor. Tekshirib, bering.',
   'not available now': 'hozir mavjud emas',
+  '{n} days before delivery': 'Yetkazishdan {n} kun oldin',
   '1 order': '1 ta buyurtma',
   '1 product': '1 ta mahsulot',
   'Actions for {name}': '{name} uchun amallar',
@@ -2329,6 +2392,13 @@ export const uz: Record<string, string> = {
   'Auto-confirm was off': 'Avtotasdiq o‘chiq edi',
   'Matched order': 'Mos buyurtma',
   'SMS received': 'SMS keldi',
+  'Transfer History': 'Oʻtkazmalar tarixi',
+  'Every bank deposit your phone forwarded, matched or not.':
+    'Telefoningiz yuborgan har bir bank kirimi, mos kelgan yoki kelmaganidan qatʼi nazar.',
+  Deposits: 'Kirimlar',
+  Matched: 'Mos keldi',
+  'No match': 'Mos kelmadi',
+  'No bank deposits on this day.': 'Bu kuni bank kirimlari yoʻq.',
   'To confirm transfers from a bank SMS, set it up in Settings.':
     'Bank SMS dan o‘tkazmani tasdiqlash uchun Sozlamalarda tayyorlang.',
   'For customers': 'Mijozlar uchun',
@@ -2412,6 +2482,15 @@ export const uz: Record<string, string> = {
   'Cancel invite': 'Taklifni bekor qilish',
   // Decided 2026-12-12 (owner): Auto Stock In.
   'Auto Stock In': 'Avtomatik kirim',
+  // Decided 2026-12-13 (owner, #53): Auto Stock In per supplier.
+  'Auto Stock In for all suppliers': 'Barcha yetkazib beruvchilar uchun avtomatik kirim',
+  'Auto Stock In for {name}': '{name} uchun avtomatik kirim',
+  'Or turn it on for each supplier in Suppliers':
+    "Yoki Yetkazib beruvchilar bo'limida har biri uchun alohida yoqing",
+  'Deliveries from this supplier go into stock by themselves.':
+    "Bu yetkazib beruvchining yetkazib berishlari omborga o'zi kiradi.",
+  'Saved for this supplier. Its orders still go into stock when you tap Take into stock.':
+    'Bu yetkazib beruvchi uchun saqlanadi. Buyurtmalari hamon Zaxiraga olish bosilganda omborga kiradi.',
   'Every delivery you accept goes into stock by itself, and an approved correction changes the stock to the corrected amounts. Each item goes to your item with the same barcode, or the one you chose last time. If one has no match, you are asked to choose.':
     "Qabul qilgan har bir yetkazib berish omborga o'zi kiradi, tasdiqlangan tuzatish esa omborni tuzatilgan miqdorlarga o'zgartiradi. Har bir mahsulot shtrix-kodi bir xil mahsulotingizga yoki oxirgi marta tanlaganingizga qo'shiladi. Mosi bo'lmasa, tanlash so'raladi.",
   'In stock · Auto Stock In': 'Omborda · Avtomatik kirim',

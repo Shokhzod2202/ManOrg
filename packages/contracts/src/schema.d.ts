@@ -70,6 +70,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in inside the Telegram Mini App
+         * @description Decided 2026-12-13 (owner: automatic sign-in inside the Telegram Mini App when the person's Telegram is connected, but never a sign-up from Telegram alone). The page sends Telegram's signed launch string (`Telegram.WebApp.initData`) unchanged. The server checks its signature with the store bot's token, then the bakery bot's, and refuses launches older than 10 minutes. The account is found by the signed Telegram user id among connections made with either bot (a connection is made in a private chat, whose chat id is the user id); the @username is never used, since usernames change and can be taken by someone else. No account is ever created: with none connected the answer is 401 TELEGRAM_NOT_LINKED and the page shows the usual form. When one Telegram is connected to several accounts, the answer lists them with no tokens; the page asks which one and sends its `userId` with fresh launch data. Rate-limited like sign-in, and each sign-in is audited as `auth.telegram_sign_in`.
+         */
+        post: operations["telegramSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/password-reset": {
         parameters: {
             query?: never;
@@ -3119,8 +3139,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Switch order prompts on or off and set their time
-         * @description Decided 2026-12-10 (owner): a store is asked once per delivery day, never when it already ordered for that day. Needs the current `version` (0 before the first save); audited.
+         * Switch order reminders on or off and set when they go
+         * @description Decided 2026-12-10 (owner): a store is asked once per delivery day, never when it already ordered for that day. Needs the current `version` (0 before the first save); audited. Decided 2026-12-14 (owner): up to 5 `reminders`, like calendar alerts, each `daysBefore` the delivery day (1 to 14) or null for the last day to order, at `time`. Each goes once per store and delivery day, and only while that store can still order for that day. A reminder with `daysBefore` 0 is instead "your delivery is today" (`order.delivery_today`), sent once to a store with an order for today whose delivery is not completed. The same reminder twice is kept once; on with none is 400. Older screens may send only `time`, meaning one reminder on the last day to order.
          */
         put: operations["saveOrderPrompt"];
         post?: never;
@@ -5411,6 +5431,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/custom-supplier-orders/{orderId}/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Correct the invoice of an order with a private supplier (store admins)
+         * @description Decided 2026-12-14 (owner). The store corrects a Manual supplier's invoice itself, with no request to the supplier. Per line: quantity (in the line's unit; the ordered quantity clears the change), outOfStock, and price (null or the store's own price clears it). Allowed while placed or after it was taken into stock; stock already taken in does not change. 409 ORDER_CLOSED for a cancelled order. Audited.
+         */
+        patch: operations["correctCustomSupplierOrder"];
+        trace?: never;
+    };
     "/market/custom-supplier-orders/{orderId}/receive": {
         parameters: {
             query?: never;
@@ -5966,9 +6006,29 @@ export interface paths {
         get: operations["getStockSettings"];
         /**
          * Set expiry alert days and automatic stock-in of deliveries (M3)
-         * @description Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited. Shown to people as Auto Stock In. Decided 2026-12-12 (owner): with it on, an approved correction of a delivery already in stock (taken in by the switch or by hand, before or after it was turned on) moves the stock by the difference per item: more is received at the delivery's price, less is taken out as a correction (stock may go below 0 when some was sold, as with every stock change). A corrected line without a match is left to the admins (stock.receive_needed with correction true).
+         * @description Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited. Shown to people as Auto Stock In. Decided 2026-12-12 (owner): with it on, an approved correction of a delivery already in stock (taken in by the switch or by hand, before or after it was turned on) moves the stock by the difference per item: more is received at the delivery's price, less is taken out as a correction (stock may go below 0 when some was sold, as with every stock change). A corrected line without a match is left to the admins (stock.receive_needed with correction true). Decided 2026-12-13 (owner, #53): this is the switch for all suppliers; a delivery also goes in by itself when its own supplier's switch is on (setSupplierAutoStockIn).
          */
         put: operations["updateStockSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/stock/suppliers/{supplierId}/auto-stock-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn Auto Stock In on or off for one supplier (store admins)
+         * @description Decided 2026-12-13 (owner, issue #53). A delivery from this supplier goes into the store's stock by itself once it is confirmed, as with the switch for all suppliers (same matching by barcode or last choice; a line without a match takes nothing in and the admins are asked), and an approved correction moves that stock. Other suppliers are not changed. Every supplier starts off. The supplier must be one this store buys from (an approved link); otherwise 404. Store admins only (market.stock.settings); audited (stock.supplier_auto_stock_in).
+         */
+        put: operations["setSupplierAutoStockIn"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6987,6 +7047,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkout/bank-sms/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every real bank deposit of one Seoul day, matched or not
+         * @description Decided 2026-12-13 (owner, issue #51): More → Transfer History. Store admins only, this store's messages only, read-only. One Seoul day (00:00 to 24:00, default today), newest first, a page at a time; the summary always covers the whole day. "Not a deposit" (unparsed) messages and messages without an amount never appear and are never counted. The raw message, the webhook URL and the secret are never returned.
+         */
+        get: operations["getBankDepositHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkout/bank-sms/regenerate": {
         parameters: {
             query?: never;
@@ -7651,7 +7731,9 @@ export interface components {
             prompt: {
                 version: number;
                 enabled: boolean;
+                /** @description The last-day reminder's time, else the first reminder's (older screens). */
                 time: string;
+                reminders: components["schemas"]["OrderReminder"][];
             };
             stores: {
                 contractor: {
@@ -7664,6 +7746,11 @@ export interface components {
                 /** Format: date */
                 promptedFor: string | null;
             }[];
+        };
+        /** @description Decided 2026-12-14 (owner): when a store is reminded. `daysBefore` counts back from the delivery day; null is the last day to order; 0 is the delivery day itself, when a store with an order is told its delivery is today. */
+        OrderReminder: {
+            daysBefore: number | null;
+            time: string;
         };
         StandingOrders: {
             items: {
@@ -7988,6 +8075,8 @@ export interface components {
             phone: string | null;
             note: string | null;
             archived: boolean;
+            /** @description Decided 2026-12-13 (owner, #53). Auto Stock In for this supplier, off at first. Stored and shown only; its orders are taken into stock by hand. Kept here when it is moved to a real account. */
+            autoStockIn: boolean;
             /** @description The real ManOrg account the store moved this supplier over to, if any. */
             mergedInto: {
                 /** Format: uuid */
@@ -8603,6 +8692,24 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
+        };
+        TelegramSignInRequest: {
+            /** @description Telegram.WebApp.initData exactly as Telegram gave it to the page. */
+            initData: string;
+            /**
+             * Format: uuid
+             * @description Which connected account to sign in, when the last answer listed several.
+             */
+            userId?: string;
+        };
+        TelegramAccountChoice: {
+            accounts: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** Format: email */
+                email: string | null;
+            }[];
         };
         RefreshRequest: {
             refreshToken: string;
@@ -11027,6 +11134,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthResult"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    telegramSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in, or a list of the connected accounts to pick from. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthResult"] | components["schemas"]["TelegramAccountChoice"];
                 };
             };
             400: components["responses"]["ValidationFailed"];
@@ -17354,7 +17488,9 @@ export interface operations {
                 "application/json": {
                     version: number;
                     enabled: boolean;
-                    time: string;
+                    /** @description Older screens only; ignored when `reminders` is sent. */
+                    time?: string;
+                    reminders?: components["schemas"]["OrderReminder"][];
                 };
             };
         };
@@ -22168,6 +22304,51 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    correctCustomSupplierOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lines: {
+                        /** Format: uuid */
+                        id: string;
+                        quantity?: number;
+                        outOfStock?: boolean;
+                        price?: number | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierOrderDetail"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
     receiveCustomSupplierOrder: {
         parameters: {
             query?: never;
@@ -22401,6 +22582,8 @@ export interface operations {
                     phone?: string | null;
                     note?: string | null;
                     archived?: boolean;
+                    /** @description Decided 2026-12-13 (owner, #53). Stored and shown only: orders from a private supplier are still taken into stock by hand. */
+                    autoStockIn?: boolean;
                 };
             };
         };
@@ -22653,6 +22836,8 @@ export interface operations {
                             /** @description Decided 2026-12-06. The store's price tier at this supplier. */
                             tier?: Record<string, never> | null;
                             terms?: components["schemas"]["MarketOrderTerms"];
+                            /** @description Decided 2026-12-13 (owner, #53). Auto Stock In is on for this supplier (setSupplierAutoStockIn); off until a store admin turns it on. */
+                            autoStockIn?: boolean;
                             /** @description Distributors only; the next three weeks' delivery days. */
                             nextDeliveryDays?: {
                                 /** Format: date */
@@ -23232,7 +23417,7 @@ export interface operations {
                         received: boolean;
                         /** @description Decided 2026-12-12 (owner): whether this store's Auto Stock In switch is on, and whether it took this delivery in or moved its stock to an approved correction (from the audit log). */
                         autoStockIn: {
-                            /** @description Auto Stock In is on for this store. */
+                            /** @description Auto Stock In is on for this delivery: the store's switch for all suppliers, or (decided 2026-12-13, owner, #53) its switch for this delivery's supplier. */
                             on: boolean;
                             /** @description Auto Stock In took this delivery into stock. */
                             received: boolean;
@@ -23844,7 +24029,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         expiryAlertDays: number[];
-                        /** @description Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner). */
+                        /** @description Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner). Decided 2026-12-13 (owner, #53): shown as Auto Stock In for all suppliers; each supplier also has its own switch (setSupplierAutoStockIn), and either one on is enough. */
                         autoReceiveDeliveries: boolean;
                     };
                 };
@@ -23868,6 +24053,7 @@ export interface operations {
             content: {
                 "application/json": {
                     expiryAlertDays?: number[];
+                    /** @description Auto Stock In for all suppliers (decided 2026-12-13, owner, */
                     autoReceiveDeliveries?: boolean;
                 };
             };
@@ -23881,8 +24067,47 @@ export interface operations {
                 content: {
                     "application/json": {
                         expiryAlertDays: number[];
-                        /** @description Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner). */
+                        /** @description Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner). Decided 2026-12-13 (owner, #53): shown as Auto Stock In for all suppliers; each supplier also has its own switch (setSupplierAutoStockIn), and either one on is enough. */
                         autoReceiveDeliveries: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setSupplierAutoStockIn: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                supplierId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    on: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        supplierId: string;
+                        autoStockIn: boolean;
                     };
                 };
             };
@@ -26272,6 +26497,79 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    getBankDepositHistory: {
+        parameters: {
+            query?: {
+                /** @description A real calendar day, YYYY-MM-DD. Default today in Asia/Seoul. */
+                date?: string;
+                limit?: number;
+                /** @description nextCursor from the page before. */
+                cursor?: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        summary: {
+                            count: number;
+                            totalAmount: number;
+                            /** @description Approved a transfer. */
+                            matched: number;
+                            /** @description Matched no transfer. */
+                            noMatch: number;
+                            /** @description More than one could match. */
+                            needsPerson: number;
+                            /** @description Arrived while auto-confirm was off. */
+                            autoConfirmOff: number;
+                        };
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date-time */
+                            receivedAt: string;
+                            amount: number;
+                            depositor: string | null;
+                            /** @enum {string} */
+                            result: "approved" | "ambiguous" | "unmatched" | "disabled";
+                            /** @enum {string|null} */
+                            matchKind?: "exact" | "truncated" | "partial" | "name_mismatch" | null;
+                            /** @enum {string|null} */
+                            matchLevel?: "low" | "normal" | "high" | null;
+                            matchScore?: number | null;
+                            amountDiffers?: boolean;
+                            matched: {
+                                /** @enum {string} */
+                                kind: "purchase" | "coupon";
+                                /** Format: uuid */
+                                id: string;
+                                receiptNo: string;
+                                clientName: string | null;
+                            } | null;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     regenerateBankSmsSecret: {
