@@ -15371,6 +15371,91 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /checkout/bank-sms/history:
+    get:
+      operationId: getBankDepositHistory
+      summary: Every real bank deposit of one Seoul day, matched or not
+      description: >-
+        Decided 2026-12-13 (owner, issue #51): More → Transfer History. Store admins only, this
+        store's messages only, read-only. One Seoul day (00:00 to 24:00, default today), newest
+        first, a page at a time; the summary always covers the whole day. "Not a deposit"
+        (unparsed) messages and messages without an amount never appear and are never counted.
+        The raw message, the webhook URL and the secret are never returned.
+      tags: [checkout]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: date
+          in: query
+          required: false
+          description: A real calendar day, YYYY-MM-DD. Default today in Asia/Seoul.
+          schema: { type: string, format: date }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: cursor
+          in: query
+          required: false
+          description: nextCursor from the page before.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, summary, items, nextCursor]
+                properties:
+                  date: { type: string, format: date }
+                  summary:
+                    type: object
+                    required: [count, totalAmount, matched, noMatch, needsPerson, autoConfirmOff]
+                    properties:
+                      count: { type: integer }
+                      totalAmount: { type: integer }
+                      matched: { type: integer, description: Approved a transfer. }
+                      noMatch: { type: integer, description: Matched no transfer. }
+                      needsPerson: { type: integer, description: More than one could match. }
+                      autoConfirmOff:
+                        type: integer
+                        description: Arrived while auto-confirm was off.
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, receivedAt, amount, depositor, result, matched]
+                      properties:
+                        id: { type: string, format: uuid }
+                        receivedAt: { type: string, format: date-time }
+                        amount: { type: integer }
+                        depositor: { type: string, nullable: true }
+                        result:
+                          type: string
+                          enum: [approved, ambiguous, unmatched, disabled]
+                        matchKind:
+                          type: string
+                          nullable: true
+                          enum: [exact, truncated, partial, name_mismatch]
+                        matchLevel: { type: string, nullable: true, enum: [low, normal, high] }
+                        matchScore: { type: integer, nullable: true }
+                        amountDiffers: { type: boolean }
+                        matched:
+                          type: object
+                          nullable: true
+                          required: [kind, id, receiptNo, clientName]
+                          properties:
+                            kind: { type: string, enum: [purchase, coupon] }
+                            id: { type: string, format: uuid }
+                            receiptNo: { type: string }
+                            clientName: { type: string, nullable: true }
+                  nextCursor: { type: string, nullable: true }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /checkout/bank-sms/regenerate:
     post:
       operationId: regenerateBankSmsSecret

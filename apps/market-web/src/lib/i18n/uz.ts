@@ -2352,6 +2352,13 @@ export const uz: Record<string, string> = {
   'Auto-confirm was off': 'Avtotasdiq o‘chiq edi',
   'Matched order': 'Mos buyurtma',
   'SMS received': 'SMS keldi',
+  'Transfer History': 'Oʻtkazmalar tarixi',
+  'Every bank deposit your phone forwarded, matched or not.':
+    'Telefoningiz yuborgan har bir bank kirimi, mos kelgan yoki kelmaganidan qatʼi nazar.',
+  Deposits: 'Kirimlar',
+  Matched: 'Mos keldi',
+  'No match': 'Mos kelmadi',
+  'No bank deposits on this day.': 'Bu kuni bank kirimlari yoʻq.',
   'To confirm transfers from a bank SMS, set it up in Settings.':
     'Bank SMS dan o‘tkazmani tasdiqlash uchun Sozlamalarda tayyorlang.',
   'For customers': 'Mijozlar uchun',

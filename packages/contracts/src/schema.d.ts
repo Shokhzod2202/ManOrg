@@ -6960,6 +6960,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkout/bank-sms/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every real bank deposit of one Seoul day, matched or not
+         * @description Decided 2026-12-13 (owner, issue #51): More → Transfer History. Store admins only, this store's messages only, read-only. One Seoul day (00:00 to 24:00, default today), newest first, a page at a time; the summary always covers the whole day. "Not a deposit" (unparsed) messages and messages without an amount never appear and are never counted. The raw message, the webhook URL and the secret are never returned.
+         */
+        get: operations["getBankDepositHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkout/bank-sms/regenerate": {
         parameters: {
             query?: never;
@@ -26221,6 +26241,79 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    getBankDepositHistory: {
+        parameters: {
+            query?: {
+                /** @description A real calendar day, YYYY-MM-DD. Default today in Asia/Seoul. */
+                date?: string;
+                limit?: number;
+                /** @description nextCursor from the page before. */
+                cursor?: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        summary: {
+                            count: number;
+                            totalAmount: number;
+                            /** @description Approved a transfer. */
+                            matched: number;
+                            /** @description Matched no transfer. */
+                            noMatch: number;
+                            /** @description More than one could match. */
+                            needsPerson: number;
+                            /** @description Arrived while auto-confirm was off. */
+                            autoConfirmOff: number;
+                        };
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date-time */
+                            receivedAt: string;
+                            amount: number;
+                            depositor: string | null;
+                            /** @enum {string} */
+                            result: "approved" | "ambiguous" | "unmatched" | "disabled";
+                            /** @enum {string|null} */
+                            matchKind?: "exact" | "truncated" | "partial" | "name_mismatch" | null;
+                            /** @enum {string|null} */
+                            matchLevel?: "low" | "normal" | "high" | null;
+                            matchScore?: number | null;
+                            amountDiffers?: boolean;
+                            matched: {
+                                /** @enum {string} */
+                                kind: "purchase" | "coupon";
+                                /** Format: uuid */
+                                id: string;
+                                receiptNo: string;
+                                clientName: string | null;
+                            } | null;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     regenerateBankSmsSecret: {

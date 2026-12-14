@@ -20,8 +20,13 @@ import {
   Public,
   RequireOrg,
 } from '../common/request-context';
-import { ZodBody } from '../common/zod';
-import { bankSmsSettingsSchema, type BankSmsSettingsInput } from './bank-sms.schemas';
+import { ZodBody, ZodQuery } from '../common/zod';
+import {
+  type BankSmsHistoryQuery,
+  bankSmsHistoryQuerySchema,
+  bankSmsSettingsSchema,
+  type BankSmsSettingsInput,
+} from './bank-sms.schemas';
 import { BankSmsService } from './bank-sms.service';
 
 /**
@@ -47,6 +52,17 @@ export class BankSmsController {
     @ZodBody(bankSmsSettingsSchema) body: BankSmsSettingsInput,
   ) {
     return this.bankSms.save(user, org, body);
+  }
+
+  /** Decided 2026-12-13 (owner, issue #51): More → Transfer History, one Seoul day of deposits. */
+  @Get('checkout/bank-sms/history')
+  @RequireOrg('checkout.manage')
+  history(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(bankSmsHistoryQuerySchema) q: BankSmsHistoryQuery,
+  ) {
+    return this.bankSms.history(user, org, q);
   }
 
   @Post('checkout/bank-sms/regenerate')

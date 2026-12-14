@@ -2310,6 +2310,13 @@ export const ko: Record<string, string> = {
   'Auto-confirm was off': '자동 확인이 꺼져 있었음',
   'Matched order': '일치한 주문',
   'SMS received': 'SMS 받음',
+  'Transfer History': '입금 내역',
+  'Every bank deposit your phone forwarded, matched or not.':
+    '휴대폰이 보낸 모든 은행 입금을 일치 여부와 관계없이 보여 줍니다.',
+  Deposits: '입금 건수',
+  Matched: '일치',
+  'No match': '일치 없음',
+  'No bank deposits on this day.': '이날 은행 입금이 없습니다.',
   'To confirm transfers from a bank SMS, set it up in Settings.':
     '은행 문자로 이체를 확인하려면 설정에서 준비하세요.',
   'For customers': '고객을 위한',
