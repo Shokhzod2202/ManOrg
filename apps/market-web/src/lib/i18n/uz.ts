@@ -1166,13 +1166,14 @@ export const uz: Record<string, string> = {
     'Hali xabar yo‘q. {name}dan buyurtma, narx yoki yetkazish haqida so‘rang.',
   'No suppliers yet. Find one under Find suppliers.':
     'Hali yetkazib beruvchi yo‘q. «Yetkazib beruvchi topish» bo‘limidan toping.',
-  // Decided 2026-12-13: a store's own suppliers (Suppliers page).
-  'Your own suppliers': 'O‘z yetkazib beruvchilaringiz',
-  'Your own supplier': 'O‘z yetkazib beruvchingiz',
+  // Decided 2026-12-13: a store's own suppliers (Suppliers page); named Manual suppliers 2026-12-14.
+  Manual: 'Qo‘lda',
+  'Manual suppliers': 'Qo‘lda qo‘shilgan yetkazib beruvchilar',
+  'Manual supplier': 'Qo‘lda qo‘shilgan yetkazib beruvchi',
   'Add supplier': 'Yetkazib beruvchi qo‘shish',
   'Supplier name': 'Yetkazib beruvchi nomi',
   'Phone (optional)': 'Telefon (ixtiyoriy)',
-  'No suppliers of your own yet.': 'Hali o‘z yetkazib beruvchingiz yo‘q.',
+  'No Manual suppliers yet.': 'Hali qo‘lda qo‘shilgan yetkazib beruvchi yo‘q.',
   'Show archived ({n})': 'Arxivlanganlarni ko‘rsatish ({n})',
   'Hide archived': 'Arxivlanganlarni yashirish',
   'This supplier is archived.': 'Bu yetkazib beruvchi arxivlangan.',
