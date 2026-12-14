@@ -691,6 +691,23 @@ export const uz: Record<string, string> = {
   Selling: 'Sotuv',
   'Send a payment': 'To‘lov yuborish',
   'Send change request': 'O‘zgartirish so‘rovini yuborish',
+  // Decided 2026-12-14 (owner): an order already placed for the chosen day.
+  'Add new products': 'Yangi mahsulot qoʻshish',
+  'Add new products ({n})': 'Yangi mahsulot qoʻshish ({n})',
+  'Add the products you picked to this order, or change it.':
+    'Tanlagan mahsulotlaringizni shu buyurtmaga qoʻshing yoki uni oʻzgartiring.',
+  'Change the order': 'Buyurtmani oʻzgartirish',
+  'Change this order or add new products to it. {name} confirms each change.':
+    'Shu buyurtmani oʻzgartiring yoki unga yangi mahsulot qoʻshing. {name} har bir oʻzgarishni tasdiqlaydi.',
+  'For {day} · {items} · {pieces}': '{day} uchun · {items} · {pieces}',
+  'New products to add': 'Qoʻshiladigan yangi mahsulotlar',
+  'Order is Already Placed!': 'Buyurtma allaqachon berilgan!',
+  'Products you add now go to your order for {day}.':
+    'Hozir qoʻshgan mahsulotlaringiz {day} buyurtmasiga tushadi.',
+  'Sent to {name}. They accept or reject each line, and you get a notice.':
+    '{name}ga yuborildi. Ular har bir qatorni qabul qiladi yoki rad etadi, sizga xabar keladi.',
+  'Show order': 'Buyurtmani koʻrsatish',
+  'Your order is updated.': 'Buyurtmangiz yangilandi.',
   'Send count': 'Sanoqni yuborish',
   'Send it anywhere: chat, Telegram, a printed note. A store that opens it sees you and asks to buy in one tap. You accept it here, with its price tier and delivery days.':
     'Uni istalgan joyga yuboring: chat, Telegram, chop etilgan varaq. Uni ochgan do‘kon sizni ko‘radi va bir bosishda xarid qilishni so‘raydi. Siz uni shu yerda narx darajasi va yetkazish kunlari bilan qabul qilasiz.',

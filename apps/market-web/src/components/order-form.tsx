@@ -2,6 +2,8 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './icons';
+import { type SentChange } from './order-changes';
+import { PlacedOrderCard, sentNote, usePlacedOrder } from './placed-order';
 import { ProductCard } from './product-card';
 import { useGoBack } from './top-bar';
 import { Scanner } from './scanner';
@@ -113,6 +115,14 @@ export function OrderForm({
     units[i.id] ?? startUnit(orderUnit(i.caseQuantity, i.sellUnit), i.caseQuantity, qty[i.id]);
   const [reviewing, setReviewing] = useState(false);
   const act = useAction();
+  /**
+   * Decided 2026-12-14 (owner): the order already placed for the chosen day. While it stands, new
+   * products are added to it (or it is changed) instead of placing a second order.
+   */
+  const placed = usePlacedOrder(supplierId, date);
+  const [placedFolded, setPlacedFolded] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   // The truck: the saved order for this supplier, and the lines as they were saved.
   const [draftId, setDraftId] = useState<string | null>(null);
@@ -333,7 +343,24 @@ export function OrderForm({
     }
   }
 
+  /** The picked products went to the placed order: off the truck, and the lines emptied. */
+  async function afterChange(r: SentChange) {
+    setSent(sentNote(r, supplier.organization.name));
+    void placed.reload();
+    if (!reviewing) return;
+    setReviewing(false);
+    if (draftId)
+      await post(`/market/order-drafts/${draftId}/discard`, { reason: 'placed' }).catch(
+        () => undefined,
+      );
+    truckChanged();
+    setDraftId(null);
+    setQty({});
+    setSavedKey(keyOf({}));
+  }
+
   async function place() {
+    setSent(null);
     const ok = await act.run(() =>
       post('/orders', {
         providerId: supplierId,
@@ -341,7 +368,11 @@ export function OrderForm({
         lines: lines.map(([productId, quantity]) => ({ productId, quantity })),
       }),
     );
-    if (!ok) return;
+    if (!ok) {
+      // Placed meanwhile (another phone, the supplier's reminder): show that order instead.
+      void placed.reload();
+      return;
+    }
     setReviewing(false);
     // Placed: off the truck (kept as placed, not discarded).
     if (draftId)
@@ -362,10 +393,41 @@ export function OrderForm({
 
   return (
     <div className="stack order-form">
+      {sent ? (
+        <div className="notice ok" data-testid="placed-sent">
+          {sent}
+        </div>
+      ) : null}
+      {placed.order && !reviewing ? (
+        placedFolded ? (
+          <div className="notice row between" data-testid="placed-folded">
+            <span className="small">
+              <b>{t('Order is Already Placed!')}</b>{' '}
+              {t('Products you add now go to your order for {day}.', {
+                day: dayLabel(placed.order.deliveryDate),
+              })}
+            </span>
+            <button type="button" className="ghost small" onClick={() => setPlacedFolded(false)}>
+              {t('Show order')}
+            </button>
+          </div>
+        ) : (
+          <PlacedOrderCard
+            order={placed.order}
+            boxOf={(id) => names[id]?.caseQuantity}
+            onAddProducts={() => {
+              setPlacedFolded(true);
+              searchRef.current?.focus();
+            }}
+            onSent={(r) => void afterChange(r)}
+          />
+        )
+      ) : null}
       <div className="order-search">
         <span className="order-search-box">
           <Icon name="search" size={18} />
           <input
+            ref={searchRef}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t('Search name, code or barcode')}
@@ -705,6 +767,21 @@ export function OrderForm({
                 />
               )}
             </label>
+            {placed.order ? (
+              <>
+                <PlacedOrderCard
+                  order={placed.order}
+                  adding={lines.map(([productId, quantity]) => ({
+                    productId,
+                    quantity,
+                    productName: names[productId]?.name ?? '?',
+                  }))}
+                  boxOf={(id) => names[id]?.caseQuantity}
+                  onSent={(r) => void afterChange(r)}
+                />
+                <b>{t('New products to add')}</b>
+              </>
+            ) : null}
             <div className="list" style={{ padding: 0 }}>
               {lines.map(([id, n]) => (
                 <div key={id} className="list-row">
@@ -723,7 +800,7 @@ export function OrderForm({
               <b>{t('Total')}</b>
               <b>{won(total)}</b>
             </div>
-            {min !== null ? (
+            {min !== null && !placed.order ? (
               <div className={`notice ${short ? 'error' : 'ok'}`}>
                 {short
                   ? t('The smallest order is {min}. Add {min2} more.', {
@@ -733,10 +810,17 @@ export function OrderForm({
                   : t('Over the {min} minimum.', { min: won(min) })}
               </div>
             ) : null}
-            <ErrorNote error={act.error} />
-            <button disabled={act.busy || short || !date} onClick={() => void place()}>
-              {act.busy ? t('Placing…') : t('Place order')}
-            </button>
+            {placed.order ? null : (
+              <>
+                <ErrorNote error={act.error} />
+                <button
+                  disabled={act.busy || short || !date || placed.loading}
+                  onClick={() => void place()}
+                >
+                  {act.busy ? t('Placing…') : t('Place order')}
+                </button>
+              </>
+            )}
           </div>
         </div>
       ) : null}
