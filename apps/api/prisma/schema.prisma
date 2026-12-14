@@ -511,6 +511,9 @@ model ContractorLink {
   autoConfirmMax    Int?       @map("auto_confirm_max")
   /// Decided 2026-12-10: the delivery day the store was last asked to order.
   orderPromptedFor  DateTime?  @map("order_prompted_for") @db.Date
+  /// Decided 2026-12-14 (owner): which order reminders the store already got, by delivery day:
+  /// { "YYYY-MM-DD": ["3@09:00", "last@18:00"] }. Days before today are dropped on the next write.
+  orderRemindersSent Json?   @map("order_reminders_sent")
   /// Decided 2026-12-08 (owner): the buyer's business details as the seller accepted them
   /// (partner_detail_changes); empty means the buyer's own current details.
   buyerDetails      Json?      @map("buyer_details")
@@ -2149,6 +2152,11 @@ model OrderPromptSetting {
   enabled        Boolean  @default(false)
   /// HH:MM in the organization's time zone, on the last day to order.
   time           String   @default("09:00")
+  /// Decided 2026-12-14 (owner): several reminders, like calendar alerts:
+  /// [{ "daysBefore": 3 | null, "time": "HH:MM" }], days before the delivery day (0 is the day
+  /// itself) or null for the last day to order. Empty (null) means the one reminder above, on the
+  /// last day to order at `time`, as before; `time` keeps the first reminder's time.
+  reminders      Json?
   version        Int      @default(1)
   updatedById    String?  @map("updated_by") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)

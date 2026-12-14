@@ -1,6 +1,7 @@
 import { type INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { addDays, localDate } from '../../src/common/time';
+import { Prisma } from '../../src/generated/prisma/client';
 import { OrderAutomationService } from '../../src/orders/order-automation.service';
 import { Api, auditFor, createTestApp, type Session } from '../helpers/app';
 import { asOwner, disconnectDatabases, resetDatabase } from '../helpers/db';
@@ -154,7 +155,13 @@ describe('order prompts', () => {
       .put('/order-automation/prompt')
       .send({ version: 0, enabled: true, time: '10:00' })
       .expect(200);
-    expect(res.body.prompt).toEqual({ version: 1, enabled: true, time: '10:00' });
+    // An older screen's one time is one reminder on the last day to order.
+    expect(res.body.prompt).toEqual({
+      version: 1,
+      enabled: true,
+      time: '10:00',
+      reminders: [{ daysBefore: null, time: '10:00' }],
+    });
     await d()
       .put('/order-automation/prompt')
       .send({ version: 0, enabled: true, time: '10:00' })
@@ -246,6 +253,156 @@ describe('standing orders', () => {
     const due = await noticesOf(shop.admin, 'order.standing_due');
     expect(due).toHaveLength(1);
     expect(due[0]!.payload).toMatchObject({ deliveryDate: NEXT, drafted: 1, left: 0 });
+  });
+});
+
+describe('several order reminders, like calendar alerts (decided 2026-12-14)', () => {
+  let version = 1;
+  const save = (reminders: { daysBefore: number | null; time: string }[], enabled = true) =>
+    d().put('/order-automation/prompt').send({ version, enabled, reminders });
+  const linkOf = (storeId: string) =>
+    asOwner({ organizationId: dist.id, userId: dist.admin.userId }, (tx) =>
+      tx.contractorLink.findFirstOrThrow({ where: { contractorOrgId: storeId } }),
+    );
+  const setLink = (storeId: string, data: Record<string, unknown>) =>
+    asOwner({ organizationId: dist.id, userId: dist.admin.userId }, (tx) =>
+      tx.contractorLink.updateMany({ where: { contractorOrgId: storeId }, data }),
+    );
+  const at = (date: string, time: string) => new Date(`${date}T${time}:00+09:00`);
+
+  it('checks the list, keeps one of each, sorts it, and audits the change', async () => {
+    await save([{ daysBefore: 15, time: '09:00' }]).expect(400);
+    await save([{ daysBefore: 1, time: '9am' }]).expect(400);
+    await save(Array.from({ length: 6 }, (_, i) => ({ daysBefore: i, time: '09:00' }))).expect(400);
+    await save([]).expect(400);
+    await d().put('/order-automation/prompt').send({ version, enabled: true }).expect(400);
+    const res = await save([
+      { daysBefore: 0, time: '07:00' },
+      { daysBefore: 3, time: '08:00' },
+      { daysBefore: null, time: '10:00' },
+      { daysBefore: 3, time: '08:00' },
+    ]).expect(200);
+    version = res.body.prompt.version;
+    expect(res.body.prompt).toEqual({
+      version: 2,
+      enabled: true,
+      time: '10:00',
+      reminders: [
+        { daysBefore: null, time: '10:00' },
+        { daysBefore: 3, time: '08:00' },
+        { daysBefore: 0, time: '07:00' },
+      ],
+    });
+    const audit = await auditFor(dist.id, { organizationId: dist.id, userId: dist.admin.userId });
+    expect(audit.at(-1)).toMatchObject({
+      action: 'order_prompts.update',
+      before: { enabled: true, reminders: [{ daysBefore: null, time: '10:00' }] },
+      after: { enabled: true, reminders: res.body.prompt.reminders },
+    });
+  });
+
+  it('sends each reminder once per store and delivery day, only while it can still order', async () => {
+    // Monday noon. 3 days before: Thursday's delivery, both stores. The last-day reminder for
+    // Tuesday already went to Mezana Market, and Regular Mart ordered for Tuesday. Neither store
+    // has an order for today, so no "delivery is today" message.
+    expect((await automation.runDue(NOON)).prompts).toBe(2);
+    expect((await automation.runDue(NOON)).prompts).toBe(0);
+    const asked = await noticesOf(shop.admin, 'order.prompt');
+    expect(asked.map((n) => (n.payload as { deliveryDate: string }).deliveryDate)).toEqual([
+      NEXT,
+      '2030-03-07',
+    ]);
+    expect(asked[1]!.payload).toMatchObject({
+      deliveryDate: '2030-03-07',
+      orderBy: '23:59',
+      orderByDate: '2030-03-06',
+      closesLater: 1,
+    });
+    expect(asked[0]!.dedupeKey).not.toBe(asked[1]!.dedupeKey);
+    expect(await noticesOf(regular.admin, 'order.prompt')).toHaveLength(1);
+    expect((await linkOf(shop.id)).orderRemindersSent).toEqual({
+      [NEXT]: ['last@10:00'],
+      '2030-03-07': ['3@08:00'],
+    });
+  });
+
+  it('does not ask again a store asked before reminders became a list', async () => {
+    // Regular Mart was asked for Saturday by the old one reminder; Mezana Market was not.
+    await setLink(regular.id, { orderPromptedFor: new Date('2030-03-09T00:00:00Z') });
+    await asOwner({ organizationId: dist.id, userId: dist.admin.userId }, (tx) =>
+      tx.contractorLink.updateMany({
+        where: { contractorOrgId: regular.id },
+        data: { orderRemindersSent: Prisma.DbNull },
+      }),
+    );
+    version = (await save([{ daysBefore: null, time: '10:00' }]).expect(200)).body.prompt.version;
+    expect((await automation.runDue(at('2030-03-08', '12:00'))).prompts).toBe(1);
+    const sat = (user: Session) =>
+      noticesOf(user, 'order.prompt').then((ns) =>
+        ns.filter((n) => (n.payload as { deliveryDate: string }).deliveryDate === '2030-03-09'),
+      );
+    expect(await sat(shop.admin)).toHaveLength(1);
+    expect(await sat(regular.admin)).toHaveLength(0);
+    // Days already past are dropped from the sent list.
+    expect(Object.keys((await linkOf(shop.id)).orderRemindersSent as object)).toEqual([
+      '2030-03-09',
+    ]);
+  });
+
+  it('on the delivery day, a store with an order is told its delivery is today', async () => {
+    const order = (storeId: string, by: Session, date: string, expectedTime: string | null) =>
+      asOwner({ organizationId: dist.id, userId: dist.admin.userId }, (tx) =>
+        tx.order.create({
+          data: {
+            organizationId: dist.id,
+            contractorOrgId: storeId,
+            deliveryDate: new Date(`${date}T00:00:00Z`),
+            placedById: by.userId,
+            expectedTime,
+            lines: { create: [{ productId: rice, productName: 'Rice', quantity: 1 }] },
+          },
+        }),
+      );
+    // Mezana Market has an order for Wednesday 11th; Regular Mart has none that day.
+    const placed = await order(shop.id, shop.admin, '2030-03-11', '14:00');
+    version = (await save([{ daysBefore: 0, time: '09:00' }]).expect(200)).body.prompt.version;
+    const asked = (await noticesOf(shop.admin, 'order.prompt')).length;
+    expect((await automation.runDue(at('2030-03-11', '08:00'))).prompts).toBe(0);
+    expect((await automation.runDue(at('2030-03-11', '09:30'))).prompts).toBe(1);
+    expect((await automation.runDue(at('2030-03-11', '09:30'))).prompts).toBe(0);
+    const today = await noticesOf(shop.admin, 'order.delivery_today');
+    expect(today).toHaveLength(1);
+    expect(today[0]!.payload).toEqual({
+      sellerId: dist.id,
+      sellerName: 'Halal Wholesale',
+      deliveryDate: '2030-03-11',
+      orderId: placed.id,
+      expectedTime: '14:00',
+    });
+    expect(await noticesOf(regular.admin, 'order.delivery_today')).toHaveLength(0);
+    // It is not an order reminder.
+    expect(await noticesOf(shop.admin, 'order.prompt')).toHaveLength(asked);
+    // A delivery already completed that day is not announced.
+    await order(regular.id, regular.admin, '2030-03-12', null);
+    await asOwner({ organizationId: dist.id, userId: dist.admin.userId }, (tx) =>
+      tx.delivery.create({
+        data: {
+          organizationId: dist.id,
+          contractorOrgId: regular.id,
+          deliveryDate: new Date('2030-03-12T00:00:00Z'),
+          status: 'completed',
+          completedAt: new Date(),
+        },
+      }),
+    );
+    expect((await automation.runDue(at('2030-03-12', '10:00'))).prompts).toBe(0);
+    expect(await noticesOf(regular.admin, 'order.delivery_today')).toHaveLength(0);
+  });
+
+  it('switched off, nothing is sent', async () => {
+    version = (await save([{ daysBefore: 1, time: '09:00' }], false).expect(200)).body.prompt
+      .version;
+    expect((await automation.runDue(at('2030-03-12', '12:00'))).prompts).toBe(0);
   });
 });
 
