@@ -149,6 +149,12 @@ export const ko: Record<string, string> = {
   'ChatGPT: Settings → Apps and connectors (with developer mode on) → create a connector with this URL.':
     'ChatGPT: 설정 → 앱 및 커넥터 (개발자 모드 켜기) → 이 URL로 커넥터 만들기.',
   'Check and confirm': '확인하고 승인',
+  'Complete the Delivery': '배송 완료',
+  'Have you completed the delivery?': '배송을 완료했나요?',
+  '{name} gets every product as ordered. To change an amount, choose No and use Record delivery.':
+    '{name}에 주문한 모든 제품이 주문 수량대로 배송됩니다. 수량을 바꾸려면 아니요를 누르고 배송 기록을 사용하세요.',
+  Yes: '예',
+  No: '아니요',
   'Check payment': '입금 확인',
   'Check what came, then approve. It is then recorded.':
     '들어온 것을 확인한 뒤 승인하세요. 그때 기록됩니다.',
@@ -755,6 +761,22 @@ export const ko: Record<string, string> = {
   'Stores owe you': '매장 미수금',
   'Stores that buy from you, their price tier and delivery days.':
     '우리에게 구매하는 매장, 가격 등급, 배송 요일.',
+  'Late, due {date}': '지연, {date} 예정',
+  'Later orders': '이후 주문',
+  'Next order': '다음 주문',
+  'Next order {date}': '다음 주문 {date}',
+  'No delivered orders in the last three weeks.': '최근 3주 동안 배송된 주문이 없습니다.',
+  'No open order': '열린 주문 없음',
+  'No open order from {name}. Its next order shows here.':
+    '{name}의 열린 주문이 없습니다. 다음 주문이 여기에 표시됩니다.',
+  'No open orders.': '열린 주문이 없습니다.',
+  'No order': '주문 없음',
+  'No store matches.': '일치하는 매장이 없습니다.',
+  'No stores here.': '여기에 매장이 없습니다.',
+  'Order due': '주문 있음',
+  'Search stores': '매장 검색',
+  Terms: '조건',
+  '{n} open orders': '열린 주문 {n}건',
   Supplier: '공급업체',
   Suppliers: '공급업체',
   'Switch organization': '조직 전환',

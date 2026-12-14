@@ -151,6 +151,12 @@ export const uz: Record<string, string> = {
   'ChatGPT: Settings → Apps and connectors (with developer mode on) → create a connector with this URL.':
     'ChatGPT: Sozlamalar → Ilovalar va konnektorlar (dasturchi rejimi yoqilgan) → shu URL bilan konnektor yarating.',
   'Check and confirm': 'Tekshirib tasdiqlash',
+  'Complete the Delivery': 'Yetkazishni yakunlash',
+  'Have you completed the delivery?': 'Yetkazishni yakunladingizmi?',
+  '{name} gets every product as ordered. To change an amount, choose No and use Record delivery.':
+    '{name} har bir mahsulotni buyurtmadagidek oladi. Miqdorni o‘zgartirish uchun Yo‘q ni tanlang va Yetkazishni yozish dan foydalaning.',
+  Yes: 'Ha',
+  No: 'Yo‘q',
   'Check payment': 'To‘lovni tekshirish',
   'Check what came, then approve. It is then recorded.':
     'Nima kelganini tekshiring, so‘ng tasdiqlang. Shunda u qayd etiladi.',
@@ -769,6 +775,22 @@ export const uz: Record<string, string> = {
   'Stores owe you': 'Do‘konlar qarzi',
   'Stores that buy from you, their price tier and delivery days.':
     'Sizdan xarid qiladigan do‘konlar, ularning narx darajasi va yetkazish kunlari.',
+  'Late, due {date}': 'Kechikdi, muddati {date}',
+  'Later orders': 'Keyingi buyurtmalar',
+  'Next order': 'Navbatdagi buyurtma',
+  'Next order {date}': 'Navbatdagi buyurtma {date}',
+  'No delivered orders in the last three weeks.': 'Oxirgi uch haftada yetkazilgan buyurtma yo‘q.',
+  'No open order': 'Ochiq buyurtma yo‘q',
+  'No open order from {name}. Its next order shows here.':
+    '{name} dan ochiq buyurtma yo‘q. Uning navbatdagi buyurtmasi shu yerda chiqadi.',
+  'No open orders.': 'Ochiq buyurtmalar yo‘q.',
+  'No order': 'Buyurtma yo‘q',
+  'No store matches.': 'Mos do‘kon yo‘q.',
+  'No stores here.': 'Bu yerda do‘kon yo‘q.',
+  'Order due': 'Buyurtma bor',
+  'Search stores': 'Do‘konlarni qidirish',
+  Terms: 'Shartlar',
+  '{n} open orders': '{n} ta ochiq buyurtma',
   Supplier: 'Yetkazib beruvchi',
   Suppliers: 'Yetkazib beruvchilar',
   'Switch organization': 'Tashkilotni almashtirish',
