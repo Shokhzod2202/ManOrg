@@ -9278,6 +9278,51 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /public/catalog/{token}/card:
+    get:
+      operationId: publicCatalogCard
+      summary: Short summary for a catalog link card (no account)
+      description: >-
+        Decided 2026-12-14 (owner). What Telegram, KakaoTalk and WhatsApp read for /c/{token}:
+        the organization name, how many visible products it has, up to three busiest categories,
+        a logo link, up to six product picture links (promoted products first) and a version
+        (the latest updatedAt of the link, the organization and its visible products). Not a
+        view, so it does not count. No prices, stock, costs or other stores. 404 for a wrong,
+        old or turned-off link, and the page then shows a generic Haydar card with no
+        organization data. Minimum order and delivery days are per store, so they are not here.
+      tags: [market]
+      security: []
+      x-tenant-scoped: false
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The link card. version is epoch milliseconds.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [name, productCount, categories, logoUrl, photos, version, index]
+                properties:
+                  name: { type: string }
+                  productCount: { type: integer, minimum: 0 }
+                  categories:
+                    type: array
+                    maxItems: 3
+                    items: { type: string }
+                  logoUrl: { type: [string, 'null'] }
+                  photos:
+                    type: array
+                    maxItems: 6
+                    items: { type: string }
+                  version: { type: string }
+                  index: { type: boolean }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
   /market/catalog/{token}/order:
     post:
       operationId: orderFromCatalogLink
