@@ -199,12 +199,12 @@ button.menu-card:active {
   gap: 6px;
 }
 .choice button {
-  background: var(--hover);
+  background: var(--card);
   color: var(--ink);
 }
 .choice button.on {
-  background: var(--green);
-  color: var(--on-primary);
+  background: var(--gold);
+  color: var(--on-gold);
 }
 .copy-row {
   display: flex;
@@ -237,7 +237,7 @@ button.menu-card:active {
   text-align: center;
 }
 .pass-screen .paid {
-  background: #1f7a35;
+  background: var(--green);
   color: #fff;
   border-radius: 999px;
   padding: 6px 18px;
@@ -284,9 +284,8 @@ button.menu-card:active {
 
 /* Decided 2026-12-10 (owner): the welcome for a client who has not joined a store yet. */
 .welcome-hero {
-  display: flex;
-  gap: 14px;
-  align-items: center;
+  display: grid;
+  gap: 4px;
   padding: 8px 2px 0;
 }
 .welcome-hero h1 {
@@ -506,18 +505,13 @@ main.client:has(.stores-on-map) > * {
   margin: -12px -14px 10px;
   padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
   background: var(--paper);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 2px solid var(--gold);
 }
 .app-bar-logo,
 .haypay-lockup {
   flex: none;
   height: 40px;
   width: auto;
-}
-.welcome-mark {
-  flex: none;
-  width: 56px;
-  height: 56px;
 }
 .app-bar-store-logo {
   flex: none;
@@ -543,20 +537,22 @@ main.client:has(.stores-on-map) > * {
 }
 .app-bar-store {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
+  width: 100%;
   margin: 0;
   color: var(--ink);
 }
 .app-bar-name {
-  font-size: 1.05rem;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.92rem;
   font-weight: 800;
   letter-spacing: -0.01em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.15;
+  white-space: normal;
 }
 /* The real select covers the name, so a tap opens the phone's own picker. */
 .app-bar-store select {
@@ -581,6 +577,28 @@ main.client:has(.stores-on-map) > * {
 }
 .app-bar-btn:active {
   transform: scale(0.96);
+}
+/* The page you are on: the same green as Scan, with the gold ring. */
+.app-bar-btn.on {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-primary);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+/* A back chevron in the bar, not a second card. */
+.app-bar-back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 40px;
+  margin-left: -6px;
+  color: var(--green);
+  background: transparent;
+}
+.app-bar-back:active {
+  color: var(--green-deep);
 }
 .app-bar-count {
   position: absolute;
@@ -708,6 +726,13 @@ button.cancel-all {
   gap: 6px;
   font-size: 0.85rem;
 }
+/* On the scan list the question sits on its own line, so it does not cover the title. */
+.scanned-head:has(.cancel-all-ask) {
+  flex-wrap: wrap;
+}
+.scanned-head .cancel-all-ask {
+  flex: 1 1 100%;
+}
 .cancel-all-ask button {
   min-height: 34px;
   padding: 4px 12px;
@@ -773,8 +798,8 @@ button.scanned-minus {
   gap: 10px;
   padding: 8px 8px 8px 14px;
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--card);
+  background: var(--green-deep);
+  color: #fff;
   text-decoration: none;
   box-shadow: 0 8px 24px -12px rgb(16 24 40 / 45%);
 }
@@ -788,8 +813,8 @@ button.scanned-minus {
   opacity: 0.7;
 }
 .pay-bar-go {
-  background: var(--card);
-  color: var(--ink);
+  background: var(--gold);
+  color: var(--on-gold);
   border-radius: 999px;
   padding: 6px 12px;
   font-weight: 600;

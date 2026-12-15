@@ -1,7 +1,5 @@
 'use client';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Icon } from '../../../../../components/icons';
 import { TextChat } from '../../../../../components/text-chat';
 import { get } from '../../../../../lib/api';
 import { t } from '../../../../../lib/i18n';
@@ -21,12 +19,6 @@ export default function StoreChat() {
   const name = store.data?.store.name ?? '';
   return (
     <div className="stack">
-      <header className="top">
-        <Link href={`/app/stores/${storeId}`} className="icon-btn" aria-label={t('Back')}>
-          <Icon name="back" />
-        </Link>
-        <h1>{name || t('Messages')}</h1>
-      </header>
       <TextChat
         url={`/client/stores/${storeId}/messages`}
         readUrl={`/client/stores/${storeId}/messages/read`}
