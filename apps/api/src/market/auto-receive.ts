@@ -113,9 +113,10 @@ export const AUTO_CORRECT = 'stock.auto_correct';
  * already in this store's stock (taken in by the switch or by hand, before or after the switch
  * was turned on) moves the stock to the corrected quantities: per item, the difference between
  * the corrected quantity and what this delivery still counts in stock. More comes in as a
- * receipt at the delivery's price; less goes out as a correction, which may leave stock below 0
- * when some was sold already, as every other stock change does. The difference is computed from
- * the stock movements, so running it again changes nothing. Audited in the store's organization.
+ * receipt at the delivery's price; less goes out as a correction. Lots stop at 0 when some
+ * was already sold (decided 2026-12-15): the movement still records the full amount, and
+ * short_quantity is what was not on the shelf, so the delivery's net still reaches the
+ * corrected quantity and running it again changes nothing. Audited in the store's organization.
  *
  * Returns the transaction to `backTo` (the caller's organization) before it ends.
  */

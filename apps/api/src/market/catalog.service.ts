@@ -32,6 +32,7 @@ import { MAX_PRODUCT_IMAGE_BYTES } from '../products/products.service';
 import { StorageService } from '../storage/storage.service';
 import type { SellUnit } from './sell-unit';
 import { parseScaleBarcode, scaleItemBarcodes } from './scale-barcode';
+import { productsNeedingCount } from './stock-ledger';
 
 const productInclude = {
   barcodes: { orderBy: { createdAt: 'asc' as const } },
@@ -677,10 +678,12 @@ export class CatalogService {
       const hit = exact ?? (scale ? await find(scaleItemBarcodes(code)) : null);
       if (!hit) throw Errors.notFound('Barcode');
       const product = await this.find(tx, org, hit.productId);
+      const needs = await productsNeedingCount(tx, org.organizationId, product.id);
       return {
         unitsPerScan: exact ? hit.unitsPerScan : 1,
         product: this.present(product),
         scale: exact ? null : scale,
+        needsCount: needs.has(product.id),
       };
     });
   }

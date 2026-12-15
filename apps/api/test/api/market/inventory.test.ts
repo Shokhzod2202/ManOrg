@@ -144,7 +144,8 @@ describe('receiving and taking stock', () => {
       })
       .expect(200);
     expect(res.body.short).toEqual([{ productId: storeRiceId, short: 2 }]);
-    expect((await onHand(store(), storeRiceId)).onHand).toBe(-2);
+    // Decided 2026-12-15: the shortfall is recorded, and the shelf stops at 0.
+    expect((await onHand(store(), storeRiceId)).onHand).toBe(0);
   });
 
   it('an employee’s count waits for an admin, who approves it; audited (decided 2026-12-06)', async () => {
@@ -154,7 +155,7 @@ describe('receiving and taking stock', () => {
       .send({ lines: [{ productId: storeRiceId, counted: 4 }], note: 'Aisle 3' })
       .expect(200);
     expect(res.body).toMatchObject({ status: 'pending', differences: 1, changed: [] });
-    expect((await onHand(store(), storeRiceId)).onHand).toBe(-2);
+    expect((await onHand(store(), storeRiceId)).onHand).toBe(0);
     // The clerk cannot approve; the clerk sees only their own counts.
     await api
       .as(clerk, storeId)
@@ -167,13 +168,13 @@ describe('receiving and taking stock', () => {
     expect(queue.body.items[0]).toMatchObject({
       id: res.body.id,
       note: 'Aisle 3',
-      lines: [{ productId: storeRiceId, counted: 4, system: -2, difference: 6 }],
+      lines: [{ productId: storeRiceId, counted: 4, system: 0, difference: 4 }],
     });
     const ok = await store()
       .post(`/market/stock/counts/${res.body.id}/review`)
       .send({ approve: true })
       .expect(200);
-    expect(ok.body.changed).toEqual([{ productId: storeRiceId, before: -2, counted: 4 }]);
+    expect(ok.body.changed).toEqual([{ productId: storeRiceId, before: 0, counted: 4 }]);
     expect((await onHand(store(), storeRiceId)).onHand).toBe(4);
     await store()
       .post(`/market/stock/counts/${res.body.id}/review`)

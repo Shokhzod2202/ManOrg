@@ -2530,6 +2530,11 @@ model StockMovement {
   occurredAt        DateTime?         @map("occurred_at") @db.Timestamptz(3)
   /// False when only the day is known: counted on its day, left out of the by-hour report.
   occurredTimeKnown Boolean           @default(true) @map("occurred_time_known")
+  /// Decided 2026-12-15: units this movement asked for that were not on the shelf.
+  /// The lot changes by `quantity + short_quantity` (quantity is negative on a take).
+  /// Null when the take was fully covered, and on every row from before this column.
+  /// A sale's quantity stays the full amount sold, so revenue and cost are unchanged.
+  shortQuantity     Int?              @map("short_quantity")
 
   organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   product      Product       @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)

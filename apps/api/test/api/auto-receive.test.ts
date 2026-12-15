@@ -356,7 +356,7 @@ describe('Auto Stock In follows an approved correction (decided 2026-12-12)', ()
     expect(await onHand(plainShelf)).toBe(bun + 4);
   });
 
-  it('already sold: stock goes below 0 and shows the shortfall, as other stock changes do', async () => {
+  it('already sold: the correction stops at 0 and records the shortfall', async () => {
     const d = await deliver(ago(3), [{ productId: plainId, name: 'Plain bun', n: 4 }]);
     await store().post(`/deliveries/${d.id}/confirm`).expect(200);
     const have = await onHand(plainShelf);
@@ -367,7 +367,16 @@ describe('Auto Stock In follows an approved correction (decided 2026-12-12)', ()
     expect(await onHand(plainShelf)).toBe(0);
     const requestId = await ask(store, d.id, [{ productId: plainId, deliveredQuantity: 1 }]);
     await decide(bakery, d.id, requestId).expect(200);
-    expect(await onHand(plainShelf)).toBe(-3);
+    expect(await onHand(plainShelf)).toBe(0);
+    const moves = await store().get(`/market/stock/movements?product_id=${plainShelf}`).expect(200);
+    expect(moves.body.items).toContainEqual(
+      expect.objectContaining({
+        kind: 'adjust',
+        quantity: -3,
+        shortQuantity: 3,
+        reason: 'Delivery correction (Auto Stock In)',
+      }),
+    );
   });
 
   it('taken in by hand before the switch was on: corrected all the same', async () => {

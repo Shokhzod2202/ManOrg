@@ -4,7 +4,8 @@ import { won } from '../lib/format';
 import { mark, t } from '../lib/i18n';
 
 export type StockState = 'out' | 'low' | 'ok' | 'not_selling' | 'not_stocked';
-export type StockFilter = 'all' | 'to_order' | 'low' | 'out' | 'expiring' | 'not_selling';
+export type StockFilter =
+  'all' | 'to_order' | 'low' | 'out' | 'expiring' | 'not_selling' | 'needs_count';
 export interface StatusItem {
   productId: string;
   name: string;
@@ -44,13 +45,23 @@ export interface StockStatus {
   items: StatusItem[];
 }
 
-/** Which rows a filter keeps. */
+/** Which rows a filter keeps. Needs count is on the stock row, not the pace status. */
 export function keeps(f: StockFilter, s: StatusItem | undefined): boolean {
-  if (f === 'all') return true;
+  if (f === 'all' || f === 'needs_count') return true;
   if (!s) return false;
   if (f === 'to_order') return s.suggest > 0;
   if (f === 'expiring') return s.expiringSoon || s.expired;
   return s.state === f;
+}
+
+/** A stock row under the current filter. Needs count ignores the pace tiles. */
+export function rowMatchesFilter(
+  filter: StockFilter,
+  needsCount: boolean,
+  status: StatusItem | undefined,
+): boolean {
+  if (filter === 'needs_count') return needsCount;
+  return keeps(filter, status);
 }
 
 /** One line under an item's name: how fast it goes and how long it lasts. */
@@ -97,6 +108,7 @@ export function StockOverview({
     out: sum.out,
     expiring: sum.expiring,
     not_selling: sum.notSelling,
+    needs_count: 0,
   };
   return (
     <section className="card stack stock-overview" data-testid="stock-overview">
@@ -105,7 +117,7 @@ export function StockOverview({
           <b>{t('Your stock starts at 0')}</b>
           <span className="small">
             {t(
-              'Nothing was stocked in or counted yet, so the numbers start from 0 and sales take them below it. Count what is on your shelves once; after that, deliveries you take in and sales keep it right.',
+              'Nothing was stocked in or counted yet, so the numbers start from 0. A sale of more than you have stays at 0 and the item needs a count. Count what is on your shelves once; after that, deliveries you take in and sales keep it right.',
             )}
           </span>
           <div className="row">

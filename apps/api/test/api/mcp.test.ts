@@ -708,6 +708,41 @@ describe('barcode and stock-in tools (decided 2026-12-11)', () => {
   });
 });
 
+describe('count_stock sets the shelf to the counted amount', () => {
+  it('a write key can count; a read key is not offered the tool', async () => {
+    const write = (
+      await store().post('/agent-keys').send({ name: 'Counter', access: 'write' }).expect(201)
+    ).body.key as string;
+    expect(await toolNames(write)).toContain('count_stock');
+    const read = (
+      await store().post('/agent-keys').send({ name: 'Reader', access: 'read' }).expect(201)
+    ).body.key as string;
+    expect(await toolNames(read)).not.toContain('count_stock');
+
+    const product = (
+      await store()
+        .post('/market/products')
+        .send({ name: 'Flour', barcodes: [{ barcode: '8801000000001' }] })
+        .expect(201)
+    ).body.id as string;
+    await store()
+      .post('/market/stock/receive')
+      .send({ lines: [{ productId: product, quantity: 2, unitCost: 100 }] })
+      .expect(200);
+    const counted = await call(write, 'count_stock', {
+      lines: [{ product_id: product, counted: 9 }],
+      note: 'Aisle 1',
+    }).expect(200);
+    expect(counted.body.result.isError, counted.body.result.content?.[0]?.text).toBe(false);
+    const body = JSON.parse(counted.body.result.content[0].text) as { status: string };
+    expect(body.status).toBe('approved');
+    const row = (await store().get('/market/stock').expect(200)).body.items.find(
+      (i: { productId: string }) => i.productId === product,
+    );
+    expect(row).toMatchObject({ onHand: 9, needsCount: false });
+  });
+});
+
 describe('order processing tools (decided 2026-12-10)', () => {
   it('a distributor’s assistant sees process, handling and pick-list tools', async () => {
     const distId = await api.createOrganization(owner, 'Processing Wholesale', 'distributor');

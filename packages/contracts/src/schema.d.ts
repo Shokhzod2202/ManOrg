@@ -5905,7 +5905,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Record a sale or a write-off, soonest expiry first (M3) */
+        /**
+         * Record a sale or a write-off, soonest expiry first (M3)
+         * @description The line keeps its full quantity and price. When less is on hand, lots stop at 0 and the uncovered units are short_quantity on the movement (decided 2026-12-15). Revenue and cost still use the full quantity. `short` lists what was not on the shelf. No new negative lot is created.
+         */
         post: operations["stockOut"];
         delete?: never;
         options?: never;
@@ -5939,7 +5942,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit a stock count. An admin's count applies at once; an employee's waits for an admin (decided 2026-12-06) */
+        /**
+         * Submit a stock count that sets absolute stock. An admin's count applies at once; an employee's waits for an admin (decided 2026-12-06)
+         * @description Sets on-hand stock to the counted number (not an addition). Used by Scan → Log Count and by the count_stock assistant tool. Logging a count clears needsCount for those products.
+         */
         post: operations["countStock"];
         delete?: never;
         options?: never;
@@ -6026,7 +6032,7 @@ export interface paths {
         get: operations["getStockSettings"];
         /**
          * Set expiry alert days and automatic stock-in of deliveries (M3)
-         * @description Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited. Shown to people as Auto Stock In. Decided 2026-12-12 (owner): with it on, an approved correction of a delivery already in stock (taken in by the switch or by hand, before or after it was turned on) moves the stock by the difference per item: more is received at the delivery's price, less is taken out as a correction (stock may go below 0 when some was sold, as with every stock change). A corrected line without a match is left to the admins (stock.receive_needed with correction true). Decided 2026-12-13 (owner, #53): this is the switch for all suppliers; a delivery also goes in by itself when its own supplier's switch is on (setSupplierAutoStockIn).
+         * @description Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited. Shown to people as Auto Stock In. Decided 2026-12-12 (owner): with it on, an approved correction of a delivery already in stock (taken in by the switch or by hand, before or after it was turned on) moves the stock by the difference per item: more is received at the delivery's price, less is taken out as a correction. Lots stop at 0 when some was already sold (decided 2026-12-15); the movement still records the full difference and short_quantity is what was not on the shelf, so the delivery's net still matches. A corrected line without a match is left to the admins (stock.receive_needed with correction true). Decided 2026-12-13 (owner, #53): this is the switch for all suppliers; a delivery also goes in by itself when its own supplier's switch is on (setSupplierAutoStockIn).
          */
         put: operations["updateStockSettings"];
         post?: never;
@@ -8262,8 +8268,10 @@ export interface components {
             categoryId?: string | null;
             /** @description The product's barcodes, so Count can find a scanned item on the phone. */
             barcodes?: string[];
-            /** @description Below 0 after a shortfall, until counted. */
+            /** @description On hand now. A take never drives a lot below 0 (decided 2026-12-15); the uncovered units are short_quantity and needsCount stays true until a count is logged. Lots that were already negative stay as they are. */
             onHand: number;
+            /** @description True when any stock movement since this product's last logged count (a count that was not rejected, or ever if it was never counted) has short_quantity greater than 0. Logging a count clears it. Decided 2026-12-15. */
+            needsCount: boolean;
             /** Format: date */
             nearestExpiry: string | null;
             expired: boolean;
@@ -20927,6 +20935,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         unitsPerScan: number;
+                        /** @description True when this product needs a shelf count: a stock movement since its last logged count (or ever, if never counted) has short_quantity greater than 0. Decided 2026-12-15. */
+                        needsCount: boolean;
                         product: components["schemas"]["MarketProduct"];
                         /** @description Set when a scale label (2, item code in 5 digits, price in 6, check digit) was found by its item code; one label is one pack. */
                         scale?: {
@@ -23782,6 +23792,7 @@ export interface operations {
                         short: {
                             /** Format: uuid */
                             productId: string;
+                            /** @description Units of this line that were not on hand. The sale still counts the full quantity. */
                             short: number;
                         }[];
                     };
@@ -24018,7 +24029,10 @@ export interface operations {
                             id: string;
                             /** @enum {string} */
                             kind: "receive" | "sale" | "delivery_out" | "adjust" | "waste" | "count" | "transfer_in" | "transfer_out";
+                            /** @description Signed full amount. On a take that was short, this is still the full amount asked for; shortQuantity is the part that did not move a lot. */
                             quantity: number;
+                            /** @description Units of this movement that were not on the shelf (decided 2026-12-15). Null when the movement was fully covered, and on rows from before the column. */
+                            shortQuantity?: number | null;
                             product: Record<string, never>;
                             /** Format: date */
                             expiresOn?: string | null;

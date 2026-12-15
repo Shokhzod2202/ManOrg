@@ -2,7 +2,13 @@ import { type Prisma } from '../generated/prisma/client';
 import { createHash, randomBytes } from 'node:crypto';
 import { Errors } from '../common/errors';
 import { type Tx } from '../database/prisma-client';
-import { addStock, defaultLocation, takeStock } from '../market/stock-ledger';
+import {
+  addStock,
+  defaultLocation,
+  restorationPlan,
+  shelfFromMovements,
+  takeStock,
+} from '../market/stock-ledger';
 
 /**
  * Decided 2026-12-09 (owner, docs/client/MANUAL.md): the rules both sides of Handheld Checkout
@@ -253,8 +259,10 @@ export async function releaseHold(tx: Tx, p: PurchaseRow, actorId: string): Prom
 }
 
 /**
- * HC-12: a full refund. Stock comes back (as a negative sale at the same prices, so the sales
- * report nets it out), the coupon part returns to the balance, and an unused pass stops working.
+ * HC-12: a full refund. The sales report nets the whole sale (the movement quantity is the
+ * full line, at the same prices). Stock comes back only for units that actually left the shelf
+ * (quantity minus short_quantity), never more, including when an earlier refund already put
+ * some back. The coupon part returns to the balance, and an unused pass stops working.
  * A transfer is paid back by hand, outside the app.
  */
 export async function refundPurchase(
@@ -281,12 +289,36 @@ export async function refundPurchase(
     where: { purchaseId: p.id },
     select: { productId: true, quantity: true, unitPrice: true },
   });
+  const locationId = await defaultLocation(tx, p.organizationId);
+  const moves = await tx.stockMovement.findMany({
+    where: {
+      organizationId: p.organizationId,
+      productId: { in: lines.map((l) => l.productId) },
+      kind: 'sale',
+      refId: p.id,
+      refType: { in: ['client_purchase', 'client_purchase_refund'] },
+    },
+    select: { productId: true, quantity: true, shortQuantity: true, refType: true },
+  });
   for (const l of lines) {
+    const mine = moves.filter((m) => m.productId === l.productId);
+    const sale = shelfFromMovements(mine.filter((m) => m.refType === 'client_purchase'));
+    const prior = shelfFromMovements(mine.filter((m) => m.refType === 'client_purchase_refund'));
+    // No sale movements (a purchase from before stock was wired): put the line back in full.
+    const plan = mine.some((m) => m.refType === 'client_purchase')
+      ? restorationPlan({
+          sold: sale.sold,
+          short: sale.short,
+          alreadyRestored: prior.restored,
+          refundUnits: l.quantity,
+        })
+      : { restore: l.quantity, short: 0 };
     await addStock(tx, {
       organizationId: p.organizationId,
       productId: l.productId,
-      locationId: await defaultLocation(tx, p.organizationId),
+      locationId,
       quantity: l.quantity,
+      shortQuantity: plan.short,
       kind: 'sale',
       actorId,
       unitPrice: l.unitPrice,
