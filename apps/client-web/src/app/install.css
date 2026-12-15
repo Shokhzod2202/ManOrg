@@ -86,7 +86,7 @@
   .inst-pop {
     border-radius: 28px 28px 0 0;
     max-width: none;
-    padding-bottom: calc(22px + env(safe-area-inset-bottom));
+    padding-bottom: calc(22px + var(--safe-bottom));
   }
 }
 .inst-pop .center-text {

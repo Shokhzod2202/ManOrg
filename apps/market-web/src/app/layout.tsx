@@ -14,8 +14,8 @@ export const metadata: Metadata = {
   icons: { icon: '/logo.png' },
 };
 
-// viewportFit cover: env(safe-area-inset-*) works, so the tab bar keeps its gap above the
-// home indicator in the installed app (issue #52).
+// viewportFit cover: env(safe-area-inset-*) is the home indicator in Safari, the
+// home-screen app and Telegram's browser, so the tab bar can pad under its labels.
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
