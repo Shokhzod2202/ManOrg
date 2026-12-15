@@ -8713,7 +8713,7 @@ export interface components {
             /** @description Short-lived link to the profile picture (a 256 px WebP copy when one exists; the link stays the same within its time window). */
             avatarUrl: string | null;
             /** @enum {string} */
-            locale: "en" | "ko" | "uz";
+            locale: "en" | "ko" | "uz" | "ru";
             preferences?: components["schemas"]["Preferences"];
             /** @description Newest first; includes pending and rejected applications. */
             memberships: {
@@ -8951,7 +8951,7 @@ export interface components {
             /** @description Required to change the email or password of an account that has a password. A changed password ends every session. */
             currentPassword?: string;
             /** @enum {string} */
-            locale?: "en" | "ko" | "uz";
+            locale?: "en" | "ko" | "uz" | "ru";
             preferences?: components["schemas"]["Preferences"];
         };
         OrganizationSearchResult: {
@@ -12425,7 +12425,7 @@ export interface operations {
         parameters: {
             query?: {
                 provider_id?: string;
-                lang?: "en" | "ko" | "uz";
+                lang?: "en" | "ko" | "uz" | "ru";
             };
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
@@ -19077,7 +19077,7 @@ export interface operations {
     orderInvoicePdf: {
         parameters: {
             query?: {
-                lang?: "en" | "ko" | "uz";
+                lang?: "en" | "ko" | "uz" | "ru";
             };
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
