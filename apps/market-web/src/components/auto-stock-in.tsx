@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { get, put } from '../lib/api';
 import { t } from '../lib/i18n';
 import { useAction, useLoad } from '../lib/use-load';
@@ -88,54 +88,11 @@ export function AutoStockInSection() {
   );
 }
 
-/** One linked supplier's switch, saved with PUT /market/stock/suppliers/{id}/auto-stock-in. */
-export function useSupplierAutoStockIn(supplierId: string, initial: boolean) {
-  const [on, setOn] = useState(initial);
-  const act = useAction();
-  const set = async (next: boolean) => {
-    setOn(next);
-    const r = await act.run(() =>
-      put<{ autoStockIn: boolean }>(`/market/stock/suppliers/${supplierId}/auto-stock-in`, {
-        on: next,
-      }),
-    );
-    setOn(r ? r.autoStockIn : !next);
-  };
-  return { on, set, act };
-}
-
-/**
- * Decided 2026-12-13 (owner, #53): Auto Stock In for one supplier, near the top of its page. A
- * delivery from this supplier goes into stock by itself once it is accepted; other suppliers are
- * not changed. Off at first. Store admins change it; others see whether it is on.
- */
-export function SupplierAutoStockIn({
-  supplierId,
-  initial,
-  admin,
-}: {
-  supplierId: string;
-  initial: boolean;
-  admin: boolean;
-}) {
-  const s = useSupplierAutoStockIn(supplierId, initial);
-  return (
-    <SwitchCard
-      testId="supplier-auto-stock-in"
-      title={t('Auto Stock In')}
-      sub={t('Deliveries from this supplier go into stock by themselves.')}
-      checked={s.on}
-      disabled={!admin || s.act.busy}
-      onChange={(next) => void s.set(next)}
-    >
-      <ErrorNote error={s.act.error} />
-    </SwitchCard>
-  );
-}
-
 /**
  * Decided 2026-12-13 (owner, #53): a quick Auto Stock In switch beside a supplier's row or card.
  * It sits outside the row's link and stops the click, so turning it never opens the supplier.
+ * Decided 2026-12-15 (owner): this list switch is the only place a supplier's Auto Stock In is
+ * changed; the supplier's own page no longer repeats it.
  */
 export function QuickAutoStockIn({
   name,

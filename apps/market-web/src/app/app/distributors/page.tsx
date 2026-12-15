@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { QuickAutoStockIn } from '../../../components/auto-stock-in';
+import { SupplierLogo } from '../../../components/supplier-logo';
 import { Icon } from '../../../components/icons';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, patch, put } from '../../../lib/api';
@@ -149,20 +150,7 @@ export default function Suppliers() {
                     : t(s.organization.typeLabel);
                 const body = (
                   <>
-                    {s.organization.logoUrl ? (
-                      <img
-                        src={s.organization.logoUrl}
-                        alt=""
-                        width={40}
-                        height={40}
-                        className="avatar"
-                        data-testid="supplier-logo"
-                      />
-                    ) : (
-                      <span className="ico">
-                        <Icon name={s.organization.type === 'distributor' ? 'truck' : 'store'} />
-                      </span>
-                    )}
+                    <SupplierLogo org={s.organization} />
                     <span className="grow">
                       <b>{s.organization.name}</b>
                       <span className="muted small">{sub}</span>
@@ -207,9 +195,7 @@ export default function Suppliers() {
                     className="list-row"
                     data-testid="distributor"
                   >
-                    <span className="ico">
-                      <Icon name={s.organization.type === 'distributor' ? 'truck' : 'store'} />
-                    </span>
+                    <SupplierLogo org={s.organization} />
                     <span className="grow">
                       <b>{s.organization.name}</b>
                       <span className="muted small">{sub}</span>
