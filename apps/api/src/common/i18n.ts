@@ -215,7 +215,8 @@ const KO: Record<string, string> = {
   // Decided 2026-12-11 (owner): one chat may serve a client account and a store account.
   'This account was disconnected. Your other Haydar account still sends its messages here.':
     '이 계정의 연결이 해제되었습니다. 다른 Haydar 계정의 메시지는 계속 여기로 옵니다.',
-  'Client app': '고객 앱',
+  HayPay: '하이페이',
+  'Open HayPay': '하이페이 열기',
   'Store app': '매장 앱',
   // Decided 2026-12-10 (owner): the store bot in distributors' groups and channels.
   'This bot posts deliveries and the catalog of a Haydar supplier. To connect this chat, make a code in Haydar: Organization → Telegram groups and channels.':
@@ -454,7 +455,8 @@ const UZ: Record<string, string> = {
   // Decided 2026-12-11 (owner): one chat may serve a client account and a store account.
   'This account was disconnected. Your other Haydar account still sends its messages here.':
     'Bu hisob uzildi. Boshqa Haydar hisobingiz xabarlari shu yerga kelishda davom etadi.',
-  'Client app': 'Mijoz ilovasi',
+  HayPay: 'HayPay',
+  'Open HayPay': 'HayPay’ni ochish',
   'Store app': 'Doʻkon ilovasi',
   // Decided 2026-12-10 (owner): the store bot in distributors' groups and channels.
   'This bot posts deliveries and the catalog of a Haydar supplier. To connect this chat, make a code in Haydar: Organization → Telegram groups and channels.':
@@ -685,7 +687,8 @@ const RU: Record<string, string> = {
     'Отключено от Haydar. Сюда больше не будут приходить сообщения.',
   'This account was disconnected. Your other Haydar account still sends its messages here.':
     'Этот аккаунт отключён. Ваш другой аккаунт Haydar по-прежнему присылает сюда сообщения.',
-  'Client app': 'Клиентское приложение',
+  HayPay: 'HayPay',
+  'Open HayPay': 'Открыть HayPay',
   'Store app': 'Приложение магазина',
   'This bot posts deliveries and the catalog of a Haydar supplier. To connect this chat, make a code in Haydar: Organization → Telegram groups and channels.':
     'Этот бот публикует доставки и каталог поставщика Haydar. Чтобы подключить этот чат, создайте код в Haydar: Организация → Группы и каналы Telegram.',

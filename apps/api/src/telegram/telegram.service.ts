@@ -491,9 +491,10 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
       );
       // Decided 2026-12-11 (owner): a chat shared by a client account and a store account marks
       // each notice with the app it belongs to.
+      const clientNotice = n.type.startsWith('client.');
       const label =
         bot === 'store' && sharedStoreChats.has(link.chatId)
-          ? translate(n.type.startsWith('client.') ? 'Client app' : 'Store app', locale)
+          ? translate(clientNotice ? 'HayPay' : 'Store app', locale)
           : null;
       try {
         await this.clients[bot]!.sendMessage(
@@ -502,12 +503,11 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
           storeNotice
             ? storeNoticeUrl(
                 n.type,
-                n.type.startsWith('client.')
-                  ? this.config.CLIENT_APP_URL
-                  : this.config.STORE_APP_URL,
+                clientNotice ? this.config.CLIENT_APP_URL : this.config.STORE_APP_URL,
                 n.organizationId,
               )
             : notificationUrl(n.type, this.config.WEB_APP_URL, n.organizationId),
+          clientNotice ? translate('Open HayPay', locale) : undefined,
         );
         await mark();
         sent += 1;

@@ -11,7 +11,7 @@ export const ru: Record<string, string> = {
   '2. In': '2. В',
   '3. Still no question? Chrome stops asking after it was closed a few times. In':
     '3. Вопроса всё ещё нет? Chrome перестаёт спрашивать, если его несколько раз закрыли. В',
-  'Add Haydar to your home screen': 'Добавьте Haydar на главный экран',
+  'Add HayPay to your home screen': 'Добавьте HayPay на главный экран',
   'Add to home screen': 'Добавить на главный экран',
   'Add {name}': 'Добавить {name}',
   Added: 'Добавлено',
@@ -67,17 +67,17 @@ export const ru: Record<string, string> = {
   'Forgot password?': 'Забыли пароль?',
   'Forgot your password?': 'Забыли пароль?',
   'From coupon': 'С купона',
-  'Get the Haydar app': 'Установите приложение Haydar',
+  'Get the HayPay app': 'Установите приложение HayPay',
   'Get {value}': 'Получите {value}',
   'Given back': 'Возвращено',
   'Go to the start': 'В начало',
   'Got it': 'Понятно',
-  'Haydar Store': 'Haydar Store',
+  HayPay: 'HayPay',
   History: 'История',
   'How to pay': 'Как оплатить',
   'I have sent it': 'Я отправил(а)',
-  'If Haydar is already on your home screen, open it from there.':
-    'Если Haydar уже на главном экране, откройте его оттуда.',
+  'If HayPay is already on your home screen, open it from there.':
+    'Если HayPay уже на главном экране, откройте его оттуда.',
   'If an account uses this email, a link to choose a new password is on its way. It works for 30 minutes.':
     'Если этот email привязан к аккаунту, ссылка для нового пароля уже в пути. Она действует 30 минут.',
   'If you see Open as Web App, leave it on.':
@@ -120,9 +120,9 @@ export const ru: Record<string, string> = {
   'Nothing here yet.': 'Здесь пока ничего нет.',
   'One less': 'На один меньше',
   'One more': 'Ещё один',
-  'Open Haydar from your home screen': 'Откройте Haydar с главного экрана',
-  'Open Haydar in Chrome?': 'Открыть Haydar в Chrome?',
-  'Open Haydar in Safari?': 'Открыть Haydar в Safari?',
+  'Open HayPay from your home screen': 'Откройте HayPay с главного экрана',
+  'Open HayPay in Chrome?': 'Открыть HayPay в Chrome?',
+  'Open HayPay in Safari?': 'Открыть HayPay в Safari?',
   'Open in Chrome': 'Открыть в Chrome',
   'Open in Safari': 'Открыть в Safari',
   'Open it from your home screen, like any app.':
@@ -167,8 +167,8 @@ export const ru: Record<string, string> = {
   'Scan what you buy, pay by transfer or coupon, and show the pass at the door.':
     'Сканируйте покупки, платите переводом или купоном и показывайте пропуск у двери.',
   'Scan with the camera': 'Сканировать камерой',
-  'Scan, pay and show your pass in Haydar stores.':
-    'Сканируйте, платите и показывайте пропуск в магазинах Haydar.',
+  'Scan, pay and show your pass with HayPay.':
+    'Сканируйте, платите и показывайте пропуск в HayPay.',
   'Scroll down the list if you do not see it.': 'Прокрутите список вниз, если не видите его.',
   'Send the link': 'Отправить ссылку',
   'Send {amount} by bank transfer': 'Отправить {amount} банковским переводом',
@@ -206,8 +206,8 @@ export const ru: Record<string, string> = {
   'The store did not find your transfer: {reason}': 'Магазин не нашёл ваш перевод: {reason}',
   'This browser is inside another app, such as Telegram. An icon added from here would keep opening inside that app, so open this page in Chrome and install it there.':
     'Этот браузер встроен в другое приложение, например Telegram. Значок, добавленный отсюда, будет открываться внутри того приложения, поэтому откройте эту страницу в Chrome и установите там.',
-  'This browser is inside another app, such as Telegram. Open this page in Safari, then add Haydar to your home screen there.':
-    'Этот браузер встроен в другое приложение, например Telegram. Откройте эту страницу в Safari и добавьте Haydar на главный экран там.',
+  'This browser is inside another app, such as Telegram. Open this page in Safari, then add HayPay to your home screen there.':
+    'Этот браузер встроен в другое приложение, например Telegram. Откройте эту страницу в Safari и добавьте HayPay на главный экран там.',
   'This is a store or bakery account. Shopping needs its own client account: sign out and create one.':
     'Это аккаунт магазина или пекарни. Для покупок нужен отдельный клиентский аккаунт: выйдите и создайте его.',
   'This page does not exist.': 'Такой страницы нет.',
@@ -234,10 +234,10 @@ export const ru: Record<string, string> = {
   Weighed: 'Взвешено',
   'Working…': 'Выполняется…',
   'Works in: {stores}': 'Работает в: {stores}',
-  'You are in Telegram’s browser. In Chrome you can add Haydar to your home screen, and it opens like an app, not inside Telegram.':
-    'Вы в браузере Telegram. В Chrome можно добавить Haydar на главный экран, и он будет открываться как приложение, а не внутри Telegram.',
-  'You are in Telegram’s browser. In Safari you can add Haydar to your home screen, and it opens like an app.':
-    'Вы в браузере Telegram. В Safari можно добавить Haydar на главный экран, и он будет открываться как приложение.',
+  'You are in Telegram’s browser. In Chrome you can add HayPay to your home screen, and it opens like an app, not inside Telegram.':
+    'Вы в браузере Telegram. В Chrome можно добавить HayPay на главный экран, и он будет открываться как приложение, а не внутри Telegram.',
+  'You are in Telegram’s browser. In Safari you can add HayPay to your home screen, and it opens like an app.':
+    'Вы в браузере Telegram. В Safari можно добавить HayPay на главный экран, и он будет открываться как приложение.',
   'You have not joined a store yet.': 'Вы ещё не вступили ни в один магазин.',
   'You have not joined a store yet. Scan the QR poster at a store’s door, or open the link the store sent you.':
     'Вы ещё не вступили ни в один магазин. Отсканируйте QR-плакат у двери магазина или откройте ссылку, которую прислал магазин.',
