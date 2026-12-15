@@ -46,8 +46,8 @@ export const STOCK_PROMPT = `Help me with my store's stock in HAYDAR.
 
 A. Starting stock (attached: my shelf count as a list, spreadsheet or photos)
 1. Call whoami and list_products. Match each counted item by barcode, then product code, then exact name; list the ones you cannot match.
-2. Call stock_levels to see what HAYDAR has now. For each product, the difference is my count minus what HAYDAR has.
-3. For products HAYDAR has at 0 or below, call receive_stock with the counted quantity. For others, call adjust_stock with the difference (not 0) and the reason "Shelf count YYYY-MM-DD".
+2. Call stock_levels to see what HAYDAR has now.
+3. For each counted amount ("we have N", or a number on the shelf count), call count_stock with that quantity. It sets the stock to exactly that number. Call receive_stock only when goods arrived (a delivery coming in), never for a count.
 4. Show me the list of changes before you make them, and wait for my OK.
 
 B. What to order

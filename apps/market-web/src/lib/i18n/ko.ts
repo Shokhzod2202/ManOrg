@@ -388,6 +388,8 @@ export const ko: Record<string, string> = {
   'Location was not shared. Type the coordinates instead.':
     '위치가 공유되지 않았습니다. 좌표를 직접 입력하세요.',
   Longitude: '경도',
+  'Log Count': '재고 기록',
+  'Log Count: {q} × {name}. Waiting for an admin.': '재고 기록: {q} × {name}. 관리자 대기 중.',
   Look: '화면 스타일',
   'Look and language': '모양과 언어',
   'Lost a phone, or signed in on a shared computer? End every session.':
@@ -1632,8 +1634,8 @@ export const ko: Record<string, string> = {
   'Nothing matches “{q}”. Try fewer letters, or scan the barcode.':
     '“{q}”와 맞는 상품이 없어요. 글자를 줄이거나 바코드를 스캔해 보세요.',
   'Nothing to suggest until sales are recorded.': '판매가 기록되면 추천해 드려요.',
-  'Nothing was stocked in or counted yet, so the numbers start from 0 and sales take them below it. Count what is on your shelves once; after that, deliveries you take in and sales keep it right.':
-    '아직 입고하거나 센 적이 없어서 숫자가 0에서 시작하고 판매하면 0 아래로 내려가요. 진열대에 있는 것을 한 번 세세요. 그 뒤로는 입고와 판매가 재고를 맞게 유지해요.',
+  'Nothing was stocked in or counted yet, so the numbers start from 0. A sale of more than you have stays at 0 and the item needs a count. Count what is on your shelves once; after that, deliveries you take in and sales keep it right.':
+    '아직 입고하거나 센 적이 없어서 숫자가 0에서 시작해요. 가진 것보다 많이 팔면 재고는 0에 머물고 그 상품은 재고 조사가 필요해요. 진열대에 있는 것을 한 번 세세요. 그 뒤로는 입고와 판매가 재고를 맞게 유지해요.',
   'Order enough for': '주문 기간',
   Out: '품절',
   'Running out': '떨어져 감',
@@ -2363,6 +2365,7 @@ export const ko: Record<string, string> = {
   'Not a deposit': '입금이 아님',
   Depositor: '입금자',
   'Needs a person': '사람이 확인',
+  'Needs count': '재고 조사 필요',
   'No matching transfer': '맞는 이체 없음',
   'Auto-confirm was off': '자동 확인이 꺼져 있었음',
   'Matched order': '일치한 주문',

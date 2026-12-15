@@ -24,6 +24,7 @@ import {
   addStock,
   defaultLocation,
   deliveryInStock,
+  productsNeedingCount,
   resolveLocation,
   takeStock,
 } from './stock-ledger';
@@ -98,6 +99,7 @@ export class InventoryService {
       });
       // Decided 2026-12-10: forgiving search (see search-text.ts), done here so the apostrophe
       // kind, spaces and word order do not matter. A scale label finds its item (2026-12-09).
+      const needs = await productsNeedingCount(tx, org.organizationId);
       const scale = q.q ? scaleItemBarcodes(q.q) : [];
       const found = q.q
         ? products.filter(
@@ -118,6 +120,7 @@ export class InventoryService {
             categoryId: p.typeId,
             barcodes: p.barcodes.map((b) => b.barcode),
             onHand,
+            needsCount: needs.has(p.id),
             nearestExpiry: iso(dated[0]?.expiresOn ?? null),
             expired: dated.some((l) => iso(l.expiresOn)! < today),
             lots: p.stockLots.map((l) => ({
@@ -1109,6 +1112,7 @@ export class InventoryService {
           id: m.id,
           kind: m.kind,
           quantity: m.quantity,
+          shortQuantity: m.shortQuantity,
           product: m.product,
           expiresOn: iso(m.lot?.expiresOn ?? null),
           lotCode: m.lot?.lotCode ?? null,
