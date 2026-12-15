@@ -2544,4 +2544,6 @@ export const uz: Record<string, string> = {
   'Store settings': 'Doʻkon sozlamalari',
   'The join link for new stores, and your store groups.':
     'Yangi doʻkonlar uchun qoʻshilish havolasi va doʻkon guruhlaringiz.',
+  Map: 'Xarita',
+  'Halal shops map': 'Halol doʻkonlar xaritasi',
 };
