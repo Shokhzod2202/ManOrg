@@ -64,7 +64,13 @@ export function Welcome() {
   return (
     <div className="stack welcome" data-testid="welcome">
       <header className="welcome-hero">
-        <img src={`${BASE_PATH}/store-logo.png`} alt="" width={44} height={72} />
+        <img
+          className="welcome-mark"
+          src={`${BASE_PATH}/haypay-icon.svg`}
+          alt={t('HayPay')}
+          width={56}
+          height={56}
+        />
         <div>
           <h1>{t('Welcome, {name}!', { name: first })}</h1>
           <p className="muted">

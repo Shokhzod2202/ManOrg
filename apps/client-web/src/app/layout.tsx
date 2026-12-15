@@ -11,31 +11,50 @@ import './client.css';
 import './install.css';
 
 const BASE = process.env.NEXT_PUBLIC_CLIENT_BASE_PATH ?? '';
+const ORIGIN = process.env.NEXT_PUBLIC_CLIENT_ORIGIN ?? 'https://haydar.store';
+/** HayPay green, sampled from the mark. The page itself stays on its paper colour. */
+const GREEN = '#006347';
 
 export const metadata: Metadata = {
-  title: 'Haydar Store · Scan and pay',
-  description:
-    'Scan what you buy in a Haydar store, pay by transfer or coupon, and show your pass.',
+  metadataBase: new URL(ORIGIN),
+  title: 'HayPay',
+  applicationName: 'HayPay',
+  description: 'Scan, pay and show your pass with HayPay.',
   icons: {
     icon: [
-      { url: `${BASE}/favicon-store.png`, sizes: '48x48', type: 'image/png' },
-      { url: `${BASE}/store-icon-192.png`, sizes: '192x192', type: 'image/png' },
+      { url: `${BASE}/favicon.svg`, type: 'image/svg+xml' },
+      { url: `${BASE}/favicon-32.png`, sizes: '32x32', type: 'image/png' },
+      { url: `${BASE}/favicon-16.png`, sizes: '16x16', type: 'image/png' },
+      { url: `${BASE}/icon-192.png`, sizes: '192x192', type: 'image/png' },
     ],
-    apple: `${BASE}/store-icon-180.png`,
+    apple: `${BASE}/apple-touch-icon.png`,
   },
   // default, not black-translucent: an opaque status bar keeps the webview below it, the same
   // as the store app. black-translucent shifts the shell down by the status-bar height.
-  appleWebApp: { capable: true, title: 'Haydar', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'HayPay', statusBarStyle: 'default' },
+  openGraph: {
+    title: 'HayPay',
+    description: 'Scan, pay and show your pass with HayPay. 하이페이',
+    siteName: 'HayPay',
+    type: 'website',
+    images: [{ url: `${BASE}/og.png`, width: 1200, height: 630, alt: 'HayPay 하이페이' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'HayPay',
+    description: 'Scan, pay and show your pass with HayPay. 하이페이',
+    images: [`${BASE}/og.png`],
+  },
 };
 
 // viewportFit cover: env(safe-area-inset-*) is the home indicator, so the tab bar can
 // pad for it in Safari, the home-screen app and Telegram's in-app browser.
-// themeColor matches the manifest background (paper), same as the store app.
+// themeColor is the HayPay green, the same as the manifest.
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#f2f4f8',
+  themeColor: GREEN,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
