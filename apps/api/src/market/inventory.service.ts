@@ -41,12 +41,20 @@ const iso = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
  * receiving (by hand or from a supplier's delivery), sales and write-offs, counts, admin
  * corrections, the movement history, expiry alerts and their settings.
  */
-/** One line of a stock count: what was counted and what the app showed at that moment. */
+/**
+ * One line of a stock count: what was counted and what the app showed at that moment.
+ * `expiresOn` is present only when the count names one lot. Null is the lot with no expiry date.
+ */
 interface CountLine {
   productId: string;
   counted: number;
   system: number;
+  expiresOn?: string | null;
 }
+
+/** The calendar day a named lot uses. Null is the lot with no expiry date. */
+const lotDay = (expiresOn: string | null) =>
+  expiresOn ? new Date(`${expiresOn}T00:00:00Z`) : null;
 
 @Injectable()
 export class InventoryService {
@@ -857,10 +865,21 @@ export class InventoryService {
       const locationId = await resolveLocation(tx, org.organizationId, input.locationId);
       const lines: CountLine[] = [];
       for (const l of input.lines) {
+        const named = l.expiresOn !== undefined;
+        const expiresOn = named ? (l.expiresOn ?? null) : undefined;
         lines.push({
           productId: l.productId,
           counted: l.counted,
-          system: await this.onHandAt(tx, org.organizationId, l.productId, locationId),
+          system: named
+            ? await this.lotOnHand(
+                tx,
+                org.organizationId,
+                l.productId,
+                locationId,
+                expiresOn ?? null,
+              )
+            : await this.onHandAt(tx, org.organizationId, l.productId, locationId),
+          ...(named ? { expiresOn: expiresOn ?? null } : {}),
         });
       }
       const differences = lines.filter((l) => l.counted !== l.system).length;
@@ -907,9 +926,34 @@ export class InventoryService {
     return lots.reduce((s, x) => s + x.quantity, 0);
   }
 
+  /** Quantity of the lot with this expiry and no lot code, or 0 when that lot does not exist yet. */
+  private async lotOnHand(
+    tx: Tx,
+    organizationId: string,
+    productId: string,
+    locationId: string,
+    expiresOn: string | null,
+  ) {
+    const lot = await tx.stockLot.findFirst({
+      where: {
+        organizationId,
+        productId,
+        locationId,
+        expiresOn: lotDay(expiresOn),
+        lotCode: null,
+      },
+      select: { quantity: true },
+    });
+    return lot?.quantity ?? 0;
+  }
+
   /**
    * Applies counted - system to today's stock, so sales and deliveries made since the count are
    * kept. For an admin's own count system is today's stock, so the result is the counted number.
+   *
+   * A line with `expiresOn` (null included) applies that difference to the one lot with that
+   * expiry and no lot code, creating it when the count adds units. A line without `expiresOn`
+   * still adjusts the location's whole on-hand, as before.
    */
   private async applyCount(
     tx: Tx,
@@ -919,8 +963,18 @@ export class InventoryService {
     lines: CountLine[],
     countId: string,
   ) {
-    const changes: { productId: string; before: number; counted: number }[] = [];
+    const changes: {
+      productId: string;
+      before: number;
+      counted: number;
+      expiresOn?: string | null;
+    }[] = [];
     for (const l of lines) {
+      if (l.expiresOn !== undefined) {
+        const moved = await this.applyLotCount(tx, user, org, locationId, l, countId);
+        if (moved) changes.push(moved);
+        continue;
+      }
       const before = await this.onHandAt(tx, org.organizationId, l.productId, locationId);
       const diff = l.counted - l.system;
       if (diff > 0) {
@@ -983,6 +1037,66 @@ export class InventoryService {
       });
     }
     return changes;
+  }
+
+  /**
+   * Sets one lot to the counted number (as a difference from what that lot showed), and leaves
+   * every other lot alone. The lot is the one Stock in uses: this expiry, no lot code. Null
+   * expiry is the lot with no expiry date. A missing lot is created when the count adds units.
+   */
+  private async applyLotCount(
+    tx: Tx,
+    user: AuthUser,
+    org: OrgContext,
+    locationId: string,
+    l: CountLine,
+    countId: string,
+  ) {
+    const expiresOn = l.expiresOn ?? null;
+    const before = await this.onHandAt(tx, org.organizationId, l.productId, locationId);
+    const diff = l.counted - l.system;
+    if (diff > 0) {
+      await addStock(tx, {
+        organizationId: org.organizationId,
+        productId: l.productId,
+        locationId,
+        quantity: diff,
+        kind: 'count',
+        actorId: user.userId,
+        expiresOn,
+        lotCode: null,
+        reason: 'Stock count',
+        refType: 'stock_count',
+        refId: countId,
+      });
+    } else if (diff < 0) {
+      const lot = await tx.stockLot.findFirst({
+        where: {
+          organizationId: org.organizationId,
+          productId: l.productId,
+          locationId,
+          expiresOn: lotDay(expiresOn),
+          lotCode: null,
+        },
+      });
+      // A missing lot is not filled from other batches. takeStock on a named lot stops at 0.
+      if (lot) {
+        await takeStock(tx, {
+          organizationId: org.organizationId,
+          productId: l.productId,
+          locationId,
+          quantity: -diff,
+          kind: 'count',
+          actorId: user.userId,
+          lotId: lot.id,
+          reason: 'Stock count',
+          refType: 'stock_count',
+          refId: countId,
+        });
+      }
+    }
+    if (diff === 0) return null;
+    return { productId: l.productId, before, counted: before + diff, expiresOn };
   }
 
   /** Counts waiting for an admin (or all recent ones), with product names and differences. */

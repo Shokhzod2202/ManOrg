@@ -1709,11 +1709,14 @@ button.cam-next:hover {
 .scan-card {
   padding: 12px;
 }
-.scan-result {
-  scroll-margin-bottom: 120px;
+/* The result, the open count form and the history list scroll clear of the floating tab bar
+   (pill height, the gap under it, and the safe area). */
+.scan-result,
+.scan-count-form,
+.scan-history {
+  scroll-margin-bottom: calc(var(--tab-body) + var(--tab-float) + var(--safe-bottom) + 24px);
 }
-/* Four stock actions on the Scan card, same buttons as before, in one row on a phone. */
-/* Same buttons as the old three-column row. Two columns keeps each one a pill on a phone. */
+/* Four stock actions. Two columns: Stock in | Log Count, then Write off | Sold. */
 .scan-moves {
   display: grid;
   gap: 0.75rem;
@@ -1721,6 +1724,21 @@ button.cam-next:hover {
 }
 .scan-moves button {
   width: 100%;
+}
+button.scan-history-toggle {
+  width: 100%;
+  justify-content: space-between;
+  background: none;
+  color: var(--ink);
+  border-radius: 12px;
+  text-align: left;
+  padding: 10px 4px;
+}
+button.scan-history-toggle:hover {
+  background: var(--hover);
+}
+.scan-history .list {
+  padding: 0 4px;
 }
 
 /* Covers the front page or Sign in while a saved session is checked (decided 2026-12-07). */
