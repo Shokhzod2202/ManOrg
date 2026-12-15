@@ -40,6 +40,20 @@ describe('tab bar safe area', () => {
     }
   });
 
+  it('pins the review sheet above the tab bar with the shared inset', () => {
+    expect(marketCss).toContain('.order-review-scroll');
+    expect(marketCss).toContain(
+      'padding-bottom: calc(var(--tab-float) + var(--tab-body) + var(--safe-bottom) + 10px)',
+    );
+    const block = marketCss.slice(marketCss.indexOf('.order-review-scroll'));
+    expect(block).toContain('overflow-y: auto');
+    expect(block).toContain('-webkit-overflow-scrolling: touch');
+    expect(block).toContain('overscroll-behavior: contain');
+    expect(marketCss).toContain('max-height: calc(100dvh - 48px)');
+    expect(marketCss).toContain('html.has-app-height .order-review');
+    expect(marketCss).toContain('var(--app-height)');
+  });
+
   it('pads the store shell scroller for the taller bar', () => {
     expect(marketCss).toContain(
       'padding-bottom: calc(var(--tab-body) + 24px + var(--tab-float) + var(--safe-bottom))',

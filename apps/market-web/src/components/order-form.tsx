@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './icons';
+import { OrderReviewSheet } from './order-review-sheet';
 import { type SentChange } from './order-changes';
 import { PlacedOrderCard, sentNote, usePlacedOrder } from './placed-order';
 import { ProductCard } from './product-card';
@@ -687,7 +688,7 @@ export function OrderForm({
         }}
       </Loaded>
 
-      {lines.length ? (
+      {lines.length && !reviewing ? (
         <button
           type="button"
           className="order-pill"
@@ -704,125 +705,127 @@ export function OrderForm({
       ) : null}
 
       {reviewing ? (
-        <div className="sheet-wrap" onClick={() => setReviewing(false)}>
-          <div
-            className="sheet stack"
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('Review order')}
-            onClick={(e) => e.stopPropagation()}
-            data-testid="review"
-          >
-            <span className="grab" aria-hidden />
-            <div className="row between">
-              <b style={{ fontSize: '1.2rem' }}>{t('Review order')}</b>
-              <span className="row" style={{ gap: 4 }}>
-                {/* Decided 2026-12-13 (owner): one tap empties the order (after a check), and it
-                    comes off the truck too. Nothing is placed or deleted on the server. */}
-                <button
-                  type="button"
-                  className="ghost danger-text small"
-                  disabled={act.busy || saving.busy}
-                  data-testid="cancel-all"
-                  onClick={() => void cancelAll()}
-                >
-                  {t('Cancel all')}
-                </button>
-                <button
-                  type="button"
-                  className="icon-btn"
-                  aria-label={t('Close')}
-                  onClick={() => setReviewing(false)}
-                >
-                  ✕
-                </button>
-              </span>
-            </div>
-            <label>
-              {t('Delivery day')}
-              {distributor ? (
-                openDays.length ? (
-                  <select value={date} onChange={(e) => setDate(e.target.value)}>
-                    {openDays.slice(0, 10).map((d) => (
-                      <option key={d.date} value={d.date}>
-                        {t('{day} · order by {date} {time}', {
-                          day: dayLabel(d.date),
-                          date: dayLabel(d.orderBy.date),
-                          time: d.orderBy.time,
-                        })}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <span className="notice error">
-                    {t('This supplier has no delivery days for you yet.')}
-                  </span>
-                )
-              ) : (
-                <input
-                  type="date"
-                  value={date}
-                  min={seoulDate()}
-                  onChange={(e) => setDate(e.target.value)}
-                />
-              )}
-            </label>
-            {placed.order ? (
-              <>
-                <PlacedOrderCard
-                  order={placed.order}
-                  adding={lines.map(([productId, quantity]) => ({
-                    productId,
-                    quantity,
-                    productName: names[productId]?.name ?? '?',
-                  }))}
-                  boxOf={(id) => names[id]?.caseQuantity}
-                  onSent={(r) => void afterChange(r)}
-                />
-                <b>{t('New products to add')}</b>
-              </>
-            ) : null}
-            <div className="list" style={{ padding: 0 }}>
-              {lines.map(([id, n]) => (
-                <div key={id} className="list-row">
-                  <span className="grow">
-                    <b>{names[id]?.name}</b>
-                    <span className="muted small">
-                      {boxesOf(id, n)}
-                      {n} × {won(names[id]?.yourPrice)}
-                    </span>
-                  </span>
-                  <b>{won((names[id]?.yourPrice ?? 0) * n)}</b>
-                </div>
-              ))}
-            </div>
-            <div className="row between">
-              <b>{t('Total')}</b>
-              <b>{won(total)}</b>
-            </div>
-            {min !== null && !placed.order ? (
-              <div className={`notice ${short ? 'error' : 'ok'}`}>
-                {short
-                  ? t('The smallest order is {min}. Add {min2} more.', {
-                      min: won(min),
-                      min2: won(min - total),
-                    })
-                  : t('Over the {min} minimum.', { min: won(min) })}
+        <OrderReviewSheet
+          label={t('Review order')}
+          onClose={() => setReviewing(false)}
+          head={
+            <>
+              <div className="row between">
+                <b style={{ fontSize: '1.2rem' }}>{t('Review order')}</b>
+                <span className="row" style={{ gap: 4 }}>
+                  {/* Decided 2026-12-13 (owner): one tap empties the order (after a check), and it
+                      comes off the truck too. Nothing is placed or deleted on the server. */}
+                  <button
+                    type="button"
+                    className="ghost danger-text small"
+                    disabled={act.busy || saving.busy}
+                    data-testid="cancel-all"
+                    onClick={() => void cancelAll()}
+                  >
+                    {t('Cancel all')}
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label={t('Close')}
+                    onClick={() => setReviewing(false)}
+                  >
+                    ✕
+                  </button>
+                </span>
               </div>
-            ) : null}
-            {placed.order ? null : (
-              <>
-                <ErrorNote error={act.error} />
-                <button
-                  disabled={act.busy || short || !date || placed.loading}
-                  onClick={() => void place()}
-                >
-                  {act.busy ? t('Placing…') : t('Place order')}
-                </button>
-              </>
-            )}
+              <label>
+                {t('Delivery day')}
+                {distributor ? (
+                  openDays.length ? (
+                    <select value={date} onChange={(e) => setDate(e.target.value)}>
+                      {openDays.slice(0, 10).map((d) => (
+                        <option key={d.date} value={d.date}>
+                          {t('{day} · order by {date} {time}', {
+                            day: dayLabel(d.date),
+                            date: dayLabel(d.orderBy.date),
+                            time: d.orderBy.time,
+                          })}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span className="notice error">
+                      {t('This supplier has no delivery days for you yet.')}
+                    </span>
+                  )
+                ) : (
+                  <input
+                    type="date"
+                    value={date}
+                    min={seoulDate()}
+                    onChange={(e) => setDate(e.target.value)}
+                  />
+                )}
+              </label>
+            </>
+          }
+          foot={
+            <>
+              <div className="row between">
+                <b>{t('Total')}</b>
+                <b>{won(total)}</b>
+              </div>
+              {min !== null && !placed.order ? (
+                <div className={`notice ${short ? 'error' : 'ok'}`}>
+                  {short
+                    ? t('The smallest order is {min}. Add {min2} more.', {
+                        min: won(min),
+                        min2: won(min - total),
+                      })
+                    : t('Over the {min} minimum.', { min: won(min) })}
+                </div>
+              ) : null}
+              {placed.order ? null : (
+                <>
+                  <ErrorNote error={act.error} />
+                  <button
+                    data-testid="place-order"
+                    disabled={act.busy || short || !date || placed.loading}
+                    onClick={() => void place()}
+                  >
+                    {act.busy ? t('Placing…') : t('Place order')}
+                  </button>
+                </>
+              )}
+            </>
+          }
+        >
+          {placed.order ? (
+            <>
+              <PlacedOrderCard
+                order={placed.order}
+                adding={lines.map(([productId, quantity]) => ({
+                  productId,
+                  quantity,
+                  productName: names[productId]?.name ?? '?',
+                }))}
+                boxOf={(id) => names[id]?.caseQuantity}
+                onSent={(r) => void afterChange(r)}
+              />
+              <b>{t('New products to add')}</b>
+            </>
+          ) : null}
+          <div className="list" style={{ padding: 0 }}>
+            {lines.map(([id, n]) => (
+              <div key={id} className="list-row" data-testid="review-line">
+                <span className="grow">
+                  <b>{names[id]?.name}</b>
+                  <span className="muted small">
+                    {boxesOf(id, n)}
+                    {n} × {won(names[id]?.yourPrice)}
+                  </span>
+                </span>
+                <b>{won((names[id]?.yourPrice ?? 0) * n)}</b>
+              </div>
+            ))}
           </div>
-        </div>
+        </OrderReviewSheet>
       ) : null}
 
       {leaving ? (
