@@ -13,7 +13,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { Errors } from '../common/errors';
 import { type AuthUser, CurrentUser, Public } from '../common/request-context';
 import { ZodBody, ZodQuery } from '../common/zod';
@@ -76,6 +76,53 @@ export class ClientJoinPreviewController {
   @Get(':storeId/:token')
   preview(@Param('storeId', uuid) storeId: string, @Param('token') token: string) {
     return this.clients.preview(storeId, token);
+  }
+}
+
+/**
+ * Decided 2026-12-15 (owner): guest mode. Anyone can open a store that takes clients, see its
+ * prices (sales included) and scan without an account; paying needs one. Read only, apart from
+ * reporting an unknown barcode. No account, no personal data, and rate-limited per network
+ * address. A store that does not take clients, or any other organization, is 404.
+ */
+@Public()
+@UseGuards(ThrottlerGuard)
+@Throttle({ default: { limit: 120, ttl: 60_000 } })
+@Controller('client/guest/stores')
+export class ClientGuestController {
+  constructor(
+    private readonly clients: ClientService,
+    private readonly unregistered: UnregisteredScansService,
+  ) {}
+
+  @Get(':storeId')
+  store(@Param('storeId', uuid) storeId: string) {
+    return this.clients.guestStore(storeId);
+  }
+
+  @Get(':storeId/scan-catalog')
+  scanCatalog(@Param('storeId', uuid) storeId: string) {
+    return this.clients.guestScanCatalog(storeId);
+  }
+
+  @Get(':storeId/barcodes/:code')
+  lookup(@Param('storeId', uuid) storeId: string, @Param('code') code: string) {
+    return this.clients.guestLookup(storeId, code.slice(0, 64));
+  }
+
+  /** Same as a client's report, kept without a person and marked as a guest's. Always 202. */
+  @Post(':storeId/unregistered-scans')
+  @HttpCode(202)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @UseInterceptors(
+    FileInterceptor('photo', { limits: { fileSize: MAX_SCAN_PHOTO_BYTES + 1, files: 1 } }),
+  )
+  reportUnregistered(
+    @Param('storeId', uuid) storeId: string,
+    @UploadedFile() photo: Express.Multer.File | undefined,
+    @ZodBody(unregisteredScanSchema) body: UnregisteredScanInput,
+  ) {
+    return this.unregistered.report(null, storeId, body, photo);
   }
 }
 

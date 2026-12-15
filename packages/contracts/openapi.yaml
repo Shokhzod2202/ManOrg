@@ -14384,6 +14384,180 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /client/guest/stores/{storeId}:
+    get:
+      operationId: getGuestStore
+      summary: A store’s page for a guest with no account (menu, new products, app sales, coupon offers)
+      description: >-
+        Decided 2026-12-15 (owner, guest mode): anyone may look at a store that takes clients (a
+        store organization, not deleted, with an active client join link) before signing up. The
+        same page a client sees, without anything personal: coupon balance and points are 0, there
+        is no points history, and the bank account is not shown (`bank` is null). Any other store id
+        is 404, so the answer does not tell which organizations exist. Read-only; 120 requests a
+        minute per address.
+      tags:
+        - client
+      x-tenant-scoped: false
+      security: []
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /client/guest/stores/{storeId}/scan-catalog:
+    get:
+      operationId: guestScanCatalog
+      summary: Barcodes and client prices (sales included) of a store, for a guest’s phone
+      description: >-
+        Decided 2026-12-15 (owner, guest mode): the same list a client's phone gets, with the
+        client price a member would pay (the lowest of shelf, sale and app price). Open stores only,
+        as for the guest store page; 120 requests a minute per address.
+      tags:
+        - client
+      x-tenant-scoped: false
+      security: []
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                required:
+                  - items
+                  - reportUnknown
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /client/guest/stores/{storeId}/barcodes/{code}:
+    get:
+      operationId: guestBarcodeLookup
+      summary: A scanned barcode or scale label in a store, with the client price, for a guest
+      description: >-
+        Decided 2026-12-15 (owner, guest mode): as the client lookup, without an account. A guest
+        has no basket; adding to a basket needs a sign-in. 120 requests a minute per address.
+      tags:
+        - client
+      x-tenant-scoped: false
+      security: []
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientProductCard'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /client/guest/stores/{storeId}/unregistered-scans:
+    post:
+      operationId: reportGuestUnregisteredScan
+      summary: A barcode the store has not registered, scanned by a guest
+      description: >-
+        Decided 2026-12-15 (owner, guest mode): the same multipart body as a client's report. It is
+        kept without a person (`lastShopper` is null) and marked as a guest's (`read.guest` in the
+        store's list). All guests of a store share one hourly limit of reports, and one address may
+        send 30 a minute. Always 202 for an open store, also when the code is registered or the
+        limit was reached.
+      tags:
+        - client
+      x-tenant-scoped: false
+      security: []
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - code
+                - source
+              properties:
+                code:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+                format:
+                  type: string
+                  maxLength: 32
+                source:
+                  type: string
+                  enum: [camera, typed, app]
+                details:
+                  type: string
+                  maxLength: 4000
+                photo:
+                  type: string
+                  format: binary
+      responses:
+        '202':
+          description: Accepted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - received
+                properties:
+                  received:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /client/stores/{storeId}/basket:
     get:
       operationId: getBasket
@@ -17135,7 +17309,8 @@ paths:
         Decided 2026-12-12 (owner): admins (checkout.manage) see one report per barcode, open by
         default (newest scan first), with the count, first and last scan, what the newest scan read
         and sent, up to three photos of the barcode and the shopper who scanned it last. An open
-        report whose barcode is registered since is closed as registered when read.
+        report whose barcode is registered since is closed as registered when read. Decided
+        2026-12-15 (owner): a report a guest scanned last has no shopper and `read.guest` true.
       tags:
         - checkout
       x-tenant-scoped: true

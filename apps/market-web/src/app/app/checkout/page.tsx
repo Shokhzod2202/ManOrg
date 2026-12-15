@@ -569,6 +569,8 @@ interface UnregisteredScan {
     serverForms: string[];
     sent: Record<string, string | number> | null;
     answer: { status: number | null; code: string | null; message: string | null } | null;
+    /** Decided 2026-12-15 (owner): scanned in guest mode, with no account. */
+    guest?: boolean;
   };
   photos: string[];
   lastShopper: { userId: string; name: string } | null;
@@ -708,6 +710,8 @@ function UnregisteredScans() {
                       <div className="muted small">
                         {t('Last scanned by {name}', { name: r.lastShopper.name })}
                       </div>
+                    ) : r.read.guest ? (
+                      <div className="muted small">{t('Last scanned by a guest')}</div>
                     ) : null}
                   </div>
                 </div>
