@@ -1,13 +1,14 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, Suspense, useEffect } from 'react';
 import { AppBar } from '../../components/app-bar';
 import { Icon, type IconName } from '../../components/icons';
 import { InstallBanner } from '../../components/install';
 import { t, tabLabel } from '../../lib/i18n';
 import { mark } from '../../lib/mark';
 import { useSession } from '../../lib/session';
+import { barBack, showAppBar, tabSelected } from '../../lib/tabs';
 import { useUnread } from '../../lib/unread';
 
 /** MANUAL C3: the bottom tabs. Scan sits in the middle, big, as in the store app. */
@@ -30,20 +31,18 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   }, [ready, me, path, router]);
 
   if (!ready || !me) return <div className="empty">{t('Loading…')}</div>;
-  const on = (href: string) =>
-    path === href ||
-    path.startsWith(`${href}/`) ||
-    (href === '/app/scan' && path === '/app/basket');
+  const on = (href: string) => tabSelected(path, href);
+  const bar = showAppBar(path);
   return (
     <div className="client-shell">
       <main className="client">
-        {/* Decided 2026-12-10 (owner): the top bar on the main tabs; detail screens keep Back. */}
-        {TABS.some((tab) => tab.href === path) ? (
-          <>
-            <AppBar path={path} />
-            <InstallBanner />
-          </>
+        {/* The five tabs, the store chat and the basket share one bar (2026-12-15). */}
+        {bar ? (
+          <Suspense fallback={null}>
+            <AppBar path={path} backHref={barBack(path)} />
+          </Suspense>
         ) : null}
+        {TABS.some((tab) => tab.href === path) ? <InstallBanner /> : null}
         {children}
       </main>
       <nav className="tabbar client-tabs" aria-label={t('Main')}>

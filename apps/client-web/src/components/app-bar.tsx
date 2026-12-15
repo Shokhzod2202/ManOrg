@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Icon } from './icons';
 import { get } from '../lib/api';
@@ -7,6 +8,7 @@ import { BASE_PATH } from '../lib/base';
 import { t } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { BAR_EVENT, lastStore, rememberStore, STORE_EVENT } from '../lib/store-choice';
+import { storeChatId } from '../lib/tabs';
 import type { StoreRow } from '../lib/types';
 import { useUnread } from '../lib/unread';
 
@@ -17,11 +19,14 @@ import { useUnread } from '../lib/unread';
  * two icons: messages (unread count) and the basket (items in it). With no store yet it shows
  * the client's name.
  */
-export function AppBar({ path }: { path: string }) {
+export function AppBar({ path, backHref }: { path: string; backHref?: string | null }) {
   const { me } = useSession();
+  const search = useSearchParams();
   const [stores, setStores] = useState<StoreRow[] | null>(null);
   const [current, setCurrent] = useState<string | null>(null);
   const unread = useUnread(path);
+  // The chat and the basket are about one store. The bar shows that store, not whichever was last.
+  const pinned = storeChatId(path) ?? (path === '/app/basket' ? search.get('store') : null);
 
   const load = useCallback(() => {
     get<{ stores: StoreRow[] }>('/client/stores')
@@ -40,14 +45,27 @@ export function AppBar({ path }: { path: string }) {
   }, [load]);
 
   const list = stores ?? [];
-  const chosen = current ?? lastStore();
-  const store = list.find((s) => s.id === chosen) ?? list[0] ?? null;
+  const chosen = pinned || current || lastStore();
+  const store = list.find((s) => s.id === chosen) ?? (pinned ? null : (list[0] ?? null));
   const firstName = (me?.name ?? '').split(' ')[0] ?? '';
-  const chatHref = list.length === 1 && store ? `/app/stores/${store.id}/chat` : '/app/chats';
+  const chatHref =
+    (pinned || list.length === 1) && store ? `/app/stores/${store.id}/chat` : '/app/chats';
   const cartCount = store?.basketCount ?? 0;
+  const messagesOn = Boolean(storeChatId(path));
+  const basketOn = path === '/app/basket';
 
   return (
     <header className="app-bar" data-testid="app-bar">
+      {backHref ? (
+        <Link
+          href={backHref}
+          className="app-bar-back"
+          aria-label={t('Back')}
+          data-testid="bar-back"
+        >
+          <Icon name="back" size={22} />
+        </Link>
+      ) : null}
       {store?.logoUrl ? (
         <img
           className="app-bar-store-logo"
@@ -73,7 +91,7 @@ export function AppBar({ path }: { path: string }) {
             <span className="app-bar-name" data-testid="app-bar-store">
               {store.name}
             </span>
-            {list.length > 1 ? (
+            {list.length > 1 && !pinned ? (
               <>
                 <Icon name="down" size={16} />
                 <select
@@ -100,8 +118,9 @@ export function AppBar({ path }: { path: string }) {
       </div>
       <Link
         href={chatHref}
-        className="app-bar-btn"
+        className={`app-bar-btn${messagesOn ? ' on' : ''}`}
         aria-label={t('Messages')}
+        aria-current={messagesOn ? 'page' : undefined}
         data-testid="bar-chat"
       >
         <Icon name="chat" size={22} />
@@ -113,8 +132,9 @@ export function AppBar({ path }: { path: string }) {
       </Link>
       <Link
         href={store ? `/app/basket?store=${store.id}` : '/app/basket'}
-        className="app-bar-btn"
+        className={`app-bar-btn${basketOn ? ' on' : ''}`}
         aria-label={t('Basket')}
+        aria-current={basketOn ? 'page' : undefined}
         data-testid="cart"
       >
         <Icon name="cart" size={22} />

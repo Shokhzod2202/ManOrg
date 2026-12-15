@@ -494,6 +494,28 @@ button.menu-card:active {
 .app-bar-btn:active {
   transform: scale(0.96);
 }
+/* The page you are on: the same green as Scan, with the gold ring. */
+.app-bar-btn.on {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-primary);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+/* A back chevron in the bar, not a second card. */
+.app-bar-back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 40px;
+  margin-left: -6px;
+  color: var(--green);
+  background: transparent;
+}
+.app-bar-back:active {
+  color: var(--green-deep);
+}
 .app-bar-count {
   position: absolute;
   top: -5px;
