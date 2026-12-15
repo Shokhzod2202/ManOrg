@@ -2487,4 +2487,20 @@ export const ko: Record<string, string> = {
     '새 매장을 위한 가입 링크와 매장 그룹입니다.',
   Map: '지도',
   'Halal shops map': '할랄 매장 지도',
+  // Decided 2026-12-15 (owner): the order processing page.
+  Placed: '접수됨',
+  'Clear ticks': '체크 모두 지우기',
+  'Lower an amount if you are short; the store sees your reason.':
+    '재고가 부족하면 수량을 줄이세요. 매장에 사유가 표시됩니다.',
+  'Order progress': '주문 진행 상황',
+  'Save delivery details': '배송 정보 저장',
+  'Set what was actually delivered. The invoice uses these amounts.':
+    '실제로 배송한 수량을 입력하세요. 청구서는 이 수량을 사용합니다.',
+  'Start processing': '처리 시작',
+  'Usual time {start}': '평소 시간 {start}',
+  '{amount} delivered': '배송 {amount}',
+  '{amount} estimate': '예상 {amount}',
+  '{n} box': '{n}박스',
+  '{n} changed from the order': '주문과 다른 상품 {n}개',
+  '{n} of {total} picked': '{total}개 중 {n}개 담음',
 };
