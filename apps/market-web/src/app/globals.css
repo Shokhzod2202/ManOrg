@@ -5284,9 +5284,9 @@ a.today-clients svg {
 }
 .order-steps .step-name {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .order-facts {
   display: flex;
@@ -5326,6 +5326,11 @@ button.order-next {
 }
 .order-tools button svg {
   flex: none;
+}
+.order-tools button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .order-tools button.on {
   background: var(--green-soft);
