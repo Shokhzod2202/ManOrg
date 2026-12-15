@@ -137,7 +137,8 @@ describe('FEFO: soonest expiry first, no expiry last', () => {
     const p = await seed(store(), 'POS milk');
     const body = {
       kind: 'sale',
-      soldAt: `${today()} 09:00`,
+      // Yesterday morning: today's 09:00 is still in the future before 09:00 in Seoul.
+      soldAt: `${addDays(today(), -1)} 09:00`,
       importKey: `pos-${p.id}`,
       lines: [{ productId: p.id, quantity: 1, unitPrice: 1000 }],
     };
