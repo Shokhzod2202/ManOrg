@@ -2527,4 +2527,20 @@ export const ru: Record<string, string> = {
   'History ({n})': 'История ({n})',
   'Nothing was stocked in or counted yet, so the numbers start from 0. A sale of more than you have stays at 0 and the item needs a count. Count what is on your shelves once; after that, deliveries you take in and sales keep it right.':
     'Ещё ничего не оприходовано и не пересчитано, поэтому всё начинается с 0. Если продано больше, чем есть, остаток остаётся 0, и товару нужен пересчёт. Пересчитайте полки один раз — дальше приход поставок и продажи будут держать остаток верным.',
+  // Decided 2026-12-15 (owner): the order processing page.
+  'Clear ticks': 'Снять все отметки',
+  'Lower an amount if you are short; the store sees your reason.':
+    'Если не хватает, уменьшите количество; магазин увидит причину.',
+  'Order progress': 'Ход заказа',
+  'Save delivery details': 'Сохранить данные доставки',
+  'Set what was actually delivered. The invoice uses these amounts.':
+    'Укажите, сколько фактически доставлено. Счёт строится по этим количествам.',
+  'Start processing': 'Начать обработку',
+  'Usual time {start}': 'Обычное время {start}',
+  '{amount} delivered': '{amount} доставлено',
+  '{amount} estimate': '{amount} ориентировочно',
+  '{n} box': '{n} коробка',
+  '{n} changed from the order': 'Изменено по сравнению с заказом: {n}',
+  '{n} of {total} picked': 'Собрано {n} из {total}',
+  Placed: 'Принято',
 };
