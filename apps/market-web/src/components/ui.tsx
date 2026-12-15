@@ -30,7 +30,7 @@ export function Loaded<T>({
   children,
 }: {
   state: { data: T | null; error: string | null; loading: boolean; reload: () => void };
-  empty?: string;
+  empty?: ReactNode;
   isEmpty?: (d: T) => boolean;
   children: (d: T) => ReactNode;
 }) {
