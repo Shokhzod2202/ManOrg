@@ -17,13 +17,18 @@ describe('client tabs (2026-12-15)', () => {
     expect(tabSelected('/app/purchases/abc', '/app/purchases')).toBe(true);
   });
 
-  it('shows the shared bar on the basket and the store chat, with a way back', () => {
+  it('shows the shared bar inside a store, with a way back', () => {
     expect(showAppBar('/app/scan')).toBe(true);
     expect(showAppBar('/app/basket')).toBe(true);
+    expect(showAppBar(`/app/stores/${STORE}`)).toBe(true);
     expect(showAppBar(`/app/stores/${STORE}/chat`)).toBe(true);
-    expect(showAppBar(`/app/stores/${STORE}`)).toBe(false);
+    expect(showAppBar('/app/purchases/abc')).toBe(true);
+    expect(showAppBar('/app/stores')).toBe(true);
     expect(barBack('/app/basket')).toBe('/app/scan');
+    expect(barBack(`/app/stores/${STORE}`)).toBe('/app/stores');
     expect(barBack(`/app/stores/${STORE}/chat`)).toBe(`/app/stores/${STORE}`);
+    expect(barBack('/app/purchases/abc')).toBe('/app/purchases');
     expect(barBack('/app/scan')).toBeNull();
+    expect(barBack('/app/stores')).toBeNull();
   });
 });

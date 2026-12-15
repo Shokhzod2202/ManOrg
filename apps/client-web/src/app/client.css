@@ -455,20 +455,22 @@ button.menu-card:active {
 }
 .app-bar-store {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
+  width: 100%;
   margin: 0;
   color: var(--ink);
 }
 .app-bar-name {
-  font-size: 1.05rem;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.92rem;
   font-weight: 800;
   letter-spacing: -0.01em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.15;
+  white-space: normal;
 }
 /* The real select covers the name, so a tap opens the phone's own picker. */
 .app-bar-store select {
