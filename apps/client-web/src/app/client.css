@@ -412,6 +412,88 @@ button.menu-card:active {
   font-weight: 600;
 }
 
+/* Decided 2026-12-15 (owner): HayPay's Stores tab is a map. The top bar, the store list and the
+   bottom bar float on it. The page does not scroll: the map pans, and a long store list scrolls
+   inside its own card. The map sits under the page content (z-index -1 in the shell's stacking
+   context), and the page lets touches through to it except on its own cards and bars. */
+/* Beats maplibre-gl.css's `.maplibregl-map { position: relative }`, which loads later. */
+.stores-on-map > .stores-map {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: #eef0f3;
+}
+main.client:has(.stores-on-map) {
+  /* No strip of map above the top bar (the page's own top padding shows paper elsewhere). */
+  padding-top: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+main.client:has(.stores-on-map) > * {
+  pointer-events: auto;
+}
+.stores-on-map {
+  pointer-events: none;
+}
+.stores-on-map > .map-panel {
+  pointer-events: auto;
+}
+.map-panel {
+  gap: 6px;
+  margin-top: 4px;
+  max-height: 42vh;
+  max-height: 42dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px 6px;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 28px -14px rgb(16 24 40 / 45%);
+}
+.map-panel .list {
+  padding: 0;
+}
+.map-panel .list-row:last-child {
+  border-bottom: 0;
+}
+.map-panel-title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.map-panel-auth {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+/* The map's own buttons and credits sit above the floating bottom bar. */
+.stores-map .maplibregl-ctrl-bottom-right,
+.stores-map .maplibregl-ctrl-bottom-left {
+  bottom: calc(var(--tab-float) + var(--tab-body) + var(--safe-bottom) + 10px);
+}
+.store-pin {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--on-primary);
+  font-weight: 800;
+  font-size: 1.1rem;
+  box-shadow: 0 6px 16px -6px rgb(16 24 40 / 55%);
+  cursor: pointer;
+}
+.store-pin img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #fff;
+}
+
 /* Decided 2026-12-10 (owner): the top bar on the main tabs: logo, store and greeting, messages and
    basket. It stays on top while the page scrolls; each tab's own title sits below it. */
 .app-bar {

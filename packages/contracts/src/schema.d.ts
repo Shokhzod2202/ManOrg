@@ -6511,7 +6511,7 @@ export interface paths {
         };
         /**
          * The client’s stores, newest visit first (CL-3)
-         * @description Decided 2026-12-10 (owner): each store carries `logoUrl`, a signed link to its logo (or null), shown at the very top of the client app.
+         * @description Decided 2026-12-10 (owner): each store carries `logoUrl`, a signed link to its logo (or null), shown at the very top of the client app. Decided 2026-12-15 (owner): each store also carries `latitude` and `longitude`, the location the store saved in the store app (or null), for the map on HayPay's Stores tab.
          */
         get: operations["listClientStores"];
         put?: never;
@@ -6531,7 +6531,7 @@ export interface paths {
         };
         /**
          * A store’s page: menu, new products, app sales, coupon offers, bank account, coupon balance
-         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes.
+         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes. Decided 2026-12-15 (owner): `store` also has `latitude` and `longitude` (or null), the location the store saved, for its pin on the Stores tab map.
          */
         get: operations["getClientStore"];
         put?: never;
@@ -6606,7 +6606,7 @@ export interface paths {
         };
         /**
          * A store’s page for a guest with no account (menu, new products, app sales, coupon offers)
-         * @description Decided 2026-12-15 (owner, guest mode): anyone may look at a store that takes clients (a store organization, not deleted, with an active client join link) before signing up. The same page a client sees, without anything personal: coupon balance and points are 0, there is no points history, and the bank account is not shown (`bank` is null). Any other store id is 404, so the answer does not tell which organizations exist. Read-only; 120 requests a minute per address.
+         * @description Decided 2026-12-15 (owner, guest mode): anyone may look at a store that takes clients (a store organization, not deleted, with an active client join link) before signing up. The same page a client sees, without anything personal: coupon balance and points are 0, there is no points history, and the bank account is not shown (`bank` is null). Any other store id is 404, so the answer does not tell which organizations exist. Read-only; 120 requests a minute per address. `store.latitude` and `store.longitude` are the location the store saved (or null), for the guest's map; a store's location is public, like its address.
          */
         get: operations["getGuestStore"];
         put?: never;
@@ -25410,6 +25410,8 @@ export interface operations {
                     "application/json": {
                         stores: ({
                             logoUrl?: string | null;
+                            latitude?: number | null;
+                            longitude?: number | null;
                         } & {
                             [key: string]: unknown;
                         })[];

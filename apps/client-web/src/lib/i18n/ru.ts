@@ -267,6 +267,8 @@ export const ru: Record<string, string> = {
   'Your phone has turned the camera off for': 'Ваш телефон отключил камеру для',
   'Your session ended. Sign in again.': 'Сеанс завершён. Войдите снова.',
   'Your stores': 'Ваши магазины',
+  'Map of your stores': 'Карта ваших магазинов',
+  'Open {name}': 'Открыть {name}',
   aA: 'aA',
   'for {price}': 'за {price}',
   'in Safari’s address bar →': 'в адресной строке Safari →',

@@ -261,6 +261,8 @@ export const ko: Record<string, string> = {
   'Your phone has turned the camera off for': '휴대폰이 다음 사이트의 카메라를 껐습니다:',
   'Your session ended. Sign in again.': '세션이 끝났습니다. 다시 로그인하세요.',
   'Your stores': '내 매장',
+  'Map of your stores': '내 가게 지도',
+  'Open {name}': '{name} 열기',
   aA: '가가',
   'for {price}': '{price}에',
   'in Safari’s address bar →': 'Safari 주소창에서 →',

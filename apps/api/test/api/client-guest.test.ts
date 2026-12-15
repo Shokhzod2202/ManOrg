@@ -135,6 +135,58 @@ describe('guest mode: public store read', () => {
   });
 });
 
+describe('HayPay Stores map: store locations', () => {
+  const place = async (org: string, latitude: number, longitude: number) => {
+    const read = await adm(org).get('/organization/location').expect(200);
+    await adm(org)
+      .put('/organization/location')
+      .set('If-Match', String(read.body.version))
+      .send({ latitude, longitude })
+      .expect(200);
+  };
+
+  it('gives null until the store saves its location, then the saved place', async () => {
+    expect((await guest(storeId).expect(200)).body.store).toMatchObject({
+      latitude: null,
+      longitude: null,
+    });
+    await place(storeId, 37.4563, 126.7052);
+    expect((await guest(storeId).expect(200)).body.store).toMatchObject({
+      latitude: 37.4563,
+      longitude: 126.7052,
+    });
+  });
+
+  it('lists the client’s own stores with their places, and no other store', async () => {
+    await place(closedId, 35.1796, 129.0756);
+    const signed = await api.http
+      .post('/api/v1/client/auth/sign-up')
+      .send({
+        name: 'Map Shopper',
+        email: 'map.shopper@client.test',
+        password: 'Password123!',
+        phone: '010-4545-6767',
+      })
+      .expect(201);
+    const shopper: Session = {
+      userId: signed.body.user.id,
+      email: 'map.shopper@client.test',
+      name: 'Map Shopper',
+      accessToken: signed.body.tokens.accessToken,
+      refreshToken: signed.body.tokens.refreshToken,
+    };
+    const link = (await adm().post('/checkout/link').expect(201)).body.link.token as string;
+    await api.as(shopper).post(`/client/join/${storeId}/${link}`).send({}).expect(200);
+    const { stores } = (await api.as(shopper).get('/client/stores').expect(200)).body;
+    expect(stores).toEqual([
+      expect.objectContaining({ id: storeId, latitude: 37.4563, longitude: 126.7052 }),
+    ]);
+    const page = (await api.as(shopper).get(`/client/stores/${storeId}`).expect(200)).body;
+    expect(page.store).toMatchObject({ latitude: 37.4563, longitude: 126.7052 });
+    await api.as(shopper).get(`/client/stores/${closedId}`).expect(404);
+  });
+});
+
 describe('guest mode: unknown barcodes', () => {
   it('keeps a guest report without a person, marked as a guest’s', async () => {
     await report('8807000000991').expect(202);

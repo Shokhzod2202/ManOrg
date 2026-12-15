@@ -263,6 +263,8 @@ export const uz: Record<string, string> = {
   'Your phone has turned the camera off for': 'Telefoningiz quyidagi uchun kamerani o‘chirgan:',
   'Your session ended. Sign in again.': 'Seans tugadi. Qayta kiring.',
   'Your stores': 'Doʻkonlaringiz',
+  'Map of your stores': 'Doʻkonlaringiz xaritasi',
+  'Open {name}': '{name}ni ochish',
   aA: 'aA',
   'for {price}': '{price} ga',
   'in Safari’s address bar →': 'Safari manzil satrida →',

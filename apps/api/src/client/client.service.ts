@@ -282,7 +282,14 @@ export class ClientService {
       });
       const orgs = await tx.organization.findMany({
         where: { id: { in: rows.map((r) => r.organizationId) } },
-        select: { id: true, name: true, address: true, logoKey: true },
+        select: {
+          id: true,
+          name: true,
+          address: true,
+          logoKey: true,
+          latitude: true,
+          longitude: true,
+        },
       });
       const logos = new Map<string, string>();
       for (const o of orgs) if (o.logoKey) logos.set(o.id, await this.storage.signedUrl(o.logoKey));
@@ -299,6 +306,8 @@ export class ClientService {
             address: o?.address ?? null,
             // Decided 2026-12-10 (owner): shown at the very top of the client app.
             logoUrl: logos.get(r.organizationId) ?? null,
+            // Decided 2026-12-15 (owner): HayPay's Stores tab shows the stores on a map.
+            ...where(o),
             joinedAt: r.joinedAt,
             lastVisitAt: r.lastVisitAt,
             basketCount: baskets.find((b) => b.organizationId === r.organizationId)?.itemCount ?? 0,
@@ -342,10 +351,24 @@ export class ClientService {
         data: { lastVisitAt: now },
       });
     }
-    const org = await tx.organization.findUniqueOrThrow({
+    const row = await tx.organization.findUniqueOrThrow({
       where: { id: storeId },
-      select: { id: true, name: true, address: true, phone: true },
+      select: {
+        id: true,
+        name: true,
+        address: true,
+        phone: true,
+        latitude: true,
+        longitude: true,
+      },
     });
+    const org = {
+      id: row.id,
+      name: row.name,
+      address: row.address,
+      phone: row.phone,
+      ...where(row),
+    };
     const [menu, fresh, app, offers, settings] = await Promise.all([
       tx.menuItem.findMany({
         where: { organizationId: storeId, removedAt: null, product: { deletedAt: null } },
@@ -1800,4 +1823,16 @@ export function checkProof(file: Express.Multer.File | undefined) {
     throw Errors.validation({ proof: ['Use a picture (JPEG, PNG, WebP) or a PDF.'] });
   }
   return { buffer: file.buffer, ext, type: CONTENT_TYPES[ext] };
+}
+
+/**
+ * Decided 2026-12-15 (owner): a store's map pin, from the location it saved in the store app
+ * (Settings → Workplace location). Null when it saved none.
+ */
+function where(o: { latitude: unknown; longitude: unknown } | undefined): {
+  latitude: number | null;
+  longitude: number | null;
+} {
+  if (!o || o.latitude == null || o.longitude == null) return { latitude: null, longitude: null };
+  return { latitude: Number(o.latitude), longitude: Number(o.longitude) };
 }
