@@ -11,7 +11,7 @@ export const uz: Record<string, string> = {
   '2. In': '2.',
   '3. Still no question? Chrome stops asking after it was closed a few times. In':
     '3. Hali ham so‘ramayaptimi? Bir necha marta yopilgach Chrome so‘ramay qo‘yadi.',
-  'Add Haydar to your home screen': 'Haydar’ni bosh ekranga qoʻshing',
+  'Add HayPay to your home screen': 'HayPay’ni bosh ekranga qoʻshing',
   'Add to home screen': 'Bosh ekranga qoʻshish',
   'Add {name}': '{name} qoʻshish',
   Added: 'Qoʻshildi',
@@ -83,17 +83,17 @@ export const uz: Record<string, string> = {
   'Forgot password?': 'Parolni unutdingizmi?',
   'Forgot your password?': 'Parolingizni unutdingizmi?',
   'From coupon': 'Kupondan',
-  'Get the Haydar app': 'Haydar ilovasini oling',
+  'Get the HayPay app': 'HayPay ilovasini oling',
   'Get {value}': '{value} oling',
   'Given back': 'Qaytarildi',
   'Go to the start': 'Boshiga qaytish',
   'Got it': 'Tushunarli',
-  'Haydar Store': 'Haydar Store',
+  HayPay: 'HayPay',
   History: 'Tarix',
   'How to pay': 'Toʻlov usuli',
   'I have sent it': 'Yubordim',
-  'If Haydar is already on your home screen, open it from there.':
-    'Haydar bosh ekraningizda boʻlsa, uni oʻsha yerdan oching.',
+  'If HayPay is already on your home screen, open it from there.':
+    'HayPay bosh ekraningizda boʻlsa, uni oʻsha yerdan oching.',
   'If an account uses this email, a link to choose a new password is on its way. It works for 30 minutes.':
     'Agar bu email bilan hisob boʻlsa, yangi parol tanlash havolasi yuborildi. U 30 daqiqa ishlaydi.',
   'If you see Open as Web App, leave it on.': '“Open as Web App” chiqsa, yoqilgan holda qoldiring.',
@@ -135,9 +135,9 @@ export const uz: Record<string, string> = {
   'Nothing here yet.': 'Hozircha hech narsa yo‘q.',
   'One less': 'Bittaga kam',
   'One more': 'Yana bitta',
-  'Open Haydar from your home screen': 'Haydar’ni bosh ekrandan oching',
-  'Open Haydar in Chrome?': 'Haydar Chrome’da ochilsinmi?',
-  'Open Haydar in Safari?': 'Haydar Safari’da ochilsinmi?',
+  'Open HayPay from your home screen': 'HayPay’ni bosh ekrandan oching',
+  'Open HayPay in Chrome?': 'HayPay Chrome’da ochilsinmi?',
+  'Open HayPay in Safari?': 'HayPay Safari’da ochilsinmi?',
   'Open in Chrome': 'Chrome’da ochish',
   'Open in Safari': 'Safari’da ochish',
   'Open it from your home screen, like any app.': 'Boshqa ilovalar kabi bosh ekrandan oching.',
@@ -181,8 +181,8 @@ export const uz: Record<string, string> = {
   'Scan what you buy, pay by transfer or coupon, and show the pass at the door.':
     'Xaridingizni skanerlang, oʻtkazma yoki kupon bilan toʻlang va eshikda ruxsatnomani koʻrsating.',
   'Scan with the camera': 'Kamera bilan skanerlash',
-  'Scan, pay and show your pass in Haydar stores.':
-    'Haydar doʻkonlarida skanerlang, toʻlang va ruxsatnomangizni koʻrsating.',
+  'Scan, pay and show your pass with HayPay.':
+    'HayPay bilan skanerlang, toʻlang va ruxsatnomangizni koʻrsating.',
   'Scroll down the list if you do not see it.': 'Koʻrinmasa, roʻyxatni pastga suring.',
   'Send the link': 'Havolani yuborish',
   'Send {amount} by bank transfer': '{amount} ni bank oʻtkazmasi bilan yuboring',
@@ -219,8 +219,8 @@ export const uz: Record<string, string> = {
   'The store did not find your transfer: {reason}': 'Doʻkon oʻtkazmangizni topmadi: {reason}',
   'This browser is inside another app, such as Telegram. An icon added from here would keep opening inside that app, so open this page in Chrome and install it there.':
     'Bu brauzer Telegram kabi boshqa ilova ichida. Bu yerdan qoʻshilgan belgi doim oʻsha ilova ichida ochiladi, shuning uchun sahifani Chrome’da ochib, u yerda oʻrnating.',
-  'This browser is inside another app, such as Telegram. Open this page in Safari, then add Haydar to your home screen there.':
-    'Bu brauzer Telegram kabi boshqa ilova ichida. Bu sahifani Safari’da oching, soʻng Haydar’ni u yerdan bosh ekranga qoʻshing.',
+  'This browser is inside another app, such as Telegram. Open this page in Safari, then add HayPay to your home screen there.':
+    'Bu brauzer Telegram kabi boshqa ilova ichida. Bu sahifani Safari’da oching, soʻng HayPay’ni u yerdan bosh ekranga qoʻshing.',
   'This is a store or bakery account. Shopping needs its own client account: sign out and create one.':
     'Bu doʻkon yoki novvoyxona hisobi. Xarid uchun alohida mijoz hisobi kerak: chiqing va yangisini yarating.',
   'This page does not exist.': 'Bu sahifa mavjud emas.',
@@ -246,10 +246,10 @@ export const uz: Record<string, string> = {
   Weighed: 'Tortilgan',
   'Working…': 'Bajarilmoqda…',
   'Works in: {stores}': 'Ishlaydi: {stores}',
-  'You are in Telegram’s browser. In Chrome you can add Haydar to your home screen, and it opens like an app, not inside Telegram.':
-    'Siz Telegram brauzeridasiz. Chrome’da Haydar’ni bosh ekranga qoʻshishingiz mumkin, u Telegram ichida emas, ilova kabi ochiladi.',
-  'You are in Telegram’s browser. In Safari you can add Haydar to your home screen, and it opens like an app.':
-    'Siz Telegram brauzeridasiz. Safari’da Haydar’ni bosh ekranga qoʻshishingiz mumkin, u ilova kabi ochiladi.',
+  'You are in Telegram’s browser. In Chrome you can add HayPay to your home screen, and it opens like an app, not inside Telegram.':
+    'Siz Telegram brauzeridasiz. Chrome’da HayPay’ni bosh ekranga qoʻshishingiz mumkin, u Telegram ichida emas, ilova kabi ochiladi.',
+  'You are in Telegram’s browser. In Safari you can add HayPay to your home screen, and it opens like an app.':
+    'Siz Telegram brauzeridasiz. Safari’da HayPay’ni bosh ekranga qoʻshishingiz mumkin, u ilova kabi ochiladi.',
   'You have not joined a store yet.': 'Hali birorta doʻkonga qoʻshilmagansiz.',
   'You have not joined a store yet. Scan the QR poster at a store’s door, or open the link the store sent you.':
     'Hali birorta doʻkonga qoʻshilmagansiz. Doʻkon eshigidagi QR plakatni skanerlang yoki doʻkon yuborgan havolani oching.',
