@@ -82,7 +82,9 @@ export async function saveFile(file: File) {
   const touch = window.matchMedia('(pointer: coarse)').matches;
   if (touch && navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: file.name });
+      // Decided 2026-12-15 (owner): share the file alone. With a title or text beside it, the
+      // iPhone share sheet's "Copy" copies that text (the file name) instead of the PDF.
+      await navigator.share({ files: [file] });
       return;
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return;
