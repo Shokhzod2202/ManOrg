@@ -189,6 +189,14 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
   // Stock
   { type: 'stock.expiring', group: 'stock', audience: 'admins', employees: true, orgs: MARKET },
   { type: 'stock.expired', group: 'stock', audience: 'admins', employees: true, orgs: MARKET },
+  // Decided 2026-12-15: one daily count of near-expiry and expired lots.
+  {
+    type: 'stock.near_expiry',
+    group: 'stock',
+    audience: 'admins',
+    employees: true,
+    orgs: MARKET,
+  },
   {
     type: 'stock.count_submitted',
     group: 'stock',

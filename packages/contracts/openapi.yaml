@@ -12274,6 +12274,11 @@ paths:
     get:
       operationId: listExpiringStock
       summary: Lots expiring within some days, or already expired (M3)
+      description: >-
+        Decided 2026-12-15: lists lots with quantity above 0 whose expiry is on or before
+        today plus the window, soonest expiry first. Lots already expired are included and
+        marked, with daysLeft negative. When `days` is omitted the organization's
+        nearExpiryDays is used, or 7 when that is null.
       tags:
         - market
       x-tenant-scoped: true
@@ -12281,11 +12286,13 @@ paths:
         - $ref: '#/components/parameters/OrganizationId'
         - name: days
           in: query
+          description: >-
+            How many days ahead to include. When omitted, the organization's near-expiry
+            window is used (nearExpiryDays, or 7 when that is null).
           schema:
             type: integer
             minimum: 0
             maximum: 365
-            default: 7
       responses:
         '200':
           description: OK.
@@ -12294,9 +12301,13 @@ paths:
               schema:
                 type: object
                 required:
+                  - windowDays
                   - items
                   - nextCursor
                 properties:
+                  windowDays:
+                    type: integer
+                    description: The window that was applied (the query, or the organization's).
                   items:
                     type: array
                     items:
@@ -12307,6 +12318,7 @@ paths:
                         - location
                         - quantity
                         - expiresOn
+                        - daysLeft
                         - expired
                       properties:
                         lotId: *id001
@@ -12321,6 +12333,9 @@ paths:
                           type:
                             - string
                             - 'null'
+                        daysLeft:
+                          type: integer
+                          description: Whole days until expiry. Negative when the lot has expired.
                         expired:
                           type: boolean
                   nextCursor:
@@ -12336,7 +12351,7 @@ paths:
   /market/stock/settings:
     get:
       operationId: getStockSettings
-      summary: Expiry alert days and automatic stock-in of deliveries (M3)
+      summary: Expiry alert days, the near-expiry window and automatic stock-in (M3)
       tags:
         - market
       x-tenant-scoped: true
@@ -12352,11 +12367,19 @@ paths:
                 required:
                   - expiryAlertDays
                   - autoReceiveDeliveries
+                  - nearExpiryDays
                 properties:
                   expiryAlertDays:
                     type: array
                     items:
                       type: integer
+                  nearExpiryDays:
+                    type:
+                      - integer
+                      - 'null'
+                    description: >-
+                      Decided 2026-12-15: days ahead the Near expiry list and the daily count
+                      use. Null means 7. Lots already expired stay on the list.
                   autoReceiveDeliveries:
                     type: boolean
                     description: >-
@@ -12372,9 +12395,11 @@ paths:
           $ref: '#/components/responses/NotFound'
     put:
       operationId: updateStockSettings
-      summary: Set expiry alert days and automatic stock-in of deliveries (M3)
+      summary: Set expiry alert days, the near-expiry window and automatic stock-in (M3)
       description: >-
-        Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery
+        Send at least one field. Decided 2026-12-15: nearExpiryDays is how many days ahead the
+        Near expiry list and the daily count use; null stores the default of 7. Admins only;
+        audited as stock.settings. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery
         this store accepts (or that its seller needs no acceptance for) goes into stock at the items
         with the same barcodes, or the items matched last time, at the delivered quantities. If any
         line has no match nothing is taken in and the store's admins are told to choose
@@ -12409,6 +12434,14 @@ paths:
                     type: integer
                     minimum: 0
                     maximum: 365
+                nearExpiryDays:
+                  type:
+                    - integer
+                    - 'null'
+                  minimum: 0
+                  maximum: 365
+                  description: >-
+                    Days ahead for Near expiry. Null uses 7. Decided 2026-12-15.
                 autoReceiveDeliveries:
                   type: boolean
                   description: Auto Stock In for all suppliers (decided 2026-12-13, owner, #53).
@@ -12422,11 +12455,19 @@ paths:
                 required:
                   - expiryAlertDays
                   - autoReceiveDeliveries
+                  - nearExpiryDays
                 properties:
                   expiryAlertDays:
                     type: array
                     items:
                       type: integer
+                  nearExpiryDays:
+                    type:
+                      - integer
+                      - 'null'
+                    description: >-
+                      Decided 2026-12-15: days ahead the Near expiry list and the daily count
+                      use. Null means 7. Lots already expired stay on the list.
                   autoReceiveDeliveries:
                     type: boolean
                     description: >-

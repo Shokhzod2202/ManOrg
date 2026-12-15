@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { type AuthUser, dbContext, type OrgContext, orgCan } from '../common/request-context';
 import { addDays, localDate, zonedToUtc } from '../common/time';
 import { DatabaseService } from '../database/database.service';
+import { nearExpiryWindow } from './near-expiry';
 import { type StockStatusQuery } from './sales.schemas';
 
 /** Sales over this many days set how fast each item sells. */
@@ -55,13 +56,14 @@ export class StockStatusService {
       const organizationId = org.organizationId;
       const o = await tx.organization.findUniqueOrThrow({
         where: { id: organizationId },
-        select: { timezone: true, expiryAlertDays: true },
+        select: { timezone: true, nearExpiryDays: true },
       });
       const tz = o.timezone;
       const today = localDate(tz);
       const now = new Date();
       const since = zonedToUtc(addDays(today, -(SALES_DAYS - 1)), '00:00', tz);
-      const expiringBy = addDays(today, Math.max(LOW_DAYS, ...o.expiryAlertDays));
+      // The Expiring tile uses the same window as the Near expiry list (default 7).
+      const expiringBy = addDays(today, nearExpiryWindow(o.nearExpiryDays));
 
       const [products, outflow, firstSale, stocked, prices, sales, receipts] = await Promise.all([
         tx.product.findMany({

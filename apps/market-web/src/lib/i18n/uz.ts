@@ -2547,6 +2547,21 @@ export const uz: Record<string, string> = {
     'Yangi doʻkonlar uchun qoʻshilish havolasi va doʻkon guruhlaringiz.',
   Map: 'Xarita',
   'Halal shops map': 'Halol doʻkonlar xaritasi',
+  // Decided 2026-12-15: Near expiry list, confirm and the daily count.
+  '{action}: removes {removes} → {left}': '{action}: {removes} ta olib tashlanadi → {left}',
+  'Batch expires {date}': 'Bu partiyaning muddati {date}',
+  'This batch expired on {date}': 'Bu partiyaning muddati {date} kuni tugagan',
+  '{n} days left': '{n} kun qoldi',
+  'Expired · {n}': 'Muddati o‘tgan · {n}',
+  'Within {n} days': '{n} kun ichida',
+  'Near expiry window': 'Muddati yaqin oynasi',
+  'Lots expiring within this many days, and lots already expired. The daily notice uses the same number. Empty uses 7.':
+    'Shu kun ichida muddati tugaydigan partiyalar va muddati o‘tganlar. Kunlik xabar ham shu sonni ishlatadi. Bo‘sh qoldirilsa 7 kun.',
+  'Nothing expires within {n} days.': '{n} kun ichida muddati tugaydigan zaxira yo‘q.',
+  '{near} lots expire within {days} days. {expired} already expired.':
+    '{days} kun ichida {near} ta partiyaning muddati tugaydi. {expired} tasining muddati o‘tgan.',
+  'Daily near-expiry count': 'Kunlik muddati yaqin soni',
+  'How many to write off': 'Qancha hisobdan chiqariladi',
   // Decided 2026-12-15 (owner): the order processing page.
   Placed: 'Qabul qilindi',
   'Clear ticks': 'Belgilarni tozalash',

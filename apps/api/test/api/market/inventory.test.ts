@@ -301,11 +301,15 @@ describe('expiry', () => {
   it('alerts the admins once per threshold', async () => {
     const jobs = app.get(JobsService);
     const first = await jobs.run('stock-expiry');
-    expect(first).toBe(2);
+    // Two lot alerts, plus one daily near-expiry count for this store.
+    expect(first).toBe(3);
     expect(await jobs.run('stock-expiry')).toBe(0);
     const inbox = await store().get('/notifications').expect(200);
     const types = inbox.body.items.map((n: { type: string }) => n.type);
-    expect(types).toEqual(expect.arrayContaining(['stock.expiring', 'stock.expired']));
+    expect(types).toEqual(
+      expect.arrayContaining(['stock.expiring', 'stock.expired', 'stock.near_expiry']),
+    );
+    expect(types.filter((t: string) => t === 'stock.near_expiry')).toHaveLength(1);
   });
 
   it('the thresholds are the organization’s to set', async () => {
