@@ -175,6 +175,7 @@ export const uz: Record<string, string> = {
   'Close notifications': 'Bildirishnomalarni yopish',
   'Close the camera': 'Kamerani yopish',
   'Company name': 'Kompaniya nomi',
+  Confirm: 'Tasdiqlash',
   'Confirm order': 'Buyurtmani tasdiqlash',
   'Confirm received': 'Olinganini tasdiqlash',
   Confirmed: 'Tasdiqlangan',
@@ -397,6 +398,10 @@ export const uz: Record<string, string> = {
   Longitude: 'Uzunlik',
   Look: 'Koʻrinish',
   'Log Count': 'Sanoqni yozish',
+  'Log Count: batch expiring {expiresOn}: {before} → {counted}. Total stock goes from {totalBefore} to {totalAfter}.':
+    'Sanoqni yozish: muddati {expiresOn} bo‘lgan partiya: {before} → {counted}. Jami zaxira {totalBefore} dan {totalAfter} ga o‘tadi.',
+  'Log Count: sets total stock to {counted} (now {now})':
+    'Sanoqni yozish: jami zaxirani {counted} qiladi (hozir {now})',
   'Log Count: {q} × {name}. Waiting for an admin.':
     'Sanoqni yozish: {q} × {name}. Administrator kutilmoqda.',
   'Look and language': 'Ko‘rinish va til',
@@ -767,6 +772,8 @@ export const uz: Record<string, string> = {
   'So Safari stops asking each visit: tap': 'Safari har safar so‘ramasligi uchun bosing:',
   'Soft grey, raised cards, rounder': 'Yumshoq kulrang, koʻtarilgan kartalar, yumaloq burchaklar',
   Sold: 'Sotilgan',
+  'Sold: removes {remove} → stock goes from {before} to {after}':
+    'Sotildi: {remove} ayiriladi → zaxira {before} dan {after} ga o‘tadi',
   'Someone applied to join.': 'Kimdir qoʻshilish uchun ariza berdi.',
   'Someone reacted to your task.': 'Kimdir vazifangizga munosabat bildirdi.',
   'Something went wrong. Try again.': 'Xatolik yuz berdi. Qayta urinib koʻring.',
@@ -786,7 +793,12 @@ export const uz: Record<string, string> = {
   'Step-by-step guide': 'Bosqichma-bosqich qo‘llanma',
   'Steps (one per line)': 'Bosqichlar (har qatorda bittadan)',
   Stock: 'Zaxira',
+  'Sets the total on hand, every batch.': 'Jami zaxirani tenglaydi, barcha partiyalar.',
   'Stock in': 'Kirim',
+  'Stock in: adds {add} to the batch expiring {expiresOn}: {before} → {after}. Stock goes from {totalBefore} to {totalAfter}.':
+    'Kirim: muddati {expiresOn} bo‘lgan partiyaga {add} qo‘shiladi: {before} → {after}. Zaxira {totalBefore} dan {totalAfter} ga o‘tadi.',
+  'Stock in: adds {add} → stock goes from {before} to {after}':
+    'Kirim: {add} qo‘shiladi → zaxira {before} dan {after} ga o‘tadi',
   'Stock in or out': 'Kirim yoki chiqim',
   'Stops working after': 'Ishlashdan to‘xtaydi',
   Store: 'Doʻkon',
@@ -958,6 +970,8 @@ export const uz: Record<string, string> = {
   'Workplace code': 'Ish joyi kodi',
   'Workplace location': 'Ish joyi manzili',
   'Write off': 'Hisobdan chiqarish',
+  'Write off: removes {remove} → stock goes from {before} to {after}':
+    'Hisobdan chiqarish: {remove} ayiriladi → zaxira {before} dan {after} ga o‘tadi',
   'You asked': 'Siz so‘ragansiz',
   'You decide': 'Siz hal qilasiz',
   'You have a new task.': 'Sizda yangi vazifa bor.',

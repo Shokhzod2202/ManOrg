@@ -47,7 +47,7 @@ export const STOCK_PROMPT = `Help me with my store's stock in HAYDAR.
 A. Starting stock (attached: my shelf count as a list, spreadsheet or photos)
 1. Call whoami and list_products. Match each counted item by barcode, then product code, then exact name; list the ones you cannot match.
 2. Call stock_levels to see what HAYDAR has now.
-3. For each counted amount ("we have N", or a number on the shelf count), call count_stock with that quantity. It sets the stock to exactly that number. When the count is for one expiry date, pass expires_on as YYYY-MM-DD. Pass expires_on null for the batch with no expiry date. Leave expires_on out when the count is the whole amount on hand, every batch together. Call receive_stock only when goods arrived (a delivery coming in), never for a count.
+3. For each counted amount ("we have N", or a number on the shelf count), call count_stock with that quantity. It sets the stock to exactly that number. Leave expires_on out when the number is the whole amount on hand at the location, every batch together: a lower count is taken from the soonest expiry first (undated stock last) and no batch goes below 0; a higher count adds the extra to the batch with no expiry date. Pass expires_on as YYYY-MM-DD only to set that one batch and leave the others. Pass expires_on null only to set the batch that has no expiry date and leave the dated batches. Call receive_stock only when goods arrived (a delivery coming in), never for a count.
 4. Show me the list of changes before you make them, and wait for my OK.
 
 B. What to order

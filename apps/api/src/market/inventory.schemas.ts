@@ -131,8 +131,8 @@ export const countSchema = z.strictObject({
         counted: z.number().int().min(0).max(1_000_000),
         /**
          * Decided 2026-12-15: when set, the count applies to the lot with this expiry and no lot
-         * code (null is the lot with no expiry date). Left out, the count still adjusts the whole
-         * amount on hand at the location.
+         * code (null is the lot with no expiry date). Left out, the count sets the whole amount
+         * on hand at the location: soonest expiry first, surplus on the no-expiry lot.
          */
         expiresOn: isoDate.nullable().optional(),
       }),

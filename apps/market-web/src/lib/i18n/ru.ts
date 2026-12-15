@@ -175,6 +175,7 @@ export const ru: Record<string, string> = {
   'Close notifications': 'Закрыть уведомления',
   'Close the camera': 'Закрыть камеру',
   'Company name': 'Название компании',
+  Confirm: 'Подтвердить',
   'Confirm order': 'Подтвердить заказ',
   'Confirm received': 'Подтвердить получение',
   Confirmed: 'Подтверждено',
@@ -760,6 +761,8 @@ export const ru: Record<string, string> = {
     'Чтобы Safari не спрашивал при каждом посещении: нажмите',
   'Soft grey, raised cards, rounder': 'Мягкий серый, приподнятые карточки, круглее',
   Sold: 'Продано',
+  'Sold: removes {remove} → stock goes from {before} to {after}':
+    'Продано: снимает {remove} → остаток изменится с {before} на {after}',
   'Someone applied to join.': 'Кто-то подал заявку на вступление.',
   'Someone reacted to your task.': 'Кто-то отреагировал на вашу задачу.',
   'Something went wrong. Try again.': 'Что-то пошло не так. Попробуйте снова.',
@@ -779,7 +782,12 @@ export const ru: Record<string, string> = {
   'Step-by-step guide': 'Пошаговое руководство',
   'Steps (one per line)': 'Шаги (по одному в строке)',
   Stock: 'Остатки',
+  'Sets the total on hand, every batch.': 'Задаёт общий остаток в наличии по всем партиям.',
   'Stock in': 'Приход',
+  'Stock in: adds {add} to the batch expiring {expiresOn}: {before} → {after}. Stock goes from {totalBefore} to {totalAfter}.':
+    'Приход: добавляет {add} в партию со сроком годности {expiresOn}: {before} → {after}. Остаток изменится с {totalBefore} на {totalAfter}.',
+  'Stock in: adds {add} → stock goes from {before} to {after}':
+    'Приход: добавляет {add} → остаток изменится с {before} на {after}',
   'Stock in or out': 'Приход или расход',
   'Stops working after': 'Перестаёт работать после',
   Store: 'Магазин',
@@ -952,6 +960,8 @@ export const ru: Record<string, string> = {
   'Workplace code': 'Код места работы',
   'Workplace location': 'Местоположение места работы',
   'Write off': 'Списать',
+  'Write off: removes {remove} → stock goes from {before} to {after}':
+    'Списать: снимает {remove} → остаток изменится с {before} на {after}',
   'You asked': 'Вы запросили',
   'You decide': 'Решаете вы',
   'You have a new task.': 'У вас новая задача.',
@@ -2520,6 +2530,10 @@ export const ru: Record<string, string> = {
   'few: {n} times': '{n} раза',
   // Shelf counts (added on main 2026-12-15).
   'Log Count': 'Записать пересчёт',
+  'Log Count: batch expiring {expiresOn}: {before} → {counted}. Total stock goes from {totalBefore} to {totalAfter}.':
+    'Записать пересчёт: партия со сроком годности {expiresOn}: {before} → {counted}. Общий остаток изменится с {totalBefore} на {totalAfter}.',
+  'Log Count: sets total stock to {counted} (now {now})':
+    'Записать пересчёт: общий остаток станет {counted} (сейчас {now})',
   'Log Count: {q} × {name}. Waiting for an admin.':
     'Пересчёт записан: {q} × {name}. Ждёт администратора.',
   'Needs count': 'Нужен пересчёт',
