@@ -340,6 +340,7 @@ export const ko: Record<string, string> = {
   Hidden: '숨김',
   Hide: '숨기기',
   History: '내역',
+  'History ({n})': '내역 ({n})',
   Hours: '시간',
   'How far back': '기간',
   'How things are done here, step by step. Staff read them; admins write them.':

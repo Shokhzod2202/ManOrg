@@ -54,6 +54,22 @@ describe('MCP tools (decided 2026-12-08)', () => {
       path: '/market/stock/count',
       body: { note: 'Aisle 1', lines: [{ productId: id, counted: 4 }] },
     });
+    expect(
+      count.call(
+        count.input.parse({ lines: [{ product_id: id, counted: 4, expires_on: '2027-04-01' }] }),
+      ),
+    ).toEqual({
+      method: 'POST',
+      path: '/market/stock/count',
+      body: { lines: [{ productId: id, counted: 4, expiresOn: '2027-04-01' }] },
+    });
+    expect(
+      count.call(count.input.parse({ lines: [{ product_id: id, counted: 0, expires_on: null }] })),
+    ).toEqual({
+      method: 'POST',
+      path: '/market/stock/count',
+      body: { lines: [{ productId: id, counted: 0, expiresOn: null }] },
+    });
     expect(count.write).toBe(true);
     expect(count.scope).toBe('inventory');
   });

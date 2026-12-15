@@ -805,13 +805,19 @@ export const TOOLS: Tool[] = [
     name: 'count_stock',
     title: 'Set stock to a counted amount',
     description:
-      'Sets stock on hand to the counted number (an absolute count, not an addition and not a delivery). Use this when someone says how many are on the shelf ("we have N" or a shelf count). An admin’s count applies at once; an employee’s count waits for an admin. receive_stock is only for goods that arrived.',
+      'Sets stock on hand to the counted number (an absolute count, not an addition and not a delivery). Use this when someone says how many are on the shelf ("we have N" or a shelf count). An admin’s count applies at once; an employee’s count waits for an admin. receive_stock is only for goods that arrived. Optional expires_on on a line (YYYY-MM-DD) applies the count to the lot with that expiry; null is the lot with no expiry date. Leave expires_on out to set the whole amount on hand, as before.',
     input: z.object({
       lines: z
         .array(
           z.object({
             product_id: id('product'),
             counted: z.number().int().min(0).max(1_000_000),
+            expires_on: date
+              .nullable()
+              .optional()
+              .describe(
+                'The lot this count applies to, as YYYY-MM-DD. Null is the lot with no expiry date. Leave it out to set the whole amount on hand.',
+              ),
           }),
         )
         .min(1)
@@ -828,7 +834,11 @@ export const TOOLS: Tool[] = [
       body: {
         ...(a.note ? { note: a.note } : {}),
         ...(a.location_id ? { locationId: a.location_id } : {}),
-        lines: a.lines.map((l) => ({ productId: l.product_id, counted: l.counted })),
+        lines: a.lines.map((l) => ({
+          productId: l.product_id,
+          counted: l.counted,
+          ...(l.expires_on !== undefined ? { expiresOn: l.expires_on } : {}),
+        })),
       },
     }),
   }),
