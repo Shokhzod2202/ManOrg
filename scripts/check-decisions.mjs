@@ -1,6 +1,6 @@
 // Decided 2026-12-15 (owner): new decisions are one file each in docs/decisions/, so pull requests
 // stop clashing on the bottom of the table in docs/DECISIONS.md. This checks each file's name and
-// its three parts, and that the old table gets no rows dated after 2026-12-15.
+// its three parts, and that the old table gets no new rows (whatever date they carry).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -21,11 +21,16 @@ for (const f of files) {
     if (!text.includes(part)) problems.push(`${f}: missing ${part}`);
 }
 
-// The old table is the record up to 2026-12-15; later decisions go in docs/decisions/.
+// The old table is the record up to 2026-12-15 and is frozen: it had 463 table lines (3 tables,
+// with their header and divider lines) when this rule started. A row may still be corrected in
+// place, but any added line fails, also one dated 2026-12-15 or earlier.
+const FROZEN_TABLE_LINES = 463;
 const table = readFileSync(join(root, 'docs/DECISIONS.md'), 'utf8');
-for (const m of table.matchAll(/^\| \*\*.*?\((?:owner|[^)]*), (\d{4}-\d{2}-\d{2})\)/gm))
-  if (m[1] > '2026-12-15')
-    problems.push(`docs/DECISIONS.md: the row dated ${m[1]} belongs in docs/decisions/ instead`);
+const lines = table.split('\n').filter((l) => l.startsWith('|')).length;
+if (lines > FROZEN_TABLE_LINES)
+  problems.push(
+    `docs/DECISIONS.md: ${lines - FROZEN_TABLE_LINES} new table row(s); the table is frozen, put each new decision in docs/decisions/ instead`,
+  );
 
 if (problems.length) {
   console.error(

@@ -5,7 +5,7 @@ instead of a new row at the bottom of the table in [`../DECISIONS.md`](../DECISI
 pull request used to add a row at the same place in that table, so whenever one merged, every
 other open pull request had a conflict. Separate files never touch the same lines.
 
-The older table stays as it is: it is the record up to 2026-12-15, and it is not moved. Where a
+The older table stays as it is: it is the record up to 2026-12-15, and it is not moved. It is frozen: `pnpm check:requirements` fails on any added row, whatever its date. Where a
 file here differs from an older row, the file here wins (it is newer); say so with a
 `**Supersedes.**` line.
 
