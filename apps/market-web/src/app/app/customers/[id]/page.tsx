@@ -8,6 +8,7 @@ import { OrderDetail } from '../../../../components/order-detail';
 import { type Order, stage } from '../../../../components/order-process';
 import { Switch } from '../../../../components/settings-sections';
 import { SharedDocs } from '../../../../components/shared-docs';
+import { type Chats, ChatRow, Connect } from '../../../../components/telegram-chats';
 import { type Terms, TermsForm, type TierOption } from '../../../../components/terms';
 import { ErrorNote, Loaded } from '../../../../components/ui';
 import { get, put } from '../../../../lib/api';
@@ -24,7 +25,8 @@ const TABS: [Tab, string, Parameters<typeof Icon>[0]['name']][] = [
   ['orders', mark('Orders'), 'orders'],
   ['chat', mark('Chat'), 'chat'],
   ['documents', mark('Documents'), 'doc'],
-  ['terms', mark('Terms'), 'gear'],
+  // Decided 2026-12-15 (owner): named Store settings; the ?tab=terms address stays.
+  ['terms', mark('Store settings'), 'gear'],
 ];
 
 /**
@@ -163,7 +165,10 @@ export default function CustomerPage() {
               ) : tab === 'documents' ? (
                 <SharedDocs partnerId={c.organization.id} />
               ) : (
-                <StoreTerms c={c} tiers={tiers.items} onSaved={() => void list.reload()} />
+                <>
+                  <StoreTerms c={c} tiers={tiers.items} onSaved={() => void list.reload()} />
+                  <StoreTelegram storeId={c.organization.id} storeName={c.organization.name} />
+                </>
               )}
             </>
           )
@@ -277,6 +282,48 @@ function StoreTerms({
         busy={act.busy}
         onSubmit={(v) => void save(v)}
       />
+    </section>
+  );
+}
+
+/**
+ * Decided 2026-12-15 (owner): this store's Telegram groups and channels, on its Store settings
+ * tab. A code made here connects a chat for this store only; its delivery messages are chosen per
+ * chat, as on Organization → Telegram groups and channels (which still lists every chat).
+ */
+function StoreTelegram({ storeId, storeName }: { storeId: string; storeName: string }) {
+  const chats = useLoad(() => get<Chats>('/telegram-groups'));
+  return (
+    <section className="card stack" data-testid="store-telegram">
+      <h2 style={{ margin: 0 }}>{t('Connect Telegram group or channel')}</h2>
+      <Loaded state={chats}>
+        {(c) => {
+          const mine = c.items.filter((x) => x.contractor?.id === storeId);
+          return (
+            <>
+              {!c.available ? (
+                <p className="notice warn">{t('Telegram is not set up on this server yet.')}</p>
+              ) : (
+                <Connect
+                  bot={c.botUsername}
+                  storeId={storeId}
+                  embedded
+                  onDone={() => void chats.reload()}
+                />
+              )}
+              {mine.length ? (
+                mine.map((chat) => (
+                  <ChatRow key={chat.id} chat={chat} onChanged={() => void chats.reload()} />
+                ))
+              ) : (
+                <p className="muted small" style={{ margin: 0 }}>
+                  {t('No chat is connected for {name} yet.', { name: storeName })}
+                </p>
+              )}
+            </>
+          );
+        }}
+      </Loaded>
     </section>
   );
 }

@@ -2490,4 +2490,13 @@ export const ko: Record<string, string> = {
     '자동 입고가 켜져 있습니다: 이 배송은 수락되면 저절로 재고에 들어갑니다.',
   'Auto Stock In changed the stock to the approved correction.':
     '자동 입고가 재고를 승인된 정정에 맞게 바꿨습니다.',
+  'Connect Telegram group or channel': '텔레그램 그룹 또는 채널 연결',
+  'No chat is connected for {name} yet.': '{name}에 연결된 채팅이 아직 없습니다.',
+  'No products here.': '여기에 상품이 없습니다.',
+  'No stores yet. Send your join link from More → Store settings.':
+    '아직 매장이 없습니다. 더보기 → 매장 설정에서 가입 링크를 보내세요.',
+  Search: '검색',
+  'Store settings': '매장 설정',
+  'The join link for new stores, and your store groups.':
+    '새 매장을 위한 가입 링크와 매장 그룹입니다.',
 };
