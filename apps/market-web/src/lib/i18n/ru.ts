@@ -2431,6 +2431,7 @@ export const ru: Record<string, string> = {
   'Haydar Store app scanner': 'Сканер приложения Haydar Store',
   'Hide what the phone read': 'Скрыть, что прочитал телефон',
   'Last scanned by {name}': 'Последним сканировал(а) {name}',
+  'Last scanned by a guest': 'Последним сканировал гость',
   'Looked up on the phone as': 'Найдено на телефоне как',
   'Looked up on the server as': 'Найдено на сервере как',
   'No photo of this barcode.': 'Нет фото этого штрихкода.',

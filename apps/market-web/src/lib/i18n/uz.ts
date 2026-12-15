@@ -2455,6 +2455,7 @@ export const uz: Record<string, string> = {
   'Haydar Store app scanner': 'Haydar Store ilovasi skaneri',
   'Hide what the phone read': 'Telefon o‘qiganini yashirish',
   'Last scanned by {name}': 'Oxirgi skanerlagan: {name}',
+  'Last scanned by a guest': 'Oxirgi skanerlagan: mehmon',
   'Looked up on the phone as': 'Telefonda qidirilgan ko‘rinishi',
   'Looked up on the server as': 'Serverda qidirilgan ko‘rinishi',
   'No photo of this barcode.': 'Bu shtrix-kodning surati yo‘q.',

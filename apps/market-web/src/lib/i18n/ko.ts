@@ -2411,6 +2411,7 @@ export const ko: Record<string, string> = {
   'Haydar Store app scanner': 'Haydar Store 앱 스캐너',
   'Hide what the phone read': '휴대폰이 읽은 내용 숨기기',
   'Last scanned by {name}': '마지막 스캔: {name}',
+  'Last scanned by a guest': '마지막 스캔: 게스트',
   'Looked up on the phone as': '휴대폰에서 찾은 형태',
   'Looked up on the server as': '서버에서 찾은 형태',
   'No photo of this barcode.': '이 바코드의 사진이 없습니다.',

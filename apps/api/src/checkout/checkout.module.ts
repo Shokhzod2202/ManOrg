@@ -3,6 +3,7 @@ import { AuthModule } from '../auth/auth.module';
 import {
   ClientAuthController,
   ClientController,
+  ClientGuestController,
   ClientJoinPreviewController,
 } from '../client/client.controller';
 import { ClientService } from '../client/client.service';
@@ -19,6 +20,7 @@ import { UnregisteredScansService } from './unregistered-scans.service';
   controllers: [
     ClientAuthController,
     ClientJoinPreviewController,
+    ClientGuestController,
     ClientController,
     CheckoutController,
     BankSmsController,
