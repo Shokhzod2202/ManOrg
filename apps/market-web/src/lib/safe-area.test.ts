@@ -143,8 +143,12 @@ describe('home-screen metadata', () => {
     for (const manifest of [marketManifest, clientManifest]) {
       expect(manifest).toContain("display: 'standalone'");
       expect(manifest).toContain("display_override: ['standalone', 'minimal-ui']");
-      expect(manifest).toContain("'#f2f4f8'");
       expect(manifest).not.toContain("theme_color: '#2456e6'");
     }
+    // The store app stays on the paper colour. HayPay (client) uses its green for both
+    // the splash and the theme colour (decided 2026-12-15).
+    expect(marketManifest).toContain("'#f2f4f8'");
+    expect(clientManifest).toContain("background_color: '#006347'");
+    expect(clientManifest).toContain("theme_color: '#006347'");
   });
 });

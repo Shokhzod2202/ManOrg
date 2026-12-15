@@ -12,7 +12,7 @@ import { useUnread } from '../lib/unread';
 
 /**
  * Decided 2026-12-10 (owner): the client app's top bar on the main tabs. The store's own logo
- * (round) when it uploaded one, else the Haydar Stores logo;
+ * (round) when it uploaded one, else the HayPay lockup;
  * the store being shopped (tap to switch when there are several) with a greeting by name, and
  * two icons: messages (unread count) and the basket (items in it). With no store yet it shows
  * the client's name.
@@ -59,16 +59,14 @@ export function AppBar({ path }: { path: string }) {
         />
       ) : (
         <img
-          className="app-bar-logo"
-          src={`${BASE_PATH}/store-logo.png`}
-          alt="Haydar Stores"
-          width={26}
-          height={42}
+          className="app-bar-logo haypay-lockup"
+          src={`${BASE_PATH}/haypay-lockup.svg`}
+          alt={t('HayPay')}
         />
       )}
       <div className="app-bar-title">
         <span className="app-bar-hello">
-          {firstName ? t('Hello, {name}', { name: firstName }) : 'Haydar Stores'}
+          {firstName ? t('Hello, {name}', { name: firstName }) : t('HayPay')}
         </span>
         {store ? (
           <label className="app-bar-store">

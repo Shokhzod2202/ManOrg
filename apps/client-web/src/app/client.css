@@ -426,10 +426,16 @@ button.menu-card:active {
   background: var(--paper);
   border-bottom: 1px solid var(--line);
 }
-.app-bar-logo {
+.app-bar-logo,
+.haypay-lockup {
   flex: none;
-  width: 26px;
-  height: auto;
+  height: 40px;
+  width: auto;
+}
+.welcome-mark {
+  flex: none;
+  width: 56px;
+  height: 56px;
 }
 .app-bar-store-logo {
   flex: none;

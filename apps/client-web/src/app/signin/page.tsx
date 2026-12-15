@@ -99,7 +99,7 @@ function SignIn() {
       <form className="card form" onSubmit={submit}>
         <AuthHead />
         <h2>{t('Sign in')}</h2>
-        <p className="muted small">{t('Scan, pay and show your pass in Haydar stores.')}</p>
+        <p className="muted small">{t('Scan, pay and show your pass with HayPay.')}</p>
         {notClient ? (
           <StartShopping
             onDone={async () => {

@@ -86,7 +86,7 @@ function Steps({ way }: { way: InstallWay }) {
           <span className="muted small">{t('If you see Open as Web App, leave it on.')}</span>
         </li>
         <li>
-          <span>{t('Open Haydar from your home screen')}</span>
+          <span>{t('Open HayPay from your home screen')}</span>
           <span className="muted small">{t('You may need to sign in once more there.')}</span>
         </li>
       </ol>
@@ -97,7 +97,7 @@ function Steps({ way }: { way: InstallWay }) {
         <span>
           {way === 'ios-inapp'
             ? t(
-                'This browser is inside another app, such as Telegram. Open this page in Safari, then add Haydar to your home screen there.',
+                'This browser is inside another app, such as Telegram. Open this page in Safari, then add HayPay to your home screen there.',
               )
             : t(
                 'This browser is inside another app, such as Telegram. An icon added from here would keep opening inside that app, so open this page in Chrome and install it there.',
@@ -131,7 +131,7 @@ function Steps({ way }: { way: InstallWay }) {
       <li>
         <span>{t('Choose Install app or Add to Home screen')}</span>
         <span className="muted small">
-          {t('If Haydar is already on your home screen, open it from there.')}
+          {t('If HayPay is already on your home screen, open it from there.')}
         </span>
       </li>
     </ol>
@@ -163,13 +163,13 @@ function InstallSheet({ way, onClose }: { way: InstallWay; onClose: () => void }
       >
         <img
           className="inst-pop-icon"
-          src={`${BASE_PATH}/store-icon-192.png`}
+          src={`${BASE_PATH}/icon-192.png`}
           alt=""
           width={64}
           height={64}
         />
         <strong id="inst-pop-title" className="inst-pop-title">
-          {t('Add Haydar to your home screen')}
+          {t('Add HayPay to your home screen')}
         </strong>
         <Steps way={way} />
         <button type="button" className="ghost" onClick={onClose} data-testid="install-sheet-close">
@@ -221,9 +221,9 @@ export function InstallBanner() {
   return (
     <>
       <div className="inst-bar" data-testid="install-banner">
-        <img src={`${BASE_PATH}/store-icon-192.png`} alt="" width={36} height={36} />
+        <img src={`${BASE_PATH}/icon-192.png`} alt="" width={36} height={36} />
         <span className="inst-bar-text">
-          <strong>{t('Get the Haydar app')}</strong>
+          <strong>{t('Get the HayPay app')}</strong>
           <span className="muted small">
             {way === 'inapp'
               ? t('Open this page in Chrome to install it.')
@@ -341,21 +341,21 @@ export function TelegramHandoff() {
       >
         <img
           className="inst-pop-icon"
-          src={`${BASE_PATH}/store-icon-192.png`}
+          src={`${BASE_PATH}/icon-192.png`}
           alt=""
           width={64}
           height={64}
         />
         <strong id="tg-handoff-title" className="inst-pop-title">
-          {ios ? t('Open Haydar in Safari?') : t('Open Haydar in Chrome?')}
+          {ios ? t('Open HayPay in Safari?') : t('Open HayPay in Chrome?')}
         </strong>
         <span className="muted center-text">
           {ios
             ? t(
-                'You are in Telegram’s browser. In Safari you can add Haydar to your home screen, and it opens like an app.',
+                'You are in Telegram’s browser. In Safari you can add HayPay to your home screen, and it opens like an app.',
               )
             : t(
-                'You are in Telegram’s browser. In Chrome you can add Haydar to your home screen, and it opens like an app, not inside Telegram.',
+                'You are in Telegram’s browser. In Chrome you can add HayPay to your home screen, and it opens like an app, not inside Telegram.',
               )}
         </span>
         <button
