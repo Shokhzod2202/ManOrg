@@ -12,4 +12,4 @@ side. No API change.
 **Why.** Equal small chips left staff working out what to do next, and nothing tracked picking.
 Progress shown is only real progress (goal gradient, honest).
 
-**Where.** `components/order-detail.tsx`, `order-process.tsx`, `globals.css`
+**Where.** `apps/market-web/src/components/order-detail.tsx`, `apps/market-web/src/components/order-process.tsx`, `apps/market-web/src/app/globals.css`, `apps/market-web/src/components/order-detail.test.tsx`
