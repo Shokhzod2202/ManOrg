@@ -4,7 +4,9 @@ Multi-organization app for a bakery's daily operations: shifts and punch cards, 
 photo-proof tasks, ingredient ordering, next-day contractor orders and deliveries.
 
 - Spec: [`docs/SPEC.md`](docs/SPEC.md) (source of truth)
-- Decisions and the spec defaults the code relies on: [`docs/DECISIONS.md`](docs/DECISIONS.md)
+- Decisions and the spec defaults the code relies on: one file each in
+  [`docs/decisions/`](docs/decisions/README.md) from 2026-12-15, and the earlier table in
+  [`docs/DECISIONS.md`](docs/DECISIONS.md)
 - Rules for contributors and agents: [`CLAUDE.md`](CLAUDE.md)
 - The store and distributor platform (store.haydar.store), which shares this API and database:
   [`docs/store/README.md`](docs/store/README.md)
@@ -130,4 +132,4 @@ product prices with payments and settlements (`docs/F-001.md`), repeating tasks,
 Korean and Uzbek. The checks from spec section 13 run for all of it (requirement traceability,
 tenant isolation, browser flows, performance). What is left before launch needs accounts, hosting
 or the pilot day; see `docs/PHASE1.md`, `docs/PHASE2.md` and `docs/PHASE3.md`. Every default and
-choice the code relies on is in `docs/DECISIONS.md`.
+choice the code relies on is in `docs/decisions/` (from 2026-12-15) and `docs/DECISIONS.md`.

@@ -3,6 +3,10 @@
 Every spec default (section 4 open questions) the code relies on, plus implementation choices the
 spec leaves open. Change a row only together with the code that depends on it.
 
+**From 2026-12-15 (owner), new decisions are one file each in [`decisions/`](decisions/README.md),
+not new rows here.** This table is the record up to that date; a newer file there wins where they
+differ.
+
 ## Spec defaults relied on
 
 | #               | Open question (spec section 4)                           | Default used                                                                                                                                                                                                                        | Where it is enforced                                                                                                                          |
