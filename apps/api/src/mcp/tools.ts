@@ -805,7 +805,7 @@ export const TOOLS: Tool[] = [
     name: 'count_stock',
     title: 'Set stock to a counted amount',
     description:
-      'Sets stock on hand to the counted number (an absolute count, not an addition and not a delivery). Use this when someone says how many are on the shelf ("we have N" or a shelf count). An admin’s count applies at once; an employee’s count waits for an admin. receive_stock is only for goods that arrived. Optional expires_on on a line (YYYY-MM-DD) applies the count to the lot with that expiry; null is the lot with no expiry date. Leave expires_on out to set the whole amount on hand, as before.',
+      'Sets stock on hand to the counted number (an absolute count, not an addition and not a delivery). Use this when someone says how many are on the shelf ("we have N" or a shelf count). An admin’s count applies at once; an employee’s count waits for an admin. receive_stock is only for goods that arrived. Leave expires_on out to set the whole amount on hand at the location: a lower count is taken from the soonest-expiring lot first (lots with no date last) and no lot goes below 0; a higher count adds the extra to the lot with no expiry date. Optional expires_on (YYYY-MM-DD) sets only the lot with that expiry. Null sets only the lot with no expiry date. Logging a count clears Needs count.',
     input: z.object({
       lines: z
         .array(
@@ -816,7 +816,7 @@ export const TOOLS: Tool[] = [
               .nullable()
               .optional()
               .describe(
-                'The lot this count applies to, as YYYY-MM-DD. Null is the lot with no expiry date. Leave it out to set the whole amount on hand.',
+                'YYYY-MM-DD sets only that expiry. Null sets only the lot with no expiry date. Leave it out to set the whole amount on hand (soonest expiry first when the count is lower).',
               ),
           }),
         )

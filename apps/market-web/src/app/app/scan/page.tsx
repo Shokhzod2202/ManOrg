@@ -6,6 +6,7 @@ import { DateField } from '../../../components/date-field';
 import {
   NeedsCountBadge,
   SCAN_MOVES,
+  ScanConfirm,
   ScanHistory,
   ScanMoves,
   type ScanLot,
@@ -15,6 +16,7 @@ import { Scanner } from '../../../components/scanner';
 import { ErrorNote, HalalPill } from '../../../components/ui';
 import { ApiError, get, post } from '../../../lib/api';
 import { won } from '../../../lib/format';
+import { scanConfirmCopy } from '../../../lib/scan-confirm';
 import { parseScaleBarcode, type ScaleLabel } from '../../../lib/scale-barcode';
 import { useSession } from '../../../lib/session';
 import { useAction } from '../../../lib/use-load';
@@ -46,6 +48,7 @@ export default function Scan() {
   const [mode, setMode] = useState<ScanMove | null>(null);
   const [quantity, setQuantity] = useState('1');
   const [expiresOn, setExpiresOn] = useState('');
+  const [confirming, setConfirming] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [pass, setPass] = useState<PassCheck | null>(null);
   const [passError, setPassError] = useState<string | null>(null);
@@ -77,6 +80,7 @@ export default function Scan() {
       setStock(null);
       setUnknown(null);
       setMode(null);
+      setConfirming(false);
       setDone(null);
       setPassError(null);
       // Decided 2026-12-09 (PASS-4): a client's purchase pass is checked, not looked up.
@@ -101,17 +105,33 @@ export default function Scan() {
     [loadStock],
   );
 
-  async function save(e: FormEvent) {
+  const closeConfirm = useCallback(() => setConfirming(false), []);
+
+  function askConfirm(e: FormEvent) {
     e.preventDefault();
     if (!hit || !mode) return;
+    const q = Number(quantity);
+    if (!Number.isFinite(q)) return;
+    if (mode === 'count' ? q < 0 || !Number.isInteger(q) : q <= 0) return;
+    act.setError(null);
+    setConfirming(true);
+  }
+
+  async function commit() {
+    if (!hit || !mode || act.busy) return;
     const q = Number(quantity);
     let waiting = false;
     const ok = await act.run(async () => {
       if (mode === 'count') {
-        // An empty date is no expiry date: the count applies to that lot. Omitting the field
-        // would still adjust the whole amount on hand, which is the assistant's path.
+        // An empty date is the whole shelf at this location. A filled date is that one lot.
         const res = await post<{ status: string }>('/market/stock/count', {
-          lines: [{ productId: hit.product.id, counted: q, expiresOn: expiresOn || null }],
+          lines: [
+            {
+              productId: hit.product.id,
+              counted: q,
+              ...(expiresOn ? { expiresOn } : {}),
+            },
+          ],
         });
         waiting = res.status === 'pending';
         return res;
@@ -147,11 +167,24 @@ export default function Scan() {
               name: hit.product.name,
             }),
       );
+      setConfirming(false);
       setMode(null);
       setExpiresOn('');
       await loadStock(hit);
     }
   }
+
+  const confirmCopy =
+    hit && mode && confirming
+      ? scanConfirmCopy({
+          mode,
+          quantity: Number(quantity),
+          expiresOn,
+          onHand: stock?.onHand ?? 0,
+          lots: stock?.lots ?? [],
+        })
+      : null;
+  const confirmTitle = SCAN_MOVES.find((m) => m[0] === mode)?.[1] ?? 'Log Count';
 
   return (
     <div className="stack">
@@ -218,12 +251,18 @@ export default function Scan() {
               {t('Scale label · this pack {price}', { price: won(hit.scale.price) })}
             </div>
           ) : null}
-          <ScanMoves mode={mode} onMode={setMode} />
+          <ScanMoves
+            mode={mode}
+            onMode={(next) => {
+              setMode(next);
+              setConfirming(false);
+            }}
+          />
           {mode ? (
             <form
               className="form scan-count-form"
               data-testid="scan-move-form"
-              onSubmit={save}
+              onSubmit={askConfirm}
               ref={formRef}
             >
               <label>
@@ -250,15 +289,25 @@ export default function Scan() {
               ) : null}
               {mode === 'count' && !expiresOn ? (
                 <span className="muted small" data-testid="scan-no-expiry">
-                  {t('No expiry date')}
+                  {t('Sets the total on hand, every batch.')}
                 </span>
               ) : null}
               <button disabled={act.busy}>{t('Save')}</button>
-              <ErrorNote error={act.error} />
+              <ErrorNote error={confirming ? null : act.error} />
             </form>
           ) : null}
           {stock ? <ScanHistory lots={stock.lots} /> : null}
         </div>
+      ) : null}
+      {confirmCopy ? (
+        <ScanConfirm
+          title={t(confirmTitle)}
+          message={t(confirmCopy.key, confirmCopy.vars)}
+          busy={act.busy}
+          error={act.error}
+          onConfirm={() => void commit()}
+          onCancel={closeConfirm}
+        />
       ) : null}
     </div>
   );
