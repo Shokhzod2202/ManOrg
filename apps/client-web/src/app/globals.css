@@ -1,29 +1,36 @@
-/* store.haydar.store: deep green and saffron on warm paper. */
+/* HayPay: the logo's deep green and gold on a quiet paper. */
 :root {
-  /* Decided 2026-12-06: the Haydar Systems look, shared with the Bakery app. The variable names
-     are kept from the first look so every page follows; --green is now the brand blue. */
+  /* Variable names stay from the first look so every page follows. --green is the HayPay
+     mark (#006347). Gold is the lion, the crown and the line through the H (#E89923). */
   --ink: #101828;
-  --muted: #5d6b82;
-  --paper: #f2f4f8;
+  --muted: #4d635b;
+  --paper: #f3f6f4;
   --card: #ffffff;
-  --line: #e6e9f0;
-  --green: #2456e6;
-  --green-deep: #1a43bd;
-  --green-soft: #e8eeff;
-  --saffron: #b7791f;
-  --saffron-soft: #fff1cc;
+  --line: #e1ebe5;
+  --green: #006347;
+  --green-deep: #004f38;
+  --green-soft: #e5f3ec;
+  /* A disabled primary control: a light green tint, with dark text that still reads. */
+  --green-disabled: #d5ebe2;
+  --gold: #e89923;
+  --gold-soft: #fbf3e3;
+  /* Darker gold for a thin icon or small text on paper. #E89923 itself is too light there. */
+  --gold-ink: #7a4f0d;
+  --on-gold: #101828;
+  --saffron: var(--gold);
+  --saffron-soft: var(--gold-soft);
   --red: #b42318;
   --red-soft: #fde8e6;
   --ok: #1f5f27;
   --ok-soft: #e6f4e8;
   --radius: 22px;
   --shadow: none;
-  /* Decided 2026-12-08: tokens for the looks (themes.css). */
+  /* Decided 2026-12-08: tokens for the looks (themes.css). The client app has one look. */
   --field: #ffffff;
-  --hover: #eef1f6;
+  --hover: #e7f1eb;
   --on-primary: #ffffff;
-  --warn-ink: #8a5a0b;
-  --grey-soft: #eeeeee;
+  --warn-ink: #6b4508;
+  --grey-soft: #e7eeea;
   --bar: #101828;
   --font: 'Plus Jakarta Sans', system-ui, sans-serif;
   --heading: 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -130,9 +137,43 @@ button:hover,
 .btn:hover {
   background: var(--green-deep);
 }
-button:disabled {
-  opacity: 0.55;
+/* A disabled primary button is a light green, not a washed-out fill, and the label stays dark
+   enough to read. Ghost, link and danger controls keep their own colours. */
+button:disabled,
+.btn:disabled {
   cursor: default;
+}
+button:disabled:not(.ghost):not(.link):not(.danger):not(.menu-card):not(.sheet-row):not(
+    .notice-row
+  ):not(.cam-btn):not(.cam-start):not(.cam-start-big):not(.list-row),
+.btn:disabled:not(.ghost):not(.danger):not(.menu-card) {
+  background: var(--green-disabled);
+  color: var(--green-deep);
+  opacity: 1;
+}
+button.ghost:disabled,
+button.ghost:disabled:hover,
+button.link:disabled,
+button.link:disabled:hover,
+.btn.ghost:disabled,
+.btn.ghost:disabled:hover {
+  background: transparent;
+  color: var(--green-deep);
+  opacity: 1;
+}
+button.danger:disabled,
+button.danger:disabled:hover {
+  background: var(--red-soft);
+  color: var(--red);
+  opacity: 1;
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+  background: var(--green-soft);
+  color: var(--ink);
+  opacity: 1;
+  -webkit-text-fill-color: var(--ink);
 }
 button.ghost,
 .btn.ghost {
@@ -623,9 +664,12 @@ main.content {
   display: flex;
   align-items: center;
   justify-content: center;
-  /* Decided 2026-12-08 (owner): Scan sits lower, only a little above the bar. */
+  /* Decided 2026-12-08 (owner): Scan sits lower, only a little above the bar.
+     A thin gold ring echoes the line through the H. */
   margin-top: -12px;
-  box-shadow: 0 8px 18px -8px var(--green);
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 8px 18px -8px var(--green);
 }
 .side {
   display: none;
@@ -967,8 +1011,9 @@ main.content {
   }
 }
 .choice button.on {
-  border-color: var(--green);
-  background: var(--green-soft);
+  border-color: var(--gold-ink);
+  background: var(--gold);
+  color: var(--on-gold);
 }
 .choice button span {
   font-weight: 500;
@@ -1004,7 +1049,8 @@ main.content {
 }
 .seg button.on {
   background: var(--card);
-  color: var(--green-deep);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--gold);
 }
 .seg-field {
   border: 0;
@@ -1026,8 +1072,8 @@ main.content {
   padding: 0.3rem 0.7rem;
 }
 .chip-btn.on {
-  background: var(--green);
-  color: var(--on-primary);
+  background: var(--gold);
+  color: var(--on-gold);
 }
 .list-row.as-button {
   width: 100%;
@@ -1060,7 +1106,8 @@ main.content {
   color: var(--ok);
 }
 .list-row.as-button[aria-pressed='true'] {
-  color: var(--green-deep);
+  background: var(--gold-soft);
+  color: var(--ink);
 }
 .list-row.as-button:disabled {
   opacity: 0.5;
@@ -1327,7 +1374,7 @@ a.sheet-row:hover {
   max-height: 46vh;
   border-radius: 18px;
   overflow: hidden;
-  background: #0b1220;
+  background: #0c1612;
   color: #fff;
   transition: box-shadow 0.2s;
 }
@@ -1387,8 +1434,8 @@ a.sheet-row:hover {
   right: 0;
   top: -1px;
   height: 2px;
-  background: #ff4d4f;
-  box-shadow: 0 0 8px #ff4d4f;
+  background: var(--gold);
+  box-shadow: 0 0 8px var(--gold);
 }
 @keyframes cam-line {
   from {
@@ -1433,7 +1480,7 @@ a.sheet-row:hover {
 }
 .cam-btn[aria-pressed='true'] {
   background: #fff;
-  color: #0b1220;
+  color: #0c1612;
 }
 .cam-tools {
   position: absolute;
@@ -1489,7 +1536,7 @@ a.sheet-row:hover {
   flex-direction: column;
   justify-content: center;
   padding: max(16px, env(safe-area-inset-top)) 16px max(16px, var(--safe-bottom));
-  background: #0b1220;
+  background: #0c1612;
 }
 .cam-sheet .cam {
   aspect-ratio: 3 / 4;
@@ -1841,7 +1888,7 @@ a.sheet-row:hover {
   border-radius: 999px;
 }
 .star-btn.on {
-  color: var(--saffron);
+  color: var(--gold-ink);
 }
 .order-form .product-card-actions {
   justify-content: space-between;
@@ -2331,10 +2378,10 @@ html[data-typing] .order-pill {
   position: relative;
 }
 .s3d-bar {
-  --c1: #b9c9fb;
-  --c2: #8ea8f5;
-  --top: #d6e0fd;
-  --side: #7290ea;
+  --c1: #b7d9c8;
+  --c2: #7fbfa3;
+  --top: #d7eee4;
+  --side: #4e9a7c;
   position: relative;
   width: 100%;
   height: max(4px, var(--h));
@@ -2369,17 +2416,17 @@ html[data-typing] .order-pill {
   transform-origin: 0 0;
 }
 .s3d-bar.now {
-  --c1: #4f7bff;
-  --c2: #2456e6;
-  --top: #8eaaff;
-  --side: #1a43bd;
-  box-shadow: 0 10px 24px -8px rgba(36, 86, 230, 0.55);
+  --c1: #1a8f66;
+  --c2: #006347;
+  --top: #7dccab;
+  --side: #004f38;
+  box-shadow: 0 10px 24px -8px rgba(0, 99, 71, 0.55);
 }
 .s3d-bar.zero {
   --c1: var(--line);
   --c2: var(--line);
-  --top: #f3f5f9;
-  --side: #d5dae4;
+  --top: #f3f6f4;
+  --side: #d5e0da;
 }
 .s3d-tip {
   position: absolute;
@@ -2482,7 +2529,7 @@ html[data-typing] .order-pill {
   height: 100%;
   width: var(--w);
   border-radius: inherit;
-  background: linear-gradient(90deg, #6f95ff, var(--green));
+  background: linear-gradient(90deg, #3d9a74, var(--green));
   animation: mbar-fill 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   animation-delay: var(--d, 0ms);
   overflow: hidden;
