@@ -2485,4 +2485,6 @@ export const ko: Record<string, string> = {
   'Store settings': '매장 설정',
   'The join link for new stores, and your store groups.':
     '새 매장을 위한 가입 링크와 매장 그룹입니다.',
+  Map: '지도',
+  'Halal shops map': '할랄 매장 지도',
 };
