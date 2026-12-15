@@ -125,7 +125,7 @@ export function GuestWelcome() {
   return (
     <div className="stack welcome" data-testid="guest-welcome">
       <header className="welcome-hero">
-        <img src={`${BASE_PATH}/store-logo.png`} alt="" width={44} height={72} />
+        <img src={`${BASE_PATH}/haypay-icon.svg`} alt="" width={56} height={56} />
         <div>
           <h1>{t('Welcome!')}</h1>
           <p className="muted">
