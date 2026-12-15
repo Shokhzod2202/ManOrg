@@ -1393,13 +1393,103 @@ button.notice-row:hover {
   text-transform: uppercase;
   color: var(--muted);
 }
-.sheet .grab {
+.sheet .grab,
+.order-review .grab {
   width: 44px;
   height: 5px;
   border-radius: 999px;
   background: var(--line);
   justify-self: center;
   margin-bottom: 6px;
+}
+/* Decided 2026-12-15: Review order is portaled onto the body (order-review-sheet.tsx).
+   The phone scroller was clipping it and taking the swipe, and the tab bar painted
+   on top of Total and Place order. The sheet stops just above the bar, using the
+   same offset as the order pill (body + float + safe area + 10px) so Classic's
+   flush 58px bar and the 66px floating bar both clear the home indicator and the
+   Scan bump. The lines scroll inside the sheet; the total stays pinned. */
+.order-review-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(16 24 40 / 45%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+.order-review {
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 28px 28px 0 0;
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  /* A strip of the page stays visible at the top. 100vh, then 100dvh.
+     --app-height (the measured visual viewport) wins when the boot script has run. */
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+}
+html.has-app-height .order-review {
+  max-height: calc(var(--app-height) - var(--app-top, 0px) - 48px);
+}
+@media (max-width: 899px) {
+  .order-review-wrap {
+    padding-bottom: calc(var(--tab-float) + var(--tab-body) + var(--safe-bottom) + 10px);
+  }
+  .order-review {
+    max-height: calc(100vh - var(--tab-float) - var(--tab-body) - var(--safe-bottom) - 10px - 48px);
+    max-height: calc(
+      100dvh - var(--tab-float) - var(--tab-body) - var(--safe-bottom) - 10px - 48px
+    );
+  }
+  html.has-app-height .order-review {
+    max-height: calc(
+      var(--app-height) - var(--app-top, 0px) - var(--tab-float) - var(--tab-body) -
+        var(--safe-bottom) - 10px - 48px
+    );
+  }
+}
+.order-review-head {
+  flex: 0 0 auto;
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 8px;
+  padding: 10px 16px 8px;
+  background: var(--card);
+  z-index: 1;
+}
+.order-review-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  /* The last line sits above the pinned total, not under it. */
+  padding: 0 16px 16px;
+}
+.order-review-foot {
+  flex: 0 0 auto;
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 8px;
+  padding: 10px 16px 14px;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  z-index: 1;
+}
+.order-review-foot > button,
+.order-review-foot > .btn {
+  width: 100%;
 }
 
 /* Settings (decided 2026-12-07): picture and switches, as in the Bakery app. */
