@@ -9,7 +9,7 @@ import PDFDocument from 'pdfkit';
  */
 
 const FONTS = resolve(__dirname, '../../assets/fonts');
-export type InvoiceLang = 'en' | 'ko' | 'uz';
+export type InvoiceLang = 'en' | 'ko' | 'uz' | 'ru';
 
 export interface InvoiceParty {
   name: string;
@@ -132,13 +132,51 @@ const WORDS = {
     estimateNote:
       'Buyurtma miqdori va bugungi narxlar boʻyicha taxminiy hisob. Haqiqiy hisob yetkazilgan miqdor boʻyicha boʻladi.',
   },
+  // Decided 2026-12-15 (owner): Russian for the whole system.
+  ru: {
+    invoice: 'СЧЁТ-ФАКТУРА',
+    number: 'Счёт №',
+    delivered: 'Дата доставки',
+    issued: 'Дата выставления',
+    status: 'Статус',
+    billTo: 'Покупатель',
+    bizNo: 'Рег. номер',
+    tel: 'Тел.',
+    no: '№',
+    item: 'Товар',
+    qty: 'Кол-во',
+    unit: 'Цена',
+    amount: 'Сумма',
+    lines: 'Товаров: {n} · штук: {p}',
+    total: 'Итого',
+    paid: 'Оплачено (подтверждено)',
+    due: 'К оплате',
+    note: 'Рассчитано по фактически доставленному количеству и ценам на день доставки. Платежи учитываются после подтверждения {name}.',
+    correction:
+      'По этой доставке запрошено исправление. Суммы могут измениться после его рассмотрения.',
+    page: 'Стр. {n} из {t}',
+    paidState: 'Оплачено',
+    partPaid: 'Частично оплачено',
+    unpaid: 'Не оплачено',
+    toApprove: 'Ждёт подтверждения',
+    correctionAsked: 'Запрошено исправление',
+    noCharge: 'Без оплаты',
+    estimate: 'Предварительно',
+    estimateNote:
+      'Предварительный расчёт по заказанному количеству и сегодняшним ценам. Итоговый счёт выставляется по доставленному количеству.',
+  },
 } as const;
 
 type Words = Record<keyof (typeof WORDS)['en'], string>;
 const fill = (s: string, v: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ''));
 
-const LOCALE: Record<InvoiceLang, string> = { en: 'en-GB', ko: 'ko-KR', uz: 'uz-Latn-UZ' };
+const LOCALE: Record<InvoiceLang, string> = {
+  en: 'en-GB',
+  ko: 'ko-KR',
+  uz: 'uz-Latn-UZ',
+  ru: 'ru-RU',
+};
 const won = (n: number | null) => (n === null ? '—' : `₩${Math.round(n).toLocaleString('en-US')}`);
 function dateText(iso: string | Date, lang: InvoiceLang) {
   const d = typeof iso === 'string' ? new Date(`${iso}T00:00:00Z`) : iso;

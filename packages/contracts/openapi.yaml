@@ -1354,7 +1354,7 @@ paths:
         - name: lang
           in: query
           required: false
-          schema: { type: string, enum: [en, ko, uz], default: en }
+          schema: { type: string, enum: [en, ko, uz, ru], default: en }
       responses:
         '200':
           description: The invoice, as a download named INV-YYYYMMDD-XXXX.pdf.
@@ -7079,7 +7079,7 @@ paths:
         - name: lang
           in: query
           required: false
-          schema: { type: string, enum: [en, ko, uz], default: en }
+          schema: { type: string, enum: [en, ko, uz, ru], default: en }
       responses:
         '200':
           description: The estimate, as a download named ORD-YYYYMMDD-XXXX.pdf.
@@ -19574,7 +19574,7 @@ components:
         avatarUrl:
           type: [string, 'null']
           description: Short-lived link to the profile picture (a 256 px WebP copy when one exists; the link stays the same within its time window).
-        locale: { type: string, enum: [en, ko, uz] }
+        locale: { type: string, enum: [en, ko, uz, ru] }
         preferences: { $ref: '#/components/schemas/Preferences' }
         memberships:
           type: array
@@ -19890,7 +19890,7 @@ components:
         currentPassword:
           type: string
           description: Required to change the email or password of an account that has a password. A changed password ends every session.
-        locale: { type: string, enum: [en, ko, uz] }
+        locale: { type: string, enum: [en, ko, uz, ru] }
         preferences: { $ref: '#/components/schemas/Preferences' }
 
     OrganizationSearchResult:

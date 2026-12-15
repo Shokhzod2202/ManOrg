@@ -69,7 +69,7 @@ export const rangeQuery = pairQuery
   });
 export const invoiceQuery = z.object({
   provider_id: z.uuid().optional(),
-  lang: z.enum(['en', 'ko', 'uz']).default('en'),
+  lang: z.enum(['en', 'ko', 'uz', 'ru']).default('en'),
 });
 export const paymentsQuery = pairQuery.extend({
   status: z.enum(['pending', 'approved', 'rejected', 'cancelled', 'reversed']).optional(),
