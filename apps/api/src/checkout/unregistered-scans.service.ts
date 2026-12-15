@@ -37,6 +37,11 @@ export const QUIET_DAYS = 90;
 const DAY_MS = 24 * 60 * 60_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SYSTEM_USER = '00000000-0000-4000-8000-000000000000';
+/**
+ * Decided 2026-12-15 (owner: guest mode): guests report unknown barcodes too. Their sightings are
+ * kept under this one id, so together they share one shopper's limit per store and hour.
+ */
+export const GUEST_SHOPPER = '00000000-0000-4000-8000-00000000c0de';
 
 /** One report per item: a shop barcode with or without leading zeros is the same barcode. */
 export function reportCode(raw: string): string {
@@ -55,6 +60,8 @@ export interface ScanRead {
   serverForms: string[];
   sent: Record<string, string | number> | null;
   answer: { status: number | null; code: string | null; message: string | null } | null;
+  /** Sent by a guest without an account (decided 2026-12-15, owner: guest mode). */
+  guest?: true;
 }
 
 /** Text of at most `max` characters, with control characters left out. */
@@ -120,8 +127,12 @@ export class UnregisteredScansService {
    * Takes a report from the shopper's phone. Always answers the same, whether or not it was kept,
    * so the phone shows nothing and the limits cannot be probed.
    */
+  /**
+   * A client's report, or with no user (decided 2026-12-15, owner: guest mode) a guest's: the
+   * store must take guests, the report is kept without a person and marked as a guest's.
+   */
   async report(
-    userId: string,
+    userId: string | null,
     storeId: string,
     input: UnregisteredScanInput,
     photo: Express.Multer.File | undefined,
@@ -129,23 +140,31 @@ export class UnregisteredScansService {
     if (!UUID.test(storeId)) throw Errors.notFound('Store');
     const raw = input.code.trim();
     const removed: string[] = [];
+    const shopper = userId ?? GUEST_SHOPPER;
+    if (!userId && !(await this.clients.openToGuests(storeId))) throw Errors.notFound('Store');
     await this.db.run({ organizationId: storeId, userId }, async (tx) => {
-      const profile = await tx.clientProfile.findUnique({ where: { userId } });
-      if (!profile) {
-        throw Errors.forbidden('This is for client accounts. Sign up as a client to shop.');
+      if (userId) {
+        const profile = await tx.clientProfile.findUnique({ where: { userId } });
+        if (!profile) {
+          throw Errors.forbidden('This is for client accounts. Sign up as a client to shop.');
+        }
+        const sc = await tx.storeClient.findFirst({
+          where: { organizationId: storeId, userId, leftAt: null },
+          select: { id: true },
+        });
+        if (!sc) throw Errors.notFound('Store');
       }
-      const sc = await tx.storeClient.findFirst({
-        where: { organizationId: storeId, userId, leftAt: null },
-        select: { id: true },
-      });
-      if (!sc) throw Errors.notFound('Store');
       // Decided 2026-12-12 (owner): an admin turned the reports off; nothing is kept.
       if (!(await settingsFor(tx, storeId)).unregisteredReports) return;
       // The store has the barcode (the phone's list was old, or it was just registered).
       if (await this.clients.findByCode(tx, storeId, raw)) return;
       const now = new Date();
       const lastHour = await tx.unregisteredScanSighting.count({
-        where: { organizationId: storeId, userId, at: { gte: new Date(now.getTime() - 3600_000) } },
+        where: {
+          organizationId: storeId,
+          userId: shopper,
+          at: { gte: new Date(now.getTime() - 3600_000) },
+        },
       });
       if (lastHour >= SCANS_PER_HOUR) return;
 
@@ -155,6 +174,7 @@ export class UnregisteredScansService {
         source: input.source,
         ...readDetails(input.details),
         serverForms: barcodeForms(raw),
+        ...(userId ? {} : { guest: true as const }),
       };
       const code = reportCode(raw);
       const json = read as unknown as Prisma.InputJsonObject;
@@ -184,7 +204,7 @@ export class UnregisteredScansService {
         (await tx.unregisteredScanSighting.count({
           where: {
             reportId: row.id,
-            userId,
+            userId: shopper,
             at: { gte: new Date(now.getTime() - SAME_SHOPPER_MS) },
           },
         })) > 0;
@@ -228,7 +248,13 @@ export class UnregisteredScansService {
         },
       });
       await tx.unregisteredScanSighting.create({
-        data: { organizationId: storeId, reportId: row.id, userId, source: input.source, at: now },
+        data: {
+          organizationId: storeId,
+          reportId: row.id,
+          userId: shopper,
+          source: input.source,
+          at: now,
+        },
       });
       if (created || reopened) {
         await this.notifications.notify(tx, {
@@ -317,6 +343,7 @@ export class UnregisteredScansService {
             serverForms: read.serverForms,
             sent: read.sent,
             answer: read.answer,
+            guest: read.guest === true,
           },
           photos: await Promise.all(r.photoKeys.map((k) => this.storage.signedUrl(k))),
           lastShopper: r.lastUserId
@@ -430,5 +457,6 @@ function readOf(v: unknown): ScanRead {
     serverForms: Array.isArray(o.serverForms) ? o.serverForms : [],
     sent: o.sent ?? null,
     answer: o.answer ?? null,
+    ...(o.guest === true ? { guest: true as const } : {}),
   };
 }
