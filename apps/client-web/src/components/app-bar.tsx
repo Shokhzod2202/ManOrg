@@ -5,11 +5,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Icon } from './icons';
 import { get } from '../lib/api';
 import { BASE_PATH, logoSrc } from '../lib/base';
+import { askToSignIn, storePath } from '../lib/guest';
 import { t } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { BAR_EVENT, lastStore, rememberStore, STORE_EVENT } from '../lib/store-choice';
 import { insideStore, purchaseId, storeChatId, storePageId } from '../lib/tabs';
-import type { StoreRow } from '../lib/types';
+import type { StorePage, StoreRow } from '../lib/types';
 import { useUnread } from '../lib/unread';
 
 /**
@@ -18,9 +19,11 @@ import { useUnread } from '../lib/unread';
  * show the HayPay lockup. The store being shopped (tap to switch when there are several) with a
  * greeting by name, and two icons: messages (unread count) and the basket (items in it). With no
  * store yet it shows the client's name.
+ * Decided 2026-12-15 (owner, guest mode): a guest sees the store this phone opened last (from
+ * the store's public page); messages and the basket ask to sign in.
  */
 export function AppBar({ path, backHref }: { path: string; backHref?: string | null }) {
-  const { me } = useSession();
+  const { me, guest } = useSession();
   const search = useSearchParams();
   const [stores, setStores] = useState<StoreRow[] | null>(null);
   const [current, setCurrent] = useState<string | null>(null);
@@ -29,7 +32,7 @@ export function AppBar({ path, backHref }: { path: string; backHref?: string | n
   const [purchaseStore, setPurchaseStore] = useState<string | null>(null);
   // A receipt names its store in the purchase, not in the address.
   useEffect(() => {
-    if (!receipt) {
+    if (!receipt || guest) {
       setPurchaseStore(null);
       return;
     }
@@ -42,7 +45,7 @@ export function AppBar({ path, backHref }: { path: string; backHref?: string | n
     return () => {
       gone = true;
     };
-  }, [receipt]);
+  }, [receipt, guest]);
   // The chat, the store page, the basket and a receipt are about one store.
   const pinned =
     storeChatId(path) ??
@@ -52,10 +55,33 @@ export function AppBar({ path, backHref }: { path: string; backHref?: string | n
   const waitingForStore = Boolean(receipt) && !purchaseStore;
 
   const load = useCallback(() => {
+    if (guest) {
+      const id = current ?? lastStore();
+      if (!id) {
+        setStores([]);
+        return;
+      }
+      get<StorePage>(storePath(id, true))
+        .then((p) =>
+          setStores([
+            {
+              id: p.store.id,
+              name: p.store.name,
+              address: p.store.address,
+              joinedAt: '',
+              lastVisitAt: null,
+              logoUrl: null,
+              basketCount: 0,
+            },
+          ]),
+        )
+        .catch(() => setStores([]));
+      return;
+    }
     get<{ stores: StoreRow[] }>('/client/stores')
       .then((r) => setStores(r.stores))
       .catch(() => undefined);
-  }, []);
+  }, [guest, current]);
   useEffect(() => load(), [load, path]);
   useEffect(() => {
     const onStore = (e: Event) => setCurrent((e as CustomEvent<string>).detail);
@@ -151,14 +177,16 @@ export function AppBar({ path, backHref }: { path: string; backHref?: string | n
             ) : null}
           </label>
         ) : (
-          <span className="app-bar-name">{me?.name ?? ''}</span>
+          <span className="app-bar-name">{me?.name ?? (guest ? t('Guest') : '')}</span>
         )}
       </div>
       <Link
         href={chatHref}
-        className={`app-bar-btn${messagesOn ? ' on' : ''}`}
+        className={`app-bar-btn${messagesOn ? ' on' : ''}${guest ? ' locked' : ''}`}
         aria-label={t('Messages')}
         aria-current={messagesOn ? 'page' : undefined}
+        aria-haspopup={guest ? 'dialog' : undefined}
+        onClick={guest ? (e) => (e.preventDefault(), askToSignIn()) : undefined}
         data-testid="bar-chat"
       >
         <Icon name="chat" size={22} />
@@ -170,9 +198,11 @@ export function AppBar({ path, backHref }: { path: string; backHref?: string | n
       </Link>
       <Link
         href={store ? `/app/basket?store=${store.id}` : '/app/basket'}
-        className={`app-bar-btn${basketOn ? ' on' : ''}`}
+        className={`app-bar-btn${basketOn ? ' on' : ''}${guest ? ' locked' : ''}`}
         aria-label={t('Basket')}
         aria-current={basketOn ? 'page' : undefined}
+        aria-haspopup={guest ? 'dialog' : undefined}
+        onClick={guest ? (e) => (e.preventDefault(), askToSignIn()) : undefined}
         data-testid="cart"
       >
         <Icon name="cart" size={22} />

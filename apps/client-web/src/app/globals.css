@@ -655,6 +655,35 @@ main.content {
 .tab.on {
   color: var(--green);
 }
+/* Decided 2026-12-15 (owner, guest mode): what needs an account stays visible but greyed out;
+   tapping it asks to sign in. */
+.tab.locked,
+.app-bar-btn.locked,
+.btn.locked,
+a.card.locked {
+  opacity: 0.45;
+}
+.guest-sheet {
+  gap: 10px;
+}
+.guest-sheet-title {
+  font-size: 1.1rem;
+}
+.guest-price {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.guest-price .grow {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.guest-price .price {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
 .fab {
   width: 46px;
   height: 46px;

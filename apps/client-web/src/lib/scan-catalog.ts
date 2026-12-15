@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { get, SIGNED_OUT } from './api';
 import { itemKey } from './barcode';
+import { storePath } from './guest';
 import { setReportsAllowed } from './unregistered-report';
 
 /**
@@ -64,15 +65,16 @@ if (typeof window !== 'undefined') window.addEventListener(SIGNED_OUT, () => cac
 /**
  * The store's catalog: the copy in memory at once, then a fresh one, again when the app comes
  * back to the front, when the connection returns, and every few minutes. A failed read keeps the
- * last copy (scans the phone does not know are asked about anyway).
+ * last copy (scans the phone does not know are asked about anyway). A guest reads the store's
+ * public catalog (decided 2026-12-15), with the same prices a member sees.
  */
-export function useScanCatalog(storeId: string): ScanCatalog | null {
+export function useScanCatalog(storeId: string, guest = false): ScanCatalog | null {
   const [catalog, setCatalog] = useState<ScanCatalog | null>(() => cache.get(storeId) ?? null);
   useEffect(() => {
     let live = true;
     setCatalog(cache.get(storeId) ?? null);
     const load = () => {
-      get<CatalogResponse>(`/client/stores/${storeId}/scan-catalog`)
+      get<CatalogResponse>(`${storePath(storeId, guest)}/scan-catalog`)
         .then((res) => {
           const next = indexCatalog(res);
           cache.set(storeId, next);
@@ -94,6 +96,6 @@ export function useScanCatalog(storeId: string): ScanCatalog | null {
       window.removeEventListener('online', load);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [storeId]);
+  }, [storeId, guest]);
   return catalog;
 }

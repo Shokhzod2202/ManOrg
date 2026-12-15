@@ -1,6 +1,7 @@
 import { ApiError, post, SIGNED_OUT } from './api';
 import { itemKey } from './barcode';
 import { transient } from './basket-sync';
+import { storePath } from './guest';
 
 /**
  * Decided 2026-12-12 (owner: "save the actual photo of the barcode … and what the scan read and
@@ -99,6 +100,8 @@ export async function reportUnregistered(
     delays?: number[];
     wait?: (ms: number) => Promise<void>;
     now?: () => number;
+    /** A guest's report goes to the public route and is kept as a guest's (decided 2026-12-15). */
+    guest?: boolean;
   } = {},
 ): Promise<boolean> {
   const { send = post, delays = REPORT_RETRY_MS, wait = sleep, now = Date.now } = opts;
@@ -110,7 +113,7 @@ export async function reportUnregistered(
   try {
     const photo = meta.photo ? await meta.photo().catch(() => null) : null;
     const body = reportForm(code, meta, reportDetails(code, { code }, answer), photo);
-    const path = `/client/stores/${storeId}/unregistered-scans`;
+    const path = `${storePath(storeId, opts.guest === true)}/unregistered-scans`;
     for (let i = 0; ; i += 1) {
       try {
         await send(path, body);

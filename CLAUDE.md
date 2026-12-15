@@ -6,7 +6,7 @@ Multi-organization app for a bakery's operations: shifts and punch cards, daily 
 - `docs/SPEC.md` is the full spec (requirements with IDs, roles and permissions, business rules, data model, API, screens, test plan, roadmap). Read it before any work.
 - `docs/F-001.md` is the approved feature change log for delivery-based financial tracking (prices, payments, settlements). It adds to `docs/SPEC.md` and is built after the MVP gate, once delivery management exists. Key rules: money uses actual delivered quantities, only approved payments change the official balance, closed settlement periods are never recalculated, every payment action is audited.
 - If code and spec disagree, stop and ask. Do not silently change the spec.
-- Open questions are listed in spec section 4 with defaults. Use the defaults and record each one you rely on in `docs/DECISIONS.md`.
+- Open questions are listed in spec section 4 with defaults. Use the defaults and record each one you rely on as a decision file (see below).
 
 ## Design rules
 - `docs/design/UX-PRINCIPLES.md` holds the UX rules for every screen (owner, 2026-12-07): smart defaults, goal gradient, value first, IKEA effect, loss aversion, contrast effect, each with honest-use limits. Read it before building or changing any screen, and run its checklist before calling a screen done.
@@ -38,7 +38,7 @@ Apply these to every feature and screen, in every app, even when a request does 
 - Each new or changed endpoint updates `packages/contracts/openapi.yaml` in the same commit, then `pnpm gen`.
   - The entry includes 400/401/403/404 where they apply and `x-tenant-scoped`, and its description states the decision behind it.
 - Each endpoint has API tests: permissions, organization isolation (RLS fixtures), validation.
-- Record each decision in `docs/DECISIONS.md`, and translate every new label (ko, uz).
+- Record each decision as its own file in `docs/decisions/` (`YYYY-MM-DD-short-topic.md`; template in `docs/decisions/README.md`), never as a new row in `docs/DECISIONS.md`, which is the record up to 2026-12-15 (owner, 2026-12-15). Translate every new label (ko, uz).
 
 ## Stack (from spec section 6)
 - Monorepo, TypeScript, pnpm: `apps/api` (NestJS, REST, OpenAPI), `apps/web` (Next.js), `apps/mobile` (Expo React Native), `packages/contracts` (openapi.yaml + generated types), `packages/ui`, `packages/config`, `infra/`.

@@ -1,11 +1,12 @@
 'use client';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { AuthHead } from '../../../../components/auth-head';
 import { ErrorNote, Loaded } from '../../../../components/ui';
 import { get, post } from '../../../../lib/api';
 import { t } from '../../../../lib/i18n';
+import { forgetJoin, rememberJoin } from '../../../../lib/guest';
 import { nextQuery } from '../../../../lib/next-page';
 import { useSession } from '../../../../lib/session';
 import { rememberStore } from '../../../../lib/store-choice';
@@ -14,12 +15,14 @@ import { useAction, useLoad } from '../../../../lib/use-load';
 /**
  * MANUAL C1 (CL-2): a store's join link or the QR poster at its door. Anyone sees which store it
  * is; joining needs a client account. `?src=qr` marks a join from the poster.
+ * Decided 2026-12-15 (owner, guest mode): someone signed out goes straight into that store as a
+ * guest (no sign-up first); the link is kept on the phone for when they make an account.
  */
 function Join() {
   const { storeId, token } = useParams<{ storeId: string; token: string }>();
   const fromQr = useSearchParams().get('src') === 'qr';
   const router = useRouter();
-  const { me, ready } = useSession();
+  const { me, ready, guest } = useSession();
   const preview = useLoad(
     () =>
       get<{ store: { id: string; name: string; address: string | null } }>(
@@ -29,6 +32,13 @@ function Join() {
   );
   const act = useAction();
   const here = `/join/${storeId}/${token}${fromQr ? '?src=qr' : ''}`;
+  const store = preview.data?.store;
+  useEffect(() => {
+    if (!guest || !store) return;
+    rememberJoin({ storeId: store.id, token, fromQr });
+    rememberStore(store.id);
+    router.replace('/app/scan');
+  }, [guest, store, token, fromQr, router]);
 
   const join = () =>
     act.run(async () => {
@@ -36,6 +46,7 @@ function Join() {
         source: fromQr ? 'qr' : 'link',
       });
       rememberStore(storeId);
+      forgetJoin(storeId);
       router.push('/app/scan?telegram=1');
     });
 

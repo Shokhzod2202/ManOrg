@@ -1,6 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
+import { AuthButtons } from '../../../components/guest';
 import { InstallCard } from '../../../components/install';
 import { TelegramCard } from '../../../components/telegram';
 import { ErrorNote, FieldError, Loaded } from '../../../components/ui';
@@ -12,6 +13,37 @@ import { useAction, useLoad } from '../../../lib/use-load';
 
 /** MANUAL C3: name, mobile number, language, the stores joined, and sign out. */
 export default function Settings() {
+  return useSession().guest ? <GuestSettings /> : <MemberSettings />;
+}
+
+/**
+ * Decided 2026-12-15 (owner, guest mode): a guest gets the language and adding the app to the
+ * home screen; the account parts (name, number, stores, Telegram) wait for an account.
+ */
+function GuestSettings() {
+  const { setLanguage } = useSession();
+  return (
+    <div className="stack">
+      <header className="top">
+        <h1>{t('Settings')}</h1>
+      </header>
+      <div className="card row between">
+        <span>{t('Language')}</span>
+        <LanguagePicker onChange={setLanguage} />
+      </div>
+      <InstallCard />
+      <section className="card stack" data-testid="guest-account">
+        <b>{t('Your account')}</b>
+        <span className="muted">
+          {t('Sign in to see every store you joined, your coupons and your transfers.')}
+        </span>
+        <AuthButtons next="/app/settings" />
+      </section>
+    </div>
+  );
+}
+
+function MemberSettings() {
   const { me, reloadMe, signOut, setLanguage } = useSession();
   const router = useRouter();
   const [name, setName] = useState(me?.name ?? '');

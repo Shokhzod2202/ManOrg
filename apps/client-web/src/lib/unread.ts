@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { get } from './api';
+import { useSession } from './session';
 
 /**
  * Decided 2026-12-10 (owner): unread messages from stores, for the badge on Stores and the store
@@ -20,7 +21,13 @@ export const refreshUnread = () => listeners.forEach((l) => l());
 export function useUnread(key?: string) {
   const [rows, setRows] = useState<ChatRow[]>([]);
   const [loaded, setLoaded] = useState(false);
+  // A guest has no messages (decided 2026-12-15): nothing is asked for.
+  const signedIn = Boolean(useSession().me);
   useEffect(() => {
+    if (!signedIn) {
+      setRows([]);
+      return;
+    }
     let live = true;
     const load = () =>
       get<{ items: ChatRow[] }>('/client/chats')
@@ -40,7 +47,7 @@ export function useUnread(key?: string) {
       listeners.delete(load);
       clearInterval(timer);
     };
-  }, [key]);
+  }, [key, signedIn]);
   return {
     rows,
     loaded,
