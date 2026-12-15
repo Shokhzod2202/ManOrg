@@ -1,7 +1,7 @@
 /**
  * Decided 2026-12-15: a count may name one lot by expiry. Null is the lot with no expiry
- * date. Leaving expiry out still adjusts the whole amount on hand, and a logged count
- * still clears needsCount.
+ * date. Leaving expiry out sets the location's whole on-hand (soonest expiry first; surplus
+ * on the no-expiry lot), and a logged count still clears needsCount.
  */
 import { type INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -209,6 +209,158 @@ describe('a count without an expiry is unchanged', () => {
     expect(qty(lots, '2026-03-01')).toBe(0);
     expect(qty(lots, null)).toBe(4);
     expect((await row(id)).onHand).toBe(4);
+  });
+
+  it('40 + 25 + 0 counted as 1 becomes 1, with movements and no negative lots', async () => {
+    const id = await product('Three batches');
+    await receive(id, 40, '2027-03-15');
+    await receive(id, 25, '2027-04-15');
+    await receive(id, 1);
+    await store()
+      .post('/market/stock/count')
+      .send({ lines: [{ productId: id, counted: 0, expiresOn: null }] })
+      .expect(200);
+    expect((await row(id)).onHand).toBe(65);
+
+    const beforeLots = await asOwner({ organizationId: storeId, userId: admin.userId }, (tx) =>
+      tx.stockLot.findMany({ where: { productId: id }, orderBy: { id: 'asc' } }),
+    );
+    expect(beforeLots.reduce((s, l) => s + l.quantity, 0)).toBe(65);
+    const beforeMoves = await store().get(`/market/stock/movements?product_id=${id}`).expect(200);
+    const beforeIds = beforeMoves.body.items.map((m: { id: string }) => m.id);
+
+    const counted = await store()
+      .post('/market/stock/count')
+      .send({ lines: [{ productId: id, counted: 1 }] })
+      .expect(200);
+    expect(counted.body.changed).toEqual([{ productId: id, before: 65, counted: 1 }]);
+    const after = await row(id);
+    expect(after.onHand).toBe(1);
+    expect(after.needsCount).toBe(false);
+    expect(qty(after.lots, '2027-03-15')).toBe(0);
+    expect(qty(after.lots, '2027-04-15')).toBe(1);
+    expect(qty(after.lots, null)).toBe(0);
+
+    const afterLots = await asOwner({ organizationId: storeId, userId: admin.userId }, (tx) =>
+      tx.stockLot.findMany({ where: { productId: id }, orderBy: { id: 'asc' } }),
+    );
+    expect(afterLots.map((l) => l.id)).toEqual(beforeLots.map((l) => l.id));
+    expect(afterLots.every((l) => l.quantity >= 0)).toBe(true);
+    expect(afterLots.reduce((s, l) => s + l.quantity, 0)).toBe(1);
+
+    const moves = await store().get(`/market/stock/movements?product_id=${id}`).expect(200);
+    const ids = moves.body.items.map((m: { id: string }) => m.id);
+    expect(ids).toEqual(expect.arrayContaining(beforeIds));
+    const slice = moves.body.items.filter(
+      (m: { refId: string | null; kind: string }) =>
+        m.refId === counted.body.id && m.kind === 'count',
+    );
+    expect(slice.reduce((n: number, m: { quantity: number }) => n + m.quantity, 0)).toBe(-64);
+    expect(slice.every((m: { shortQuantity: number | null }) => (m.shortQuantity ?? 0) === 0)).toBe(
+      true,
+    );
+  });
+
+  it('a count above the total adds the surplus to the no-expiry lot', async () => {
+    const id = await product('Surplus milk');
+    await receive(id, 40, '2027-03-15');
+    await receive(id, 25, '2027-04-15');
+    const counted = await store()
+      .post('/market/stock/count')
+      .send({ lines: [{ productId: id, counted: 80 }] })
+      .expect(200);
+    expect(counted.body.changed).toEqual([{ productId: id, before: 65, counted: 80 }]);
+    const after = await row(id);
+    expect(after.onHand).toBe(80);
+    expect(qty(after.lots, '2027-03-15')).toBe(40);
+    expect(qty(after.lots, '2027-04-15')).toBe(25);
+    expect(qty(after.lots, null)).toBe(15);
+    const moves = await store().get(`/market/stock/movements?product_id=${id}`).expect(200);
+    const added = moves.body.items.filter(
+      (m: { refId: string | null; kind: string }) =>
+        m.refId === counted.body.id && m.kind === 'count',
+    );
+    expect(added).toEqual([
+      expect.objectContaining({ quantity: 15, expiresOn: null, shortQuantity: null }),
+    ]);
+  });
+
+  it('a dated count still changes only that lot', async () => {
+    const id = await product('Dated only');
+    await receive(id, 40, '2027-03-15');
+    await receive(id, 25, '2027-04-15');
+    await receive(id, 1);
+    await store()
+      .post('/market/stock/count')
+      .send({ lines: [{ productId: id, counted: 0, expiresOn: null }] })
+      .expect(200);
+    await store()
+      .post('/market/stock/count')
+      .send({ lines: [{ productId: id, counted: 1, expiresOn: '2027-03-15' }] })
+      .expect(200);
+    const after = await row(id);
+    expect(qty(after.lots, '2027-03-15')).toBe(1);
+    expect(qty(after.lots, '2027-04-15')).toBe(25);
+    expect(qty(after.lots, null)).toBe(0);
+    expect(after.onHand).toBe(26);
+  });
+
+  it('a whole-shelf count clears Needs count and keeps the earlier movements', async () => {
+    const id = await product('Short shelf');
+    await receive(id, 40, '2027-03-15');
+    await receive(id, 25, '2027-04-15');
+    await store()
+      .post('/market/stock/out')
+      .send({ kind: 'sale', lines: [{ productId: id, quantity: 70 }] })
+      .expect(200);
+    expect((await row(id)).needsCount).toBe(true);
+    const before = await store().get(`/market/stock/movements?product_id=${id}`).expect(200);
+    const beforeIds = before.body.items.map((m: { id: string }) => m.id);
+
+    await store()
+      .post('/market/stock/count')
+      .send({ lines: [{ productId: id, counted: 1 }] })
+      .expect(200);
+    const after = await row(id);
+    expect(after.onHand).toBe(1);
+    expect(after.needsCount).toBe(false);
+    expect(after.lots.every((l) => l.quantity >= 0)).toBe(true);
+    const moves = await store().get(`/market/stock/movements?product_id=${id}`).expect(200);
+    expect(moves.body.items.map((m: { id: string }) => m.id)).toEqual(
+      expect.arrayContaining(beforeIds),
+    );
+    expect(
+      moves.body.items
+        .filter((m: { kind: string }) => m.kind === 'count')
+        .every((m: { shortQuantity: number | null }) => (m.shortQuantity ?? 0) === 0),
+    ).toBe(true);
+  });
+
+  it('an employee count with no date waits, then sets the whole shelf', async () => {
+    const id = await product('Pending shelf');
+    await receive(id, 40, '2027-03-15');
+    await receive(id, 25, '2027-04-15');
+    const pending = await api
+      .as(clerk, storeId)
+      .post('/market/stock/count')
+      .send({ lines: [{ productId: id, counted: 1 }] })
+      .expect(200);
+    expect(pending.body.status).toBe('pending');
+    expect((await row(id)).onHand).toBe(65);
+    const queue = await store().get('/market/stock/counts?status=pending').expect(200);
+    const saved = queue.body.items.find((c: { id: string }) => c.id === pending.body.id);
+    expect(saved.lines).toEqual([
+      expect.objectContaining({ productId: id, counted: 1, system: 65, difference: -64 }),
+    ]);
+    expect(saved.lines[0].expiresOn).toBeUndefined();
+    await store()
+      .post(`/market/stock/counts/${pending.body.id}/review`)
+      .send({ approve: true })
+      .expect(200);
+    const after = await row(id);
+    expect(after.onHand).toBe(1);
+    expect(qty(after.lots, '2027-03-15')).toBe(0);
+    expect(qty(after.lots, '2027-04-15')).toBe(1);
   });
 
   it('rejects an expiry that is not a date, and hides the count from another organization', async () => {

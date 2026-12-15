@@ -1712,6 +1712,34 @@ button.scan-history-toggle:hover {
 .scan-history .list {
   padding: 0 4px;
 }
+/* Confirm sits above the 66px tab bar (and the home indicator). The inset is the pill,
+   the gap under it, and the safe area, so the buttons are never covered. */
+.sheet-wrap.scan-confirm-wrap {
+  z-index: 40;
+  align-items: flex-end;
+  padding: max(12px, env(safe-area-inset-top, 0px)) 12px
+    calc(var(--tab-body) + var(--tab-float) + var(--safe-bottom) + 16px);
+}
+.sheet-wrap.scan-confirm-wrap .scan-confirm {
+  border-radius: var(--radius);
+  width: min(420px, 100%);
+  padding: 18px 16px 16px;
+  gap: 10px;
+  color: var(--ink);
+  box-shadow: 0 18px 40px -16px rgb(16 24 40 / 45%);
+}
+.scan-confirm h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.scan-confirm p {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+.scan-confirm button {
+  width: 100%;
+}
 
 /* Covers the front page or Sign in while a saved session is checked (decided 2026-12-07). */
 .boot-cover {

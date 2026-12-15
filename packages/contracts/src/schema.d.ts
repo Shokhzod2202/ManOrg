@@ -5877,7 +5877,7 @@ export interface paths {
         put?: never;
         /**
          * Submit a stock count that sets absolute stock. An admin's count applies at once; an employee's waits for an admin (decided 2026-12-06)
-         * @description Sets on-hand stock to the counted number (not an addition). Used by Scan → Log Count and by the count_stock assistant tool. Logging a count clears needsCount for those products. Optional expiresOn on a line applies the count to the lot with that expiry and no lot code (null is the lot with no expiry date; the lot is created when the count adds units). Left out, the count still adjusts the whole amount on hand at the location (decided 2026-12-15).
+         * @description Sets on-hand stock to the counted number (not an addition). Used by Scan → Log Count and by the count_stock assistant tool. Logging a count clears needsCount for those products. Optional expiresOn on a line applies the count to the lot with that expiry and no lot code (null is the lot with no expiry date; the lot is created when the count adds units). Left out, the count sets the whole amount on hand at that location: a reduction is taken from the soonest-expiring lot first (lots with no date last), each lot stops at 0, and a count above the total adds the surplus to the lot with no expiry date and no lot code. Every change is a stock movement (decided 2026-12-15).
          */
         post: operations["countStock"];
         delete?: never;
@@ -23678,7 +23678,7 @@ export interface operations {
                         counted: number;
                         /**
                          * Format: date
-                         * @description When set, the counted number applies to the lot with this expiry and no lot code. Null is the lot with no expiry date. Left out, the count adjusts the whole amount on hand at the location (decided 2026-12-15).
+                         * @description When set, the counted number applies to the lot with this expiry and no lot code. Null is the lot with no expiry date. Left out, the count sets the whole amount on hand at the location: soonest expiry first, and any surplus on the lot with no expiry date (decided 2026-12-15).
                          */
                         expiresOn?: string | null;
                     }[];

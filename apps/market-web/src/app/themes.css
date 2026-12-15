@@ -99,6 +99,10 @@
 [data-theme='classic'] .sheet {
   border-radius: 12px 12px 0 0;
 }
+[data-theme='classic'] .scan-confirm {
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
 @media (min-width: 900px) {
   [data-theme='classic'] .side {
     border-right: 1px solid var(--line);
@@ -208,7 +212,8 @@
 }
 [data-theme='night'] .card,
 [data-theme='night'] .list,
-[data-theme='night'] .tabbar::before {
+[data-theme='night'] .tabbar::before,
+[data-theme='night'] .scan-confirm {
   border: 1px solid var(--line);
 }
 [data-theme='night'] .tabbar::before {

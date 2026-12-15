@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { setLocale } from '../lib/i18n';
-import { NeedsCountBadge, ScanHistory, ScanMoves } from './scan-stock';
+import { NeedsCountBadge, ScanConfirm, ScanHistory, ScanMoves } from './scan-stock';
 
 describe('Scan stock actions', () => {
   it('puts Stock in and Log Count on the first row, Write off and Sold on the second', () => {
@@ -44,6 +44,27 @@ describe('Scan stock actions', () => {
     setLocale('uz');
     expect(renderToStaticMarkup(<ScanHistory lots={lots} />)).toContain('Tarix (12)');
     setLocale('en');
+  });
+
+  it('the confirm dialog names the action and offers Confirm and Cancel', () => {
+    setLocale('en');
+    const html = renderToStaticMarkup(
+      <ScanConfirm
+        title="Log Count"
+        message="Log Count: sets total stock to 1 (now 65)"
+        busy={false}
+        error={null}
+        onConfirm={() => undefined}
+        onCancel={() => undefined}
+      />,
+    );
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain('data-testid="scan-confirm"');
+    expect(html).toContain('Log Count: sets total stock to 1 (now 65)');
+    expect(html).toContain('>Confirm<');
+    expect(html).toContain('>Cancel<');
+    expect(html).toContain('scan-confirm-wrap');
   });
 
   it('the Needs count badge is the warn pill', () => {
