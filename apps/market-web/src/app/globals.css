@@ -5219,3 +5219,210 @@ a.today-clients svg {
     font-size: 0.82rem;
   }
 }
+
+/* Decided 2026-12-15 (owner): the order processing page. Where the order is (done steps ticked),
+   one big next step, the other tools as equal tiles, and the products as a tick list while
+   picking. Colours come from the theme, so all four looks keep their own. */
+.order-store {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.order-store a {
+  color: inherit;
+  text-decoration: none;
+}
+.order-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  position: relative;
+}
+.order-steps li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  position: relative;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+.order-steps li + li::before {
+  content: '';
+  position: absolute;
+  top: 13px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--line);
+  z-index: 0;
+}
+.order-steps li.done + li::before {
+  background: var(--green);
+}
+.order-steps .dot {
+  position: relative;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  background: var(--card);
+  border: 2px solid var(--line);
+}
+.order-steps li.done .dot {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-primary);
+}
+.order-steps li.now {
+  color: var(--ink);
+  font-weight: 700;
+}
+.order-steps li.now .dot {
+  border-color: var(--green);
+  color: var(--green-deep);
+  box-shadow: 0 0 0 4px var(--green-soft);
+}
+.order-steps .step-name {
+  max-width: 100%;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.order-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.order-facts span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+button.order-next {
+  width: 100%;
+  min-height: 52px;
+  font-size: 1.05rem;
+}
+.order-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+.order-tools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0.4rem 0.6rem;
+  background: var(--card);
+  color: var(--green-deep);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  line-height: 1.2;
+}
+.order-tools button svg {
+  flex: none;
+}
+.order-tools button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.order-tools button.on {
+  background: var(--green-soft);
+  border-color: var(--green);
+}
+.order-lines .order-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.order-line .line-name {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.order-line .line-qty {
+  display: grid;
+  justify-items: end;
+  text-align: right;
+  flex: none;
+}
+.order-line .line-qty b {
+  font-size: 1.1rem;
+}
+button.order-line {
+  box-sizing: border-box;
+  width: 100%;
+  padding-left: 0;
+  padding-right: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  border-radius: 0;
+  font-weight: 500;
+  text-align: left;
+  min-height: 56px;
+}
+button.order-line:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+button.order-line:last-child {
+  border-bottom: 0;
+}
+button.order-line.ticked .line-name {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.pick-box {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 2px solid var(--line);
+  display: grid;
+  place-items: center;
+}
+.pick-box.on {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: var(--on-primary);
+}
+.pick-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.pick-bar span {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+  transition: width 0.25s ease;
+}
+.order-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.stepper input.qty-changed {
+  border-color: var(--saffron);
+  background: var(--saffron-soft);
+}

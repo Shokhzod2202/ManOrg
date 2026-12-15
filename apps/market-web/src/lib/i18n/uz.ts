@@ -2532,4 +2532,20 @@ export const uz: Record<string, string> = {
     'Yangi doʻkonlar uchun qoʻshilish havolasi va doʻkon guruhlaringiz.',
   Map: 'Xarita',
   'Halal shops map': 'Halol doʻkonlar xaritasi',
+  // Decided 2026-12-15 (owner): the order processing page.
+  Placed: 'Qabul qilindi',
+  'Clear ticks': 'Belgilarni tozalash',
+  'Lower an amount if you are short; the store sees your reason.':
+    'Yetmasa, miqdorni kamaytiring; doʻkon sababini koʻradi.',
+  'Order progress': 'Buyurtma jarayoni',
+  'Save delivery details': 'Yetkazish maʼlumotlarini saqlash',
+  'Set what was actually delivered. The invoice uses these amounts.':
+    'Aslida yetkazilgan miqdorni kiriting. Hisob-faktura shu miqdorlardan foydalanadi.',
+  'Start processing': 'Ishlashni boshlash',
+  'Usual time {start}': 'Odatiy vaqt {start}',
+  '{amount} delivered': '{amount} yetkazildi',
+  '{amount} estimate': '{amount} taxminiy',
+  '{n} box': '{n} quti',
+  '{n} changed from the order': 'Buyurtmadan {n} ta oʻzgargan',
+  '{n} of {total} picked': '{total} tadan {n} tasi yigʻildi',
 };
