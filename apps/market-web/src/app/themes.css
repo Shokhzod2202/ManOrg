@@ -25,6 +25,8 @@
   --field-radius: 8px;
   --font: 'Inter', 'Helvetica Neue', Arial, sans-serif;
   --heading: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  /* Classic is a full-width bar on the screen edge, not a floating pill. */
+  --tab-float: 0px;
 }
 [data-theme='classic'] h1,
 [data-theme='classic'] h2,
@@ -44,12 +46,15 @@
   left: 0;
   right: 0;
   bottom: 0;
-  /* The safe area is added under the 64px of buttons, not taken from them (issue #52). */
-  height: calc(64px + env(safe-area-inset-bottom));
+  /* The safe area is padding under the 64px of buttons (from .tabbar), and the bar
+     itself fills that padding, so the home indicator sits on the bar, not the labels. */
+  background: var(--card);
   border-radius: 0;
   border-top: 1px solid var(--line);
   box-shadow: none;
-  padding-bottom: env(safe-area-inset-bottom);
+}
+[data-theme='classic'] .tabbar::before {
+  content: none;
 }
 [data-theme='classic'] .fab {
   border-radius: 12px;
@@ -142,7 +147,7 @@
   font-size: 1rem;
   color: var(--green-deep);
 }
-[data-theme='warm'] .tabbar {
+[data-theme='warm'] .tabbar::before {
   border-radius: 22px;
   background: var(--card);
   box-shadow: 0 10px 30px -14px rgb(77 46 20 / 45%);
@@ -193,10 +198,10 @@
 }
 [data-theme='night'] .card,
 [data-theme='night'] .list,
-[data-theme='night'] .tabbar {
+[data-theme='night'] .tabbar::before {
   border: 1px solid var(--line);
 }
-[data-theme='night'] .tabbar {
+[data-theme='night'] .tabbar::before {
   box-shadow: 0 8px 24px -12px rgb(0 0 0 / 70%);
 }
 [data-theme='night'] .switch-row input[type='checkbox']::after,

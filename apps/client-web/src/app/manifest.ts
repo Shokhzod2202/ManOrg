@@ -13,8 +13,11 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: `${BASE}/app/scan`,
     scope: `${BASE}/`,
     display: 'standalone',
+    display_override: ['standalone', 'minimal-ui'],
+    // Same paper as the store app and as this app's viewport themeColor, so the status
+    // bar matches the page instead of the brand blue.
     background_color: '#f2f4f8',
-    theme_color: '#2456e6',
+    theme_color: '#f2f4f8',
     prefer_related_applications: false,
     // Decided 2026-12-10 (owner): the Haydar Stores bag icon.
     icons: [

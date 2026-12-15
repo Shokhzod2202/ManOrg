@@ -35,7 +35,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     path.startsWith(`${href}/`) ||
     (href === '/app/scan' && path === '/app/basket');
   return (
-    <>
+    <div className="client-shell">
       <main className="client">
         {/* Decided 2026-12-10 (owner): the top bar on the main tabs; detail screens keep Back. */}
         {TABS.some((tab) => tab.href === path) ? (
@@ -73,6 +73,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </Link>
         ))}
       </nav>
-    </>
+    </div>
   );
 }

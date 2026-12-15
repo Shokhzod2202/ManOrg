@@ -76,12 +76,19 @@ export interface MockOptions {
   theme?: Theme;
   /** Today's sales so far. */
   todayTotal?: number;
+  /** `contractor` is a store. A distributor gets the Stores tab in the middle. */
+  orgType?: 'contractor' | 'distributor';
 }
 
 export async function mockStore(
   page: Page,
-  { theme = 'modern', todayTotal = 268_000 }: MockOptions = {},
+  { theme = 'modern', todayTotal = 268_000, orgType = 'contractor' }: MockOptions = {},
 ) {
+  const org = {
+    ...ORG,
+    type: orgType,
+    name: orgType === 'distributor' ? 'Haydar Wholesale' : ORG.name,
+  };
   await page.addInitScript(
     ([key, value]) => {
       try {
@@ -108,9 +115,9 @@ export async function mockStore(
         hasPassword: true,
         locale: 'en',
         memberships: [
-          { id: 'm1', role: 'admin', status: 'active', owner: true, organization: ORG },
+          { id: 'm1', role: 'admin', status: 'active', owner: true, organization: org },
         ],
-        preferences: { lastOrganizationId: ORG.id, smartDefaults: true },
+        preferences: { lastOrganizationId: org.id, smartDefaults: true },
       });
     if (path === '/market/sales/report')
       return json(route, salesReport(url.searchParams.get('period') ?? 'today', todayTotal));
@@ -126,6 +133,29 @@ export async function mockStore(
     if (path === '/actions') return json(route, { items: [], total: 0 });
     if (path === '/finance/summary')
       return json(route, { totals: { outstanding: 0, pendingPayments: 0 } });
+    if (path === '/market/stock/status')
+      return json(route, {
+        cover: 14,
+        lowDays: 7,
+        salesDays: 14,
+        money: false,
+        summary: {
+          products: 0,
+          inStock: 0,
+          units: 0,
+          valueAtCost: 0,
+          valueAtPrice: 0,
+          uncostedUnits: 0,
+          unpricedUnits: 0,
+          out: 0,
+          low: 0,
+          notSelling: 0,
+          toOrder: 0,
+          expiring: 0,
+          expired: 0,
+          neverStocked: true,
+        },
+      });
     if (path === '/me/telegram/store')
       return json(route, { available: true, connected: true, username: 'shohona' });
     if (path === '/checkout/bank-sms')

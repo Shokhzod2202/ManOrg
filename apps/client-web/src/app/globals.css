@@ -30,6 +30,36 @@
   --btn-radius: 999px;
   --field-radius: 10px;
   color-scheme: light;
+  /* Same bottom inset as the store app, so this tab bar clears the home indicator too.
+     env() and Telegram's device inset are the same edge (max). Telegram's content inset
+     is its own chrome and is added once. --safe-area-inset-bottom is the test shim.
+     --safe-bottom-floor is 0 in a browser. A home-screen app raises it (below) because
+     iOS standalone often reports env(safe-area-inset-bottom) as 0 even with
+     viewport-fit=cover. The floor sits inside the max(), so a real inset is not added
+     on top of it. */
+  --tab-body: 64px;
+  --tab-float: 12px;
+  --safe-bottom-floor: 0px;
+  --safe-bottom: calc(
+    max(
+        var(--safe-bottom-floor, 0px),
+        env(safe-area-inset-bottom, 0px),
+        var(--tg-safe-area-inset-bottom, 0px),
+        var(--safe-area-inset-bottom, 0px)
+      ) +
+      var(--tg-content-safe-area-inset-bottom, 0px)
+  );
+}
+/* 20px is enough to lift the labels off the home-indicator pill when env() is 0.
+   A reported inset (usually 34px) is larger and wins. The class covers iOS, where
+   display-mode can stay "browser" while navigator.standalone is true. */
+@media (display-mode: standalone) {
+  :root {
+    --safe-bottom-floor: 20px;
+  }
+}
+html.ios-standalone {
+  --safe-bottom-floor: 20px;
 }
 * {
   box-sizing: border-box;
@@ -535,16 +565,32 @@ main.content {
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: max(12px, env(safe-area-inset-bottom));
-  /* Decided 2026-12-08 (owner): as low as the Bakery app's bar (was 72px). */
-  height: 64px;
-  background: var(--card);
-  border-radius: 26px;
+  /* The 12px float stays a design gap. The safe area is padding under the icons and
+     labels, and part of the height, so they sit above the home indicator. The pill
+     face is ::before, so that padding stays clear. */
+  bottom: var(--tab-float);
+  height: var(--tab-body);
+  height: calc(var(--tab-body) + var(--safe-bottom));
+  padding-bottom: 0px;
+  padding-bottom: var(--safe-bottom);
+  background: transparent;
   display: flex;
   justify-content: space-around;
   align-items: center;
-  box-shadow: 0 8px 24px -12px rgb(16 24 40 / 30%);
   z-index: 20;
+}
+.tabbar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--tab-body);
+  border-radius: 26px;
+  background: var(--card);
+  box-shadow: 0 8px 24px -12px rgb(16 24 40 / 30%);
+  z-index: -1;
+  pointer-events: none;
 }
 .tab {
   display: flex;
@@ -1436,7 +1482,7 @@ a.sheet-row:hover {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, var(--safe-bottom));
   background: #0b1220;
 }
 .cam-sheet .cam {
@@ -2094,7 +2140,7 @@ a.grow:hover {
 .order-pill {
   position: sticky;
   /* Just above the tab bar, which rises by the home indicator on an iPhone home-screen app. */
-  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
+  bottom: calc(var(--tab-float) + var(--tab-body) + var(--safe-bottom) + 10px);
   z-index: 10;
   justify-self: center;
   display: inline-flex;
