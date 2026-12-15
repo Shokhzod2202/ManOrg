@@ -69,6 +69,7 @@ const LABEL: Record<string, string> = {
   'settlement.closed': mark('A settlement period closed'),
   'stock.expiring': mark('Stock expiring soon'),
   'stock.expired': mark('Stock expired'),
+  'stock.near_expiry': mark('Daily near-expiry count'),
   'stock.count_submitted': mark('A stock count was sent'),
   'stock.count_approved': mark('My stock count was approved'),
   'stock.count_rejected': mark('My stock count was rejected'),

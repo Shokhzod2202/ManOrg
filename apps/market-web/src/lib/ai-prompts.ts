@@ -52,7 +52,12 @@ A. Starting stock (attached: my shelf count as a list, spreadsheet or photos)
 
 B. What to order
 1. Call stock_status with only "to_order" (cover 14 days unless I say otherwise).
-2. Group the suggestions by supplier and show each with how many are left, how many days that lasts, and the suggested quantity in boxes when it has a box size.`;
+2. Group the suggestions by supplier and show each with how many are left, how many days that lasts, and the suggested quantity in boxes when it has a box size.
+
+C. Near expiry
+1. Call expiring_stock. Leave days out to use this store's window (default 7). It lists lots inside that window and lots already expired, soonest first, with daysLeft (negative when expired).
+2. To write one lot off, call record_stock_out with kind waste, a reason, and that line's lot_id and quantity. Leaving lot_id out takes the soonest expiry first and lots with no expiry date last.
+3. Show me the list and the write-off, and wait for my OK.`;
 
 /** Expenses → from receipts. */
 export const EXPENSES_PROMPT = `Attached are photos of receipts and bills. Record each one as an expense in HAYDAR.

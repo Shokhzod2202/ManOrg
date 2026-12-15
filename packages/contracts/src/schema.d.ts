@@ -5944,7 +5944,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lots expiring within some days, or already expired (M3) */
+        /**
+         * Lots expiring within some days, or already expired (M3)
+         * @description Decided 2026-12-15: lists lots with quantity above 0 whose expiry is on or before today plus the window, soonest expiry first. Lots already expired are included and marked, with daysLeft negative. When `days` is omitted the organization's nearExpiryDays is used, or 7 when that is null.
+         */
         get: operations["listExpiringStock"];
         put?: never;
         post?: never;
@@ -5961,11 +5964,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Expiry alert days and automatic stock-in of deliveries (M3) */
+        /** Expiry alert days, the near-expiry window and automatic stock-in (M3) */
         get: operations["getStockSettings"];
         /**
-         * Set expiry alert days and automatic stock-in of deliveries (M3)
-         * @description Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited. Shown to people as Auto Stock In. Decided 2026-12-12 (owner): with it on, an approved correction of a delivery already in stock (taken in by the switch or by hand, before or after it was turned on) moves the stock by the difference per item: more is received at the delivery's price, less is taken out as a correction. Lots stop at 0 when some was already sold (decided 2026-12-15); the movement still records the full difference and short_quantity is what was not on the shelf, so the delivery's net still matches. A corrected line without a match is left to the admins (stock.receive_needed with correction true). Decided 2026-12-13 (owner, #53): this is the switch for all suppliers; a delivery also goes in by itself when its own supplier's switch is on (setSupplierAutoStockIn).
+         * Set expiry alert days, the near-expiry window and automatic stock-in (M3)
+         * @description Send at least one field. Decided 2026-12-15: nearExpiryDays is how many days ahead the Near expiry list and the daily count use; null stores the default of 7. Admins only; audited as stock.settings. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited. Shown to people as Auto Stock In. Decided 2026-12-12 (owner): with it on, an approved correction of a delivery already in stock (taken in by the switch or by hand, before or after it was turned on) moves the stock by the difference per item: more is received at the delivery's price, less is taken out as a correction. Lots stop at 0 when some was already sold (decided 2026-12-15); the movement still records the full difference and short_quantity is what was not on the shelf, so the delivery's net still matches. A corrected line without a match is left to the admins (stock.receive_needed with correction true). Decided 2026-12-13 (owner, #53): this is the switch for all suppliers; a delivery also goes in by itself when its own supplier's switch is on (setSupplierAutoStockIn).
          */
         put: operations["updateStockSettings"];
         post?: never;
@@ -23877,6 +23880,7 @@ export interface operations {
     listExpiringStock: {
         parameters: {
             query?: {
+                /** @description How many days ahead to include. When omitted, the organization's near-expiry window is used (nearExpiryDays, or 7 when that is null). */
                 days?: number;
             };
             header: {
@@ -23895,6 +23899,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description The window that was applied (the query, or the organization's). */
+                        windowDays: number;
                         items: {
                             /** Format: uuid */
                             lotId: string;
@@ -23904,6 +23910,8 @@ export interface operations {
                             /** Format: date */
                             expiresOn: string | null;
                             lotCode?: string | null;
+                            /** @description Whole days until expiry. Negative when the lot has expired. */
+                            daysLeft: number;
                             expired: boolean;
                         }[];
                         nextCursor: components["schemas"]["NextCursor"];
@@ -23936,6 +23944,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         expiryAlertDays: number[];
+                        /** @description Decided 2026-12-15: days ahead the Near expiry list and the daily count use. Null means 7. Lots already expired stay on the list. */
+                        nearExpiryDays: number | null;
                         /** @description Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner). Decided 2026-12-13 (owner, #53): shown as Auto Stock In for all suppliers; each supplier also has its own switch (setSupplierAutoStockIn), and either one on is enough. */
                         autoReceiveDeliveries: boolean;
                     };
@@ -23960,6 +23970,8 @@ export interface operations {
             content: {
                 "application/json": {
                     expiryAlertDays?: number[];
+                    /** @description Days ahead for Near expiry. Null uses 7. Decided 2026-12-15. */
+                    nearExpiryDays?: number | null;
                     /** @description Auto Stock In for all suppliers (decided 2026-12-13, owner, */
                     autoReceiveDeliveries?: boolean;
                 };
@@ -23974,6 +23986,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         expiryAlertDays: number[];
+                        /** @description Decided 2026-12-15: days ahead the Near expiry list and the daily count use. Null means 7. Lots already expired stay on the list. */
+                        nearExpiryDays: number | null;
                         /** @description Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner). Decided 2026-12-13 (owner, #53): shown as Auto Stock In for all suppliers; each supplier also has its own switch (setSupplierAutoStockIn), and either one on is enough. */
                         autoReceiveDeliveries: boolean;
                     };

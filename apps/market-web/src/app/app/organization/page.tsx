@@ -13,6 +13,7 @@ import {
 import Link from 'next/link';
 import { useState } from 'react';
 import { AutoStockInSection } from '../../../components/auto-stock-in';
+import { NearExpiryDays } from '../../../components/near-expiry';
 import { JoinOrganization, MyOrganizations } from '../../../components/join-org';
 import { MyDocuments } from '../../../components/shared-docs';
 import { Loaded, PageHead } from '../../../components/ui';
@@ -87,6 +88,7 @@ export default function OrganizationManagement() {
           <span aria-hidden>›</span>
         </Link>
       ) : null}
+      {store || org.organization.type === 'distributor' ? <NearExpiryDays /> : null}
       <MyDocuments />
       <AdminsSection />
       {store ? (

@@ -2501,4 +2501,19 @@ export const ko: Record<string, string> = {
     '새 매장을 위한 가입 링크와 매장 그룹입니다.',
   Map: '지도',
   'Halal shops map': '할랄 매장 지도',
+  // Decided 2026-12-15: Near expiry list, confirm and the daily count.
+  '{action}: removes {removes} → {left}': '{action}: {removes}개 뺌 → {left}',
+  'Batch expires {date}': '이 묶음은 {date}에 유통기한이 끝납니다',
+  'This batch expired on {date}': '이 묶음은 {date}에 유통기한이 지났습니다',
+  '{n} days left': '{n}일 남음',
+  'Expired · {n}': '만료 · {n}',
+  'Within {n} days': '{n}일 이내',
+  'Near expiry window': '유통기한 임박 기간',
+  'Lots expiring within this many days, and lots already expired. The daily notice uses the same number. Empty uses 7.':
+    '이 일수 안에 유통기한이 끝나는 묶음과 이미 지난 묶음입니다. 매일 알림도 같은 숫자를 씁니다. 비우면 7일입니다.',
+  'Nothing expires within {n} days.': '{n}일 안에 유통기한이 끝나는 재고가 없습니다.',
+  '{near} lots expire within {days} days. {expired} already expired.':
+    '{days}일 이내에 유통기한이 끝나는 묶음 {near}개. 이미 지난 묶음 {expired}개.',
+  'Daily near-expiry count': '매일 유통기한 임박 개수',
+  'How many to write off': '폐기할 수량',
 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SERVER_TEXT, translate } from '../../src/common/i18n';
-import { LINES, notificationText } from '../../src/telegram/telegram.text';
+import { LINES, notificationText, telegramOutboundText } from '../../src/telegram/telegram.text';
 
 /** Phase 3: push, Telegram and the arrival reminder in Korean and Uzbek. */
 const SAMPLE = {
@@ -61,5 +61,23 @@ describe('server messages in the person’s language', () => {
     );
     expect(notificationText('task.assigned', { title: 'Ovens' })).toBe('New task: <b>Ovens</b>');
     expect(translate('Not in the table', 'ko')).toBe('Not in the table');
+  });
+
+  it('prefixes only the daily near-expiry Telegram text with Grok Bot', () => {
+    const body = notificationText(
+      'stock.near_expiry',
+      { near: 2, expired: 1, days: 7 },
+      'Mart',
+      'en',
+    );
+    const sent = telegramOutboundText('stock.near_expiry', body);
+    expect(sent.startsWith('Grok Bot:\n')).toBe(true);
+    expect(sent).toContain('Near expiry: 2 within 7 days, 1 already expired.');
+    expect(telegramOutboundText('stock.expired', body)).toBe(body);
+    expect(
+      telegramOutboundText('stock.near_expiry', `<i>Store app</i>\n${body}`).startsWith(
+        'Grok Bot:\n',
+      ),
+    ).toBe(true);
   });
 });

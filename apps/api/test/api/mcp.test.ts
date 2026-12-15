@@ -704,7 +704,11 @@ describe('barcode and stock-in tools (decided 2026-12-11)', () => {
       expiry_alert_days: [5, 2],
     }).expect(200);
     s = await store().get('/market/stock/settings').expect(200);
-    expect(s.body).toEqual({ expiryAlertDays: [5, 2], autoReceiveDeliveries: false });
+    expect(s.body).toEqual({
+      expiryAlertDays: [5, 2],
+      autoReceiveDeliveries: false,
+      nearExpiryDays: null,
+    });
   });
 });
 

@@ -62,6 +62,7 @@ export const TEXT: Record<string, string> = {
   // Decided 2026-12-11 (owner): stock notices said "stock.expiring" and opened Today.
   'stock.expiring': mark('{item} expires on {expiresOn}.'),
   'stock.expired': mark('{item} has expired ({expiresOn}).'),
+  'stock.near_expiry': mark('{near} lots expire within {days} days. {expired} already expired.'),
   'stock.receive_needed': mark('A delivery from {supplier} needs items chosen to go into stock.'),
   'stock.count_submitted': mark('A stock count is waiting for your approval.'),
   'stock.count_approved': mark('Your stock count was approved.'),
@@ -105,6 +106,9 @@ export function textOf(n: Notice, member: boolean): string {
     code: String(n.payload.code ?? ''),
     item: String(n.payload.item ?? ''),
     supplier: String(n.payload.supplier ?? ''),
+    near: typeof n.payload.near === 'number' ? n.payload.near : '',
+    expired: typeof n.payload.expired === 'number' ? n.payload.expired : '',
+    days: typeof n.payload.days === 'number' ? n.payload.days : '',
     expiresOn: typeof n.payload.expiresOn === 'string' ? shortDate(n.payload.expiresOn) : '',
   });
 }
