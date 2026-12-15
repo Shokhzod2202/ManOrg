@@ -24,7 +24,14 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Haydar', statusBarStyle: 'default' },
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#f2f4f8' };
+// viewportFit cover: env(safe-area-inset-*) is the home indicator, so the tab bar can
+// pad for it in Safari, the home-screen app and Telegram's in-app browser.
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#f2f4f8',
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
