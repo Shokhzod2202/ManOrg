@@ -56,7 +56,20 @@ describe('tab bar safe area', () => {
 
   it('keeps Classic flush with the screen edge and the safe area inside the bar', () => {
     expect(themes).toContain('--tab-float: 0px');
+    expect(themes).toContain('--tab-body: 58px');
+    expect(themes).toContain('--tab-pad: 0px');
     expect(themes).not.toContain('env(safe-area-inset-bottom)');
+  });
+
+  it('matches the bakery Modern pill in both apps', () => {
+    for (const css of [marketCss, clientCss]) {
+      expect(css).toContain('--tab-body: 66px');
+      expect(css).toContain('--tab-pad: 6px');
+      expect(css).toContain('--tab-float: 10px');
+      expect(css).toContain('border-radius: 26px');
+      expect(css).toContain('height: 54px');
+      expect(css).toContain('overflow: visible');
+    }
   });
 
   it('gives a home-screen app a 20px floor inside the max, not added after it', () => {

@@ -31,7 +31,11 @@
   --field-radius: 10px;
   color-scheme: light;
   /* The phone tab bar (store and distributor share it; the client app uses the same
-     numbers). --tab-body is the icons and labels. --tab-float is the gap under a
+     numbers). Matched to the Bakery app's Modern bar (apps/web themes.css, also the
+     live https://bakery.haydar.store CSS): the pill is 66px (6px padding around a
+     54px row), corners 26px, and it sits 10px above the safe area. --tab-body is
+     that pill. --tab-pad is the padding inside it; Classic sets the pad to 0 and
+     the body to the Bakery Classic row (58px). --tab-float is the gap under a
      floating pill; Classic sets it to 0. --safe-bottom is the home indicator.
      env() and Telegram's device inset are the same edge, so they are max()'d, and a
      test can set --safe-area-inset-bottom where env() cannot be simulated. Telegram's
@@ -40,8 +44,9 @@
      iOS standalone often reports env(safe-area-inset-bottom) as 0 even with
      viewport-fit=cover. The floor sits inside the max(), so a real inset is not added
      on top of it. */
-  --tab-body: 64px;
-  --tab-float: 12px;
+  --tab-body: 66px;
+  --tab-pad: 6px;
+  --tab-float: 10px;
   --safe-bottom-floor: 0px;
   --safe-bottom: calc(
     max(
@@ -573,18 +578,22 @@ main.content {
   position: fixed;
   left: 12px;
   right: 12px;
-  /* The 12px float stays a design gap. The safe area is padding under the icons and
-     labels, and part of the height, so they sit above the home indicator instead of
-     on the screen edge. The pill face is ::before, so that padding stays clear. */
+  /* The 10px float matches the Bakery Modern bar (bottom: 10px + the safe area).
+     The safe area stays padding under the pill, and part of the height, so the
+     labels clear the home indicator. The pill face is ::before and is only
+     --tab-body tall, so that padding stays clear of the painted bar. The Scan
+     button may stick out above the pill; overflow stays visible so it does not
+     grow this box. */
   bottom: var(--tab-float);
   height: var(--tab-body);
   height: calc(var(--tab-body) + var(--safe-bottom));
-  padding-bottom: 0px;
+  padding: var(--tab-pad) var(--tab-pad) 0px;
   padding-bottom: var(--safe-bottom);
   background: transparent;
   display: flex;
   justify-content: space-around;
-  align-items: center;
+  align-items: flex-start;
+  overflow: visible;
   z-index: 20;
 }
 .tabbar::before {
@@ -610,8 +619,11 @@ main.content {
   color: var(--muted);
   text-decoration: none;
   min-width: 60px;
-  min-height: 44px;
+  /* Bakery Modern links are 54px. The 6px pad around them is the pill's 66px. */
+  height: 54px;
+  min-height: 54px;
   justify-content: center;
+  overflow: visible;
 }
 .tab.on {
   color: var(--green);

@@ -40,22 +40,48 @@ test('viewport-fit=cover is on the page', async ({ page }) => {
   expect(viewport).toContain('viewport-fit=cover');
 });
 
-for (const theme of ['modern', 'classic', 'night'] as const satisfies readonly Theme[]) {
+for (const theme of ['modern', 'classic', 'warm', 'night'] as const satisfies readonly Theme[]) {
   test(`tab labels clear a 34px home indicator (${theme})`, async ({ page }) => {
     await mockStore(page, { theme });
     await page.goto('/app/settings');
     await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
     await deviceInset(page);
     expect(await padding(page)).toBe('34px');
-    const height = await page.locator('nav.tabbar').evaluate((el) => getComputedStyle(el).height);
-    expect(height).toBe('98px');
+    const metrics = await page.locator('nav.tabbar').evaluate((el) => {
+      const bar = getComputedStyle(el);
+      const face = getComputedStyle(el, '::before');
+      return {
+        height: bar.height,
+        paddingTop: bar.paddingTop,
+        bottom: bar.bottom,
+        faceHeight: face.height,
+        radius: face.borderRadius,
+      };
+    });
+    // Bakery Modern: 66px pill, 6px pad, 26px corners, 10px above the safe area.
+    // Classic: the Bakery 58px row, flush, with the safe area painted inside the bar.
+    if (theme === 'classic') {
+      expect(metrics.height).toBe('92px');
+      expect(metrics.paddingTop).toBe('0px');
+      expect(metrics.bottom).toBe('0px');
+    } else {
+      expect(metrics.height).toBe('100px');
+      expect(metrics.paddingTop).toBe('6px');
+      expect(metrics.bottom).toBe('10px');
+      expect(metrics.faceHeight).toBe('66px');
+      expect(metrics.radius).toBe('26px');
+    }
     const vh = page.viewportSize()!.height;
     const bar = (await page.locator('nav.tabbar').boundingBox())!;
     const gap = vh - (bar.y + bar.height);
-    // Classic sits on the screen edge; the floating looks keep their 12px gap.
     if (theme === 'classic') expect(gap).toBeLessThanOrEqual(1);
-    else expect(gap).toBeGreaterThanOrEqual(10);
-    expect(gap).toBeLessThanOrEqual(14);
+    else expect(gap).toBeCloseTo(10, 0);
+    // The raised Scan button sticks out above the pill and does not grow the bar.
+    if (theme !== 'classic') {
+      const fab = (await page.locator('nav.tabbar .fab').boundingBox())!;
+      expect(fab.y).toBeLessThan(bar.y);
+      expect(bar.height).toBeCloseTo(100, 0);
+    }
     await expectLabelsAboveInset(page, 34);
     expect(
       await page.locator('nav.tabbar').evaluate((el) => getComputedStyle(el).position),

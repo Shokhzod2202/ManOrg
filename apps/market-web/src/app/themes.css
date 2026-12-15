@@ -25,8 +25,11 @@
   --field-radius: 8px;
   --font: 'Inter', 'Helvetica Neue', Arial, sans-serif;
   --heading: 'Inter', 'Helvetica Neue', Arial, sans-serif;
-  /* Classic is a full-width bar on the screen edge, not a floating pill. */
+  /* Classic is a full-width bar on the screen edge, not a floating pill.
+     The row matches the Bakery app's Classic bar (58px, no inner pad). */
   --tab-float: 0px;
+  --tab-body: 58px;
+  --tab-pad: 0px;
 }
 [data-theme='classic'] h1,
 [data-theme='classic'] h2,
@@ -46,8 +49,9 @@
   left: 0;
   right: 0;
   bottom: 0;
-  /* The safe area is padding under the 64px of buttons (from .tabbar), and the bar
+  /* The safe area is padding under the 58px row (from .tabbar), and the bar
      itself fills that padding, so the home indicator sits on the bar, not the labels. */
+  align-items: center;
   background: var(--card);
   border-radius: 0;
   border-top: 1px solid var(--line);
@@ -56,11 +60,17 @@
 [data-theme='classic'] .tabbar::before {
   content: none;
 }
+[data-theme='classic'] .tab {
+  height: 58px;
+  min-height: 58px;
+  overflow: hidden;
+}
 [data-theme='classic'] .fab {
   border-radius: 12px;
   margin-top: 0;
   width: 48px;
-  height: 44px;
+  /* Short enough that the label stays inside the 58px row, above the safe area. */
+  height: 36px;
   box-shadow: none;
 }
 [data-theme='classic'] .top {
@@ -148,7 +158,7 @@
   color: var(--green-deep);
 }
 [data-theme='warm'] .tabbar::before {
-  border-radius: 22px;
+  border-radius: 26px;
   background: var(--card);
   box-shadow: 0 10px 30px -14px rgb(77 46 20 / 45%);
 }

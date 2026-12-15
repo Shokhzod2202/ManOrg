@@ -30,15 +30,18 @@
   --btn-radius: 999px;
   --field-radius: 10px;
   color-scheme: light;
-  /* Same bottom inset as the store app, so this tab bar clears the home indicator too.
+  /* Same bottom inset and pill as the store app (and the Bakery Modern bar): a 66px
+     pill, 6px padding, 26px corners, 10px above the safe area. Classic is not used
+     here. Same bottom inset as the store app, so this tab bar clears the home indicator too.
      env() and Telegram's device inset are the same edge (max). Telegram's content inset
      is its own chrome and is added once. --safe-area-inset-bottom is the test shim.
      --safe-bottom-floor is 0 in a browser. A home-screen app raises it (below) because
      iOS standalone often reports env(safe-area-inset-bottom) as 0 even with
      viewport-fit=cover. The floor sits inside the max(), so a real inset is not added
      on top of it. */
-  --tab-body: 64px;
-  --tab-float: 12px;
+  --tab-body: 66px;
+  --tab-pad: 6px;
+  --tab-float: 10px;
   --safe-bottom-floor: 0px;
   --safe-bottom: calc(
     max(
@@ -565,18 +568,19 @@ main.content {
   position: fixed;
   left: 12px;
   right: 12px;
-  /* The 12px float stays a design gap. The safe area is padding under the icons and
-     labels, and part of the height, so they sit above the home indicator. The pill
-     face is ::before, so that padding stays clear. */
+  /* The 10px float matches the Bakery Modern bar. The safe area stays padding under
+     the pill. The Scan button may stick out above the pill; overflow stays visible
+     so it does not grow this box. */
   bottom: var(--tab-float);
   height: var(--tab-body);
   height: calc(var(--tab-body) + var(--safe-bottom));
-  padding-bottom: 0px;
+  padding: var(--tab-pad) var(--tab-pad) 0px;
   padding-bottom: var(--safe-bottom);
   background: transparent;
   display: flex;
   justify-content: space-around;
-  align-items: center;
+  align-items: flex-start;
+  overflow: visible;
   z-index: 20;
 }
 .tabbar::before {
@@ -602,8 +606,10 @@ main.content {
   color: var(--muted);
   text-decoration: none;
   min-width: 60px;
-  min-height: 44px;
+  height: 54px;
+  min-height: 54px;
   justify-content: center;
+  overflow: visible;
 }
 .tab.on {
   color: var(--green);
