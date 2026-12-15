@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Icon } from './icons';
 import { get } from '../lib/api';
 import { BASE_PATH } from '../lib/base';
+import { askToSignIn, storePath } from '../lib/guest';
 import { t } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { BAR_EVENT, lastStore, rememberStore, STORE_EVENT } from '../lib/store-choice';
-import type { StoreRow } from '../lib/types';
+import type { StorePage, StoreRow } from '../lib/types';
 import { useUnread } from '../lib/unread';
 
 /**
@@ -16,18 +17,43 @@ import { useUnread } from '../lib/unread';
  * the store being shopped (tap to switch when there are several) with a greeting by name, and
  * two icons: messages (unread count) and the basket (items in it). With no store yet it shows
  * the client's name.
+ * Decided 2026-12-15 (owner, guest mode): a guest sees the store this phone opened last (from
+ * the store's public page); messages and the basket ask to sign in.
  */
 export function AppBar({ path }: { path: string }) {
-  const { me } = useSession();
+  const { me, guest } = useSession();
   const [stores, setStores] = useState<StoreRow[] | null>(null);
   const [current, setCurrent] = useState<string | null>(null);
   const unread = useUnread(path);
 
   const load = useCallback(() => {
+    if (guest) {
+      const id = current ?? lastStore();
+      if (!id) {
+        setStores([]);
+        return;
+      }
+      get<StorePage>(storePath(id, true))
+        .then((p) =>
+          setStores([
+            {
+              id: p.store.id,
+              name: p.store.name,
+              address: p.store.address,
+              joinedAt: '',
+              lastVisitAt: null,
+              logoUrl: null,
+              basketCount: 0,
+            },
+          ]),
+        )
+        .catch(() => setStores([]));
+      return;
+    }
     get<{ stores: StoreRow[] }>('/client/stores')
       .then((r) => setStores(r.stores))
       .catch(() => undefined);
-  }, []);
+  }, [guest, current]);
   useEffect(() => load(), [load, path]);
   useEffect(() => {
     const onStore = (e: Event) => setCurrent((e as CustomEvent<string>).detail);
@@ -95,13 +121,15 @@ export function AppBar({ path }: { path: string }) {
             ) : null}
           </label>
         ) : (
-          <span className="app-bar-name">{me?.name ?? ''}</span>
+          <span className="app-bar-name">{me?.name ?? (guest ? t('Guest') : '')}</span>
         )}
       </div>
       <Link
         href={chatHref}
-        className="app-bar-btn"
+        className={`app-bar-btn${guest ? ' locked' : ''}`}
         aria-label={t('Messages')}
+        aria-haspopup={guest ? 'dialog' : undefined}
+        onClick={guest ? (e) => (e.preventDefault(), askToSignIn()) : undefined}
         data-testid="bar-chat"
       >
         <Icon name="chat" size={22} />
@@ -113,8 +141,10 @@ export function AppBar({ path }: { path: string }) {
       </Link>
       <Link
         href={store ? `/app/basket?store=${store.id}` : '/app/basket'}
-        className="app-bar-btn"
+        className={`app-bar-btn${guest ? ' locked' : ''}`}
         aria-label={t('Basket')}
+        aria-haspopup={guest ? 'dialog' : undefined}
+        onClick={guest ? (e) => (e.preventDefault(), askToSignIn()) : undefined}
         data-testid="cart"
       >
         <Icon name="cart" size={22} />

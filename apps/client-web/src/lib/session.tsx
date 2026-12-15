@@ -23,6 +23,11 @@ interface SessionValue {
    * client app does not open for it; the screen says so (MANUAL: a client is a separate account).
    */
   notClient: boolean;
+  /**
+   * Decided 2026-12-15 (owner, guest mode): no one is signed in. The app still opens; what needs
+   * an account is greyed out.
+   */
+  guest: boolean;
   reloadMe: () => Promise<ClientMe | null>;
   signOut: () => Promise<void>;
   /** Changes the language now and saves it on the account. */
@@ -93,7 +98,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <Ctx.Provider value={{ me, ready, notClient, reloadMe, signOut, setLanguage }}>
+    <Ctx.Provider
+      value={{
+        me,
+        ready,
+        notClient,
+        guest: ready && !me && !notClient,
+        reloadMe,
+        signOut,
+        setLanguage,
+      }}
+    >
       {children}
     </Ctx.Provider>
   );

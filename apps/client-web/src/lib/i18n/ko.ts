@@ -20,6 +20,22 @@ export const ko: Record<string, string> = {
   Allow: '허용',
   'Allow only while using the app': '앱 사용 중에만 허용',
   'Already have an account?': '이미 계정이 있나요?',
+  // Guest mode (decided 2026-12-15): the app opens without an account.
+  'Look around without an account': '계정 없이 둘러보기',
+  'Sign in or create an account to use this': '로그인하거나 계정을 만들어 사용하세요',
+  'Looking around and checking prices work without an account.':
+    '둘러보기와 가격 확인은 계정 없이도 할 수 있습니다.',
+  'Welcome!': '환영합니다!',
+  'Open a store': '매장 열기',
+  Guest: '게스트',
+  'Your account': '내 계정',
+  'Sign in to see every store you joined, your coupons and your transfers.':
+    '로그인하면 가입한 모든 매장, 쿠폰, 이체 내역을 볼 수 있습니다.',
+  'No price yet': '아직 가격 없음',
+  Add: '담기',
+  'You are looking around as a guest. Scan anything to see its price.':
+    '게스트로 둘러보는 중입니다. 상품을 스캔하면 가격이 보입니다.',
+  'Create an account or sign in to buy': '구매하려면 계정을 만들거나 로그인하세요',
   'App price': '앱 가격',
   'App-only prices': '앱 전용 가격',
   Apps: '애플리케이션',

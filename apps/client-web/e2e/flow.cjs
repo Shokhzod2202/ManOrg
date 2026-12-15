@@ -86,10 +86,13 @@ async function setUpStore() {
   });
   const c = await cctx.newPage();
   c.on('pageerror', (e) => errors.push(`client: ${e.message}`));
+  // Decided 2026-12-15 (owner, guest mode): the poster opens the store as a guest first.
   await c.goto(`${CLIENT}/join/${store.org}/${store.link.token}?src=qr`);
-  await c.waitForSelector('[data-testid=join-store]');
-  await shot(c, '01-join-preview');
-  await c.click('[data-testid=join-sign-up]');
+  await c.waitForSelector('[data-testid=guest-scan]');
+  await shot(c, '01-guest-scan');
+  await c.click('[data-testid=guest-note] button');
+  await c.waitForSelector('[data-testid=sign-in-sheet]');
+  await c.click('[data-testid=guest-sign-up]');
   await c.waitForURL('**/signup**');
   await c.fill('input[name=name]', 'Aziz Client');
   await c.fill(
@@ -103,7 +106,7 @@ async function setUpStore() {
   // Back on the join page, now signed in.
   await c.waitForSelector('[data-testid=join]');
   await c.click('[data-testid=join]');
-  await c.waitForURL('**/app/scan');
+  await c.waitForURL('**/app/scan**');
   await c.waitForSelector('[data-testid=menu]');
 
   const typeCode = async (page, code) => {

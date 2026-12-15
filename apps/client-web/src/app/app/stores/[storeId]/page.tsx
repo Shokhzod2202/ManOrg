@@ -6,17 +6,24 @@ import { Icon } from '../../../../components/icons';
 import { Loaded } from '../../../../components/ui';
 import { get } from '../../../../lib/api';
 import { won } from '../../../../lib/format';
+import { askToSignIn, storePath } from '../../../../lib/guest';
 import { intl, t } from '../../../../lib/i18n';
+import { useSession } from '../../../../lib/session';
 import { rememberStore } from '../../../../lib/store-choice';
 import type { StorePage } from '../../../../lib/types';
 import { useUnread } from '../../../../lib/unread';
 import { useLoad } from '../../../../lib/use-load';
 
-/** MANUAL C3: one store, with its app-only prices, new products and coupon balance (value first). */
+/**
+ * MANUAL C3: one store, with its app-only prices, new products and coupon balance (value first).
+ * Decided 2026-12-15 (owner, guest mode): a guest sees the store's public page (prices, menu, new
+ * products); messages and coupons ask to sign in, and there is no balance or points.
+ */
 export default function Store() {
   const { storeId } = useParams<{ storeId: string }>();
   const router = useRouter();
-  const state = useLoad(() => get<StorePage>(`/client/stores/${storeId}`), [storeId]);
+  const { guest } = useSession();
+  const state = useLoad(() => get<StorePage>(storePath(storeId, guest)), [storeId, guest]);
   const unread = useUnread();
   const shop = () => {
     rememberStore(storeId);
@@ -39,7 +46,9 @@ export default function Store() {
             </button>
             <Link
               href={`/app/stores/${storeId}/chat`}
-              className="btn ghost"
+              className={`btn ghost${guest ? ' locked' : ''}`}
+              aria-haspopup={guest ? 'dialog' : undefined}
+              onClick={guest ? (e) => (e.preventDefault(), askToSignIn()) : undefined}
               data-testid="store-chat"
             >
               <Icon name="chat" size={20} />
@@ -49,11 +58,13 @@ export default function Store() {
               ) : null}
             </Link>
           </div>
-          <div className="card row between">
-            <span>{t('Coupon balance')}</span>
-            <strong data-testid="store-coupon-balance">{won(p.coupon.balance)}</strong>
-          </div>
-          {p.points && (p.points.enabled || p.points.balance !== 0) ? (
+          {guest ? null : (
+            <div className="card row between">
+              <span>{t('Coupon balance')}</span>
+              <strong data-testid="store-coupon-balance">{won(p.coupon.balance)}</strong>
+            </div>
+          )}
+          {!guest && p.points && (p.points.enabled || p.points.balance !== 0) ? (
             <section className="card stack" data-testid="store-points">
               <div className="row between">
                 <span>{t('Your points')}</span>
@@ -125,7 +136,12 @@ export default function Store() {
           {p.couponOffers.length ? (
             <section className="stack">
               <h2>{t('Coupons')}</h2>
-              <Link href={`/app/coupons?store=${p.store.id}`} className="card row between">
+              <Link
+                href={`/app/coupons?store=${p.store.id}`}
+                className={`card row between${guest ? ' locked' : ''}`}
+                aria-haspopup={guest ? 'dialog' : undefined}
+                onClick={guest ? (e) => (e.preventDefault(), askToSignIn()) : undefined}
+              >
                 <span>
                   {t('Pay {price}, get {value} to spend', {
                     price: won(p.couponOffers[0]!.price),
