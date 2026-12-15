@@ -20,6 +20,22 @@ export const uz: Record<string, string> = {
   Allow: 'Ruxsat berish',
   'Allow only while using the app': 'Faqat ilovadan foydalanganda ruxsat berish',
   'Already have an account?': 'Hisobingiz bormi?',
+  // Guest mode (decided 2026-12-15): the app opens without an account.
+  'Look around without an account': 'Hisobsiz koʻrib chiqish',
+  'Sign in or create an account to use this': 'Bundan foydalanish uchun kiring yoki hisob yarating',
+  'Looking around and checking prices work without an account.':
+    'Koʻrib chiqish va narxlarni tekshirish hisobsiz ham ishlaydi.',
+  'Welcome!': 'Xush kelibsiz!',
+  'Open a store': 'Doʻkonni ochish',
+  Guest: 'Mehmon',
+  'Your account': 'Hisobingiz',
+  'Sign in to see every store you joined, your coupons and your transfers.':
+    'Qoʻshilgan barcha doʻkonlar, kuponlar va oʻtkazmalaringizni koʻrish uchun kiring.',
+  'No price yet': 'Hali narx yoʻq',
+  Add: 'Qoʻshish',
+  'You are looking around as a guest. Scan anything to see its price.':
+    'Siz mehmon sifatida koʻrib chiqyapsiz. Narxini koʻrish uchun istalgan narsani skanerlang.',
+  'Create an account or sign in to buy': 'Xarid qilish uchun hisob yarating yoki kiring',
   'App price': 'Ilova narxi',
   'App-only prices': 'Faqat ilova uchun narxlar',
   Apps: 'Ilovalar',

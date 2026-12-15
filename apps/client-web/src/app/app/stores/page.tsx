@@ -1,17 +1,71 @@
 'use client';
 import Link from 'next/link';
+import { useState } from 'react';
+import { AuthButtons, GuestWelcome } from '../../../components/guest';
 import { Welcome } from '../../../components/welcome';
 import { Icon } from '../../../components/icons';
 import { Loaded } from '../../../components/ui';
 import { get } from '../../../lib/api';
 import { count } from '../../../lib/format';
+import { storePath } from '../../../lib/guest';
 import { t } from '../../../lib/i18n';
-import type { StoreRow } from '../../../lib/types';
+import { useSession } from '../../../lib/session';
+import { lastStore } from '../../../lib/store-choice';
+import type { StorePage, StoreRow } from '../../../lib/types';
 import { useUnread } from '../../../lib/unread';
 import { useLoad } from '../../../lib/use-load';
 
 /** MANUAL C3: the stores this client joined, last visited first. */
 export default function Stores() {
+  return useSession().guest ? <GuestStores /> : <MemberStores />;
+}
+
+/**
+ * Decided 2026-12-15 (owner, guest mode): a guest has no list of joined stores, so the tab shows
+ * the store this phone opened last (from its public page). With none, a welcome on how to open
+ * one. There is no public list of stores yet.
+ */
+function GuestStores() {
+  const [id] = useState(() => lastStore());
+  const state = useLoad(
+    () => (id ? get<StorePage>(storePath(id, true)) : Promise.resolve(null)),
+    [id],
+  );
+  if (!id || (state.error && !state.data)) return <GuestWelcome />;
+  return (
+    <div className="stack">
+      <header className="top">
+        <h1>{t('Your stores')}</h1>
+      </header>
+      <Loaded state={state}>
+        {(p) =>
+          p ? (
+            <div className="list" data-testid="store-list">
+              <Link href={`/app/stores/${p.store.id}`} className="list-row" data-testid="store-row">
+                <Icon name="store" />
+                <span className="grow">
+                  <strong>{p.store.name}</strong>
+                  {p.store.address ? (
+                    <span className="muted small"> · {p.store.address}</span>
+                  ) : null}
+                </span>
+                <Icon name="right" />
+              </Link>
+            </div>
+          ) : null
+        }
+      </Loaded>
+      <section className="card stack">
+        <span className="muted">
+          {t('Sign in to see every store you joined, your coupons and your transfers.')}
+        </span>
+        <AuthButtons next="/app/stores" />
+      </section>
+    </div>
+  );
+}
+
+function MemberStores() {
   const state = useLoad(() => get<{ stores: StoreRow[] }>('/client/stores'));
   const unread = useUnread();
   // Decided 2026-12-10 (owner): no store yet → a welcome, not an empty list.

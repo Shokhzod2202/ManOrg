@@ -20,6 +20,23 @@ export const ru: Record<string, string> = {
   Allow: 'Разрешить',
   'Allow only while using the app': 'Разрешить только при использовании приложения',
   'Already have an account?': 'Уже есть аккаунт?',
+  // Guest mode (decided 2026-12-15): the app opens without an account.
+  'Look around without an account': 'Посмотреть без аккаунта',
+  'Sign in or create an account to use this':
+    'Войдите или создайте аккаунт, чтобы пользоваться этим',
+  'Looking around and checking prices work without an account.':
+    'Смотреть магазин и проверять цены можно без аккаунта.',
+  'Welcome!': 'Добро пожаловать!',
+  'Open a store': 'Открыть магазин',
+  Guest: 'Гость',
+  'Your account': 'Ваш аккаунт',
+  'Sign in to see every store you joined, your coupons and your transfers.':
+    'Войдите, чтобы видеть все ваши магазины, купоны и переводы.',
+  'No price yet': 'Цены пока нет',
+  Add: 'Добавить',
+  'You are looking around as a guest. Scan anything to see its price.':
+    'Вы смотрите как гость. Отсканируйте любой товар, чтобы увидеть цену.',
+  'Create an account or sign in to buy': 'Чтобы купить, создайте аккаунт или войдите',
   'App price': 'Цена в приложении',
   'App-only prices': 'Цены только для приложения',
   Apps: 'Приложения',

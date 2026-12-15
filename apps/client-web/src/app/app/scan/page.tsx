@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { GuestWelcome } from '../../../components/guest';
 import { Welcome } from '../../../components/welcome';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ProductTile } from '../../../components/cards';
@@ -18,7 +19,9 @@ import {
   useWaitingScans,
 } from '../../../lib/basket-sync';
 import { count, won } from '../../../lib/format';
+import { askToSignIn, storePath } from '../../../lib/guest';
 import { t } from '../../../lib/i18n';
+import { useSession } from '../../../lib/session';
 import { lastStore, refreshBar, STORE_EVENT } from '../../../lib/store-choice';
 import { matchCode, useScanCatalog } from '../../../lib/scan-catalog';
 import { scanProblem } from '../../../lib/scan-result';
@@ -35,6 +38,10 @@ import { useLoad } from '../../../lib/use-load';
  * barcode (bread, coffee), and see the basket total at the bottom.
  */
 export default function Scan() {
+  return useSession().guest ? <GuestScan /> : <MemberScan />;
+}
+
+function MemberScan() {
   const stores = useLoad(() => get<{ stores: StoreRow[] }>('/client/stores'));
   const [storeId, setStoreId] = useState<string | null>(null);
   // Decided 2026-12-10 (owner): the store is switched in the top bar.
@@ -376,5 +383,118 @@ function ScannedList({
         ))}
       </div>
     </section>
+  );
+}
+
+/**
+ * Decided 2026-12-15 (owner, guest mode): a guest scans in the store this phone opened last and
+ * sees each item's price, sales included, from the store's public catalog. A code the store does
+ * not have is reported to its admins as a guest's. Buying needs an account for now: Add and Pay
+ * ask to sign in.
+ */
+function GuestScan() {
+  const [storeId, setStoreId] = useState<string | null>(() => lastStore());
+  useEffect(() => {
+    const onStore = (e: Event) => setStoreId((e as CustomEvent<string>).detail);
+    window.addEventListener(STORE_EVENT, onStore);
+    return () => window.removeEventListener(STORE_EVENT, onStore);
+  }, []);
+  if (!storeId) return <GuestWelcome />;
+  return <GuestInStore key={storeId} storeId={storeId} />;
+}
+
+function GuestInStore({ storeId }: { storeId: string }) {
+  const base = storePath(storeId, true);
+  const page = useLoad(() => get<StorePage>(base), [base]);
+  const catalog = useScanCatalog(storeId, true);
+  const [seen, setSeen] = useState<{
+    name: string;
+    price: number | null;
+    was: number | null;
+  } | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const onCode = useCallback(
+    (code: string, meta: ScanMeta) => {
+      setProblem(null);
+      const hit = matchCode(catalog, code);
+      if (hit) {
+        setSeen({
+          name: hit.name,
+          price: hit.price === null ? null : hit.price * hit.unitsPerScan,
+          was: null,
+        });
+        return;
+      }
+      get<Card>(`${base}/barcodes/${encodeURIComponent(code.trim().slice(0, 64))}`)
+        .then((c) => setSeen({ name: c.name, price: c.price, was: c.was }))
+        .catch((e: unknown) => {
+          setSeen(null);
+          setProblem(scanProblem(e, null, code));
+          if (unregisteredAnswer(e))
+            void reportUnregistered(storeId, code, meta, e, { guest: true });
+        });
+    },
+    [base, catalog, storeId],
+  );
+
+  return (
+    <div className="stack scan-page" data-testid="guest-scan">
+      <Scanner onCode={onCode} live />
+      {problem ? (
+        <div className="notice error" role="status" data-testid="scan-note">
+          {problem}
+        </div>
+      ) : null}
+      {seen ? (
+        <section className="card guest-price" role="status" data-testid="guest-price">
+          <span className="grow">
+            <b>{seen.name}</b>
+            <span className="price">
+              {seen.price === null ? t('No price yet') : won(seen.price)}
+              {seen.was ? <span className="was">{won(seen.was)}</span> : null}
+            </span>
+          </span>
+          <button type="button" className="ghost" onClick={askToSignIn} data-testid="guest-add">
+            {t('Add')}
+          </button>
+        </section>
+      ) : null}
+      <ErrorNote error={page.error} />
+      {page.data ? (
+        <>
+          {page.data.menu.length ? (
+            <section className="stack" style={{ gap: 8 }}>
+              <div className="section-head">
+                <h2>{t('Menu')}</h2>
+              </div>
+              <div className="menu-grid" data-testid="menu">
+                {page.data.menu.map((c) => (
+                  <ProductTile key={c.productId} card={c} onAdd={askToSignIn} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+          {page.data.appSales.length ? (
+            <section className="stack" style={{ gap: 8 }}>
+              <div className="section-head">
+                <h2>{t('App-only prices')}</h2>
+              </div>
+              <div className="menu-grid">
+                {page.data.appSales.map((c) => (
+                  <ProductTile key={c.productId} card={c} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </>
+      ) : null}
+      <section className="card stack guest-note" data-testid="guest-note">
+        <span>{t('You are looking around as a guest. Scan anything to see its price.')}</span>
+        <button type="button" onClick={askToSignIn}>
+          {t('Create an account or sign in to buy')}
+        </button>
+      </section>
+    </div>
   );
 }
