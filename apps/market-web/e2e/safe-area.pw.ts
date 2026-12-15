@@ -146,9 +146,10 @@ test('distributor tabs use the same inset and are not double-counted', async ({ 
   await page.goto('/app/settings');
   await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
   await deviceInset(page);
+  // The Orders tab is Map since 2026-12-15 (owner); orders sit on Today.
   await expect(page.locator('nav.tabbar .tab-label')).toHaveText([
     'Today',
-    'Orders',
+    'Map',
     'Stores',
     'Warehouse',
     'More',
