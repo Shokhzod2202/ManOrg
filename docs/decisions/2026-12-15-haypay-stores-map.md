@@ -1,0 +1,7 @@
+# HayPay Stores tab is a map (owner, 2026-12-15)
+
+**Decision.** The Stores tab of HayPay (the client app) is a full-screen map. The top bar, the "Your stores" card and the bottom bar float on top of it. The page itself does not scroll: the map pans and zooms, and a long store list scrolls inside its own card (at most 42% of the screen). Each store that saved its place in the store app (Settings → Workplace location) gets a pin with its logo, or its first letter; tapping a pin opens the store. A store with no saved place stays in the list without a pin. The map opens on the store (one pin) or on all the pins together; with none, on all of Korea. The phone's location is asked for only when the person taps the locate button. Guests see the same map with the last opened store. The API now returns `latitude` and `longitude` with each of the client's stores and on a store's page (guest page included); a store's place is public, like its address. Tiles are OpenFreeMap's free "positron" style (no key), the same tiles the Haydar halal shops map uses, drawn with maplibre-gl. The halal shops map is not embedded, because its own search bar and panels would sit under HayPay's floating cards.
+
+**Why.** The owner asked for a map on the Stores page with the current store and the bottom bar on top of it.
+
+**Where.** `apps/client-web/src/components/stores-map.tsx`, `apps/client-web/src/app/app/stores/page.tsx`, `apps/client-web/src/app/client.css`, `apps/api/src/client/client.service.ts`, `packages/contracts/openapi.yaml`, `apps/api/test/api/client-guest.test.ts`

@@ -14127,6 +14127,8 @@ paths:
       description: >-
         Decided 2026-12-10 (owner): each store carries `logoUrl`, a signed link to its logo (or
         null), shown at the very top of the client app.
+        Decided 2026-12-15 (owner): each store also carries `latitude` and `longitude`, the
+        location the store saved in the store app (or null), for the map on HayPay's Stores tab.
       tags:
         - client
       x-tenant-scoped: false
@@ -14148,6 +14150,8 @@ paths:
                       additionalProperties: true
                       properties:
                         logoUrl: { type: [string, 'null'] }
+                        latitude: { type: [number, 'null'] }
+                        longitude: { type: [number, 'null'] }
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -14161,6 +14165,8 @@ paths:
       description: >-
         Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's
         points at this store and the last 20 changes.
+        Decided 2026-12-15 (owner): `store` also has `latitude` and `longitude` (or null), the
+        location the store saved, for its pin on the Stores tab map.
       tags:
         - client
       x-tenant-scoped: false
@@ -14395,6 +14401,8 @@ paths:
         is no points history, and the bank account is not shown (`bank` is null). Any other store id
         is 404, so the answer does not tell which organizations exist. Read-only; 120 requests a
         minute per address.
+        `store.latitude` and `store.longitude` are the location the store saved (or null), for the
+        guest's map; a store's location is public, like its address.
       tags:
         - client
       x-tenant-scoped: false

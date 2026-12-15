@@ -8,6 +8,9 @@ export interface StoreRow {
   basketCount: number;
   /** Decided 2026-12-10 (owner): the store's logo, shown at the very top of the app. */
   logoUrl?: string | null;
+  /** Decided 2026-12-15 (owner): the place the store saved, for the Stores tab map. */
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface Card {
@@ -28,7 +31,14 @@ export interface Bank {
 }
 
 export interface StorePage {
-  store: { id: string; name: string; address: string | null; phone: string | null };
+  store: {
+    id: string;
+    name: string;
+    address: string | null;
+    phone: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+  };
   menu: Card[];
   newProducts: Card[];
   appSales: Card[];
