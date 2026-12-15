@@ -2,6 +2,12 @@
 import Link from 'next/link';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { isPass, type PassCheck, PassResult } from '../../../components/pass-check';
+import {
+  NeedsCountBadge,
+  SCAN_MOVES,
+  ScanMoves,
+  type ScanMove,
+} from '../../../components/scan-stock';
 import { Scanner } from '../../../components/scanner';
 import { ErrorNote, HalalPill } from '../../../components/ui';
 import { ApiError, get, post } from '../../../lib/api';
@@ -9,10 +15,11 @@ import { shortDate, won } from '../../../lib/format';
 import { parseScaleBarcode, type ScaleLabel } from '../../../lib/scale-barcode';
 import { useSession } from '../../../lib/session';
 import { useAction } from '../../../lib/use-load';
-import { mark, t } from '../../../lib/i18n';
+import { t } from '../../../lib/i18n';
 
 interface Hit {
   unitsPerScan: number;
+  needsCount?: boolean;
   /** A scale label (decided 2026-12-09): one pack at the printed price. */
   scale?: ScaleLabel | null;
   product: { id: string; name: string; productCode: string | null; halalStatus: string };
@@ -20,14 +27,9 @@ interface Hit {
 interface StockRow {
   productId: string;
   onHand: number;
+  needsCount?: boolean;
   lots: { id: string; quantity: number; expiresOn: string | null; location: { name: string } }[];
 }
-type Mode = 'receive' | 'sale' | 'waste';
-const MODES: [Mode, string][] = [
-  ['receive', mark('Stock in')],
-  ['sale', mark('Sold')],
-  ['waste', mark('Write off')],
-];
 
 /**
  * The middle tab (decided 2026-12-06, store plan): read a barcode, then offer what fits the item.
@@ -38,7 +40,7 @@ export default function Scan() {
   const [hit, setHit] = useState<Hit | null>(null);
   const [stock, setStock] = useState<StockRow | null>(null);
   const [unknown, setUnknown] = useState<string | null>(null);
-  const [mode, setMode] = useState<Mode | null>(null);
+  const [mode, setMode] = useState<ScanMove | null>(null);
   const [quantity, setQuantity] = useState('1');
   const [expiresOn, setExpiresOn] = useState('');
   const [done, setDone] = useState<string | null>(null);
@@ -94,30 +96,45 @@ export default function Scan() {
     e.preventDefault();
     if (!hit || !mode) return;
     const q = Number(quantity);
-    const ok = await act.run(() =>
-      mode === 'receive'
-        ? post('/market/stock/receive', {
-            lines: [{ productId: hit.product.id, quantity: q, expiresOn: expiresOn || undefined }],
-          })
-        : post('/market/stock/out', {
-            kind: mode,
-            lines: [
-              {
-                productId: hit.product.id,
-                quantity: q,
-                // Sold from a scale label: the price printed on the pack.
-                ...(mode === 'sale' && hit.scale ? { unitPrice: hit.scale.price } : {}),
-              },
-            ],
-          }),
-    );
+    let waiting = false;
+    const ok = await act.run(async () => {
+      if (mode === 'count') {
+        const res = await post<{ status: string }>('/market/stock/count', {
+          lines: [{ productId: hit.product.id, counted: q }],
+        });
+        waiting = res.status === 'pending';
+        return res;
+      }
+      if (mode === 'receive') {
+        return post('/market/stock/receive', {
+          lines: [{ productId: hit.product.id, quantity: q, expiresOn: expiresOn || undefined }],
+        });
+      }
+      return post('/market/stock/out', {
+        kind: mode,
+        lines: [
+          {
+            productId: hit.product.id,
+            quantity: q,
+            // Sold from a scale label: the price printed on the pack.
+            ...(mode === 'sale' && hit.scale ? { unitPrice: hit.scale.price } : {}),
+          },
+        ],
+      });
+    });
     if (ok) {
+      const label = SCAN_MOVES.find((m) => m[0] === mode)?.[1] ?? 'Log Count';
       setDone(
-        t('{n}: {q} × {name}. Saved.', {
-          n: t(MODES.find((m) => m[0] === mode)?.[1]),
-          q,
-          name: hit.product.name,
-        }),
+        waiting
+          ? t('Log Count: {q} × {name}. Waiting for an admin.', {
+              q,
+              name: hit.product.name,
+            })
+          : t('{n}: {q} × {name}. Saved.', {
+              n: t(label),
+              q,
+              name: hit.product.name,
+            }),
       );
       setMode(null);
       setExpiresOn('');
@@ -180,7 +197,10 @@ export default function Scan() {
                 {stock ? t('{onHand} on hand', { onHand: stock.onHand }) : t(t('Not in stock yet'))}
               </span>
             </div>
-            <HalalPill status={hit.product.halalStatus} />
+            <span className="row" style={{ gap: 8 }}>
+              {(stock?.needsCount ?? hit.needsCount) ? <NeedsCountBadge /> : null}
+              <HalalPill status={hit.product.halalStatus} />
+            </span>
           </div>
           {hit.scale ? (
             <div className="notice" data-testid="scale-price">
@@ -204,28 +224,16 @@ export default function Scan() {
               ))}
             </div>
           ) : null}
-          <div className="grid3" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-            {MODES.map(([m, label]) => (
-              <button
-                key={m}
-                type="button"
-                className={mode === m ? '' : 'ghost'}
-                aria-pressed={mode === m}
-                onClick={() => setMode(m)}
-              >
-                {t(label)}
-              </button>
-            ))}
-          </div>
+          <ScanMoves mode={mode} onMode={setMode} />
           {mode ? (
             <form className="form" onSubmit={save}>
               <label>
-                {t('Quantity')}
+                {mode === 'count' ? t('Counted') : t('Quantity')}
                 <input
                   type="number"
-                  min={1}
-                  step="any"
-                  inputMode="decimal"
+                  min={mode === 'count' ? 0 : 1}
+                  step={mode === 'count' ? 1 : 'any'}
+                  inputMode={mode === 'count' ? 'numeric' : 'decimal'}
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
                   required

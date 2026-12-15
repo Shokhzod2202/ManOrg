@@ -465,6 +465,11 @@ export class SalesService {
     };
     return rows.map((r) => {
       const at = happenedAt(r);
+      // Decided 2026-12-15: `quantity` is the full amount sold, including units that were not
+      // on the shelf (`short_quantity`). Those short units stay in the sale, so revenue and
+      // COGS do not change: the short part is costed at the same last known unit cost. The
+      // short is a shelf problem (needs a count), not a smaller sale. A refund movement is
+      // the full amount too, so a refunded sale still nets to zero here.
       const units = -r.quantity;
       // A price charged at the till (a scale label, a POS import) comes before the shelf price.
       const price = r.unitPrice ?? priceAt(r.productId, at);

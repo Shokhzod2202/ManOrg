@@ -11,6 +11,7 @@ import {
 import { AiPrompt } from '../../../components/ai-prompt';
 import { STOCK_PROMPT } from '../../../lib/ai-prompts';
 import { Icon } from '../../../components/icons';
+import { NeedsCountBadge } from '../../../components/scan-stock';
 import { Scanner } from '../../../components/scanner';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { ApiError, get, post, put } from '../../../lib/api';
@@ -22,8 +23,8 @@ import { mark, t } from '../../../lib/i18n';
 import { matchesSearch } from '../../../lib/search';
 import { useHabit } from '../../../lib/habits';
 import {
-  keeps,
   paceLine,
+  rowMatchesFilter,
   StockOverview,
   type StatusItem,
   type StockFilter,
@@ -40,6 +41,7 @@ interface StockRow {
   categoryId?: string | null;
   barcodes?: string[];
   onHand: number;
+  needsCount?: boolean;
   nearestExpiry: string | null;
   expired: boolean;
   lots: {
@@ -801,6 +803,7 @@ const StockItem = memo(function StockItem({
               .join(' · ')}
           </span>
         </span>
+        {p.needsCount ? <NeedsCountBadge /> : null}
         {p.expired ? <span className="pill bad">{t('Expired')}</span> : null}
         {info?.state === 'low' ? <span className="pill warn">{t('Running out')}</span> : null}
         {info?.state === 'out' ? <span className="pill bad">{t('Out')}</span> : null}
@@ -905,7 +908,7 @@ export default function Inventory() {
     const scale = code ? scaleItemBarcodes(code) : [];
     const found = items.filter(
       (p) =>
-        keeps(filter, info.get(p.productId)) &&
+        rowMatchesFilter(filter, p.needsCount === true, info.get(p.productId)) &&
         (!code ||
           (p.barcodes ?? []).some((b) => b === code || scale.includes(b)) ||
           matchesSearch(code, [p.name, p.productCode])),
@@ -1013,6 +1016,20 @@ export default function Inventory() {
               onStockIn={() => setMoving(true)}
             />
           ) : null}
+          <div className="row">
+            <button
+              type="button"
+              className={filter === 'needs_count' ? '' : 'ghost'}
+              aria-pressed={filter === 'needs_count'}
+              data-testid="filter-needs-count"
+              onClick={() => setFilter(filter === 'needs_count' ? 'all' : 'needs_count')}
+            >
+              {t('Needs count')}
+              <span className="chip-n">
+                {(stock.data?.items ?? []).filter((p) => p.needsCount).length}
+              </span>
+            </button>
+          </div>
           <div id="stock-results" style={{ scrollMarginBottom: 120 }} />
           {filter === 'to_order' && status.data && !q.trim() ? (
             <ToOrder

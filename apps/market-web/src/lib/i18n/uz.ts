@@ -395,6 +395,9 @@ export const uz: Record<string, string> = {
     'Joylashuv ulashilmadi. Koordinatalarni qoʻlda kiriting.',
   Longitude: 'Uzunlik',
   Look: 'Koʻrinish',
+  'Log Count': 'Sanoqni yozish',
+  'Log Count: {q} × {name}. Waiting for an admin.':
+    'Sanoqni yozish: {q} × {name}. Administrator kutilmoqda.',
   'Look and language': 'Ko‘rinish va til',
   'Lost a phone, or signed in on a shared computer? End every session.':
     'Telefonni yoʻqotdingizmi yoki umumiy kompyuterda kirdingizmi? Barcha seanslarni tugating.',
@@ -1662,8 +1665,8 @@ export const uz: Record<string, string> = {
   'Nothing matches “{q}”. Try fewer letters, or scan the barcode.':
     '“{q}” boʻyicha hech narsa topilmadi. Kamroq harf yozing yoki shtrix-kodni skanerlang.',
   'Nothing to suggest until sales are recorded.': 'Savdolar yozilmaguncha taklif yoʻq.',
-  'Nothing was stocked in or counted yet, so the numbers start from 0 and sales take them below it. Count what is on your shelves once; after that, deliveries you take in and sales keep it right.':
-    'Hali hech narsa qabul qilinmagan yoki sanalmagan, shuning uchun raqamlar 0 dan boshlanadi va savdolar ularni 0 dan pastga tushiradi. Javonlardagini bir marta sanang; keyin qabul qilingan yetkazmalar va savdolar uni toʻgʻri ushlab turadi.',
+  'Nothing was stocked in or counted yet, so the numbers start from 0. A sale of more than you have stays at 0 and the item needs a count. Count what is on your shelves once; after that, deliveries you take in and sales keep it right.':
+    'Hali hech narsa qabul qilinmagan yoki sanalmagan, shuning uchun raqamlar 0 dan boshlanadi. Qo‘lingizdagidan ko‘p sotsangiz, qoldiq 0 da qoladi va mahsulotni sanash kerak. Javonlardagini bir marta sanang; keyin qabul qilingan yetkazmalar va savdolar uni toʻgʻri ushlab turadi.',
   'Order enough for': 'Shuncha muddatga buyurtma',
   Out: 'Tugagan',
   'Running out': 'Tugayapti',
@@ -2406,6 +2409,7 @@ export const uz: Record<string, string> = {
   'Not a deposit': 'Kirim emas',
   Depositor: 'Kirim qiluvchi',
   'Needs a person': 'Odam kerak',
+  'Needs count': 'Sanash kerak',
   'No matching transfer': 'Mos o‘tkazma yo‘q',
   'Auto-confirm was off': 'Avtotasdiq o‘chiq edi',
   'Matched order': 'Mos buyurtma',

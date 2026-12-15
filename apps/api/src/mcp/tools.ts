@@ -802,6 +802,37 @@ export const TOOLS: Tool[] = [
     }),
   }),
   tool({
+    name: 'count_stock',
+    title: 'Set stock to a counted amount',
+    description:
+      'Sets stock on hand to the counted number (an absolute count, not an addition and not a delivery). Use this when someone says how many are on the shelf ("we have N" or a shelf count). An admin’s count applies at once; an employee’s count waits for an admin. receive_stock is only for goods that arrived.',
+    input: z.object({
+      lines: z
+        .array(
+          z.object({
+            product_id: id('product'),
+            counted: z.number().int().min(0).max(1_000_000),
+          }),
+        )
+        .min(1)
+        .max(500),
+      note: z.string().max(200).optional().describe('Where it was counted, e.g. aisle 3.'),
+      location_id: id('location').optional(),
+    }),
+    write: true,
+    scope: 'inventory',
+    types: MARKET,
+    call: (a) => ({
+      method: 'POST',
+      path: '/market/stock/count',
+      body: {
+        ...(a.note ? { note: a.note } : {}),
+        ...(a.location_id ? { locationId: a.location_id } : {}),
+        lines: a.lines.map((l) => ({ productId: l.product_id, counted: l.counted })),
+      },
+    }),
+  }),
+  tool({
     name: 'record_stock_out',
     title: 'Record sales or a write-off (also for earlier days)',
     description: [

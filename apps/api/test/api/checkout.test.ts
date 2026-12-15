@@ -459,7 +459,8 @@ describe('CL-12 to CL-14, HC-6, HC-11, PASS: pay by transfer, approve, pass', ()
     const report = (await adm().get('/market/stock').expect(200)).body.items.find(
       (i: { productId: string }) => i.productId === samsa,
     );
-    expect(report.onHand).toBe(-2);
+    // Samsa was sold with nothing on the shelf, so the refund puts none back (decided 2026-12-15).
+    expect(report.onHand).toBe(0);
     await adm()
       .put('/checkout/settings')
       .send({

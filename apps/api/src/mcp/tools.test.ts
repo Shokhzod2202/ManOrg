@@ -21,6 +21,7 @@ describe('MCP tools (decided 2026-12-08)', () => {
     const names = visibleTools('write', ['inventory'], 'contractor').map((t) => t.name);
     expect(names).toContain('whoami');
     expect(names).toContain('receive_stock');
+    expect(names).toContain('count_stock');
     expect(names).not.toContain('list_products');
     expect(names).not.toContain('place_order');
   });
@@ -41,6 +42,20 @@ describe('MCP tools (decided 2026-12-08)', () => {
       update.input.parse({ product_id: '11111111-2222-4333-8444-555555555555', version: 3 }),
     );
     expect(call).toMatchObject({ method: 'PATCH', ifMatch: 3 });
+  });
+
+  it('count_stock sets an absolute count through the stock count endpoint', () => {
+    const count = TOOLS.find((t) => t.name === 'count_stock')!;
+    const id = '11111111-2222-4333-8444-555555555555';
+    expect(
+      count.call(count.input.parse({ lines: [{ product_id: id, counted: 4 }], note: 'Aisle 1' })),
+    ).toEqual({
+      method: 'POST',
+      path: '/market/stock/count',
+      body: { note: 'Aisle 1', lines: [{ productId: id, counted: 4 }] },
+    });
+    expect(count.write).toBe(true);
+    expect(count.scope).toBe('inventory');
   });
 
   it('dates are Seoul days', () => {
