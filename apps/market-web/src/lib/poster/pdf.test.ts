@@ -28,6 +28,8 @@ const fonts: PosterFontBytes = {
   jakarta800: font('PlusJakartaSans-ExtraBold.ttf'),
   kr700: font('NotoSansKR-Bold.woff'),
   kr800: font('NotoSansKR-ExtraBold.woff'),
+  cy700: font('NotoSans-Cyrillic-Bold.woff'),
+  cy800: font('NotoSans-Cyrillic-ExtraBold.woff'),
 };
 
 async function renderPng(pdf: Uint8Array): Promise<{ png: Uint8Array; scale: number }> {
@@ -45,7 +47,7 @@ async function renderPng(pdf: Uint8Array): Promise<{ png: Uint8Array; scale: num
 describe('join poster PDF', () => {
   it('is one A3 page in each language, and the QR is the join link with src=qr', async () => {
     const built = await Promise.all(
-      (['en', 'ko', 'uz'] as const).map(async (locale) => ({
+      (['en', 'ko', 'uz', 'ru'] as const).map(async (locale) => ({
         locale,
         pdf: await buildPosterPdf(
           {

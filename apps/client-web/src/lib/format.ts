@@ -1,4 +1,4 @@
-import { intl, t } from './i18n';
+import { countKey, intl, t } from './i18n';
 import { localDate } from './dates';
 
 /** Whole won, the way people in Korea read prices. */
@@ -40,7 +40,7 @@ export function daysUntil(iso: string): number {
  * word used (the language test reads them from the count() calls).
  */
 export function count(n: number, word: string): string {
-  return t(n === 1 ? `{n} ${word}` : `{n} ${word}s`, { n });
+  return t(countKey(n, word), { n });
 }
 
 /** The short weekday name in the chosen language; 0 is Sunday. */

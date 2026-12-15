@@ -72,6 +72,9 @@ export interface PosterFontBytes {
   jakarta800: Uint8Array;
   kr700: Uint8Array;
   kr800: Uint8Array;
+  /** Decided 2026-12-15 (owner): Russian. Noto Sans Cyrillic, painted as outlines like Hangul. */
+  cy700: Uint8Array;
+  cy800: Uint8Array;
 }
 
 export interface PosterPdfInput {
@@ -89,6 +92,8 @@ const FONT_URLS: Record<keyof PosterFontBytes, string> = {
   jakarta800: withBase(POSTER_FONT_FILES.jakarta800),
   kr700: withBase(POSTER_FONT_FILES.kr700),
   kr800: withBase(POSTER_FONT_FILES.kr800),
+  cy700: withBase(POSTER_FONT_FILES.cy700),
+  cy800: withBase(POSTER_FONT_FILES.cy800),
 };
 
 /**
@@ -118,6 +123,8 @@ interface Fonts {
   j800: PDFFont;
   k700: OutlineFace;
   k800: OutlineFace;
+  c700: OutlineFace;
+  c800: OutlineFace;
   jakartaHas: (font: PDFFont, cp: number) => boolean;
 }
 
@@ -163,8 +170,12 @@ function latinOf(fonts: Fonts, weight: Weight): PDFFont {
   return fonts.j600;
 }
 
-function krOf(fonts: Fonts, weight: Weight): OutlineFace {
-  return weight === 800 ? fonts.k800 : fonts.k700;
+/** The outline face that has this character: Hangul and ₩ first, then Cyrillic. */
+function outlineFor(fonts: Fonts, weight: Weight, cp: number): OutlineFace | null {
+  const kr = weight === 800 ? fonts.k800 : fonts.k700;
+  if (kr.has(cp)) return kr;
+  const cy = weight === 800 ? fonts.c800 : fonts.c700;
+  return cy.has(cp) ? cy : null;
 }
 
 /** Font y goes up; drawSvgPath flips y, so the path is stored with y negated. */
@@ -201,8 +212,8 @@ function outlineSvg(path: FkPath): string {
 function advancePt(fonts: Fonts, weight: Weight, cp: number, sizePt: number): number {
   const latin = latinOf(fonts, weight);
   if (fonts.jakartaHas(latin, cp)) return latin.widthOfTextAtSize(String.fromCodePoint(cp), sizePt);
-  const kr = krOf(fonts, weight);
-  if (kr.has(cp)) return (kr.glyph(cp).advanceWidth / kr.unitsPerEm) * sizePt;
+  const face = outlineFor(fonts, weight, cp);
+  if (face) return (face.glyph(cp).advanceWidth / face.unitsPerEm) * sizePt;
   return sizePt * 0.3;
 }
 
@@ -250,16 +261,15 @@ function drawLine(
   const size = mm(sizeMm);
   let x = xPt;
   const latin = latinOf(fonts, weight);
-  const kr = krOf(fonts, weight);
   for (const ch of text) {
     const cp = ch.codePointAt(0) ?? 0;
     if (fonts.jakartaHas(latin, cp)) {
       page.drawText(ch, { x, y: baselinePt, size, font: latin, color });
-    } else if (kr.has(cp)) {
-      const glyph = kr.glyph(cp);
-      const svg = outlineSvg(glyph.path);
-      const scale = size / kr.unitsPerEm;
-      if (svg) page.drawSvgPath(svg, { x, y: baselinePt, scale, color });
+    } else {
+      const face = outlineFor(fonts, weight, cp);
+      const svg = face ? outlineSvg(face.glyph(cp).path) : '';
+      if (face && svg)
+        page.drawSvgPath(svg, { x, y: baselinePt, scale: size / face.unitsPerEm, color });
     }
     x += advancePt(fonts, weight, cp, size) + track * size;
   }
@@ -656,6 +666,8 @@ export async function buildPosterPdf(
     j800,
     k700: face(bytes.kr700),
     k800: face(bytes.kr800),
+    c700: face(bytes.cy700),
+    c800: face(bytes.cy800),
     jakartaHas: (font, cp) => sets.get(font)?.has(cp) ?? false,
   };
   const copy = posterCopyFor(input.locale, input.bonus);
