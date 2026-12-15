@@ -344,6 +344,7 @@ export const uz: Record<string, string> = {
   Hidden: 'Yashirin',
   Hide: 'Yashirish',
   History: 'Tarix',
+  'History ({n})': 'Tarix ({n})',
   Hours: 'Soatlar',
   'How far back': 'Qancha oldingacha',
   'How things are done here, step by step. Staff read them; admins write them.':
