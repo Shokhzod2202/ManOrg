@@ -106,6 +106,8 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
             { href: '/app/products', label: mark('Catalog & Products'), icon: 'tag' },
             { href: '/app/promotions', label: mark('Promotions'), icon: 'star' },
             { href: '/app/tiers', label: mark('Price tiers'), icon: 'wallet' },
+            // Decided 2026-12-15 (owner): the join link and store groups, apart from the Stores tab.
+            { href: '/app/customers/settings', label: mark('Store settings'), icon: 'gear' },
             SCAN,
             PAYMENTS,
           ],

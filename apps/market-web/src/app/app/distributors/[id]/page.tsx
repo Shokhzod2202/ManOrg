@@ -3,11 +3,11 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Icon } from '../../../../components/icons';
-import { SupplierAutoStockIn } from '../../../../components/auto-stock-in';
 import { InvoiceList, useInvoices } from '../../../../components/invoices';
 import { Chat } from '../../../../components/chat';
 import { OrderForm } from '../../../../components/order-form';
 import { SharedDocs } from '../../../../components/shared-docs';
+import { SupplierLogo } from '../../../../components/supplier-logo';
 import {
   ConfirmLogged,
   type Payment,
@@ -101,30 +101,28 @@ export default function DistributorPage() {
             </div>
           ) : (
             <>
-              <div className="sup-head">
-                <h1>{s.organization.name}</h1>
-                <span className="muted small">
-                  {[
-                    t(s.organization.typeLabel),
-                    s.tier
-                      ? t('{name} −{discountPercent}%', {
-                          name: s.tier.name,
-                          discountPercent: s.tier.discountPercent,
-                        })
-                      : null,
-                    s.organization.type === 'distributor' ? nextCutoff(s) : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
+              <div className="sup-head-row">
+                <SupplierLogo org={s.organization} size={52} />
+                <div className="sup-head">
+                  <h1>{s.organization.name}</h1>
+                  <span className="muted small">
+                    {[
+                      t(s.organization.typeLabel),
+                      s.tier
+                        ? t('{name} −{discountPercent}%', {
+                            name: s.tier.name,
+                            discountPercent: s.tier.discountPercent,
+                          })
+                        : null,
+                      s.organization.type === 'distributor' ? nextCutoff(s) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </div>
               </div>
-              {/* Decided 2026-12-13 (owner, #53): this supplier's own Auto Stock In switch. */}
-              <SupplierAutoStockIn
-                key={s.organization.id}
-                supplierId={s.organization.id}
-                initial={s.autoStockIn ?? false}
-                admin={org?.role === 'admin'}
-              />
+              {/* Decided 2026-12-15 (owner): Auto Stock In is switched only in the Suppliers list,
+                  beside each supplier; this page keeps to ordering. */}
               <nav className="tabs" role="tablist" aria-label={s.organization.name}>
                 {TABS.map(([k, label, icon]) => (
                   <button

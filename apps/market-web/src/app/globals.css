@@ -773,6 +773,34 @@ main.content {
   justify-content: center;
   flex: none;
 }
+/* Decided 2026-12-15 (owner): a supplier's logo, round, on a light ring so a white logo shows. */
+.supplier-logo {
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line);
+}
+/* Decided 2026-12-15 (owner): the Stores tab's title with its search to the right. */
+.stores-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.stores-head h1 {
+  margin: 0;
+  font-size: 1.7rem;
+  flex: none;
+}
+.stores-head .order-search-box {
+  flex: 1;
+}
+.stores-head .order-search-box input {
+  padding: 10px 0;
+}
+.sup-head-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
 /* Decided 2026-12-15 (owner): the Map tab fills the space between the top bar and the tab bar. */
 .main-col:has(.map-page) {
   display: flex;
