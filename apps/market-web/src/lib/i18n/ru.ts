@@ -2536,22 +2536,8 @@ export const ru: Record<string, string> = {
   'Log Count: {q} × {name}. Waiting for an admin.':
     'Пересчёт записан: {q} × {name}. Ждёт администратора.',
   'Needs count': 'Нужен пересчёт',
-  // Scan card (added on main 2026-12-15). The confirm lines came with #79 after Russian landed.
-  Confirm: 'Подтвердить',
+  // Scan card (added on main 2026-12-15).
   'History ({n})': 'История ({n})',
-  'Log Count: batch expiring {expiresOn}: {before} → {counted}. Total stock goes from {totalBefore} to {totalAfter}.':
-    'Пересчёт: партия со сроком {expiresOn}: {before} → {counted}. Всего на складе было {totalBefore}, станет {totalAfter}.',
-  'Log Count: sets total stock to {counted} (now {now})':
-    'Пересчёт: всего на складе станет {counted} (сейчас {now})',
-  'Sets the total on hand, every batch.': 'Задаёт весь остаток, по всем партиям.',
-  'Sold: removes {remove} → stock goes from {before} to {after}':
-    'Продано: убирает {remove} → остаток с {before} на {after}',
-  'Stock in: adds {add} to the batch expiring {expiresOn}: {before} → {after}. Stock goes from {totalBefore} to {totalAfter}.':
-    'Приход: добавляет {add} в партию со сроком {expiresOn}: {before} → {after}. Остаток с {totalBefore} на {totalAfter}.',
-  'Stock in: adds {add} → stock goes from {before} to {after}':
-    'Приход: добавляет {add} → остаток с {before} на {after}',
-  'Write off: removes {remove} → stock goes from {before} to {after}':
-    'Списание: убирает {remove} → остаток с {before} на {after}',
   'Nothing was stocked in or counted yet, so the numbers start from 0. A sale of more than you have stays at 0 and the item needs a count. Count what is on your shelves once; after that, deliveries you take in and sales keep it right.':
     'Ещё ничего не оприходовано и не пересчитано, поэтому всё начинается с 0. Если продано больше, чем есть, остаток остаётся 0, и товару нужен пересчёт. Пересчитайте полки один раз — дальше приход поставок и продажи будут держать остаток верным.',
   // Decided 2026-12-15: Near expiry list, confirm and the daily count.
