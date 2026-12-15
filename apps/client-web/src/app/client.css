@@ -9,6 +9,60 @@
 }
 .client .top {
   margin: -12px -14px 8px;
+  /* Same top inset as the store shell, so a reported status-bar inset is not painted over. */
+  padding-top: max(8px, env(safe-area-inset-top));
+}
+/* Decided 2026-12-15: the client page is its own scroller and the tab bar sits in the shell,
+   not on a page box taller than the screen. Same fallbacks as the store app: 100vh, 100dvh,
+   -webkit-fill-available, then --app-height from visualViewport. The nav stays outside the
+   scroller. */
+html:has(.client-shell),
+html:has(.client-shell) body {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  transform: none;
+}
+@supports (height: -webkit-fill-available) {
+  html:has(.client-shell),
+  html:has(.client-shell) body {
+    height: -webkit-fill-available;
+  }
+}
+html.has-app-height:has(.client-shell),
+html.has-app-height:has(.client-shell) body {
+  height: var(--app-height);
+  max-height: var(--app-height);
+}
+.client-shell {
+  position: fixed;
+  top: var(--app-top, 0px);
+  right: 0;
+  left: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  transform: none;
+}
+@supports (height: -webkit-fill-available) {
+  .client-shell {
+    height: -webkit-fill-available;
+  }
+}
+html.has-app-height .client-shell {
+  height: var(--app-height);
+  max-height: var(--app-height);
+}
+.client-shell > .client {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.client-shell > .tabbar {
+  position: absolute;
 }
 .client .top h1 {
   font-size: 1.25rem;

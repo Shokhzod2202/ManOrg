@@ -32,18 +32,34 @@
   color-scheme: light;
   /* Same bottom inset as the store app, so this tab bar clears the home indicator too.
      env() and Telegram's device inset are the same edge (max). Telegram's content inset
-     is its own chrome and is added once. --safe-area-inset-bottom is the test shim. */
+     is its own chrome and is added once. --safe-area-inset-bottom is the test shim.
+     --safe-bottom-floor is 0 in a browser. A home-screen app raises it (below) because
+     iOS standalone often reports env(safe-area-inset-bottom) as 0 even with
+     viewport-fit=cover. The floor sits inside the max(), so a real inset is not added
+     on top of it. */
   --tab-body: 64px;
   --tab-float: 12px;
+  --safe-bottom-floor: 0px;
   --safe-bottom: calc(
     max(
-        0px,
+        var(--safe-bottom-floor, 0px),
         env(safe-area-inset-bottom, 0px),
         var(--tg-safe-area-inset-bottom, 0px),
         var(--safe-area-inset-bottom, 0px)
       ) +
       var(--tg-content-safe-area-inset-bottom, 0px)
   );
+}
+/* 20px is enough to lift the labels off the home-indicator pill when env() is 0.
+   A reported inset (usually 34px) is larger and wins. The class covers iOS, where
+   display-mode can stay "browser" while navigator.standalone is true. */
+@media (display-mode: standalone) {
+  :root {
+    --safe-bottom-floor: 20px;
+  }
+}
+html.ios-standalone {
+  --safe-bottom-floor: 20px;
 }
 * {
   box-sizing: border-box;

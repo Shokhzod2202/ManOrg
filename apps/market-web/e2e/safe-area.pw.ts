@@ -78,6 +78,43 @@ test('the last settings row stays above the taller bar', async ({ page }) => {
   expect(box.y + box.height).toBeLessThanOrEqual(bar.y + 1);
 });
 
+test('the phone shell stays inside the viewport', async ({ page }) => {
+  await mockStore(page, { orgType: 'distributor' });
+  await page.goto('/app');
+  await expect(page.locator('nav.tabbar')).toBeVisible();
+  const vh = page.viewportSize()!.height;
+  const shell = (await page.locator('.shell').boundingBox())!;
+  expect(shell.y).toBeGreaterThanOrEqual(0);
+  expect(shell.y + shell.height).toBeLessThanOrEqual(vh + 1);
+  const height = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--app-height').trim(),
+  );
+  expect(height).toBe(`${vh}px`);
+  for (const sel of ['html', 'body', '.shell']) {
+    const transform = await page
+      .locator(sel)
+      .first()
+      .evaluate((el) => getComputedStyle(el).transform);
+    expect(transform === 'none').toBe(true);
+  }
+});
+
+test('an iOS standalone floor is 20px and a real inset replaces it', async ({ page }) => {
+  await mockStore(page, { orgType: 'distributor' });
+  await page.goto('/app/settings');
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+  await page.evaluate(() => document.documentElement.classList.add('ios-standalone'));
+  // Chromium's env() is 0. The floor lifts the labels; it must not stack on a real inset.
+  expect(await padding(page)).toBe('20px');
+  await expectLabelsAboveInset(page, 20);
+  await deviceInset(page);
+  expect(await padding(page)).toBe('34px');
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty('--tg-content-safe-area-inset-bottom', '20px');
+  });
+  expect(await padding(page)).toBe('54px');
+});
+
 test('distributor tabs use the same inset and are not double-counted', async ({ page }) => {
   await mockStore(page, { orgType: 'distributor' });
   await page.goto('/app/settings');
