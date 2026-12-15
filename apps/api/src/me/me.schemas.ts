@@ -8,7 +8,7 @@ export const updateMeSchema = z
     email: email.optional(),
     password: password.optional(),
     currentPassword: z.string().min(1).max(200).optional(),
-    locale: z.enum(['en', 'ko', 'uz']).optional(),
+    locale: z.enum(['en', 'ko', 'uz', 'ru']).optional(),
     /** Choices that stay until the person changes them (decided 2026-11-13). */
     preferences: z
       .strictObject({
