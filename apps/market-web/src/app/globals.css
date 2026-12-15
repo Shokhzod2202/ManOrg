@@ -4447,9 +4447,11 @@ button.inbox-actions:active,
 button.inbox-chat:active {
   transform: scale(0.97);
 }
+/* Decided 2026-12-15: the waiting state is drawn from the theme's own card and red, so the title
+   stays readable in Night (it was a fixed white gradient under light text). */
 button.inbox-actions.due {
-  border-color: #f3c7c2;
-  background: linear-gradient(180deg, #fff, #fff6f5);
+  border-color: color-mix(in srgb, var(--red) 30%, var(--line));
+  background: linear-gradient(180deg, var(--card), color-mix(in srgb, var(--red) 6%, var(--card)));
 }
 button.inbox-actions.on {
   border-color: var(--green);
@@ -4460,9 +4462,13 @@ button.inbox-actions.on {
   min-width: 0;
   line-height: 1.2;
 }
+/* Decided 2026-12-15: a long title (Uzbek, Russian) ends in "…" instead of running under the
+   count or the check mark, which keep their size. */
 .inbox-actions-text b {
   font-size: 0.86rem;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .inbox-actions-text span {
   font-size: 0.74rem;
@@ -4472,6 +4478,7 @@ button.inbox-actions.on {
   text-overflow: ellipsis;
 }
 .inbox-count {
+  flex: none;
   display: grid;
   place-items: center;
   min-width: 28px;
@@ -4486,6 +4493,7 @@ button.inbox-actions.on {
   animation: inbox-pulse 2.4s ease-out infinite;
 }
 .inbox-ok {
+  flex: none;
   display: grid;
   place-items: center;
   width: 28px;
