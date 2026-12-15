@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { AppViewport } from '../components/app-viewport';
 import { TelegramAccounts } from '../components/telegram-accounts';
+import { APP_VIEWPORT_BOOT } from '../lib/app-viewport';
 import { LocaleRoot } from '../lib/i18n';
 import { SessionProvider } from '../lib/session';
 import { THEME_BOOT } from '../lib/theme';
@@ -11,11 +13,17 @@ export const metadata: Metadata = {
   title: 'Haydar Store · Halal stores and distributors',
   description:
     'Order from halal distributors at your own price, keep stock and expiry dates in check, and run your store or warehouse in one place.',
-  icons: { icon: '/logo.png' },
+  applicationName: 'Haydar',
+  icons: { icon: '/logo.png', apple: '/logo.png' },
+  // default, not black-translucent: an opaque status bar keeps the webview below it.
+  // black-translucent lays the page under the status bar and, on iOS standalone, shifts
+  // the whole shell down by that height so the tab bar runs off the bottom.
+  appleWebApp: { capable: true, title: 'Haydar', statusBarStyle: 'default' },
 };
 
 // viewportFit cover: env(safe-area-inset-*) is the home indicator in Safari, the
 // home-screen app and Telegram's browser, so the tab bar can pad under its labels.
+// themeColor matches the manifest and the page background (paper), same as the client app.
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
@@ -27,6 +35,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Visible height before first paint (decided 2026-12-15). */}
+        <script dangerouslySetInnerHTML={{ __html: APP_VIEWPORT_BOOT }} />
         {/* The chosen look applies before the first paint (decided 2026-12-08). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -37,6 +47,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
+        <AppViewport />
         {/* The session stays mounted when the language changes; the screens re-render. */}
         <SessionProvider>
           <LocaleRoot>

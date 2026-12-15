@@ -35,18 +35,34 @@
      floating pill; Classic sets it to 0. --safe-bottom is the home indicator.
      env() and Telegram's device inset are the same edge, so they are max()'d, and a
      test can set --safe-area-inset-bottom where env() cannot be simulated. Telegram's
-     content inset is its own chrome and is added once, not stacked on the device inset. */
+     content inset is its own chrome and is added once, not stacked on the device inset.
+     --safe-bottom-floor is 0 in a browser. A home-screen app raises it (below) because
+     iOS standalone often reports env(safe-area-inset-bottom) as 0 even with
+     viewport-fit=cover. The floor sits inside the max(), so a real inset is not added
+     on top of it. */
   --tab-body: 64px;
   --tab-float: 12px;
+  --safe-bottom-floor: 0px;
   --safe-bottom: calc(
     max(
-        0px,
+        var(--safe-bottom-floor, 0px),
         env(safe-area-inset-bottom, 0px),
         var(--tg-safe-area-inset-bottom, 0px),
         var(--safe-area-inset-bottom, 0px)
       ) +
       var(--tg-content-safe-area-inset-bottom, 0px)
   );
+}
+/* 20px is enough to lift the labels off the home-indicator pill when env() is 0.
+   A reported inset (usually 34px) is larger and wins. The class covers iOS, where
+   display-mode can stay "browser" while navigator.standalone is true. */
+@media (display-mode: standalone) {
+  :root {
+    --safe-bottom-floor: 20px;
+  }
+}
+html.ios-standalone {
+  --safe-bottom-floor: 20px;
 }
 * {
   box-sizing: border-box;
@@ -296,7 +312,9 @@ th.num {
 }
 
 /* App shell: phone first. A header with the organization, a floating tab bar with Scan in the
-   middle, More for the rest. From 900px wide the same menu is a sidebar. */
+   middle, More for the rest. From 900px wide the same menu is a sidebar.
+   min-height: 100vh is the wide-screen floor. On a phone it is cancelled (below): in the
+   iPhone home-screen app 100vh is taller than the visible screen. */
 .shell {
   min-height: 100vh;
 }
@@ -617,25 +635,58 @@ main.content {
 /* Decided 2026-12-14 (issue #52): on phone widths the shell is its own scroller and the tab bar
    sits inside it, not position: fixed on the page. iOS 26 can leave the page shifted after the
    keyboard or a picker closes and then painted the fixed bar mid-screen; a shell that never moves
-   keeps it at the bottom. Same look: a floating pill 12px from the edges, over the content. */
+   keeps it at the bottom. Same look: a floating pill 12px from the edges, over the content.
+   Decided 2026-12-15: that shell is the visible viewport. height: 100% of the page box, capped
+   by 100dvh, was still taller than the iPhone home-screen screen (100dvh itself was), so the
+   absolute tab bar sat past the bottom edge. Fallbacks, oldest first: 100vh, 100dvh,
+   -webkit-fill-available. --app-height (visualViewport.height, set before paint) wins when the
+   head script has run. Nothing above the shell is transformed, so fixed layers keep the screen
+   as their box. */
 @media (max-width: 899px) {
   html:has(.shell),
   html:has(.shell) body {
-    height: 100%;
+    height: 100vh;
+    height: 100dvh;
     overflow: hidden;
+    overscroll-behavior: none;
+    transform: none;
   }
-  /* Decided 2026-12-14: the shell is as tall as the page box (100% of html and body), not 100dvh.
-     In the iPhone home-screen app (iOS 26) 100dvh came out taller than the screen, so the shell ran
-     off the bottom and the tab bar's labels were cut off. 100% is the same box the old
-     position: fixed bar sat in. 100dvh stays only as a ceiling, for a browser whose page box
-     reaches under its own toolbar. */
+  @supports (height: -webkit-fill-available) {
+    html:has(.shell),
+    html:has(.shell) body {
+      height: -webkit-fill-available;
+    }
+  }
+  html.has-app-height:has(.shell),
+  html.has-app-height:has(.shell) body {
+    height: var(--app-height);
+    max-height: var(--app-height);
+  }
   .shell {
-    position: relative;
-    height: 100%;
+    position: fixed;
+    top: var(--app-top, 0px);
+    right: 0;
+    left: 0;
+    /* Cancels min-height: 100vh, which would stretch the shell past a shorter visible height. */
+    min-height: 0;
+    height: 100vh;
+    height: 100dvh;
     max-height: 100dvh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    overscroll-behavior: none;
+    transform: none;
+  }
+  @supports (height: -webkit-fill-available) {
+    .shell {
+      height: -webkit-fill-available;
+      max-height: -webkit-fill-available;
+    }
+  }
+  html.has-app-height .shell {
+    height: var(--app-height);
+    max-height: var(--app-height);
   }
   .main-col {
     flex: 1 1 auto;
