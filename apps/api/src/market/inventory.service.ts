@@ -951,9 +951,13 @@ export class InventoryService {
    * Applies counted - system to today's stock, so sales and deliveries made since the count are
    * kept. For an admin's own count system is today's stock, so the result is the counted number.
    *
-   * A line with `expiresOn` (null included) applies that difference to the one lot with that
-   * expiry and no lot code, creating it when the count adds units. A line without `expiresOn`
-   * still adjusts the location's whole on-hand, as before.
+   * A line with `expiresOn` (null included) sets the one lot with that expiry and no lot code,
+   * creating it when the count adds units. A line without `expiresOn` sets the location's whole
+   * on-hand (decided 2026-12-15): a reduction is taken from the soonest-expiring lot first, lots
+   * with no date last, and each lot stops at 0. A higher count fills negative lots back to 0,
+   * then adds the rest to the lot with no expiry date and no lot code. Every change is a stock
+   * movement; lot rows are not removed. The take is capped at the positive lots, so a count does
+   * not record a shortfall and Needs count stays cleared.
    */
   private async applyCount(
     tx: Tx,
@@ -977,6 +981,7 @@ export class InventoryService {
       }
       const before = await this.onHandAt(tx, org.organizationId, l.productId, locationId);
       const diff = l.counted - l.system;
+      let moved = diff;
       if (diff > 0) {
         // Lots that went below zero (a shortfall) are filled back to zero first.
         let left = diff;
@@ -987,6 +992,7 @@ export class InventoryService {
             locationId,
             quantity: { lt: 0 },
           },
+          orderBy: [{ expiresOn: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }],
         });
         const parts: { quantity: number; expiresOn: string | null; lotCode: string | null }[] = [];
         for (const lot of negative) {
@@ -1012,19 +1018,37 @@ export class InventoryService {
           });
         }
       } else if (diff < 0) {
-        await takeStock(tx, {
-          organizationId: org.organizationId,
-          productId: l.productId,
-          locationId,
-          quantity: -diff,
-          kind: 'count',
-          actorId: user.userId,
-          reason: 'Stock count',
-          refType: 'stock_count',
-          refId: countId,
+        // Soonest expiry first, undated last (takeStock). Cap at the positive lots so this
+        // count does not write short_quantity, which would turn Needs count back on.
+        const positive = await tx.stockLot.findMany({
+          where: {
+            organizationId: org.organizationId,
+            productId: l.productId,
+            locationId,
+            quantity: { gt: 0 },
+          },
+          select: { quantity: true },
         });
+        const take = Math.min(
+          -diff,
+          positive.reduce((sum, lot) => sum + lot.quantity, 0),
+        );
+        moved = -take;
+        if (take > 0) {
+          await takeStock(tx, {
+            organizationId: org.organizationId,
+            productId: l.productId,
+            locationId,
+            quantity: take,
+            kind: 'count',
+            actorId: user.userId,
+            reason: 'Stock count',
+            refType: 'stock_count',
+            refId: countId,
+          });
+        }
       }
-      if (diff !== 0) changes.push({ productId: l.productId, before, counted: before + diff });
+      if (moved !== 0) changes.push({ productId: l.productId, before, counted: before + moved });
     }
     if (changes.length) {
       await this.audit.record(tx, {

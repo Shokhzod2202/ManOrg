@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './icons';
+import { ErrorNote } from './ui';
 import { shortDate } from '../lib/format';
 import { mark, t } from '../lib/i18n';
 
@@ -47,6 +48,7 @@ export interface ScanLot {
   id: string;
   quantity: number;
   expiresOn: string | null;
+  lotCode?: string | null;
   location: { name: string };
 }
 
@@ -90,6 +92,99 @@ export function ScanHistory({ lots }: { lots: ScanLot[] }) {
           ))}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * Asks before a Scan card save. Confirm is the primary button; Cancel and Escape return to the
+ * form. Focus stays inside the dialog. The card is padded above the floating tab bar.
+ */
+export function ScanConfirm({
+  title,
+  message,
+  busy,
+  error,
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  message: string;
+  busy: boolean;
+  error: string | null;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = panel.current;
+    if (!root) return;
+    const previously =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    root.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onCancel();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = [...root.querySelectorAll<HTMLElement>('button:not([disabled])')];
+      if (!items.length) return;
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || !root.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      previously?.focus();
+    };
+  }, [onCancel]);
+  return (
+    <div
+      className="sheet-wrap scan-confirm-wrap"
+      data-testid="scan-confirm-wrap"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div
+        className="sheet scan-confirm"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="scan-confirm-title"
+        aria-describedby="scan-confirm-text"
+        tabIndex={-1}
+        ref={panel}
+        data-testid="scan-confirm"
+      >
+        <h2 id="scan-confirm-title">{title}</h2>
+        <p id="scan-confirm-text" data-testid="scan-confirm-text">
+          {message}
+        </p>
+        <ErrorNote error={error} />
+        <button type="button" onClick={onConfirm} disabled={busy} data-testid="scan-confirm-ok">
+          {t('Confirm')}
+        </button>
+        <button
+          type="button"
+          className="ghost"
+          onClick={onCancel}
+          disabled={busy}
+          data-testid="scan-confirm-cancel"
+        >
+          {t('Cancel')}
+        </button>
+      </div>
     </div>
   );
 }

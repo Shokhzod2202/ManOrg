@@ -72,6 +72,8 @@ describe('MCP tools (decided 2026-12-08)', () => {
     });
     expect(count.write).toBe(true);
     expect(count.scope).toBe('inventory');
+    expect(count.description).toContain('soonest-expiring');
+    expect(count.description).toContain('whole amount on hand');
   });
 
   it('dates are Seoul days', () => {

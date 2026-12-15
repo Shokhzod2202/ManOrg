@@ -116,7 +116,9 @@ for (const theme of THEMES) {
     await expect(
       form.getByRole('textbox', { name: 'Expiry date (optional)', exact: true }),
     ).toBeVisible();
-    await expect(card.getByTestId('scan-no-expiry')).toHaveText('No expiry date');
+    await expect(card.getByTestId('scan-no-expiry')).toHaveText(
+      'Sets the total on hand, every batch.',
+    );
     await scrollEnd(page);
     await expectAboveNav(page, form.getByRole('button', { name: 'Save' }));
     await expectAboveNav(page, history);
