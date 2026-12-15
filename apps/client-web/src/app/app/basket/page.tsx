@@ -4,7 +4,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { CancelAll } from '../../../components/cancel-all';
 import { Thumb } from '../../../components/cards';
-import { Icon } from '../../../components/icons';
 import { ErrorNote, Loaded } from '../../../components/ui';
 import { del, get, patch, post } from '../../../lib/api';
 import { dropWaiting, useWaitingScans } from '../../../lib/basket-sync';
@@ -123,12 +122,6 @@ function BasketScreen() {
 
   return (
     <div className="stack">
-      <header className="top">
-        <Link href="/app/scan" className="icon-btn" aria-label={t('Back')}>
-          <Icon name="back" />
-        </Link>
-        <h1>{page.data ? page.data.store.name : t('Basket')}</h1>
-      </header>
       {waiting.length ? (
         <div className="notice" role="status" data-testid="basket-waiting">
           {t(

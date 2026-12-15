@@ -1,30 +1,58 @@
 'use client';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Icon } from './icons';
 import { get } from '../lib/api';
-import { BASE_PATH } from '../lib/base';
+import { BASE_PATH, logoSrc } from '../lib/base';
 import { askToSignIn, storePath } from '../lib/guest';
 import { t } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { BAR_EVENT, lastStore, rememberStore, STORE_EVENT } from '../lib/store-choice';
+import { insideStore, purchaseId, storeChatId, storePageId } from '../lib/tabs';
 import type { StorePage, StoreRow } from '../lib/types';
 import { useUnread } from '../lib/unread';
 
 /**
- * Decided 2026-12-10 (owner): the client app's top bar on the main tabs. The store's own logo
- * (round) when it uploaded one, else the HayPay lockup;
- * the store being shopped (tap to switch when there are several) with a greeting by name, and
- * two icons: messages (unread count) and the basket (items in it). With no store yet it shows
- * the client's name.
+ * Decided 2026-12-10 (owner): the client app's top bar. Inside a store the circle is that
+ * store's logo, or the HayPay mark when it has none. Home, the stores list and the other tabs
+ * show the HayPay lockup. The store being shopped (tap to switch when there are several) with a
+ * greeting by name, and two icons: messages (unread count) and the basket (items in it). With no
+ * store yet it shows the client's name.
  * Decided 2026-12-15 (owner, guest mode): a guest sees the store this phone opened last (from
  * the store's public page); messages and the basket ask to sign in.
  */
-export function AppBar({ path }: { path: string }) {
+export function AppBar({ path, backHref }: { path: string; backHref?: string | null }) {
   const { me, guest } = useSession();
+  const search = useSearchParams();
   const [stores, setStores] = useState<StoreRow[] | null>(null);
   const [current, setCurrent] = useState<string | null>(null);
   const unread = useUnread(path);
+  const receipt = purchaseId(path);
+  const [purchaseStore, setPurchaseStore] = useState<string | null>(null);
+  // A receipt names its store in the purchase, not in the address.
+  useEffect(() => {
+    if (!receipt || guest) {
+      setPurchaseStore(null);
+      return;
+    }
+    let gone = false;
+    get<{ purchase: { store: { id: string } } }>(`/client/purchases/${receipt}`)
+      .then((r) => {
+        if (!gone) setPurchaseStore(r.purchase.store.id);
+      })
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+    };
+  }, [receipt, guest]);
+  // The chat, the store page, the basket and a receipt are about one store.
+  const pinned =
+    storeChatId(path) ??
+    storePageId(path) ??
+    (path === '/app/basket' ? search.get('store') : null) ??
+    purchaseStore;
+  const waitingForStore = Boolean(receipt) && !purchaseStore;
 
   const load = useCallback(() => {
     if (guest) {
@@ -66,28 +94,56 @@ export function AppBar({ path }: { path: string }) {
   }, [load]);
 
   const list = stores ?? [];
-  const chosen = current ?? lastStore();
-  const store = list.find((s) => s.id === chosen) ?? list[0] ?? null;
+  const chosen = pinned || (waitingForStore ? null : current || lastStore());
+  const store =
+    (chosen ? list.find((s) => s.id === chosen) : null) ??
+    (pinned || waitingForStore ? null : (list[0] ?? null));
+  // Inside a store the circle is that store's logo, or the HayPay mark when it has none.
+  // Home, the stores list and the other tabs keep the lockup.
+  const inThisStore = insideStore(path) && Boolean(store);
   const firstName = (me?.name ?? '').split(' ')[0] ?? '';
-  const chatHref = list.length === 1 && store ? `/app/stores/${store.id}/chat` : '/app/chats';
+  const chatHref =
+    (pinned || list.length === 1) && store ? `/app/stores/${store.id}/chat` : '/app/chats';
   const cartCount = store?.basketCount ?? 0;
+  const messagesOn = Boolean(storeChatId(path));
+  const basketOn = path === '/app/basket';
 
   return (
     <header className="app-bar" data-testid="app-bar">
-      {store?.logoUrl ? (
+      {backHref ? (
+        <Link
+          href={backHref}
+          className="app-bar-back"
+          aria-label={t('Back')}
+          data-testid="bar-back"
+        >
+          <Icon name="back" size={22} />
+        </Link>
+      ) : null}
+      {inThisStore && store?.logoUrl ? (
         <img
           className="app-bar-store-logo"
-          src={store.logoUrl}
+          src={logoSrc(store.logoUrl)}
           alt={store.name}
           width={40}
           height={40}
           data-testid="store-logo"
+        />
+      ) : inThisStore ? (
+        <img
+          className="app-bar-store-logo"
+          src={`${BASE_PATH}/haypay-icon.svg`}
+          alt={t('HayPay')}
+          width={40}
+          height={40}
+          data-testid="store-logo-fallback"
         />
       ) : (
         <img
           className="app-bar-logo haypay-lockup"
           src={`${BASE_PATH}/haypay-lockup.svg`}
           alt={t('HayPay')}
+          data-testid="bar-lockup"
         />
       )}
       <div className="app-bar-title">
@@ -99,7 +155,7 @@ export function AppBar({ path }: { path: string }) {
             <span className="app-bar-name" data-testid="app-bar-store">
               {store.name}
             </span>
-            {list.length > 1 ? (
+            {list.length > 1 && !pinned ? (
               <>
                 <Icon name="down" size={16} />
                 <select
@@ -126,8 +182,9 @@ export function AppBar({ path }: { path: string }) {
       </div>
       <Link
         href={chatHref}
-        className={`app-bar-btn${guest ? ' locked' : ''}`}
+        className={`app-bar-btn${messagesOn ? ' on' : ''}${guest ? ' locked' : ''}`}
         aria-label={t('Messages')}
+        aria-current={messagesOn ? 'page' : undefined}
         aria-haspopup={guest ? 'dialog' : undefined}
         onClick={guest ? (e) => (e.preventDefault(), askToSignIn()) : undefined}
         data-testid="bar-chat"
@@ -141,8 +198,9 @@ export function AppBar({ path }: { path: string }) {
       </Link>
       <Link
         href={store ? `/app/basket?store=${store.id}` : '/app/basket'}
-        className={`app-bar-btn${guest ? ' locked' : ''}`}
+        className={`app-bar-btn${basketOn ? ' on' : ''}${guest ? ' locked' : ''}`}
         aria-label={t('Basket')}
+        aria-current={basketOn ? 'page' : undefined}
         aria-haspopup={guest ? 'dialog' : undefined}
         onClick={guest ? (e) => (e.preventDefault(), askToSignIn()) : undefined}
         data-testid="cart"

@@ -33,12 +33,6 @@ export default function Store() {
     <Loaded state={state}>
       {(p) => (
         <div className="stack">
-          <header className="top">
-            <Link href="/app/stores" className="icon-btn" aria-label={t('Back')}>
-              <Icon name="back" />
-            </Link>
-            <h1>{p.store.name}</h1>
-          </header>
           {p.store.address ? <p className="muted small">{p.store.address}</p> : null}
           <div className="row" style={{ gap: 8 }}>
             <button onClick={shop} data-testid="shop-here" style={{ flex: 1 }}>
