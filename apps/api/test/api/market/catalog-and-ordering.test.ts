@@ -471,6 +471,8 @@ describe('invoice PDF (decided 2026-12-08)', () => {
     for (const [call, path] of [
       [store, `/finance/deliveries/${id}/invoice.pdf?provider_id=${distId}&lang=ko`],
       [dist, `/finance/deliveries/${id}/invoice.pdf?lang=uz`],
+      // Decided 2026-12-15 (owner): Russian for the whole system.
+      [dist, `/finance/deliveries/${id}/invoice.pdf?lang=ru`],
     ] as const) {
       const res = await call()
         .get(path)

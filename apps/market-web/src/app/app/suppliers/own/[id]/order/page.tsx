@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { Icon } from '../../../../../../components/icons';
+import { OrderReviewSheet } from '../../../../../../components/order-review-sheet';
 import { OwnOrderShare } from '../../../../../../components/own-order-share';
 import { ProductCard } from '../../../../../../components/product-card';
 import { Scanner } from '../../../../../../components/scanner';
@@ -294,42 +295,17 @@ function OrderForm() {
       ) : null}
 
       {reviewing ? (
-        <div className="sheet-wrap" onClick={close}>
-          <div
-            className="sheet stack"
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('Review order')}
-            onClick={(e) => e.stopPropagation()}
-            data-testid="review"
-          >
-            <span className="grab" aria-hidden />
-            {placed ? (
-              <>
-                <div className="row between">
-                  <b style={{ fontSize: '1.2rem' }}>{t('Order #{n}', { n: placed.number })}</b>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label={t('Close')}
-                    onClick={close}
-                  >
-                    ✕
-                  </button>
-                </div>
-                <div className="notice ok">
-                  {t('Order placed. Send this link to {name}.', { name: supplierName })}
-                </div>
-                <OwnOrderShare
-                  orderId={placed.id}
-                  supplierName={supplierName}
-                  sharePath={placed.sharePath}
-                  onMade={() => reloadPlaced(placed.id)}
-                />
-                <Link className="btn ghost" href={`/app/suppliers/own/${id}/orders/${placed.id}`}>
-                  {t('See invoice')}
-                </Link>
-              </>
+        <OrderReviewSheet
+          label={t('Review order')}
+          onClose={close}
+          head={
+            placed ? (
+              <div className="row between">
+                <b style={{ fontSize: '1.2rem' }}>{t('Order #{n}', { n: placed.number })}</b>
+                <button type="button" className="icon-btn" aria-label={t('Close')} onClick={close}>
+                  ✕
+                </button>
+              </div>
             ) : (
               <>
                 <div className="row between">
@@ -363,23 +339,16 @@ function OrderForm() {
                     onChange={(e) => setPickupOn(e.target.value)}
                   />
                 </label>
-                <div className="list" style={{ padding: 0 }}>
-                  {lines.map((l) => {
-                    const i = byId.get(l.itemId)!;
-                    return (
-                      <div key={l.itemId} className="list-row">
-                        <span className="grow">
-                          <b>{i.name}</b>
-                          <span className="muted small">
-                            {unitText(i, l.quantity)}
-                            {i.price !== null ? ` · ${l.quantity} × ${won(i.price)}` : ''}
-                          </span>
-                        </span>
-                        <b>{i.price !== null ? won(i.price * l.quantity) : '–'}</b>
-                      </div>
-                    );
-                  })}
-                </div>
+              </>
+            )
+          }
+          foot={
+            placed ? (
+              <Link className="btn ghost" href={`/app/suppliers/own/${id}/orders/${placed.id}`}>
+                {t('See invoice')}
+              </Link>
+            ) : (
+              <>
                 <div className="row between">
                   <b>{t('Total of priced items')}</b>
                   <b>{won(total)}</b>
@@ -402,9 +371,41 @@ function OrderForm() {
                   {editing ? t('Save changes') : t('Order and generate')}
                 </button>
               </>
-            )}
-          </div>
-        </div>
+            )
+          }
+        >
+          {placed ? (
+            <>
+              <div className="notice ok">
+                {t('Order placed. Send this link to {name}.', { name: supplierName })}
+              </div>
+              <OwnOrderShare
+                orderId={placed.id}
+                supplierName={supplierName}
+                sharePath={placed.sharePath}
+                onMade={() => reloadPlaced(placed.id)}
+              />
+            </>
+          ) : (
+            <div className="list" style={{ padding: 0 }}>
+              {lines.map((l) => {
+                const i = byId.get(l.itemId)!;
+                return (
+                  <div key={l.itemId} className="list-row" data-testid="review-line">
+                    <span className="grow">
+                      <b>{i.name}</b>
+                      <span className="muted small">
+                        {unitText(i, l.quantity)}
+                        {i.price !== null ? ` · ${l.quantity} × ${won(i.price)}` : ''}
+                      </span>
+                    </span>
+                    <b>{i.price !== null ? won(i.price * l.quantity) : '–'}</b>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </OrderReviewSheet>
       ) : null}
     </div>
   );

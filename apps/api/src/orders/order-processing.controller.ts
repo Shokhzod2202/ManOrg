@@ -36,7 +36,7 @@ const handlingSchema = z
     (v) => v.expectedTime !== undefined || v.driverId !== undefined || v.loaderId !== undefined,
     'Send expectedTime, driverId or loaderId.',
   );
-const langQuery = z.object({ lang: z.enum(['en', 'ko', 'uz']).default('en') });
+const langQuery = z.object({ lang: z.enum(['en', 'ko', 'uz', 'ru']).default('en') });
 
 /** Decided 2026-12-10 (owner): a distributor processes each order on its own page. */
 @Controller('orders/:id')
