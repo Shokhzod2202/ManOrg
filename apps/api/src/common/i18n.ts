@@ -3,7 +3,7 @@
  * English template is the key; a missing translation falls back to English. `{name}` parts are
  * filled after translating, so names and numbers are never translated.
  */
-export type Locale = 'en' | 'ko' | 'uz';
+export type Locale = 'en' | 'ko' | 'uz' | 'ru';
 
 const KO: Record<string, string> = {
   // Store platform M5: the system admin's words go in the holes untranslated.
@@ -478,9 +478,240 @@ const UZ: Record<string, string> = {
   'a staff member': 'xodim',
 };
 
+// Decided 2026-12-15 (owner): Russian for the whole system.
+const RU: Record<string, string> = {
+  '<b>{title}</b>\n{body}': '<b>{title}</b>\n{body}',
+  '{item}: {quantity} expire on {date} ({days} days left)':
+    '{item}: {quantity} — срок истекает {date} (осталось {days} дн.)',
+  '{item}: {quantity} expired on {date}': '{item}: {quantity} — срок истёк {date}',
+  'Near expiry: {near} within {days} days, {expired} already expired.':
+    'Скоро истекает: {near} в ближайшие {days} дн., уже просрочено {expired}.',
+  'Delivery from {supplier} ({date}) needs items chosen to go into stock: {items}':
+    'В доставке от {supplier} ({date}) нужно выбрать позиции для оприходования: {items}',
+  'New task: <b>{title}</b>\nDue {due}': 'Новая задача: <b>{title}</b>\nСрок {due}',
+  'New task: <b>{title}</b>': 'Новая задача: <b>{title}</b>',
+  'Task done with a photo: <b>{title}</b>': 'Задача выполнена с фото: <b>{title}</b>',
+  'Done on their own, with a photo: <b>{title}</b>':
+    'Сделано по своей инициативе, с фото: <b>{title}</b>',
+  '{name} logged that they made nothing on {date}.':
+    '{name} записал(а), что ничего не сделал(а) {date}.',
+  'A store applied to order from you.': 'Магазин подал заявку на заказы у вас.',
+  'Someone applied to join as an employee.': 'Кто-то подал заявку на работу сотрудником.',
+  'Not done by {date}: <b>{title}</b> ({who})': 'Не сделано к {date}: <b>{title}</b> ({who})',
+  'for {date}': 'на {date}',
+  'by {name}': '{name}',
+  '<b>{name}</b> applied to join as an employee.':
+    '<b>{name}</b> подал(а) заявку на работу сотрудником.',
+  '<b>{name}</b> applied to order from you as a store.':
+    '<b>{name}</b> подал(а) заявку на заказы у вас как магазин.',
+  'Your application was approved. You can sign in and start.':
+    'Ваша заявка одобрена. Войдите и начинайте.',
+  'Your application was not approved.': 'Ваша заявка не одобрена.',
+  '<b>{name}</b> was deleted by its owner. It can be restored within 30 days.':
+    '<b>{name}</b> удалена владельцем. Её можно восстановить в течение 30 дней.',
+  'Ingredient order: <b>{name}</b> × {quantity} packs':
+    'Заказ ингредиента: <b>{name}</b> × {quantity} уп.',
+  'An ingredient order was bought. Check it when it arrives.':
+    'Заказ ингредиента куплен. Проверьте, когда он придёт.',
+  'Order today: <b>{name}</b>': 'Заказать сегодня: <b>{name}</b>',
+  'Ingredient order changed: <b>{name}</b> {from} → {quantity} packs':
+    'Заказ ингредиента изменён: <b>{name}</b> {from} → {quantity} уп.',
+  'Reminder: <b>{name}</b> × {quantity} packs is still not bought':
+    'Напоминание: <b>{name}</b> × {quantity} уп. всё ещё не куплено',
+  '{emoji} on your task <b>{title}</b>': '{emoji} к вашей задаче <b>{title}</b>',
+  'Comment on <b>{title}</b>: {text}': 'Комментарий к <b>{title}</b>: {text}',
+  'A store placed an order.': 'Магазин сделал заказ.',
+  'Your order was changed by the bakery.': 'Пекарня изменила ваш заказ.',
+  'Your supplier confirmed your order.': 'Поставщик подтвердил ваш заказ.',
+  'A stock count is waiting for your approval.': 'Инвентаризация ждёт вашего подтверждения.',
+  'Your stock count was approved.': 'Ваша инвентаризация одобрена.',
+  'Your stock count was rejected. Please count again.':
+    'Ваша инвентаризация отклонена. Пожалуйста, пересчитайте снова.',
+  '<b>{name}</b>, {date}: {message}': '<b>{name}</b>, {date}: {message}',
+  'Your shift correction for <b>{date}</b> was approved.':
+    'Ваше исправление смены за <b>{date}</b> одобрено.',
+  'Your shift correction for <b>{date}</b> was not approved.':
+    'Ваше исправление смены за <b>{date}</b> не одобрено.',
+  'Change accepted: <b>{product}</b> now {quantity}':
+    'Изменение принято: <b>{product}</b> теперь {quantity}',
+  'Change not accepted: <b>{product}</b>': 'Изменение не принято: <b>{product}</b>',
+  '<b>{seller}</b> asks for payment: the delivery of {date} came to <b>{amount} won</b>. You owe <b>{due} won</b> in total.':
+    '<b>{seller}</b> просит оплату: доставка от {date} составила <b>{amount} вон</b>. Всего вы должны <b>{due} вон</b>.',
+  'Reminder from <b>{seller}</b>: you owe <b>{due} won</b>. Pay and confirm it in Payments.':
+    'Напоминание от <b>{seller}</b>: вы должны <b>{due} вон</b>. Оплатите и подтвердите в разделе «Платежи».',
+  'Time to order from <b>{seller}</b> for {date}. Orders close on {day} at {time}; your usual order is ready to check.':
+    'Пора заказать у <b>{seller}</b> на {date}. Приём заказов закрывается в {day} в {time}; ваш обычный заказ готов к проверке.',
+  'Time to order from <b>{seller}</b> for {date}. Orders close at {time}; your usual order is ready to check.':
+    'Пора заказать у <b>{seller}</b> на {date}. Приём заказов закрывается в {time}; ваш обычный заказ готов к проверке.',
+  'Your delivery from <b>{seller}</b> is today, expected at {time}.':
+    'Ваша доставка от <b>{seller}</b> сегодня, ожидается в {time}.',
+  'Your delivery from <b>{seller}</b> is today.': 'Ваша доставка от <b>{seller}</b> сегодня.',
+  'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.':
+    'Ваш постоянный заказ у <b>{seller}</b> на {date} готов. Проверьте и оформите его до {time}.',
+  'You are the driver for <b>{store}</b>, delivery {date}.':
+    'Вы водитель для <b>{store}</b>, доставка {date}.',
+  'You are the loader for <b>{store}</b>, delivery {date}.':
+    'Вы грузчик для <b>{store}</b>, доставка {date}.',
+  'Your order for {date} is expected at <b>{time}</b>.':
+    'Ваш заказ на {date} ожидается в <b>{time}</b>.',
+  'A store confirmed a payment of <b>{amount} won</b>. Review it in Finance.':
+    'Магазин подтвердил платёж на <b>{amount} вон</b>. Проверьте в Финансах.',
+  'Your payment of <b>{amount} won</b> was approved.': 'Ваш платёж на <b>{amount} вон</b> одобрен.',
+  'Your payment of <b>{amount} won</b> was not approved: {reason}':
+    'Ваш платёж на <b>{amount} вон</b> не одобрен: {reason}',
+  'The bakery logged a payment of <b>{amount} won</b>. Confirm it in Finance.':
+    'Пекарня записала платёж на <b>{amount} вон</b>. Подтвердите в Финансах.',
+  'The bakery changed a payment of <b>{amount} won</b>. Confirm it in Finance.':
+    'Пекарня изменила платёж на <b>{amount} вон</b>. Подтвердите в Финансах.',
+  'A store confirmed the payment of <b>{amount} won</b> you logged.':
+    'Магазин подтвердил записанный вами платёж на <b>{amount} вон</b>.',
+  'A store did not confirm the payment of <b>{amount} won</b> you logged: {reason}':
+    'Магазин не подтвердил записанный вами платёж на <b>{amount} вон</b>: {reason}',
+  'A payment of <b>{amount} won</b> was reversed: {reason}':
+    'Платёж на <b>{amount} вон</b> отменён: {reason}',
+  'Settlement {start} to {end} is closed. Balance: <b>{amount} won</b>':
+    'Расчёт с {start} по {end} закрыт. Баланс: <b>{amount} вон</b>',
+  'Delivery for <b>{date}</b> is done. Please confirm it.':
+    'Доставка на <b>{date}</b> выполнена. Пожалуйста, подтвердите её.',
+  'A store asked to change a delivery.': 'Магазин просит изменить доставку.',
+  '{name} ended their shift outside the bakery (about {distance} m away).':
+    '{name} закончил(а) смену вне пекарни (примерно в {distance} м).',
+  '{name} paused outside the bakery (about {distance} m away).':
+    '{name} поставил(а) паузу вне пекарни (примерно в {distance} м).',
+  '{name} resumed outside the bakery (about {distance} m away).':
+    '{name} продолжил(а) вне пекарни (примерно в {distance} м).',
+  '{name} logged <b>{quantity} {product}</b> with you on {date}; you logged {logged}. Which is right?':
+    '{name} записал(а) с вами <b>{quantity} {product}</b> за {date}; вы записали {logged}. Что верно?',
+  'Your team’s <b>{product}</b> for {date} counts as <b>{quantity}</b>.':
+    '<b>{product}</b> вашей команды за {date} засчитано как <b>{quantity}</b>.',
+  'Your delivery change was approved.': 'Ваше изменение доставки одобрено.',
+  'Your delivery change was not approved.': 'Ваше изменение доставки не одобрено.',
+  'New delivery time: about <b>{start}–{end}</b>':
+    'Новое время доставки: примерно <b>{start}–{end}</b>',
+  'You came to work. Start shift': 'Вы пришли на работу. Начните смену',
+  'Reset your Haydar Systems password': 'Сброс пароля Haydar Systems',
+  'Hello {name},\n\nSomeone asked to reset the password of your Haydar Systems account. To choose a new password, open this link within {minutes} minutes:\n\n{link}\n\nIf it was not you, ignore this email: your password stays the same.':
+    'Здравствуйте, {name}!\n\nКто-то запросил сброс пароля вашего аккаунта Haydar Systems. Чтобы задать новый пароль, откройте эту ссылку в течение {minutes} минут:\n\n{link}\n\nЕсли это были не вы, проигнорируйте это письмо: пароль останется прежним.',
+  'Your Haydar Systems password was changed': 'Пароль Haydar Systems изменён',
+  'Hello {name},\n\nThe password of your Haydar Systems account was just changed with a reset link, and you were signed out everywhere. If it was not you, reset your password again and tell your admin.':
+    'Здравствуйте, {name}!\n\nПароль вашего аккаунта Haydar Systems только что изменён по ссылке сброса, и вы вышли на всех устройствах. Если это были не вы, снова сбросьте пароль и сообщите администратору.',
+  '<b>Haydar bot in this group</b>': '<b>Бот Haydar в этой группе</b>',
+  'To order, send one product per line:': 'Чтобы заказать, отправьте по одному товару в строке:',
+  'Add a date on the first line to order for another day: {example}':
+    'Чтобы заказать на другой день, укажите дату в первой строке: {example}',
+  'Only store admins who connected their Telegram in the app (Settings) can order.':
+    'Заказывать могут только администраторы магазина, подключившие Telegram в приложении (Настройки).',
+  'A bakery admin connects this group in Haydar: Settings → Telegram groups.':
+    'Администратор пекарни подключает эту группу в Haydar: Настройки → Группы Telegram.',
+  '<b>Order for {date}</b>': '<b>Заказ на {date}</b>',
+  '{name}, press Confirm to send this order.':
+    '{name}, нажмите «Подтвердить», чтобы отправить этот заказ.',
+  '🚚 <b>Delivery completed</b>': '🚚 <b>Доставка завершена</b>',
+  '☑️ <b>Delivery confirmed by the store</b>': '☑️ <b>Доставка подтверждена магазином</b>',
+  '✏️ <b>Delivery correction asked</b>': '✏️ <b>Запрошено исправление доставки</b>',
+  '✅ <b>Delivery correction approved</b>': '✅ <b>Исправление доставки одобрено</b>',
+  '↩️ <b>Delivery correction rejected</b>': '↩️ <b>Исправление доставки отклонено</b>',
+  'Asked by the bakery': 'Запрошено пекарней',
+  'Asked by the store': 'Запрошено магазином',
+  Reason: 'Причина',
+  'The delivery stays as it was.': 'Доставка остаётся как была.',
+  'not ordered': 'не заказано',
+  'of {ordered} ordered': 'из {ordered} заказанных',
+  'Total: {delivered} delivered, {ordered} ordered':
+    'Итого: доставлено {delivered}, заказано {ordered}',
+  'This chat was disconnected from Haydar.': 'Этот чат отключён от Haydar.',
+  'This code has expired. Make a new one in Haydar: Settings → Telegram groups.':
+    'Срок действия кода истёк. Создайте новый в Haydar: Настройки → Группы Telegram.',
+  'Connected to <b>{bakery}</b> for <b>{contractor}</b>.':
+    'Подключено к <b>{bakery}</b> для <b>{contractor}</b>.',
+  "Here the store's admins write their orders as usual and confirm them with one tap, and its deliveries are posted.":
+    'Здесь администраторы магазина пишут заказы как обычно и подтверждают их одним нажатием, а его доставки публикуются.',
+  'Connected to <b>{bakery}</b>.': 'Подключено к <b>{bakery}</b>.',
+  "Every store's deliveries are posted here.": 'Здесь публикуются доставки всех магазинов.',
+  'Send /help to see how to order.': 'Отправьте /help, чтобы узнать, как заказывать.',
+  'Only the store’s admins can order.': 'Заказывать могут только администраторы магазина.',
+  'No number: {line}': 'Нет числа: {line}',
+  'Not found: {name}': 'Не найдено: {name}',
+  'Which one? {name}: {options}': 'Какой именно? {name}: {options}',
+  'Products you can order:': 'Товары, которые можно заказать:',
+  'Nothing was ordered. Send /order again.': 'Ничего не заказано. Отправьте /order ещё раз.',
+  Confirm: 'Подтвердить',
+  Cancel: 'Отмена',
+  'This order was already answered.': 'На этот заказ уже ответили.',
+  'Order for {date} cancelled. Nothing was sent.': 'Заказ на {date} отменён. Ничего не отправлено.',
+  'This order expired. Send /order again.': 'Срок заказа истёк. Отправьте /order ещё раз.',
+  '<b>Order placed for {date}</b>': '<b>Заказ оформлен на {date}</b>',
+  'There is already an order for {date}. Change it in the Haydar app.':
+    'На {date} уже есть заказ. Измените его в приложении Haydar.',
+  'Something went wrong. Nothing was ordered.': 'Что-то пошло не так. Ничего не заказано.',
+  'Not ordered.': 'Не заказано.',
+  'Not in the product list, not ordered: {names}': 'Нет в списке товаров, не заказано: {names}',
+  'Or just write your order here as usual: I read it and reply with Confirm.':
+    'Или просто напишите здесь заказ как обычно: я прочитаю его и отвечу кнопкой «Подтвердить».',
+  'A client sent a transfer of <b>{amount} won</b> to check.':
+    'Клиент отправил перевод на <b>{amount} вон</b> для проверки.',
+  'A transfer of <b>{amount} won</b> was approved, but the depositor {depositor} differs from {sender}.':
+    'Перевод на <b>{amount} вон</b> одобрен, но отправитель {depositor} отличается от {sender}.',
+  'A transfer of <b>{amount} won</b> was approved, but the deposit was <b>{paid} won</b> (depositor {depositor}, order name {sender}).':
+    'Перевод на <b>{amount} вон</b> одобрен, но поступило <b>{paid} вон</b> (отправитель {depositor}, имя в заказе {sender}).',
+  'A client asked for a refund.': 'Клиент попросил возврат.',
+  'A shopper scanned a barcode that is not in your products: <b>{code}</b>. Open it to register the product.':
+    'Покупатель отсканировал штрихкод, которого нет в ваших товарах: <b>{code}</b>. Откройте, чтобы зарегистрировать товар.',
+  'New message from {name}: {preview}': 'Новое сообщение от {name}: {preview}',
+  'Your transfer of <b>{amount} won</b> was approved. Your pass is ready, and you earned {points} points.':
+    'Ваш перевод на <b>{amount} вон</b> одобрен. Пропуск готов, вам начислено {points} баллов.',
+  'Your transfer of <b>{amount} won</b> was approved. Your pass is ready.':
+    'Ваш перевод на <b>{amount} вон</b> одобрен. Пропуск готов.',
+  'Your transfer of <b>{amount} won</b> was not approved: {reason}':
+    'Ваш перевод на <b>{amount} вон</b> не одобрен: {reason}',
+  'Your transfer of <b>{amount} won</b> was not approved.':
+    'Ваш перевод на <b>{amount} вон</b> не одобрен.',
+  'Your coupon of <b>{value} won</b> is ready to use.':
+    'Ваш купон на <b>{value} вон</b> готов к использованию.',
+  'Your coupon payment of <b>{amount} won</b> was not approved: {reason}':
+    'Ваша оплата купона на <b>{amount} вон</b> не одобрена: {reason}',
+  'Your coupon payment of <b>{amount} won</b> was not approved.':
+    'Ваша оплата купона на <b>{amount} вон</b> не одобрена.',
+  'Your refund was approved.': 'Ваш возврат одобрен.',
+  'Your refund was not approved: {reason}': 'Ваш возврат не одобрен: {reason}',
+  'Your refund was not approved.': 'Ваш возврат не одобрен.',
+  'New message from the store: {preview}': 'Новое сообщение от магазина: {preview}',
+  'You got <b>{points} points</b>. You now have {balance}.':
+    'Вы получили <b>{points} баллов</b>. Теперь у вас {balance}.',
+  'This bot sends your Haydar notifications.\n\nTo connect, open <b>Settings</b> in the Haydar app and press <b>Connect Telegram</b>.\nSend /stop to stop the messages.':
+    'Этот бот присылает ваши уведомления Haydar.\n\nЧтобы подключиться, откройте <b>Настройки</b> в приложении Haydar и нажмите <b>Подключить Telegram</b>.\nОтправьте /stop, чтобы остановить сообщения.',
+  'This link has expired. Press <b>Connect Telegram</b> in the Haydar app again.':
+    'Срок действия ссылки истёк. Нажмите <b>Подключить Telegram</b> в приложении Haydar ещё раз.',
+  'Connected to Haydar as <b>{name}</b>. Your notifications will arrive here.\nSend /stop to stop them.':
+    'Вы подключены к Haydar как <b>{name}</b>. Уведомления будут приходить сюда.\nОтправьте /stop, чтобы их остановить.',
+  'This link was already used.': 'Эта ссылка уже использована.',
+  'Stopped. Connect again from Settings in the Haydar app.':
+    'Остановлено. Подключитесь снова в Настройках приложения Haydar.',
+  'Disconnected from Haydar. You will not get messages here any more.':
+    'Отключено от Haydar. Сюда больше не будут приходить сообщения.',
+  'This account was disconnected. Your other Haydar account still sends its messages here.':
+    'Этот аккаунт отключён. Ваш другой аккаунт Haydar по-прежнему присылает сюда сообщения.',
+  'Client app': 'Клиентское приложение',
+  'Store app': 'Приложение магазина',
+  'This bot posts deliveries and the catalog of a Haydar supplier. To connect this chat, make a code in Haydar: Organization → Telegram groups and channels.':
+    'Этот бот публикует доставки и каталог поставщика Haydar. Чтобы подключить этот чат, создайте код в Haydar: Организация → Группы и каналы Telegram.',
+  'Open the catalog': 'Открыть каталог',
+  Catalog: 'Каталог',
+  'No products to show right now.': 'Сейчас нет товаров для показа.',
+  'You are invited to {org} on Haydar Systems': 'Вас пригласили в {org} в Haydar Systems',
+  'Hello,\n\n{name} invited you to join {org} on Haydar Systems as {role}. To accept, open this link within {days} days, then sign up or sign in with this email address:\n\n{link}\n\nIf you did not expect this, ignore this email.':
+    'Здравствуйте!\n\n{name} приглашает вас в {org} в Haydar Systems как {role}. Чтобы принять приглашение, откройте эту ссылку в течение {days} дней, затем зарегистрируйтесь или войдите с этим адресом email:\n\n{link}\n\nЕсли вы этого не ждали, проигнорируйте письмо.',
+  'You were added to {org} on Haydar Systems': 'Вас добавили в {org} в Haydar Systems',
+  'Hello {person},\n\n{name} added you to {org} on Haydar Systems as {role}. Sign in to start. If you belong to more than one organization, switch to {org} at the top of the app.':
+    'Здравствуйте, {person}!\n\n{name} добавил(а) вас в {org} в Haydar Systems как {role}. Войдите, чтобы начать. Если вы состоите в нескольких организациях, переключитесь на {org} вверху приложения.',
+  'an admin': 'администратор',
+  'a staff member': 'сотрудник',
+};
+
 export const SERVER_TEXT: Record<Exclude<Locale, 'en'>, Record<string, string>> = {
   ko: KO,
   uz: UZ,
+  ru: RU,
 };
 
 export function translate(
@@ -488,7 +719,7 @@ export function translate(
   locale?: string | null,
   vars: Record<string, string> = {},
 ): string {
-  const dict = locale === 'ko' || locale === 'uz' ? SERVER_TEXT[locale] : null;
+  const dict = locale === 'ko' || locale === 'uz' || locale === 'ru' ? SERVER_TEXT[locale] : null;
   const text = dict?.[template] ?? template;
   return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? vars[k]! : m));
 }

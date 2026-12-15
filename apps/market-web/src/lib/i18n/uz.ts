@@ -2561,4 +2561,20 @@ export const uz: Record<string, string> = {
     '{days} kun ichida {near} ta partiyaning muddati tugaydi. {expired} tasining muddati o‘tgan.',
   'Daily near-expiry count': 'Kunlik muddati yaqin soni',
   'How many to write off': 'Qancha hisobdan chiqariladi',
+  // Decided 2026-12-15 (owner): the order processing page.
+  Placed: 'Qabul qilindi',
+  'Clear ticks': 'Belgilarni tozalash',
+  'Lower an amount if you are short; the store sees your reason.':
+    'Yetmasa, miqdorni kamaytiring; doʻkon sababini koʻradi.',
+  'Order progress': 'Buyurtma jarayoni',
+  'Save delivery details': 'Yetkazish maʼlumotlarini saqlash',
+  'Set what was actually delivered. The invoice uses these amounts.':
+    'Aslida yetkazilgan miqdorni kiriting. Hisob-faktura shu miqdorlardan foydalanadi.',
+  'Start processing': 'Ishlashni boshlash',
+  'Usual time {start}': 'Odatiy vaqt {start}',
+  '{amount} delivered': '{amount} yetkazildi',
+  '{amount} estimate': '{amount} taxminiy',
+  '{n} box': '{n} quti',
+  '{n} changed from the order': 'Buyurtmadan {n} ta oʻzgargan',
+  '{n} of {total} picked': '{total} tadan {n} tasi yigʻildi',
 };

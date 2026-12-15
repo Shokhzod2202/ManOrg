@@ -18,7 +18,9 @@ export default function OrderPage() {
         ‹ {t('Orders')}
       </Link>
       <Loaded state={order}>
-        {(o) => <OrderDetail o={o} reload={() => void order.reload()} set={order.setData} />}
+        {(o) => (
+          <OrderDetail o={o} reload={() => void order.reload()} set={order.setData} storeLink />
+        )}
       </Loaded>
     </div>
   );

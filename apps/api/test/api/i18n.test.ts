@@ -59,6 +59,10 @@ describe('server messages in the person’s language', () => {
     expect(notificationText('task.assigned', { title: '<Ovens>' }, null, 'uz')).toBe(
       'Yangi vazifa: <b>&lt;Ovens&gt;</b>',
     );
+    // Decided 2026-12-15 (owner): Russian for the whole system.
+    expect(notificationText('task.assigned', { title: 'Ovens' }, null, 'ru')).toBe(
+      'Новая задача: <b>Ovens</b>',
+    );
     expect(notificationText('task.assigned', { title: 'Ovens' })).toBe('New task: <b>Ovens</b>');
     expect(translate('Not in the table', 'ko')).toBe('Not in the table');
   });

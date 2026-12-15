@@ -121,6 +121,11 @@ describe('arrival prompt "You came to work. Start shift" (spec section 9)', () =
     expect(await check(seoul(WED, '05:10'))).toMatchObject({
       message: '출근했어요. 근무를 시작하세요',
     });
+    // Decided 2026-12-15 (owner): Russian for the whole system.
+    await api.as(w.a.employee).patch('/me').send({ locale: 'ru' }).expect(200);
+    expect(await check(seoul(WED, '05:10'))).toMatchObject({
+      message: 'Вы пришли на работу. Начните смену',
+    });
     await api.as(w.a.employee).patch('/me').send({ locale: 'en' }).expect(200);
   });
 

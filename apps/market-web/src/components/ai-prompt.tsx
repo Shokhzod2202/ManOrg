@@ -6,7 +6,7 @@ import { getLocale, t } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { useLoad } from '../lib/use-load';
 
-const LANGUAGE = { en: 'English', ko: 'Korean', uz: 'Uzbek' } as const;
+const LANGUAGE = { en: 'English', ko: 'Korean', uz: 'Uzbek', ru: 'Russian' } as const;
 
 /**
  * Decided 2026-12-10 (owner): a ready prompt for the owner's own AI assistant (ChatGPT, Claude,
