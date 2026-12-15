@@ -2,16 +2,19 @@
 import Link from 'next/link';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { isPass, type PassCheck, PassResult } from '../../../components/pass-check';
+import { DateField } from '../../../components/date-field';
 import {
   NeedsCountBadge,
   SCAN_MOVES,
+  ScanHistory,
   ScanMoves,
+  type ScanLot,
   type ScanMove,
 } from '../../../components/scan-stock';
 import { Scanner } from '../../../components/scanner';
 import { ErrorNote, HalalPill } from '../../../components/ui';
 import { ApiError, get, post } from '../../../lib/api';
-import { shortDate, won } from '../../../lib/format';
+import { won } from '../../../lib/format';
 import { parseScaleBarcode, type ScaleLabel } from '../../../lib/scale-barcode';
 import { useSession } from '../../../lib/session';
 import { useAction } from '../../../lib/use-load';
@@ -28,7 +31,7 @@ interface StockRow {
   productId: string;
   onHand: number;
   needsCount?: boolean;
-  lots: { id: string; quantity: number; expiresOn: string | null; location: { name: string } }[];
+  lots: ScanLot[];
 }
 
 /**
@@ -49,11 +52,17 @@ export default function Scan() {
   const act = useAction();
   const unknownScale = unknown ? parseScaleBarcode(unknown) : null;
   const result = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   // A read item comes into view above the tab bar; the camera keeps running for the next one.
   useEffect(() => {
     if (hit || unknown) result.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [hit, unknown]);
+
+  // The count or stock-in form opens under the actions. Bring its end above the tab bar.
+  useEffect(() => {
+    if (mode) formRef.current?.scrollIntoView({ block: 'end' });
+  }, [mode]);
 
   const loadStock = useCallback(async (h: Hit) => {
     const list = await get<{ items: StockRow[] }>(
@@ -99,8 +108,10 @@ export default function Scan() {
     let waiting = false;
     const ok = await act.run(async () => {
       if (mode === 'count') {
+        // An empty date is no expiry date: the count applies to that lot. Omitting the field
+        // would still adjust the whole amount on hand, which is the assistant's path.
         const res = await post<{ status: string }>('/market/stock/count', {
-          lines: [{ productId: hit.product.id, counted: q }],
+          lines: [{ productId: hit.product.id, counted: q, expiresOn: expiresOn || null }],
         });
         waiting = res.status === 'pending';
         return res;
@@ -207,26 +218,14 @@ export default function Scan() {
               {t('Scale label · this pack {price}', { price: won(hit.scale.price) })}
             </div>
           ) : null}
-          {stock?.lots.length ? (
-            <div className="list" style={{ padding: 0 }}>
-              {stock.lots.map((l) => (
-                <div key={l.id} className="list-row">
-                  <span className="grow">
-                    <b>{l.location.name}</b>
-                    <span className="muted small">
-                      {l.expiresOn
-                        ? t('Expires {expiresOn}', { expiresOn: shortDate(l.expiresOn) })
-                        : t(t('No expiry date'))}
-                    </span>
-                  </span>
-                  <b>{l.quantity}</b>
-                </div>
-              ))}
-            </div>
-          ) : null}
           <ScanMoves mode={mode} onMode={setMode} />
           {mode ? (
-            <form className="form" onSubmit={save}>
+            <form
+              className="form scan-count-form"
+              data-testid="scan-move-form"
+              onSubmit={save}
+              ref={formRef}
+            >
               <label>
                 {mode === 'count' ? t('Counted') : t('Quantity')}
                 <input
@@ -239,20 +238,26 @@ export default function Scan() {
                   required
                 />
               </label>
-              {mode === 'receive' ? (
+              {mode === 'receive' || mode === 'count' ? (
                 <label>
                   {t('Expiry date (optional)')}
-                  <input
-                    type="date"
+                  <DateField
+                    label={t('Expiry date (optional)')}
                     value={expiresOn}
-                    onChange={(e) => setExpiresOn(e.target.value)}
+                    onChange={setExpiresOn}
                   />
                 </label>
+              ) : null}
+              {mode === 'count' && !expiresOn ? (
+                <span className="muted small" data-testid="scan-no-expiry">
+                  {t('No expiry date')}
+                </span>
               ) : null}
               <button disabled={act.busy}>{t('Save')}</button>
               <ErrorNote error={act.error} />
             </form>
           ) : null}
+          {stock ? <ScanHistory lots={stock.lots} /> : null}
         </div>
       ) : null}
     </div>

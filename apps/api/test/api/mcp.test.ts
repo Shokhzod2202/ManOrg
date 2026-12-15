@@ -740,6 +740,36 @@ describe('count_stock sets the shelf to the counted amount', () => {
       (i: { productId: string }) => i.productId === product,
     );
     expect(row).toMatchObject({ onHand: 9, needsCount: false });
+
+    const dated = (
+      await store()
+        .post('/market/products')
+        .send({ name: 'Dated flour', barcodes: [{ barcode: '8801000000002' }] })
+        .expect(201)
+    ).body.id as string;
+    await store()
+      .post('/market/stock/receive')
+      .send({
+        lines: [
+          { productId: dated, quantity: 4, expiresOn: '2027-04-01' },
+          { productId: dated, quantity: 3 },
+        ],
+      })
+      .expect(200);
+    const byExpiry = await call(write, 'count_stock', {
+      lines: [{ product_id: dated, counted: 11, expires_on: '2027-04-01' }],
+    }).expect(200);
+    expect(byExpiry.body.result.isError, byExpiry.body.result.content?.[0]?.text).toBe(false);
+    const datedRow = (await store().get('/market/stock').expect(200)).body.items.find(
+      (i: { productId: string }) => i.productId === dated,
+    );
+    expect(datedRow.lots).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ expiresOn: '2027-04-01', quantity: 11 }),
+        expect.objectContaining({ expiresOn: null, quantity: 3 }),
+      ]),
+    );
+    expect(datedRow.needsCount).toBe(false);
   });
 });
 

@@ -125,7 +125,18 @@ export const adjustSchema = z.strictObject({
 export const countSchema = z.strictObject({
   locationId: z.uuid().optional(),
   lines: z
-    .array(z.strictObject({ productId: z.uuid(), counted: z.number().int().min(0).max(1_000_000) }))
+    .array(
+      z.strictObject({
+        productId: z.uuid(),
+        counted: z.number().int().min(0).max(1_000_000),
+        /**
+         * Decided 2026-12-15: when set, the count applies to the lot with this expiry and no lot
+         * code (null is the lot with no expiry date). Left out, the count still adjusts the whole
+         * amount on hand at the location.
+         */
+        expiresOn: isoDate.nullable().optional(),
+      }),
+    )
     .min(1)
     .max(500),
   /** Where in the store, e.g. "aisle 3"; shown to the admin who approves. */
