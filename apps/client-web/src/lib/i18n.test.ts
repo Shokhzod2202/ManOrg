@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ko } from './i18n/ko';
 import { uz } from './i18n/uz';
+import { ru } from './i18n/ru';
 import { setLocale, t } from './i18n';
 import { count } from './format';
 
@@ -40,17 +41,31 @@ export function sourceKeys(): string[] {
 const holes = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe('languages (decided 2026-12-08)', () => {
-  it('has Korean and Uzbek for every text on screen', () => {
+  it('has Korean, Uzbek and Russian for every text on screen', () => {
     const keys = sourceKeys();
     expect(keys.length).toBeGreaterThan(100);
     expect(keys.filter((k) => !(k in ko))).toEqual([]);
     expect(keys.filter((k) => !(k in uz))).toEqual([]);
+    // Decided 2026-12-15 (owner): Russian for the whole system.
+    expect(keys.filter((k) => !(k in ru))).toEqual([]);
   });
 
   it('keeps the same {placeholders} in every translation', () => {
-    for (const dict of [ko, uz]) {
+    for (const dict of [ko, uz, ru]) {
       for (const [en, tr] of Object.entries(dict)) expect(holes(tr), en).toEqual(holes(en));
     }
+  });
+
+  it('counts in Russian with its three forms (decided 2026-12-15)', () => {
+    const keys = sourceKeys();
+    const plurals = keys.filter((k) => /^\{n\} .+s$/.test(k) && keys.includes(k.slice(0, -1)));
+    expect(plurals.filter((k) => !(`few: ${k}` in ru))).toEqual([]);
+    setLocale('ru');
+    expect(count(1, 'item')).toBe(ru['{n} item']!.replace('{n}', '1'));
+    expect(count(21, 'item')).toBe(ru['{n} item']!.replace('{n}', '21'));
+    expect(count(3, 'item')).toBe(ru['few: {n} items']!.replace('{n}', '3'));
+    expect(count(5, 'item')).toBe(ru['{n} items']!.replace('{n}', '5'));
+    setLocale('en');
   });
 
   it('translates, fills values and counts, falling back to English', () => {
