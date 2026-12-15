@@ -34,7 +34,7 @@ const SCHEDULE = {
   'recurring-tasks': 15 * 60_000,
   /** Decided 2026-11-30: tasks not done by their day are told to the admins. */
   'task-overdue': 15 * 60_000,
-  /** Store platform M3: stock expiring soon or expired, to the admins (each threshold once). */
+  /** Store platform M3: per-lot expiry alerts, and one daily near-expiry count per organization. */
   'stock-expiry': 60 * 60_000,
   /** Store platform M5: announcements with push or Telegram go out when they start. */
   'announcements-send': 5 * 60_000,

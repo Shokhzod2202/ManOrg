@@ -120,7 +120,11 @@ describe('automatic stock-in of accepted deliveries (decided 2026-12-11)', () =>
     await store().put(url).send({ autoReceiveDeliveries: 'yes' }).expect(400);
     const r = await store().put(url).send({ autoReceiveDeliveries: true }).expect(200);
     // Expiry days are kept when only the switch is sent.
-    expect(r.body).toEqual({ expiryAlertDays: [7, 3, 1], autoReceiveDeliveries: true });
+    expect(r.body).toEqual({
+      expiryAlertDays: [7, 3, 1],
+      autoReceiveDeliveries: true,
+      nearExpiryDays: null,
+    });
     const audit = await auditFor(w.contractor.id, {
       organizationId: w.contractor.id,
       userId: w.contractor.admin.userId,

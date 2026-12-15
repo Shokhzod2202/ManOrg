@@ -157,22 +157,30 @@ export const TOOLS: Tool[] = [
     // in the app. This tool never turns it on: auto_receive_deliveries is accepted for older
     // assistants but ignored, and the current settings are returned.
     description:
-      'expiry_alert_days: days before expiry that admins are alerted, at most 5. Returns the stock settings. Auto Stock In (deliveries going into stock by themselves) is switched on per supplier by a store admin in the app, not here; auto_receive_deliveries is ignored.',
+      'expiry_alert_days: days before expiry that admins are alerted, at most 5. near_expiry_days: how many days ahead the Near expiry list and the daily count use (0 to 365; null uses 7). Returns the stock settings. Auto Stock In (deliveries going into stock by themselves) is switched on per supplier by a store admin in the app, not here; auto_receive_deliveries is ignored.',
     input: z.object({
       auto_receive_deliveries: z.boolean().optional(),
       expiry_alert_days: z.array(z.number().int().min(0).max(365)).max(5).optional(),
+      near_expiry_days: z
+        .number()
+        .int()
+        .min(0)
+        .max(365)
+        .nullable()
+        .optional()
+        .describe('Days ahead for Near expiry. Null uses 7.'),
     }),
     write: true,
     scope: 'inventory',
     types: ['distributor', 'contractor'],
-    call: (a) =>
-      a.expiry_alert_days !== undefined
-        ? {
-            method: 'PUT',
-            path: '/market/stock/settings',
-            body: { expiryAlertDays: a.expiry_alert_days },
-          }
-        : { method: 'GET', path: '/market/stock/settings' },
+    call: (a) => {
+      const body: { expiryAlertDays?: number[]; nearExpiryDays?: number | null } = {};
+      if (a.expiry_alert_days !== undefined) body.expiryAlertDays = a.expiry_alert_days;
+      if (a.near_expiry_days !== undefined) body.nearExpiryDays = a.near_expiry_days;
+      return Object.keys(body).length
+        ? { method: 'PUT' as const, path: '/market/stock/settings', body }
+        : { method: 'GET' as const, path: '/market/stock/settings' };
+    },
   }),
   tool({
     name: 'stock_levels',
@@ -217,12 +225,17 @@ export const TOOLS: Tool[] = [
   tool({
     name: 'expiring_stock',
     title: 'Stock expiring soon',
-    description: 'Lots that expire within `days` days (default 7), and lots already expired.',
+    description:
+      "Lots that expire within `days` days, and lots already expired, soonest first. Leave `days` out to use this organization's near-expiry window (default 7). Each lot has lotId, product, quantity, expiresOn and daysLeft (negative when expired).",
     input: z.object({ days: z.number().int().min(0).max(365).optional() }),
     write: false,
     scope: 'inventory',
     types: MARKET,
-    call: (a) => ({ method: 'GET', path: '/market/stock/expiring', query: { days: a.days ?? 7 } }),
+    call: (a) => ({
+      method: 'GET',
+      path: '/market/stock/expiring',
+      query: a.days === undefined ? {} : { days: a.days },
+    }),
   }),
   tool({
     name: 'stock_movements',
@@ -846,7 +859,7 @@ export const TOOLS: Tool[] = [
     name: 'record_stock_out',
     title: 'Record sales or a write-off (also for earlier days)',
     description: [
-      'Takes goods out of stock (soonest expiry first) as sales or a write-off.',
+      'Takes goods out of stock as sales or a write-off. With no lot_id, the soonest expiry is taken first and lots with no expiry date last. A lot_id takes that batch only.',
       'Name each product by product_id, barcode (box and scale-label barcodes work) or product_code, whatever the POS export has.',
       'For sales from the POS (history or each night): give sold_at for the day or time they happened, unit_price as charged, and an import_key unique to that batch (e.g. "pos-2026-12-01"); sending the same import_key again records nothing, so a retry never counts twice.',
       'sold_at is YYYY-MM-DD (day only: counts on that day, not in the by-hour report), "YYYY-MM-DD HH:MM" in Seoul time, or an ISO time; per line it overrides the whole batch, e.g. one line per hour from an hourly POS report.',
@@ -883,6 +896,11 @@ export const TOOLS: Tool[] = [
               .optional()
               .describe('Price charged for one unit in won (from the POS); else the shelf price.'),
             sold_at: z.string().max(40).optional().describe('This line’s own time, if different.'),
+            lot_id: id('lot')
+              .optional()
+              .describe(
+                'Take this lot only (a write-off of one batch). Leave out to take the soonest expiry first, undated lots last.',
+              ),
           }),
         )
         .min(1)
@@ -906,6 +924,7 @@ export const TOOLS: Tool[] = [
           quantity: l.quantity,
           unitPrice: l.unit_price,
           soldAt: l.sold_at,
+          lotId: l.lot_id,
         })),
       },
     }),
