@@ -45,6 +45,8 @@ interface Item {
   moreImageUrls?: string[];
   sale: { salePrice: number; until: string | null } | null;
   starred: boolean;
+  /** The supplier's category for this product (Catalog & Products), if it has one. */
+  type?: { id: string; name: string } | null;
 }
 
 /** Decided 2026-12-10 (PRM-3): a promotion for this store, its products in order. */
@@ -98,6 +100,8 @@ export function OrderForm({
   const [q, setQ] = useState('');
   const query = useDebounced(q);
   const [onlyStarred, setOnlyStarred] = useState(false);
+  /** Decided 2026-12-15 (owner): '' every category, 'none' no category, else a category id. */
+  const [cat, setCat] = useState('');
   const catalog = useLoad(
     () =>
       get<{ items: Item[]; promotions?: Promoted[] }>(
@@ -444,8 +448,14 @@ export function OrderForm({
       >
         {(d) => {
           const count = d.items.filter(starred).length;
+          // Decided 2026-12-15 (owner): the supplier's own categories (as in its Catalog &
+          // Products), in the order its catalog lists them, with how many products each holds.
+          const cats = categoriesOf(d.items);
+          const uncategorized = d.items.filter((i) => !i.type).length;
+          const inCat = (i: Item) => cat === '' || (cat === 'none' ? !i.type : i.type?.id === cat);
           const shown = [...d.items]
             .filter((i) => !onlyStarred || starred(i))
+            .filter(inCat)
             .sort((a, b) => Number(starred(b)) - Number(starred(a)));
           const guessed = d.items.filter((i) => guessFor(i) !== undefined);
           const byId = new Map(d.items.map((i) => [i.id, i]));
@@ -532,6 +542,44 @@ export function OrderForm({
                   </button>
                 </div>
               ) : null}
+              {cats.length ? (
+                <div
+                  className="chip-scroll"
+                  role="group"
+                  aria-label={t('Category')}
+                  data-testid="supplier-cat-chips"
+                >
+                  <button
+                    type="button"
+                    className={`chip-btn${cat === '' ? ' on' : ''}`}
+                    aria-pressed={cat === ''}
+                    onClick={() => setCat('')}
+                  >
+                    {t('All')} <span className="chip-n">{d.items.length}</span>
+                  </button>
+                  {cats.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className={`chip-btn${cat === c.id ? ' on' : ''}`}
+                      aria-pressed={cat === c.id}
+                      onClick={() => setCat(cat === c.id ? '' : c.id)}
+                    >
+                      {c.name} <span className="chip-n">{c.n}</span>
+                    </button>
+                  ))}
+                  {uncategorized ? (
+                    <button
+                      type="button"
+                      className={`chip-btn${cat === 'none' ? ' on' : ''}`}
+                      aria-pressed={cat === 'none'}
+                      onClick={() => setCat(cat === 'none' ? '' : 'none')}
+                    >
+                      {t('No category')} <span className="chip-n">{uncategorized}</span>
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
               {count ? (
                 <div className="chips" role="group" aria-label={t('Show')}>
                   <button
@@ -551,6 +599,11 @@ export function OrderForm({
                     <Icon name="star" size={16} filled /> {t('Starred ({n})', { n: count })}
                   </button>
                 </div>
+              ) : null}
+              {!shown.length ? (
+                <p className="muted small" style={{ margin: 0 }}>
+                  {t('No products here.')}
+                </p>
               ) : null}
               <div className="catalog-grid">
                 {shown.map((i) => {
@@ -866,4 +919,18 @@ export function OrderForm({
       ) : null}
     </div>
   );
+}
+
+/** The categories in a catalog, in the order it lists them, each with its product count. */
+export function categoriesOf(
+  items: { type?: { id: string; name: string } | null }[],
+): { id: string; name: string; n: number }[] {
+  const out = new Map<string, { id: string; name: string; n: number }>();
+  for (const i of items) {
+    if (!i.type) continue;
+    const c = out.get(i.type.id);
+    if (c) c.n += 1;
+    else out.set(i.type.id, { id: i.type.id, name: i.type.name, n: 1 });
+  }
+  return [...out.values()];
 }
