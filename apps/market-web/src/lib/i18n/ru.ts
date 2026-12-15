@@ -2522,6 +2522,8 @@ export const ru: Record<string, string> = {
   'Log Count: {q} × {name}. Waiting for an admin.':
     'Пересчёт записан: {q} × {name}. Ждёт администратора.',
   'Needs count': 'Нужен пересчёт',
+  // Scan card (added on main 2026-12-15).
+  'History ({n})': 'История ({n})',
   'Nothing was stocked in or counted yet, so the numbers start from 0. A sale of more than you have stays at 0 and the item needs a count. Count what is on your shelves once; after that, deliveries you take in and sales keep it right.':
     'Ещё ничего не оприходовано и не пересчитано, поэтому всё начинается с 0. Если продано больше, чем есть, остаток остаётся 0, и товару нужен пересчёт. Пересчитайте полки один раз — дальше приход поставок и продажи будут держать остаток верным.',
 };
