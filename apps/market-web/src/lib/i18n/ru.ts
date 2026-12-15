@@ -2540,6 +2540,21 @@ export const ru: Record<string, string> = {
   'History ({n})': 'История ({n})',
   'Nothing was stocked in or counted yet, so the numbers start from 0. A sale of more than you have stays at 0 and the item needs a count. Count what is on your shelves once; after that, deliveries you take in and sales keep it right.':
     'Ещё ничего не оприходовано и не пересчитано, поэтому всё начинается с 0. Если продано больше, чем есть, остаток остаётся 0, и товару нужен пересчёт. Пересчитайте полки один раз — дальше приход поставок и продажи будут держать остаток верным.',
+  // Decided 2026-12-15: Near expiry list, confirm and the daily count.
+  '{action}: removes {removes} → {left}': '{action}: убирает {removes} → {left}',
+  'Batch expires {date}': 'Срок этой партии — {date}',
+  'This batch expired on {date}': 'Срок этой партии истёк {date}',
+  '{n} days left': 'осталось {n} дн.',
+  'Expired · {n}': 'Просрочено · {n}',
+  'Within {n} days': 'В течение {n} дн.',
+  'Near expiry window': 'Окно скорого срока',
+  'Lots expiring within this many days, and lots already expired. The daily notice uses the same number. Empty uses 7.':
+    'Партии, срок которых истекает за это число дней, и уже просроченные. Ежедневное уведомление использует то же число. Пусто — 7.',
+  'Nothing expires within {n} days.': 'Нет партий со сроком в ближайшие {n} дн.',
+  '{near} lots expire within {days} days. {expired} already expired.':
+    'В ближайшие {days} дн. истекает срок у {near} партий. Уже просрочено: {expired}.',
+  'Daily near-expiry count': 'Ежедневный подсчёт скорого срока',
+  'How many to write off': 'Сколько списать',
   // Decided 2026-12-15 (owner): the order processing page.
   'Clear ticks': 'Снять все отметки',
   'Lower an amount if you are short; the store sees your reason.':

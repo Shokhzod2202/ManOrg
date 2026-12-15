@@ -43,6 +43,11 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     '{item}: {quantity} expired on {date}',
     { item: p.item, quantity: p.quantity, date: p.expiresOn },
   ],
+  // Decided 2026-12-15: one daily count. The store bot prefixes "Grok Bot:" when it sends this.
+  'stock.near_expiry': (p) => [
+    'Near expiry: {near} within {days} days, {expired} already expired.',
+    { near: p.near ?? 0, expired: p.expired ?? 0, days: p.days ?? 7 },
+  ],
   // Decided 2026-12-10 (Shokhzod): Handheld checkout notices to the store's staff (store bot).
   'checkout.transfer': (p) => [
     'A client sent a transfer of <b>{amount} won</b> to check.',
@@ -304,6 +309,21 @@ const PAGES: Record<string, string> = {
   payment: '/app/finance',
   settlement: '/app/finance',
 };
+
+/** The daily near-expiry notice is the one Telegram text that names this sender. */
+export const GROK_BOT_LINE = 'Grok Bot:\n';
+
+export function withGrokBotLine(text: string): string {
+  return text.startsWith(GROK_BOT_LINE) ? text : `${GROK_BOT_LINE}${text}`;
+}
+
+/**
+ * The text a Telegram bot sends. The daily near-expiry notice starts with "Grok Bot:" and a
+ * newline, then the notice. Other notices are unchanged.
+ */
+export function telegramOutboundText(type: string, body: string): string {
+  return type === 'stock.near_expiry' ? withGrokBotLine(body) : body;
+}
 
 /** The notification as one line in the person's language (phase 3), with HTML for Telegram. */
 export function notificationText(

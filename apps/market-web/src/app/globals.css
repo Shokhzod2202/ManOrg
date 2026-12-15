@@ -742,6 +742,22 @@ main.content {
   max-height: 85vh;
   overflow: auto;
 }
+/* A confirm sits above the tab bar; the extra padding clears the home indicator. */
+.confirm-sheet {
+  padding-bottom: calc(28px + var(--safe-bottom));
+}
+.near-lot {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.near-lot:last-of-type {
+  border-bottom: 0;
+}
+.near-lot input {
+  width: 88px;
+}
 .sheet-row {
   display: flex;
   align-items: center;

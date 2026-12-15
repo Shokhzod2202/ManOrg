@@ -164,7 +164,11 @@ export const movementsQuerySchema = z.object({
 });
 
 export const expiringQuerySchema = z.object({
-  days: z.coerce.number().int().min(0).max(365).default(7),
+  /**
+   * When omitted, the organization's near-expiry window is used (nearExpiryDays, or 7 when
+   * that is null). Lots already expired are included either way.
+   */
+  days: z.coerce.number().int().min(0).max(365).optional(),
 });
 
 export const stockSettingsSchema = z
@@ -176,9 +180,17 @@ export const stockSettingsSchema = z
       .optional(),
     /** Decided 2026-12-11 (owner): deliveries this store accepts go into stock by themselves. */
     autoReceiveDeliveries: z.boolean().optional(),
+    /**
+     * Decided 2026-12-15: days ahead the Near expiry list and the daily count use.
+     * Null stores the default (7).
+     */
+    nearExpiryDays: z.number().int().min(0).max(365).nullable().optional(),
   })
   .refine(
-    (v) => v.expiryAlertDays !== undefined || v.autoReceiveDeliveries !== undefined,
+    (v) =>
+      v.expiryAlertDays !== undefined ||
+      v.autoReceiveDeliveries !== undefined ||
+      v.nearExpiryDays !== undefined,
     'Send at least one setting.',
   );
 export type StockSettingsInput = z.infer<typeof stockSettingsSchema>;
