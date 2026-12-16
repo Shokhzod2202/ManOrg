@@ -1,0 +1,142 @@
+# Critical flows: the buttons every organization relies on
+
+Decided 2026-12-16 (owner). Haydar Systems (code name ManOrg) is in daily use by a bakery, stores
+and distributors. A handful of buttons carry the business: if one of them is hidden, covered,
+broken or slow, an order gets stuck, and one stuck order is enough for a distributor or a store to
+stop trusting the system. This page names those buttons, where their code lives, and the rules
+for changing anything near them.
+
+**Every coding agent (Claude, Cursor, Grok and others) reads this page before touching a file
+listed below, runs the checklist before calling the work ready, and adds what it learned to
+[Ideas](#ideas-add-yours-here) at the end.** The test
+[`apps/market-web/src/lib/critical-flows.test.ts`](../apps/market-web/src/lib/critical-flows.test.ts)
+fails when one of the tier 1 buttons disappears from its file, so a removal is always a
+conscious choice that updates this page in the same pull request.
+
+Real incident this page exists for: on an iPhone home screen the tab bar painted over **Place
+order** on the store's Review sheet, so stores could not finish an order (fixed in #82, guarded
+by `apps/market-web/e2e/cart-place-order.pw.ts`).
+
+## Tier 1: the order loop (every store and distributor, every day)
+
+These are the most important. Treat any change here as high risk.
+
+| #   | Who                     | Button (English label, test id)                                                                                                                                                                                                            | Screens (market-web)                                                                                                                                                               | API                                                                                                                                                                                                                                   |
+| --- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Store                   | **Place order** (`place-order`) on the Review sheet (`review-open`, `review`), and **Order and generate** (`order-and-generate`) for a store's own supplier                                                                                | `src/components/order-form.tsx`, `src/components/order-review-sheet.tsx`, pages `app/app/order`, `app/app/distributors/[id]`, `app/app/suppliers/own/[id]/order`                   | `POST /orders` (`apps/api/src/orders/orders.service.ts`), order drafts `apps/api/src/market/order-drafts.*`, own suppliers `custom-supplier-orders.*`                                                                                 |
+| 2   | Distributor             | New orders on Today (`today-seller-orders`, `new-order`, `process-order`), then the order page's next step: **Start processing** → **Check and confirm** / **Confirm order** (`order-next`, `confirm-order`)                               | `src/components/seller-orders.tsx`, `src/components/order-detail.tsx`, `src/components/order-process.tsx`, pages `app/app/orders`, `app/app/orders/[id]`, `app/app/customers/[id]` | `POST /orders/:id/process`, `PUT /orders/:id/lines` (with `If-Match` version), `POST /orders/:id/confirm` (`apps/api/src/orders/order-processing.*`, `orders.*`)                                                                      |
+| 3   | Distributor, then store | **Complete the Delivery** / **Record delivery** / **Save and complete delivery** (`complete-delivery`, `complete-delivery-yes`, `deliver-order`), then the store's **Approve delivery** (`invoice-approve`) and stock in (`stock-actions`) | `src/components/order-process.tsx`, `src/components/approve.tsx`, `src/components/invoices.tsx`, `src/components/receive.tsx`, `src/components/auto-stock-in.tsx`                  | `PUT /deliveries/:contractorId/:date`, `POST /deliveries/:id/complete`, `POST /deliveries/:id/confirm` (`apps/api/src/deliveries/`), `POST /market/stock/receive-delivery/:id` (`apps/api/src/market/inventory.*`, `auto-receive.ts`) |
+
+Rules that already hold and must keep holding:
+
+- One open order per store, supplier and delivery day. A second **Place order** (double tap,
+  second phone, a reminder) answers `ORDER_EXISTS`, and the form shows the order already placed
+  instead. Never remove that check.
+- Changing an order's lines uses its version (`If-Match`). A stale version is refused, never
+  silently overwritten.
+- "Next order" is the order due for delivery next, never the order dated tomorrow (CLAUDE.md rule
+  8, spec TOD-1 to TOD-7). Today's lists must not change at midnight.
+- Money uses the delivered quantities, not the ordered ones (`docs/F-001.md`).
+
+## Tier 2: money and getting in
+
+| #   | Who                   | Button                                                                                                                         | Where                                                                                                                              | API                                                                                                                               |
+| --- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| 4   | Store and distributor | **Send a payment** / **Send payment**, **Confirm received**, payment reminders (**Remind now**)                                | `src/components/payments.tsx`, `app/app/payments/page.tsx`, `app/app/payments/requests/page.tsx`                                   | `apps/api/src/finance/finance.controller.ts` (`/payments`, `/payments/:id/confirm`, `/approve`, `/reverse`), `payment-requests.*` |
+| 5   | Everyone              | Sign in (email, Telegram), **Join an organization**, a distributor's **Join link for stores**, the store approval              | `app/login`, `app/signup`, `app/join`, `src/components/join-org.tsx`, `src/components/join-link.tsx`, `app/app/customers/settings` | `apps/api/src/auth/`, `apps/api/src/market/join-links.*`, `apps/api/src/applications/`                                            |
+| 6   | Everyone              | The phone tab bar and More menu (how every screen above is reached), and the language switch (English, Korean, Uzbek, Russian) | `src/lib/nav.ts`, `src/components/more-menu.tsx`, `src/lib/i18n.tsx`, `src/lib/i18n/{ko,uz,ru}.ts`                                 | `/me` locale                                                                                                                      |
+
+Money rules (F-001): only approved or confirmed payments change the official balance, closed
+settlement periods are never recalculated, and every payment action writes an audit row.
+
+## Tier 3: other apps, same care
+
+| #   | App                | Button                                                                  | Where                                                                                                                                   |
+| --- | ------------------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 7   | Store, distributor | Stock count and scan (**Save count**, **Send count**, the scan confirm) | `app/app/inventory/page.tsx`, `app/app/scan`, `src/components/scan-stock.tsx`, `src/lib/scan-confirm.ts`                                |
+| 8   | Store              | Client transfers: staff **Approve now** at handheld checkout            | `app/app/checkout/page.tsx`; API `apps/api/src/checkout/`                                                                               |
+| 9   | HayPay client app  | **Pay {amount}** in the basket (`pay`), transfer proof                  | `apps/client-web/src/app/app/basket/page.tsx`; API `apps/api/src/client/`                                                               |
+| 10  | Bakery app         | Punch in and out, Today's orders                                        | `apps/web/src/components/home/punch-card.tsx`, `apps/web/src/lib/punch.ts`, `apps/web/src/app/app/today`, `apps/web/src/app/app/orders` |
+
+## Rules for changing anything above
+
+1. **Never hide, move, rename or restyle a tier 1 or tier 2 button as a side effect.** Changing
+   one must be the stated purpose of the pull request, with before and after screenshots in its
+   description. Keep existing test ids and English labels (they are the translation keys); add
+   new ones beside them instead.
+2. **Small, cheap phones first.** Every critical button must be fully on screen, above the tab
+   bar and the home indicator, and be the element a tap actually hits, at **360×640** (cheap
+   Android) and **390×844** (iPhone), in all four looks (Modern, Classic, Warm, Night). Use the
+   pattern in `apps/market-web/e2e/cart-place-order.pw.ts` (`expectOrderAction`:
+   `elementFromPoint` hit test, above `nav.tabbar`).
+3. **All four languages.** English, Korean, Uzbek and Russian. Russian is the longest: labels
+   must wrap, never be cut or push the button off screen. `src/lib/i18n.test.ts` fails on any
+   untranslated text.
+4. **A button that sends something must not send twice and must say what happened.** Use
+   `useAction` (`act.run`, `src/lib/use-load.ts`) so it is disabled while working, show the error in place, and keep the
+   server-side guards (one order per day, version checks, idempotency keys for bulk or back-dated
+   input).
+5. **Each organization's data stays its own.** Every business table has `organization_id` and
+   row-level security. A distributor never sees another distributor's stores, prices, orders or
+   customers; a store never sees another store's orders or prices. Every new or changed endpoint
+   needs an isolation test (`apps/api/test/api/tenant-isolation.test.ts`, `apps/api/test/rls.test.ts`).
+6. **Permissions are checked on the server**, from the matrix in `docs/SPEC.md` section 2. The
+   menu (`nav.ts`) only hides what a role cannot use.
+7. **Additive migrations only** (CLAUDE.md rule 10). An order, delivery or payment row is never
+   deleted or rewritten; corrections are new rows with an audit entry.
+8. **No surprise logouts or blank screens** on these pages: loading, empty and error states are
+   built, and a failed request leaves the person's typed quantities in place.
+9. Do not edit `apps/*/src/lib/base-path.ts`.
+
+## Tests that guard these flows
+
+Run them, and add to them when you change a flow.
+
+| Flow                      | Tests                                                                                                                                                                                                                                                 |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Place order             | `apps/market-web/e2e/cart-place-order.pw.ts`, `apps/api/test/api/market/catalog-and-ordering.test.ts`, `apps/api/test/api/orders.test.ts`, `apps/api/test/api/market/order-drafts.test.ts`, `apps/api/test/api/market/custom-supplier-orders.test.ts` |
+| 2 Process and confirm     | `apps/market-web/src/components/order-detail.test.tsx`, `apps/api/test/api/order-processing.test.ts`, `apps/api/test/api/orders.test.ts`, `apps/api/test/api/due-next-order.test.ts`, `apps/api/test/api/order-change-history.test.ts`                |
+| 3 Deliver and receive     | `apps/api/test/api/deliveries.test.ts`, `apps/api/test/api/auto-receive.test.ts`, `apps/api/test/api/market/inventory.test.ts`, `apps/api/test/api/store-approval.test.ts`                                                                            |
+| 4 Payments                | `apps/api/test/api/finance.test.ts`, `apps/api/test/api/payment-requests.test.ts`, `apps/market-web/src/components/money.test.ts`                                                                                                                     |
+| 5 Getting in              | `apps/api/test/api/auth.test.ts`, `apps/api/test/api/telegram-signin.test.ts`, `apps/api/test/api/join-links.test.ts`, `apps/api/test/api/applications.test.ts`, `apps/market-web/e2e/join-org.cjs`                                                   |
+| 6 Navigation and language | `apps/market-web/src/lib/nav.test.ts`, `apps/market-web/src/lib/i18n.test.ts`, `apps/market-web/e2e/pinned-nav.pw.ts`, `apps/market-web/e2e/safe-area.pw.ts`                                                                                          |
+| 7 to 10                   | `scan-confirm.pw.ts`, `scan-count.pw.ts`, `apps/api/test/api/checkout.test.ts`, `apps/api/test/api/shifts.test.ts`                                                                                                                                    |
+| All                       | `apps/market-web/src/lib/critical-flows.test.ts` (tier 1 buttons still exist), `apps/api/test/api/tenant-isolation.test.ts`, `apps/api/test/rls.test.ts`, `apps/api/test/migrations.test.ts`, the full browser run `apps/market-web/e2e/flow.cjs`     |
+
+## Checklist before a pull request touching these files is ready
+
+- [ ] I read this page and named the flow numbers I touched in the pull request description.
+- [ ] `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` and
+      `pnpm check:requirements` pass.
+- [ ] `pnpm --filter @manorg/market-web test:e2e` passes, or the pull request says why it could
+      not run.
+- [ ] Each touched button is visible, enabled and tappable at 360×640 and 390×844, in all four
+      looks, and in Russian; screenshots are in the description.
+- [ ] Test ids and English labels are unchanged, or this page and `critical-flows.test.ts` are
+      updated in the same pull request with the reason.
+- [ ] New or changed endpoints have permission, validation and organization isolation tests, and
+      `packages/contracts/openapi.yaml` is updated.
+- [ ] Migrations only add.
+- [ ] Main is merged into the branch and CI is green before asking for review.
+
+## Before a deploy
+
+The owner deploys (by his own bot). Before each deploy, someone walks the tier 1 loop once on a
+real cheap phone against the new build: a store places an order, the distributor processes,
+confirms and completes it, the store approves and receives it, in one non-English language.
+
+## Ideas (add yours here)
+
+Agents: when you work near these flows and see a way to make them safer or easier, add one line
+here (date, short idea, file). Do not build an idea from this list without the owner's request.
+Feature ideas beyond these flows go in [`roadmap.md`](roadmap.md).
+
+- 2026-12-16: Run the Place order check in `cart-place-order.pw.ts` at 360×640 and in Russian as
+  well as 390×844 English, and add the same hit test for `order-next` and `complete-delivery` on
+  the distributor's order page.
+- 2026-12-16: A browser test for the whole tier 1 loop with the mocked API (place, process,
+  confirm, complete, approve) so a broken step fails CI, not a shop.
+- 2026-12-16: Alert the distributor and the owner when an order stays placed but unprocessed past
+  the supplier's cutoff, so a stuck order is seen before the delivery day.
+- 2026-12-16: After moving hosting from the Bakery PC to AWS, add a health check that places and
+  cancels a test order in a demo organization every hour and alerts on failure.
