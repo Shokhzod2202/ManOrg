@@ -262,6 +262,27 @@ export const ko: Record<string, string> = {
   'Your session ended. Sign in again.': '세션이 끝났습니다. 다시 로그인하세요.',
   'Your stores': '내 매장',
   'Map of your stores': '내 가게 지도',
+  'About {name}': '{name} 정보',
+  'Uses HayPay': 'HayPay 사용',
+  'Doesn’t use HayPay yet': '아직 HayPay 미사용',
+  'Go inside and tap Scan: HayPay connects you to this store by itself.':
+    '가게 안에서 스캔을 누르면 HayPay가 이 가게에 자동으로 연결해 드려요.',
+  'You cannot scan and pay here with HayPay for now.':
+    '지금은 이 가게에서 HayPay로 스캔하고 결제할 수 없어요.',
+  'You have not joined a store yet. Go to a store on the map that uses HayPay and tap Scan inside: you are connected by yourself.':
+    '아직 가입한 가게가 없어요. 지도에서 HayPay를 쓰는 가게에 가서 안에서 스캔을 누르면 자동으로 연결돼요.',
+  'Checking which store you are in…': '어느 가게에 계신지 확인 중…',
+  'Location is off for HayPay. Stores that let you scan only inside need it: allow location, then check again.':
+    'HayPay 위치 권한이 꺼져 있어요. 가게 안에서만 스캔할 수 있는 가게는 위치가 필요해요. 위치를 허용한 뒤 다시 확인하세요.',
+  'Could not tell which store you are in.': '어느 가게에 계신지 알 수 없어요.',
+  'No store within 100 m of you.': '100m 안에 가게가 없어요.',
+  'You are at {name}.': '{name}에 계세요.',
+  'You are at {name}. This store doesn’t use HayPay yet, so you cannot scan here for now.':
+    '{name}에 계세요. 이 가게는 아직 HayPay를 쓰지 않아서 지금은 스캔할 수 없어요.',
+  'You are at {name}. You are now connected to it, so you can scan here.':
+    '{name}에 계세요. 이제 이 가게에 연결되어 스캔할 수 있어요.',
+  'This store lets you scan only inside it. Go in, then tap Check again on Scan.':
+    '이 가게는 가게 안에서만 스캔할 수 있어요. 안으로 들어가서 스캔 화면의 다시 확인을 누르세요.',
   'Open {name}': '{name} 열기',
   aA: '가가',
   'for {price}': '{price}에',

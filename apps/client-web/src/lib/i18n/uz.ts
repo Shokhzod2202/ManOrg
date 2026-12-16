@@ -264,6 +264,27 @@ export const uz: Record<string, string> = {
   'Your session ended. Sign in again.': 'Seans tugadi. Qayta kiring.',
   'Your stores': 'Doʻkonlaringiz',
   'Map of your stores': 'Doʻkonlaringiz xaritasi',
+  'About {name}': '{name} haqida',
+  'Uses HayPay': 'HayPay ishlatadi',
+  'Doesn’t use HayPay yet': 'Hali HayPay ishlatmaydi',
+  'Go inside and tap Scan: HayPay connects you to this store by itself.':
+    'Ichkariga kiring va Skanerni bosing: HayPay sizni bu doʻkonga oʻzi ulaydi.',
+  'You cannot scan and pay here with HayPay for now.':
+    'Hozircha bu yerda HayPay bilan skanerlab toʻlab boʻlmaydi.',
+  'You have not joined a store yet. Go to a store on the map that uses HayPay and tap Scan inside: you are connected by yourself.':
+    'Siz hali hech bir doʻkonga qoʻshilmagansiz. Xaritadagi HayPay ishlatadigan doʻkonga boring va ichkarida Skanerni bosing: oʻzingiz ulanasiz.',
+  'Checking which store you are in…': 'Qaysi doʻkonda ekaningiz tekshirilmoqda…',
+  'Location is off for HayPay. Stores that let you scan only inside need it: allow location, then check again.':
+    'HayPay uchun joylashuv oʻchiq. Faqat ichkarida skanerlashga ruxsat beradigan doʻkonlarga u kerak: joylashuvga ruxsat bering va qayta tekshiring.',
+  'Could not tell which store you are in.': 'Qaysi doʻkonda ekaningizni aniqlab boʻlmadi.',
+  'No store within 100 m of you.': '100 m ichida doʻkon yoʻq.',
+  'You are at {name}.': 'Siz {name} doʻkonidasiz.',
+  'You are at {name}. This store doesn’t use HayPay yet, so you cannot scan here for now.':
+    'Siz {name} doʻkonidasiz. Bu doʻkon hali HayPay ishlatmaydi, shuning uchun hozircha bu yerda skanerlab boʻlmaydi.',
+  'You are at {name}. You are now connected to it, so you can scan here.':
+    'Siz {name} doʻkonidasiz. Endi unga ulandingiz, bu yerda skanerlay olasiz.',
+  'This store lets you scan only inside it. Go in, then tap Check again on Scan.':
+    'Bu doʻkonda faqat ichkarida skanerlash mumkin. Ichkariga kiring va Skaner sahifasida Qayta tekshirishni bosing.',
   'Open {name}': '{name}ni ochish',
   aA: 'aA',
   'for {price}': '{price} ga',

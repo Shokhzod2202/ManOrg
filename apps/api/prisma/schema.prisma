@@ -2990,6 +2990,8 @@ model StoreClient {
   joinedAt       DateTime  @default(now()) @map("joined_at") @db.Timestamptz(3)
   lastVisitAt    DateTime  @default(now()) @map("last_visit_at") @db.Timestamptz(3)
   leftAt         DateTime? @map("left_at") @db.Timestamptz(3)
+  /// Decided 2026-12-16 (owner): when HayPay last found the client inside the store (100 m).
+  hereAt         DateTime? @map("here_at") @db.Timestamptz(3)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -3020,6 +3022,8 @@ model CheckoutSettings {
   /// Decided 2026-12-12 (owner): clients' phones report barcodes the store has not registered.
   /// On until an admin turns it off; off, nothing is sent or kept.
   unregisteredReports  Boolean  @default(true) @map("unregistered_reports")
+  /// Decided 2026-12-16 (owner): clients may scan outside the store. Off: only within 100 m.
+  scanAnywhere         Boolean  @default(false) @map("scan_anywhere")
   /// Decided 2026-12-11: which bank's deposit SMS to read. Null until the store picks one.
   bankSmsBank          String?  @map("bank_sms_bank")
   /// Off until the store turns it on. A message is stored either way and never rejects a transfer.

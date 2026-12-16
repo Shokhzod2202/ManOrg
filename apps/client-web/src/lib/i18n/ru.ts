@@ -268,6 +268,27 @@ export const ru: Record<string, string> = {
   'Your session ended. Sign in again.': 'Сеанс завершён. Войдите снова.',
   'Your stores': 'Ваши магазины',
   'Map of your stores': 'Карта ваших магазинов',
+  'About {name}': 'О магазине «{name}»',
+  'Uses HayPay': 'Работает с HayPay',
+  'Doesn’t use HayPay yet': 'Пока без HayPay',
+  'Go inside and tap Scan: HayPay connects you to this store by itself.':
+    'Зайдите внутрь и нажмите «Сканировать»: HayPay сам подключит вас к этому магазину.',
+  'You cannot scan and pay here with HayPay for now.':
+    'Пока здесь нельзя сканировать и платить через HayPay.',
+  'You have not joined a store yet. Go to a store on the map that uses HayPay and tap Scan inside: you are connected by yourself.':
+    'Вы ещё не подключены ни к одному магазину. Зайдите в магазин с HayPay на карте и нажмите там «Сканировать» — подключение произойдёт само.',
+  'Checking which store you are in…': 'Определяем, в каком вы магазине…',
+  'Location is off for HayPay. Stores that let you scan only inside need it: allow location, then check again.':
+    'Для HayPay выключена геолокация. Она нужна магазинам, где сканировать можно только внутри: разрешите геолокацию и проверьте снова.',
+  'Could not tell which store you are in.': 'Не удалось определить, в каком вы магазине.',
+  'No store within 100 m of you.': 'В радиусе 100 м нет магазинов.',
+  'You are at {name}.': 'Вы в магазине «{name}».',
+  'You are at {name}. This store doesn’t use HayPay yet, so you cannot scan here for now.':
+    'Вы в магазине «{name}». Он пока не работает с HayPay, поэтому сканировать здесь пока нельзя.',
+  'You are at {name}. You are now connected to it, so you can scan here.':
+    'Вы в магазине «{name}». Теперь вы подключены к нему и можете сканировать.',
+  'This store lets you scan only inside it. Go in, then tap Check again on Scan.':
+    'В этом магазине сканировать можно только внутри. Зайдите и нажмите «Проверить снова» на экране сканирования.',
   'Open {name}': 'Открыть {name}',
   aA: 'aA',
   'for {price}': 'за {price}',

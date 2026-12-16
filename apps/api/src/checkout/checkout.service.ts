@@ -87,6 +87,7 @@ export class CheckoutService {
         ...(input.unregisteredReports !== undefined
           ? { unregisteredReports: input.unregisteredReports }
           : {}),
+        ...(input.scanAnywhere !== undefined ? { scanAnywhere: input.scanAnywhere } : {}),
       };
       const row = before
         ? await tx.checkoutSettings.update({
@@ -1735,6 +1736,7 @@ function present(s: {
   pointsEnabled: boolean;
   pointsRateBp: number;
   unregisteredReports: boolean;
+  scanAnywhere: boolean;
   version: number;
 }) {
   return {
@@ -1747,6 +1749,7 @@ function present(s: {
     autoApproveTransfers: s.autoApproveTransfers,
     autoApproveCoupons: s.autoApproveCoupons,
     unregisteredReports: s.unregisteredReports,
+    scanAnywhere: s.scanAnywhere,
     passMinutes: s.passMinutes,
     ready: hasBankAccount(s),
     version: s.version,

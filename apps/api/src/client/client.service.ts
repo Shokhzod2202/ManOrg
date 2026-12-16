@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { AuditService, userActor } from '../audit/audit.service';
 import { hashPassword } from '../auth/password';
@@ -17,9 +17,9 @@ import {
   settingsFor,
   writeLedger,
 } from '../checkout/core';
-import { Errors } from '../common/errors';
+import { AppError, Errors } from '../common/errors';
 import { DatabaseService } from '../database/database.service';
-import { type Tx } from '../database/prisma-client';
+import { switchOrganization, type Tx } from '../database/prisma-client';
 import { Prisma } from '../generated/prisma/client';
 import { barcodeForms } from '../market/gtin';
 import { parseScaleBarcode, scaleItemBarcodes } from '../market/scale-barcode';
@@ -317,6 +317,151 @@ export class ClientService {
     });
   }
 
+  /**
+   * Decided 2026-12-16 (owner): every store with a map pin, for HayPay's map, whether or not the
+   * client has joined it. `usesHayPay` is a store taking HayPay clients (an active client join
+   * link); the rest show as "doesn't use HayPay yet". Only public store facts are returned.
+   */
+  map(userId: string) {
+    return this.db.run({ organizationId: null, userId }, async (tx) => {
+      await this.profile(tx, userId);
+      const mine = new Set(
+        (
+          await tx.storeClient.findMany({
+            where: { userId, leftAt: null },
+            select: { organizationId: true },
+          })
+        ).map((r) => r.organizationId),
+      );
+      const orgs = await tx.organization.findMany({
+        where: {
+          type: 'contractor',
+          deletedAt: null,
+          latitude: { not: null },
+          longitude: { not: null },
+        },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        take: MAP_MAX_STORES,
+        select: {
+          id: true,
+          name: true,
+          address: true,
+          logoKey: true,
+          latitude: true,
+          longitude: true,
+        },
+      });
+      const stores = [];
+      for (const o of orgs) {
+        // Join links are each store's own rows: read them in that store's context.
+        await switchOrganization(tx, o.id);
+        const link = await tx.clientJoinLink.findFirst({
+          where: { organizationId: o.id, revokedAt: null },
+          select: { id: true },
+        });
+        stores.push({
+          id: o.id,
+          name: o.name,
+          address: o.address,
+          logoUrl: o.logoKey ? await this.storage.signedUrl(o.logoKey) : null,
+          ...where(o),
+          usesHayPay: Boolean(link),
+          joined: mine.has(o.id),
+        });
+      }
+      return { stores };
+    });
+  }
+
+  /**
+   * Decided 2026-12-16 (owner): the store the client is standing in, when they tap Scan. The
+   * nearest store within 100 m of its pin wins. A store that uses HayPay connects the client
+   * automatically (no join link needed: being there is the proof) and notes the time, which lets
+   * them scan there for the next hours. A store that does not use HayPay yet is only named.
+   */
+  here(userId: string, input: { latitude: number; longitude: number }) {
+    return this.db.run({ organizationId: null, userId }, async (tx) => {
+      await this.profile(tx, userId);
+      const dLat = HERE_METERS / 111_000;
+      const dLng = dLat / Math.max(0.01, Math.cos((input.latitude * Math.PI) / 180));
+      const near = await tx.organization.findMany({
+        where: {
+          type: 'contractor',
+          deletedAt: null,
+          latitude: { gte: input.latitude - dLat, lte: input.latitude + dLat },
+          longitude: { gte: input.longitude - dLng, lte: input.longitude + dLng },
+        },
+        select: { id: true, name: true, address: true, latitude: true, longitude: true },
+      });
+      const ranked = near
+        .map((o) => ({ o, m: metersBetween(input, where(o)) }))
+        .filter((x) => x.m <= HERE_METERS)
+        .sort((a, b) => a.m - b.m);
+      const found = ranked[0];
+      if (!found) return { store: null };
+      const o = found.o;
+      const store = { id: o.id, name: o.name, address: o.address, ...where(o) };
+      await switchOrganization(tx, o.id);
+      const link = await tx.clientJoinLink.findFirst({
+        where: { organizationId: o.id, revokedAt: null },
+        select: { id: true },
+      });
+      if (!link) return { store, usesHayPay: false, newlyJoined: false, scanAnywhere: false };
+      const now = new Date();
+      const existing = await tx.storeClient.findUnique({
+        where: { organizationId_userId: { organizationId: o.id, userId } },
+      });
+      let newlyJoined = false;
+      if (existing && !existing.leftAt) {
+        await tx.storeClient.update({
+          where: { id: existing.id },
+          data: { hereAt: now, lastVisitAt: now },
+        });
+      } else {
+        // 'qr' is the in-store way of joining; the audit row says it was by location.
+        const row = existing
+          ? await tx.storeClient.update({
+              where: { id: existing.id },
+              data: { leftAt: null, hereAt: now, lastVisitAt: now, source: 'qr' },
+            })
+          : await tx.storeClient.create({
+              data: { organizationId: o.id, userId, source: 'qr', hereAt: now },
+            });
+        await this.audit.record(tx, {
+          organizationId: o.id,
+          actor: userActor(userId),
+          action: 'store_client.join',
+          entity: 'store_client',
+          entityId: row.id,
+          before: existing ? { leftAt: existing.leftAt } : null,
+          after: { source: 'location', meters: Math.round(found.m) },
+        });
+        newlyJoined = true;
+      }
+      const { scanAnywhere } = await settingsFor(tx, o.id);
+      return { store, usesHayPay: true, newlyJoined, scanAnywhere };
+    });
+  }
+
+  /**
+   * Decided 2026-12-16 (owner): scanning needs the client inside the store (found there by
+   * `here` in the last few hours), unless the store lets clients scan from anywhere.
+   */
+  private async assertCanScan(tx: Tx, storeId: string, storeClientId: string) {
+    const { scanAnywhere } = await settingsFor(tx, storeId);
+    if (scanAnywhere) return;
+    const row = await tx.storeClient.findUnique({
+      where: { id: storeClientId },
+      select: { hereAt: true },
+    });
+    if (row?.hereAt && Date.now() - row.hereAt.getTime() <= HERE_HOURS * 3_600_000) return;
+    throw new AppError(
+      HttpStatus.FORBIDDEN,
+      'SCAN_IN_STORE',
+      'This store lets you scan only inside the store. Open Scan there and allow your location.',
+    );
+  }
+
   /** CL-3: leaving keeps the store's records; the link joins again. */
   leave(userId: string, storeId: string) {
     return this.inStore(userId, storeId, async (tx, sc) => {
@@ -459,7 +604,10 @@ export class ClientService {
 
   /** CL-5, CL-6, CL-9: what a scanned barcode is in this store, with the client's price. */
   lookup(userId: string, storeId: string, code: string) {
-    return this.inStore(userId, storeId, (tx) => this.lookupIn(tx, storeId, code));
+    return this.inStore(userId, storeId, async (tx, sc) => {
+      await this.assertCanScan(tx, storeId, sc.id);
+      return this.lookupIn(tx, storeId, code);
+    });
   }
 
   private async lookupIn(tx: Tx, storeId: string, code: string) {
@@ -487,7 +635,10 @@ export class ClientService {
    * asks the server for those. Adding still goes through the server, which prices every line.
    */
   scanCatalog(userId: string, storeId: string) {
-    return this.inStore(userId, storeId, (tx) => this.catalogIn(tx, storeId));
+    return this.inStore(userId, storeId, async (tx, sc) => {
+      await this.assertCanScan(tx, storeId, sc.id);
+      return this.catalogIn(tx, storeId);
+    });
   }
 
   private async catalogIn(tx: Tx, storeId: string) {
@@ -606,7 +757,9 @@ export class ClientService {
    * this basket already took answers with the basket and adds nothing.
    */
   addLine(userId: string, storeId: string, input: AddLineInput, scanKey?: string) {
-    return this.inStore(userId, storeId, async (tx) => {
+    return this.inStore(userId, storeId, async (tx, sc) => {
+      // A product added from the store page is not a scan; only scans need the client inside.
+      if ('code' in input) await this.assertCanScan(tx, storeId, sc.id);
       if (scanKey) {
         const open = await this.openBasket(tx, userId, storeId, false);
         const seen = open
@@ -1823,6 +1976,28 @@ export function checkProof(file: Express.Multer.File | undefined) {
     throw Errors.validation({ proof: ['Use a picture (JPEG, PNG, WebP) or a PDF.'] });
   }
   return { buffer: file.buffer, ext, type: CONTENT_TYPES[ext] };
+}
+
+/** Decided 2026-12-16 (owner): "inside the store" is within 100 m of its pin. */
+const HERE_METERS = 100;
+/** How long being found inside lets the client scan there (one shopping trip). */
+const HERE_HOURS = 2;
+/** The map lists at most this many stores. */
+const MAP_MAX_STORES = 2000;
+
+/** Distance on the ground in metres (haversine). */
+function metersBetween(
+  a: { latitude: number; longitude: number },
+  b: { latitude: number | null; longitude: number | null },
+): number {
+  if (b.latitude == null || b.longitude == null) return Infinity;
+  const r = (d: number) => (d * Math.PI) / 180;
+  const dLat = r(b.latitude - a.latitude);
+  const dLng = r(b.longitude - a.longitude);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(r(a.latitude)) * Math.cos(r(b.latitude)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
 }
 
 /**

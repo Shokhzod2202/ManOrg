@@ -1840,6 +1840,8 @@ interface Settings {
   pointsRate: number;
   /** Decided 2026-12-12: reports of unknown barcodes (set in the Unknown barcodes tab). */
   unregisteredReports: boolean;
+  /** Decided 2026-12-16 (owner): clients may scan outside the store (off: within 100 m only). */
+  scanAnywhere: boolean;
   ready: boolean;
 }
 
@@ -1865,6 +1867,7 @@ function Setup({ onSaved }: { onSaved: () => void }) {
         passMinutes: f.passMinutes,
         pointsEnabled: f.pointsEnabled,
         pointsRate: f.pointsRate,
+        scanAnywhere: f.scanAnywhere,
       }),
     );
     if (ok) {
@@ -1989,6 +1992,28 @@ function Setup({ onSaved }: { onSaved: () => void }) {
                     </span>
                   </label>
                 ) : null}
+                {/* Decided 2026-12-16 (owner): off by default, clients scan only in the store. */}
+                <label className="switch-row">
+                  <span>
+                    {t('Let clients scan outside the store')}
+                    <span className="muted small co-switch-sub">
+                      {f.scanAnywhere
+                        ? t(
+                            'On: clients can scan your products and pay from anywhere, for example at home.',
+                          )
+                        : t(
+                            'Off: clients scan only inside your store. HayPay checks their location (within 100 m of your store’s pin) when they tap Scan.',
+                          )}
+                    </span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={f.scanAnywhere}
+                    onChange={(e) => setF({ ...f, scanAnywhere: e.target.checked })}
+                    data-testid="scan-anywhere"
+                  />
+                </label>
               </div>
               <label>
                 {t('QR code works for (minutes)')}

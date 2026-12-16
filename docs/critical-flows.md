@@ -138,5 +138,8 @@ Feature ideas beyond these flows go in [`roadmap.md`](roadmap.md).
   confirm, complete, approve) so a broken step fails CI, not a shop.
 - 2026-12-16: Alert the distributor and the owner when an order stays placed but unprocessed past
   the supplier's cutoff, so a stuck order is seen before the delivery day.
+- 2026-12-16: HayPay (client-web) has no browser tests yet. Add a hit test like
+  `cart-place-order.pw.ts` for **Pay {amount}** (`pay`) and for Scan's store notes at 360×640 in
+  Russian, so the client's Pay button is guarded too (`apps/client-web/src/app/app/basket/page.tsx`).
 - 2026-12-16: After moving hosting from the Bakery PC to AWS, add a health check that places and
   cancels a test order in a demo organization every hour and alerts on failure.

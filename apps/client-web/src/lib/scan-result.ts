@@ -22,6 +22,9 @@ export function scanProblem(e: unknown, known?: { name: string } | null, code?: 
           })
         : t('This item is not in this store’s list. Pay for it at the counter.');
     }
+    // Decided 2026-12-16 (owner): the store lets clients scan only inside it.
+    if (e.code === 'SCAN_IN_STORE')
+      return t('This store lets you scan only inside it. Go in, then tap Check again on Scan.');
     if (e.code === 'NO_PRICE') {
       return known
         ? t('{name} has no price in the app yet. Pay for it at the counter.', { name: known.name })

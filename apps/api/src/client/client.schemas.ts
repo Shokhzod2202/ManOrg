@@ -46,6 +46,16 @@ export type StartShoppingInput = z.infer<typeof startShoppingSchema>;
 
 export const joinSchema = z.strictObject({ source: z.enum(['link', 'qr']).default('link') });
 
+/**
+ * Decided 2026-12-16 (owner): where the client is when they tap Scan, from the phone's location.
+ * Read only then, never in the background.
+ */
+export const hereSchema = z.strictObject({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+});
+export type HereInput = z.infer<typeof hereSchema>;
+
 export const addLineSchema = z.union([
   z.strictObject({ code: z.string().trim().min(1).max(64) }),
   z.strictObject({ productId: z.uuid(), quantity: z.number().int().min(1).max(999).default(1) }),
