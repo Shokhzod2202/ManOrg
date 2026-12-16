@@ -414,6 +414,8 @@ export function TelegramSection() {
 interface Location {
   enabled: boolean;
   punchNeedsLocation: boolean;
+  /** The business address (Business details) the place comes from. */
+  address: string | null;
   latitude: number | null;
   longitude: number | null;
   radiusM: number;
@@ -422,25 +424,32 @@ interface Location {
   version: number;
 }
 
-/** Arrival reminder and Start shift near the workplace (Bakery app: Workplace location). */
+/**
+ * Arrival reminder and Start shift near the workplace (Bakery app: Workplace location).
+ * Decided 2026-12-16 (owner): the place comes from the business address, not typed coordinates.
+ * The address is the same field as Business details; the device-location button stays as a backup
+ * for an address the map cannot find.
+ */
 export function LocationSection() {
   const loc = useLoad(() => get<Location>('/organization/location'));
   const [form, setForm] = useState<{
-    lat: string;
-    lng: string;
+    address: string;
+    /** Set by "Use this device’s location"; sent instead of looking the address up. */
+    device: { latitude: number; longitude: number } | null;
     radius: number;
     before: number;
     after: number;
   } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const data = loc.data;
   const f =
     form ??
     (data
       ? {
-          lat: data.latitude?.toString() ?? '',
-          lng: data.longitude?.toString() ?? '',
+          address: data.address ?? '',
+          device: null,
           radius: data.radiusM,
           before: data.windowBeforeMin,
           after: data.windowAfterMin,
@@ -451,6 +460,7 @@ export function LocationSection() {
     if (!data) return;
     setErr(null);
     setMsg(null);
+    setSaving(true);
     try {
       loc.setData(
         await put<Location>('/organization/location', changes, { ifMatch: data.version }),
@@ -458,7 +468,19 @@ export function LocationSection() {
       setForm(null);
       setMsg('Saved.');
     } catch (e) {
-      setErr(message(e));
+      setErr(
+        e instanceof ApiError && e.fields.address
+          ? t(
+              'This address was not found on the map. Check it, or use this device’s location at the store.',
+            )
+          : e instanceof ApiError && e.code === 'ADDRESS_LOOKUP_UNAVAILABLE'
+            ? t(
+                'Finding addresses on the map is not available right now. Use this device’s location at the store instead.',
+              )
+            : message(e),
+      );
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -470,8 +492,6 @@ export function LocationSection() {
           'The phone app reminds employees “You came to work. Start shift” when they arrive within the radius before a planned shift. It never punches by itself, and employees’ locations are never stored.',
         )}
       </p>
-      <ErrorNote error={err} />
-      {msg ? <div className="notice ok">{msg}</div> : null}
       <Loaded state={loc}>
         {(d) =>
           f ? (
@@ -491,23 +511,27 @@ export function LocationSection() {
                 checked={d.punchNeedsLocation}
                 onChange={(on) => void save({ punchNeedsLocation: on })}
               />
+              <label>
+                {t('Address')}
+                <input
+                  data-testid="location-address"
+                  autoComplete="street-address"
+                  maxLength={300}
+                  value={f.address}
+                  placeholder={t('Road address, e.g. 인천광역시 미추홀구 인하로 99')}
+                  onChange={(e) => setForm({ ...f, address: e.target.value })}
+                />
+              </label>
+              <p className="muted small" style={{ margin: 0 }} data-testid="location-place">
+                {f.device
+                  ? t('Place taken from this device. Save to keep it.')
+                  : d.latitude !== null && d.longitude !== null
+                    ? t(
+                        '✓ On the map. The same address as Business details; a change here changes it there too.',
+                      )
+                    : t('Not on the map yet. Type the store’s address and save.')}
+              </p>
               <div className="grid2">
-                <label>
-                  {t('Latitude')}
-                  <input
-                    inputMode="decimal"
-                    value={f.lat}
-                    onChange={(e) => setForm({ ...f, lat: e.target.value })}
-                  />
-                </label>
-                <label>
-                  {t('Longitude')}
-                  <input
-                    inputMode="decimal"
-                    value={f.lng}
-                    onChange={(e) => setForm({ ...f, lng: e.target.value })}
-                  />
-                </label>
                 <label>
                   {t('Radius (metres)')}
                   <input
@@ -539,6 +563,9 @@ export function LocationSection() {
                   />
                 </label>
               </div>
+              {/* Next to Save, where the person is looking when an address is not found. */}
+              <ErrorNote error={err} />
+              {msg ? <div className="notice ok">{msg}</div> : null}
               <div className="row wrap">
                 <button
                   className="ghost"
@@ -550,10 +577,12 @@ export function LocationSection() {
                       (p) =>
                         setForm({
                           ...f,
-                          lat: p.coords.latitude.toFixed(6),
-                          lng: p.coords.longitude.toFixed(6),
+                          device: {
+                            latitude: Number(p.coords.latitude.toFixed(6)),
+                            longitude: Number(p.coords.longitude.toFixed(6)),
+                          },
                         }),
-                      () => setMsg(t('Location was not shared. Type the coordinates instead.')),
+                      () => setMsg(t('Location was not shared. Type the address instead.')),
                       { enableHighAccuracy: true, timeout: 10_000 },
                     );
                   }}
@@ -562,18 +591,29 @@ export function LocationSection() {
                 </button>
                 <button
                   type="button"
-                  disabled={!form}
-                  onClick={() =>
+                  data-testid="location-save"
+                  disabled={!form || saving}
+                  onClick={() => {
+                    const address = f.address.trim();
+                    // Look the address up only when it changed or the store is not placed yet.
+                    const lookUp =
+                      address !== '' &&
+                      (address !== (d.address ?? '') ||
+                        d.latitude === null ||
+                        d.longitude === null);
                     void save({
-                      latitude: f.lat.trim() === '' ? null : Number(f.lat),
-                      longitude: f.lng.trim() === '' ? null : Number(f.lng),
+                      ...(f.device
+                        ? { ...f.device, ...(address !== '' ? { address } : {}) }
+                        : lookUp
+                          ? { address }
+                          : {}),
                       radiusM: f.radius,
                       windowBeforeMin: f.before,
                       windowAfterMin: f.after,
-                    })
-                  }
+                    });
+                  }}
                 >
-                  {t('Save location')}
+                  {saving ? t('Saving…') : t('Save location')}
                 </button>
               </div>
             </>

@@ -906,6 +906,20 @@ export const ko: Record<string, string> = {
     '지금 카메라를 사용하세요. 갤러리 사진은 받지 않습니다.',
   'Use the discount': '할인 적용',
   'Use this device’s location': '이 기기의 위치 사용',
+  'Road address, e.g. 인천광역시 미추홀구 인하로 99':
+    '도로명 주소, 예: 인천광역시 미추홀구 인하로 99',
+  'Place taken from this device. Save to keep it.':
+    '이 기기의 위치를 가져왔습니다. 저장해야 반영됩니다.',
+  '✓ On the map. The same address as Business details; a change here changes it there too.':
+    '✓ 지도에 표시됨. 사업자 정보와 같은 주소이며, 여기서 바꾸면 그곳도 바뀝니다.',
+  'Not on the map yet. Type the store’s address and save.':
+    '아직 지도에 없습니다. 매장 주소를 입력하고 저장하세요.',
+  'Location was not shared. Type the address instead.':
+    '위치가 공유되지 않았습니다. 대신 주소를 입력하세요.',
+  'This address was not found on the map. Check it, or use this device’s location at the store.':
+    '이 주소를 지도에서 찾지 못했습니다. 주소를 확인하거나, 매장에서 이 기기의 위치를 사용하세요.',
+  'Finding addresses on the map is not available right now. Use this device’s location at the store instead.':
+    '지금은 주소로 지도 위치를 찾을 수 없습니다. 매장에서 이 기기의 위치를 대신 사용하세요.',
   VIP: 'VIP',
   'VIP −10%': 'VIP −10%',
   Void: '무효',

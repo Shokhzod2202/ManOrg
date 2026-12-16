@@ -106,6 +106,13 @@ const schema = z
      * until the store regenerates one. A secret: never log it.
      */
     BANK_SMS_ENCRYPTION_KEY: unsetIfEmpty(z.string().min(16).optional()),
+    /**
+     * Decided 2026-12-16 (owner): the business address sets the store's place on the map (workplace
+     * reminders, Start shift, HayPay). A Kakao Developers REST API key. A secret: never log it.
+     * Not set: addresses are saved but not placed, and the device-location button still works.
+     */
+    KAKAO_REST_API_KEY: unsetIfEmpty(z.string().optional()),
+    KAKAO_LOCAL_API_URL: unsetIfEmpty(z.string().default('https://dapi.kakao.com')),
     /** Deposit messages a minute, per address and per store, on the public bank-sms webhook. */
     BANK_SMS_PER_MINUTE: z.coerce.number().int().positive().max(600).default(30),
   })
