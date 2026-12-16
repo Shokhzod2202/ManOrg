@@ -280,6 +280,7 @@ describe('orders typed in the topic', () => {
     await press(confirm, CAFE_TG);
     const edit = calls.find((c) => c.method === 'editMessageText')!;
     expect(String(edit.body.text)).toContain(`Order placed for ${tomorrow()}`);
+    expect(String(edit.body.text)).not.toContain('Grok Bot:');
     const after = await api
       .as(w.contractor.admin, w.contractor.id)
       .get(`/orders?from=${tomorrow()}&to=${tomorrow()}`)
@@ -389,6 +390,7 @@ describe('delivery posts', () => {
     const posts = sent();
     expect(posts.map((p) => p.body.message_thread_id ?? null).sort()).toEqual([TOPIC, null].sort());
     expect(String(posts[0]!.body.text)).toContain('Delivery completed');
+    expect(String(posts[0]!.body.text)).not.toContain('Grok Bot:');
     expect(String(posts[0]!.body.text)).toContain('Alpha Bread: <b>10</b> of 12 ordered (−2)');
     expect(await groups.sendPosts()).toBe(0);
 
