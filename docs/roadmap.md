@@ -73,6 +73,7 @@ page is a record, not a plan of work.
   demos, a free AI tier (for example Gemini or Groq) is an option, not a choice. Related: the AI
   tools in [`mcp/CONNECT-AI.md`](mcp/CONNECT-AI.md) (stock status, products) and store prices in
   `docs/client/MANUAL.md` (CL-8). Status: **idea**.
+
 - **Shelf locations (optional, per shop).** Problem: the Store AI can only say where an item is if
   the shop records it, and shops will only record it if it is quick. Idea: a switch each shop
   turns on or off. When on, staff stick shelf labels (A1, A2, ...) on the shelves, scan a shelf
