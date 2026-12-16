@@ -20,6 +20,8 @@ transfer is confirmed, the store speaker thanks the shopper out loud (see
 - The repository is public. Never commit camera addresses, IP addresses, passwords, RTSP links
   with credentials, the store's address, Telegram tokens or any other secret. Use environment
   variables and keep real values on the store's computers only.
+- Write everything camera-agnostic: cameras are RTSP/ONVIF sources in config, never a brand in
+  code (see [Production kit](#production-kit-the-same-box-in-every-store)).
 - Free and open source software only, unless the owner says otherwise. Check each library's
   licence before it ships inside ManOrg (see [Licences](#licences)).
 - Be honest in every message and screen: this flags likely problems for a person to check. It
@@ -84,6 +86,61 @@ Notes:
 - Do **not** run Frigate on the Bakery PC that hosts haydar.store. A busy video recorder there
   could slow or stop every organization's app.
 - The weak shop PC only needs a browser to watch Frigate, if anything.
+
+## Development setup: home demo on a laptop
+
+Decided 2026-12-16 (owner): build and test at home first, with one Tapo camera, the owner's
+laptop and home Wi-Fi, before buying anything for the store.
+
+1. Install Docker on the laptop. Frigate officially supports Linux only. On Windows it runs under
+   WSL2 with Docker, which is fine for a demo, but passing the Intel GPU through may not work, so
+   start with the OpenVINO detector on the **CPU** (`device: CPU`). A laptop with Linux, or the
+   mini PC later, can use the GPU.
+2. In the Tapo app, turn on the camera's **camera account** (Advanced settings) so the camera
+   streams RTSP to Frigate. Keep the login in a local `.env` file only.
+3. Run Frigate and Mosquitto with the same Docker Compose file and config shape as phase 0, with
+   one camera, and draw one zone (for example a doorway at home).
+4. Point store-guard at it and send test alerts to the admin's own phone.
+
+**Expected lag (estimates, measure them in the demo):** the Wi-Fi camera's stream arrives about 1
+to 2 seconds behind real time; Intel detection takes tens of milliseconds per frame (Frigate's
+guide gives about 15 ms on an N100's GPU; CPU is slower but still well under a second); Frigate
+confirms a person over a few frames. So from walking past to an alert on the phone should be
+roughly **2 to 5 seconds**. Record the real numbers in a decision file once measured.
+
+**Why the camera's own detection is not used.** Tapo cameras detect people on their own chip, but
+the firmware is locked, there is no SDK and the chip is small, so our models cannot run on the
+camera. The camera only streams video; all detection runs on the laptop now and the mini PC later.
+
+## Production kit: the same box in every store
+
+For later, for the owner's store and every store Haydar serves. Tapo is fine for the demo.
+
+- **Wired PoE cameras.** One network cable carries power and video: no Wi-Fi dropouts, less lag,
+  and nobody can unplug a charger.
+- **Open standards only: RTSP and ONVIF.** Any camera that supports both works with Frigate and
+  store-guard, so stores are not locked into one brand. Examples from the call: Reolink as a
+  cheap start, Dahua or Hikvision for professional ranges. Hanwha Vision (Wisenet), a Korean
+  maker, is another ONVIF option worth comparing.
+- **One kit per store:** PoE cameras → PoE switch → mini PC running Frigate and store-guard →
+  reports to Haydar (alerts and events through the ManOrg API, with the store's device key). The
+  same parts list, Compose file and config template everywhere, so a new store is set up quickly.
+- **Rough cost per store** (check before buying): PoE cameras about 50,000–150,000 won each, an
+  8-port PoE switch about 50,000–100,000 won, plus the mini PC, disk and UPS from the hardware table.
+
+**Brand and security notes.**
+
+- Most low-cost cameras are made in China, Tapo and Reolink included. Hikvision and Dahua are on
+  the US FCC's list of equipment barred from new US authorisations, and in 2024 Korea's military
+  removed more than 1,300 Chinese-made cameras whose design allowed footage to be sent to a server
+  in China. For a shop this is a reason for care, not a ban.
+- Whatever the brand: put the cameras on their own network segment (VLAN) with **no internet
+  access**, change every default password, keep firmware updated, and turn off the maker's cloud
+  and P2P features. Only the mini PC talks to the cameras, and only the mini PC talks to Haydar.
+
+**Rule for the code: camera-agnostic.** store-guard and any ManOrg code never depend on a camera
+brand or model. Cameras are just RTSP (and ONVIF) sources named in config, so moving from the Tapo
+demo to PoE cameras in production needs a config change only, never a code change.
 
 ## Camera placement
 
@@ -378,3 +435,4 @@ owner asks.
 13. Make transfer amounts unique for a few minutes (for example 12,003 won) to avoid two equal
     payments, or keep exact prices and leave rare clashes for staff?
 14. Which deterrence ideas to try first: live view screen, spoken welcome, both or neither?
+15. Which PoE camera brand for production, and when to move the owner's store from Tapo to PoE?
