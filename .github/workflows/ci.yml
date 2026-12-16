@@ -16,7 +16,7 @@ jobs:
   checks:
     name: Lint, type check, test
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16
@@ -100,6 +100,41 @@ jobs:
         with:
           name: market-web-phone-shots
           path: apps/market-web/test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      # The HayPay client flow end to end (docs/critical-flows.md, Tier 3 #9): a client scans,
+      # pays by transfer and shows the pass; staff approve the transfer and scan the pass. It runs
+      # against the real API, store app and client app, with HayPay under /client as in production.
+      - name: Build HayPay under /client
+        env:
+          CLIENT_BASE_PATH: /client
+        run: pnpm --filter @manorg/client-web build
+
+      - name: Start API, store app and HayPay
+        env:
+          CLIENT_BASE_PATH: /client
+        run: |
+          mkdir -p e2e-logs
+          nohup pnpm --filter @manorg/api start > e2e-logs/api.log 2>&1 &
+          nohup pnpm --filter @manorg/market-web start > e2e-logs/market-web.log 2>&1 &
+          nohup pnpm --filter @manorg/client-web start > e2e-logs/client-web.log 2>&1 &
+          for url in http://localhost:3001/api/v1/health http://localhost:3100/login http://localhost:3200/client/signin; do
+            for i in $(seq 60); do curl -sf -o /dev/null "$url" && break; sleep 2; done
+            curl -sf -o /dev/null "$url" || { echo "not up: $url"; tail -n 50 e2e-logs/*.log; exit 1; }
+          done
+
+      - name: HayPay client flow
+        env:
+          SHOTS_DIR: ${{ github.workspace }}/e2e-logs
+        run: pnpm --filter @manorg/client-web e2e
+
+      - name: Upload HayPay flow screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: haypay-flow
+          path: e2e-logs/
           retention-days: 14
           if-no-files-found: ignore
 

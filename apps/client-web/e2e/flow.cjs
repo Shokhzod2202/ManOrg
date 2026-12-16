@@ -65,6 +65,9 @@ async function setUpStore() {
     accountNumber: '123456-01-234567',
     accountHolder: 'Halal Mart',
     autoApproveTransfers: false,
+    // Decided 2026-12-15 (owner): stores scan only inside the store by default. The browser here
+    // has no location, so this test store allows scanning from anywhere.
+    scanAnywhere: true,
   });
   await as('PUT', '/checkout/menu', { productIds: [samsa.id] });
   const { link } = await as('POST', '/checkout/link');
@@ -73,7 +76,10 @@ async function setUpStore() {
 
 (async () => {
   const store = await setUpStore();
-  const browser = await chromium.launch();
+  // Locally, point PLAYWRIGHT_CHROMIUM_PATH at an installed Chromium; CI installs Playwright's own.
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined,
+  });
   const errors = [];
   const shot = (page, name) =>
     page.screenshot({ path: `${OUT}/client-${name}.png`, fullPage: true });
