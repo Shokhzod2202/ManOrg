@@ -16,6 +16,7 @@ import {
   type DirectoryInput,
   type ListMarketProductsInput,
   type SaleInput,
+  type BulkUpdateProductsInput,
   type UpdateMarketProductInput,
   type RenameInput,
   type UpdateProfileInput,
@@ -497,6 +498,44 @@ export class CatalogService {
         after: this.present(after),
       });
       return this.view(tx, after);
+    });
+  }
+
+  /**
+   * Decided 2026-12-16 (owner): one change for many products, from the Products list's select
+   * mode. Every product must be this organization's (else 404 and nothing changes). Products that
+   * already have the values are left alone; each changed one gets its own audit row.
+   */
+  bulkUpdateProducts(user: AuthUser, org: OrgContext, input: BulkUpdateProductsInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const { changes } = input;
+      if (changes.typeId) await this.assertType(tx, org, changes.typeId);
+      const found = await tx.product.findMany({
+        where: { id: { in: input.ids }, organizationId: org.organizationId },
+        select: { id: true, halalStatus: true, typeId: true, available: true, hidden: true },
+      });
+      if (found.length !== input.ids.length) throw Errors.notFound('Product');
+      const keys = Object.keys(changes) as (keyof typeof changes)[];
+      let updated = 0;
+      for (const p of found) {
+        const differs = keys.filter((k) => p[k] !== changes[k]);
+        if (differs.length === 0) continue;
+        await tx.product.updateMany({
+          where: { id: p.id, organizationId: org.organizationId },
+          data: { ...changes, version: { increment: 1 } },
+        });
+        await this.audit.record(tx, {
+          organizationId: org.organizationId,
+          actor: actorFor(user),
+          action: 'product.bulk_update',
+          entity: 'product',
+          entityId: p.id,
+          before: Object.fromEntries(differs.map((k) => [k, p[k]])),
+          after: Object.fromEntries(differs.map((k) => [k, changes[k]])),
+        });
+        updated += 1;
+      }
+      return { selected: found.length, updated, unchanged: found.length - updated };
     });
   }
 

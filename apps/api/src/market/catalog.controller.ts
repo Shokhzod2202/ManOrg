@@ -25,6 +25,8 @@ import { ZodBody, ZodQuery } from '../common/zod';
 import {
   type BarcodeInput,
   barcodeSchema,
+  type BulkUpdateProductsInput,
+  bulkUpdateProductsSchema,
   type CreateMarketProductInput,
   createMarketProductSchema,
   type CreateTierInput,
@@ -106,6 +108,18 @@ export class CatalogController {
     @ZodBody(createMarketProductSchema) body: CreateMarketProductInput,
   ) {
     return this.catalog.createProduct(user, org, body);
+  }
+
+  /** Decided 2026-12-16 (owner): select mode on the Products list changes many at once. */
+  @Post('products/bulk-update')
+  @HttpCode(200)
+  @RequireOrg('market.products.manage')
+  bulkUpdateProducts(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(bulkUpdateProductsSchema) body: BulkUpdateProductsInput,
+  ) {
+    return this.catalog.bulkUpdateProducts(user, org, body);
   }
 
   @Get('products/:id')

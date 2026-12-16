@@ -2028,6 +2028,93 @@ button.scan-history-toggle:hover {
   border-radius: var(--radius);
   min-width: 0;
 }
+/* Decided 2026-12-16 (owner): select mode on the Products list. A round select field sits on
+   each card; the whole card is the tap target, and a selected card gets the accent outline. */
+.pick-card {
+  position: relative;
+}
+.pick-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 10px;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  color: inherit;
+  cursor: pointer;
+  min-height: 0;
+  box-shadow: none;
+}
+.pick-hit:hover,
+.pick-hit:active {
+  background: transparent;
+  border-color: var(--line);
+}
+.pick-card.on .pick-hit,
+.pick-card.on .pick-hit:hover {
+  border-color: var(--green);
+}
+.pick-card.on .product-card {
+  background: var(--green-soft);
+}
+.pick-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  background: var(--card);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1;
+}
+.pick-card.on .pick-dot {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-primary);
+}
+/* The change bar stays in view above the 66px tab bar while you scroll the list. */
+.bulk-bar {
+  position: sticky;
+  bottom: calc(var(--tab-body) + var(--tab-float) + var(--safe-bottom) + 8px);
+  z-index: 6;
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  box-shadow: 0 10px 30px -10px rgb(16 24 40 / 35%);
+}
+.bulk-bar-head {
+  align-items: baseline;
+  gap: 8px;
+}
+.bulk-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.bulk-fields label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+  min-width: 0;
+}
+.bulk-fields select {
+  width: 100%;
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .bulk-bar {
+    bottom: 12px;
+  }
+  .bulk-fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 .product-card.off {
   opacity: 0.6;
 }

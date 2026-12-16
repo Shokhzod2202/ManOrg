@@ -592,6 +592,41 @@ export const TOOLS: Tool[] = [
     }),
   }),
   tool({
+    name: 'update_products_bulk',
+    title: 'Change many products at once',
+    description:
+      'Decided 2026-12-16 (owner): sets the same halal status, category, ordering or visibility on up to 500 products in one step, like select mode on the Products page. Only the fields you pass change. Products that already have the values are left alone, so a retry is safe. Find ids with list_products.',
+    input: z.object({
+      product_ids: z.array(id('product')).min(1).max(500),
+      halal_status: z.enum(['halal', 'not_halal', 'unknown']).optional(),
+      category_id: z
+        .string()
+        .uuid()
+        .nullable()
+        .optional()
+        .describe(
+          'A category id: the type.id of a product in list_products results. null takes them out of any category.',
+        ),
+      available: z.boolean().optional().describe('False: stores cannot order them.'),
+      hidden: z.boolean().optional().describe('True hides them from stores.'),
+    }),
+    write: true,
+    scope: 'catalog',
+    call: (a) => ({
+      method: 'POST',
+      path: '/market/products/bulk-update',
+      body: {
+        ids: a.product_ids,
+        changes: {
+          halalStatus: a.halal_status,
+          typeId: a.category_id,
+          available: a.available,
+          hidden: a.hidden,
+        },
+      },
+    }),
+  }),
+  tool({
     name: 'set_product_sale',
     title: 'Put a product on sale',
     description:

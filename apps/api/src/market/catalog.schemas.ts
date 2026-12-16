@@ -73,6 +73,28 @@ export const updateMarketProductSchema = z
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
 
+/**
+ * Decided 2026-12-16 (owner): change many products at once from the Products list's select
+ * mode. Only the four list switches can change this way: halal status, category, available to
+ * order and shown to stores. Setting values is a retry-safe action, so it needs no key.
+ */
+export const bulkUpdateProductsSchema = z.strictObject({
+  ids: z
+    .array(z.uuid())
+    .min(1, 'Select at least one product.')
+    .max(500)
+    .transform((ids) => [...new Set(ids)]),
+  changes: z
+    .strictObject({
+      halalStatus: productFields.halalStatus,
+      typeId: productFields.typeId,
+      available: productFields.available,
+      hidden: productFields.hidden,
+    })
+    .partial()
+    .refine((v) => Object.keys(v).length > 0, 'Change at least one field.'),
+});
+
 const flag = z
   .enum(['true', 'false'])
   .optional()
@@ -182,6 +204,7 @@ export const directorySchema = paginationSchema.extend({
 
 export type CreateMarketProductInput = z.infer<typeof createMarketProductSchema>;
 export type UpdateMarketProductInput = z.infer<typeof updateMarketProductSchema>;
+export type BulkUpdateProductsInput = z.infer<typeof bulkUpdateProductsSchema>;
 export type ListMarketProductsInput = z.infer<typeof listMarketProductsSchema>;
 export type BarcodeInput = z.infer<typeof barcodeSchema>;
 export type CreateTierInput = z.infer<typeof createTierSchema>;
