@@ -57,10 +57,30 @@ page is a record, not a plan of work.
 - **Loss prevention.** Problem: theft in staffed and unmanned stores. Idea: camera checks and
   unmanned-store security. Status: **idea**.
 - **Coupons and loyalty.** Status: **partly built** (client coupons and points in HayPay).
-- **Store AI for shoppers.** Problem: shoppers ask staff where things are. Idea: an assistant in
-  the client app that answers whether the store sells an item, which aisle it is in,
-  substitutes, recommendations, reports store problems to the admin, and recognizes products by
-  camera, in several languages. Status: **idea**.
+- **Store AI for shoppers (a store manager in HayPay).** Problem: shoppers ask staff whether the
+  store has an item, where it is and what it costs, and an unmanned store has no one to ask. Idea:
+  an assistant in the HayPay client app that acts like the store's manager or sales assistant:
+  - says whether the store sells a product, whether it is in stock, its price, and where it is
+    (where the shop logs shelf locations; see **Shelf locations** below);
+  - takes a request for items the shopper wants the store to bring in later;
+  - when an item is out or not sold, suggests one that does the same job;
+  - suggests items to buy together, from the store's own sales history;
+  - later: reports store problems to the admin and recognizes products by camera.
+
+  Key rule: it answers only from the store's real data (catalog, stock, prices, sales) through
+  tools, never from its own guesses; when the data has no answer, it says so. Start with text,
+  then voice with the browser's own speech-to-text and text-to-speech (free, no server). For
+  demos, a free AI tier (for example Gemini or Groq) is an option, not a choice. Related: the AI
+  tools in [`mcp/CONNECT-AI.md`](mcp/CONNECT-AI.md) (stock status, products) and store prices in
+  `docs/client/MANUAL.md` (CL-8). Status: **idea**.
+- **Shelf locations (optional, per shop).** Problem: the Store AI can only say where an item is if
+  the shop records it, and shops will only record it if it is quick. Idea: a switch each shop
+  turns on or off. When on, staff stick shelf labels (A1, A2, ...) on the shelves, scan a shelf
+  label, then scan the products on it; a whole shelf takes a minute or two. When off, the Store AI
+  still answers from stock whether an item is in the store, just not where, so nobody gets a wrong
+  answer. Related: stock places already exist as `StockLocation` (warehouse, shop floor, van) in
+  `apps/api/prisma/schema.prisma`; shelves would be finer than that. Status: **idea**. Feeds
+  **Store AI for shoppers** above.
 
 ## Premium for distributors
 
