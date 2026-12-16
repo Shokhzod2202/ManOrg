@@ -8,7 +8,9 @@ others). Claude also reads `CLAUDE.md`; the rules there apply to every agent.
 1. `CLAUDE.md`: the project's non-negotiable rules, standing product thinking and workflow.
 2. `docs/critical-flows.md`: the buttons every store and distributor relies on every day, ranked,
    with their files, tests and rules. **Read it before touching any file it lists.**
-3. `docs/SPEC.md` and `docs/design/UX-PRINCIPLES.md` for the feature you are changing.
+3. `docs/roadmap.md`: every future feature and idea the owner has discussed, with the problem
+   each solves and its status. Build nothing from it unless the owner asks; add new ideas there.
+4. `docs/SPEC.md` and `docs/design/UX-PRINCIPLES.md` for the feature you are changing.
 
 ## Critical flows (owner, 2026-12-16)
 

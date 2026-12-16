@@ -129,6 +129,7 @@ confirms and completes it, the store approves and receives it, in one non-Englis
 
 Agents: when you work near these flows and see a way to make them safer or easier, add one line
 here (date, short idea, file). Do not build an idea from this list without the owner's request.
+Feature ideas beyond these flows go in [`roadmap.md`](roadmap.md).
 
 - 2026-12-16: Run the Place order check in `cart-place-order.pw.ts` at 360×640 and in Russian as
   well as 390×844 English, and add the same hit test for `order-next` and `complete-delivery` on
