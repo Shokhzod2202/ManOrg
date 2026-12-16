@@ -11,6 +11,9 @@ others). Claude also reads `CLAUDE.md`; the rules there apply to every agent.
 3. `docs/roadmap.md`: every future feature and idea the owner has discussed, with the problem
    each solves and its status. Build nothing from it unless the owner asks; add new ideas there.
 4. `docs/SPEC.md` and `docs/design/UX-PRINCIPLES.md` for the feature you are changing.
+5. `docs/unmanned-store-security-plan.md` before any work on store cameras, loss prevention, the
+   POS screen reader or spoken payment confirmations. The repository is public: no camera
+   addresses, passwords, bank details or other secrets in it.
 
 ## Critical flows (owner, 2026-12-16)
 

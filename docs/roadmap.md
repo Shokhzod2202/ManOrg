@@ -55,7 +55,11 @@ page is a record, not a plan of work.
 - **Kiosk data without an API.** Problem: shops using cloud kiosk providers can't get their own
   sales data out. Idea: a safe way to import it. Status: **idea**.
 - **Loss prevention.** Problem: theft in staffed and unmanned stores. Idea: camera checks and
-  unmanned-store security. Status: **idea**.
+  unmanned-store security: free Frigate object detection, quiet alerts to the admin, matching
+  visits with POS sales and the POS screen, and a store speaker that confirms bank transfers out
+  loud. Status: **decided** (direction, for the owner's own unmanned store first), not started;
+  step-by-step plan and open questions in
+  [`unmanned-store-security-plan.md`](unmanned-store-security-plan.md).
 - **Coupons and loyalty.** Status: **partly built** (client coupons and points in HayPay).
 - **Store AI for shoppers.** Problem: shoppers ask staff where things are. Idea: an assistant in
   the client app that answers whether the store sells an item, which aisle it is in,

@@ -15,6 +15,10 @@ Multi-organization app for a bakery's operations: shifts and punch cards, daily 
 - `docs/roadmap.md` records every future feature and idea the owner has discussed (problem, idea, status). Read it before planning a feature, build nothing from it unless asked, and add new ideas there.
 - `apps/market-web/src/lib/critical-flows.test.ts` fails if a tier 1 button disappears; update the doc and the test together, with the reason.
 
+## Unmanned store security (owner, 2026-12-16)
+- `docs/unmanned-store-security-plan.md` is the step-by-step plan for camera alerts, POS matching and spoken transfer confirmations in the owner's unmanned store. Read it before any work on cameras, loss prevention, the POS screen reader or the store speaker, and build a phase only when the owner asks.
+- The repository is public: never commit camera or IP addresses, passwords, bank details, tokens or the store's address.
+
 ## Design rules
 - `docs/design/UX-PRINCIPLES.md` holds the UX rules for every screen (owner, 2026-12-07): smart defaults, goal gradient, value first, IKEA effect, loss aversion, contrast effect, each with honest-use limits. Read it before building or changing any screen, and run its checklist before calling a screen done.
 
