@@ -346,6 +346,29 @@ export class IngredientOrdersService {
           type: 'ingredient.fulfilled',
           payload: { ingredientOrderId: id },
         });
+      } else {
+        // Decided 2026-12-16 (owner): everyone in the bakery hears what arrived and can be used,
+        // not only the person who asked. The person who checked it already knows.
+        const ingredient = await tx.ingredient.findUniqueOrThrow({
+          where: { id: before.ingredientId },
+          select: { name: true, packQuantity: true, packUnit: true },
+        });
+        const staff = await tx.membership.findMany({
+          where: { organizationId: org.organizationId, status: 'active', removedAt: null },
+          select: { userId: true },
+        });
+        await this.notifications.notify(tx, {
+          organizationId: org.organizationId,
+          userIds: staff.map((m) => m.userId).filter((u) => u !== user.userId),
+          type: 'ingredient.arrived',
+          payload: {
+            ingredientOrderId: id,
+            ingredient: ingredient.name,
+            quantity: before.quantity,
+            packQuantity: Number(ingredient.packQuantity),
+            packUnit: ingredient.packUnit,
+          },
+        });
       }
       return this.present(tx, org, id);
     });
