@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { AuthButtons, GuestWelcome } from '../../../components/guest';
 import { Welcome } from '../../../components/welcome';
 import { Icon } from '../../../components/icons';
-import { StoresMap } from '../../../components/stores-map';
+import { type MapStore, StoresMap } from '../../../components/stores-map';
 import { Loaded } from '../../../components/ui';
 import { get } from '../../../lib/api';
 import { count } from '../../../lib/format';
@@ -71,22 +71,38 @@ function GuestStores() {
   );
 }
 
+/** Decided 2026-12-16 (owner): every store on the map, joined or not. */
+interface AnyStore extends MapStore {
+  address: string | null;
+  usesHayPay: boolean;
+  joined: boolean;
+}
+
 function MemberStores() {
   const state = useLoad(() => get<{ stores: StoreRow[] }>('/client/stores'));
+  const all = useLoad(() => get<{ stores: AnyStore[] }>('/client/map'));
+  const [picked, setPicked] = useState<AnyStore | null>(null);
   const unread = useUnread();
-  // Decided 2026-12-10 (owner): no store yet → a welcome, not an empty list.
-  if (state.data && state.data.stores.length === 0) return <Welcome />;
+  const others = (all.data?.stores ?? []).filter((s) => !s.joined);
+  // Decided 2026-12-10 (owner): no store yet → a welcome, not an empty list. Since 2026-12-16 the
+  // map shows every store, so the welcome stays only when there is no store on the map either.
+  if (state.data && state.data.stores.length === 0 && all.data && others.length === 0)
+    return <Welcome />;
   // Decided 2026-12-15 (owner): the stores float on a map of where they are.
   return (
     <div className="stack stores-on-map">
-      <StoresMap stores={state.data?.stores ?? []} />
+      <StoresMap
+        stores={[...(state.data?.stores ?? []), ...others]}
+        onOther={(s) => setPicked(others.find((o) => o.id === s.id) ?? null)}
+      />
       <section className="map-panel stack" data-testid="map-panel">
+        {picked ? <OtherStore store={picked} onClose={() => setPicked(null)} /> : null}
         <h1 className="map-panel-title">{t('Your stores')}</h1>
         <Loaded
           state={state}
           isEmpty={(d) => d.stores.length === 0}
           empty={t(
-            'You have not joined a store yet. Scan the QR poster at a store’s door, or open the link the store sent you.',
+            'You have not joined a store yet. Go to a store on the map that uses HayPay and tap Scan inside: you are connected by yourself.',
           )}
         >
           {({ stores }) => (
@@ -128,6 +144,37 @@ function MemberStores() {
           )}
         </Loaded>
       </section>
+    </div>
+  );
+}
+
+/**
+ * Decided 2026-12-16 (owner): a store the client has not joined, tapped on the map. A HayPay store
+ * connects them by itself when they tap Scan inside it; another store does not use HayPay yet.
+ */
+function OtherStore({ store, onClose }: { store: AnyStore; onClose: () => void }) {
+  return (
+    <div className="map-other" data-testid="other-store" role="status">
+      <div className="map-other-head">
+        <span>
+          <strong>{store.name}</strong>
+          {store.address ? <span className="muted small"> · {store.address}</span> : null}
+        </span>
+        <button type="button" className="link" onClick={onClose} aria-label={t('Close')}>
+          ✕
+        </button>
+      </div>
+      {store.usesHayPay ? (
+        <span className="small">
+          <span className="pill ok">{t('Uses HayPay')}</span>{' '}
+          {t('Go inside and tap Scan: HayPay connects you to this store by itself.')}
+        </span>
+      ) : (
+        <span className="small">
+          <span className="pill">{t('Doesn’t use HayPay yet')}</span>{' '}
+          {t('You cannot scan and pay here with HayPay for now.')}
+        </span>
+      )}
     </div>
   );
 }

@@ -22,6 +22,11 @@ export const settingsSchema = z.strictObject({
   pointsRate: z.number().min(0.01).max(20).optional(),
   /** Decided 2026-12-12 (owner): reports of unknown barcodes; left out keeps it as it is. */
   unregisteredReports: z.boolean().optional(),
+  /**
+   * Decided 2026-12-16 (owner): clients may scan outside the store; off, only within 100 m of the
+   * store's pin. Left out keeps it as it is.
+   */
+  scanAnywhere: z.boolean().optional(),
 });
 export type SettingsInput = z.infer<typeof settingsSchema>;
 

@@ -2508,6 +2508,12 @@ export const uz: Record<string, string> = {
   'last {time}': 'oxirgi {time}',
   '{name} dismissed it at {time}': '{name} uni {time} da yopdi',
   'Report unknown barcodes': 'Noma’lum shtrix-kodlar haqida xabar olish',
+  'Let clients scan outside the store':
+    'Mijozlarga doʻkondan tashqarida skanerlashga ruxsat berish',
+  'On: clients can scan your products and pay from anywhere, for example at home.':
+    'Yoqilgan: mijozlar mahsulotlaringizni istalgan joydan, masalan uydan skanerlab toʻlay oladi.',
+  'Off: clients scan only inside your store. HayPay checks their location (within 100 m of your store’s pin) when they tap Scan.':
+    'Oʻchiq: mijozlar faqat doʻkoningiz ichida skanerlaydi. Ular Skanerni bosganda HayPay joylashuvini tekshiradi (doʻkon belgisidan 100 m ichida).',
   'On: when a client scans a barcode you do not have, their phone sends it here.':
     'Yoqilgan: mijoz sizda yo‘q shtrix-kodni skanerlasa, uning telefoni uni shu yerga yuboradi.',
   'Off: clients’ phones send nothing, and no new reports are kept.':

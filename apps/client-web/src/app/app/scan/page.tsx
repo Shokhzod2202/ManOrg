@@ -22,7 +22,8 @@ import { count, won } from '../../../lib/format';
 import { askToSignIn, storePath } from '../../../lib/guest';
 import { t } from '../../../lib/i18n';
 import { useSession } from '../../../lib/session';
-import { lastStore, refreshBar, STORE_EVENT } from '../../../lib/store-choice';
+import { type HereState, useHere } from '../../../lib/here';
+import { lastStore, refreshBar, rememberStore, STORE_EVENT } from '../../../lib/store-choice';
 import { matchCode, useScanCatalog } from '../../../lib/scan-catalog';
 import { scanProblem } from '../../../lib/scan-result';
 import {
@@ -44,6 +45,24 @@ export default function Scan() {
 function MemberScan() {
   const stores = useLoad(() => get<{ stores: StoreRow[] }>('/client/stores'));
   const [storeId, setStoreId] = useState<string | null>(null);
+  const here = useHere();
+  const reloadStores = stores.reload;
+  const checkHere = here.check;
+  // Decided 2026-12-16 (owner): opening Scan finds the store the client is in (100 m). A HayPay
+  // store connects them by itself and becomes the store they scan in.
+  const findStore = useCallback(async () => {
+    const r = await checkHere();
+    if (!r?.store || !r.usesHayPay) return;
+    if (r.newlyJoined) await reloadStores();
+    rememberStore(r.store.id);
+    setStoreId(r.store.id);
+  }, [checkHere, reloadStores]);
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current) return;
+    asked.current = true;
+    void findStore();
+  }, [findStore]);
   // Decided 2026-12-10 (owner): the store is switched in the top bar.
   useEffect(() => {
     const onStore = (e: Event) => setStoreId((e as CustomEvent<string>).detail);
@@ -58,8 +77,15 @@ function MemberScan() {
     setStoreId(list.find((s) => s.id === last)?.id ?? list[0]!.id);
   }, [stores.data, storeId]);
 
+  const where = <HereNote state={here.state} onAgain={() => void findStore()} />;
   // Decided 2026-12-10 (owner): no store yet → a welcome, not an empty screen.
-  if (stores.data && stores.data.stores.length === 0) return <Welcome />;
+  if (stores.data && stores.data.stores.length === 0)
+    return (
+      <div className="stack">
+        {where}
+        <Welcome />
+      </div>
+    );
   return (
     <Loaded
       state={stores}
@@ -71,6 +97,7 @@ function MemberScan() {
       {() => (
         <>
           <TelegramPopup />
+          {where}
           {storeId ? <InStore key={storeId} storeId={storeId} /> : null}
         </>
       )}
@@ -495,6 +522,67 @@ function GuestInStore({ storeId }: { storeId: string }) {
           {t('Create an account or sign in to buy')}
         </button>
       </section>
+    </div>
+  );
+}
+
+/**
+ * Decided 2026-12-16 (owner): what HayPay found when Scan opened: the store the client is in, a
+ * store that does not use HayPay yet, or why it could not tell. "Check again" asks once more.
+ */
+function HereNote({ state, onAgain }: { state: HereState; onAgain: () => void }) {
+  if (state.kind === 'idle') return null;
+  if (state.kind === 'checking')
+    return (
+      <span className="muted small" data-testid="here-checking">
+        {t('Checking which store you are in…')}
+      </span>
+    );
+  const again = (
+    <button type="button" className="link" onClick={onAgain} data-testid="here-again">
+      {t('Check again')}
+    </button>
+  );
+  if (state.kind === 'denied')
+    return (
+      <div className="notice error" data-testid="here-denied">
+        {t(
+          'Location is off for HayPay. Stores that let you scan only inside need it: allow location, then check again.',
+        )}{' '}
+        {again}
+      </div>
+    );
+  if (state.kind === 'unavailable')
+    return (
+      <span className="muted small" data-testid="here-unknown">
+        {t('Could not tell which store you are in.')} {again}
+      </span>
+    );
+  const { result } = state;
+  if (!result.store)
+    return (
+      <span className="muted small" data-testid="here-none">
+        {t('No store within 100 m of you.')} {again}
+      </span>
+    );
+  if (!result.usesHayPay)
+    return (
+      <div className="notice" data-testid="here-no-haypay">
+        {t(
+          'You are at {name}. This store doesn’t use HayPay yet, so you cannot scan here for now.',
+          {
+            name: result.store.name,
+          },
+        )}
+      </div>
+    );
+  return (
+    <div className="notice ok" data-testid="here-found">
+      {result.newlyJoined
+        ? t('You are at {name}. You are now connected to it, so you can scan here.', {
+            name: result.store.name,
+          })
+        : t('You are at {name}.', { name: result.store.name })}
     </div>
   );
 }

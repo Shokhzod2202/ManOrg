@@ -2463,6 +2463,11 @@ export const ko: Record<string, string> = {
   'last {time}': '마지막 {time}',
   '{name} dismissed it at {time}': '{name}님이 {time}에 닫음',
   'Report unknown barcodes': '모르는 바코드 보고받기',
+  'Let clients scan outside the store': '가게 밖에서도 손님 스캔 허용',
+  'On: clients can scan your products and pay from anywhere, for example at home.':
+    '켜짐: 손님이 집 등 어디서나 상품을 스캔하고 결제할 수 있어요.',
+  'Off: clients scan only inside your store. HayPay checks their location (within 100 m of your store’s pin) when they tap Scan.':
+    '꺼짐: 손님은 가게 안에서만 스캔할 수 있어요. 스캔을 누르면 HayPay가 위치를 확인해요(가게 핀에서 100m 이내).',
   'On: when a client scans a barcode you do not have, their phone sends it here.':
     '켜짐: 고객이 없는 바코드를 스캔하면 고객 휴대폰이 여기로 보냅니다.',
   'Off: clients’ phones send nothing, and no new reports are kept.':

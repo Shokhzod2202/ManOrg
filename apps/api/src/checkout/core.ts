@@ -91,6 +91,7 @@ export async function settingsFor(tx: Tx, organizationId: string) {
       pointsEnabled: false,
       pointsRateBp: 100,
       unregisteredReports: true,
+      scanAnywhere: false,
       version: 0,
     }
   );

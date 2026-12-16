@@ -261,6 +261,8 @@ describe('FEFO: soonest expiry first, no expiry last', () => {
         accountNumber: '123456-01-234567',
         accountHolder: 'Fefo Mart',
         autoApproveTransfers: false,
+        // This test scans from anywhere; the in-store rule has its own tests (decided 2026-12-16).
+        scanAnywhere: true,
       })
       .expect(200);
     const link = (await store().post('/checkout/link').expect(201)).body.link.token as string;

@@ -196,6 +196,8 @@ describe('HC-2 to HC-4: setup, join link, menu', () => {
         accountNumber: '123456-01-234567',
         accountHolder: 'Halal Mart',
         autoApproveTransfers: false,
+        // These tests scan from anywhere; the in-store rule has its own tests (decided 2026-12-16).
+        scanAnywhere: true,
       })
       .expect(200);
     expect(res.body.settings).toMatchObject({ ready: true, passMinutes: 30 });

@@ -75,6 +75,8 @@ beforeAll(async () => {
       accountNumber: '123456-01-234567',
       accountHolder: 'Open Mart',
       autoApproveTransfers: false,
+      // These tests scan from anywhere; the in-store rule has its own tests (decided 2026-12-16).
+      scanAnywhere: true,
     })
     .expect(200);
   await adm()

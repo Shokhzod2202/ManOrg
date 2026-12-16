@@ -2480,6 +2480,11 @@ export const ru: Record<string, string> = {
   'last {time}': 'последняя {time}',
   '{name} dismissed it at {time}': '{name} скрыл(а) это в {time}',
   'Report unknown barcodes': 'Сообщать о неизвестных штрихкодах',
+  'Let clients scan outside the store': 'Разрешить клиентам сканировать вне магазина',
+  'On: clients can scan your products and pay from anywhere, for example at home.':
+    'Вкл.: клиенты могут сканировать ваши товары и платить откуда угодно, например из дома.',
+  'Off: clients scan only inside your store. HayPay checks their location (within 100 m of your store’s pin) when they tap Scan.':
+    'Выкл.: клиенты сканируют только внутри магазина. Когда они нажимают «Сканировать», HayPay проверяет их место (в пределах 100 м от метки магазина).',
   'On: when a client scans a barcode you do not have, their phone sends it here.':
     'Включено: когда клиент сканирует штрихкод, которого у вас нет, его телефон отправляет его сюда.',
   'Off: clients’ phones send nothing, and no new reports are kept.':

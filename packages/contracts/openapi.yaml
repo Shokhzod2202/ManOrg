@@ -14245,6 +14245,100 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /client/map:
+    get:
+      operationId: clientMap
+      summary: Every store on HayPay's map, joined or not
+      description: >-
+        Decided 2026-12-16 (owner): every customer sees every store with a saved location, not only
+        the stores they joined. `usesHayPay` is true for a store taking HayPay clients (an active
+        client join link); the others show as "doesn't use HayPay yet". `joined` says whether this
+        client is connected. Only public store facts are returned. Client accounts only.
+      tags:
+        - client
+      x-tenant-scoped: false
+      x-tenant-actor: client
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - stores
+                properties:
+                  stores:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, latitude, longitude, usesHayPay, joined]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        address: { type: [string, 'null'] }
+                        logoUrl: { type: [string, 'null'] }
+                        latitude: { type: number }
+                        longitude: { type: number }
+                        usesHayPay: { type: boolean }
+                        joined: { type: boolean }
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /client/here:
+    post:
+      operationId: clientHere
+      summary: The store the client is standing in, from Scan
+      description: >-
+        Decided 2026-12-16 (owner): the phone sends its location when the client taps Scan (never in
+        the background). The nearest store within 100 m of its pin is the store they are in; none
+        gives `store: null`. A store that does not use HayPay yet is only named
+        (`usesHayPay: false`) and nothing is connected. In a HayPay store the client is connected
+        automatically (no join link needed: being there is the proof; audited as
+        store_client.join with source "location") and may scan there for the next 2 hours.
+        `scanAnywhere` is the store's switch for scanning outside it.
+      tags:
+        - client
+      x-tenant-scoped: false
+      x-tenant-actor: client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [latitude, longitude]
+              properties:
+                latitude: { type: number, minimum: -90, maximum: 90 }
+                longitude: { type: number, minimum: -180, maximum: 180 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [store]
+                properties:
+                  store:
+                    type: [object, 'null']
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string }
+                      address: { type: [string, 'null'] }
+                      latitude: { type: number }
+                      longitude: { type: number }
+                  usesHayPay: { type: boolean }
+                  newlyJoined: { type: boolean }
+                  scanAnywhere: { type: boolean }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /client/stores/{storeId}:
     get:
       operationId: getClientStore
@@ -14307,6 +14401,10 @@ paths:
     get:
       operationId: clientBarcodeLookup
       summary: A scanned barcode or scale label in this store, with the client price (CL-5, CL-6, CL-9)
+      description: >-
+        Decided 2026-12-16 (owner): unless the store lets clients scan anywhere, this needs the
+        client found inside the store (POST /client/here) in the last 2 hours; otherwise 403 with
+        code SCAN_IN_STORE.
       tags:
         - client
       x-tenant-scoped: false
@@ -14342,6 +14440,10 @@ paths:
     get:
       operationId: clientScanCatalog
       summary: Barcodes and client prices, for matching scans on the phone (CL-5, CL-9)
+      description: >-
+        Decided 2026-12-16 (owner): unless the store lets clients scan anywhere, this needs the
+        client found inside the store (POST /client/here) in the last 2 hours; otherwise 403 with
+        code SCAN_IN_STORE.
       tags:
         - client
       x-tenant-scoped: false
@@ -14693,6 +14795,11 @@ paths:
       summary:
         Add by barcode or a product shown to clients; the price comes from the server (CL-5, CL-7,
         CL-8)
+      description: >-
+        Decided 2026-12-16 (owner): adding by barcode (`code`) is a scan and, unless the store lets
+        clients scan anywhere, needs the client found inside the store (POST /client/here) in the
+        last 2 hours; otherwise 403 with code SCAN_IN_STORE. Adding a product from the store page
+        (`productId`) is not a scan and is not limited.
       tags:
         - client
       parameters:
@@ -15773,6 +15880,12 @@ paths:
                   description: >-
                     Clients' phones report barcodes the store has not registered (decided
                     2026-12-12). Default on; off, nothing is sent or kept. Left out keeps it.
+                scanAnywhere:
+                  type: boolean
+                  description: >-
+                    Let clients scan outside the store (decided 2026-12-16, owner). Default off:
+                    a client scans only after HayPay found them within 100 m of the store's pin in
+                    the last 2 hours (POST /client/here). Left out keeps it.
       responses:
         '200':
           description: OK.
