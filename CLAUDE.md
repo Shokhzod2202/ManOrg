@@ -8,6 +8,13 @@ Multi-organization app for a bakery's operations: shifts and punch cards, daily 
 - If code and spec disagree, stop and ask. Do not silently change the spec.
 - Open questions are listed in spec section 4 with defaults. Use the defaults and record each one you rely on as a decision file (see below).
 
+## Critical flows (owner, 2026-12-16)
+- `docs/critical-flows.md` lists the buttons every store and distributor relies on (Place order, processing and confirming an order, completing and receiving a delivery, payments, sign-in and joining), with their files, tests and rules.
+- Read it before touching any file it lists. Never hide, move, rename or restyle those buttons as a side effect; they must work on a 360x640 phone and in all four languages.
+- Run its checklist before calling a pull request ready, and add one line to its Ideas section when you see a way to make these flows safer or easier.
+- `docs/roadmap.md` records every future feature and idea the owner has discussed (problem, idea, status). Read it before planning a feature, build nothing from it unless asked, and add new ideas there.
+- `apps/market-web/src/lib/critical-flows.test.ts` fails if a tier 1 button disappears; update the doc and the test together, with the reason.
+
 ## Design rules
 - `docs/design/UX-PRINCIPLES.md` holds the UX rules for every screen (owner, 2026-12-07): smart defaults, goal gradient, value first, IKEA effect, loss aversion, contrast effect, each with honest-use limits. Read it before building or changing any screen, and run its checklist before calling a screen done.
 

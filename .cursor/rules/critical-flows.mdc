@@ -1,0 +1,12 @@
+---
+description: Critical buttons every store and distributor relies on (order, confirm, deliver, receive, pay, sign in)
+alwaysApply: true
+---
+
+Read `AGENTS.md` and `docs/critical-flows.md` before changing any file listed in
+`docs/critical-flows.md`. Never hide, move, rename or restyle those buttons as a side effect;
+they must work on a 360x640 phone, in all four looks and in English, Korean, Uzbek and Russian.
+Run the checklist in `docs/critical-flows.md` before calling a pull request ready, and add one
+dated line to its Ideas section when you see a way to make these flows safer.
+Future features and ideas the owner has discussed are in `docs/roadmap.md`: read it before
+planning a feature, build nothing from it unless asked, and add new ideas there.
