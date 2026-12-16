@@ -287,8 +287,10 @@ describe('catalog posts', () => {
     const album = storeCalls('sendMediaGroup');
     expect(album).toHaveLength(1);
     expect(String(album[0]!.body.raw)).toContain('Basmati rice 5kg');
+    expect(String(album[0]!.body.raw)).not.toContain('Grok Bot:');
     const text = storeCalls('sendMessage').at(-1)!.body;
     expect(String(text.text)).toContain('Sunflower oil <s>₩5,000</s> <b>₩4,500</b> 🔥');
+    expect(String(text.text)).not.toContain('Grok Bot:');
     expect(String(text.text)).not.toContain('Secret');
     const button = (text.reply_markup as { inline_keyboard: { url: string }[][] }).inline_keyboard;
     expect(button[0]![0]!.url).toMatch(/^https:\/\/haydar\.store\/store\/c\//);
