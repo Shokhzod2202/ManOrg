@@ -2616,4 +2616,7 @@ export const uz: Record<string, string> = {
   '{n} box': '{n} quti',
   '{n} changed from the order': 'Buyurtmadan {n} ta oʻzgargan',
   '{n} of {total} picked': '{total} tadan {n} tasi yigʻildi',
+  'Payment under manual check': 'To‘lov qo‘lda tekshirilmoqda',
+  'The bank SMS did not confirm {amount} from {sender}. They may leave; check the transfer later in Handheld checkout.':
+    'Bank SMS {sender} dan {amount} o‘tkazmani tasdiqlamadi. Mijoz chiqib ketishi mumkin; o‘tkazmani keyinroq «Qo‘lda hisob-kitob» bo‘limida tekshiring.',
 };

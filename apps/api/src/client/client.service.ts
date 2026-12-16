@@ -1047,6 +1047,9 @@ export class ClientService {
   /**
    * CL-14: "I have sent it". With automatic approval on, the purchase is paid at once.
    * Decided 2026-12-10 (owner): only with a screenshot or receipt of the transfer.
+   * Decided 2026-12-16 (owner): when the store confirms transfers from its bank SMS, the sender
+   * name alone is enough; the SMS with that name and amount confirms it. A screenshot is asked
+   * for only when that fails (manualCheck).
    */
   async sent(
     userId: string,
@@ -1054,19 +1057,21 @@ export class ClientService {
     file: Express.Multer.File | undefined,
     senderName: string,
   ) {
-    const proof = checkProof(file);
+    const proof = file?.buffer?.length ? checkProof(file) : null;
     const out = await this.inPurchase(userId, id, async (tx, p) => {
       if (p.status !== 'pending_payment' || p.sentAt) {
         throw Errors.conflict('NOT_WAITING', 'This purchase is not waiting for your transfer.');
       }
+      const smsConfirms = await confirmsBySms(tx, p.organizationId);
+      if (!proof && !smsConfirms) checkProof(undefined);
       const now = new Date();
-      const key = await this.saveProof(p.organizationId, proof);
+      const key = proof ? await this.saveProof(p.organizationId, proof) : null;
       await tx.clientPurchase.update({
         where: { id },
         data: {
           sentAt: now,
           proofKey: key,
-          proofType: proof.type,
+          proofType: proof?.type ?? null,
           senderName,
           version: { increment: 1 },
         },
@@ -1097,7 +1102,9 @@ export class ClientService {
           before: { status: 'pending_payment' },
           after: { status: 'paid', autoApproved: true, checked: false },
         });
-      } else if (stillPending) {
+      } else if (stillPending && proof) {
+        // Without a screenshot the bank SMS is expected to confirm it; the store is told only
+        // when the client asks for a manual check.
         await this.notifyStaff(tx, p.organizationId, 'checkout.transfer', {
           purchaseId: id,
           amount: p.transferAmount,
@@ -1107,6 +1114,82 @@ export class ClientService {
     });
     await this.rememberSender(userId, senderName);
     return out;
+  }
+
+  /**
+   * Decided 2026-12-16 (owner): SMS confirmation has not come; the client corrects the name their
+   * bank showed. The deposits the store already received are matched again with the new name and
+   * the amount. Audited.
+   */
+  async correctSender(userId: string, id: string, senderName: string) {
+    const out = await this.inPurchase(userId, id, async (tx, p) => {
+      if (p.status !== 'pending_payment' || !p.sentAt || p.manualCheckAt) {
+        throw Errors.conflict('NOT_WAITING', 'This purchase is not waiting for your transfer.');
+      }
+      if (!(await confirmsBySms(tx, p.organizationId))) {
+        throw Errors.conflict('NO_SMS_CHECK', 'This store does not check transfers by bank SMS.');
+      }
+      if (senderName !== p.senderName) {
+        await tx.clientPurchase.update({
+          where: { id },
+          data: { senderName, version: { increment: 1 } },
+        });
+        await this.audit.record(tx, {
+          organizationId: p.organizationId,
+          actor: userActor(userId),
+          action: 'client_purchase.sender_name',
+          entity: 'client_purchase',
+          entityId: id,
+          before: { senderName: p.senderName },
+          after: { senderName },
+        });
+      }
+      await this.bankSms.matchOpen(tx, p.organizationId, p.createdAt);
+      return { purchase: await this.presentPurchase(tx, id) };
+    });
+    await this.rememberSender(userId, senderName);
+    return out;
+  }
+
+  /**
+   * Decided 2026-12-16 (owner): SMS confirmation failed, so the client adds a screenshot and the
+   * store checks the transfer by hand. The store's staff are notified, and the client may take a
+   * waiting pass that lets them leave while the check is open. Audited.
+   */
+  async manualCheck(userId: string, id: string, file: Express.Multer.File | undefined) {
+    const proof = checkProof(file);
+    return this.inPurchase(userId, id, async (tx, p) => {
+      if (p.status !== 'pending_payment' || !p.sentAt || p.manualCheckAt) {
+        throw Errors.conflict('NOT_WAITING', 'This purchase is not waiting for your transfer.');
+      }
+      const now = new Date();
+      const key = await this.saveProof(p.organizationId, proof);
+      await tx.clientPurchase.update({
+        where: { id },
+        data: {
+          manualCheckAt: now,
+          proofKey: key,
+          proofType: proof.type,
+          version: { increment: 1 },
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: p.organizationId,
+        actor: userActor(userId),
+        action: 'client_purchase.manual_check',
+        entity: 'client_purchase',
+        entityId: id,
+        before: { manualCheckAt: null, proof: p.proofKey },
+        after: { manualCheckAt: now, proof: key, senderName: p.senderName },
+      });
+      await this.notifyStaff(tx, p.organizationId, 'checkout.transfer', {
+        purchaseId: id,
+        amount: p.transferAmount,
+        sender: p.senderName,
+        manualCheck: true,
+      });
+      return { purchase: await this.presentPurchase(tx, id) };
+    });
   }
 
   /**
@@ -1256,7 +1339,9 @@ export class ClientService {
    */
   pass(userId: string, id: string) {
     return this.inPurchase(userId, id, async (tx, p) => {
-      if (p.status !== 'paid') {
+      // Decided 2026-12-16 (owner): a waiting pass while the store checks a transfer by hand.
+      const waiting = p.status === 'pending_payment' && p.manualCheckAt !== null;
+      if (p.status !== 'paid' && !waiting) {
         throw Errors.conflict(
           p.status === 'checked' ? 'PASS_USED' : 'NOT_PAID',
           p.status === 'checked'
@@ -1582,6 +1667,9 @@ export class ClientService {
         transferAmount: number;
         couponGroupId: string | null;
         createdAt: Date;
+        senderName: string | null;
+        proofKey: string | null;
+        manualCheckAt: Date | null;
       },
     ) => Promise<T>,
   ): Promise<T> {
@@ -1607,6 +1695,9 @@ export class ClientService {
           transferAmount: true,
           couponGroupId: true,
           createdAt: true,
+          senderName: true,
+          proofKey: true,
+          manualCheckAt: true,
         },
       });
       if (!p) throw Errors.notFound('Purchase');
@@ -1867,6 +1958,8 @@ export class ClientService {
       refundReason: p.refundReason,
       cancelledAt: p.cancelledAt,
       senderName: p.senderName,
+      /** Decided 2026-12-16 (owner): when the client asked the store to check the transfer by hand. */
+      manualCheckAt: p.manualCheckAt,
       /** Decided 2026-12-10 (owner): points this purchase gave (after any refund). */
       points: earned._sum.amount ?? 0,
       // Decided 2026-12-10 (owner): the client's refund request and how it was decided.
@@ -1899,6 +1992,11 @@ export class ClientService {
         bankName: s.bankName,
         accountNumber: s.accountNumber,
         accountHolder: s.accountHolder,
+        /**
+         * Decided 2026-12-16 (owner): the store confirms transfers from its bank SMS, so the name
+         * is enough and the screenshot is asked for only if that fails.
+         */
+        smsConfirms: s.bankSmsEnabled,
       };
     }
     return null;
@@ -1962,6 +2060,15 @@ const noPrice = () =>
 export const MAX_TRANSFER_PROOF_BYTES = 10 * 1024 * 1024;
 
 /** Checks the uploaded proof by its first bytes (the declared type is ignored). */
+/** Decided 2026-12-16 (owner): the store turned on automatic confirmation from its bank SMS. */
+async function confirmsBySms(tx: Tx, storeId: string): Promise<boolean> {
+  const s = await tx.checkoutSettings.findUnique({
+    where: { organizationId: storeId },
+    select: { bankSmsEnabled: true },
+  });
+  return s?.bankSmsEnabled === true;
+}
+
 export function checkProof(file: Express.Multer.File | undefined) {
   if (!file?.buffer?.length) {
     throw Errors.validation({

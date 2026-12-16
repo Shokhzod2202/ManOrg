@@ -1454,17 +1454,23 @@ export class CheckoutService {
         else if (p?.status === 'refunded') reason = 'refunded';
         else if (pass.cancelledAt) reason = 'replaced';
         else if (pass.expiresAt <= now) reason = 'expired';
-        else if (p?.status !== 'paid') reason = p?.status === 'checked' ? 'used' : 'not_paid';
+        else if (p?.status !== 'paid' && !waitingCheck(p))
+          reason = p?.status === 'checked' ? 'used' : 'not_paid';
       }
+      // Decided 2026-12-16 (owner): a waiting pass (the store checks the transfer by hand) lets
+      // the client leave; the purchase stays waiting for payment until the store decides.
+      const waiting = !reason && waitingCheck(p);
       if (!reason && pass) {
         const used = await tx.purchasePass.updateMany({
           where: { id: pass.id, usedAt: null, cancelledAt: null },
           data: { usedAt: now, usedById: user.userId },
         });
-        const checked = await tx.clientPurchase.updateMany({
-          where: { id: pass.purchaseId, status: 'paid' },
-          data: { status: 'checked', checkedAt: now, version: { increment: 1 } },
-        });
+        const checked = waiting
+          ? { count: 1 }
+          : await tx.clientPurchase.updateMany({
+              where: { id: pass.purchaseId, status: 'paid' },
+              data: { status: 'checked', checkedAt: now, version: { increment: 1 } },
+            });
         if (used.count !== 1 || checked.count !== 1) reason = 'used';
       }
       const valid = reason === null;
@@ -1478,7 +1484,13 @@ export class CheckoutService {
         action: 'purchase_pass.check',
         entity: pass ? 'client_purchase' : 'organization',
         entityId: pass?.purchaseId ?? org.organizationId,
-        after: { valid, reason, ...(staff ? { staff } : {}), ...(ownPass ? { ownPass } : {}) },
+        after: {
+          valid,
+          reason,
+          ...(waiting && valid ? { waiting: true } : {}),
+          ...(staff ? { staff } : {}),
+          ...(ownPass ? { ownPass } : {}),
+        },
       });
       const usedPass =
         pass && reason === 'used'
@@ -1491,6 +1503,8 @@ export class CheckoutService {
       return {
         valid,
         reason,
+        /** Valid, but the transfer is still being checked by hand (the store decides later). */
+        waiting: valid && waiting,
         usedAt: usedPass?.usedAt ?? null,
         ownPass,
         purchase: p
@@ -1500,6 +1514,8 @@ export class CheckoutService {
               itemCount: p.itemCount,
               total: p.total,
               paidAt: p.paidAt,
+              transferAmount: p.transferAmount,
+              senderName: p.senderName,
               client,
               staff,
               lines: valid
@@ -1806,4 +1822,9 @@ function presentOrder(o: {
     smsDepositAmount: o.smsDepositAmount ?? null,
     createdAt: o.createdAt,
   };
+}
+
+/** Decided 2026-12-16 (owner): waiting for payment, with a manual transfer check asked for. */
+function waitingCheck(p: { status: string; manualCheckAt: Date | null } | null): boolean {
+  return p?.status === 'pending_payment' && p.manualCheckAt !== null;
 }

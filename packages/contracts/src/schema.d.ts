@@ -6998,7 +6998,7 @@ export interface paths {
         put?: never;
         /**
          * “I have sent it”: the transfer waits for the store, or is approved at once when the store approves automatically (CL-14)
-         * @description Multipart: the transfer proof is required (decided 2026-12-10, owner). Without it, or with a file that is not a picture or PDF, the request is refused with 400 (fields.proof) and the purchase stays waiting. The proof is stored privately under the store; the store's staff see it on the transfer they review, and the client sees it on the purchase.
+         * @description Multipart: the transfer proof is required (decided 2026-12-10, owner). Without it, or with a file that is not a picture or PDF, the request is refused with 400 (fields.proof) and the purchase stays waiting. The proof is stored privately under the store; the store's staff see it on the transfer they review, and the client sees it on the purchase. Decided 2026-12-16 (owner): when the store confirms transfers from its bank SMS (`bank.smsConfirms`), the sender name alone is enough and the SMS with that name and amount confirms it; the store is not notified until the client asks for a manual check.
          */
         post: operations["sentClientPurchase"];
         delete?: never;
@@ -7041,6 +7041,46 @@ export interface paths {
          * @description Decided 2026-12-10 (owner). 404 when there is no open request. Audited.
          */
         post: operations["cancelClientRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/purchases/{id}/sender-name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct the sender name after the bank SMS did not confirm the transfer
+         * @description Decided 2026-12-16 (owner): the purchase was marked sent and is still waiting, and the store confirms transfers from its bank SMS. The name is saved (audited client_purchase.sender_name) and the deposits the store already received are matched again with the new name and the amount; the purchase is paid when one matches. 409 NOT_WAITING after a manual check was asked for or once decided; 409 NO_SMS_CHECK when the store does not check by SMS. Only the client's own purchase (404 otherwise).
+         */
+        post: operations["correctClientPurchaseSender"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/purchases/{id}/manual-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a transfer screenshot and ask the store to check it by hand
+         * @description Decided 2026-12-16 (owner): the bank SMS did not confirm a transfer marked sent. Multipart with the screenshot in `proof` (required; same rules as "I have sent it"). The store's staff are notified (checkout.transfer with manualCheck), and the client may now take a waiting pass (POST /client/purchases/{id}/pass) that lets them leave while the purchase stays waiting for payment. Once per purchase (409 NOT_WAITING after that). Audited client_purchase.manual_check.
+         */
+        post: operations["askClientPurchaseManualCheck"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7090,7 +7130,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A fresh one-time QR pass for a paid purchase; earlier unused passes stop working (PASS-1 to PASS-3) */
+        /**
+         * A fresh one-time QR pass for a paid purchase; earlier unused passes stop working (PASS-1 to PASS-3)
+         * @description Decided 2026-12-16 (owner): also a waiting pass for a purchase still waiting for payment once the client asked for a manual transfer check. Staff checking it see `waiting: true`; the client may leave, and when the store approves later the purchase becomes checked. 409 NOT_PAID otherwise.
+         */
         post: operations["issuePurchasePass"];
         delete?: never;
         options?: never;
@@ -8081,6 +8124,11 @@ export interface components {
             } | null;
             /** @description The sender name given with "I have sent it" (2026-12-10). */
             senderName?: string | null;
+            /**
+             * Format: date-time
+             * @description When the client asked the store to check the transfer by hand after the bank SMS did not confirm it (decided 2026-12-16). A waiting pass is available from then.
+             */
+            manualCheckAt?: string | null;
             /** @description The transfer proof the client sent (decided 2026-12-10); a short-lived private link. */
             proof?: {
                 url?: string;
@@ -8109,8 +8157,13 @@ export interface components {
             rejectReason?: string | null;
             refundReason?: string | null;
             lines: components["schemas"]["ClientLine"][];
-            /** @description The store’s account while the transfer is waiting. */
-            bank?: Record<string, never> | null;
+            /** @description The store’s account while the transfer is waiting. `smsConfirms` (decided 2026-12-16): the store confirms transfers from its bank SMS, so "I have sent it" needs only the sender name. */
+            bank?: {
+                bankName?: string;
+                accountNumber?: string;
+                accountHolder?: string;
+                smsConfirms?: boolean;
+            } | null;
             pass?: Record<string, never>;
         };
         StorePurchase: {
@@ -8148,9 +8201,11 @@ export interface components {
             reason: "unknown" | "used" | "expired" | "not_paid" | "refunded" | "replaced" | null;
             /** Format: date-time */
             usedAt?: string | null;
+            /** @description Decided 2026-12-16 (owner): a valid waiting pass. The bank SMS did not confirm the transfer and the store checks it by hand later; the client may leave, and the purchase stays waiting for payment until the store decides. */
+            waiting?: boolean;
             /** @description Decided 2026-12-10: the person checking is the one who bought it (a warning; audited). */
             ownPass?: boolean;
-            /** @description Includes `staff` (decided 2026-12-10): the buyer works at this store. */
+            /** @description Includes `staff` (decided 2026-12-10): the buyer works at this store; and `transferAmount` and `senderName` (decided 2026-12-16) for a waiting pass. */
             purchase: Record<string, never> | null;
         };
         Plan: {
@@ -26500,9 +26555,9 @@ export interface operations {
                     senderName: string;
                     /**
                      * Format: binary
-                     * @description Screenshot or receipt of the transfer. JPEG, PNG, WebP or PDF, at most 10 MB; the type is read from the file's first bytes.
+                     * @description Screenshot or receipt of the transfer. JPEG, PNG, WebP or PDF, at most 10 MB; the type is read from the file's first bytes. Required unless the store confirms transfers from its bank SMS.
                      */
-                    proof: string;
+                    proof?: string;
                 };
             };
         };
@@ -26586,6 +26641,77 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    correctClientPurchaseSender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    senderName: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        purchase: components["schemas"]["ClientPurchase"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    askClientPurchaseManualCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    proof: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        purchase: components["schemas"]["ClientPurchase"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     cancelClientPurchase: {

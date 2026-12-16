@@ -2609,4 +2609,7 @@ export const ru: Record<string, string> = {
   '{n} changed from the order': 'Изменено по сравнению с заказом: {n}',
   '{n} of {total} picked': 'Собрано {n} из {total}',
   Placed: 'Принято',
+  'Payment under manual check': 'Оплата на ручной проверке',
+  'The bank SMS did not confirm {amount} from {sender}. They may leave; check the transfer later in Handheld checkout.':
+    'SMS банка не подтвердило {amount} от {sender}. Клиент может уйти; проверьте перевод позже в разделе «Касса на телефоне».',
 };

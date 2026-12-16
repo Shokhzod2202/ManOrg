@@ -443,4 +443,32 @@ export const ko: Record<string, string> = {
   'Telegram is connected': '텔레그램이 연결되었습니다',
   'Store notices now also come to you in Telegram.': '이제 매장 알림이 텔레그램으로도 옵니다.',
   Done: '완료',
+  'Add a screenshot of your transfer. The store checks it later and contacts you; you get a waiting pass to leave with your items.':
+    '이체 화면 캡처를 추가하세요. 매장이 나중에 확인하고 연락드립니다. 상품을 가지고 나갈 수 있는 대기 패스를 드립니다.',
+  'Checking your payment…': '결제 확인 중…',
+  'Correct the name': '이름 고치기',
+  'Did you send the money from this name?': '이 이름으로 돈을 보내셨나요?',
+  'Open your bank app, paste the account and the amount and send it. Then type the name your bank shows and tap the button.':
+    '은행 앱을 열고 계좌와 금액을 붙여넣어 보내세요. 그다음 은행에 표시되는 이름을 입력하고 버튼을 누르세요.',
+  'Payment being checked': '결제 확인 중',
+  'Payment confirmed ✅': '결제 확인됨 ✅',
+  'Required for the manual check.': '직접 확인에 필요합니다.',
+  'Required: we match this name and the amount with the bank’s message to confirm your payment automatically. Use the name exactly as your bank shows it.':
+    '필수: 이 이름과 금액을 은행 문자와 맞춰 결제를 자동으로 확인합니다. 은행에 표시되는 이름 그대로 입력하세요.',
+  'Send for checking': '확인 요청 보내기',
+  'Show waiting pass': '대기 패스 보기',
+  'Still not confirmed with the new name.': '새 이름으로도 아직 확인되지 않았습니다.',
+  'The store will check your transfer by hand and contact you.':
+    '매장이 이체를 직접 확인하고 연락드립니다.',
+  'Then the store will check it by hand.': '그러면 매장이 직접 확인합니다.',
+  'We are matching your transfer with the bank’s message. This takes up to a minute. Keep your items with you until it says Paid.':
+    '이체를 은행 문자와 맞추는 중입니다. 최대 1분 걸립니다. 결제 완료가 표시될 때까지 상품을 가지고 계세요.',
+  Yes: '예',
+  'You can leave with your items: show the waiting pass at the door. This page turns Paid when the store confirms it.':
+    '상품을 가지고 나가셔도 됩니다: 출입구에서 대기 패스를 보여주세요. 매장이 확인하면 이 화면이 결제 완료로 바뀝니다.',
+  'Your payment could not be confirmed automatically yet.':
+    '아직 결제를 자동으로 확인하지 못했습니다.',
+  '{seconds} s': '{seconds}초',
+  'You showed the waiting pass at the door. This page turns Paid when the store confirms it.':
+    '출입구에서 대기 패스를 보여주셨습니다. 매장이 확인하면 이 화면이 결제 완료로 바뀝니다.',
 };

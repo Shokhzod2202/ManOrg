@@ -15398,7 +15398,10 @@ paths:
         Multipart: the transfer proof is required (decided 2026-12-10, owner). Without it, or with
         a file that is not a picture or PDF, the request is refused with 400 (fields.proof) and the
         purchase stays waiting. The proof is stored privately under the store; the store's staff
-        see it on the transfer they review, and the client sees it on the purchase.
+        see it on the transfer they review, and the client sees it on the purchase. Decided
+        2026-12-16 (owner): when the store confirms transfers from its bank SMS
+        (`bank.smsConfirms`), the sender name alone is enough and the SMS with that name and
+        amount confirms it; the store is not notified until the client asks for a manual check.
       tags:
         - client
       parameters:
@@ -15415,7 +15418,6 @@ paths:
             schema:
               type: object
               required:
-                - proof
                 - senderName
               properties:
                 senderName:
@@ -15430,7 +15432,8 @@ paths:
                   format: binary
                   description: >-
                     Screenshot or receipt of the transfer. JPEG, PNG, WebP or PDF, at most 10 MB;
-                    the type is read from the file's first bytes.
+                    the type is read from the file's first bytes. Required unless the store
+                    confirms transfers from its bank SMS.
       responses:
         '200':
           description: OK.
@@ -15543,6 +15546,116 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /client/purchases/{id}/sender-name:
+    post:
+      operationId: correctClientPurchaseSender
+      summary: Correct the sender name after the bank SMS did not confirm the transfer
+      description: >-
+        Decided 2026-12-16 (owner): the purchase was marked sent and is still waiting, and the
+        store confirms transfers from its bank SMS. The name is saved (audited
+        client_purchase.sender_name) and the deposits the store already received are matched again
+        with the new name and the amount; the purchase is paid when one matches. 409 NOT_WAITING
+        after a manual check was asked for or once decided; 409 NO_SMS_CHECK when the store does
+        not check by SMS. Only the client's own purchase (404 otherwise).
+      tags:
+        - client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - senderName
+              properties:
+                senderName:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - purchase
+                properties:
+                  purchase:
+                    $ref: '#/components/schemas/ClientPurchase'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /client/purchases/{id}/manual-check:
+    post:
+      operationId: askClientPurchaseManualCheck
+      summary: Add a transfer screenshot and ask the store to check it by hand
+      description: >-
+        Decided 2026-12-16 (owner): the bank SMS did not confirm a transfer marked sent. Multipart
+        with the screenshot in `proof` (required; same rules as "I have sent it"). The store's
+        staff are notified (checkout.transfer with manualCheck), and the client may now take a
+        waiting pass (POST /client/purchases/{id}/pass) that lets them leave while the purchase
+        stays waiting for payment. Once per purchase (409 NOT_WAITING after that). Audited
+        client_purchase.manual_check.
+      tags:
+        - client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - proof
+              properties:
+                proof:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - purchase
+                properties:
+                  purchase:
+                    $ref: '#/components/schemas/ClientPurchase'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /client/purchases/{id}/cancel:
     post:
       operationId: cancelClientPurchase
@@ -15622,6 +15735,11 @@ paths:
       summary:
         A fresh one-time QR pass for a paid purchase; earlier unused passes stop working (PASS-1
         to PASS-3)
+      description: >-
+        Decided 2026-12-16 (owner): also a waiting pass for a purchase still waiting for payment
+        once the client asked for a manual transfer check. Staff checking it see `waiting: true`;
+        the client may leave, and when the store approves later the purchase becomes checked.
+        409 NOT_PAID otherwise.
       tags:
         - client
       parameters:
@@ -18500,6 +18618,13 @@ components:
           type: string
           nullable: true
           description: The sender name given with "I have sent it" (2026-12-10).
+        manualCheckAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            When the client asked the store to check the transfer by hand after the bank SMS did not
+            confirm it (decided 2026-12-16). A waiting pass is available from then.
         proof:
           description: The transfer proof the client sent (decided 2026-12-10); a short-lived private link.
           nullable: true
@@ -18561,7 +18686,15 @@ components:
         bank:
           type: object
           nullable: true
-          description: The store’s account while the transfer is waiting.
+          description: >-
+            The store’s account while the transfer is waiting. `smsConfirms` (decided 2026-12-16):
+            the store confirms transfers from its bank SMS, so "I have sent it" needs only the
+            sender name.
+          properties:
+            bankName: { type: string }
+            accountNumber: { type: string }
+            accountHolder: { type: string }
+            smsConfirms: { type: boolean }
         pass:
           type: object
     StorePurchase:
@@ -18654,13 +18787,21 @@ components:
           type: string
           format: date-time
           nullable: true
+        waiting:
+          type: boolean
+          description: >-
+            Decided 2026-12-16 (owner): a valid waiting pass. The bank SMS did not confirm the
+            transfer and the store checks it by hand later; the client may leave, and the purchase
+            stays waiting for payment until the store decides.
         ownPass:
           type: boolean
           description: 'Decided 2026-12-10: the person checking is the one who bought it (a warning; audited).'
         purchase:
           type: object
           nullable: true
-          description: 'Includes `staff` (decided 2026-12-10): the buyer works at this store.'
+          description: >-
+            Includes `staff` (decided 2026-12-10): the buyer works at this store; and
+            `transferAmount` and `senderName` (decided 2026-12-16) for a waiting pass.
     Plan:
       type: object
       required:

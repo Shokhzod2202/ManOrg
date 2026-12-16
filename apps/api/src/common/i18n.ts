@@ -177,6 +177,8 @@ const KO: Record<string, string> = {
     '또는 평소처럼 여기에 주문을 쓰세요. 읽고 확인 버튼으로 답합니다.',
   'A client sent a transfer of <b>{amount} won</b> to check.':
     '고객이 확인할 <b>{amount}원</b> 송금을 보냈습니다.',
+  'The bank SMS did not confirm a transfer of <b>{amount} won</b> (sender {sender}). The client added a screenshot and may leave on a waiting pass: check it by hand.':
+    '은행 문자로 <b>{amount}원</b> 송금(보낸 사람 {sender})이 확인되지 않았습니다. 고객이 스크린샷을 올렸고 대기 패스로 나갈 수 있습니다. 직접 확인하세요.',
   'A transfer of <b>{amount} won</b> was approved, but the depositor {depositor} differs from {sender}.':
     '<b>{amount}원</b> 송금이 승인되었지만 입금자 {depositor} 이름이 {sender}와 다릅니다.',
   'A transfer of <b>{amount} won</b> was approved, but the deposit was <b>{paid} won</b> (depositor {depositor}, order name {sender}).':
@@ -421,6 +423,8 @@ const UZ: Record<string, string> = {
     'Yoki buyurtmangizni bu yerga odatdagidek yozing: men uni oʻqib, Tasdiqlash tugmasi bilan javob beraman.',
   'A client sent a transfer of <b>{amount} won</b> to check.':
     'Mijoz tekshirish uchun <b>{amount} von</b> oʻtkazma yubordi.',
+  'The bank SMS did not confirm a transfer of <b>{amount} won</b> (sender {sender}). The client added a screenshot and may leave on a waiting pass: check it by hand.':
+    'Bank SMS <b>{amount} von</b> oʻtkazmani (joʻnatuvchi {sender}) tasdiqlamadi. Mijoz skrinshot qoʻshdi va kutish ruxsatnomasi bilan chiqib ketishi mumkin: qoʻlda tekshiring.',
   'A transfer of <b>{amount} won</b> was approved, but the depositor {depositor} differs from {sender}.':
     '<b>{amount} von</b> oʻtkazma tasdiqlandi, lekin yuboruvchi {depositor} {sender} dan farq qiladi.',
   'A transfer of <b>{amount} won</b> was approved, but the deposit was <b>{paid} won</b> (depositor {depositor}, order name {sender}).':
@@ -658,6 +662,8 @@ const RU: Record<string, string> = {
     'Или просто напишите здесь заказ как обычно: я прочитаю его и отвечу кнопкой «Подтвердить».',
   'A client sent a transfer of <b>{amount} won</b> to check.':
     'Клиент отправил перевод на <b>{amount} вон</b> для проверки.',
+  'The bank SMS did not confirm a transfer of <b>{amount} won</b> (sender {sender}). The client added a screenshot and may leave on a waiting pass: check it by hand.':
+    'Банковское SMS не подтвердило перевод на <b>{amount} вон</b> (отправитель {sender}). Клиент добавил скриншот и может уйти по пропуску ожидания: проверьте вручную.',
   'A transfer of <b>{amount} won</b> was approved, but the depositor {depositor} differs from {sender}.':
     'Перевод на <b>{amount} вон</b> одобрен, но отправитель {depositor} отличается от {sender}.',
   'A transfer of <b>{amount} won</b> was approved, but the deposit was <b>{paid} won</b> (depositor {depositor}, order name {sender}).':

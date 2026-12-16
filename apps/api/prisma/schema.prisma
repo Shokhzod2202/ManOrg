@@ -3237,6 +3237,9 @@ model ClientPurchase {
   proofType         String?   @map("proof_type")
   /// Decided 2026-12-10 (owner): the sender name on the transfer, as the client's bank shows it.
   senderName        String?   @map("sender_name")
+  /// Decided 2026-12-16 (owner): SMS confirmation failed and the client added a screenshot for a
+  /// manual check. Their waiting pass lets them leave; the store checks the transfer later.
+  manualCheckAt     DateTime? @map("manual_check_at") @db.Timestamptz(3)
   /// Decided 2026-12-11: a bank SMS arrived that might be this transfer, but it was not an exact
   /// unique match, so it stays for a person. Never set by a rejection.
   smsReceivedAt     DateTime? @map("sms_received_at") @db.Timestamptz(3)

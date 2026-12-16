@@ -12,11 +12,15 @@ export interface PassCheck {
   usedAt: string | null;
   /** Decided 2026-12-10: the person checking bought it themselves (a warning; audited). */
   ownPass?: boolean;
+  /** Decided 2026-12-16: valid, but the store still checks the bank transfer by hand. */
+  waiting?: boolean;
   purchase: {
     receiptNo: string;
     itemCount: number;
     total: number;
     client: string | null;
+    transferAmount?: number;
+    senderName?: string | null;
     /** Decided 2026-12-10: the buyer works at this store. */
     staff?: boolean;
     lines: { name: string; quantity: number; unitPrice: number }[];
@@ -68,6 +72,7 @@ export function PassResult({ result, onClose }: { result: PassCheck; onClose: ()
     navigator.vibrate?.(result.valid ? 120 : [80, 60, 80]);
   }, [result]);
   const p = result.purchase;
+  const waiting = result.valid && !!result.waiting;
   const used =
     result.reason === 'used' && result.usedAt
       ? t('Already used at {time}.', {
@@ -81,15 +86,26 @@ export function PassResult({ result, onClose }: { result: PassCheck; onClose: ()
   return (
     <button
       type="button"
-      className={`pass-result ${result.valid ? 'ok' : 'bad'}`}
+      className={`pass-result ${waiting ? 'waiting' : result.valid ? 'ok' : 'bad'}`}
       onClick={onClose}
       data-testid="pass-result"
       data-valid={result.valid ? 'yes' : 'no'}
+      data-waiting={waiting ? 'yes' : undefined}
     >
       <span className="pass-mark" aria-hidden>
-        {result.valid ? '✓' : '✕'}
+        {waiting ? '🕓' : result.valid ? '✓' : '✕'}
       </span>
-      <b className="pass-title">{result.valid ? t('Paid') : t('Not valid')}</b>
+      <b className="pass-title">
+        {waiting ? t('Payment under manual check') : result.valid ? t('Paid') : t('Not valid')}
+      </b>
+      {waiting && p ? (
+        <span className="pass-wait-note" data-testid="pass-waiting">
+          {t(
+            'The bank SMS did not confirm {amount} from {sender}. They may leave; check the transfer later in Handheld checkout.',
+            { amount: won(p.transferAmount ?? p.total), sender: p.senderName || '—' },
+          )}
+        </span>
+      ) : null}
       {result.valid && p ? (
         <span className="pass-sub">
           {t('{n} items · {total}', { n: p.itemCount, total: won(p.total) })}
