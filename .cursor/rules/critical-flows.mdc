@@ -10,3 +10,5 @@ Run the checklist in `docs/critical-flows.md` before calling a pull request read
 dated line to its Ideas section when you see a way to make these flows safer.
 Future features and ideas the owner has discussed are in `docs/roadmap.md`: read it before
 planning a feature, build nothing from it unless asked, and add new ideas there.
+Work on store cameras, loss prevention, the POS screen reader or spoken payment confirmations
+follows `docs/unmanned-store-security-plan.md`; the repository is public, so no secrets in it.
