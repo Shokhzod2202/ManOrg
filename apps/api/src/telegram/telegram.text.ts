@@ -159,6 +159,11 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     { name: p.ingredient, quantity: p.quantity },
   ],
   'ingredient.fulfilled': () => ['An ingredient order was bought. Check it when it arrives.'],
+  // Decided 2026-12-16 (owner): sent to the whole bakery.
+  'ingredient.arrived': (p) => [
+    'Arrived and ready to use: <b>{name}</b> × {quantity} packs',
+    { name: p.ingredient, quantity: p.quantity },
+  ],
   'ingredient.changed': (p) => [
     'Ingredient order changed: <b>{name}</b> {from} → {quantity} packs',
     { name: p.ingredient, from: p.from, quantity: p.quantity },

@@ -419,6 +419,36 @@ describe('Read and write connections', () => {
     expect(after.body.sale).toBeNull();
   });
 
+  it('changes many products at once with update_products_bulk (decided 2026-12-16)', async () => {
+    const make = async (name: string) =>
+      JSON.parse(
+        (await call(token, 'create_product', { name, price: 1000 }).expect(200)).body.result
+          .content[0].text,
+      ).id as string;
+    const ids = [await make('Bulk lentils'), await make('Bulk chickpeas')];
+    const res = await call(token, 'update_products_bulk', {
+      product_ids: ids,
+      halal_status: 'halal',
+      available: false,
+    }).expect(200);
+    expect(res.body.result.isError).toBe(false);
+    expect(JSON.parse(res.body.result.content[0].text)).toMatchObject({
+      selected: 2,
+      updated: 2,
+      unchanged: 0,
+    });
+    const again = await call(token, 'update_products_bulk', {
+      product_ids: ids,
+      halal_status: 'halal',
+      available: false,
+    }).expect(200);
+    expect(JSON.parse(again.body.result.content[0].text).updated).toBe(0);
+    for (const id of ids) {
+      const p = await store().get(`/market/products/${id}`).expect(200);
+      expect(p.body).toMatchObject({ halalStatus: 'halal', available: false, hidden: false });
+    }
+  });
+
   it('can never delete, even straight through the API', async () => {
     const products = await store().get('/market/products').expect(200);
     const product = products.body.items[0];

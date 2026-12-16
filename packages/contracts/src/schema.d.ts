@@ -3081,7 +3081,7 @@ export interface paths {
         put?: never;
         /**
          * Mark an ingredient order checked (ING-6)
-         * @description Fulfilled to checked; records who and when and closes its task. Decided 2026-12-03: employees may check too (whoever receives the goods).
+         * @description Fulfilled to checked; records who and when and closes its task. Decided 2026-12-03: employees may check too (whoever receives the goods). Decided 2026-12-16 (owner): every other active member of the organization, employees and admins, gets an `ingredient.arrived` notification (in the app and on Telegram) with the ingredient, packs and order id, so they know what arrived and can be used; the person who checked it does not.
          */
         post: operations["checkIngredientOrder"];
         delete?: never;
@@ -4696,6 +4696,26 @@ export interface paths {
          * @description 409 TYPE_EXISTS when another category has the name. Audited (product_type.rename).
          */
         patch: operations["renameMarketProductCategory"];
+        trace?: never;
+    };
+    "/market/products/bulk-update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change many products at once (select mode on the Products list)
+         * @description Decided 2026-12-16 (owner): an admin selects products on the Products list and sets the same halal status, category, available to order and/or shown to stores (`hidden`) on all of them. Only these four fields change this way; other fields need the product's own edit. Every id must be one of this organization's products, or nothing changes (404). Products that already have the values are left alone and keep their version; each changed product gets its own `product.bulk_update` audit row with the old and new values. Setting values is safe to retry, so no idempotency key is needed. Same permission as editing a product (`market.products.manage`, admins only).
+         */
+        post: operations["bulkUpdateMarketProducts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/market/products/{id}": {
@@ -20697,6 +20717,58 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    bulkUpdateMarketProducts: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Product ids; repeats count once. */
+                    ids: string[];
+                    /** @description At least one field. */
+                    changes: {
+                        /** @enum {string} */
+                        halalStatus?: "halal" | "not_halal" | "unknown";
+                        /**
+                         * Format: uuid
+                         * @description The category; null takes the products out of any category.
+                         */
+                        typeId?: string | null;
+                        /** @description False stops stores ordering them. */
+                        available?: boolean;
+                        /** @description True hides them from stores ("Shown to stores" off). */
+                        hidden?: boolean;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Done. How many were selected, changed and already matching. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        selected: number;
+                        updated: number;
+                        unchanged: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getMarketProduct: {

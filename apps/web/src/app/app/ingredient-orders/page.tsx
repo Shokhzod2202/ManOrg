@@ -21,6 +21,8 @@ type IngOrder = Schemas['IngredientOrder'];
 
 const won = (n: number) => `₩${n.toLocaleString('en-US')}`;
 const DONE_SHOWN = 30;
+/** Employees see what arrived in the last 3 days open at the top, as on Home. */
+const RECENT_MS = 3 * 24 * 60 * 60 * 1000;
 /** As the API: "Remind again" once an hour, counted from the order or the last reminder. */
 const REMIND_EVERY_MS = 60 * 60 * 1000;
 
@@ -81,6 +83,73 @@ export default function IngredientOrdersPage() {
     }
   }
 
+  // Decided 2026-12-16 (owner): employees use what arrived, so for them the last 3 days come
+  // first and open ("ready to use"); older arrivals stay folded at the bottom, as for admins.
+  const arrivedCard = (list: IngOrder[], open: boolean, title: string, testid: string) =>
+    list.length ? (
+      <details className="card io-done" open={open} data-testid={testid}>
+        <summary>
+          <b>{title}</b> <span className="muted small">{t('latest {n}', { n: list.length })}</span>
+        </summary>
+        {list.map((o) => (
+          <Row
+            key={o.id}
+            o={o}
+            extra={
+              o.checkedAt
+                ? t('Checked by {name}, {date}', {
+                    name: o.checkedBy?.name ?? t('someone'),
+                    date: `${formatDay(o.checkedAt)} ${formatTime(o.checkedAt)}`,
+                  })
+                : undefined
+            }
+          >
+            <span className="pill ok">{t('Checked')}</span>
+          </Row>
+        ))}
+      </details>
+    ) : null;
+  const recentFrom = Date.now() - RECENT_MS;
+  const isRecent = (o: IngOrder) => !!o.checkedAt && Date.parse(o.checkedAt) >= recentFrom;
+
+  // Decided 2026-12-16 (owner): employees check in what was bought, so it comes before To buy.
+  const boughtBlock = bought.length ? (
+    <section className="stack" data-testid="ing-bought">
+      <h2 className="io-step">
+        <span className="io-step-n">2</span>
+        {t('Bought · check when it arrives')}
+        <span className="pill">{bought.length}</span>
+      </h2>
+      <div className="card">
+        {bought.map((o) => (
+          <Row
+            key={o.id}
+            o={o}
+            extra={
+              o.fulfilledAt
+                ? t('Bought by {name}, {when}', {
+                    name: o.fulfilledBy?.name ?? t('someone'),
+                    when: `${formatDay(o.fulfilledAt)} ${formatTime(o.fulfilledAt)}`,
+                  })
+                : undefined
+            }
+          >
+            <button
+              className="btn"
+              disabled={busy !== null}
+              onClick={() =>
+                void act(o.id, () => post(`/ingredient-orders/${o.id}/check`), 'Marked as arrived.')
+              }
+            >
+              <Icon name="check" size={16} />
+              {t('Arrived and checked')}
+            </button>
+          </Row>
+        ))}
+      </div>
+    </section>
+  ) : null;
+
   return (
     <div className="page">
       <PageHead title="Ingredient orders">
@@ -92,6 +161,10 @@ export default function IngredientOrdersPage() {
       <ErrorBox error={error ?? err} onRetry={reload} />
       <Flash msg={msg} />
       {loading && !data ? <Loading /> : null}
+      {admin
+        ? null
+        : arrivedCard(checked.filter(isRecent), true, t('Arrived · ready to use'), 'ing-arrived')}
+      {admin ? null : boughtBlock}
       {data && !toBuy.length && !bought.length ? (
         <Empty>{t('Nothing to buy or check. New ingredient orders appear here.')}</Empty>
       ) : null}
@@ -155,71 +228,16 @@ export default function IngredientOrdersPage() {
         </section>
       ) : null}
 
-      {bought.length ? (
-        <section className="stack" data-testid="ing-bought">
-          <h2 className="io-step">
-            <span className="io-step-n">2</span>
-            {t('Bought · check when it arrives')}
-            <span className="pill">{bought.length}</span>
-          </h2>
-          <div className="card">
-            {bought.map((o) => (
-              <Row
-                key={o.id}
-                o={o}
-                extra={
-                  o.fulfilledAt
-                    ? t('Bought by {name}, {when}', {
-                        name: o.fulfilledBy?.name ?? t('someone'),
-                        when: `${formatDay(o.fulfilledAt)} ${formatTime(o.fulfilledAt)}`,
-                      })
-                    : undefined
-                }
-              >
-                <button
-                  className="btn"
-                  disabled={busy !== null}
-                  onClick={() =>
-                    void act(
-                      o.id,
-                      () => post(`/ingredient-orders/${o.id}/check`),
-                      'Marked as arrived.',
-                    )
-                  }
-                >
-                  <Icon name="check" size={16} />
-                  {t('Arrived and checked')}
-                </button>
-              </Row>
-            ))}
-          </div>
-        </section>
-      ) : null}
+      {admin ? boughtBlock : null}
 
-      {checked.length ? (
-        <details className="card io-done">
-          <summary>
-            <b>{t('Arrived')}</b>{' '}
-            <span className="muted small">{t('latest {n}', { n: checked.length })}</span>
-          </summary>
-          {checked.map((o) => (
-            <Row
-              key={o.id}
-              o={o}
-              extra={
-                o.checkedAt
-                  ? t('Checked by {name}, {date}', {
-                      name: o.checkedBy?.name ?? t('someone'),
-                      date: formatDay(o.checkedAt),
-                    })
-                  : undefined
-              }
-            >
-              <span className="pill ok">{t('Checked')}</span>
-            </Row>
-          ))}
-        </details>
-      ) : null}
+      {admin
+        ? arrivedCard(checked, false, t('Arrived'), 'ing-arrived')
+        : arrivedCard(
+            checked.filter((o) => !isRecent(o)),
+            false,
+            t('Arrived earlier'),
+            'ing-arrived-earlier',
+          )}
     </div>
   );
 }

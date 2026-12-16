@@ -652,6 +652,37 @@ describe('ingredient orders (ING-5 to ING-7)', () => {
     expect(inbox.body.items.map((n: { type: string }) => n.type)).toContain('ingredient.fulfilled');
   });
 
+  it('tells the whole bakery when an order arrived, except the person who checked it (ING-6)', async () => {
+    // Decided 2026-12-16 (owner): arrivals matter most to the people who use the ingredients.
+    type Notice = { type: string; payload: { ingredientOrderId?: string } };
+    const arrived = async (who: typeof w.a.admin, id: string) =>
+      ((await api.as(who).get('/notifications').expect(200)).body.items as Notice[]).filter(
+        (n) => n.type === 'ingredient.arrived' && n.payload.ingredientOrderId === id,
+      );
+    const order = async () => {
+      const made = await api
+        .as(w.a.employee, w.a.id)
+        .post('/ingredient-orders')
+        .send({ ingredientId: w.a.ingredientId, quantity: 2 })
+        .expect(201);
+      await api.as(w.a.admin, w.a.id).post(`/ingredient-orders/${made.body.id}/fulfil`).expect(200);
+      return made.body.id as string;
+    };
+
+    const byEmployee = await order();
+    await api.as(w.a.employee, w.a.id).post(`/ingredient-orders/${byEmployee}/check`).expect(200);
+    const [toAdmin] = await arrived(w.a.admin, byEmployee);
+    expect(toAdmin?.payload).toMatchObject({ ingredientOrderId: byEmployee, quantity: 2 });
+    expect(await arrived(w.a.employee, byEmployee)).toHaveLength(0);
+    expect(await arrived(w.b.admin, byEmployee)).toHaveLength(0);
+    expect(await arrived(w.b.employee, byEmployee)).toHaveLength(0);
+
+    const byAdmin = await order();
+    await api.as(w.a.admin, w.a.id).post(`/ingredient-orders/${byAdmin}/check`).expect(200);
+    expect(await arrived(w.a.employee, byAdmin)).toHaveLength(1);
+    expect(await arrived(w.a.admin, byAdmin)).toHaveLength(0);
+  });
+
   it('keeps the price in force when ordered, even after the price changes', async () => {
     const order = await api
       .as(w.a.employee, w.a.id)

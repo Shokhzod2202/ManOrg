@@ -3430,6 +3430,41 @@ label.chip:focus-within {
   cursor: pointer;
   list-style-position: inside;
 }
+/* Decided 2026-12-16 (owner): the employee Home card for ingredients. Arrived comes first, in
+   the theme's "ok" colour, so it is the first thing a baker reads. */
+.home-ing {
+  gap: 12px;
+}
+.home-ing-group {
+  gap: 4px;
+}
+.home-ing-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.home-ing-title.ok {
+  color: var(--ok);
+}
+.home-ing-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  color: inherit;
+  text-decoration: none;
+}
+.home-ing-row:last-child {
+  border-bottom: 0;
+}
+.home-ing-row > span:last-child {
+  flex: none;
+}
+.home-ing > .btn {
+  align-self: flex-start;
+}
 /* Decided 2026-12-08 (owner): on phones the actions sit side by side in one row, smaller,
    instead of a stack of full-width buttons. */
 @media (max-width: 520px) {
