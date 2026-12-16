@@ -39,6 +39,8 @@ const KO: Record<string, string> = {
   'Ingredient order: <b>{name}</b> × {quantity} packs': '재료 주문: <b>{name}</b> × {quantity}포장',
   'An ingredient order was bought. Check it when it arrives.':
     '재료 주문을 구매했습니다. 도착하면 확인하세요.',
+  'Arrived and ready to use: <b>{name}</b> × {quantity} packs':
+    '도착해서 사용할 수 있습니다: <b>{name}</b> × {quantity}팩',
   'Order today: <b>{name}</b>': '오늘 주문: <b>{name}</b>',
   'Ingredient order changed: <b>{name}</b> {from} → {quantity} packs':
     '재료 주문 변경: <b>{name}</b> {from} → {quantity}포장',
@@ -273,6 +275,8 @@ const UZ: Record<string, string> = {
     'Masalliq buyurtmasi: <b>{name}</b> × {quantity} qadoq',
   'An ingredient order was bought. Check it when it arrives.':
     'Masalliq buyurtmasi sotib olindi. Kelganda tekshiring.',
+  'Arrived and ready to use: <b>{name}</b> × {quantity} packs':
+    'Keldi, ishlatsa boʻladi: <b>{name}</b> × {quantity} qadoq',
   'Order today: <b>{name}</b>': 'Bugun buyurtma qiling: <b>{name}</b>',
   'Ingredient order changed: <b>{name}</b> {from} → {quantity} packs':
     'Masalliq buyurtmasi oʻzgardi: <b>{name}</b> {from} → {quantity} qadoq',
@@ -515,6 +519,8 @@ const RU: Record<string, string> = {
     'Заказ ингредиента: <b>{name}</b> × {quantity} уп.',
   'An ingredient order was bought. Check it when it arrives.':
     'Заказ ингредиента куплен. Проверьте, когда он придёт.',
+  'Arrived and ready to use: <b>{name}</b> × {quantity} packs':
+    'Пришло, можно использовать: <b>{name}</b> × {quantity} уп.',
   'Order today: <b>{name}</b>': 'Заказать сегодня: <b>{name}</b>',
   'Ingredient order changed: <b>{name}</b> {from} → {quantity} packs':
     'Заказ ингредиента изменён: <b>{name}</b> {from} → {quantity} уп.',

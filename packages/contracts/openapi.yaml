@@ -5423,7 +5423,7 @@ paths:
     post:
       operationId: checkIngredientOrder
       summary: 'Mark an ingredient order checked (ING-6)'
-      description: 'Fulfilled to checked; records who and when and closes its task. Decided 2026-12-03: employees may check too (whoever receives the goods).'
+      description: 'Fulfilled to checked; records who and when and closes its task. Decided 2026-12-03: employees may check too (whoever receives the goods). Decided 2026-12-16 (owner): every other active member of the organization, employees and admins, gets an `ingredient.arrived` notification (in the app and on Telegram) with the ingredient, packs and order id, so they know what arrived and can be used; the person who checked it does not.'
       tags: [tasks]
       parameters:
         - $ref: '#/components/parameters/IdPath'

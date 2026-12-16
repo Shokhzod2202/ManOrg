@@ -21,6 +21,7 @@ const TEXT: Record<string, string> = {
   'application.created': 'Someone applied to join.',
   'ingredient.ordered': 'An ingredient order was requested.',
   'ingredient.fulfilled': 'An ingredient order was bought.',
+  'ingredient.arrived': 'An ingredient arrived and is ready to use.',
   'ingredient.changed': 'An ingredient order’s amount was changed.',
   'ingredient.reminder': 'Reminder: an ingredient order is still not bought.',
   'ingredient.due': 'An ingredient is due to be ordered today.',
@@ -172,6 +173,14 @@ function noticeTitle(n: N): string {
       break;
     case 'ingredient.fulfilled':
       if (d?.item) return t('{item} was bought.', v);
+      break;
+    // Decided 2026-12-16 (owner): sent to the whole bakery when someone checks it in.
+    case 'ingredient.arrived':
+      if (d?.item)
+        return t('{item} arrived: {n} packs, ready to use.', {
+          ...v,
+          n: String(p.quantity ?? ''),
+        });
       break;
     case 'ingredient.changed':
       if (d?.item && d.by)

@@ -288,6 +288,7 @@ export async function describeNotices(tx: Tx, rows: Row[]): Promise<Map<string, 
             id: true,
             requestedById: true,
             fulfilledById: true,
+            checkedById: true,
             ingredient: { select: { name: true } },
           },
         }),
@@ -362,6 +363,8 @@ export async function describeNotices(tx: Tx, rows: Row[]): Promise<Map<string, 
           by = ingredientOrders.find((x) => x.id === q.ingredientOrderId)?.requestedById ?? null;
         else if (r.type === 'ingredient.fulfilled')
           by = ingredientOrders.find((x) => x.id === q.ingredientOrderId)?.fulfilledById ?? null;
+        else if (r.type === 'ingredient.arrived')
+          by = ingredientOrders.find((x) => x.id === q.ingredientOrderId)?.checkedById ?? null;
         else if (r.type === 'order.change_accepted' || r.type === 'order.change_rejected')
           by =
             changeItems.find(

@@ -5,6 +5,7 @@ import { formatDate, type Schemas } from '../../lib/api';
 import { useApi } from '../../lib/use-api';
 import { OrdersBoard } from '../orders/board';
 import { Empty, ErrorBox, Loading, PageHead } from '../ui';
+import { IngredientsCard } from './ingredients-card';
 import { MyHours } from './my-hours';
 import { PunchCard } from './punch-card';
 import { t } from '../../lib/i18n';
@@ -37,6 +38,8 @@ export function EmployeeHome() {
             : t('{n} new notifications', { n: data.unreadNotifications })}
         </Link>
       ) : null}
+      {/* Decided 2026-12-16 (owner): bakery staff see what arrived, what is coming, and order. */}
+      {provider ? <IngredientsCard /> : null}
       {data.myOrders ? (
         <section className="stack">
           <h2 className="center">{t('Orders due next')}</h2>
