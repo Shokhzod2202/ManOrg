@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { AuthButtons, GuestWelcome } from '../../../components/guest';
 import { Welcome } from '../../../components/welcome';
+import { Directions } from '../../../components/directions';
 import { Icon } from '../../../components/icons';
-import { type MapStore, StoresMap } from '../../../components/stores-map';
+import { type MapStore, StoresMap, located } from '../../../components/stores-map';
 import { Loaded } from '../../../components/ui';
 import { get } from '../../../lib/api';
 import { count } from '../../../lib/format';
@@ -175,6 +176,16 @@ function OtherStore({ store, onClose }: { store: AnyStore; onClose: () => void }
           {t('You cannot scan and pay here with HayPay for now.')}
         </span>
       )}
+      {located(store) ? (
+        <Directions
+          place={{
+            name: store.name,
+            latitude: store.latitude,
+            longitude: store.longitude,
+            address: store.address,
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -909,3 +909,14 @@ button.scanned-minus {
     padding-bottom: calc(22px + var(--safe-bottom));
   }
 }
+
+/* Decided 2026-12-16 (owner): directions to a store in KakaoMap or Naver Map. */
+.directions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.directions .row > button {
+  flex: 1;
+  min-height: 44px;
+}
