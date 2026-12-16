@@ -457,4 +457,32 @@ export const ru: Record<string, string> = {
   'few: {n} pieces': '{n} штуки',
   'few: {n} products': '{n} товара',
   'few: {n} times': '{n} раза',
+  'Add a screenshot of your transfer. The store checks it later and contacts you; you get a waiting pass to leave with your items.':
+    'Добавьте скриншот перевода. Магазин проверит его позже и свяжется с вами; вы получите пропуск ожидания, чтобы уйти с покупками.',
+  'Checking your payment…': 'Проверяем оплату…',
+  'Correct the name': 'Исправить имя',
+  'Did you send the money from this name?': 'Вы отправили деньги с этого имени?',
+  'Open your bank app, paste the account and the amount and send it. Then type the name your bank shows and tap the button.':
+    'Откройте банковское приложение, вставьте счёт и сумму и отправьте. Затем введите имя, которое показывает ваш банк, и нажмите кнопку.',
+  'Payment being checked': 'Оплата проверяется',
+  'Payment confirmed ✅': 'Оплата подтверждена ✅',
+  'Required for the manual check.': 'Нужно для ручной проверки.',
+  'Required: we match this name and the amount with the bank’s message to confirm your payment automatically. Use the name exactly as your bank shows it.':
+    'Обязательно: мы сверяем это имя и сумму с сообщением банка, чтобы подтвердить оплату автоматически. Введите имя точно как в банке.',
+  'Send for checking': 'Отправить на проверку',
+  'Show waiting pass': 'Показать пропуск ожидания',
+  'Still not confirmed with the new name.': 'С новым именем оплата пока не подтверждена.',
+  'The store will check your transfer by hand and contact you.':
+    'Магазин проверит ваш перевод вручную и свяжется с вами.',
+  'Then the store will check it by hand.': 'Тогда магазин проверит её вручную.',
+  'We are matching your transfer with the bank’s message. This takes up to a minute. Keep your items with you until it says Paid.':
+    'Сверяем ваш перевод с сообщением банка. Это занимает до минуты. Держите покупки при себе, пока не появится «Оплачено».',
+  Yes: 'Да',
+  'You can leave with your items: show the waiting pass at the door. This page turns Paid when the store confirms it.':
+    'Можно уйти с покупками: покажите пропуск ожидания на выходе. Когда магазин подтвердит, эта страница сменится на «Оплачено».',
+  'Your payment could not be confirmed automatically yet.':
+    'Оплату пока не удалось подтвердить автоматически.',
+  '{seconds} s': '{seconds} с',
+  'You showed the waiting pass at the door. This page turns Paid when the store confirms it.':
+    'Вы показали пропуск ожидания на выходе. Когда магазин подтвердит, эта страница сменится на «Оплачено».',
 };

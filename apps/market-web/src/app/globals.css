@@ -3085,6 +3085,18 @@ html[data-typing] .order-pill {
 .pass-result.bad {
   background: #b42318;
 }
+/* Decided 2026-12-16 (owner): a waiting pass, the transfer is checked by hand later. */
+.pass-result.waiting {
+  background: #b25e09;
+}
+.pass-wait-note {
+  max-width: 32ch;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.22);
+  font-weight: 600;
+  line-height: 1.35;
+}
 .pass-mark {
   font-size: 96px;
   line-height: 1;

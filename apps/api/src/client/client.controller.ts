@@ -330,7 +330,10 @@ export class ClientController {
     return this.clients.purchase(user.userId, id);
   }
 
-  /** Decided 2026-12-10 (owner): multipart with the transfer proof in `proof`; required. */
+  /**
+   * Decided 2026-12-10 (owner): multipart with the transfer proof in `proof`; required.
+   * Decided 2026-12-16 (owner): optional when the store confirms transfers from its bank SMS.
+   */
   @Post('purchases/:id/sent')
   @HttpCode(200)
   @UseInterceptors(
@@ -343,6 +346,37 @@ export class ClientController {
     @ZodBody(sentSchema) body: SentInput,
   ) {
     return this.clients.sent(user.userId, id, proof, body.senderName);
+  }
+
+  /**
+   * Decided 2026-12-16 (owner): bank SMS has not confirmed the transfer; the client corrects the
+   * sender name and the received deposits are matched again.
+   */
+  @Post('purchases/:id/sender-name')
+  @HttpCode(200)
+  correctSender(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @ZodBody(sentSchema) body: SentInput,
+  ) {
+    return this.clients.correctSender(user.userId, id, body.senderName);
+  }
+
+  /**
+   * Decided 2026-12-16 (owner): SMS confirmation failed; multipart with the transfer screenshot in
+   * `proof`, required. The store checks it by hand and the client may take a waiting pass.
+   */
+  @Post('purchases/:id/manual-check')
+  @HttpCode(200)
+  @UseInterceptors(
+    FileInterceptor('proof', { limits: { fileSize: MAX_TRANSFER_PROOF_BYTES + 1, files: 1 } }),
+  )
+  manualCheck(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @UploadedFile() proof: Express.Multer.File | undefined,
+  ) {
+    return this.clients.manualCheck(user.userId, id, proof);
   }
 
   @Post('purchases/:id/cancel')

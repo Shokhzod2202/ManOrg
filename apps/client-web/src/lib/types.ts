@@ -28,6 +28,11 @@ export interface Bank {
   bankName: string | null;
   accountNumber: string | null;
   accountHolder: string | null;
+  /**
+   * Decided 2026-12-16 (owner): the store confirms transfers from its bank SMS, so the name is
+   * enough and a screenshot is asked for only if that fails.
+   */
+  smsConfirms?: boolean;
 }
 
 export interface StorePage {
@@ -96,6 +101,10 @@ export interface Purchase {
   sentAt: string | null;
   paidAt: string | null;
   checkedAt: string | null;
+  /** The name given with "I have sent it". */
+  senderName?: string | null;
+  /** Decided 2026-12-16 (owner): the client asked the store to check the transfer by hand. */
+  manualCheckAt?: string | null;
   rejectReason: string | null;
   refundedAt: string | null;
   refundReason: string | null;

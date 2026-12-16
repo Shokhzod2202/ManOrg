@@ -15,11 +15,14 @@ export function PassScreen({
   expiresAt,
   purchase,
   onClose,
+  waiting = false,
 }: {
   code: string;
   expiresAt: string;
   purchase: Purchase;
   onClose: () => void;
+  /** Decided 2026-12-16 (owner): the store checks the transfer by hand; the client may leave. */
+  waiting?: boolean;
 }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -59,9 +62,15 @@ export function PassScreen({
   });
   return (
     <div className="pass-screen" role="dialog" aria-modal="true" aria-label={t('Your pass')}>
-      <span className="paid" data-testid="pass-paid">
-        ✓ {t('Paid')}
-      </span>
+      {waiting ? (
+        <span className="paid waiting" data-testid="pass-waiting">
+          🕓 {t('Payment being checked')}
+        </span>
+      ) : (
+        <span className="paid" data-testid="pass-paid">
+          ✓ {t('Paid')}
+        </span>
+      )}
       <strong>{purchase.store.name}</strong>
       <span>
         {won(purchase.total)} · {t('Receipt {no}', { no: purchase.receiptNo })}
