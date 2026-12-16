@@ -1,11 +1,12 @@
 import { isSeller } from '../common/org-types';
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { actorFor, AuditService } from '../audit/audit.service';
-import { Errors } from '../common/errors';
+import { AppError, Errors } from '../common/errors';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
 import { DatabaseService } from '../database/database.service';
 import { type Tx } from '../database/prisma-client';
+import { GeocodeService } from './geocode';
 import { botAccessSwitches } from '../permissions/bot-access';
 import { employeeAccessSwitches } from '../permissions/employee-access';
 import { type SwitchArea } from '../permissions/switches';
@@ -45,6 +46,7 @@ export class SettingsService {
   constructor(
     private readonly db: DatabaseService,
     private readonly audit: AuditService,
+    private readonly geocode: GeocodeService,
   ) {}
 
   get(user: AuthUser, org: OrgContext, name: SettingName) {
@@ -106,8 +108,34 @@ export class SettingsService {
     );
   }
 
-  /** The admin sets the location, radius and window; audited. Employees' locations are never stored. */
-  updateLocation(user: AuthUser, org: OrgContext, version: number, input: LocationInput) {
+  /**
+   * The admin sets the location, radius and window; audited. Employees' locations are never stored.
+   * Decided 2026-12-16 (owner): the place comes from the business address. An address sent without
+   * coordinates is looked up first (outside the transaction) and refused when it cannot be placed;
+   * an address sent with coordinates (the device-location button) is saved as given.
+   */
+  async updateLocation(user: AuthUser, org: OrgContext, version: number, input: LocationInput) {
+    if (
+      input.address !== undefined &&
+      input.address !== null &&
+      input.latitude === undefined &&
+      input.longitude === undefined
+    ) {
+      const found = await this.geocode.find(input.address);
+      if (found.status === 'unavailable')
+        throw new AppError(
+          HttpStatus.SERVICE_UNAVAILABLE,
+          'ADDRESS_LOOKUP_UNAVAILABLE',
+          'Finding addresses on the map is not available right now. Use this device’s location at the store instead.',
+        );
+      if (found.status === 'not_found')
+        throw Errors.validation({
+          address: [
+            'This address was not found on the map. Check it, or use this device’s location at the store.',
+          ],
+        });
+      input = { ...input, latitude: found.latitude, longitude: found.longitude };
+    }
     return this.db.run(dbContext(user, org), async (tx) => {
       const before = await this.locationRow(tx, org);
       if (before.version !== version) throw Errors.versionConflict();
@@ -144,6 +172,7 @@ export class SettingsService {
       await tx.organization.update({
         where: { id: org.organizationId },
         data: {
+          ...(input.address !== undefined ? { address: input.address } : {}),
           ...(input.latitude !== undefined ? { latitude: input.latitude } : {}),
           ...(input.longitude !== undefined ? { longitude: input.longitude } : {}),
           ...(input.radiusM !== undefined ? { geofenceRadiusM: input.radiusM } : {}),
@@ -217,6 +246,7 @@ export class SettingsService {
       where: { id: org.organizationId },
       select: {
         version: true,
+        address: true,
         latitude: true,
         longitude: true,
         geofenceRadiusM: true,
@@ -233,6 +263,7 @@ export class SettingsService {
 
 function presentLocation(row: {
   version: number;
+  address: string | null;
   latitude: unknown;
   longitude: unknown;
   geofenceRadiusM: number;
@@ -244,6 +275,8 @@ function presentLocation(row: {
   return {
     version: row.version,
     enabled: row.arrivalPromptEnabled,
+    /** The business address (the same field as Business details). */
+    address: row.address,
     latitude: row.latitude === null ? null : Number(row.latitude),
     longitude: row.longitude === null ? null : Number(row.longitude),
     radiusM: row.geofenceRadiusM,
@@ -255,6 +288,8 @@ function presentLocation(row: {
 
 export const locationSchema = z
   .strictObject({
+    /** Decided 2026-12-16 (owner): the business address; it places the store on the map. */
+    address: z.string().trim().min(1).max(300).nullable().optional(),
     latitude: z.number().min(-90).max(90).nullable().optional(),
     longitude: z.number().min(-180).max(180).nullable().optional(),
     radiusM: z.number().int().min(30, 'At least 30 m.').max(1000, 'At most 1000 m.').optional(),

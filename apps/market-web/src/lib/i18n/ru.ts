@@ -914,6 +914,20 @@ export const ru: Record<string, string> = {
     'Используйте камеру сейчас. Изображения из галереи не принимаются.',
   'Use the discount': 'Использовать скидку',
   'Use this device’s location': 'Использовать местоположение устройства',
+  'Road address, e.g. 인천광역시 미추홀구 인하로 99':
+    'Адрес по улице, например: 인천광역시 미추홀구 인하로 99',
+  'Place taken from this device. Save to keep it.':
+    'Место взято с этого устройства. Сохраните, чтобы оставить его.',
+  '✓ On the map. The same address as Business details; a change here changes it there too.':
+    '✓ На карте. Это тот же адрес, что в данных компании; изменение здесь меняет его и там.',
+  'Not on the map yet. Type the store’s address and save.':
+    'Пока нет на карте. Введите адрес магазина и сохраните.',
+  'Location was not shared. Type the address instead.':
+    'Местоположение не передано. Введите адрес.',
+  'This address was not found on the map. Check it, or use this device’s location at the store.':
+    'Этот адрес не найден на карте. Проверьте его или используйте местоположение устройства в магазине.',
+  'Finding addresses on the map is not available right now. Use this device’s location at the store instead.':
+    'Сейчас нельзя найти адрес на карте. Используйте вместо этого местоположение устройства в магазине.',
   VIP: 'VIP',
   'VIP −10%': 'VIP −10%',
   Void: 'Аннулировать',

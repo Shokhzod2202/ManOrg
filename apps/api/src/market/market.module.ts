@@ -27,6 +27,7 @@ import { WorkplaceController } from './workplace.controller';
 import { WorkplaceService } from './workplace.service';
 
 /** Store platform (docs/store/DESIGN.md): the store and distributor app's API under /market. */
+import { GeocodeService } from '../organizations/geocode';
 @Module({
   controllers: [
     CatalogController,
@@ -44,6 +45,7 @@ import { WorkplaceService } from './workplace.service';
   ],
   providers: [
     CatalogService,
+    GeocodeService,
     InventoryService,
     WorkplaceService,
     JoinLinksService,

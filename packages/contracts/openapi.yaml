@@ -2266,7 +2266,13 @@ paths:
     put:
       operationId: updateOrganizationLocation
       summary: 'Set the bakery location, geofence radius and arrival window'
-      description: 'Admins. Audited. The arrival prompt can be on only when a location is set.'
+      description: >-
+        Admins. Audited. The arrival prompt can be on only when a location is set. Decided
+        2026-12-16 (owner): the place comes from the business address. An `address` sent without
+        coordinates is looked up with Kakao address search and saved with the place it finds
+        (400 when it is not on the map, 503 ADDRESS_LOOKUP_UNAVAILABLE when the lookup is off or
+        down). An address sent with coordinates (the device-location button) is saved as given.
+        The address is the same field as Business details.
       tags: [organizations]
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
@@ -2280,6 +2286,11 @@ paths:
               additionalProperties: false
               minProperties: 1
               properties:
+                address:
+                  type: [string, 'null']
+                  minLength: 1
+                  maxLength: 300
+                  description: The business address; placed on the map unless coordinates come with it.
                 latitude: { type: [number, 'null'], minimum: -90, maximum: 90 }
                 longitude: { type: [number, 'null'], minimum: -180, maximum: 180 }
                 radiusM: { type: integer, minimum: 30, maximum: 1000 }
@@ -2301,6 +2312,11 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '503':
+          description: Finding addresses on the map is off (no Kakao key) or Kakao did not answer (ADDRESS_LOOKUP_UNAVAILABLE).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /organization/bot-access:
     get:
       operationId: getBotAccess
@@ -9036,6 +9052,10 @@ paths:
     patch:
       operationId: updateMarketProfile
       summary: Edit contact details and directory listing (M1)
+      description: >-
+        Decided 2026-12-16 (owner): a new address is also looked up with Kakao address search and,
+        when found, moves the organization's place on the map (workplace reminder, Start shift,
+        HayPay). When it cannot be placed, the address is still saved and the place stays.
       tags:
         - market
       parameters:
@@ -20109,10 +20129,14 @@ components:
         proposals: { type: array, items: { $ref: '#/components/schemas/BotProposal' } }
     OrganizationLocation:
       type: object
-      required: [version, enabled, latitude, longitude, radiusM, windowBeforeMin, windowAfterMin]
+      required:
+        [version, enabled, address, latitude, longitude, radiusM, windowBeforeMin, windowAfterMin]
       properties:
         version: { type: integer, description: "The organization's version; send as If-Match." }
         enabled: { type: boolean }
+        address:
+          type: [string, 'null']
+          description: The business address (Business details) the place was set from.
         latitude: { type: [number, 'null'] }
         longitude: { type: [number, 'null'] }
         radiusM: { type: integer, description: 'Geofence radius in metres (default 100).' }

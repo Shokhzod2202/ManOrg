@@ -1296,7 +1296,7 @@ export interface paths {
         get: operations["getOrganizationLocation"];
         /**
          * Set the bakery location, geofence radius and arrival window
-         * @description Admins. Audited. The arrival prompt can be on only when a location is set.
+         * @description Admins. Audited. The arrival prompt can be on only when a location is set. Decided 2026-12-16 (owner): the place comes from the business address. An `address` sent without coordinates is looked up with Kakao address search and saved with the place it finds (400 when it is not on the map, 503 ADDRESS_LOOKUP_UNAVAILABLE when the lookup is off or down). An address sent with coordinates (the device-location button) is saved as given. The address is the same field as Business details.
          */
         put: operations["updateOrganizationLocation"];
         post?: never;
@@ -4911,7 +4911,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Edit contact details and directory listing (M1) */
+        /**
+         * Edit contact details and directory listing (M1)
+         * @description Decided 2026-12-16 (owner): a new address is also looked up with Kakao address search and, when found, moves the organization's place on the map (workplace reminder, Start shift, HayPay). When it cannot be placed, the address is still saved and the place stays.
+         */
         patch: operations["updateMarketProfile"];
         trace?: never;
     };
@@ -8954,6 +8957,8 @@ export interface components {
             /** @description The organization's version; send as If-Match. */
             version: number;
             enabled: boolean;
+            /** @description The business address (Business details) the place was set from. */
+            address: string | null;
             latitude: number | null;
             longitude: number | null;
             /** @description Geofence radius in metres (default 100). */
@@ -13602,6 +13607,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description The business address; placed on the map unless coordinates come with it. */
+                    address?: string | null;
                     latitude?: number | null;
                     longitude?: number | null;
                     radiusM?: number;
@@ -13629,6 +13636,15 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             428: components["responses"]["PreconditionRequired"];
+            /** @description Finding addresses on the map is off (no Kakao key) or Kakao did not answer (ADDRESS_LOOKUP_UNAVAILABLE). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getBotAccess: {
