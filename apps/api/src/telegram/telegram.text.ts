@@ -49,10 +49,15 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     { near: p.near ?? 0, expired: p.expired ?? 0, days: p.days ?? 7 },
   ],
   // Decided 2026-12-10 (Shokhzod): Handheld checkout notices to the store's staff (store bot).
-  'checkout.transfer': (p) => [
-    'A client sent a transfer of <b>{amount} won</b> to check.',
-    { amount: won(p.amount) },
-  ],
+  // Decided 2026-12-16 (owner): the bank SMS did not confirm it, so the client asks for a manual
+  // check with a screenshot and may leave on a waiting pass.
+  'checkout.transfer': (p) =>
+    p.manualCheck
+      ? [
+          'The bank SMS did not confirm a transfer of <b>{amount} won</b> (sender {sender}). The client added a screenshot and may leave on a waiting pass: check it by hand.',
+          { amount: won(p.amount), sender: p.sender ?? '' },
+        ]
+      : ['A client sent a transfer of <b>{amount} won</b> to check.', { amount: won(p.amount) }],
   'checkout.name_mismatch': (p) =>
     p.amountDiffers
       ? [

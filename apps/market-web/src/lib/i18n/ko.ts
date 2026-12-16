@@ -2569,4 +2569,7 @@ export const ko: Record<string, string> = {
   '{n} box': '{n}박스',
   '{n} changed from the order': '주문과 다른 상품 {n}개',
   '{n} of {total} picked': '{total}개 중 {n}개 담음',
+  'Payment under manual check': '결제 직접 확인 중',
+  'The bank SMS did not confirm {amount} from {sender}. They may leave; check the transfer later in Handheld checkout.':
+    '은행 문자로 {sender}님의 {amount} 입금이 확인되지 않았습니다. 고객은 나가도 됩니다. 나중에 휴대용 계산에서 이체를 확인하세요.',
 };

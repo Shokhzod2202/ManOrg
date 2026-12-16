@@ -143,3 +143,4 @@ Feature ideas beyond these flows go in [`roadmap.md`](roadmap.md).
   Russian, so the client's Pay button is guarded too (`apps/client-web/src/app/app/basket/page.tsx`).
 - 2026-12-16: After moving hosting from the Bakery PC to AWS, add a health check that places and
   cancels a test order in a demo organization every hour and alerts on failure.
+- 2026-12-16: `apps/client-web/e2e/flow.cjs` no longer gets past the first scan since stores default to "scan only inside the store"; set `scanAnywhere: true` in its store setup and run it in CI (`apps/client-web/e2e/flow.cjs`).

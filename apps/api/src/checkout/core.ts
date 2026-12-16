@@ -199,6 +199,18 @@ export async function markPaid(
     },
   });
   if (updated.count !== 1) throw Errors.conflict('ALREADY_DECIDED', 'This purchase was decided.');
+  // Decided 2026-12-16 (owner): the client already left on a waiting pass (manual transfer
+  // check), so the paid purchase is also checked, at the time they left.
+  const left = await tx.purchasePass.findFirst({
+    where: { purchaseId: p.id, usedAt: { not: null } },
+    select: { usedAt: true },
+  });
+  if (left?.usedAt) {
+    await tx.clientPurchase.update({
+      where: { id: p.id },
+      data: { status: 'checked', checkedAt: left.usedAt },
+    });
+  }
   const held = await heldAmount(tx, p.id);
   if (held > 0) {
     // The hold becomes a spend; the balance does not change.

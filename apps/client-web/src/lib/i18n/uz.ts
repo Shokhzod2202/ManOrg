@@ -448,4 +448,32 @@ export const uz: Record<string, string> = {
   'Store notices now also come to you in Telegram.':
     'Doʻkon xabarlari endi sizga Telegramda ham keladi.',
   Done: 'Bajarildi',
+  'Add a screenshot of your transfer. The store checks it later and contacts you; you get a waiting pass to leave with your items.':
+    'O‘tkazma skrinshotini qo‘shing. Do‘kon keyinroq tekshiradi va siz bilan bog‘lanadi; mahsulotlar bilan chiqish uchun kutish passini olasiz.',
+  'Checking your payment…': 'To‘lovingiz tekshirilmoqda…',
+  'Correct the name': 'Ismni tuzatish',
+  'Did you send the money from this name?': 'Pulni shu ism bilan yubordingizmi?',
+  'Open your bank app, paste the account and the amount and send it. Then type the name your bank shows and tap the button.':
+    'Bank ilovangizni oching, hisob raqami va summani qo‘yib, yuboring. So‘ng bankingiz ko‘rsatadigan ismni yozing va tugmani bosing.',
+  'Payment being checked': 'To‘lov tekshirilmoqda',
+  'Payment confirmed ✅': 'To‘lov tasdiqlandi ✅',
+  'Required for the manual check.': 'Qo‘lda tekshirish uchun kerak.',
+  'Required: we match this name and the amount with the bank’s message to confirm your payment automatically. Use the name exactly as your bank shows it.':
+    'Majburiy: to‘lovingizni avtomatik tasdiqlash uchun bu ism va summani bank xabari bilan solishtiramiz. Ismni bankingiz ko‘rsatgandek yozing.',
+  'Send for checking': 'Tekshirishga yuborish',
+  'Show waiting pass': 'Kutish passini ko‘rsatish',
+  'Still not confirmed with the new name.': 'Yangi ism bilan ham hali tasdiqlanmadi.',
+  'The store will check your transfer by hand and contact you.':
+    'Do‘kon o‘tkazmangizni qo‘lda tekshiradi va siz bilan bog‘lanadi.',
+  'Then the store will check it by hand.': 'Unda do‘kon uni qo‘lda tekshiradi.',
+  'We are matching your transfer with the bank’s message. This takes up to a minute. Keep your items with you until it says Paid.':
+    'O‘tkazmangizni bank xabari bilan solishtiryapmiz. Bu bir daqiqagacha davom etadi. «To‘landi» chiqmaguncha mahsulotlarni yoningizda saqlang.',
+  Yes: 'Ha',
+  'You can leave with your items: show the waiting pass at the door. This page turns Paid when the store confirms it.':
+    'Mahsulotlaringiz bilan chiqishingiz mumkin: eshikda kutish passini ko‘rsating. Do‘kon tasdiqlaganda bu sahifa «To‘landi» bo‘ladi.',
+  'Your payment could not be confirmed automatically yet.':
+    'To‘lovingiz hali avtomatik tasdiqlanmadi.',
+  '{seconds} s': '{seconds} s',
+  'You showed the waiting pass at the door. This page turns Paid when the store confirms it.':
+    'Eshikda kutish passini ko‘rsatdingiz. Do‘kon tasdiqlaganda bu sahifa «To‘landi» bo‘ladi.',
 };

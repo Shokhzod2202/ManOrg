@@ -244,6 +244,14 @@ button.menu-card:active {
   font-weight: 800;
   font-size: 1.2rem;
 }
+/* Decided 2026-12-16 (owner): a waiting pass while the store checks a transfer by hand. */
+.pass-screen .paid.waiting {
+  background: var(--gold);
+  color: #101828;
+}
+.sms-name {
+  font-size: 1.15rem;
+}
 .pass-screen .qr svg {
   width: min(78vw, 340px);
   height: auto;

@@ -10,6 +10,7 @@ import {
 } from '../../../../components/transfer-proof';
 import { useSession } from '../../../../lib/session';
 import { PassScreen } from '../../../../components/pass';
+import { SmsCheck } from '../../../../components/sms-check';
 import { ErrorNote, FieldError, Loaded } from '../../../../components/ui';
 import { get, post } from '../../../../lib/api';
 import { won } from '../../../../lib/format';
@@ -52,10 +53,13 @@ export default function PurchaseScreen() {
     const timer = setInterval(() => void reload(), pass ? 3000 : 5000);
     return () => clearInterval(timer);
   }, [watching, pass, reload]);
-  // Checked at the door: the pass has done its job.
+  // Checked at the door: the pass has done its job. A waiting pass (manual transfer check) stays
+  // until it is used.
+  const waitingPass = !!p && p.status === 'pending_payment' && !!p.manualCheckAt;
   useEffect(() => {
-    if (p && p.status !== 'paid' && pass) setPass(null);
-  }, [p, pass]);
+    if (!p || !pass) return;
+    if (waitingPass ? !!p.pass?.usedAt : p.status !== 'paid') setPass(null);
+  }, [p, pass, waitingPass]);
 
   const [proof, setProof] = useState<ProofFile | null>(null);
   const { me, reloadMe } = useSession();
@@ -65,15 +69,18 @@ export default function PurchaseScreen() {
     if (remembered && !sender) setSender(remembered);
   }, [remembered, sender]);
   // Decided 2026-12-10 (owner): sent only with the screenshot or receipt of the transfer.
+  // Decided 2026-12-16 (owner): when the store confirms transfers from its bank SMS, the name alone.
+  const smsConfirms = !!p?.bank?.smsConfirms;
   const sent = () =>
     act.run(async () => {
-      if (!proof || !sender.trim()) return;
-      setData(
-        await post<{ purchase: Purchase }>(
-          `/client/purchases/${id}/sent`,
-          proofForm(proof, sender),
-        ),
-      );
+      if (!sender.trim() || (!proof && !smsConfirms)) return;
+      let body: FormData;
+      if (proof) body = proofForm(proof, sender);
+      else {
+        body = new FormData();
+        body.set('senderName', sender.trim());
+      }
+      setData(await post<{ purchase: Purchase }>(`/client/purchases/${id}/sent`, body));
       void reloadMe();
     });
   const cancel = () =>
@@ -130,9 +137,13 @@ export default function PurchaseScreen() {
                       />
                     </div>
                     <p className="muted small">
-                      {t(
-                        'Open your bank app, paste the account and the amount, send it and take a screenshot. Then add the screenshot here and tap the button.',
-                      )}
+                      {smsConfirms
+                        ? t(
+                            'Open your bank app, paste the account and the amount and send it. Then type the name your bank shows and tap the button.',
+                          )
+                        : t(
+                            'Open your bank app, paste the account and the amount, send it and take a screenshot. Then add the screenshot here and tap the button.',
+                          )}
                     </p>
                   </>
                 ) : (
@@ -153,7 +164,14 @@ export default function PurchaseScreen() {
                     disabled={act.busy}
                   />
                 ) : null}
-                {purchase.bank ? (
+                {smsConfirms ? (
+                  <p className="muted small" data-testid="sender-why" style={{ margin: 0 }}>
+                    {t(
+                      'Required: we match this name and the amount with the bank’s message to confirm your payment automatically. Use the name exactly as your bank shows it.',
+                    )}
+                  </p>
+                ) : null}
+                {purchase.bank && !smsConfirms ? (
                   <TransferProof
                     value={proof}
                     onChange={setProof}
@@ -164,7 +182,9 @@ export default function PurchaseScreen() {
                 <ErrorNote error={act.error} />
                 <button
                   onClick={() => void sent()}
-                  disabled={act.busy || !proof || !sender.trim() || !purchase.bank}
+                  disabled={
+                    act.busy || (!proof && !smsConfirms) || !sender.trim() || !purchase.bank
+                  }
                   data-testid="sent"
                 >
                   {t('I have sent it')}
@@ -179,7 +199,20 @@ export default function PurchaseScreen() {
                 </button>
               </section>
             ) : null}
-            {purchase.status === 'pending_payment' && purchase.sentAt ? (
+            {purchase.status === 'pending_payment' &&
+            purchase.sentAt &&
+            (smsConfirms || purchase.manualCheckAt) ? (
+              <SmsCheck
+                purchase={purchase}
+                onChange={(np) => setData({ purchase: np })}
+                onWaitingPass={() => void showPass()}
+                passBusy={act.busy}
+              />
+            ) : null}
+            {purchase.status === 'pending_payment' &&
+            purchase.sentAt &&
+            !smsConfirms &&
+            !purchase.manualCheckAt ? (
               <section className="card status-card" data-testid="waiting">
                 <span className="spinner" aria-hidden="true" />
                 <strong>{t('Waiting for the store to see your transfer')}</strong>
@@ -198,6 +231,9 @@ export default function PurchaseScreen() {
                 <span className="mark" aria-hidden="true">
                   ✅
                 </span>
+                {purchase.sentAt && !purchase.proof && !purchase.manualCheckAt ? (
+                  <strong data-testid="sms-confirmed">{t('Payment confirmed ✅')}</strong>
+                ) : null}
                 <strong>{t('Paid. Show your pass at the door.')}</strong>
                 <ErrorNote error={act.error} />
                 <button onClick={() => void showPass()} disabled={act.busy} data-testid="show-pass">
@@ -227,6 +263,7 @@ export default function PurchaseScreen() {
           code={pass.code}
           expiresAt={pass.expiresAt}
           purchase={p}
+          waiting={waitingPass}
           onClose={() => setPass(null)}
         />
       ) : null}
