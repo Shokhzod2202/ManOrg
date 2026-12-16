@@ -12,6 +12,13 @@ export interface MapStore {
   latitude?: number | null;
   longitude?: number | null;
   logoUrl?: string | null;
+  /**
+   * Decided 2026-12-16 (owner): the map shows every store. False for a store the client has not
+   * joined (a lighter pin that opens a short card instead of the store); left out means joined.
+   */
+  joined?: boolean;
+  /** False for a store that does not use HayPay yet. */
+  usesHayPay?: boolean;
 }
 
 /**
@@ -38,12 +45,25 @@ export function located(s: MapStore): s is MapStore & { latitude: number; longit
  * button. If the map cannot load (no WebGL, offline), the plain background stays and the store list
  * still works.
  */
-export function StoresMap({ stores }: { stores: MapStore[] }) {
+export function StoresMap({
+  stores,
+  onOther,
+}: {
+  stores: MapStore[];
+  /** A store the client has not joined was tapped. */
+  onOther?: (s: MapStore) => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
   const router = useRouter();
   const pins = stores.filter(located);
-  const key = pins.map((s) => `${s.id}:${s.latitude}:${s.longitude}:${s.logoUrl ?? ''}`).join('|');
+  const key = pins
+    .map(
+      (s) => `${s.id}:${s.latitude}:${s.longitude}:${s.logoUrl ?? ''}:${s.joined}:${s.usesHayPay}`,
+    )
+    .join('|');
+  const other = useRef(onOther);
+  other.current = onOther;
 
   useEffect(() => {
     let gone = false;
@@ -78,9 +98,15 @@ export function StoresMap({ stores }: { stores: MapStore[] }) {
         for (const s of pins) {
           const el = document.createElement('button');
           el.type = 'button';
-          el.className = 'store-pin';
-          el.setAttribute('aria-label', t('Open {name}', { name: s.name }));
-          el.dataset.testid = 'store-pin';
+          const mine = s.joined !== false;
+          el.className = mine
+            ? 'store-pin'
+            : `store-pin other${s.usesHayPay === false ? ' no-haypay' : ''}`;
+          el.setAttribute(
+            'aria-label',
+            mine ? t('Open {name}', { name: s.name }) : t('About {name}', { name: s.name }),
+          );
+          el.dataset.testid = mine ? 'store-pin' : 'other-store-pin';
           if (s.logoUrl) {
             const img = document.createElement('img');
             img.src = s.logoUrl;
@@ -91,7 +117,8 @@ export function StoresMap({ stores }: { stores: MapStore[] }) {
           }
           el.addEventListener('click', (e) => {
             e.stopPropagation();
-            router.push(`/app/stores/${s.id}`);
+            if (mine) router.push(`/app/stores/${s.id}`);
+            else other.current?.(s);
           });
           markers.push(
             new ml.Marker({ element: el, anchor: 'bottom' })
@@ -99,12 +126,15 @@ export function StoresMap({ stores }: { stores: MapStore[] }) {
               .addTo(m),
           );
         }
-        const [only] = pins;
-        if (pins.length === 1 && only) {
+        // The view opens on the client's own stores; with none, on every store.
+        const own = pins.filter((s) => s.joined !== false);
+        const view = own.length ? own : pins;
+        const [only] = view;
+        if (view.length === 1 && only) {
           m.jumpTo({ center: [only.longitude, only.latitude], zoom: 15 });
-        } else if (pins.length > 1) {
+        } else if (view.length > 1) {
           const b = new ml.LngLatBounds();
-          for (const s of pins) b.extend([s.longitude, s.latitude]);
+          for (const s of view) b.extend([s.longitude, s.latitude]);
           // Room for the floating store list on top and the bottom bar below.
           m.fitBounds(b, { padding: { top: 200, bottom: 140, left: 48, right: 48 }, maxZoom: 15 });
         }

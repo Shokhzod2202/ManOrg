@@ -492,6 +492,37 @@ main.client:has(.stores-on-map) > * {
   object-fit: cover;
   background: #fff;
 }
+/* Decided 2026-12-16 (owner): stores the client has not joined are lighter and smaller; a store
+   that does not use HayPay yet is grey. */
+.store-pin.other {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  border: 2px solid var(--green);
+  background: #fff;
+  color: var(--green);
+  font-size: 0.9rem;
+}
+.store-pin.no-haypay {
+  border-color: #fff;
+  background: var(--muted);
+  color: #fff;
+  filter: grayscale(1);
+  opacity: 0.75;
+}
+.map-other {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--paper, rgb(0 0 0 / 4%));
+}
+.map-other-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
 
 /* Decided 2026-12-10 (owner): the top bar on the main tabs: logo, store and greeting, messages and
    basket. It stays on top while the page scrolls; each tab's own title sits below it. */

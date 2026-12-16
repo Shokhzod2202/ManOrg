@@ -14,7 +14,7 @@ import {
   type GroupMessage,
   TelegramGroupsService,
 } from './telegram-groups.service';
-import { notificationText, notificationUrl, telegramOutboundText } from './telegram.text';
+import { notificationText, notificationUrl } from './telegram.text';
 
 const CODE_TTL_MS = 15 * 60_000;
 /** A notice the bot could not send within a day is skipped rather than sent late. */
@@ -513,11 +513,10 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
         bot === 'store' && sharedStoreChats.has(link.chatId)
           ? translate(clientNotice ? 'HayPay' : 'Store app', locale)
           : null;
-      const outbound = telegramOutboundText(n.type, label ? `<i>${label}</i>\n${text}` : text);
       try {
         await this.clients[bot]!.sendMessage(
           link.chatId,
-          outbound,
+          label ? `<i>${label}</i>\n${text}` : text,
           storeNotice
             ? storeNoticeUrl(
                 n.type,

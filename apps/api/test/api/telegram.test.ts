@@ -158,6 +158,7 @@ describe('Telegram notifications (decided 2026-11-13)', () => {
     expect(msg.body.chat_id).toBe(String(chatId));
     expect(msg.body.text).toContain('<b>Tg Bakery</b>');
     expect(msg.body.text).toContain('New task: <b>Wipe &lt;the&gt; ovens</b>');
+    expect(String(msg.body.text)).not.toContain('Grok Bot:');
     expect(msg.body.reply_markup).toMatchObject({
       // Decided 2026-11-29: the button opens the page in the notice's organization.
       inline_keyboard: [[{ url: `https://app.example.com/app/tasks?org=${orgId}` }]],

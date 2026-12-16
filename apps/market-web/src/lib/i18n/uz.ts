@@ -924,6 +924,20 @@ export const uz: Record<string, string> = {
     'Hozir kameradan foydalaning. Galereyadagi rasmlar qabul qilinmaydi.',
   'Use the discount': 'Chegirmadan foydalanish',
   'Use this device’s location': 'Bu qurilma joylashuvidan foydalanish',
+  'Road address, e.g. 인천광역시 미추홀구 인하로 99':
+    'Yo‘l manzili, masalan: 인천광역시 미추홀구 인하로 99',
+  'Place taken from this device. Save to keep it.':
+    'Joy shu qurilmadan olindi. Uni qoldirish uchun saqlang.',
+  '✓ On the map. The same address as Business details; a change here changes it there too.':
+    '✓ Xaritada bor. Biznes ma’lumotlaridagi manzil bilan bir xil; bu yerda o‘zgartirsangiz, u yerda ham o‘zgaradi.',
+  'Not on the map yet. Type the store’s address and save.':
+    'Hali xaritada yo‘q. Do‘kon manzilini yozing va saqlang.',
+  'Location was not shared. Type the address instead.':
+    'Joylashuv ulashilmadi. O‘rniga manzilni yozing.',
+  'This address was not found on the map. Check it, or use this device’s location at the store.':
+    'Bu manzil xaritada topilmadi. Uni tekshiring yoki do‘konda shu qurilma joylashuvidan foydalaning.',
+  'Finding addresses on the map is not available right now. Use this device’s location at the store instead.':
+    'Hozir manzilni xaritadan topib bo‘lmaydi. O‘rniga do‘konda shu qurilma joylashuvidan foydalaning.',
   VIP: 'VIP',
   'VIP −10%': 'VIP −10%',
   Void: 'Bekor qilish',
@@ -2508,6 +2522,12 @@ export const uz: Record<string, string> = {
   'last {time}': 'oxirgi {time}',
   '{name} dismissed it at {time}': '{name} uni {time} da yopdi',
   'Report unknown barcodes': 'Noma’lum shtrix-kodlar haqida xabar olish',
+  'Let clients scan outside the store':
+    'Mijozlarga doʻkondan tashqarida skanerlashga ruxsat berish',
+  'On: clients can scan your products and pay from anywhere, for example at home.':
+    'Yoqilgan: mijozlar mahsulotlaringizni istalgan joydan, masalan uydan skanerlab toʻlay oladi.',
+  'Off: clients scan only inside your store. HayPay checks their location (within 100 m of your store’s pin) when they tap Scan.':
+    'Oʻchiq: mijozlar faqat doʻkoningiz ichida skanerlaydi. Ular Skanerni bosganda HayPay joylashuvini tekshiradi (doʻkon belgisidan 100 m ichida).',
   'On: when a client scans a barcode you do not have, their phone sends it here.':
     'Yoqilgan: mijoz sizda yo‘q shtrix-kodni skanerlasa, uning telefoni uni shu yerga yuboradi.',
   'Off: clients’ phones send nothing, and no new reports are kept.':

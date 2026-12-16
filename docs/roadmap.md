@@ -1,0 +1,125 @@
+# Roadmap: future features and ideas
+
+Decided 2026-12-16 (owner): every future feature and idea the owner has discussed is recorded
+here, so any agent can read it, understand the problem it solves and build it when asked. This
+page is a record, not a plan of work.
+
+**For agents**
+
+- Do not build anything on this page unless the owner asks for it. When he does, move it into
+  `docs/SPEC.md` or a decision file first, as usual.
+- When you discuss or think of a new feature, add it under the right heading with the same shape:
+  the problem, the idea, status, and where related code already lives.
+- Status is one of **idea** (talked about, nothing decided), **open question** (options
+  recorded, owner has not chosen), **partly built** (something related exists; say what) or
+  **decided** (owner chose it; link the decision file).
+- Anything that touches the buttons in [`critical-flows.md`](critical-flows.md) follows that
+  page's rules.
+
+## Reliability (first)
+
+- **Test critical buttons on a cheap phone before every update.** Problem: one hidden or stuck
+  button (like Place order under the tab bar, #82) makes a distributor stop trusting the system.
+  Idea: a 360x640 and Russian run of the tier 1 checks, and a full order-loop browser test. Status:
+  **decided**; see [`critical-flows.md`](critical-flows.md) and its Ideas.
+- **Move hosting from the Bakery PC to AWS.** Problem: the live app runs on one shop PC (with the
+  Shop PC as standby), so a power cut or Windows update can take every organization down. Idea:
+  managed hosting with backups and an hourly health check that places and cancels a test order.
+  Status: **decided** (direction), not started.
+
+## The network
+
+- **One app for every distributor.** Problem: a store buying from 7 to 15 distributors needs that
+  many chats or systems, and orders get lost in Telegram groups. Idea: distributors join first and
+  bring their stores; every store orders from all its suppliers in one app. Each distributor's
+  data and customers stay its own (see the isolation rules in `CLAUDE.md`). Status: **partly
+  built** (catalogs, join links, ordering, own suppliers).
+
+## Premium for stores
+
+- **Expiry and waste alerts with markdown suggestions.** Problem: stock expires on the shelf and
+  is thrown away. Idea: warn before expiry and suggest a price cut to sell it in time. Status:
+  **partly built** (near-expiry list: `apps/market-web/src/components/near-expiry.tsx`); markdown
+  suggestions are an idea.
+- **Auto reorder with low-stock alerts.** Problem: shops notice empty shelves too late. Idea:
+  alert on low stock and prepare the next order from sales speed. Status: **partly built** (stock
+  status, usual-order guess `apps/api/src/market/usual-order.ts`, order automation); alerts and
+  automatic drafts are an idea.
+- **Price comparison across suppliers.** Problem: the same product costs differently at each
+  distributor. Idea: show the store each supplier's price side by side when ordering. Status:
+  **idea**. Careful: each distributor's prices are its own business data; agree with the owner
+  how this is shown before building.
+- **Profit reports.** Problem: owners don't know which products make money. Idea: sales, margin
+  per product, slow sellers, including kiosk and POS data. Status: **partly built** (sales
+  reports); margin per product and kiosk data are ideas.
+- **Kiosk data without an API.** Problem: shops using cloud kiosk providers can't get their own
+  sales data out. Idea: a safe way to import it. Status: **idea**.
+- **Loss prevention.** Problem: theft in staffed and unmanned stores. Idea: camera checks and
+  unmanned-store security: free Frigate object detection, quiet alerts to the admin, matching
+  visits with POS sales and the POS screen, and a store speaker that confirms bank transfers out
+  loud. Status: **decided** (direction, for the owner's own unmanned store first), not started;
+  step-by-step plan and open questions in
+  [`unmanned-store-security-plan.md`](unmanned-store-security-plan.md).
+- **Coupons and loyalty.** Status: **partly built** (client coupons and points in HayPay).
+- **Store AI for shoppers (a store manager in HayPay).** Problem: shoppers ask staff whether the
+  store has an item, where it is and what it costs, and an unmanned store has no one to ask. Idea:
+  an assistant in the HayPay client app that acts like the store's manager or sales assistant:
+  - says whether the store sells a product, whether it is in stock, its price, and where it is
+    (where the shop logs shelf locations; see **Shelf locations** below);
+  - takes a request for items the shopper wants the store to bring in later;
+  - when an item is out or not sold, suggests one that does the same job;
+  - suggests items to buy together, from the store's own sales history;
+  - later: reports store problems to the admin and recognizes products by camera.
+
+  Key rule: it answers only from the store's real data (catalog, stock, prices, sales) through
+  tools, never from its own guesses; when the data has no answer, it says so. Start with text,
+  then voice with the browser's own speech-to-text and text-to-speech (free, no server). For
+  demos, a free AI tier (for example Gemini or Groq) is an option, not a choice. Related: the AI
+  tools in [`mcp/CONNECT-AI.md`](mcp/CONNECT-AI.md) (stock status, products) and store prices in
+  `docs/client/MANUAL.md` (CL-8). Status: **idea**.
+
+- **Shelf locations (optional, per shop).** Problem: the Store AI can only say where an item is if
+  the shop records it, and shops will only record it if it is quick. Idea: a switch each shop
+  turns on or off. When on, staff stick shelf labels (A1, A2, ...) on the shelves, scan a shelf
+  label, then scan the products on it; a whole shelf takes a minute or two. When off, the Store AI
+  still answers from stock whether an item is in the store, just not where, so nobody gets a wrong
+  answer. Related: stock places already exist as `StockLocation` (warehouse, shop floor, van) in
+  `apps/api/prisma/schema.prisma`; shelves would be finer than that. Status: **idea**. Feeds
+  **Store AI for shoppers** above.
+
+## Premium for distributors
+
+- **Payment collection and reminders.** Status: **partly built** (payments, payment requests and
+  reminders).
+- **Credit limits per store.** Problem: a store keeps ordering while unpaid. Idea: a limit per
+  store, with a warning or block when it is reached. Status: **idea**.
+- **Sales analytics.** Status: **partly built** (sales reports); per-store and per-product trends
+  are ideas.
+- **Delivery route planning.** Problem: drivers plan routes by memory. Idea: order the day's
+  deliveries on the map. Status: **idea** (the Map tab exists).
+
+## Shoppers (HayPay client app)
+
+- **Points or cashback when paying with HayPay.** Status: **partly built** (points).
+- **Pre-order and pickup, then delivery.** Status: **idea**.
+- **Membership with perks** (free delivery, member prices). Shoppers are the hardest to charge, so
+  the client app earns through payments and membership. Status: **idea**.
+- **Halal shops map with deeper statistics behind a paywall.** Status: **partly built** (HayPay
+  Stores map, #91); statistics are an idea.
+- **Pay later.** Problem: a customer in a hurry takes something without paying (common in an
+  unmanned store) and has no easy way to settle it. Idea: a Pay later button so they can pay or
+  message the store from outside, for example from the car. Status: **idea**. Must sit next to
+  checkout without hiding or crowding the normal Pay button.
+- **Price-scan protection.** Problem: guests can scan any product and see its price (guest mode,
+  #86), so a competitor could collect a whole store's prices. Options, not chosen:
+  1. The owner's idea: lock scanning and prices to the area around the shop; outside it,
+     scanning does not work.
+  2. Counter-view: shelf prices are not secret (anyone can walk in), the real risk is bulk
+     scraping, so require sign-in to scan and cap scans per account; a location lock may annoy
+     real customers (bad GPS indoors, people checking a price from home).
+
+  Status: **open question**.
+
+## Long term
+
+- Hardware and robotics in the stores. Status: **idea**.

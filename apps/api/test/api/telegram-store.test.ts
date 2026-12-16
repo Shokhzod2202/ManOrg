@@ -276,13 +276,16 @@ describe('Store bot (decided 2026-12-10)', () => {
     const refund = byText('asked for a refund');
     expect(refund).toMatchObject({ token: STORE_TOKEN, body: { chat_id: String(storeChat) } });
     expect(String(refund.body.text)).toContain('<b>Tg Corner Store</b>');
+    expect(String(refund.body.text)).not.toContain('Grok Bot:');
     expect(refund.body.reply_markup).toMatchObject({
       inline_keyboard: [[{ url: `https://haydar.store/store/app/notifications?org=${storeId}` }]],
     });
     const pay = byText('5,000 won');
     expect(pay).toMatchObject({ token: BAKERY_TOKEN, body: { chat_id: String(bakeryChat) } });
+    expect(String(pay.body.text)).not.toContain('Grok Bot:');
     const points = byText('120 points');
     expect(points.token).toBe(STORE_TOKEN);
+    expect(String(points.body.text)).not.toContain('Grok Bot:');
     expect(points.body.reply_markup).toMatchObject({
       inline_keyboard: [[{ url: 'https://haydar.store/client' }]],
     });
@@ -345,10 +348,9 @@ describe('Store bot (decided 2026-12-10)', () => {
     expect(await telegram.sendPending()).toBe(2);
     const texts = sent().map((c) => String(c.body.text));
     expect(sent().every((c) => c.body.chat_id === String(shared))).toBe(true);
-    expect(texts.find((x) => x.includes('5 points'))).toMatch(/^Grok Bot:\n<i>HayPay<\/i>\n/);
-    expect(texts.find((x) => x.includes('asked for a refund'))).toMatch(
-      /^Grok Bot:\n<i>Store app<\/i>\n/,
-    );
+    expect(texts.find((x) => x.includes('5 points'))).toMatch(/^<i>HayPay<\/i>\n/);
+    expect(texts.find((x) => x.includes('asked for a refund'))).toMatch(/^<i>Store app<\/i>\n/);
+    expect(texts.every((x) => !x.includes('Grok Bot:'))).toBe(true);
 
     // Disconnecting one in the app leaves the other, and says so in the chat.
     calls = [];

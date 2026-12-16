@@ -906,6 +906,20 @@ export const ko: Record<string, string> = {
     '지금 카메라를 사용하세요. 갤러리 사진은 받지 않습니다.',
   'Use the discount': '할인 적용',
   'Use this device’s location': '이 기기의 위치 사용',
+  'Road address, e.g. 인천광역시 미추홀구 인하로 99':
+    '도로명 주소, 예: 인천광역시 미추홀구 인하로 99',
+  'Place taken from this device. Save to keep it.':
+    '이 기기의 위치를 가져왔습니다. 저장해야 반영됩니다.',
+  '✓ On the map. The same address as Business details; a change here changes it there too.':
+    '✓ 지도에 표시됨. 사업자 정보와 같은 주소이며, 여기서 바꾸면 그곳도 바뀝니다.',
+  'Not on the map yet. Type the store’s address and save.':
+    '아직 지도에 없습니다. 매장 주소를 입력하고 저장하세요.',
+  'Location was not shared. Type the address instead.':
+    '위치가 공유되지 않았습니다. 대신 주소를 입력하세요.',
+  'This address was not found on the map. Check it, or use this device’s location at the store.':
+    '이 주소를 지도에서 찾지 못했습니다. 주소를 확인하거나, 매장에서 이 기기의 위치를 사용하세요.',
+  'Finding addresses on the map is not available right now. Use this device’s location at the store instead.':
+    '지금은 주소로 지도 위치를 찾을 수 없습니다. 매장에서 이 기기의 위치를 대신 사용하세요.',
   VIP: 'VIP',
   'VIP −10%': 'VIP −10%',
   Void: '무효',
@@ -2463,6 +2477,11 @@ export const ko: Record<string, string> = {
   'last {time}': '마지막 {time}',
   '{name} dismissed it at {time}': '{name}님이 {time}에 닫음',
   'Report unknown barcodes': '모르는 바코드 보고받기',
+  'Let clients scan outside the store': '가게 밖에서도 손님 스캔 허용',
+  'On: clients can scan your products and pay from anywhere, for example at home.':
+    '켜짐: 손님이 집 등 어디서나 상품을 스캔하고 결제할 수 있어요.',
+  'Off: clients scan only inside your store. HayPay checks their location (within 100 m of your store’s pin) when they tap Scan.':
+    '꺼짐: 손님은 가게 안에서만 스캔할 수 있어요. 스캔을 누르면 HayPay가 위치를 확인해요(가게 핀에서 100m 이내).',
   'On: when a client scans a barcode you do not have, their phone sends it here.':
     '켜짐: 고객이 없는 바코드를 스캔하면 고객 휴대폰이 여기로 보냅니다.',
   'Off: clients’ phones send nothing, and no new reports are kept.':

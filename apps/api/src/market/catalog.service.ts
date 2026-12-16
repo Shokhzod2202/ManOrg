@@ -34,6 +34,7 @@ import { StorageService } from '../storage/storage.service';
 import type { SellUnit } from './sell-unit';
 import { parseScaleBarcode, scaleItemBarcodes } from './scale-barcode';
 import { productsNeedingCount } from './stock-ledger';
+import { GeocodeService } from '../organizations/geocode';
 
 const productInclude = {
   barcodes: { orderBy: { createdAt: 'asc' as const } },
@@ -72,6 +73,7 @@ export class CatalogService {
     private readonly db: DatabaseService,
     private readonly audit: AuditService,
     private readonly storage: StorageService,
+    private readonly geocode: GeocodeService,
   ) {}
 
   // ---------------------------------------------------------------- products
@@ -1126,14 +1128,25 @@ export class CatalogService {
     );
   }
 
-  updateProfile(user: AuthUser, org: OrgContext, version: number, input: UpdateProfileInput) {
+  /**
+   * Decided 2026-12-16 (owner): a new business address also moves the store's place on the map
+   * (workplace reminder, Start shift, HayPay). It is looked up before the transaction; when it
+   * cannot be placed, the address is still saved and the place stays as it was, and Workplace
+   * location says so.
+   */
+  async updateProfile(user: AuthUser, org: OrgContext, version: number, input: UpdateProfileInput) {
+    const place = input.address ? await this.geocode.find(input.address) : null;
     return this.db.run(dbContext(user, org), async (tx) => {
       const before = await tx.organization.findUniqueOrThrow({ where: { id: org.organizationId } });
       if (input.directoryListed && !isSeller(org.organizationType))
         throw Errors.validation({ directoryListed: ['Only sellers are listed in the directory.'] });
+      const moved =
+        place?.status === 'found' && input.address !== before.address
+          ? { latitude: place.latitude, longitude: place.longitude }
+          : {};
       const result = await tx.organization.updateMany({
         where: { id: org.organizationId, version },
-        data: { ...input, version: { increment: 1 } },
+        data: { ...input, ...moved, version: { increment: 1 } },
       });
       if (result.count === 0) throw Errors.versionConflict();
       const after = await tx.organization.findUniqueOrThrow({ where: { id: org.organizationId } });
@@ -1143,8 +1156,8 @@ export class CatalogService {
         action: 'organization.profile',
         entity: 'organization',
         entityId: org.organizationId,
-        before: this.presentProfile(before),
-        after: this.presentProfile(after),
+        before: { ...this.presentProfile(before), ...placeOf(before) },
+        after: { ...this.presentProfile(after), ...placeOf(after) },
       });
       return this.profileView(after);
     });
@@ -1437,4 +1450,12 @@ export class CatalogService {
       return { items, promotions, nextCursor: null };
     });
   }
+}
+
+/** The map place, for audit rows of a profile change (it moves with the address). */
+function placeOf(o: { latitude: unknown; longitude: unknown }) {
+  return {
+    latitude: o.latitude === null ? null : Number(o.latitude),
+    longitude: o.longitude === null ? null : Number(o.longitude),
+  };
 }

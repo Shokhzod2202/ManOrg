@@ -40,6 +40,7 @@ import { SourcesController } from './ingredients/sources.controller';
 import { SourcesService } from './ingredients/sources.service';
 import { MeController } from './me/me.controller';
 import { SettingsController } from './organizations/settings.controller';
+import { GeocodeService } from './organizations/geocode';
 import { SettingsService } from './organizations/settings.service';
 import { MeService } from './me/me.service';
 import { HabitsController } from './me/habits.controller';
@@ -116,6 +117,7 @@ import { AnnouncementsModule } from './announcements/announcements.module';
     MembersService,
     InvitesService,
     SettingsService,
+    GeocodeService,
     IngredientsService,
     SourcesService,
     ProductsService,

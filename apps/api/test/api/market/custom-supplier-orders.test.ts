@@ -273,9 +273,11 @@ describe("the supplier's order link (no account)", () => {
 
   it('a wrong link answers 404', async () => {
     await pub().get('nope').expect(404);
-    await pub()
-      .get(`${token.slice(0, -2)}AA`)
-      .expect(404);
+    // Change the second-to-last character, which is fully significant in base64url, to one it is
+    // not. Replacing the last two with a fixed "AA" matched the real token about 1 time in 256.
+    const i = token.length - 2;
+    const wrong = `${token.slice(0, i)}${token[i] === 'A' ? 'B' : 'A'}${token.slice(i + 1)}`;
+    await pub().get(wrong).expect(404);
   });
 
   it('lets the supplier change quantities, mark out of stock and add prices', async () => {

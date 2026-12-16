@@ -17,16 +17,12 @@ export class TelegramError extends Error {
 }
 
 /**
- * Every message the app sends keeps this on the first line and the text on the next.
- * A text that already starts with it is not prefixed again.
- */
-export function grokBot(text: string): string {
-  return text.startsWith('Grok Bot:\n') ? text : `Grok Bot:\n${text}`;
-}
-
-/**
  * Minimal Bot API client. The token sits in the request path, so it is never logged: errors carry
  * the method name and Telegram's description only.
+ *
+ * Decided 2026-12-16: text, captions and edits go out as written. The app's bots do not add a
+ * "Grok Bot:" line. That line is only for a message an assistant sends from the owner's own
+ * Telegram account, which this client does not send.
  */
 export class TelegramClient {
   constructor(
@@ -74,7 +70,7 @@ export class TelegramClient {
   ) {
     return this.call('sendMessage', {
       chat_id: chatId.toString(),
-      text: grokBot(text),
+      text,
       parse_mode: 'HTML',
       link_preview_options: { is_disabled: true },
       ...(url ? { reply_markup: { inline_keyboard: [[{ text: button, url }]] } } : {}),
@@ -89,7 +85,7 @@ export class TelegramClient {
   ) {
     return this.call<{ message_id: number }>('sendMessage', {
       chat_id: chatId.toString(),
-      text: grokBot(text),
+      text,
       parse_mode: 'HTML',
       link_preview_options: { is_disabled: true },
       ...(options.threadId ? { message_thread_id: options.threadId } : {}),
@@ -118,7 +114,7 @@ export class TelegramClient {
         pictures.map((p, i) => ({
           type: 'photo',
           media: `attach://p${i}`,
-          caption: grokBot(p.caption),
+          caption: p.caption,
           parse_mode: 'HTML',
         })),
       ),
@@ -134,7 +130,7 @@ export class TelegramClient {
     return this.call('editMessageText', {
       chat_id: chatId.toString(),
       message_id: messageId,
-      text: grokBot(text),
+      text,
       parse_mode: 'HTML',
       link_preview_options: { is_disabled: true },
     });

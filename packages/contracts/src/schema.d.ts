@@ -1363,7 +1363,7 @@ export interface paths {
         get: operations["getOrganizationLocation"];
         /**
          * Set the bakery location, geofence radius and arrival window
-         * @description Admins. Audited. The arrival prompt can be on only when a location is set.
+         * @description Admins. Audited. The arrival prompt can be on only when a location is set. Decided 2026-12-16 (owner): the place comes from the business address. An `address` sent without coordinates is looked up with Kakao address search and saved with the place it finds (400 when it is not on the map, 503 ADDRESS_LOOKUP_UNAVAILABLE when the lookup is off or down). An address sent with coordinates (the device-location button) is saved as given. The address is the same field as Business details.
          */
         put: operations["updateOrganizationLocation"];
         post?: never;
@@ -4978,7 +4978,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Edit contact details and directory listing (M1) */
+        /**
+         * Edit contact details and directory listing (M1)
+         * @description Decided 2026-12-16 (owner): a new address is also looked up with Kakao address search and, when found, moves the organization's place on the map (workplace reminder, Start shift, HayPay). When it cannot be placed, the address is still saved and the place stays.
+         */
         patch: operations["updateMarketProfile"];
         trace?: never;
     };
@@ -6609,6 +6612,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/client/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every store on HayPay's map, joined or not
+         * @description Decided 2026-12-16 (owner): every customer sees every store with a saved location, not only the stores they joined. `usesHayPay` is true for a store taking HayPay clients (an active client join link); the others show as "doesn't use HayPay yet". `joined` says whether this client is connected. Only public store facts are returned. Client accounts only.
+         */
+        get: operations["clientMap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/here": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The store the client is standing in, from Scan
+         * @description Decided 2026-12-16 (owner): the phone sends its location when the client taps Scan (never in the background). The nearest store within 100 m of its pin is the store they are in; none gives `store: null`. A store that does not use HayPay yet is only named (`usesHayPay: false`) and nothing is connected. In a HayPay store the client is connected automatically (no join link needed: being there is the proof; audited as store_client.join with source "location") and may scan there for the next 2 hours. `scanAnywhere` is the store's switch for scanning outside it.
+         */
+        post: operations["clientHere"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/client/stores/{storeId}": {
         parameters: {
             query?: never;
@@ -6637,7 +6680,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A scanned barcode or scale label in this store, with the client price (CL-5, CL-6, CL-9) */
+        /**
+         * A scanned barcode or scale label in this store, with the client price (CL-5, CL-6, CL-9)
+         * @description Decided 2026-12-16 (owner): unless the store lets clients scan anywhere, this needs the client found inside the store (POST /client/here) in the last 2 hours; otherwise 403 with code SCAN_IN_STORE.
+         */
         get: operations["clientBarcodeLookup"];
         put?: never;
         post?: never;
@@ -6654,7 +6700,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Barcodes and client prices, for matching scans on the phone (CL-5, CL-9) */
+        /**
+         * Barcodes and client prices, for matching scans on the phone (CL-5, CL-9)
+         * @description Decided 2026-12-16 (owner): unless the store lets clients scan anywhere, this needs the client found inside the store (POST /client/here) in the last 2 hours; otherwise 403 with code SCAN_IN_STORE.
+         */
         get: operations["clientScanCatalog"];
         put?: never;
         post?: never;
@@ -6790,7 +6839,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add by barcode or a product shown to clients; the price comes from the server (CL-5, CL-7, CL-8) */
+        /**
+         * Add by barcode or a product shown to clients; the price comes from the server (CL-5, CL-7, CL-8)
+         * @description Decided 2026-12-16 (owner): adding by barcode (`code`) is a scan and, unless the store lets clients scan anywhere, needs the client found inside the store (POST /client/here) in the last 2 hours; otherwise 403 with code SCAN_IN_STORE. Adding a product from the store page (`productId`) is not a scan and is not limited.
+         */
         post: operations["addBasketLine"];
         /**
          * Cancel all, every line leaves the open basket (CL-10)
@@ -9006,6 +9058,8 @@ export interface components {
             /** @description The organization's version; send as If-Match. */
             version: number;
             enabled: boolean;
+            /** @description The business address (Business details) the place was set from. */
+            address: string | null;
             latitude: number | null;
             longitude: number | null;
             /** @description Geofence radius in metres (default 100). */
@@ -13744,6 +13798,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description The business address; placed on the map unless coordinates come with it. */
+                    address?: string | null;
                     latitude?: number | null;
                     longitude?: number | null;
                     radiusM?: number;
@@ -13771,6 +13827,15 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             428: components["responses"]["PreconditionRequired"];
+            /** @description Finding addresses on the map is off (no Kakao key) or Kakao did not answer (ADDRESS_LOOKUP_UNAVAILABLE). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getBotAccess: {
@@ -25686,6 +25751,82 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    clientMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        stores: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            address?: string | null;
+                            logoUrl?: string | null;
+                            latitude: number;
+                            longitude: number;
+                            usesHayPay: boolean;
+                            joined: boolean;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    clientHere: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    latitude: number;
+                    longitude: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        store: {
+                            /** Format: uuid */
+                            id?: string;
+                            name?: string;
+                            address?: string | null;
+                            latitude?: number;
+                            longitude?: number;
+                        } | null;
+                        usesHayPay?: boolean;
+                        newlyJoined?: boolean;
+                        scanAnywhere?: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     getClientStore: {
         parameters: {
             query?: never;
@@ -26778,6 +26919,8 @@ export interface operations {
                     pointsRate?: number;
                     /** @description Clients' phones report barcodes the store has not registered (decided 2026-12-12). Default on; off, nothing is sent or kept. Left out keeps it. */
                     unregisteredReports?: boolean;
+                    /** @description Let clients scan outside the store (decided 2026-12-16, owner). Default off: a client scans only after HayPay found them within 100 m of the store's pin in the last 2 hours (POST /client/here). Left out keeps it. */
+                    scanAnywhere?: boolean;
                 };
             };
         };

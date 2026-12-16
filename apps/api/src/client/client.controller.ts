@@ -22,6 +22,8 @@ import {
   addLineSchema,
   couponOrderSchema,
   joinSchema,
+  type HereInput,
+  hereSchema,
   lineQuantitySchema,
   paySchema,
   purchasesQuerySchema,
@@ -220,6 +222,19 @@ export class ClientController {
   @Get('stores')
   stores(@CurrentUser() user: AuthUser) {
     return this.clients.stores(user.userId);
+  }
+
+  /** Decided 2026-12-16 (owner): every store on HayPay's map, joined or not. */
+  @Get('map')
+  map(@CurrentUser() user: AuthUser) {
+    return this.clients.map(user.userId);
+  }
+
+  /** Decided 2026-12-16 (owner): the store the client is in (100 m), from Scan. */
+  @Post('here')
+  @HttpCode(200)
+  here(@CurrentUser() user: AuthUser, @ZodBody(hereSchema) body: HereInput) {
+    return this.clients.here(user.userId, body);
   }
 
   @Get('stores/:storeId')

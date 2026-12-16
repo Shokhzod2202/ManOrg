@@ -914,6 +914,20 @@ export const ru: Record<string, string> = {
     'Используйте камеру сейчас. Изображения из галереи не принимаются.',
   'Use the discount': 'Использовать скидку',
   'Use this device’s location': 'Использовать местоположение устройства',
+  'Road address, e.g. 인천광역시 미추홀구 인하로 99':
+    'Адрес по улице, например: 인천광역시 미추홀구 인하로 99',
+  'Place taken from this device. Save to keep it.':
+    'Место взято с этого устройства. Сохраните, чтобы оставить его.',
+  '✓ On the map. The same address as Business details; a change here changes it there too.':
+    '✓ На карте. Это тот же адрес, что в данных компании; изменение здесь меняет его и там.',
+  'Not on the map yet. Type the store’s address and save.':
+    'Пока нет на карте. Введите адрес магазина и сохраните.',
+  'Location was not shared. Type the address instead.':
+    'Местоположение не передано. Введите адрес.',
+  'This address was not found on the map. Check it, or use this device’s location at the store.':
+    'Этот адрес не найден на карте. Проверьте его или используйте местоположение устройства в магазине.',
+  'Finding addresses on the map is not available right now. Use this device’s location at the store instead.':
+    'Сейчас нельзя найти адрес на карте. Используйте вместо этого местоположение устройства в магазине.',
   VIP: 'VIP',
   'VIP −10%': 'VIP −10%',
   Void: 'Аннулировать',
@@ -2480,6 +2494,11 @@ export const ru: Record<string, string> = {
   'last {time}': 'последняя {time}',
   '{name} dismissed it at {time}': '{name} скрыл(а) это в {time}',
   'Report unknown barcodes': 'Сообщать о неизвестных штрихкодах',
+  'Let clients scan outside the store': 'Разрешить клиентам сканировать вне магазина',
+  'On: clients can scan your products and pay from anywhere, for example at home.':
+    'Вкл.: клиенты могут сканировать ваши товары и платить откуда угодно, например из дома.',
+  'Off: clients scan only inside your store. HayPay checks their location (within 100 m of your store’s pin) when they tap Scan.':
+    'Выкл.: клиенты сканируют только внутри магазина. Когда они нажимают «Сканировать», HayPay проверяет их место (в пределах 100 м от метки магазина).',
   'On: when a client scans a barcode you do not have, their phone sends it here.':
     'Включено: когда клиент сканирует штрихкод, которого у вас нет, его телефон отправляет его сюда.',
   'Off: clients’ phones send nothing, and no new reports are kept.':
