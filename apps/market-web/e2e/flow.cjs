@@ -24,6 +24,8 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.waitForURL('**/app');
   await d.waitForSelector('h1:has-text("Today")');
   await shot(d, '02-dist-home');
+  // Decided 2026-12-15 (owner): Orders sit under Today's cards; the bottom-bar tab is Map.
+  await d.waitForSelector('[data-testid=today-seller-orders] >> text=Order automation');
   // Profile: list in directory
   // Decided 2026-12-10 (ORG-4): business details are under Organization management.
   await d.click('aside nav >> text=Organization management');
@@ -146,7 +148,10 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.waitForSelector('[data-testid=request]');
   await d.click('[data-testid=request] >> button:has-text("VIP")');
   await d.click('[data-testid=request] >> button:has-text("Accept")');
-  await d.waitForSelector('.list-row:has-text("Itaewon Halal Mart") >> .pill:has-text("VIP")');
+  // Decided 2026-12-15 (owner): the tier is a filter chip on the Stores tab; it lists the store.
+  await d.click('[data-testid=store-filter-tier]:has-text("VIP")');
+  await d.waitForSelector('[data-testid=store-row]:has-text("Itaewon Halal Mart")');
+  await d.click('[data-testid=store-filter] >> button:has-text("All")');
   await shot(d, '06-dist-stores');
 
   // Store orders at the VIP price
@@ -409,13 +414,19 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.waitForLoadState('networkidle');
   await d.click('.list-row:has-text("Itaewon Halal Mart")');
   // The store's page compiles on first use in dev; give it time.
-  await d.waitForSelector('a:has-text("Chat")', { timeout: 90_000 });
-  await d.click('a:has-text("Chat")');
+  await d.waitForSelector('button[role=tab]:has-text("Chat")', { timeout: 90_000 });
+  await d.click('button[role=tab]:has-text("Chat")');
   await d.waitForSelector('[data-testid=message] >> text=Can you bring chickpeas on Friday?');
   await d.fill('[data-testid=chat] textarea', 'Yes, 20 bags are ready.');
   await d.click('[data-testid=chat] button[aria-label="Send"]');
   await d.waitForSelector('[data-testid=message] >> text=Yes, 20 bags are ready.');
   await shot(d, '22a-dist-chat');
+  // Decided 2026-12-15 (owner): the store's Store settings tab (once Terms) also connects a
+  // Telegram group or channel for this store.
+  await d.click('button[role=tab]:has-text("Store settings")');
+  await d.waitForSelector('[data-testid=store-terms]');
+  await d.waitForSelector('[data-testid=store-telegram]');
+  await shot(d, '22a2-store-settings-tab');
   // The distributor shares its business registration.
   await d.click('button[role=tab]:has-text("Documents")');
   await d.click('[data-testid=my-documents] >> button:has-text("Add document")');
@@ -673,7 +684,9 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await shot(s, '15d-connect-guide');
   // Decided 2026-12-07: the distributor's join link. A new store opens it, signs up, and its
   // request is sent without opening the link again; the distributor accepts it on Stores.
-  await d.click('aside nav >> text=Stores');
+  // Decided 2026-12-15 (owner): the join link is in More → Store settings, not on Stores.
+  await d.click('aside nav >> text=Store settings');
+  await d.waitForURL('**/app/customers/settings');
   await d.waitForLoadState('networkidle');
   await d.click('[data-testid=join-link] >> button:has-text("Create join link")');
   const joinUrl = await d.inputValue('[data-testid=join-url]');
@@ -692,7 +705,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await n.click('button:has-text("Create account")');
   await n.waitForSelector('[data-testid=connected] >> text=Sent.');
   await shot(n, '18-connect-done');
-  await d.reload();
+  await d.goto(`${BASE}/app/customers`);
   const req = d.locator('[data-testid=request]', { hasText: 'Yongsan Halal Corner' });
   await req.locator('button:has-text("Accept")').click();
   await d.waitForSelector('.list-row:has-text("Yongsan Halal Corner")');
@@ -773,7 +786,7 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   // Decided 2026-12-10 (PRM-1 to PRM-7): a store group, a promotion for it and for link
   // visitors; the store sees it at the top of the supplier page; the distributor sees results.
   const storeUrl = s.url();
-  await d.goto(`${BASE}/app/customers`);
+  await d.goto(`${BASE}/app/customers/settings`);
   await d.waitForSelector('[data-testid=store-groups]', { timeout: 90000 });
   await d.fill('[data-testid=store-group-name]', 'Halal shops');
   await d.click('[data-testid=store-group-add]');
@@ -782,6 +795,11 @@ const DIST = `Seoul Halal Wholesale ${stamp % 100000}`;
   await d.click('[data-testid=store-group-save]');
   await d.waitForSelector('[data-testid=store-group] >> text=1 stores');
   await shot(d, '43-store-groups');
+  // Decided 2026-12-15 (owner): the Stores tab filters by store group in its swipeable row.
+  await d.goto(`${BASE}/app/customers`);
+  await d.click('[data-testid=store-filter-group]:has-text("Halal shops")', { timeout: 90000 });
+  await d.waitForSelector('[data-testid=store-row]');
+  await shot(d, '43b-stores-by-group');
   await d.goto(`${BASE}/app/promotions`);
   await d.click('[data-testid=promotion-new]', { timeout: 90000 });
   await d.fill('[data-testid=promotion-form] input[name=title]', 'Rice week');

@@ -5944,7 +5944,7 @@ export interface paths {
         put?: never;
         /**
          * Submit a stock count that sets absolute stock. An admin's count applies at once; an employee's waits for an admin (decided 2026-12-06)
-         * @description Sets on-hand stock to the counted number (not an addition). Used by Scan → Log Count and by the count_stock assistant tool. Logging a count clears needsCount for those products.
+         * @description Sets on-hand stock to the counted number (not an addition). Used by Scan → Log Count and by the count_stock assistant tool. Logging a count clears needsCount for those products. Optional expiresOn on a line applies the count to the lot with that expiry and no lot code (null is the lot with no expiry date; the lot is created when the count adds units). Left out, the count sets the whole amount on hand at that location: a reduction is taken from the soonest-expiring lot first (lots with no date last), each lot stops at 0, and a count above the total adds the surplus to the lot with no expiry date and no lot code. Every change is a stock movement (decided 2026-12-15).
          */
         post: operations["countStock"];
         delete?: never;
@@ -6011,7 +6011,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lots expiring within some days, or already expired (M3) */
+        /**
+         * Lots expiring within some days, or already expired (M3)
+         * @description Decided 2026-12-15: lists lots with quantity above 0 whose expiry is on or before today plus the window, soonest expiry first. Lots already expired are included and marked, with daysLeft negative. When `days` is omitted the organization's nearExpiryDays is used, or 7 when that is null.
+         */
         get: operations["listExpiringStock"];
         put?: never;
         post?: never;
@@ -6028,11 +6031,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Expiry alert days and automatic stock-in of deliveries (M3) */
+        /** Expiry alert days, the near-expiry window and automatic stock-in (M3) */
         get: operations["getStockSettings"];
         /**
-         * Set expiry alert days and automatic stock-in of deliveries (M3)
-         * @description Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited. Shown to people as Auto Stock In. Decided 2026-12-12 (owner): with it on, an approved correction of a delivery already in stock (taken in by the switch or by hand, before or after it was turned on) moves the stock by the difference per item: more is received at the delivery's price, less is taken out as a correction. Lots stop at 0 when some was already sold (decided 2026-12-15); the movement still records the full difference and short_quantity is what was not on the shelf, so the delivery's net still matches. A corrected line without a match is left to the admins (stock.receive_needed with correction true). Decided 2026-12-13 (owner, #53): this is the switch for all suppliers; a delivery also goes in by itself when its own supplier's switch is on (setSupplierAutoStockIn).
+         * Set expiry alert days, the near-expiry window and automatic stock-in (M3)
+         * @description Send at least one field. Decided 2026-12-15: nearExpiryDays is how many days ahead the Near expiry list and the daily count use; null stores the default of 7. Admins only; audited as stock.settings. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited. Shown to people as Auto Stock In. Decided 2026-12-12 (owner): with it on, an approved correction of a delivery already in stock (taken in by the switch or by hand, before or after it was turned on) moves the stock by the difference per item: more is received at the delivery's price, less is taken out as a correction. Lots stop at 0 when some was already sold (decided 2026-12-15); the movement still records the full difference and short_quantity is what was not on the shelf, so the delivery's net still matches. A corrected line without a match is left to the admins (stock.receive_needed with correction true). Decided 2026-12-13 (owner, #53): this is the switch for all suppliers; a delivery also goes in by itself when its own supplier's switch is on (setSupplierAutoStockIn).
          */
         put: operations["updateStockSettings"];
         post?: never;
@@ -6575,7 +6578,7 @@ export interface paths {
         };
         /**
          * The client’s stores, newest visit first (CL-3)
-         * @description Decided 2026-12-10 (owner): each store carries `logoUrl`, a signed link to its logo (or null), shown at the very top of the client app.
+         * @description Decided 2026-12-10 (owner): each store carries `logoUrl`, a signed link to its logo (or null), shown at the very top of the client app. Decided 2026-12-15 (owner): each store also carries `latitude` and `longitude`, the location the store saved in the store app (or null), for the map on HayPay's Stores tab.
          */
         get: operations["listClientStores"];
         put?: never;
@@ -6595,7 +6598,7 @@ export interface paths {
         };
         /**
          * A store’s page: menu, new products, app sales, coupon offers, bank account, coupon balance
-         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes.
+         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes. Decided 2026-12-15 (owner): `store` also has `latitude` and `longitude` (or null), the location the store saved, for its pin on the Stores tab map.
          */
         get: operations["getClientStore"];
         put?: never;
@@ -6655,6 +6658,86 @@ export interface paths {
          * @description Decided 2026-12-12 (owner): multipart. When a scan matches no product of the store, the phone sends the code, how it was read, a JSON `details` field (the forms it looked up, what it sent and the server's answer) and, for a camera read, a small photo of the barcode cut to the scan frame. The store's admins get one report per barcode with a count; the shopper is never asked and sees nothing. Always 202, also when the code turned out to be registered or the shopper's hourly limit was reached.
          */
         post: operations["reportUnregisteredScan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/guest/stores/{storeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A store’s page for a guest with no account (menu, new products, app sales, coupon offers)
+         * @description Decided 2026-12-15 (owner, guest mode): anyone may look at a store that takes clients (a store organization, not deleted, with an active client join link) before signing up. The same page a client sees, without anything personal: coupon balance and points are 0, there is no points history, and the bank account is not shown (`bank` is null). Any other store id is 404, so the answer does not tell which organizations exist. Read-only; 120 requests a minute per address. `store.latitude` and `store.longitude` are the location the store saved (or null), for the guest's map; a store's location is public, like its address.
+         */
+        get: operations["getGuestStore"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/guest/stores/{storeId}/scan-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Barcodes and client prices (sales included) of a store, for a guest’s phone
+         * @description Decided 2026-12-15 (owner, guest mode): the same list a client's phone gets, with the client price a member would pay (the lowest of shelf, sale and app price). Open stores only, as for the guest store page; 120 requests a minute per address.
+         */
+        get: operations["guestScanCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/guest/stores/{storeId}/barcodes/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A scanned barcode or scale label in a store, with the client price, for a guest
+         * @description Decided 2026-12-15 (owner, guest mode): as the client lookup, without an account. A guest has no basket; adding to a basket needs a sign-in. 120 requests a minute per address.
+         */
+        get: operations["guestBarcodeLookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/guest/stores/{storeId}/unregistered-scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A barcode the store has not registered, scanned by a guest
+         * @description Decided 2026-12-15 (owner, guest mode): the same multipart body as a client's report. It is kept without a person (`lastShopper` is null) and marked as a guest's (`read.guest` in the store's list). All guests of a store share one hourly limit of reports, and one address may send 30 a minute. Always 202 for an open store, also when the code is registered or the limit was reached.
+         */
+        post: operations["reportGuestUnregisteredScan"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7605,7 +7688,7 @@ export interface paths {
         };
         /**
          * Barcodes shoppers scanned that the store has not registered
-         * @description Decided 2026-12-12 (owner): admins (checkout.manage) see one report per barcode, open by default (newest scan first), with the count, first and last scan, what the newest scan read and sent, up to three photos of the barcode and the shopper who scanned it last. An open report whose barcode is registered since is closed as registered when read.
+         * @description Decided 2026-12-12 (owner): admins (checkout.manage) see one report per barcode, open by default (newest scan first), with the count, first and last scan, what the newest scan read and sent, up to three photos of the barcode and the shopper who scanned it last. An open report whose barcode is registered since is closed as registered when read. Decided 2026-12-15 (owner): a report a guest scanned last has no shopper and `read.guest` true.
          */
         get: operations["listUnregisteredScans"];
         put?: never;
@@ -8814,7 +8897,7 @@ export interface components {
             /** @description Short-lived link to the profile picture (a 256 px WebP copy when one exists; the link stays the same within its time window). */
             avatarUrl: string | null;
             /** @enum {string} */
-            locale: "en" | "ko" | "uz";
+            locale: "en" | "ko" | "uz" | "ru";
             preferences?: components["schemas"]["Preferences"];
             /** @description Newest first; includes pending and rejected applications. */
             memberships: {
@@ -9052,7 +9135,7 @@ export interface components {
             /** @description Required to change the email or password of an account that has a password. A Telegram-only account can set them once without it. A changed password ends every session. */
             currentPassword?: string;
             /** @enum {string} */
-            locale?: "en" | "ko" | "uz";
+            locale?: "en" | "ko" | "uz" | "ru";
             preferences?: components["schemas"]["Preferences"];
         };
         OrganizationSearchResult: {
@@ -12616,7 +12699,7 @@ export interface operations {
         parameters: {
             query?: {
                 provider_id?: string;
-                lang?: "en" | "ko" | "uz";
+                lang?: "en" | "ko" | "uz" | "ru";
             };
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
@@ -19268,7 +19351,7 @@ export interface operations {
     orderInvoicePdf: {
         parameters: {
             query?: {
-                lang?: "en" | "ko" | "uz";
+                lang?: "en" | "ko" | "uz" | "ru";
             };
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
@@ -23867,6 +23950,11 @@ export interface operations {
                         /** Format: uuid */
                         productId: string;
                         counted: number;
+                        /**
+                         * Format: date
+                         * @description When set, the counted number applies to the lot with this expiry and no lot code. Null is the lot with no expiry date. Left out, the count sets the whole amount on hand at the location: soonest expiry first, and any surplus on the lot with no expiry date (decided 2026-12-15).
+                         */
+                        expiresOn?: string | null;
                     }[];
                 };
             };
@@ -23947,6 +24035,11 @@ export interface operations {
                                 /** @description What the app showed when counting. */
                                 system: number;
                                 difference: number;
+                                /**
+                                 * Format: date
+                                 * @description Present when the count named one lot. Null is the lot with no expiry date.
+                                 */
+                                expiresOn?: string | null;
                             }[];
                         }[];
                     };
@@ -24058,6 +24151,7 @@ export interface operations {
     listExpiringStock: {
         parameters: {
             query?: {
+                /** @description How many days ahead to include. When omitted, the organization's near-expiry window is used (nearExpiryDays, or 7 when that is null). */
                 days?: number;
             };
             header: {
@@ -24076,6 +24170,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description The window that was applied (the query, or the organization's). */
+                        windowDays: number;
                         items: {
                             /** Format: uuid */
                             lotId: string;
@@ -24085,6 +24181,8 @@ export interface operations {
                             /** Format: date */
                             expiresOn: string | null;
                             lotCode?: string | null;
+                            /** @description Whole days until expiry. Negative when the lot has expired. */
+                            daysLeft: number;
                             expired: boolean;
                         }[];
                         nextCursor: components["schemas"]["NextCursor"];
@@ -24117,6 +24215,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         expiryAlertDays: number[];
+                        /** @description Decided 2026-12-15: days ahead the Near expiry list and the daily count use. Null means 7. Lots already expired stay on the list. */
+                        nearExpiryDays: number | null;
                         /** @description Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner). Decided 2026-12-13 (owner, #53): shown as Auto Stock In for all suppliers; each supplier also has its own switch (setSupplierAutoStockIn), and either one on is enough. */
                         autoReceiveDeliveries: boolean;
                     };
@@ -24141,6 +24241,8 @@ export interface operations {
             content: {
                 "application/json": {
                     expiryAlertDays?: number[];
+                    /** @description Days ahead for Near expiry. Null uses 7. Decided 2026-12-15. */
+                    nearExpiryDays?: number | null;
                     /** @description Auto Stock In for all suppliers (decided 2026-12-13, owner, */
                     autoReceiveDeliveries?: boolean;
                 };
@@ -24155,6 +24257,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         expiryAlertDays: number[];
+                        /** @description Decided 2026-12-15: days ahead the Near expiry list and the daily count use. Null means 7. Lots already expired stay on the list. */
+                        nearExpiryDays: number | null;
                         /** @description Deliveries this store accepts go into stock by themselves (decided 2026-12-11, owner). Decided 2026-12-13 (owner, #53): shown as Auto Stock In for all suppliers; each supplier also has its own switch (setSupplierAutoStockIn), and either one on is enough. */
                         autoReceiveDeliveries: boolean;
                     };
@@ -25497,6 +25601,8 @@ export interface operations {
                     "application/json": {
                         stores: ({
                             logoUrl?: string | null;
+                            latitude?: number | null;
+                            longitude?: number | null;
                         } & {
                             [key: string]: unknown;
                         })[];
@@ -25665,6 +25771,125 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getGuestStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    guestScanCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    guestBarcodeLookup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientProductCard"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    reportGuestUnregisteredScan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    code: string;
+                    format?: string;
+                    /** @enum {string} */
+                    source: "camera" | "typed" | "app";
+                    details?: string;
+                    /** Format: binary */
+                    photo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Accepted. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        received: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
         };
     };
     getBasket: {

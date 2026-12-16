@@ -3,6 +3,7 @@
 import { Fragment, type ReactNode, useEffect, useSyncExternalStore } from 'react';
 import { ko } from './i18n/ko';
 import { uz } from './i18n/uz';
+import { ru } from './i18n/ru';
 
 /**
  * Decided 2026-12-08 (owner): the client app speaks English, Korean and Uzbek, like the store
@@ -10,22 +11,30 @@ import { uz } from './i18n/uz';
  * than as a code. `{name}` marks a value filled in at run time. The choice is saved on the
  * account (`/me` locale), so it is the same in both apps.
  */
-export type Locale = 'en' | 'ko' | 'uz';
+export type Locale = 'en' | 'ko' | 'uz' | 'ru';
 export const LOCALES: { id: Locale; label: string }[] = [
   { id: 'en', label: 'English' },
   { id: 'ko', label: '한국어' },
   { id: 'uz', label: 'Oʻzbekcha' },
+  // Decided 2026-12-15 (owner): Russian for the whole system.
+  { id: 'ru', label: 'Русский' },
 ];
-const DICTS: Record<Locale, Record<string, string> | null> = { en: null, ko, uz };
+const DICTS: Record<Locale, Record<string, string> | null> = { en: null, ko, uz, ru };
 const KEY = 'haydar.client.locale';
 const PICKED = 'haydar.client.locale.picked';
 /** Intl locale for dates, times and numbers. */
-export const INTL: Record<Locale, string> = { en: 'en-GB', ko: 'ko-KR', uz: 'uz-Latn-UZ' };
+export const INTL: Record<Locale, string> = {
+  en: 'en-GB',
+  ko: 'ko-KR',
+  uz: 'uz-Latn-UZ',
+  ru: 'ru-RU',
+};
 
 let current: Locale = 'en';
 const listeners = new Set<() => void>();
 
-export const isLocale = (v: unknown): v is Locale => v === 'en' || v === 'ko' || v === 'uz';
+export const isLocale = (v: unknown): v is Locale =>
+  v === 'en' || v === 'ko' || v === 'uz' || v === 'ru';
 
 export function getLocale(): Locale {
   return current;
@@ -96,6 +105,21 @@ export function t(
 }
 
 /**
+ * Decided 2026-12-15 (owner): Russian counts in three forms (1 товар, 2 товара, 5 товаров). The
+ * Russian list keeps the "2-4" form under the key "few: {n} <word>s"; 21, 31… use the "{n} <word>"
+ * form. Other languages keep one and many.
+ */
+export function countKey(n: number, word: string): string {
+  const one = `{n} ${word}`;
+  const many = `{n} ${word}s`;
+  if (current !== 'ru') return n === 1 ? one : many;
+  const form = new Intl.PluralRules('ru-RU').select(n);
+  if (form === 'one') return one;
+  if (form === 'few' && `few: ${many}` in ru) return `few: ${many}`;
+  return many;
+}
+
+/**
  * Decided 2026-12-08: a bottom-tab label. Tabs are narrow on phones, so a language may give a tab a
  * shorter word under the key "tab: <English>"; otherwise the usual translation shows.
  */
@@ -120,6 +144,7 @@ export function LocaleRoot({ children }: { children: ReactNode }) {
     if (stored) setLocale(stored);
     else if (navigator.language.startsWith('ko')) setLocale('ko');
     else if (navigator.language.startsWith('uz')) setLocale('uz');
+    else if (navigator.language.startsWith('ru')) setLocale('ru');
   }, []);
   return <Fragment key={locale}>{children}</Fragment>;
 }

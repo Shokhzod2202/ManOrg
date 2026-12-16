@@ -282,7 +282,14 @@ export class ClientService {
       });
       const orgs = await tx.organization.findMany({
         where: { id: { in: rows.map((r) => r.organizationId) } },
-        select: { id: true, name: true, address: true, logoKey: true },
+        select: {
+          id: true,
+          name: true,
+          address: true,
+          logoKey: true,
+          latitude: true,
+          longitude: true,
+        },
       });
       const logos = new Map<string, string>();
       for (const o of orgs) if (o.logoKey) logos.set(o.id, await this.storage.signedUrl(o.logoKey));
@@ -299,6 +306,8 @@ export class ClientService {
             address: o?.address ?? null,
             // Decided 2026-12-10 (owner): shown at the very top of the client app.
             logoUrl: logos.get(r.organizationId) ?? null,
+            // Decided 2026-12-15 (owner): HayPay's Stores tab shows the stores on a map.
+            ...where(o),
             joinedAt: r.joinedAt,
             lastVisitAt: r.lastVisitAt,
             basketCount: baskets.find((b) => b.organizationId === r.organizationId)?.itemCount ?? 0,
@@ -326,117 +335,149 @@ export class ClientService {
 
   /** The store page: menu, new products, app-only sales, coupon offers, bank account, balance. */
   store(userId: string, storeId: string) {
-    return this.inStore(userId, storeId, async (tx) => {
-      const now = new Date();
+    return this.inStore(userId, storeId, (tx) => this.storePage(tx, storeId, userId));
+  }
+
+  /**
+   * The store page for the store's client or, with no user (decided 2026-12-15, owner: guest
+   * mode), for a guest: the same menu, new products, sales and coupon offers, without a balance,
+   * points history or the bank account.
+   */
+  private async storePage(tx: Tx, storeId: string, userId: string | null) {
+    const now = new Date();
+    if (userId) {
       await tx.storeClient.updateMany({
         where: { organizationId: storeId, userId },
         data: { lastVisitAt: now },
       });
-      const org = await tx.organization.findUniqueOrThrow({
-        where: { id: storeId },
-        select: { id: true, name: true, address: true, phone: true },
-      });
-      const [menu, fresh, app, offers, settings] = await Promise.all([
-        tx.menuItem.findMany({
-          where: { organizationId: storeId, removedAt: null, product: { deletedAt: null } },
-          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-          select: { productId: true },
-        }),
-        tx.newProduct.findMany({
-          where: {
-            organizationId: storeId,
-            OR: [{ until: null }, { until: { gt: now } }],
-            product: { deletedAt: null },
-          },
-          orderBy: { createdAt: 'desc' },
-          select: { productId: true, until: true },
-        }),
-        tx.appPrice.findMany({
-          where: {
-            organizationId: storeId,
-            startsAt: { lte: now },
-            OR: [{ endsAt: null }, { endsAt: { gt: now } }],
-            product: { deletedAt: null },
-          },
-          orderBy: { startsAt: 'desc' },
-          select: { productId: true, endsAt: true },
-        }),
-        tx.couponOffer.findMany({
-          where: { organizationId: storeId, active: true },
-          orderBy: { price: 'asc' },
-          select: { id: true, price: true, value: true },
-        }),
-        settingsFor(tx, storeId),
-      ]);
-      const ids = [
-        ...new Set([
-          ...menu.map((m) => m.productId),
-          ...fresh.map((n) => n.productId),
-          ...app.map((a) => a.productId),
-        ]),
-      ];
-      const cards = await this.cards(tx, storeId, ids);
-      const card = (id: string) => cards.get(id);
-      const appIds = [...new Set(app.map((a) => a.productId))];
-      const { balance, groupId } = await balanceAt(tx, userId, storeId);
-      // Decided 2026-12-10 (owner): points collected at this store, when the store gives them.
-      const pointRows = await tx.pointLedger.findMany({
-        where: { userId, organizationId: storeId },
-        orderBy: { createdAt: 'desc' },
-        take: 20,
-        select: { id: true, amount: true, kind: true, reason: true, createdAt: true },
-      });
-      const pointBalance = await pointsAt(tx, userId, storeId);
-      return {
-        store: org,
-        points: {
-          enabled: settings.pointsEnabled,
-          rate: settings.pointsRateBp / 100,
-          balance: pointBalance,
-          history: pointRows,
+    }
+    const row = await tx.organization.findUniqueOrThrow({
+      where: { id: storeId },
+      select: {
+        id: true,
+        name: true,
+        address: true,
+        phone: true,
+        latitude: true,
+        longitude: true,
+      },
+    });
+    const org = {
+      id: row.id,
+      name: row.name,
+      address: row.address,
+      phone: row.phone,
+      ...where(row),
+    };
+    const [menu, fresh, app, offers, settings] = await Promise.all([
+      tx.menuItem.findMany({
+        where: { organizationId: storeId, removedAt: null, product: { deletedAt: null } },
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        select: { productId: true },
+      }),
+      tx.newProduct.findMany({
+        where: {
+          organizationId: storeId,
+          OR: [{ until: null }, { until: { gt: now } }],
+          product: { deletedAt: null },
         },
-        // Decided 2026-12-10 (owner): a menu item shows once it has a picture.
-        menu: menu
-          .map((m) => card(m.productId))
-          .filter(isPriced)
-          .filter((c) => c.imageUrl),
-        newProducts: fresh.map((n) => card(n.productId)).filter(isPriced),
-        appSales: appIds
-          .map((id) => card(id))
-          .filter(isPriced)
-          .filter((c) => c.priceSource === 'app'),
-        couponOffers: offers,
-        bank: hasBankAccount(settings)
+        orderBy: { createdAt: 'desc' },
+        select: { productId: true, until: true },
+      }),
+      tx.appPrice.findMany({
+        where: {
+          organizationId: storeId,
+          startsAt: { lte: now },
+          OR: [{ endsAt: null }, { endsAt: { gt: now } }],
+          product: { deletedAt: null },
+        },
+        orderBy: { startsAt: 'desc' },
+        select: { productId: true, endsAt: true },
+      }),
+      tx.couponOffer.findMany({
+        where: { organizationId: storeId, active: true },
+        orderBy: { price: 'asc' },
+        select: { id: true, price: true, value: true },
+      }),
+      settingsFor(tx, storeId),
+    ]);
+    const ids = [
+      ...new Set([
+        ...menu.map((m) => m.productId),
+        ...fresh.map((n) => n.productId),
+        ...app.map((a) => a.productId),
+      ]),
+    ];
+    const cards = await this.cards(tx, storeId, ids);
+    const card = (id: string) => cards.get(id);
+    const appIds = [...new Set(app.map((a) => a.productId))];
+    // A guest has no balance, points or coupons yet (decided 2026-12-15, owner: guest mode).
+    const { balance, groupId } = userId
+      ? await balanceAt(tx, userId, storeId)
+      : { balance: 0, groupId: null };
+    // Decided 2026-12-10 (owner): points collected at this store, when the store gives them.
+    const pointRows = userId
+      ? await tx.pointLedger.findMany({
+          where: { userId, organizationId: storeId },
+          orderBy: { createdAt: 'desc' },
+          take: 20,
+          select: { id: true, amount: true, kind: true, reason: true, createdAt: true },
+        })
+      : [];
+    const pointBalance = userId ? await pointsAt(tx, userId, storeId) : 0;
+    return {
+      store: org,
+      points: {
+        enabled: settings.pointsEnabled,
+        rate: settings.pointsRateBp / 100,
+        balance: pointBalance,
+        history: pointRows,
+      },
+      // Decided 2026-12-10 (owner): a menu item shows once it has a picture.
+      menu: menu
+        .map((m) => card(m.productId))
+        .filter(isPriced)
+        .filter((c) => c.imageUrl),
+      newProducts: fresh.map((n) => card(n.productId)).filter(isPriced),
+      appSales: appIds
+        .map((id) => card(id))
+        .filter(isPriced)
+        .filter((c) => c.priceSource === 'app'),
+      couponOffers: offers,
+      // The bank account is for paying, which needs an account (guest mode).
+      bank:
+        userId && hasBankAccount(settings)
           ? {
               bankName: settings.bankName,
               accountNumber: settings.accountNumber,
               accountHolder: settings.accountHolder,
             }
           : null,
-        coupon: { balance, couponGroupId: groupId },
-      };
-    });
+      coupon: { balance, couponGroupId: groupId },
+    };
   }
 
   /** CL-5, CL-6, CL-9: what a scanned barcode is in this store, with the client's price. */
   lookup(userId: string, storeId: string, code: string) {
-    return this.inStore(userId, storeId, async (tx) => {
-      const hit = await this.findByCode(tx, storeId, code);
-      if (!hit) throw Errors.notFound('Product');
-      const card = (await this.cards(tx, storeId, [hit.productId])).get(hit.productId)!;
-      if (hit.scale) {
-        return {
-          ...card,
-          price: hit.scale.price,
-          priceSource: 'scale' as const,
-          was: null,
-          priced: true,
-          unitsPerScan: 1,
-          scale: hit.scale,
-        };
-      }
-      return { ...card, unitsPerScan: hit.unitsPerScan, scale: null };
-    });
+    return this.inStore(userId, storeId, (tx) => this.lookupIn(tx, storeId, code));
+  }
+
+  private async lookupIn(tx: Tx, storeId: string, code: string) {
+    const hit = await this.findByCode(tx, storeId, code);
+    if (!hit) throw Errors.notFound('Product');
+    const card = (await this.cards(tx, storeId, [hit.productId])).get(hit.productId)!;
+    if (hit.scale) {
+      return {
+        ...card,
+        price: hit.scale.price,
+        priceSource: 'scale' as const,
+        was: null,
+        priced: true,
+        unitsPerScan: 1,
+        scale: hit.scale,
+      };
+    }
+    return { ...card, unitsPerScan: hit.unitsPerScan, scale: null };
   }
 
   /**
@@ -446,50 +487,106 @@ export class ClientService {
    * asks the server for those. Adding still goes through the server, which prices every line.
    */
   scanCatalog(userId: string, storeId: string) {
-    return this.inStore(userId, storeId, async (tx) => {
-      const rows = await tx.productBarcode.findMany({
-        where: { organizationId: storeId, product: { deletedAt: null } },
-        select: {
-          barcode: true,
-          unitsPerScan: true,
-          product: { select: { id: true, name: true, packQuantity: true, packUnit: true } },
-        },
-        orderBy: { barcode: 'asc' },
-      });
-      const prices = await clientPrices(
-        tx,
-        storeId,
-        rows.map((r) => r.product.id),
-      );
-      const items = new Map<
-        string,
-        {
-          productId: string;
-          name: string;
-          pack: string | null;
-          price: number | null;
-          barcodes: { code: string; unitsPerScan: number }[];
-        }
-      >();
-      for (const r of rows) {
-        const p = r.product;
-        let item = items.get(p.id);
-        if (!item) {
-          item = {
-            productId: p.id,
-            name: p.name,
-            pack: p.packQuantity && p.packUnit ? `${Number(p.packQuantity)} ${p.packUnit}` : null,
-            price: prices.get(p.id)?.price ?? null,
-            barcodes: [],
-          };
-          items.set(p.id, item);
-        }
-        item.barcodes.push({ code: r.barcode, unitsPerScan: r.unitsPerScan });
-      }
-      // Decided 2026-12-12 (owner): whether the phone reports codes the store does not have.
-      const { unregisteredReports } = await settingsFor(tx, storeId);
-      return { items: [...items.values()], reportUnknown: unregisteredReports };
+    return this.inStore(userId, storeId, (tx) => this.catalogIn(tx, storeId));
+  }
+
+  private async catalogIn(tx: Tx, storeId: string) {
+    const rows = await tx.productBarcode.findMany({
+      where: { organizationId: storeId, product: { deletedAt: null } },
+      select: {
+        barcode: true,
+        unitsPerScan: true,
+        product: { select: { id: true, name: true, packQuantity: true, packUnit: true } },
+      },
+      orderBy: { barcode: 'asc' },
     });
+    const prices = await clientPrices(
+      tx,
+      storeId,
+      rows.map((r) => r.product.id),
+    );
+    const items = new Map<
+      string,
+      {
+        productId: string;
+        name: string;
+        pack: string | null;
+        price: number | null;
+        barcodes: { code: string; unitsPerScan: number }[];
+      }
+    >();
+    for (const r of rows) {
+      const p = r.product;
+      let item = items.get(p.id);
+      if (!item) {
+        item = {
+          productId: p.id,
+          name: p.name,
+          pack: p.packQuantity && p.packUnit ? `${Number(p.packQuantity)} ${p.packUnit}` : null,
+          price: prices.get(p.id)?.price ?? null,
+          barcodes: [],
+        };
+        items.set(p.id, item);
+      }
+      item.barcodes.push({ code: r.barcode, unitsPerScan: r.unitsPerScan });
+    }
+    // Decided 2026-12-12 (owner): whether the phone reports codes the store does not have.
+    const { unregisteredReports } = await settingsFor(tx, storeId);
+    return { items: [...items.values()], reportUnknown: unregisteredReports };
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Guest mode (decided 2026-12-15, owner): anyone can look at a store and scan without an account
+  // ---------------------------------------------------------------------------------------------
+
+  /** The store page for a guest (no balance, points or bank account). */
+  guestStore(storeId: string) {
+    return this.asGuest(storeId, (tx) => this.storePage(tx, storeId, null));
+  }
+
+  /** Barcodes and client prices (sales included, as a member sees them) for a guest's phone. */
+  guestScanCatalog(storeId: string) {
+    return this.asGuest(storeId, (tx) => this.catalogIn(tx, storeId));
+  }
+
+  /** What a scanned barcode is in this store, for a guest (scale labels too). */
+  guestLookup(storeId: string, code: string) {
+    return this.asGuest(storeId, (tx) => this.lookupIn(tx, storeId, code));
+  }
+
+  /**
+   * Runs in a store's context for a guest. Only a store that takes clients is open to guests: a
+   * store organization that is not deleted and has a client join link that is not turned off.
+   * Anything else is 404, so the answer does not tell which organizations exist.
+   */
+  private async asGuest<T>(storeId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+    const reader = await this.openToGuests(storeId);
+    if (!reader) throw Errors.notFound('Store');
+    // As preview(): the organization row is only readable with a person set, so the read runs as
+    // the link's creator. Nothing personal is read: storePage is given no user.
+    return this.db.run({ organizationId: storeId, userId: reader }, fn);
+  }
+
+  /**
+   * Whether a store takes guests: a store (contractor), not deleted, with an active client join
+   * link. Returns the link's creator (a store member) to read the store as, or null.
+   */
+  async openToGuests(storeId: string): Promise<string | null> {
+    if (!UUID.test(storeId)) return null;
+    const link = await this.db.run({ organizationId: storeId, userId: null }, (tx) =>
+      tx.clientJoinLink.findFirst({
+        where: { organizationId: storeId, revokedAt: null },
+        select: { createdById: true },
+      }),
+    );
+    if (!link) return null;
+    const o = await this.db.run({ organizationId: storeId, userId: link.createdById }, (tx) =>
+      tx.organization.findUnique({
+        where: { id: storeId },
+        select: { type: true, deletedAt: true },
+      }),
+    );
+    return o && o.type === 'contractor' && !o.deletedAt ? link.createdById : null;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -1726,4 +1823,16 @@ export function checkProof(file: Express.Multer.File | undefined) {
     throw Errors.validation({ proof: ['Use a picture (JPEG, PNG, WebP) or a PDF.'] });
   }
   return { buffer: file.buffer, ext, type: CONTENT_TYPES[ext] };
+}
+
+/**
+ * Decided 2026-12-15 (owner): a store's map pin, from the location it saved in the store app
+ * (Settings → Workplace location). Null when it saved none.
+ */
+function where(o: { latitude: unknown; longitude: unknown } | undefined): {
+  latitude: number | null;
+  longitude: number | null;
+} {
+  if (!o || o.latitude == null || o.longitude == null) return { latitude: null, longitude: null };
+  return { latitude: Number(o.latitude), longitude: Number(o.longitude) };
 }

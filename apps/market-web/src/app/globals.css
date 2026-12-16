@@ -742,6 +742,22 @@ main.content {
   max-height: 85vh;
   overflow: auto;
 }
+/* A confirm sits above the tab bar; the extra padding clears the home indicator. */
+.confirm-sheet {
+  padding-bottom: calc(28px + var(--safe-bottom));
+}
+.near-lot {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.near-lot:last-of-type {
+  border-bottom: 0;
+}
+.near-lot input {
+  width: 88px;
+}
 .sheet-row {
   display: flex;
   align-items: center;
@@ -772,6 +788,63 @@ main.content {
   align-items: center;
   justify-content: center;
   flex: none;
+}
+/* Decided 2026-12-15 (owner): a supplier's logo, round, on a light ring so a white logo shows. */
+.supplier-logo {
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line);
+}
+/* Decided 2026-12-15 (owner): the Stores tab's title with its search to the right. */
+.stores-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.stores-head h1 {
+  margin: 0;
+  font-size: 1.7rem;
+  flex: none;
+}
+.stores-head .order-search-box {
+  flex: 1;
+}
+.stores-head .order-search-box input {
+  padding: 10px 0;
+}
+.sup-head-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+/* Decided 2026-12-15 (owner): the Map tab fills the space between the top bar and the tab bar. */
+.main-col:has(.map-page) {
+  display: flex;
+  flex-direction: column;
+}
+main.content:has(.map-page) {
+  flex: 1 1 auto;
+  display: flex;
+  max-width: none;
+  /* Stops at the top of the floating tab bar (66px pill, its float and the safe area). */
+  padding: 0 0 calc(var(--tab-body) + var(--tab-float) + var(--safe-bottom));
+}
+.map-page {
+  flex: 1 1 auto;
+  display: flex;
+  min-height: 420px;
+}
+.map-frame {
+  flex: 1 1 auto;
+  width: 100%;
+  border: 0;
+  display: block;
+}
+@media (min-width: 900px) {
+  main.content:has(.map-page) {
+    padding: 0;
+    height: calc(100vh - 80px);
+  }
 }
 .list {
   background: var(--card);
@@ -1771,17 +1844,63 @@ button.cam-next:hover {
 .scan-card {
   padding: 12px;
 }
-.scan-result {
-  scroll-margin-bottom: 120px;
+/* The result, the open count form and the history list scroll clear of the floating tab bar
+   (pill height, the gap under it, and the safe area). */
+.scan-result,
+.scan-count-form,
+.scan-history {
+  scroll-margin-bottom: calc(var(--tab-body) + var(--tab-float) + var(--safe-bottom) + 24px);
 }
-/* Four stock actions on the Scan card, same buttons as before, in one row on a phone. */
-/* Same buttons as the old three-column row. Two columns keeps each one a pill on a phone. */
+/* Four stock actions. Two columns: Stock in | Log Count, then Write off | Sold. */
 .scan-moves {
   display: grid;
   gap: 0.75rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .scan-moves button {
+  width: 100%;
+}
+button.scan-history-toggle {
+  width: 100%;
+  justify-content: space-between;
+  background: none;
+  color: var(--ink);
+  border-radius: 12px;
+  text-align: left;
+  padding: 10px 4px;
+}
+button.scan-history-toggle:hover {
+  background: var(--hover);
+}
+.scan-history .list {
+  padding: 0 4px;
+}
+/* Confirm sits above the 66px tab bar (and the home indicator). The inset is the pill,
+   the gap under it, and the safe area, so the buttons are never covered. */
+.sheet-wrap.scan-confirm-wrap {
+  z-index: 40;
+  align-items: flex-end;
+  padding: max(12px, env(safe-area-inset-top, 0px)) 12px
+    calc(var(--tab-body) + var(--tab-float) + var(--safe-bottom) + 16px);
+}
+.sheet-wrap.scan-confirm-wrap .scan-confirm {
+  border-radius: var(--radius);
+  width: min(420px, 100%);
+  padding: 18px 16px 16px;
+  gap: 10px;
+  color: var(--ink);
+  box-shadow: 0 18px 40px -16px rgb(16 24 40 / 45%);
+}
+.scan-confirm h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.scan-confirm p {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+.scan-confirm button {
   width: 100%;
 }
 
@@ -4372,9 +4491,11 @@ button.inbox-actions:active,
 button.inbox-chat:active {
   transform: scale(0.97);
 }
+/* Decided 2026-12-15: the waiting state is drawn from the theme's own card and red, so the title
+   stays readable in Night (it was a fixed white gradient under light text). */
 button.inbox-actions.due {
-  border-color: #f3c7c2;
-  background: linear-gradient(180deg, #fff, #fff6f5);
+  border-color: color-mix(in srgb, var(--red) 30%, var(--line));
+  background: linear-gradient(180deg, var(--card), color-mix(in srgb, var(--red) 6%, var(--card)));
 }
 button.inbox-actions.on {
   border-color: var(--green);
@@ -4385,9 +4506,13 @@ button.inbox-actions.on {
   min-width: 0;
   line-height: 1.2;
 }
+/* Decided 2026-12-15: a long title (Uzbek, Russian) ends in "…" instead of running under the
+   count or the check mark, which keep their size. */
 .inbox-actions-text b {
   font-size: 0.86rem;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .inbox-actions-text span {
   font-size: 0.74rem;
@@ -4397,6 +4522,7 @@ button.inbox-actions.on {
   text-overflow: ellipsis;
 }
 .inbox-count {
+  flex: none;
   display: grid;
   place-items: center;
   min-width: 28px;
@@ -4411,6 +4537,7 @@ button.inbox-actions.on {
   animation: inbox-pulse 2.4s ease-out infinite;
 }
 .inbox-ok {
+  flex: none;
   display: grid;
   place-items: center;
   width: 28px;
@@ -5135,4 +5262,211 @@ a.today-clients svg {
     white-space: nowrap;
     font-size: 0.82rem;
   }
+}
+
+/* Decided 2026-12-15 (owner): the order processing page. Where the order is (done steps ticked),
+   one big next step, the other tools as equal tiles, and the products as a tick list while
+   picking. Colours come from the theme, so all four looks keep their own. */
+.order-store {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.order-store a {
+  color: inherit;
+  text-decoration: none;
+}
+.order-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  position: relative;
+}
+.order-steps li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  position: relative;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+.order-steps li + li::before {
+  content: '';
+  position: absolute;
+  top: 13px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--line);
+  z-index: 0;
+}
+.order-steps li.done + li::before {
+  background: var(--green);
+}
+.order-steps .dot {
+  position: relative;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  background: var(--card);
+  border: 2px solid var(--line);
+}
+.order-steps li.done .dot {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-primary);
+}
+.order-steps li.now {
+  color: var(--ink);
+  font-weight: 700;
+}
+.order-steps li.now .dot {
+  border-color: var(--green);
+  color: var(--green-deep);
+  box-shadow: 0 0 0 4px var(--green-soft);
+}
+.order-steps .step-name {
+  max-width: 100%;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.order-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.order-facts span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+button.order-next {
+  width: 100%;
+  min-height: 52px;
+  font-size: 1.05rem;
+}
+.order-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+.order-tools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0.4rem 0.6rem;
+  background: var(--card);
+  color: var(--green-deep);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  line-height: 1.2;
+}
+.order-tools button svg {
+  flex: none;
+}
+.order-tools button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.order-tools button.on {
+  background: var(--green-soft);
+  border-color: var(--green);
+}
+.order-lines .order-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.order-line .line-name {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.order-line .line-qty {
+  display: grid;
+  justify-items: end;
+  text-align: right;
+  flex: none;
+}
+.order-line .line-qty b {
+  font-size: 1.1rem;
+}
+button.order-line {
+  box-sizing: border-box;
+  width: 100%;
+  padding-left: 0;
+  padding-right: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  border-radius: 0;
+  font-weight: 500;
+  text-align: left;
+  min-height: 56px;
+}
+button.order-line:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+button.order-line:last-child {
+  border-bottom: 0;
+}
+button.order-line.ticked .line-name {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.pick-box {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 2px solid var(--line);
+  display: grid;
+  place-items: center;
+}
+.pick-box.on {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: var(--on-primary);
+}
+.pick-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.pick-bar span {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+  transition: width 0.25s ease;
+}
+.order-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.stepper input.qty-changed {
+  border-color: var(--saffron);
+  background: var(--saffron-soft);
 }

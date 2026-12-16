@@ -11,7 +11,7 @@ export const ko: Record<string, string> = {
   '2. In': '2.',
   '3. Still no question? Chrome stops asking after it was closed a few times. In':
     '3. 아직도 묻지 않나요? 몇 번 닫으면 Chrome이 더 묻지 않습니다.',
-  'Add Haydar to your home screen': 'Haydar를 홈 화면에 추가하기',
+  'Add HayPay to your home screen': '하이페이를 홈 화면에 추가하기',
   'Add to home screen': '홈 화면에 추가',
   'Add {name}': '{name} 담기',
   Added: '담았습니다',
@@ -20,6 +20,22 @@ export const ko: Record<string, string> = {
   Allow: '허용',
   'Allow only while using the app': '앱 사용 중에만 허용',
   'Already have an account?': '이미 계정이 있나요?',
+  // Guest mode (decided 2026-12-15): the app opens without an account.
+  'Look around without an account': '계정 없이 둘러보기',
+  'Sign in or create an account to use this': '로그인하거나 계정을 만들어 사용하세요',
+  'Looking around and checking prices work without an account.':
+    '둘러보기와 가격 확인은 계정 없이도 할 수 있습니다.',
+  'Welcome!': '환영합니다!',
+  'Open a store': '매장 열기',
+  Guest: '게스트',
+  'Your account': '내 계정',
+  'Sign in to see every store you joined, your coupons and your transfers.':
+    '로그인하면 가입한 모든 매장, 쿠폰, 이체 내역을 볼 수 있습니다.',
+  'No price yet': '아직 가격 없음',
+  Add: '담기',
+  'You are looking around as a guest. Scan anything to see its price.':
+    '게스트로 둘러보는 중입니다. 상품을 스캔하면 가격이 보입니다.',
+  'Create an account or sign in to buy': '구매하려면 계정을 만들거나 로그인하세요',
   'App price': '앱 가격',
   'App-only prices': '앱 전용 가격',
   Apps: '애플리케이션',
@@ -66,17 +82,17 @@ export const ko: Record<string, string> = {
   'Forgot password?': '비밀번호를 잊으셨나요?',
   'Forgot your password?': '비밀번호를 잊으셨나요?',
   'From coupon': '쿠폰에서',
-  'Get the Haydar app': 'Haydar 앱 받기',
+  'Get the HayPay app': '하이페이 앱 받기',
   'Get {value}': '{value} 받기',
   'Given back': '돌려받음',
   'Go to the start': '처음으로',
   'Got it': '확인',
-  'Haydar Store': 'Haydar Store',
+  HayPay: '하이페이',
   History: '내역',
   'How to pay': '결제 방법',
   'I have sent it': '송금했습니다',
-  'If Haydar is already on your home screen, open it from there.':
-    'Haydar가 이미 홈 화면에 있다면 그곳에서 여세요.',
+  'If HayPay is already on your home screen, open it from there.':
+    '하이페이가 이미 홈 화면에 있다면 그곳에서 여세요.',
   'If an account uses this email, a link to choose a new password is on its way. It works for 30 minutes.':
     '이 이메일을 쓰는 계정이 있으면 새 비밀번호를 정하는 링크를 보냈습니다. 링크는 30분 동안 유효합니다.',
   'If you see Open as Web App, leave it on.': '웹 앱으로 열기가 보이면 켜 둔 채로 두세요.',
@@ -118,9 +134,9 @@ export const ko: Record<string, string> = {
   'Nothing here yet.': '아직 아무것도 없습니다.',
   'One less': '하나 빼기',
   'One more': '하나 더',
-  'Open Haydar from your home screen': '홈 화면에서 Haydar를 여세요',
-  'Open Haydar in Chrome?': 'Haydar를 Chrome에서 열까요?',
-  'Open Haydar in Safari?': 'Haydar를 Safari에서 열까요?',
+  'Open HayPay from your home screen': '홈 화면에서 하이페이를 여세요',
+  'Open HayPay in Chrome?': '하이페이를 Chrome에서 열까요?',
+  'Open HayPay in Safari?': '하이페이를 Safari에서 열까요?',
   'Open in Chrome': 'Chrome에서 열기',
   'Open in Safari': 'Safari에서 열기',
   'Open it from your home screen, like any app.': '다른 앱처럼 홈 화면에서 바로 여세요.',
@@ -164,8 +180,8 @@ export const ko: Record<string, string> = {
   'Scan what you buy, pay by transfer or coupon, and show the pass at the door.':
     '살 상품을 스캔하고, 송금이나 쿠폰으로 결제하고, 출구에서 통과 코드를 보여주세요.',
   'Scan with the camera': '카메라로 스캔',
-  'Scan, pay and show your pass in Haydar stores.':
-    'Haydar 매장에서 스캔하고, 결제하고, 통과 코드를 보여주세요.',
+  'Scan, pay and show your pass with HayPay.':
+    '하이페이로 스캔하고, 결제하고, 통과 코드를 보여주세요.',
   'Scroll down the list if you do not see it.': '보이지 않으면 목록을 아래로 내려 보세요.',
   'Send the link': '링크 보내기',
   'Send {amount} by bank transfer': '{amount}을(를) 계좌이체로 보내세요',
@@ -202,8 +218,8 @@ export const ko: Record<string, string> = {
   'The store did not find your transfer: {reason}': '매장에서 송금을 찾지 못했습니다: {reason}',
   'This browser is inside another app, such as Telegram. An icon added from here would keep opening inside that app, so open this page in Chrome and install it there.':
     '이 브라우저는 텔레그램 같은 다른 앱 안에 있습니다. 여기서 추가한 아이콘은 계속 그 앱 안에서 열리므로, 이 페이지를 Chrome에서 열고 그곳에서 설치하세요.',
-  'This browser is inside another app, such as Telegram. Open this page in Safari, then add Haydar to your home screen there.':
-    '이 브라우저는 텔레그램 같은 다른 앱 안에 있습니다. 이 페이지를 Safari에서 연 뒤, 그곳에서 Haydar를 홈 화면에 추가하세요.',
+  'This browser is inside another app, such as Telegram. Open this page in Safari, then add HayPay to your home screen there.':
+    '이 브라우저는 텔레그램 같은 다른 앱 안에 있습니다. 이 페이지를 Safari에서 연 뒤, 그곳에서 하이페이를 홈 화면에 추가하세요.',
   'This is a store or bakery account. Shopping needs its own client account: sign out and create one.':
     '매장 또는 베이커리 계정입니다. 쇼핑에는 별도의 고객 계정이 필요합니다. 로그아웃하고 새로 만드세요.',
   'This page does not exist.': '없는 페이지입니다.',
@@ -229,10 +245,10 @@ export const ko: Record<string, string> = {
   Weighed: '무게 상품',
   'Working…': '처리 중…',
   'Works in: {stores}': '사용 가능: {stores}',
-  'You are in Telegram’s browser. In Chrome you can add Haydar to your home screen, and it opens like an app, not inside Telegram.':
-    '지금 텔레그램 브라우저에 있습니다. Chrome에서는 Haydar를 홈 화면에 추가할 수 있고, 텔레그램이 아니라 앱처럼 열립니다.',
-  'You are in Telegram’s browser. In Safari you can add Haydar to your home screen, and it opens like an app.':
-    '지금 텔레그램 브라우저에 있습니다. Safari에서는 Haydar를 홈 화면에 추가할 수 있고, 앱처럼 열립니다.',
+  'You are in Telegram’s browser. In Chrome you can add HayPay to your home screen, and it opens like an app, not inside Telegram.':
+    '지금 텔레그램 브라우저에 있습니다. Chrome에서는 하이페이를 홈 화면에 추가할 수 있고, 텔레그램이 아니라 앱처럼 열립니다.',
+  'You are in Telegram’s browser. In Safari you can add HayPay to your home screen, and it opens like an app.':
+    '지금 텔레그램 브라우저에 있습니다. Safari에서는 하이페이를 홈 화면에 추가할 수 있고, 앱처럼 열립니다.',
   'You have not joined a store yet.': '아직 가입한 매장이 없습니다.',
   'You have not joined a store yet. Scan the QR poster at a store’s door, or open the link the store sent you.':
     '아직 가입한 매장이 없습니다. 매장 입구의 QR 포스터를 스캔하거나 매장이 보낸 링크를 여세요.',
@@ -245,6 +261,8 @@ export const ko: Record<string, string> = {
   'Your phone has turned the camera off for': '휴대폰이 다음 사이트의 카메라를 껐습니다:',
   'Your session ended. Sign in again.': '세션이 끝났습니다. 다시 로그인하세요.',
   'Your stores': '내 매장',
+  'Map of your stores': '내 가게 지도',
+  'Open {name}': '{name} 열기',
   aA: '가가',
   'for {price}': '{price}에',
   'in Safari’s address bar →': 'Safari 주소창에서 →',

@@ -5,7 +5,7 @@ import { Errors } from '../common/errors';
 import { type AuthUser, dbContext, type OrgContext, orgCan } from '../common/request-context';
 import { addDays, localDate } from '../common/time';
 import { DatabaseService } from '../database/database.service';
-import { type Tx } from '../database/prisma-client';
+import { switchUser, type Tx } from '../database/prisma-client';
 import { type HalalStatus, type PackUnit, type Prisma } from '../generated/prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
@@ -29,6 +29,7 @@ import {
   takeStock,
 } from './stock-ledger';
 import { AUTO_CORRECT, AUTO_RECEIVE, autoStockInOn, supplierMatches } from './auto-receive';
+import { daysUntilExpiry, nearExpiryWindow } from './near-expiry';
 import { parseSaleTime } from './sale-time';
 import { matchesSearch } from './search-text';
 import { parseScaleBarcode, scaleItemBarcodes } from './scale-barcode';
@@ -41,12 +42,20 @@ const iso = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
  * receiving (by hand or from a supplier's delivery), sales and write-offs, counts, admin
  * corrections, the movement history, expiry alerts and their settings.
  */
-/** One line of a stock count: what was counted and what the app showed at that moment. */
+/**
+ * One line of a stock count: what was counted and what the app showed at that moment.
+ * `expiresOn` is present only when the count names one lot. Null is the lot with no expiry date.
+ */
 interface CountLine {
   productId: string;
   counted: number;
   system: number;
+  expiresOn?: string | null;
 }
+
+/** The calendar day a named lot uses. Null is the lot with no expiry date. */
+const lotDay = (expiresOn: string | null) =>
+  expiresOn ? new Date(`${expiresOn}T00:00:00Z`) : null;
 
 @Injectable()
 export class InventoryService {
@@ -857,10 +866,21 @@ export class InventoryService {
       const locationId = await resolveLocation(tx, org.organizationId, input.locationId);
       const lines: CountLine[] = [];
       for (const l of input.lines) {
+        const named = l.expiresOn !== undefined;
+        const expiresOn = named ? (l.expiresOn ?? null) : undefined;
         lines.push({
           productId: l.productId,
           counted: l.counted,
-          system: await this.onHandAt(tx, org.organizationId, l.productId, locationId),
+          system: named
+            ? await this.lotOnHand(
+                tx,
+                org.organizationId,
+                l.productId,
+                locationId,
+                expiresOn ?? null,
+              )
+            : await this.onHandAt(tx, org.organizationId, l.productId, locationId),
+          ...(named ? { expiresOn: expiresOn ?? null } : {}),
         });
       }
       const differences = lines.filter((l) => l.counted !== l.system).length;
@@ -907,9 +927,38 @@ export class InventoryService {
     return lots.reduce((s, x) => s + x.quantity, 0);
   }
 
+  /** Quantity of the lot with this expiry and no lot code, or 0 when that lot does not exist yet. */
+  private async lotOnHand(
+    tx: Tx,
+    organizationId: string,
+    productId: string,
+    locationId: string,
+    expiresOn: string | null,
+  ) {
+    const lot = await tx.stockLot.findFirst({
+      where: {
+        organizationId,
+        productId,
+        locationId,
+        expiresOn: lotDay(expiresOn),
+        lotCode: null,
+      },
+      select: { quantity: true },
+    });
+    return lot?.quantity ?? 0;
+  }
+
   /**
    * Applies counted - system to today's stock, so sales and deliveries made since the count are
    * kept. For an admin's own count system is today's stock, so the result is the counted number.
+   *
+   * A line with `expiresOn` (null included) sets the one lot with that expiry and no lot code,
+   * creating it when the count adds units. A line without `expiresOn` sets the location's whole
+   * on-hand (decided 2026-12-15): a reduction is taken from the soonest-expiring lot first, lots
+   * with no date last, and each lot stops at 0. A higher count fills negative lots back to 0,
+   * then adds the rest to the lot with no expiry date and no lot code. Every change is a stock
+   * movement; lot rows are not removed. The take is capped at the positive lots, so a count does
+   * not record a shortfall and Needs count stays cleared.
    */
   private async applyCount(
     tx: Tx,
@@ -919,10 +968,21 @@ export class InventoryService {
     lines: CountLine[],
     countId: string,
   ) {
-    const changes: { productId: string; before: number; counted: number }[] = [];
+    const changes: {
+      productId: string;
+      before: number;
+      counted: number;
+      expiresOn?: string | null;
+    }[] = [];
     for (const l of lines) {
+      if (l.expiresOn !== undefined) {
+        const moved = await this.applyLotCount(tx, user, org, locationId, l, countId);
+        if (moved) changes.push(moved);
+        continue;
+      }
       const before = await this.onHandAt(tx, org.organizationId, l.productId, locationId);
       const diff = l.counted - l.system;
+      let moved = diff;
       if (diff > 0) {
         // Lots that went below zero (a shortfall) are filled back to zero first.
         let left = diff;
@@ -933,6 +993,7 @@ export class InventoryService {
             locationId,
             quantity: { lt: 0 },
           },
+          orderBy: [{ expiresOn: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }],
         });
         const parts: { quantity: number; expiresOn: string | null; lotCode: string | null }[] = [];
         for (const lot of negative) {
@@ -958,19 +1019,37 @@ export class InventoryService {
           });
         }
       } else if (diff < 0) {
-        await takeStock(tx, {
-          organizationId: org.organizationId,
-          productId: l.productId,
-          locationId,
-          quantity: -diff,
-          kind: 'count',
-          actorId: user.userId,
-          reason: 'Stock count',
-          refType: 'stock_count',
-          refId: countId,
+        // Soonest expiry first, undated last (takeStock). Cap at the positive lots so this
+        // count does not write short_quantity, which would turn Needs count back on.
+        const positive = await tx.stockLot.findMany({
+          where: {
+            organizationId: org.organizationId,
+            productId: l.productId,
+            locationId,
+            quantity: { gt: 0 },
+          },
+          select: { quantity: true },
         });
+        const take = Math.min(
+          -diff,
+          positive.reduce((sum, lot) => sum + lot.quantity, 0),
+        );
+        moved = -take;
+        if (take > 0) {
+          await takeStock(tx, {
+            organizationId: org.organizationId,
+            productId: l.productId,
+            locationId,
+            quantity: take,
+            kind: 'count',
+            actorId: user.userId,
+            reason: 'Stock count',
+            refType: 'stock_count',
+            refId: countId,
+          });
+        }
       }
-      if (diff !== 0) changes.push({ productId: l.productId, before, counted: before + diff });
+      if (moved !== 0) changes.push({ productId: l.productId, before, counted: before + moved });
     }
     if (changes.length) {
       await this.audit.record(tx, {
@@ -983,6 +1062,66 @@ export class InventoryService {
       });
     }
     return changes;
+  }
+
+  /**
+   * Sets one lot to the counted number (as a difference from what that lot showed), and leaves
+   * every other lot alone. The lot is the one Stock in uses: this expiry, no lot code. Null
+   * expiry is the lot with no expiry date. A missing lot is created when the count adds units.
+   */
+  private async applyLotCount(
+    tx: Tx,
+    user: AuthUser,
+    org: OrgContext,
+    locationId: string,
+    l: CountLine,
+    countId: string,
+  ) {
+    const expiresOn = l.expiresOn ?? null;
+    const before = await this.onHandAt(tx, org.organizationId, l.productId, locationId);
+    const diff = l.counted - l.system;
+    if (diff > 0) {
+      await addStock(tx, {
+        organizationId: org.organizationId,
+        productId: l.productId,
+        locationId,
+        quantity: diff,
+        kind: 'count',
+        actorId: user.userId,
+        expiresOn,
+        lotCode: null,
+        reason: 'Stock count',
+        refType: 'stock_count',
+        refId: countId,
+      });
+    } else if (diff < 0) {
+      const lot = await tx.stockLot.findFirst({
+        where: {
+          organizationId: org.organizationId,
+          productId: l.productId,
+          locationId,
+          expiresOn: lotDay(expiresOn),
+          lotCode: null,
+        },
+      });
+      // A missing lot is not filled from other batches. takeStock on a named lot stops at 0.
+      if (lot) {
+        await takeStock(tx, {
+          organizationId: org.organizationId,
+          productId: l.productId,
+          locationId,
+          quantity: -diff,
+          kind: 'count',
+          actorId: user.userId,
+          lotId: lot.id,
+          reason: 'Stock count',
+          refType: 'stock_count',
+          refId: countId,
+        });
+      }
+    }
+    if (diff === 0) return null;
+    return { productId: l.productId, before, counted: before + diff, expiresOn };
   }
 
   /** Counts waiting for an admin (or all recent ones), with product names and differences. */
@@ -1130,30 +1269,38 @@ export class InventoryService {
   expiring(user: AuthUser, org: OrgContext, q: ExpiringQuery) {
     return this.db.run(dbContext(user, org), async (tx) => {
       const o = await tx.organization.findUniqueOrThrow({ where: { id: org.organizationId } });
-      const until = addDays(localDate(o.timezone), q.days);
+      const today = localDate(o.timezone);
+      // Omitted days: the organization's window (null stores the default of 7).
+      const days = q.days ?? nearExpiryWindow(o.nearExpiryDays);
+      const until = addDays(today, days);
       const lots = await tx.stockLot.findMany({
         where: {
           organizationId: org.organizationId,
           quantity: { gt: 0 },
           expiresOn: { not: null, lte: new Date(`${until}T00:00:00Z`) },
         },
-        orderBy: [{ expiresOn: 'asc' }],
+        orderBy: [{ expiresOn: 'asc' }, { product: { name: 'asc' } }],
         include: {
           product: { select: { id: true, name: true } },
           location: { select: { id: true, name: true } },
         },
       });
-      const today = localDate(o.timezone);
       return {
-        items: lots.map((l) => ({
-          lotId: l.id,
-          product: l.product,
-          location: l.location,
-          quantity: l.quantity,
-          expiresOn: iso(l.expiresOn),
-          lotCode: l.lotCode,
-          expired: iso(l.expiresOn)! < today,
-        })),
+        windowDays: days,
+        items: lots.map((l) => {
+          const expiresOn = iso(l.expiresOn)!;
+          const daysLeft = daysUntilExpiry(l.expiresOn!, today);
+          return {
+            lotId: l.id,
+            product: l.product,
+            location: l.location,
+            quantity: l.quantity,
+            expiresOn,
+            lotCode: l.lotCode,
+            daysLeft,
+            expired: daysLeft < 0,
+          };
+        }),
         nextCursor: null,
       };
     });
@@ -1165,6 +1312,7 @@ export class InventoryService {
       return {
         expiryAlertDays: o.expiryAlertDays,
         autoReceiveDeliveries: o.autoReceiveDeliveries,
+        nearExpiryDays: o.nearExpiryDays,
       };
     });
   }
@@ -1173,7 +1321,11 @@ export class InventoryService {
   updateSettings(
     user: AuthUser,
     org: OrgContext,
-    input: { expiryAlertDays?: number[]; autoReceiveDeliveries?: boolean },
+    input: {
+      expiryAlertDays?: number[];
+      autoReceiveDeliveries?: boolean;
+      nearExpiryDays?: number | null;
+    },
   ) {
     return this.db.run(dbContext(user, org), async (tx) => {
       const before = await tx.organization.findUniqueOrThrow({
@@ -1183,11 +1335,14 @@ export class InventoryService {
         ? [...input.expiryAlertDays].sort((a, b) => b - a)
         : before.expiryAlertDays;
       const auto = input.autoReceiveDeliveries ?? before.autoReceiveDeliveries;
+      const near =
+        input.nearExpiryDays === undefined ? before.nearExpiryDays : input.nearExpiryDays;
       await tx.organization.update({
         where: { id: org.organizationId },
         data: {
           expiryAlertDays: sorted,
           autoReceiveDeliveries: auto,
+          nearExpiryDays: near,
           version: { increment: 1 },
         },
       });
@@ -1200,10 +1355,11 @@ export class InventoryService {
         before: {
           expiryAlertDays: before.expiryAlertDays,
           autoReceiveDeliveries: before.autoReceiveDeliveries,
+          nearExpiryDays: before.nearExpiryDays,
         },
-        after: { expiryAlertDays: sorted, autoReceiveDeliveries: auto },
+        after: { expiryAlertDays: sorted, autoReceiveDeliveries: auto, nearExpiryDays: near },
       });
-      return { expiryAlertDays: sorted, autoReceiveDeliveries: auto };
+      return { expiryAlertDays: sorted, autoReceiveDeliveries: auto, nearExpiryDays: near };
     });
   }
 
@@ -1248,62 +1404,112 @@ export class InventoryService {
   }
 
   /**
-   * Daily job: lots that reached an alert threshold (or expired) tell the organization's admins,
-   * each threshold once per lot.
+   * Hourly job: lots that reached an alert threshold (or expired) tell the organization's
+   * admins, each threshold once per lot. The same run also posts one daily count of lots
+   * inside the near-expiry window and lots already expired (at most one per organization
+   * per local day).
    */
   async sendExpiryAlerts(now = new Date()): Promise<number> {
     const orgs = await this.db.run({ organizationId: null, userId: SYSTEM_USER }, (tx) =>
       tx.organization.findMany({
         where: { type: { in: ['contractor', 'distributor'] } },
-        select: { id: true, timezone: true, expiryAlertDays: true },
+        select: { id: true, timezone: true, expiryAlertDays: true, nearExpiryDays: true },
       }),
     );
     let sent = 0;
     for (const o of orgs) {
-      if (!o.expiryAlertDays.length) continue;
       sent += await this.db.run({ organizationId: o.id, userId: null }, async (tx) => {
         const today = localDate(o.timezone, now);
-        const widest = Math.max(...o.expiryAlertDays);
-        const lots = await tx.stockLot.findMany({
-          where: {
-            organizationId: o.id,
-            quantity: { gt: 0 },
-            expiresOn: { not: null, lte: new Date(`${addDays(today, widest)}T00:00:00Z`) },
-          },
-          include: { product: { select: { name: true } } },
-        });
         let n = 0;
         let admins: string[] | null = null;
-        for (const lot of lots) {
-          const daysLeft = Math.round(
-            (lot.expiresOn!.getTime() - Date.parse(`${today}T00:00:00Z`)) / 86_400_000,
-          );
-          // The tightest threshold this lot has reached; -1 means expired.
-          const reached =
-            daysLeft < 0 ? -1 : Math.min(...o.expiryAlertDays.filter((d) => d >= daysLeft));
-          if (!Number.isFinite(reached)) continue;
-          if (lot.alertedDays !== null && lot.alertedDays <= reached) continue;
-          admins ??= await this.notifications.admins(tx, o.id);
-          await this.notifications.notify(tx, {
-            organizationId: o.id,
-            userIds: admins,
-            type: daysLeft < 0 ? 'stock.expired' : 'stock.expiring',
-            payload: {
-              lotId: lot.id,
-              productId: lot.productId,
-              item: lot.product.name,
-              quantity: lot.quantity,
-              expiresOn: iso(lot.expiresOn),
-              daysLeft,
+        const adminsOf = async () => (admins ??= await this.notifications.admins(tx, o.id));
+        if (o.expiryAlertDays.length) {
+          const widest = Math.max(...o.expiryAlertDays);
+          const lots = await tx.stockLot.findMany({
+            where: {
+              organizationId: o.id,
+              quantity: { gt: 0 },
+              expiresOn: { not: null, lte: new Date(`${addDays(today, widest)}T00:00:00Z`) },
             },
-            dedupeKey: `stock:${lot.id}:${reached}`,
+            include: { product: { select: { name: true } } },
           });
-          await tx.stockLot.update({ where: { id: lot.id }, data: { alertedDays: reached } });
-          n += 1;
+          for (const lot of lots) {
+            const daysLeft = daysUntilExpiry(lot.expiresOn!, today);
+            // The tightest threshold this lot has reached; -1 means expired.
+            const reached =
+              daysLeft < 0 ? -1 : Math.min(...o.expiryAlertDays.filter((d) => d >= daysLeft));
+            if (!Number.isFinite(reached)) continue;
+            if (lot.alertedDays !== null && lot.alertedDays <= reached) continue;
+            await this.notifications.notify(tx, {
+              organizationId: o.id,
+              userIds: await adminsOf(),
+              type: daysLeft < 0 ? 'stock.expired' : 'stock.expiring',
+              payload: {
+                lotId: lot.id,
+                productId: lot.productId,
+                item: lot.product.name,
+                quantity: lot.quantity,
+                expiresOn: iso(lot.expiresOn),
+                daysLeft,
+              },
+              dedupeKey: `stock:${lot.id}:${reached}`,
+            });
+            await tx.stockLot.update({ where: { id: lot.id }, data: { alertedDays: reached } });
+            n += 1;
+          }
         }
+        n += await this.sendDailyNearExpiry(tx, o, today, adminsOf);
         return n;
       });
     }
     return sent;
+  }
+
+  /**
+   * One notice per organization per local day: how many lots expire within the window and
+   * how many are already expired. A second run the same day writes nothing.
+   */
+  private async sendDailyNearExpiry(
+    tx: Tx,
+    o: { id: string; nearExpiryDays: number | null },
+    today: string,
+    adminsOf: () => Promise<string[]>,
+  ): Promise<number> {
+    const days = nearExpiryWindow(o.nearExpiryDays);
+    const lots = await tx.stockLot.findMany({
+      where: {
+        organizationId: o.id,
+        quantity: { gt: 0 },
+        expiresOn: { not: null, lte: new Date(`${addDays(today, days)}T00:00:00Z`) },
+      },
+      select: { expiresOn: true },
+    });
+    let near = 0;
+    let expired = 0;
+    for (const lot of lots) {
+      if (daysUntilExpiry(lot.expiresOn!, today) < 0) expired += 1;
+      else near += 1;
+    }
+    if (near + expired === 0) return 0;
+    const dedupeKey = `near-expiry:${o.id}:${today}`;
+    // Notifications are readable only by their recipient. The job runs as no user, so look
+    // as one admin: one row for them means this day was already sent.
+    const admins = await adminsOf();
+    if (!admins.length) return 0;
+    await switchUser(tx, admins[0]!);
+    const already = await tx.notification.findFirst({
+      where: { userId: admins[0], dedupeKey },
+      select: { id: true },
+    });
+    await switchUser(tx, '');
+    if (already) return 0;
+    await this.notifications.notify(tx, {
+      organizationId: o.id,
+      userIds: await adminsOf(),
+      type: 'stock.near_expiry',
+      payload: { near, expired, days, date: today },
+      dedupeKey,
+    });
+    return 1;
   }
 }

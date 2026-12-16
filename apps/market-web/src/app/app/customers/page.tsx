@@ -2,11 +2,9 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { Icon } from '../../../components/icons';
-import { JoinLinkCard } from '../../../components/join-link';
 import type { Order } from '../../../components/order-process';
-import { StoreGroups } from '../../../components/store-groups';
 import { type Terms, TermsForm, termsText, type TierOption } from '../../../components/terms';
-import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
+import { ErrorNote, Loaded } from '../../../components/ui';
 import { get, post, put } from '../../../lib/api';
 import { seoulDate, won } from '../../../lib/format';
 import { matchesSearch } from '../../../lib/search';
@@ -23,6 +21,10 @@ import { t } from '../../../lib/i18n';
  * Decided 2026-12-14 (owner): this is the Stores tab of the phone tab bar. Stores are searched and
  * filtered; a red count shows the open orders for each store's delivery due next, and a store
  * opens its own page (its due order, orders, chat, documents and terms).
+ *
+ * Decided 2026-12-15 (owner): this tab is for checking on stores only: the search sits beside the
+ * title, one swipeable row of filters (order status, price tiers, store groups) sits under it, then
+ * the stores. Things set once in months (join link, store groups) moved to More → Store settings.
  */
 export default function Customers() {
   const admin = useSession().org?.role === 'admin';
@@ -47,6 +49,11 @@ export default function Customers() {
   const act = useAction();
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<StoreFilter>('all');
+  /** A price tier ('tier:<id>') or a store group ('group:<id>') picked in the filter row. */
+  const [set, setSet] = useState('');
+  const groups = useLoad(() =>
+    admin ? get<{ items: StoreGroup[] }>('/market/store-groups') : Promise.resolve({ items: [] }),
+  );
 
   const accept = async (c: Customer, v: { tierId: string | null } & Terms) => {
     const ok = await act.run(async () => {
@@ -59,14 +66,31 @@ export default function Customers() {
 
   return (
     <div className="stack">
-      <PageHead title={t('Stores')} />
+      <div className="stores-head">
+        <h1>{t('Stores')}</h1>
+        <span className="order-search-box">
+          <Icon name="search" size={18} />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={t('Search')}
+            aria-label={t('Search stores')}
+            enterKeyHint="search"
+            data-testid="store-search"
+          />
+        </span>
+      </div>
       <ErrorNote error={act.error} />
       <Loaded
         state={state}
         isEmpty={([c]) => !c.items.length}
-        empty={t(
-          'No stores yet. Send your join link above, or stores find you in the directory once your profile is listed (Settings).',
-        )}
+        empty={
+          <>
+            {t('No stores yet. Send your join link from More → Store settings.')}{' '}
+            <Link href="/app/customers/settings">{t('Store settings')}</Link>
+          </>
+        }
       >
         {([c, tier]) => (
           <>
@@ -104,49 +128,66 @@ export default function Customers() {
               ))}
             <StoreList
               stores={c.items.filter((x) => x.status === 'approved')}
+              tiers={tier.items}
+              groups={(groups.data?.items ?? []).filter((g) => !g.archived)}
               due={due}
               today={today}
               unreadOf={unreadOf}
               q={q}
-              setQ={setQ}
               filter={filter}
               setFilter={setFilter}
+              set={set}
+              setSet={setSet}
             />
           </>
         )}
       </Loaded>
-      <JoinLinkCard />
-      {state.data && admin ? (
-        <StoreGroups
-          stores={state.data[0].items
-            .filter((x) => x.status === 'approved')
-            .map((x) => ({ id: x.organization.id, name: x.organization.name }))}
-        />
-      ) : null}
     </div>
   );
 }
 
-/** The approved stores: search, filters and one row per store, each opening the store's page. */
+interface StoreGroup {
+  id: string;
+  name: string;
+  archived: boolean;
+  storeIds: string[];
+}
+
+/**
+ * The approved stores: one swipeable filter row and one row per store, each opening its page.
+ * Order status (all, due, none) and one price tier or store group combine; All clears both.
+ */
 function StoreList({
   stores,
+  tiers,
+  groups,
   due,
   today,
   unreadOf,
   q,
-  setQ,
   filter,
   setFilter,
+  set,
+  setSet,
 }: {
   stores: Customer[];
+  tiers: TierOption[];
+  groups: StoreGroup[];
   due: ReturnType<typeof openByStore>;
   today: string;
   unreadOf: (orgId: string) => number;
   q: string;
-  setQ: (v: string) => void;
   filter: StoreFilter;
   setFilter: (f: StoreFilter) => void;
+  set: string;
+  setSet: (v: string) => void;
 }) {
+  const inSet = (x: Customer, key: string) => {
+    if (!key) return true;
+    const [kind, id] = key.split(':');
+    if (kind === 'tier') return x.tier?.id === id;
+    return groups.find((g) => g.id === id)?.storeIds.includes(x.organization.id) ?? false;
+  };
   const found = stores
     .filter((x) => matchesSearch(q, [x.organization.name, x.tier?.name]))
     .sort((a, b) => {
@@ -154,42 +195,72 @@ function StoreList({
       const db = due.get(b.organization.id)?.due.deliveryDate ?? '9999';
       return da.localeCompare(db) || a.organization.name.localeCompare(b.organization.name);
     });
-  const n = (f: StoreFilter) => found.filter((x) => storeMatches(f, due.has(x.organization.id)));
-  const shown = n(filter);
+  const status = (f: StoreFilter) => (x: Customer) => storeMatches(f, due.has(x.organization.id));
+  // Each chip counts what it would show with the other filter kept.
+  const nStatus = (f: StoreFilter) => found.filter((x) => inSet(x, set) && status(f)(x)).length;
+  const nSet = (key: string) => found.filter((x) => status(filter)(x) && inSet(x, key)).length;
+  const shown = found.filter((x) => status(filter)(x) && inSet(x, set));
   const FILTERS: [StoreFilter, string][] = [
-    ['all', t('All')],
     ['due', t('Order due')],
     ['none', t('No order')],
   ];
-  if (!stores.length) return null;
+  const usedTiers = tiers.filter((tr) => stores.some((x) => x.tier?.id === tr.id));
+  const chip = (on: boolean) => `chip-btn${on ? ' on' : ''}`;
   return (
     <section className="stack" data-testid="store-list">
-      <div className="order-search">
-        <span className="order-search-box">
-          <Icon name="search" size={18} />
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={t('Search stores')}
-            aria-label={t('Search stores')}
-            enterKeyHint="search"
-            data-testid="store-search"
-          />
-        </span>
-      </div>
       <div className="chip-scroll" role="group" aria-label={t('Show')} data-testid="store-filter">
+        <button
+          type="button"
+          className={chip(filter === 'all' && !set)}
+          aria-pressed={filter === 'all' && !set}
+          onClick={() => {
+            setFilter('all');
+            setSet('');
+          }}
+        >
+          {t('All')} <span className="chip-n">{found.length}</span>
+        </button>
         {FILTERS.map(([k, label]) => (
           <button
             key={k}
             type="button"
-            className={`chip-btn${filter === k ? ' on' : ''}`}
+            className={chip(filter === k)}
             aria-pressed={filter === k}
-            onClick={() => setFilter(k)}
+            onClick={() => setFilter(filter === k ? 'all' : k)}
           >
-            {label} <span className="chip-n">{n(k).length}</span>
+            {label} <span className="chip-n">{nStatus(k)}</span>
           </button>
         ))}
+        {usedTiers.map((tr) => {
+          const key = `tier:${tr.id}`;
+          return (
+            <button
+              key={key}
+              type="button"
+              className={chip(set === key)}
+              aria-pressed={set === key}
+              onClick={() => setSet(set === key ? '' : key)}
+              data-testid="store-filter-tier"
+            >
+              {tr.name} <span className="chip-n">{nSet(key)}</span>
+            </button>
+          );
+        })}
+        {groups.map((g) => {
+          const key = `group:${g.id}`;
+          return (
+            <button
+              key={key}
+              type="button"
+              className={chip(set === key)}
+              aria-pressed={set === key}
+              onClick={() => setSet(set === key ? '' : key)}
+              data-testid="store-filter-group"
+            >
+              <Icon name="users" size={14} /> {g.name} <span className="chip-n">{nSet(key)}</span>
+            </button>
+          );
+        })}
       </div>
       {shown.length ? (
         <div className="list">

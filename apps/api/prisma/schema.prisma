@@ -327,6 +327,9 @@ model Organization {
   logoKey                String?          @map("logo_key")
   /// Store platform M3: days before expiry that stock alerts go out (e.g. 7, 3 and 1).
   expiryAlertDays        Int[]            @default([7, 3, 1]) @map("expiry_alert_days")
+  /// Decided 2026-12-15: how many days ahead the Near expiry list and the daily count use.
+  /// Null means 7. Lots already expired stay on the list whatever this is.
+  nearExpiryDays         Int?             @map("near_expiry_days")
   /// Decided 2026-12-11 (owner): deliveries this store accepts go into stock by themselves.
   /// Decided 2026-12-13 (owner, #53): shown as "Auto Stock In for all suppliers"; each supplier
   /// also has its own switch (StoreSupplierAutoStockIn). Either one on is enough.

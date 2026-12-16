@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ko } from './i18n/ko';
 import { uz } from './i18n/uz';
+import { ru } from './i18n/ru';
 import { setLocale, t } from './i18n';
 
 /** Every t('…') text in the screens, read from the source. */
@@ -27,15 +28,17 @@ function sourceKeys(): string[] {
 const holes = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe('languages (phase 3)', () => {
-  it('has Korean and Uzbek for every text on screen', () => {
+  it('has Korean, Uzbek and Russian for every text on screen', () => {
     const keys = sourceKeys();
     expect(keys.length).toBeGreaterThan(300);
     expect(keys.filter((k) => !(k in ko))).toEqual([]);
     expect(keys.filter((k) => !(k in uz))).toEqual([]);
+    // Decided 2026-12-15 (owner): Russian for the whole system.
+    expect(keys.filter((k) => !(k in ru))).toEqual([]);
   });
 
   it('keeps the same {placeholders} in every translation', () => {
-    for (const dict of [ko, uz]) {
+    for (const dict of [ko, uz, ru]) {
       for (const [en, tr] of Object.entries(dict)) expect(holes(tr), en).toEqual(holes(en));
     }
   });

@@ -2,7 +2,6 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import { SwitchCard } from '../../../../../components/auto-stock-in';
 import { Scanner } from '../../../../../components/scanner';
 import { SupplierForm } from '../../../../../components/own-supplier-form';
 import { ErrorNote, Loaded, PageHead } from '../../../../../components/ui';
@@ -103,20 +102,7 @@ export default function OwnSupplier() {
                 </button>
               </div>
             ) : null}
-            {/* Decided 2026-12-13 (owner, #53): this supplier's Auto Stock In switch. Saved and
-                shown; its orders are still taken into stock by hand (Take into stock). */}
-            {!d.archived ? (
-              <SwitchCard
-                testId="supplier-auto-stock-in"
-                title={t('Auto Stock In')}
-                sub={t(
-                  'Saved for this supplier. Its orders still go into stock when you tap Take into stock.',
-                )}
-                checked={d.autoStockIn}
-                disabled={act.busy}
-                onChange={(on) => void saveSupplier({ autoStockIn: on })}
-              />
-            ) : null}
+            {/* Decided 2026-12-15 (owner): Auto Stock In is switched in the Suppliers list only. */}
             {editing ? (
               <SupplierForm
                 initial={d}

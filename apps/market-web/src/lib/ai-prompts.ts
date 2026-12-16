@@ -47,12 +47,17 @@ export const STOCK_PROMPT = `Help me with my store's stock in HAYDAR.
 A. Starting stock (attached: my shelf count as a list, spreadsheet or photos)
 1. Call whoami and list_products. Match each counted item by barcode, then product code, then exact name; list the ones you cannot match.
 2. Call stock_levels to see what HAYDAR has now.
-3. For each counted amount ("we have N", or a number on the shelf count), call count_stock with that quantity. It sets the stock to exactly that number. Call receive_stock only when goods arrived (a delivery coming in), never for a count.
+3. For each counted amount ("we have N", or a number on the shelf count), call count_stock with that quantity. It sets the stock to exactly that number. Leave expires_on out when the number is the whole amount on hand at the location, every batch together: a lower count is taken from the soonest expiry first (undated stock last) and no batch goes below 0; a higher count adds the extra to the batch with no expiry date. Pass expires_on as YYYY-MM-DD only to set that one batch and leave the others. Pass expires_on null only to set the batch that has no expiry date and leave the dated batches. Call receive_stock only when goods arrived (a delivery coming in), never for a count.
 4. Show me the list of changes before you make them, and wait for my OK.
 
 B. What to order
 1. Call stock_status with only "to_order" (cover 14 days unless I say otherwise).
-2. Group the suggestions by supplier and show each with how many are left, how many days that lasts, and the suggested quantity in boxes when it has a box size.`;
+2. Group the suggestions by supplier and show each with how many are left, how many days that lasts, and the suggested quantity in boxes when it has a box size.
+
+C. Near expiry
+1. Call expiring_stock. Leave days out to use this store's window (default 7). It lists lots inside that window and lots already expired, soonest first, with daysLeft (negative when expired).
+2. To write one lot off, call record_stock_out with kind waste, a reason, and that line's lot_id and quantity. Leaving lot_id out takes the soonest expiry first and lots with no expiry date last.
+3. Show me the list and the write-off, and wait for my OK.`;
 
 /** Expenses → from receipts. */
 export const EXPENSES_PROMPT = `Attached are photos of receipts and bills. Record each one as an expense in HAYDAR.

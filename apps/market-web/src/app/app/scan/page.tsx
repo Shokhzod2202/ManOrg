@@ -2,16 +2,21 @@
 import Link from 'next/link';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { isPass, type PassCheck, PassResult } from '../../../components/pass-check';
+import { DateField } from '../../../components/date-field';
 import {
   NeedsCountBadge,
   SCAN_MOVES,
+  ScanConfirm,
+  ScanHistory,
   ScanMoves,
+  type ScanLot,
   type ScanMove,
 } from '../../../components/scan-stock';
 import { Scanner } from '../../../components/scanner';
 import { ErrorNote, HalalPill } from '../../../components/ui';
 import { ApiError, get, post } from '../../../lib/api';
-import { shortDate, won } from '../../../lib/format';
+import { won } from '../../../lib/format';
+import { scanConfirmCopy } from '../../../lib/scan-confirm';
 import { parseScaleBarcode, type ScaleLabel } from '../../../lib/scale-barcode';
 import { useSession } from '../../../lib/session';
 import { useAction } from '../../../lib/use-load';
@@ -28,7 +33,7 @@ interface StockRow {
   productId: string;
   onHand: number;
   needsCount?: boolean;
-  lots: { id: string; quantity: number; expiresOn: string | null; location: { name: string } }[];
+  lots: ScanLot[];
 }
 
 /**
@@ -43,17 +48,24 @@ export default function Scan() {
   const [mode, setMode] = useState<ScanMove | null>(null);
   const [quantity, setQuantity] = useState('1');
   const [expiresOn, setExpiresOn] = useState('');
+  const [confirming, setConfirming] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [pass, setPass] = useState<PassCheck | null>(null);
   const [passError, setPassError] = useState<string | null>(null);
   const act = useAction();
   const unknownScale = unknown ? parseScaleBarcode(unknown) : null;
   const result = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   // A read item comes into view above the tab bar; the camera keeps running for the next one.
   useEffect(() => {
     if (hit || unknown) result.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [hit, unknown]);
+
+  // The count or stock-in form opens under the actions. Bring its end above the tab bar.
+  useEffect(() => {
+    if (mode) formRef.current?.scrollIntoView({ block: 'end' });
+  }, [mode]);
 
   const loadStock = useCallback(async (h: Hit) => {
     const list = await get<{ items: StockRow[] }>(
@@ -68,6 +80,7 @@ export default function Scan() {
       setStock(null);
       setUnknown(null);
       setMode(null);
+      setConfirming(false);
       setDone(null);
       setPassError(null);
       // Decided 2026-12-09 (PASS-4): a client's purchase pass is checked, not looked up.
@@ -92,15 +105,33 @@ export default function Scan() {
     [loadStock],
   );
 
-  async function save(e: FormEvent) {
+  const closeConfirm = useCallback(() => setConfirming(false), []);
+
+  function askConfirm(e: FormEvent) {
     e.preventDefault();
     if (!hit || !mode) return;
+    const q = Number(quantity);
+    if (!Number.isFinite(q)) return;
+    if (mode === 'count' ? q < 0 || !Number.isInteger(q) : q <= 0) return;
+    act.setError(null);
+    setConfirming(true);
+  }
+
+  async function commit() {
+    if (!hit || !mode || act.busy) return;
     const q = Number(quantity);
     let waiting = false;
     const ok = await act.run(async () => {
       if (mode === 'count') {
+        // An empty date is the whole shelf at this location. A filled date is that one lot.
         const res = await post<{ status: string }>('/market/stock/count', {
-          lines: [{ productId: hit.product.id, counted: q }],
+          lines: [
+            {
+              productId: hit.product.id,
+              counted: q,
+              ...(expiresOn ? { expiresOn } : {}),
+            },
+          ],
         });
         waiting = res.status === 'pending';
         return res;
@@ -136,11 +167,24 @@ export default function Scan() {
               name: hit.product.name,
             }),
       );
+      setConfirming(false);
       setMode(null);
       setExpiresOn('');
       await loadStock(hit);
     }
   }
+
+  const confirmCopy =
+    hit && mode && confirming
+      ? scanConfirmCopy({
+          mode,
+          quantity: Number(quantity),
+          expiresOn,
+          onHand: stock?.onHand ?? 0,
+          lots: stock?.lots ?? [],
+        })
+      : null;
+  const confirmTitle = SCAN_MOVES.find((m) => m[0] === mode)?.[1] ?? 'Log Count';
 
   return (
     <div className="stack">
@@ -207,26 +251,20 @@ export default function Scan() {
               {t('Scale label · this pack {price}', { price: won(hit.scale.price) })}
             </div>
           ) : null}
-          {stock?.lots.length ? (
-            <div className="list" style={{ padding: 0 }}>
-              {stock.lots.map((l) => (
-                <div key={l.id} className="list-row">
-                  <span className="grow">
-                    <b>{l.location.name}</b>
-                    <span className="muted small">
-                      {l.expiresOn
-                        ? t('Expires {expiresOn}', { expiresOn: shortDate(l.expiresOn) })
-                        : t(t('No expiry date'))}
-                    </span>
-                  </span>
-                  <b>{l.quantity}</b>
-                </div>
-              ))}
-            </div>
-          ) : null}
-          <ScanMoves mode={mode} onMode={setMode} />
+          <ScanMoves
+            mode={mode}
+            onMode={(next) => {
+              setMode(next);
+              setConfirming(false);
+            }}
+          />
           {mode ? (
-            <form className="form" onSubmit={save}>
+            <form
+              className="form scan-count-form"
+              data-testid="scan-move-form"
+              onSubmit={askConfirm}
+              ref={formRef}
+            >
               <label>
                 {mode === 'count' ? t('Counted') : t('Quantity')}
                 <input
@@ -239,21 +277,37 @@ export default function Scan() {
                   required
                 />
               </label>
-              {mode === 'receive' ? (
+              {mode === 'receive' || mode === 'count' ? (
                 <label>
                   {t('Expiry date (optional)')}
-                  <input
-                    type="date"
+                  <DateField
+                    label={t('Expiry date (optional)')}
                     value={expiresOn}
-                    onChange={(e) => setExpiresOn(e.target.value)}
+                    onChange={setExpiresOn}
                   />
                 </label>
               ) : null}
+              {mode === 'count' && !expiresOn ? (
+                <span className="muted small" data-testid="scan-no-expiry">
+                  {t('Sets the total on hand, every batch.')}
+                </span>
+              ) : null}
               <button disabled={act.busy}>{t('Save')}</button>
-              <ErrorNote error={act.error} />
+              <ErrorNote error={confirming ? null : act.error} />
             </form>
           ) : null}
+          {stock ? <ScanHistory lots={stock.lots} /> : null}
         </div>
+      ) : null}
+      {confirmCopy ? (
+        <ScanConfirm
+          title={t(confirmTitle)}
+          message={t(confirmCopy.key, confirmCopy.vars)}
+          busy={act.busy}
+          error={act.error}
+          onConfirm={() => void commit()}
+          onCancel={closeConfirm}
+        />
       ) : null}
     </div>
   );

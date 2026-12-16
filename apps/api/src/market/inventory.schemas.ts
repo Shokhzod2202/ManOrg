@@ -125,7 +125,18 @@ export const adjustSchema = z.strictObject({
 export const countSchema = z.strictObject({
   locationId: z.uuid().optional(),
   lines: z
-    .array(z.strictObject({ productId: z.uuid(), counted: z.number().int().min(0).max(1_000_000) }))
+    .array(
+      z.strictObject({
+        productId: z.uuid(),
+        counted: z.number().int().min(0).max(1_000_000),
+        /**
+         * Decided 2026-12-15: when set, the count applies to the lot with this expiry and no lot
+         * code (null is the lot with no expiry date). Left out, the count sets the whole amount
+         * on hand at the location: soonest expiry first, surplus on the no-expiry lot.
+         */
+        expiresOn: isoDate.nullable().optional(),
+      }),
+    )
     .min(1)
     .max(500),
   /** Where in the store, e.g. "aisle 3"; shown to the admin who approves. */
@@ -153,7 +164,11 @@ export const movementsQuerySchema = z.object({
 });
 
 export const expiringQuerySchema = z.object({
-  days: z.coerce.number().int().min(0).max(365).default(7),
+  /**
+   * When omitted, the organization's near-expiry window is used (nearExpiryDays, or 7 when
+   * that is null). Lots already expired are included either way.
+   */
+  days: z.coerce.number().int().min(0).max(365).optional(),
 });
 
 export const stockSettingsSchema = z
@@ -165,9 +180,17 @@ export const stockSettingsSchema = z
       .optional(),
     /** Decided 2026-12-11 (owner): deliveries this store accepts go into stock by themselves. */
     autoReceiveDeliveries: z.boolean().optional(),
+    /**
+     * Decided 2026-12-15: days ahead the Near expiry list and the daily count use.
+     * Null stores the default (7).
+     */
+    nearExpiryDays: z.number().int().min(0).max(365).nullable().optional(),
   })
   .refine(
-    (v) => v.expiryAlertDays !== undefined || v.autoReceiveDeliveries !== undefined,
+    (v) =>
+      v.expiryAlertDays !== undefined ||
+      v.autoReceiveDeliveries !== undefined ||
+      v.nearExpiryDays !== undefined,
     'Send at least one setting.',
   );
 export type StockSettingsInput = z.infer<typeof stockSettingsSchema>;

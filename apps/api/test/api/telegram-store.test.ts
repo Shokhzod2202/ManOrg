@@ -345,8 +345,10 @@ describe('Store bot (decided 2026-12-10)', () => {
     expect(await telegram.sendPending()).toBe(2);
     const texts = sent().map((c) => String(c.body.text));
     expect(sent().every((c) => c.body.chat_id === String(shared))).toBe(true);
-    expect(texts.find((x) => x.includes('5 points'))).toMatch(/^<i>Client app<\/i>\n/);
-    expect(texts.find((x) => x.includes('asked for a refund'))).toMatch(/^<i>Store app<\/i>\n/);
+    expect(texts.find((x) => x.includes('5 points'))).toMatch(/^Grok Bot:\n<i>HayPay<\/i>\n/);
+    expect(texts.find((x) => x.includes('asked for a refund'))).toMatch(
+      /^Grok Bot:\n<i>Store app<\/i>\n/,
+    );
 
     // Disconnecting one in the app leaves the other, and says so in the chat.
     calls = [];

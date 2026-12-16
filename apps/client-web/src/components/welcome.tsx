@@ -2,7 +2,6 @@
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { patch } from '../lib/api';
-import { BASE_PATH } from '../lib/base';
 import { LanguagePicker, t } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { useAction } from '../lib/use-load';
@@ -64,13 +63,10 @@ export function Welcome() {
   return (
     <div className="stack welcome" data-testid="welcome">
       <header className="welcome-hero">
-        <img src={`${BASE_PATH}/store-logo.png`} alt="" width={44} height={72} />
-        <div>
-          <h1>{t('Welcome, {name}!', { name: first })}</h1>
-          <p className="muted">
-            {t('Shop without the queue: scan, pay on your phone and walk out.')}
-          </p>
-        </div>
+        <h1>{t('Welcome, {name}!', { name: first })}</h1>
+        <p className="muted">
+          {t('Shop without the queue: scan, pay on your phone and walk out.')}
+        </p>
       </header>
 
       <section className="card stack" aria-label={t('Getting started')}>

@@ -704,7 +704,11 @@ describe('barcode and stock-in tools (decided 2026-12-11)', () => {
       expiry_alert_days: [5, 2],
     }).expect(200);
     s = await store().get('/market/stock/settings').expect(200);
-    expect(s.body).toEqual({ expiryAlertDays: [5, 2], autoReceiveDeliveries: false });
+    expect(s.body).toEqual({
+      expiryAlertDays: [5, 2],
+      autoReceiveDeliveries: false,
+      nearExpiryDays: null,
+    });
   });
 });
 
@@ -740,6 +744,76 @@ describe('count_stock sets the shelf to the counted amount', () => {
       (i: { productId: string }) => i.productId === product,
     );
     expect(row).toMatchObject({ onHand: 9, needsCount: false });
+
+    const dated = (
+      await store()
+        .post('/market/products')
+        .send({ name: 'Dated flour', barcodes: [{ barcode: '8801000000002' }] })
+        .expect(201)
+    ).body.id as string;
+    await store()
+      .post('/market/stock/receive')
+      .send({
+        lines: [
+          { productId: dated, quantity: 4, expiresOn: '2027-04-01' },
+          { productId: dated, quantity: 3 },
+        ],
+      })
+      .expect(200);
+    const byExpiry = await call(write, 'count_stock', {
+      lines: [{ product_id: dated, counted: 11, expires_on: '2027-04-01' }],
+    }).expect(200);
+    expect(byExpiry.body.result.isError, byExpiry.body.result.content?.[0]?.text).toBe(false);
+    const datedRow = (await store().get('/market/stock').expect(200)).body.items.find(
+      (i: { productId: string }) => i.productId === dated,
+    );
+    expect(datedRow.lots).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ expiresOn: '2027-04-01', quantity: 11 }),
+        expect.objectContaining({ expiresOn: null, quantity: 3 }),
+      ]),
+    );
+    expect(datedRow.needsCount).toBe(false);
+  });
+
+  it('count_stock with no date sets every batch to that total', async () => {
+    const write = (
+      await store().post('/agent-keys').send({ name: 'Whole shelf', access: 'write' }).expect(201)
+    ).body.key as string;
+    const product = (
+      await store().post('/market/products').send({ name: 'Whole yogurt' }).expect(201)
+    ).body.id as string;
+    await store()
+      .post('/market/stock/receive')
+      .send({
+        lines: [
+          { productId: product, quantity: 40, expiresOn: '2027-03-15' },
+          { productId: product, quantity: 25, expiresOn: '2027-04-15' },
+          { productId: product, quantity: 1 },
+        ],
+      })
+      .expect(200);
+    await store()
+      .post('/market/stock/count')
+      .send({ lines: [{ productId: product, counted: 0, expiresOn: null }] })
+      .expect(200);
+
+    const counted = await call(write, 'count_stock', {
+      lines: [{ product_id: product, counted: 1 }],
+    }).expect(200);
+    expect(counted.body.result.isError, counted.body.result.content?.[0]?.text).toBe(false);
+    const row = (await store().get('/market/stock').expect(200)).body.items.find(
+      (i: { productId: string }) => i.productId === product,
+    );
+    expect(row.onHand).toBe(1);
+    expect(row.needsCount).toBe(false);
+    // Zero lots stay in the database and drop off this list, so only the remainder shows.
+    expect(row.lots).toEqual([expect.objectContaining({ expiresOn: '2027-04-15', quantity: 1 })]);
+    const lots = await asOwner({ organizationId: storeId, userId: owner.userId }, (tx) =>
+      tx.stockLot.findMany({ where: { productId: product } }),
+    );
+    expect(lots.every((l) => l.quantity >= 0)).toBe(true);
+    expect(lots.reduce((s, l) => s + l.quantity, 0)).toBe(1);
   });
 });
 

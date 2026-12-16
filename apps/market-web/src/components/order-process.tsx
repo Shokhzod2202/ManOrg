@@ -34,6 +34,53 @@ export interface Delivery {
   totalValue?: number | null;
 }
 
+/** A − amount + stepper; the field stays typeable. A changed amount shows what was ordered. */
+function Qty({
+  name,
+  label,
+  value,
+  ordered,
+  onChange,
+}: {
+  name: string;
+  label: string;
+  value: string;
+  ordered: number;
+  onChange: (v: string) => void;
+}) {
+  const n = Number(value) || 0;
+  return (
+    <span className="stepper">
+      <button
+        type="button"
+        className="ghost"
+        aria-label={t('Fewer {name}', { name })}
+        disabled={n <= 0}
+        onClick={() => onChange(String(Math.max(0, n - 1)))}
+      >
+        −
+      </button>
+      <input
+        type="number"
+        min={0}
+        inputMode="numeric"
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={n !== ordered ? 'qty-changed' : undefined}
+      />
+      <button
+        type="button"
+        className="ghost"
+        aria-label={t('More {name}', { name })}
+        onClick={() => onChange(String(n + 1))}
+      >
+        +
+      </button>
+    </span>
+  );
+}
+
 /** Saves the delivered amounts for this order's store and day, then completes the delivery. */
 function completeDelivery(o: Order, amount: (l: Order['lines'][number]) => number) {
   return put<Delivery>(`/deliveries/${o.contractor.id}/${o.deliveryDate}`, {
@@ -51,32 +98,41 @@ export function Deliver({ o, onDone }: { o: Order; onDone: () => void }) {
     const ok = await act.run(() => completeDelivery(o, (l) => Number(qty[l.productId] ?? 0)));
     if (ok !== undefined) onDone();
   }
+  const short = o.lines.filter((l) => Number(qty[l.productId] ?? 0) !== l.quantity).length;
   return (
-    <div className="stack">
-      <table>
-        <tbody>
-          {o.lines.map((l) => (
-            <tr key={l.productId}>
-              <td>{l.productName}</td>
-              <td className="muted small">{t('ordered {quantity}', { quantity: l.quantity })}</td>
-              <td className="num">
-                <input
-                  value={qty[l.productId] ?? ''}
-                  onChange={(e) => setQty({ ...qty, [l.productId]: e.target.value })}
-                  style={{ width: 90 }}
-                  aria-label={`Delivered ${l.productName}`}
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <ErrorNote error={act.error} />
-      <div className="row">
-        <button onClick={() => void save()} disabled={act.busy}>
-          {t('Save and complete delivery')}
-        </button>
+    <div className="stack" data-testid="deliver-order">
+      <b>{t('Record delivery')}</b>
+      <span className="muted small">
+        {t('Set what was actually delivered. The invoice uses these amounts.')}
+      </span>
+      <div className="list" style={{ padding: 0 }}>
+        {o.lines.map((l) => (
+          <div key={l.productId} className="list-row order-line">
+            <span className="grow line-name">
+              <span>{l.productName}</span>
+              <span className="muted small">
+                {t('ordered {quantity}', { quantity: l.quantity })}
+              </span>
+            </span>
+            <Qty
+              name={l.productName}
+              label={`Delivered ${l.productName}`}
+              value={qty[l.productId] ?? ''}
+              ordered={l.quantity}
+              onChange={(v) => setQty({ ...qty, [l.productId]: v })}
+            />
+          </div>
+        ))}
       </div>
+      {short ? (
+        <span className="small warn-text" data-testid="deliver-changed">
+          {t('{n} changed from the order', { n: short })}
+        </span>
+      ) : null}
+      <ErrorNote error={act.error} />
+      <button type="button" onClick={() => void save()} disabled={act.busy}>
+        {t('Save and complete delivery')}
+      </button>
     </div>
   );
 }
@@ -110,21 +166,23 @@ export function Confirm({ o, onDone }: { o: Order; onDone: () => void }) {
   }
   return (
     <div className="stack" data-testid="confirm-order">
+      <b>{t('Check and confirm')}</b>
+      <span className="muted small">
+        {t('Lower an amount if you are short; the store sees your reason.')}
+      </span>
       <div className="list" style={{ padding: 0 }}>
         {o.lines.map((l) => (
-          <div key={l.productId} className="list-row">
-            <span className="grow">
-              <b>{l.productName}</b>
+          <div key={l.productId} className="list-row order-line">
+            <span className="grow line-name">
+              <span>{l.productName}</span>
               <span className="muted small">{t('{quantity} asked', { quantity: l.quantity })}</span>
             </span>
-            <input
-              type="number"
-              min={0}
-              inputMode="numeric"
-              aria-label={`Confirmed ${l.productName}`}
+            <Qty
+              name={l.productName}
+              label={`Confirmed ${l.productName}`}
               value={qty[l.productId] ?? ''}
-              onChange={(e) => setQty({ ...qty, [l.productId]: e.target.value })}
-              style={{ width: 80, textAlign: 'center' }}
+              ordered={l.quantity}
+              onChange={(v) => setQty({ ...qty, [l.productId]: v })}
             />
           </div>
         ))}
@@ -165,7 +223,16 @@ export function stage(o: Order): [string, string] {
  * after a second question ("Have you completed the delivery?") with a green Yes and a red No. To
  * deliver other amounts, Record delivery stays next to it.
  */
-export function CompleteDelivery({ o, onDone }: { o: Order; onDone: () => void }) {
+export function CompleteDelivery({
+  o,
+  onDone,
+  ghost = false,
+}: {
+  o: Order;
+  onDone: () => void;
+  /** A second choice under the next step, not the main button. */
+  ghost?: boolean;
+}) {
   const [asking, setAsking] = useState(false);
   const act = useAction();
   async function yes() {
@@ -177,7 +244,12 @@ export function CompleteDelivery({ o, onDone }: { o: Order; onDone: () => void }
   }
   return (
     <>
-      <button type="button" onClick={() => setAsking(true)} data-testid="complete-delivery">
+      <button
+        type="button"
+        className={ghost ? 'ghost' : 'order-next'}
+        onClick={() => setAsking(true)}
+        data-testid="complete-delivery"
+      >
         {t('Complete the Delivery')}
       </button>
       {asking ? (

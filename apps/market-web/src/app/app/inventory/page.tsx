@@ -9,13 +9,18 @@ import {
   useState,
 } from 'react';
 import { AiPrompt } from '../../../components/ai-prompt';
+import {
+  NearExpiryDays,
+  NearExpiryList,
+  type NearExpiryListData,
+} from '../../../components/near-expiry';
 import { STOCK_PROMPT } from '../../../lib/ai-prompts';
 import { Icon } from '../../../components/icons';
 import { NeedsCountBadge } from '../../../components/scan-stock';
 import { Scanner } from '../../../components/scanner';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { ApiError, get, post, put } from '../../../lib/api';
-import { daysUntil, shortDate } from '../../../lib/format';
+import { shortDate } from '../../../lib/format';
 import { useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
 import { scaleItemBarcodes } from '../../../lib/scale-barcode';
@@ -74,17 +79,6 @@ interface CountRow {
     difference: number;
   }[];
 }
-interface Expiring {
-  items: {
-    lotId: string;
-    product: { id: string; name: string };
-    location: { name: string };
-    quantity: number;
-    expiresOn: string;
-    expired: boolean;
-  }[];
-}
-
 type Mode = 'receive' | 'sale' | 'waste';
 
 function Move({ stock, onDone }: { stock: StockRow[]; onDone: () => void }) {
@@ -348,71 +342,9 @@ function ItemDetail({ p, admin, onDone }: { p: StockRow; admin: boolean; onDone:
   );
 }
 
-/** Expiring soon: one tap to throw a lot away (store plan). */
-function ExpiringList({
-  state,
-  onDone,
-}: {
-  state: ReturnType<typeof useExpiring>;
-  onDone: () => void;
-}) {
-  const act = useAction();
-  return (
-    <Loaded
-      state={state}
-      isEmpty={(d) => !d.items.length}
-      empty={t('Nothing expires in the next 14 days.')}
-    >
-      {(d) => (
-        <div className="card list" data-testid="expiring">
-          {d.items.map((l) => (
-            <div key={l.lotId} className="list-row">
-              <span className="grow">
-                <b>{l.product.name}</b>
-                <span className="muted small">
-                  {t('{quantity} left · {name}', { quantity: l.quantity, name: l.location.name })}
-                </span>
-              </span>
-              <span
-                className={`pill ${l.expired ? 'bad' : daysUntil(l.expiresOn) <= 3 ? 'warn' : ''}`}
-              >
-                {l.expired
-                  ? t('Expired {expiresOn}', { expiresOn: shortDate(l.expiresOn) })
-                  : daysUntil(l.expiresOn) === 0
-                    ? t('Today')
-                    : daysUntil(l.expiresOn) === 1
-                      ? t('Tomorrow')
-                      : t('In {expiresOn} days', { expiresOn: daysUntil(l.expiresOn) })}
-              </span>
-              {l.quantity > 0 ? (
-                <button
-                  className="ghost"
-                  disabled={act.busy}
-                  onClick={async () => {
-                    const r = await act.run(() =>
-                      post('/market/stock/out', {
-                        kind: 'waste',
-                        reason: l.expired ? t('Expired') : t('Near expiry'),
-                        lines: [{ productId: l.product.id, quantity: l.quantity, lotId: l.lotId }],
-                      }),
-                    );
-                    if (r !== undefined) onDone();
-                  }}
-                >
-                  {t('Write off')}
-                </button>
-              ) : null}
-            </div>
-          ))}
-          <ErrorNote error={act.error} />
-        </div>
-      )}
-    </Loaded>
-  );
-}
-
-function useExpiring() {
-  return useLoad(() => get<Expiring>('/market/stock/expiring?days=14'));
+/** The organization's near-expiry window, including lots already expired. */
+function useNearExpiry() {
+  return useLoad(() => get<NearExpiryListData>('/market/stock/expiring'));
 }
 
 type CountShow = 'all' | 'todo' | 'counted' | 'diff';
@@ -915,7 +847,7 @@ export default function Inventory() {
     );
     return [...found.filter((p) => p.onHand > 0), ...found.filter((p) => p.onHand <= 0)];
   }, [stock.data, q, filter, info]);
-  const expiring = useExpiring();
+  const expiring = useNearExpiry();
   const pending = usePending(admin);
   const { reload: reloadStock } = stock;
   const { reload: reloadExpiring } = expiring;
@@ -932,7 +864,7 @@ export default function Inventory() {
     ['stock', t('Stock')],
     [
       'expiring',
-      `${t('Expiring')}${expiring.data?.items.length ? ` (${expiring.data.items.length})` : ''}`,
+      `${t('Near expiry')}${expiring.data?.items.length ? ` (${expiring.data.items.length})` : ''}`,
     ],
     ['count', t('Count')],
     ...(admin
@@ -1082,7 +1014,16 @@ export default function Inventory() {
               it is switched per supplier, and for all suppliers in Organization management. */}
         </>
       ) : null}
-      {view === 'expiring' ? <ExpiringList state={expiring} onDone={reload} /> : null}
+      {view === 'expiring' ? (
+        <>
+          {admin ? <NearExpiryDays /> : null}
+          <NearExpiryList
+            state={expiring}
+            onHand={(id) => stock.data?.items.find((p) => p.productId === id)?.onHand}
+            onDone={reload}
+          />
+        </>
+      ) : null}
       {view === 'count' ? (
         <Loaded
           state={stock}

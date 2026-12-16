@@ -175,6 +175,7 @@ export const uz: Record<string, string> = {
   'Close notifications': 'Bildirishnomalarni yopish',
   'Close the camera': 'Kamerani yopish',
   'Company name': 'Kompaniya nomi',
+  Confirm: 'Tasdiqlash',
   'Confirm order': 'Buyurtmani tasdiqlash',
   'Confirm received': 'Olinganini tasdiqlash',
   Confirmed: 'Tasdiqlangan',
@@ -344,6 +345,7 @@ export const uz: Record<string, string> = {
   Hidden: 'Yashirin',
   Hide: 'Yashirish',
   History: 'Tarix',
+  'History ({n})': 'Tarix ({n})',
   Hours: 'Soatlar',
   'How far back': 'Qancha oldingacha',
   'How things are done here, step by step. Staff read them; admins write them.':
@@ -396,6 +398,10 @@ export const uz: Record<string, string> = {
   Longitude: 'Uzunlik',
   Look: 'Koʻrinish',
   'Log Count': 'Sanoqni yozish',
+  'Log Count: batch expiring {expiresOn}: {before} → {counted}. Total stock goes from {totalBefore} to {totalAfter}.':
+    'Sanoqni yozish: muddati {expiresOn} bo‘lgan partiya: {before} → {counted}. Jami zaxira {totalBefore} dan {totalAfter} ga o‘tadi.',
+  'Log Count: sets total stock to {counted} (now {now})':
+    'Sanoqni yozish: jami zaxirani {counted} qiladi (hozir {now})',
   'Log Count: {q} × {name}. Waiting for an admin.':
     'Sanoqni yozish: {q} × {name}. Administrator kutilmoqda.',
   'Look and language': 'Ko‘rinish va til',
@@ -766,6 +772,8 @@ export const uz: Record<string, string> = {
   'So Safari stops asking each visit: tap': 'Safari har safar so‘ramasligi uchun bosing:',
   'Soft grey, raised cards, rounder': 'Yumshoq kulrang, koʻtarilgan kartalar, yumaloq burchaklar',
   Sold: 'Sotilgan',
+  'Sold: removes {remove} → stock goes from {before} to {after}':
+    'Sotildi: {remove} ayiriladi → zaxira {before} dan {after} ga o‘tadi',
   'Someone applied to join.': 'Kimdir qoʻshilish uchun ariza berdi.',
   'Someone reacted to your task.': 'Kimdir vazifangizga munosabat bildirdi.',
   'Something went wrong. Try again.': 'Xatolik yuz berdi. Qayta urinib koʻring.',
@@ -785,7 +793,12 @@ export const uz: Record<string, string> = {
   'Step-by-step guide': 'Bosqichma-bosqich qo‘llanma',
   'Steps (one per line)': 'Bosqichlar (har qatorda bittadan)',
   Stock: 'Zaxira',
+  'Sets the total on hand, every batch.': 'Jami zaxirani tenglaydi, barcha partiyalar.',
   'Stock in': 'Kirim',
+  'Stock in: adds {add} to the batch expiring {expiresOn}: {before} → {after}. Stock goes from {totalBefore} to {totalAfter}.':
+    'Kirim: muddati {expiresOn} bo‘lgan partiyaga {add} qo‘shiladi: {before} → {after}. Zaxira {totalBefore} dan {totalAfter} ga o‘tadi.',
+  'Stock in: adds {add} → stock goes from {before} to {after}':
+    'Kirim: {add} qo‘shiladi → zaxira {before} dan {after} ga o‘tadi',
   'Stock in or out': 'Kirim yoki chiqim',
   'Stops working after': 'Ishlashdan to‘xtaydi',
   Store: 'Doʻkon',
@@ -957,6 +970,8 @@ export const uz: Record<string, string> = {
   'Workplace code': 'Ish joyi kodi',
   'Workplace location': 'Ish joyi manzili',
   'Write off': 'Hisobdan chiqarish',
+  'Write off: removes {remove} → stock goes from {before} to {after}':
+    'Hisobdan chiqarish: {remove} ayiriladi → zaxira {before} dan {after} ga o‘tadi',
   'You asked': 'Siz so‘ragansiz',
   'You decide': 'Siz hal qilasiz',
   'You have a new task.': 'Sizda yangi vazifa bor.',
@@ -2454,6 +2469,7 @@ export const uz: Record<string, string> = {
   'Haydar Store app scanner': 'Haydar Store ilovasi skaneri',
   'Hide what the phone read': 'Telefon o‘qiganini yashirish',
   'Last scanned by {name}': 'Oxirgi skanerlagan: {name}',
+  'Last scanned by a guest': 'Oxirgi skanerlagan: mehmon',
   'Looked up on the phone as': 'Telefonda qidirilgan ko‘rinishi',
   'Looked up on the server as': 'Serverda qidirilgan ko‘rinishi',
   'No photo of this barcode.': 'Bu shtrix-kodning surati yo‘q.',
@@ -2520,4 +2536,46 @@ export const uz: Record<string, string> = {
     "Avtomatik kirim yoqilgan: bu yetkazib berish qabul qilingach omborga o'zi kiradi.",
   'Auto Stock In changed the stock to the approved correction.':
     "Avtomatik kirim omborni tasdiqlangan tuzatishga moslab o'zgartirdi.",
+  'Connect Telegram group or channel': 'Telegram guruh yoki kanalini ulash',
+  'No chat is connected for {name} yet.': '{name} uchun hali chat ulanmagan.',
+  'No products here.': 'Bu yerda mahsulot yoʻq.',
+  'No stores yet. Send your join link from More → Store settings.':
+    'Hali doʻkonlar yoʻq. Qoʻshilish havolasini Yana → Doʻkon sozlamalaridan yuboring.',
+  Search: 'Qidirish',
+  'Store settings': 'Doʻkon sozlamalari',
+  'The join link for new stores, and your store groups.':
+    'Yangi doʻkonlar uchun qoʻshilish havolasi va doʻkon guruhlaringiz.',
+  Map: 'Xarita',
+  'Halal shops map': 'Halol doʻkonlar xaritasi',
+  // Decided 2026-12-15: Near expiry list, confirm and the daily count.
+  '{action}: removes {removes} → {left}': '{action}: {removes} ta olib tashlanadi → {left}',
+  'Batch expires {date}': 'Bu partiyaning muddati {date}',
+  'This batch expired on {date}': 'Bu partiyaning muddati {date} kuni tugagan',
+  '{n} days left': '{n} kun qoldi',
+  'Expired · {n}': 'Muddati o‘tgan · {n}',
+  'Within {n} days': '{n} kun ichida',
+  'Near expiry window': 'Muddati yaqin oynasi',
+  'Lots expiring within this many days, and lots already expired. The daily notice uses the same number. Empty uses 7.':
+    'Shu kun ichida muddati tugaydigan partiyalar va muddati o‘tganlar. Kunlik xabar ham shu sonni ishlatadi. Bo‘sh qoldirilsa 7 kun.',
+  'Nothing expires within {n} days.': '{n} kun ichida muddati tugaydigan zaxira yo‘q.',
+  '{near} lots expire within {days} days. {expired} already expired.':
+    '{days} kun ichida {near} ta partiyaning muddati tugaydi. {expired} tasining muddati o‘tgan.',
+  'Daily near-expiry count': 'Kunlik muddati yaqin soni',
+  'How many to write off': 'Qancha hisobdan chiqariladi',
+  // Decided 2026-12-15 (owner): the order processing page.
+  Placed: 'Qabul qilindi',
+  'Clear ticks': 'Belgilarni tozalash',
+  'Lower an amount if you are short; the store sees your reason.':
+    'Yetmasa, miqdorni kamaytiring; doʻkon sababini koʻradi.',
+  'Order progress': 'Buyurtma jarayoni',
+  'Save delivery details': 'Yetkazish maʼlumotlarini saqlash',
+  'Set what was actually delivered. The invoice uses these amounts.':
+    'Aslida yetkazilgan miqdorni kiriting. Hisob-faktura shu miqdorlardan foydalanadi.',
+  'Start processing': 'Ishlashni boshlash',
+  'Usual time {start}': 'Odatiy vaqt {start}',
+  '{amount} delivered': '{amount} yetkazildi',
+  '{amount} estimate': '{amount} taxminiy',
+  '{n} box': '{n} quti',
+  '{n} changed from the order': 'Buyurtmadan {n} ta oʻzgargan',
+  '{n} of {total} picked': '{total} tadan {n} tasi yigʻildi',
 };

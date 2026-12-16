@@ -1,5 +1,4 @@
 'use client';
-import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { CopyButton } from '../../../../components/copy';
@@ -10,7 +9,6 @@ import {
   TransferProof,
 } from '../../../../components/transfer-proof';
 import { useSession } from '../../../../lib/session';
-import { Icon } from '../../../../components/icons';
 import { PassScreen } from '../../../../components/pass';
 import { ErrorNote, FieldError, Loaded } from '../../../../components/ui';
 import { get, post } from '../../../../lib/api';
@@ -99,12 +97,6 @@ export default function PurchaseScreen() {
 
   return (
     <div className="stack">
-      <header className="top">
-        <Link href="/app/purchases" className="icon-btn" aria-label={t('Back')}>
-          <Icon name="back" />
-        </Link>
-        <h1>{p ? p.store.name : t('Purchase')}</h1>
-      </header>
       <Loaded state={state}>
         {({ purchase }) => (
           <>

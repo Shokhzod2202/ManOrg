@@ -173,6 +173,7 @@ export const ko: Record<string, string> = {
   'Close notifications': '알림 닫기',
   'Close the camera': '카메라 닫기',
   'Company name': '회사 이름',
+  Confirm: '확인',
   'Confirm order': '주문 확인',
   'Confirm received': '수령 확인',
   Confirmed: '확인됨',
@@ -340,6 +341,7 @@ export const ko: Record<string, string> = {
   Hidden: '숨김',
   Hide: '숨기기',
   History: '내역',
+  'History ({n})': '내역 ({n})',
   Hours: '시간',
   'How far back': '기간',
   'How things are done here, step by step. Staff read them; admins write them.':
@@ -389,6 +391,10 @@ export const ko: Record<string, string> = {
     '위치가 공유되지 않았습니다. 좌표를 직접 입력하세요.',
   Longitude: '경도',
   'Log Count': '재고 기록',
+  'Log Count: batch expiring {expiresOn}: {before} → {counted}. Total stock goes from {totalBefore} to {totalAfter}.':
+    '재고 기록: 유통기한 {expiresOn} 배치: {before} → {counted}. 총 재고가 {totalBefore}에서 {totalAfter}(으)로 바뀝니다.',
+  'Log Count: sets total stock to {counted} (now {now})':
+    '재고 기록: 총 재고를 {counted}(으)로 맞춥니다 (지금 {now})',
   'Log Count: {q} × {name}. Waiting for an admin.': '재고 기록: {q} × {name}. 관리자 대기 중.',
   Look: '화면 스타일',
   'Look and language': '모양과 언어',
@@ -752,6 +758,8 @@ export const ko: Record<string, string> = {
   'So Safari stops asking each visit: tap': 'Safari가 매번 묻지 않게 하려면:',
   'Soft grey, raised cards, rounder': '부드러운 회색, 떠 있는 카드, 둥근 모서리',
   Sold: '판매',
+  'Sold: removes {remove} → stock goes from {before} to {after}':
+    '판매: {remove}개를 뺍니다 → 재고가 {before}에서 {after}(으)로 바뀝니다',
   'Someone applied to join.': '누군가 가입을 신청했습니다.',
   'Someone reacted to your task.': '누군가 내 작업에 반응했습니다.',
   'Something went wrong. Try again.': '문제가 발생했습니다. 다시 시도하세요.',
@@ -770,7 +778,12 @@ export const ko: Record<string, string> = {
   'Step-by-step guide': '단계별 안내',
   'Steps (one per line)': '단계 (한 줄에 하나)',
   Stock: '재고',
+  'Sets the total on hand, every batch.': '전체 재고를 맞춥니다. 모든 배치가 포함됩니다.',
   'Stock in': '입고',
+  'Stock in: adds {add} to the batch expiring {expiresOn}: {before} → {after}. Stock goes from {totalBefore} to {totalAfter}.':
+    '입고: 유통기한 {expiresOn} 배치에 {add}개를 더합니다: {before} → {after}. 재고가 {totalBefore}에서 {totalAfter}(으)로 바뀝니다.',
+  'Stock in: adds {add} → stock goes from {before} to {after}':
+    '입고: {add}개를 더합니다 → 재고가 {before}에서 {after}(으)로 바뀝니다',
   'Stock in or out': '입고 또는 출고',
   'Stops working after': '만료 기간',
   Store: '매장',
@@ -938,6 +951,8 @@ export const ko: Record<string, string> = {
   'Workplace code': '직장 코드',
   'Workplace location': '근무지 위치',
   'Write off': '폐기',
+  'Write off: removes {remove} → stock goes from {before} to {after}':
+    '폐기: {remove}개를 뺍니다 → 재고가 {before}에서 {after}(으)로 바뀝니다',
   'You asked': '내가 요청함',
   'You decide': '내가 결정',
   'You have a new task.': '새 업무가 있습니다.',
@@ -2410,6 +2425,7 @@ export const ko: Record<string, string> = {
   'Haydar Store app scanner': 'Haydar Store 앱 스캐너',
   'Hide what the phone read': '휴대폰이 읽은 내용 숨기기',
   'Last scanned by {name}': '마지막 스캔: {name}',
+  'Last scanned by a guest': '마지막 스캔: 게스트',
   'Looked up on the phone as': '휴대폰에서 찾은 형태',
   'Looked up on the server as': '서버에서 찾은 형태',
   'No photo of this barcode.': '이 바코드의 사진이 없습니다.',
@@ -2475,4 +2491,46 @@ export const ko: Record<string, string> = {
     '자동 입고가 켜져 있습니다: 이 배송은 수락되면 저절로 재고에 들어갑니다.',
   'Auto Stock In changed the stock to the approved correction.':
     '자동 입고가 재고를 승인된 정정에 맞게 바꿨습니다.',
+  'Connect Telegram group or channel': '텔레그램 그룹 또는 채널 연결',
+  'No chat is connected for {name} yet.': '{name}에 연결된 채팅이 아직 없습니다.',
+  'No products here.': '여기에 상품이 없습니다.',
+  'No stores yet. Send your join link from More → Store settings.':
+    '아직 매장이 없습니다. 더보기 → 매장 설정에서 가입 링크를 보내세요.',
+  Search: '검색',
+  'Store settings': '매장 설정',
+  'The join link for new stores, and your store groups.':
+    '새 매장을 위한 가입 링크와 매장 그룹입니다.',
+  Map: '지도',
+  'Halal shops map': '할랄 매장 지도',
+  // Decided 2026-12-15: Near expiry list, confirm and the daily count.
+  '{action}: removes {removes} → {left}': '{action}: {removes}개 뺌 → {left}',
+  'Batch expires {date}': '이 묶음은 {date}에 유통기한이 끝납니다',
+  'This batch expired on {date}': '이 묶음은 {date}에 유통기한이 지났습니다',
+  '{n} days left': '{n}일 남음',
+  'Expired · {n}': '만료 · {n}',
+  'Within {n} days': '{n}일 이내',
+  'Near expiry window': '유통기한 임박 기간',
+  'Lots expiring within this many days, and lots already expired. The daily notice uses the same number. Empty uses 7.':
+    '이 일수 안에 유통기한이 끝나는 묶음과 이미 지난 묶음입니다. 매일 알림도 같은 숫자를 씁니다. 비우면 7일입니다.',
+  'Nothing expires within {n} days.': '{n}일 안에 유통기한이 끝나는 재고가 없습니다.',
+  '{near} lots expire within {days} days. {expired} already expired.':
+    '{days}일 이내에 유통기한이 끝나는 묶음 {near}개. 이미 지난 묶음 {expired}개.',
+  'Daily near-expiry count': '매일 유통기한 임박 개수',
+  'How many to write off': '폐기할 수량',
+  // Decided 2026-12-15 (owner): the order processing page.
+  Placed: '접수됨',
+  'Clear ticks': '체크 모두 지우기',
+  'Lower an amount if you are short; the store sees your reason.':
+    '재고가 부족하면 수량을 줄이세요. 매장에 사유가 표시됩니다.',
+  'Order progress': '주문 진행 상황',
+  'Save delivery details': '배송 정보 저장',
+  'Set what was actually delivered. The invoice uses these amounts.':
+    '실제로 배송한 수량을 입력하세요. 청구서는 이 수량을 사용합니다.',
+  'Start processing': '처리 시작',
+  'Usual time {start}': '평소 시간 {start}',
+  '{amount} delivered': '배송 {amount}',
+  '{amount} estimate': '예상 {amount}',
+  '{n} box': '{n}박스',
+  '{n} changed from the order': '주문과 다른 상품 {n}개',
+  '{n} of {total} picked': '{total}개 중 {n}개 담음',
 };

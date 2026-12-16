@@ -1436,7 +1436,7 @@ paths:
         - name: lang
           in: query
           required: false
-          schema: { type: string, enum: [en, ko, uz], default: en }
+          schema: { type: string, enum: [en, ko, uz, ru], default: en }
       responses:
         '200':
           description: The invoice, as a download named INV-YYYYMMDD-XXXX.pdf.
@@ -7161,7 +7161,7 @@ paths:
         - name: lang
           in: query
           required: false
-          schema: { type: string, enum: [en, ko, uz], default: en }
+          schema: { type: string, enum: [en, ko, uz, ru], default: en }
       responses:
         '200':
           description: The estimate, as a download named ORD-YYYYMMDD-XXXX.pdf.
@@ -12027,6 +12027,12 @@ paths:
       description: >-
         Sets on-hand stock to the counted number (not an addition). Used by Scan → Log Count and
         by the count_stock assistant tool. Logging a count clears needsCount for those products.
+        Optional expiresOn on a line applies the count to the lot with that expiry and no lot code
+        (null is the lot with no expiry date; the lot is created when the count adds units). Left
+        out, the count sets the whole amount on hand at that location: a reduction is taken from
+        the soonest-expiring lot first (lots with no date last), each lot stops at 0, and a count
+        above the total adds the surplus to the lot with no expiry date and no lot code. Every
+        change is a stock movement (decided 2026-12-15).
       tags:
         - market
       parameters:
@@ -12059,6 +12065,14 @@ paths:
                       counted:
                         type: integer
                         minimum: 0
+                      expiresOn:
+                        type: [string, 'null']
+                        format: date
+                        description: >-
+                          When set, the counted number applies to the lot with this expiry and no
+                          lot code. Null is the lot with no expiry date. Left out, the count sets
+                          the whole amount on hand at the location: soonest expiry first, and any
+                          surplus on the lot with no expiry date (decided 2026-12-15).
       responses:
         '200':
           description: OK.
@@ -12168,6 +12182,12 @@ paths:
                                 description: What the app showed when counting.
                               difference:
                                 type: integer
+                              expiresOn:
+                                type: [string, 'null']
+                                format: date
+                                description: >-
+                                  Present when the count named one lot. Null is the lot with no
+                                  expiry date.
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
@@ -12336,6 +12356,11 @@ paths:
     get:
       operationId: listExpiringStock
       summary: Lots expiring within some days, or already expired (M3)
+      description: >-
+        Decided 2026-12-15: lists lots with quantity above 0 whose expiry is on or before
+        today plus the window, soonest expiry first. Lots already expired are included and
+        marked, with daysLeft negative. When `days` is omitted the organization's
+        nearExpiryDays is used, or 7 when that is null.
       tags:
         - market
       x-tenant-scoped: true
@@ -12343,11 +12368,13 @@ paths:
         - $ref: '#/components/parameters/OrganizationId'
         - name: days
           in: query
+          description: >-
+            How many days ahead to include. When omitted, the organization's near-expiry
+            window is used (nearExpiryDays, or 7 when that is null).
           schema:
             type: integer
             minimum: 0
             maximum: 365
-            default: 7
       responses:
         '200':
           description: OK.
@@ -12356,9 +12383,13 @@ paths:
               schema:
                 type: object
                 required:
+                  - windowDays
                   - items
                   - nextCursor
                 properties:
+                  windowDays:
+                    type: integer
+                    description: The window that was applied (the query, or the organization's).
                   items:
                     type: array
                     items:
@@ -12369,6 +12400,7 @@ paths:
                         - location
                         - quantity
                         - expiresOn
+                        - daysLeft
                         - expired
                       properties:
                         lotId: *id001
@@ -12383,6 +12415,9 @@ paths:
                           type:
                             - string
                             - 'null'
+                        daysLeft:
+                          type: integer
+                          description: Whole days until expiry. Negative when the lot has expired.
                         expired:
                           type: boolean
                   nextCursor:
@@ -12398,7 +12433,7 @@ paths:
   /market/stock/settings:
     get:
       operationId: getStockSettings
-      summary: Expiry alert days and automatic stock-in of deliveries (M3)
+      summary: Expiry alert days, the near-expiry window and automatic stock-in (M3)
       tags:
         - market
       x-tenant-scoped: true
@@ -12414,11 +12449,19 @@ paths:
                 required:
                   - expiryAlertDays
                   - autoReceiveDeliveries
+                  - nearExpiryDays
                 properties:
                   expiryAlertDays:
                     type: array
                     items:
                       type: integer
+                  nearExpiryDays:
+                    type:
+                      - integer
+                      - 'null'
+                    description: >-
+                      Decided 2026-12-15: days ahead the Near expiry list and the daily count
+                      use. Null means 7. Lots already expired stay on the list.
                   autoReceiveDeliveries:
                     type: boolean
                     description: >-
@@ -12434,9 +12477,11 @@ paths:
           $ref: '#/components/responses/NotFound'
     put:
       operationId: updateStockSettings
-      summary: Set expiry alert days and automatic stock-in of deliveries (M3)
+      summary: Set expiry alert days, the near-expiry window and automatic stock-in (M3)
       description: >-
-        Send either or both. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery
+        Send at least one field. Decided 2026-12-15: nearExpiryDays is how many days ahead the
+        Near expiry list and the daily count use; null stores the default of 7. Admins only;
+        audited as stock.settings. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery
         this store accepts (or that its seller needs no acceptance for) goes into stock at the items
         with the same barcodes, or the items matched last time, at the delivered quantities. If any
         line has no match nothing is taken in and the store's admins are told to choose
@@ -12471,6 +12516,14 @@ paths:
                     type: integer
                     minimum: 0
                     maximum: 365
+                nearExpiryDays:
+                  type:
+                    - integer
+                    - 'null'
+                  minimum: 0
+                  maximum: 365
+                  description: >-
+                    Days ahead for Near expiry. Null uses 7. Decided 2026-12-15.
                 autoReceiveDeliveries:
                   type: boolean
                   description: Auto Stock In for all suppliers (decided 2026-12-13, owner, #53).
@@ -12484,11 +12537,19 @@ paths:
                 required:
                   - expiryAlertDays
                   - autoReceiveDeliveries
+                  - nearExpiryDays
                 properties:
                   expiryAlertDays:
                     type: array
                     items:
                       type: integer
+                  nearExpiryDays:
+                    type:
+                      - integer
+                      - 'null'
+                    description: >-
+                      Decided 2026-12-15: days ahead the Near expiry list and the daily count
+                      use. Null means 7. Lots already expired stay on the list.
                   autoReceiveDeliveries:
                     type: boolean
                     description: >-
@@ -14148,6 +14209,8 @@ paths:
       description: >-
         Decided 2026-12-10 (owner): each store carries `logoUrl`, a signed link to its logo (or
         null), shown at the very top of the client app.
+        Decided 2026-12-15 (owner): each store also carries `latitude` and `longitude`, the
+        location the store saved in the store app (or null), for the map on HayPay's Stores tab.
       tags:
         - client
       x-tenant-scoped: false
@@ -14169,6 +14232,8 @@ paths:
                       additionalProperties: true
                       properties:
                         logoUrl: { type: [string, 'null'] }
+                        latitude: { type: [number, 'null'] }
+                        longitude: { type: [number, 'null'] }
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -14182,6 +14247,8 @@ paths:
       description: >-
         Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's
         points at this store and the last 20 changes.
+        Decided 2026-12-15 (owner): `store` also has `latitude` and `longitude` (or null), the
+        location the store saved, for its pin on the Stores tab map.
       tags:
         - client
       x-tenant-scoped: false
@@ -14405,6 +14472,182 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /client/guest/stores/{storeId}:
+    get:
+      operationId: getGuestStore
+      summary: A store’s page for a guest with no account (menu, new products, app sales, coupon offers)
+      description: >-
+        Decided 2026-12-15 (owner, guest mode): anyone may look at a store that takes clients (a
+        store organization, not deleted, with an active client join link) before signing up. The
+        same page a client sees, without anything personal: coupon balance and points are 0, there
+        is no points history, and the bank account is not shown (`bank` is null). Any other store id
+        is 404, so the answer does not tell which organizations exist. Read-only; 120 requests a
+        minute per address.
+        `store.latitude` and `store.longitude` are the location the store saved (or null), for the
+        guest's map; a store's location is public, like its address.
+      tags:
+        - client
+      x-tenant-scoped: false
+      security: []
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /client/guest/stores/{storeId}/scan-catalog:
+    get:
+      operationId: guestScanCatalog
+      summary: Barcodes and client prices (sales included) of a store, for a guest’s phone
+      description: >-
+        Decided 2026-12-15 (owner, guest mode): the same list a client's phone gets, with the
+        client price a member would pay (the lowest of shelf, sale and app price). Open stores only,
+        as for the guest store page; 120 requests a minute per address.
+      tags:
+        - client
+      x-tenant-scoped: false
+      security: []
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                required:
+                  - items
+                  - reportUnknown
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /client/guest/stores/{storeId}/barcodes/{code}:
+    get:
+      operationId: guestBarcodeLookup
+      summary: A scanned barcode or scale label in a store, with the client price, for a guest
+      description: >-
+        Decided 2026-12-15 (owner, guest mode): as the client lookup, without an account. A guest
+        has no basket; adding to a basket needs a sign-in. 120 requests a minute per address.
+      tags:
+        - client
+      x-tenant-scoped: false
+      security: []
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientProductCard'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /client/guest/stores/{storeId}/unregistered-scans:
+    post:
+      operationId: reportGuestUnregisteredScan
+      summary: A barcode the store has not registered, scanned by a guest
+      description: >-
+        Decided 2026-12-15 (owner, guest mode): the same multipart body as a client's report. It is
+        kept without a person (`lastShopper` is null) and marked as a guest's (`read.guest` in the
+        store's list). All guests of a store share one hourly limit of reports, and one address may
+        send 30 a minute. Always 202 for an open store, also when the code is registered or the
+        limit was reached.
+      tags:
+        - client
+      x-tenant-scoped: false
+      security: []
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - code
+                - source
+              properties:
+                code:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+                format:
+                  type: string
+                  maxLength: 32
+                source:
+                  type: string
+                  enum: [camera, typed, app]
+                details:
+                  type: string
+                  maxLength: 4000
+                photo:
+                  type: string
+                  format: binary
+      responses:
+        '202':
+          description: Accepted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - received
+                properties:
+                  received:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /client/stores/{storeId}/basket:
     get:
       operationId: getBasket
@@ -17156,7 +17399,8 @@ paths:
         Decided 2026-12-12 (owner): admins (checkout.manage) see one report per barcode, open by
         default (newest scan first), with the count, first and last scan, what the newest scan read
         and sent, up to three photos of the barcode and the shopper who scanned it last. An open
-        report whose barcode is registered since is closed as registered when read.
+        report whose barcode is registered since is closed as registered when read. Decided
+        2026-12-15 (owner): a report a guest scanned last has no shopper and `read.guest` true.
       tags:
         - checkout
       x-tenant-scoped: true
@@ -19704,7 +19948,7 @@ components:
         avatarUrl:
           type: [string, 'null']
           description: Short-lived link to the profile picture (a 256 px WebP copy when one exists; the link stays the same within its time window).
-        locale: { type: string, enum: [en, ko, uz] }
+        locale: { type: string, enum: [en, ko, uz, ru] }
         preferences: { $ref: '#/components/schemas/Preferences' }
         memberships:
           type: array
@@ -20020,7 +20264,7 @@ components:
         currentPassword:
           type: string
           description: Required to change the email or password of an account that has a password. A Telegram-only account can set them once without it. A changed password ends every session.
-        locale: { type: string, enum: [en, ko, uz] }
+        locale: { type: string, enum: [en, ko, uz, ru] }
         preferences: { $ref: '#/components/schemas/Preferences' }
 
     OrganizationSearchResult:

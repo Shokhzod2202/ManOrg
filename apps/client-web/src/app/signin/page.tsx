@@ -99,7 +99,7 @@ function SignIn() {
       <form className="card form" onSubmit={submit}>
         <AuthHead />
         <h2>{t('Sign in')}</h2>
-        <p className="muted small">{t('Scan, pay and show your pass in Haydar stores.')}</p>
+        <p className="muted small">{t('Scan, pay and show your pass with HayPay.')}</p>
         {notClient ? (
           <StartShopping
             onDone={async () => {
@@ -144,6 +144,10 @@ function SignIn() {
                 <Link href={`/signup${nextQuery(next)}`}>{t('Create an account')}</Link>
               </span>
             </p>
+            {/* Decided 2026-12-15 (owner, guest mode): the app opens without an account too. */}
+            <Link className="btn ghost" href={next ?? '/'} data-testid="look-around">
+              {t('Look around without an account')}
+            </Link>
           </>
         )}
       </form>
