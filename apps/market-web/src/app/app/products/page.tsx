@@ -706,6 +706,7 @@ function Card({
   number,
   categories,
   onCategory,
+  pick,
 }: {
   p: Product;
   seller: boolean;
@@ -713,6 +714,8 @@ function Card({
   number: number;
   categories: Category[];
   onCategory: (c: Category) => void;
+  /** Select mode: the card is a round select field instead of an Edit button. */
+  pick?: { on: boolean; toggle: () => void };
 }) {
   const [editing, setEditing] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -728,6 +731,36 @@ function Card({
     box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [editing]);
   const close = () => setEditing(false);
+
+  // Decided 2026-12-16 (owner): in select mode a tap anywhere on the card, or on its round
+  // select field, selects it; the editor and picture viewer wait until select mode ends.
+  if (pick)
+    return (
+      <div className={`pick-card${pick.on ? ' on' : ''}`} style={{ minWidth: 0 }}>
+        <ProductCard
+          p={p}
+          price={price}
+          was={p.sale ? p.anchorPrice : null}
+          testId={`product-${p.name}`}
+          number={number}
+          warn={p.barcodes.length ? undefined : t('No barcode')}
+          actionsInTags
+        />
+        <button
+          type="button"
+          className="pick-hit"
+          role="checkbox"
+          aria-checked={pick.on}
+          aria-label={t('Select {name}', { name: p.name })}
+          onClick={pick.toggle}
+          data-testid={`pick-${p.name}`}
+        >
+          <span className="pick-dot" aria-hidden="true">
+            {pick.on ? '✓' : ''}
+          </span>
+        </button>
+      </div>
+    );
 
   if (!editing)
     return (
@@ -792,6 +825,149 @@ function Card({
           </details>
         </>
       ) : null}
+    </div>
+  );
+}
+
+type Keep<T extends string> = '' | T;
+
+/**
+ * Decided 2026-12-16 (owner): select products, then set halal status, category, available to
+ * order and shown to stores on all of them at once. "Keep" leaves a field as each product has it.
+ */
+function BulkBar({
+  ids,
+  seller,
+  categories,
+  shown,
+  allPicked,
+  onAll,
+  onClear,
+  onDone,
+}: {
+  ids: string[];
+  seller: boolean;
+  categories: Category[];
+  /** How many products the list shows now, and whether all of them are selected. */
+  shown: number;
+  allPicked: boolean;
+  onAll: () => void;
+  onClear: () => void;
+  onDone: (changed: number) => void;
+}) {
+  const [halal, setHalal] = useState<Keep<'halal' | 'not_halal' | 'unknown'>>('');
+  const [cat, setCat] = useState('');
+  const [available, setAvailable] = useState<Keep<'yes' | 'no'>>('');
+  const [visible, setVisible] = useState<Keep<'yes' | 'no'>>('');
+  const act = useAction();
+  const changes = {
+    ...(halal ? { halalStatus: halal } : {}),
+    ...(cat ? { typeId: cat === 'none' ? null : cat } : {}),
+    ...(available ? { available: available === 'yes' } : {}),
+    ...(seller && visible ? { hidden: visible === 'no' } : {}),
+  };
+  const ready = ids.length > 0 && Object.keys(changes).length > 0;
+  async function apply() {
+    const r = await act.run(() =>
+      post<{ selected: number; updated: number; unchanged: number }>(
+        '/market/products/bulk-update',
+        { ids, changes },
+      ),
+    );
+    if (!r) return;
+    setHalal('');
+    setCat('');
+    setAvailable('');
+    setVisible('');
+    onDone(r.updated);
+  }
+  return (
+    <div className="bulk-bar card" role="region" aria-label={t('Change selected products')}>
+      <div className="row between bulk-bar-head">
+        <b data-testid="bulk-count">
+          {ids.length === 1
+            ? t('1 product selected')
+            : t('{n} products selected', { n: ids.length })}
+        </b>
+        <span className="row">
+          {!allPicked ? (
+            <button type="button" className="link" onClick={onAll} data-testid="bulk-all">
+              {t('Select all {n} shown', { n: shown })}
+            </button>
+          ) : null}
+          {ids.length ? (
+            <button type="button" className="link" onClick={onClear}>
+              {t('Clear')}
+            </button>
+          ) : null}
+        </span>
+      </div>
+      <div className="bulk-fields">
+        <label>
+          {t('Halal status')}
+          <select
+            value={halal}
+            onChange={(e) => setHalal(e.target.value as typeof halal)}
+            data-testid="bulk-halal"
+          >
+            <option value="">{t('Keep as is')}</option>
+            <option value="halal">{t('Halal')}</option>
+            <option value="not_halal">{t('Not halal')}</option>
+            <option value="unknown">{t('Halal unknown')}</option>
+          </select>
+        </label>
+        <label>
+          {t('Category')}
+          <select value={cat} onChange={(e) => setCat(e.target.value)} data-testid="bulk-category">
+            <option value="">{t('Keep as is')}</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+            <option value="none">{t('No category')}</option>
+          </select>
+        </label>
+        <label>
+          {t('Available to order')}
+          <select
+            value={available}
+            onChange={(e) => setAvailable(e.target.value as typeof available)}
+            data-testid="bulk-available"
+          >
+            <option value="">{t('Keep as is')}</option>
+            <option value="yes">{t('Yes')}</option>
+            <option value="no">{t('No')}</option>
+          </select>
+        </label>
+        {seller ? (
+          <label>
+            {t('Shown to stores')}
+            <select
+              value={visible}
+              onChange={(e) => setVisible(e.target.value as typeof visible)}
+              data-testid="bulk-shown"
+            >
+              <option value="">{t('Keep as is')}</option>
+              <option value="yes">{t('Yes')}</option>
+              <option value="no">{t('No')}</option>
+            </select>
+          </label>
+        ) : null}
+      </div>
+      <ErrorNote error={act.error} />
+      <button
+        type="button"
+        disabled={!ready || act.busy}
+        onClick={() => void apply()}
+        data-testid="bulk-apply"
+      >
+        {act.busy
+          ? t('Saving…')
+          : ids.length === 1
+            ? t('Change 1 product')
+            : t('Change {n} products', { n: ids.length })}
+      </button>
     </div>
   );
 }
@@ -897,6 +1073,14 @@ export default function Products() {
   const [adding, setAdding] = useState(false);
   const [managing, setManaging] = useState(false);
   const [pictures, setPictures] = useState(false);
+  /** Decided 2026-12-16 (owner): select mode, for changing many products at once. */
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [bulkDone, setBulkDone] = useState<number | null>(null);
+  const stopSelecting = () => {
+    setSelecting(false);
+    setPicked([]);
+  };
   /** CAT-1: Catalog → Share catalog (distributor admins). */
   const [sharing, setSharing] = useState(false);
   // From the Scan tab (an unknown barcode): open New product with that barcode filled in.
@@ -993,6 +1177,18 @@ export default function Products() {
             onClick={() => setManaging(!managing)}
           >
             {t('Categories')}
+          </button>
+          <button
+            className={`chip${selecting ? ' on' : ''}`}
+            aria-pressed={selecting}
+            onClick={() => {
+              setBulkDone(null);
+              if (selecting) stopSelecting();
+              else setSelecting(true);
+            }}
+            data-testid="select-open"
+          >
+            {selecting ? t('Done selecting') : t('Select products')}
           </button>
           <button
             className={`chip${pictures ? ' on' : ''}`}
@@ -1158,6 +1354,20 @@ export default function Products() {
             : t('{n} products on sale', { n: onSale })}
         </span>
       ) : null}
+      {selecting ? (
+        <span className="muted small" data-testid="select-hint">
+          {t('Tap the round field on each product to select it.')}
+        </span>
+      ) : null}
+      {bulkDone !== null ? (
+        <div className="notice ok compact" role="status" data-testid="bulk-done">
+          {bulkDone === 0
+            ? t('Nothing to change: the selected products already had these.')
+            : bulkDone === 1
+              ? t('Changed 1 product.')
+              : t('Changed {n} products.', { n: bulkDone })}
+        </div>
+      ) : null}
       <Loaded
         state={state}
         isEmpty={(d) => !d.items.length}
@@ -1178,6 +1388,17 @@ export default function Products() {
                   seller={seller}
                   categories={catList}
                   onCategory={addCategory}
+                  pick={
+                    selecting
+                      ? {
+                          on: picked.includes(p.id),
+                          toggle: () =>
+                            setPicked((now) =>
+                              now.includes(p.id) ? now.filter((x) => x !== p.id) : [...now, p.id],
+                            ),
+                        }
+                      : undefined
+                  }
                   onChanged={(n) => {
                     changed(n);
                     if (n.type?.id !== p.type?.id) void cats.reload();
@@ -1199,6 +1420,23 @@ export default function Products() {
           </>
         )}
       </Loaded>
+      {selecting && admin ? (
+        <BulkBar
+          ids={picked}
+          seller={seller}
+          categories={catList}
+          shown={items.length}
+          allPicked={items.every((p) => picked.includes(p.id))}
+          onAll={() => setPicked((now) => [...new Set([...now, ...items.map((p) => p.id)])])}
+          onClear={() => setPicked([])}
+          onDone={(n) => {
+            setBulkDone(n);
+            setPicked([]);
+            void state.reload();
+            void cats.reload();
+          }}
+        />
+      ) : null}
     </div>
   );
 }
