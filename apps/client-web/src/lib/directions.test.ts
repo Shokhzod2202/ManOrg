@@ -32,6 +32,12 @@ describe('directions to a store (decided 2026-12-16)', () => {
     );
   });
 
+  it('opens the place’s own Naver page on the web when it is known', () => {
+    expect(naverLinks({ ...shop, naverPage: 'https://naver.me/FoEjYBtO' }, 'x').web).toBe(
+      'https://naver.me/FoEjYBtO',
+    );
+  });
+
   it('tries the apps only on phones', () => {
     expect(onPhone('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')).toBe(true);
     expect(onPhone('Mozilla/5.0 (Linux; Android 15; SM-S928N)')).toBe(true);

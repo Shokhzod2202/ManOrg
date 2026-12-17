@@ -9,6 +9,8 @@ export interface Place {
   latitude: number;
   longitude: number;
   address?: string | null;
+  /** The place's own Naver Map page, when known: the website fallback opens it. */
+  naverPage?: string | null;
 }
 
 export interface MapLinks {
@@ -48,7 +50,9 @@ export function naverLinks(p: Place, appName: string): MapLinks {
   });
   return {
     app: `nmap://route/public?${q.toString()}`,
-    web: `https://map.naver.com/p/search/${encodeURIComponent(p.address?.trim() || p.name)}`,
+    web:
+      p.naverPage ||
+      `https://map.naver.com/p/search/${encodeURIComponent(p.address?.trim() || p.name)}`,
   };
 }
 

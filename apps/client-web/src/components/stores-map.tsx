@@ -3,6 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Map as MapLibre } from 'maplibre-gl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
+import type { HalalPlace } from '../lib/halal-places';
 import { t } from '../lib/i18n';
 
 /** A store with the place it saved in the store app (Settings → Workplace location), if any. */
@@ -48,10 +49,15 @@ export function located(s: MapStore): s is MapStore & { latitude: number; longit
 export function StoresMap({
   stores,
   onOther,
+  places = [],
+  onPlace,
 }: {
   stores: MapStore[];
   /** A store the client has not joined was tapped. */
   onOther?: (s: MapStore) => void;
+  /** Decided 2026-12-16 (owner): the halal shops map's places, as small dots under the stores. */
+  places?: HalalPlace[];
+  onPlace?: (p: HalalPlace) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
@@ -64,6 +70,11 @@ export function StoresMap({
     .join('|');
   const other = useRef(onOther);
   other.current = onOther;
+  const placeTap = useRef(onPlace);
+  placeTap.current = onPlace;
+  const placeList = useRef(places);
+  placeList.current = places;
+  const placeKey = places.map((p) => p.id).join('|');
 
   useEffect(() => {
     let gone = false;
@@ -94,6 +105,10 @@ export function StoresMap({
             'bottom-right',
           );
           map.current = m;
+          drawPlaces(m, placeList.current, (id) => {
+            const p = placeList.current.find((x) => x.id === id);
+            if (p) placeTap.current?.(p);
+          });
         }
         for (const s of pins) {
           const el = document.createElement('button');
@@ -149,6 +164,16 @@ export function StoresMap({
     // `key` stands for the pins; `pins` is a new array on every render.
   }, [key, router]);
 
+  // The places change (filters, loading) without the map being made again.
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    drawPlaces(m, placeList.current, (id) => {
+      const p = placeList.current.find((x) => x.id === id);
+      if (p) placeTap.current?.(p);
+    });
+  }, [placeKey]);
+
   useEffect(
     () => () => {
       map.current?.remove();
@@ -166,4 +191,111 @@ export function StoresMap({
       data-testid="stores-map"
     />
   );
+}
+
+/** The colours of the place dots (HayPay's own; the stores keep their logo pins). */
+export const PLACE_COLOURS: Record<HalalPlace['kind'], string> = {
+  shop: '#1f8a70',
+  restaurant: '#d9622b',
+  cis: '#3b5bdb',
+};
+
+const SOURCE = 'halal-places';
+
+function asGeoJson(places: HalalPlace[]) {
+  return {
+    type: 'FeatureCollection' as const,
+    features: places.map((p) => ({
+      type: 'Feature' as const,
+      properties: { id: p.id, kind: p.kind },
+      geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
+    })),
+  };
+}
+
+/**
+ * Decided 2026-12-16 (owner): the places as dots, grouped into numbered circles when zoomed out.
+ * A circle zooms in on its places; a dot opens the place's card.
+ */
+function drawPlaces(m: MapLibre, places: HalalPlace[], onTap: (id: string) => void): void {
+  const draw = () => {
+    const data = asGeoJson(places);
+    const existing = m.getSource(SOURCE) as { setData(d: unknown): void } | undefined;
+    if (existing) {
+      existing.setData(data);
+      return;
+    }
+    m.addSource(SOURCE, {
+      type: 'geojson',
+      data,
+      cluster: true,
+      clusterRadius: 44,
+      clusterMaxZoom: 13,
+    });
+    m.addLayer({
+      id: 'place-groups',
+      type: 'circle',
+      source: SOURCE,
+      filter: ['has', 'point_count'],
+      paint: {
+        'circle-color': '#ffffff',
+        'circle-stroke-color': '#5b6b66',
+        'circle-stroke-width': 2,
+        'circle-radius': ['step', ['get', 'point_count'], 14, 10, 18, 50, 22],
+      },
+    });
+    m.addLayer({
+      id: 'place-group-count',
+      type: 'symbol',
+      source: SOURCE,
+      filter: ['has', 'point_count'],
+      layout: {
+        'text-field': ['get', 'point_count_abbreviated'],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 12,
+        'text-allow-overlap': true,
+      },
+      paint: { 'text-color': '#1d2925' },
+    });
+    m.addLayer({
+      id: 'place-dots',
+      type: 'circle',
+      source: SOURCE,
+      filter: ['!', ['has', 'point_count']],
+      paint: {
+        'circle-color': [
+          'match',
+          ['get', 'kind'],
+          'shop',
+          PLACE_COLOURS.shop,
+          'restaurant',
+          PLACE_COLOURS.restaurant,
+          PLACE_COLOURS.cis,
+        ],
+        'circle-radius': 7,
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 2,
+      },
+    });
+    m.on('click', 'place-groups', (e) => {
+      const f = e.features?.[0];
+      if (!f || f.geometry.type !== 'Point') return;
+      const id = f.properties?.cluster_id as number;
+      const center = f.geometry.coordinates as [number, number];
+      const src = m.getSource(SOURCE) as unknown as {
+        getClusterExpansionZoom(id: number): Promise<number>;
+      };
+      void src.getClusterExpansionZoom(id).then((zoom) => m.easeTo({ center, zoom }));
+    });
+    m.on('click', 'place-dots', (e) => {
+      const id = e.features?.[0]?.properties?.id as string | undefined;
+      if (id) onTap(id);
+    });
+    for (const layer of ['place-groups', 'place-dots']) {
+      m.on('mouseenter', layer, () => (m.getCanvas().style.cursor = 'pointer'));
+      m.on('mouseleave', layer, () => (m.getCanvas().style.cursor = ''));
+    }
+  };
+  if (m.isStyleLoaded()) draw();
+  else m.once('load', draw);
 }
