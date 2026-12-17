@@ -5,10 +5,7 @@
 .client {
   max-width: 560px;
   margin: 0 auto;
-  /* The space under the last item: the tab bar plus this gap. */
-  --client-end-gap: 34px;
-  padding: 12px 14px
-    calc(var(--tab-float) + var(--tab-body) + var(--safe-bottom) + var(--client-end-gap));
+  padding: 12px 14px calc(var(--tab-float) + var(--tab-body) + var(--safe-bottom) + 34px);
 }
 .client .top {
   margin: -12px -14px 8px;
@@ -834,9 +831,9 @@ button.scanned-minus {
 .pay-bar {
   position: sticky;
   /* 8px above the tab bar. The page (.client) is the scroller, and a sticky bottom is measured
-     from inside its bottom padding, which already clears the tab bar, so only the extra gap is
-     taken back. Measured from the screen's edge, the bar floated ~120px too high. */
-  bottom: calc(8px - var(--client-end-gap));
+     from inside its bottom padding, which already clears the tab bar plus 34px, so only that
+     34px is taken back. Measured from the screen's edge, the bar floated ~120px too high. */
+  bottom: calc(8px - 34px);
   z-index: 5;
   display: flex;
   align-items: center;
