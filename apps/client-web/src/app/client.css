@@ -837,7 +837,11 @@ button.scanned-minus {
 }
 .pay-bar {
   position: sticky;
-  bottom: calc(var(--tab-float) + var(--tab-body) + var(--safe-bottom) + 8px);
+  /* 8px above the tab bar. The page (.client) is the scroller, and a sticky bottom is measured
+     from inside its bottom padding, which already clears the tab bar plus 34px, so only that
+     34px is taken back. Measured from the screen's edge, the bar floated ~120px too high. */
+  bottom: calc(8px - 34px);
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
