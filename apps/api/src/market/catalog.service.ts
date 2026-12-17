@@ -32,6 +32,7 @@ import { CONTENT_TYPES, newKey, parseKey, sniffImage } from '../storage/storage-
 import { MAX_PRODUCT_IMAGE_BYTES } from '../products/products.service';
 import { StorageService } from '../storage/storage.service';
 import type { SellUnit } from './sell-unit';
+import { barcodeForms } from './gtin';
 import { parseScaleBarcode, scaleItemBarcodes } from './scale-barcode';
 import { productsNeedingCount } from './stock-ledger';
 import { GeocodeService } from '../organizations/geocode';
@@ -715,7 +716,11 @@ export class CatalogService {
         });
       // A scale label (decided 2026-12-09) is found by its item code; one label is one pack.
       const scale = parseScaleBarcode(code);
-      const exact = await find([code]);
+      // Decided 2026-12-17 (owner): as in HayPay (2026-12-12), a shop barcode is also found under
+      // its other written forms (UPC-A with or without a 0 in front, UPC-E), because the phone
+      // reports either form. The form as read wins when both are saved.
+      const others = barcodeForms(code).filter((f) => f !== code);
+      const exact = (await find([code])) ?? (others.length ? await find(others) : null);
       const hit = exact ?? (scale ? await find(scaleItemBarcodes(code)) : null);
       if (!hit) throw Errors.notFound('Barcode');
       const product = await this.find(tx, org, hit.productId);
