@@ -2612,4 +2612,18 @@ export const ru: Record<string, string> = {
   'Payment under manual check': 'Оплата на ручной проверке',
   'The bank SMS did not confirm {amount} from {sender}. They may leave; check the transfer later in Handheld checkout.':
     'SMS банка не подтвердило {amount} от {sender}. Клиент может уйти; проверьте перевод позже в разделе «Касса на телефоне».',
+  'Order {name}': 'Заказать {name}',
+  'No supplier sells this item yet. A supplier product with the same barcode shows here.':
+    'Этот товар пока не продаёт ни один поставщик. Товар поставщика с тем же штрихкодом появится здесь.',
+  '{n} suppliers sell it. Cheapest first.': 'Продают {n} поставщика. Сначала самый дешёвый.',
+  'Added {q} to the truck for {name}.': 'Добавлено {q} на машину для {name}.',
+  'Sold by the box of {n}': 'Продаётся коробками по {n}',
+  'Price per item': 'Цена за штуку',
+  'On the truck: {q}': 'На машине: {q}',
+  'In the order for {date}: {q}': 'В заказе на {date}: {q}',
+  'Decrease quantity': 'Уменьшить количество',
+  'Increase quantity': 'Увеличить количество',
+  'Add to truck': 'На машину',
+  'Add to the order for {date}': 'Добавить в заказ на {date}',
+  'Open the truck': 'Открыть машину',
 };

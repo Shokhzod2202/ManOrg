@@ -145,3 +145,4 @@ Feature ideas beyond these flows go in [`roadmap.md`](roadmap.md).
   cancels a test order in a demo organization every hour and alerts on failure.
 - 2026-12-16: `apps/client-web/e2e/flow.cjs` no longer gets past the first scan since stores default to "scan only inside the store"; set `scanAnywhere: true` in its store setup and run it in CI (`apps/client-web/e2e/flow.cjs`).
 - 2026-12-16: Add a Stores-map step to `apps/client-web/e2e/flow.cjs` at 360×640 in Russian that opens a place card and checks the map still draws under the scrolling panel and the place chips stay tappable (`apps/client-web/src/app/client.css`).
+- 2026-12-17: Scan's Order sheet adds to the truck or a placed order from the item card; add a live-API step to `apps/market-web/e2e/flow.cjs` that scans a barcode two distributors sell, adds to one truck and one placed order, and checks the change request (`apps/market-web/src/components/scan-order.tsx`).

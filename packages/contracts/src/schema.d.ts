@@ -4720,6 +4720,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/products/{id}/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Order an item from the Scan screen: every supplier that sells it (decided 2026-12-17)
+         * @description For one of the store's own items, each approved supplier selling the same product, linked by a shared barcode in any GTIN form (UPC-A, EAN-13, ...) or by a match the store chose by hand. A supplier product the store matched by hand to another item is left out. Each offer has the store's own price (tier and sale applied, as in the supplier catalog), what is on the caller's truck for that product, and that supplier's placed orders for this store from today on whose delivery is not completed, with their lines so a change request can send the whole new list. Cheapest first. Read only: adding goes through PUT /market/order-drafts/{supplierId} and POST /orders/{id}/change-requests, which check and audit it. Needs orders.place.
+         */
+        get: operations["listProductOffers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/products/{id}/tier-prices": {
         parameters: {
             query?: never;
@@ -10450,6 +10470,50 @@ export interface components {
             lines: components["schemas"]["OrderDraftLine"][];
             /** Format: date */
             deliveryDate?: string | null;
+        };
+        /** @description One supplier's product that is the same as the store's item (decided 2026-12-17). */
+        ProductOffer: {
+            supplier: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                logoUrl: string | null;
+            };
+            product: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                sellUnit: "box" | "item" | "both";
+                caseQuantity: number | null;
+                available: boolean;
+                imageUrl: string | null;
+            };
+            /** @description The store's price now, sale applied. */
+            yourPrice: number | null;
+            /** @description The price before a sale. */
+            regularPrice: number | null;
+            sale: {
+                salePrice: number;
+                /** Format: date */
+                until: string | null;
+            } | null;
+            /** @description Quantity of this product on the caller's truck for this supplier. */
+            onTruck: number;
+            openOrders: {
+                /** Format: uuid */
+                id: string;
+                /** Format: date */
+                deliveryDate: string;
+                version: number;
+                /** @description This product in the order now. */
+                quantity: number;
+                lines: {
+                    /** Format: uuid */
+                    productId: string;
+                    quantity: number;
+                }[];
+            }[];
         };
         OrderDraft: {
             /** Format: uuid */
@@ -20868,6 +20932,42 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listProductOffers: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        product: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        };
+                        items: components["schemas"]["ProductOffer"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getMarketTierPrices: {
