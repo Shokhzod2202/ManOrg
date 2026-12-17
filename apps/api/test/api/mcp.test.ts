@@ -517,6 +517,8 @@ describe('API keys on the MCP endpoint', () => {
     ).body.key as string;
     const names = await toolNames(key);
     expect(names).toContain('list_products');
+    // Decided 2026-12-17 (owner): who sells a store item, read only.
+    expect(names).toContain('product_offers');
     expect(names).not.toContain('create_product');
   });
 

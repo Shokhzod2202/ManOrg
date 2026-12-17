@@ -471,4 +471,15 @@ export const ko: Record<string, string> = {
   '{seconds} s': '{seconds}초',
   'You showed the waiting pass at the door. This page turns Paid when the store confirms it.':
     '출입구에서 대기 패스를 보여주셨습니다. 매장이 확인하면 이 화면이 결제 완료로 바뀝니다.',
+  Directions: '길찾기',
+  'Directions in {app}': '{app}에서 길찾기',
+  KakaoMap: '카카오맵',
+  'Naver Map': '네이버 지도',
+  'Halal shop': '할랄 마트',
+  'Halal restaurant': '할랄 식당',
+  'Russian/Uzbek shop': '러시아·우즈베크 마트',
+  'Halal shops': '할랄 마트',
+  Restaurants: '식당',
+  'Russian/Uzbek shops': '러시아·우즈베크 마트',
+  Call: '전화',
 };

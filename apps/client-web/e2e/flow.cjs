@@ -117,9 +117,12 @@ async function setUpStore() {
 
   const typeCode = async (page, code) => {
     // The client app hides the typed barcode behind a link while the camera can be used.
+    // Wait for either one: the link can render a moment after the page, and checking only once
+    // made CI miss it and then wait for a box that never opened.
     const open = page.locator('[data-testid=type-code]');
-    if (await open.count()) await open.click();
     const box = page.locator('input[aria-label=Barcode]');
+    await open.or(box).first().waitFor();
+    if (await open.isVisible()) await open.click();
     await box.fill(code);
     await box.press('Enter');
   };

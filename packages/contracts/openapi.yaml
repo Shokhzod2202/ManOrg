@@ -8658,6 +8658,41 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /market/products/{id}/offers:
+    get:
+      operationId: listProductOffers
+      summary: 'Order an item from the Scan screen: every supplier that sells it (decided 2026-12-17)'
+      description: "For one of the store's own items, each approved supplier selling the same product, linked by a shared barcode in any GTIN form (UPC-A, EAN-13, ...) or by a match the store chose by hand. A supplier product the store matched by hand to another item is left out. Each offer has the store's own price (tier and sale applied, as in the supplier catalog), what is on the caller's truck for that product, and that supplier's placed orders for this store from today on whose delivery is not completed, with their lines so a change request can send the whole new list. Cheapest first. Read only: adding goes through PUT /market/order-drafts/{supplierId} and POST /orders/{id}/change-requests, which check and audit it. Needs orders.place."
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [product, items]
+                properties:
+                  product:
+                    type: object
+                    required: [id, name]
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string }
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ProductOffer' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /market/products/{id}/tier-prices:
     get:
       operationId: getMarketTierPrices
@@ -8811,6 +8846,12 @@ paths:
     get:
       operationId: lookupMarketBarcode
       summary: Which product carries a scanned barcode (M1)
+      description: >-
+        Decided 2026-12-17 (owner): a shop barcode is also found under its other written forms
+        (UPC-A with or without a 0 in front, UPC-E, GTIN-14), because phones report a UPC-A label
+        as EAN-13 with a 0 in front. The code as read wins when both forms are saved. Own codes
+        (such as the POS item code 0007) and scale labels keep their own rules. 404 when no
+        product of this organization carries the code.
       tags:
         - market
       x-tenant-scoped: true
@@ -22331,6 +22372,59 @@ components:
           maxItems: 500
           items: { $ref: '#/components/schemas/OrderDraftLine' }
         deliveryDate: { type: [string, 'null'], format: date }
+    ProductOffer:
+      type: object
+      description: "One supplier's product that is the same as the store's item (decided 2026-12-17)."
+      required: [supplier, product, yourPrice, regularPrice, sale, onTruck, openOrders]
+      properties:
+        supplier:
+          type: object
+          required: [id, name, logoUrl]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            logoUrl: { type: [string, 'null'] }
+        product:
+          type: object
+          required: [id, name, sellUnit, caseQuantity, available, imageUrl]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            sellUnit: { type: string, enum: [box, item, both] }
+            caseQuantity: { type: [integer, 'null'] }
+            available: { type: boolean }
+            imageUrl: { type: [string, 'null'] }
+        yourPrice: { type: [integer, 'null'], description: "The store's price now, sale applied." }
+        regularPrice: { type: [integer, 'null'], description: 'The price before a sale.' }
+        sale:
+          type: [object, 'null']
+          required: [salePrice, until]
+          properties:
+            salePrice: { type: integer }
+            until: { type: [string, 'null'], format: date }
+        onTruck:
+          {
+            type: integer,
+            description: "Quantity of this product on the caller's truck for this supplier.",
+          }
+        openOrders:
+          type: array
+          items:
+            type: object
+            required: [id, deliveryDate, version, quantity, lines]
+            properties:
+              id: { type: string, format: uuid }
+              deliveryDate: { type: string, format: date }
+              version: { type: integer }
+              quantity: { type: integer, description: 'This product in the order now.' }
+              lines:
+                type: array
+                items:
+                  type: object
+                  required: [productId, quantity]
+                  properties:
+                    productId: { type: string, format: uuid }
+                    quantity: { type: integer }
     OrderDraft:
       type: object
       required: [id, supplier, lines, lineCount, estimatedTotal, deliveryDate, updatedAt]

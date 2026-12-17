@@ -3,8 +3,11 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { AuthButtons, GuestWelcome } from '../../../components/guest';
 import { Welcome } from '../../../components/welcome';
+import { Directions } from '../../../components/directions';
+import { PlaceCard, PlaceFilter, useHalalPlaces } from '../../../components/place-card';
+import { type HalalPlace, withoutHayPayStores } from '../../../lib/halal-places';
 import { Icon } from '../../../components/icons';
-import { type MapStore, StoresMap } from '../../../components/stores-map';
+import { type MapStore, StoresMap, located } from '../../../components/stores-map';
 import { Loaded } from '../../../components/ui';
 import { get } from '../../../lib/api';
 import { count } from '../../../lib/format';
@@ -32,11 +35,20 @@ function GuestStores() {
     () => (id ? get<StorePage>(storePath(id, true)) : Promise.resolve(null)),
     [id],
   );
+  const halal = useHalalPlaces();
+  const [place, setPlace] = useState<HalalPlace | null>(null);
   if (!id || (state.error && !state.data)) return <GuestWelcome />;
+  const stores = state.data ? [state.data.store] : [];
   return (
     <div className="stack stores-on-map">
-      <StoresMap stores={state.data ? [state.data.store] : []} />
+      <StoresMap
+        stores={stores}
+        places={withoutHayPayStores(halal.visible, stores)}
+        onPlace={setPlace}
+      />
       <section className="map-panel stack" data-testid="map-panel">
+        <PlaceFilter {...halal} />
+        {place ? <PlaceCard place={place} onClose={() => setPlace(null)} /> : null}
         <h1 className="map-panel-title">{t('Your stores')}</h1>
         <Loaded state={state}>
           {(p) =>
@@ -82,6 +94,8 @@ function MemberStores() {
   const state = useLoad(() => get<{ stores: StoreRow[] }>('/client/stores'));
   const all = useLoad(() => get<{ stores: AnyStore[] }>('/client/map'));
   const [picked, setPicked] = useState<AnyStore | null>(null);
+  const halal = useHalalPlaces();
+  const [place, setPlace] = useState<HalalPlace | null>(null);
   const unread = useUnread();
   const others = (all.data?.stores ?? []).filter((s) => !s.joined);
   // Decided 2026-12-10 (owner): no store yet → a welcome, not an empty list. Since 2026-12-16 the
@@ -93,10 +107,20 @@ function MemberStores() {
     <div className="stack stores-on-map">
       <StoresMap
         stores={[...(state.data?.stores ?? []), ...others]}
-        onOther={(s) => setPicked(others.find((o) => o.id === s.id) ?? null)}
+        onOther={(s) => {
+          setPlace(null);
+          setPicked(others.find((o) => o.id === s.id) ?? null);
+        }}
+        places={withoutHayPayStores(halal.visible, all.data?.stores ?? state.data?.stores ?? [])}
+        onPlace={(p) => {
+          setPicked(null);
+          setPlace(p);
+        }}
       />
       <section className="map-panel stack" data-testid="map-panel">
+        <PlaceFilter {...halal} />
         {picked ? <OtherStore store={picked} onClose={() => setPicked(null)} /> : null}
+        {place ? <PlaceCard place={place} onClose={() => setPlace(null)} /> : null}
         <h1 className="map-panel-title">{t('Your stores')}</h1>
         <Loaded
           state={state}
@@ -175,6 +199,16 @@ function OtherStore({ store, onClose }: { store: AnyStore; onClose: () => void }
           {t('You cannot scan and pay here with HayPay for now.')}
         </span>
       )}
+      {located(store) ? (
+        <Directions
+          place={{
+            name: store.name,
+            latitude: store.latitude,
+            longitude: store.longitude,
+            address: store.address,
+          }}
+        />
+      ) : null}
     </div>
   );
 }

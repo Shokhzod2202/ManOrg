@@ -330,6 +330,17 @@ export const TOOLS: Tool[] = [
     call: () => ({ method: 'GET', path: '/market/suppliers' }),
   }),
   tool({
+    name: 'product_offers',
+    title: 'Who sells one of our items',
+    description:
+      "For one of this store's own items (find it with find_product_by_barcode), every approved supplier selling the same product (shared barcode, or a match chosen by hand), cheapest first: the store's price, what is on the truck, and placed orders that can still change. Read only; order with place_order.",
+    input: z.object({ product_id: id('product') }),
+    write: false,
+    scope: 'orders',
+    types: STORES,
+    call: (a) => ({ method: 'GET', path: `/market/products/${a.product_id}/offers` }),
+  }),
+  tool({
     name: 'supplier_catalog',
     title: "A supplier's products and prices",
     description:

@@ -476,4 +476,15 @@ export const uz: Record<string, string> = {
   '{seconds} s': '{seconds} s',
   'You showed the waiting pass at the door. This page turns Paid when the store confirms it.':
     'Eshikda kutish passini ko‘rsatdingiz. Do‘kon tasdiqlaganda bu sahifa «To‘landi» bo‘ladi.',
+  Directions: 'Yo‘l ko‘rsatish',
+  'Directions in {app}': '{app} orqali yo‘l ko‘rsatish',
+  KakaoMap: 'KakaoMap',
+  'Naver Map': 'Naver Map',
+  'Halal shop': 'Halol do‘kon',
+  'Halal restaurant': 'Halol restoran',
+  'Russian/Uzbek shop': 'Rus/o‘zbek do‘koni',
+  'Halal shops': 'Halol do‘konlar',
+  Restaurants: 'Restoranlar',
+  'Russian/Uzbek shops': 'Rus/o‘zbek do‘konlari',
+  Call: 'Qo‘ng‘iroq',
 };

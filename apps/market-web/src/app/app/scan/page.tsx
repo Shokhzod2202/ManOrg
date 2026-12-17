@@ -12,6 +12,7 @@ import {
   type ScanLot,
   type ScanMove,
 } from '../../../components/scan-stock';
+import { ScanOrderSheet } from '../../../components/scan-order';
 import { Scanner } from '../../../components/scanner';
 import { ErrorNote, HalalPill } from '../../../components/ui';
 import { ApiError, get, post } from '../../../lib/api';
@@ -52,6 +53,9 @@ export default function Scan() {
   const [done, setDone] = useState<string | null>(null);
   const [pass, setPass] = useState<PassCheck | null>(null);
   const [passError, setPassError] = useState<string | null>(null);
+  const [ordering, setOrdering] = useState(false);
+  // Decided 2026-12-17 (owner): a store admin orders the item from a supplier here (orders.place).
+  const canOrder = org?.role === 'admin' && org.organization.type === 'contractor';
   const act = useAction();
   const unknownScale = unknown ? parseScaleBarcode(unknown) : null;
   const result = useRef<HTMLDivElement>(null);
@@ -83,6 +87,7 @@ export default function Scan() {
       setConfirming(false);
       setDone(null);
       setPassError(null);
+      setOrdering(false);
       // Decided 2026-12-09 (PASS-4): a client's purchase pass is checked, not looked up.
       if (isPass(code)) {
         try {
@@ -106,6 +111,7 @@ export default function Scan() {
   );
 
   const closeConfirm = useCallback(() => setConfirming(false), []);
+  const closeOrder = useCallback(() => setOrdering(false), []);
 
   function askConfirm(e: FormEvent) {
     e.preventDefault();
@@ -258,6 +264,16 @@ export default function Scan() {
               setConfirming(false);
             }}
           />
+          {canOrder ? (
+            <button
+              type="button"
+              className="ghost scan-order-open"
+              onClick={() => setOrdering(true)}
+              data-testid="scan-order-open"
+            >
+              {t('Order')}
+            </button>
+          ) : null}
           {mode ? (
             <form
               className="form scan-count-form"
@@ -298,6 +314,13 @@ export default function Scan() {
           ) : null}
           {stock ? <ScanHistory lots={stock.lots} /> : null}
         </div>
+      ) : null}
+      {hit && ordering ? (
+        <ScanOrderSheet
+          productId={hit.product.id}
+          productName={hit.product.name}
+          onClose={closeOrder}
+        />
       ) : null}
       {confirmCopy ? (
         <ScanConfirm

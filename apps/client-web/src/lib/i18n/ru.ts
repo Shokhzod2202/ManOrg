@@ -485,4 +485,15 @@ export const ru: Record<string, string> = {
   '{seconds} s': '{seconds} с',
   'You showed the waiting pass at the door. This page turns Paid when the store confirms it.':
     'Вы показали пропуск ожидания на выходе. Когда магазин подтвердит, эта страница сменится на «Оплачено».',
+  Directions: 'Как добраться',
+  'Directions in {app}': 'Маршрут в {app}',
+  KakaoMap: 'KakaoMap',
+  'Naver Map': 'Naver Map',
+  'Halal shop': 'Халяль-магазин',
+  'Halal restaurant': 'Халяль-ресторан',
+  'Russian/Uzbek shop': 'Русский/узбекский магазин',
+  'Halal shops': 'Халяль-магазины',
+  Restaurants: 'Рестораны',
+  'Russian/Uzbek shops': 'Русские/узбекские магазины',
+  Call: 'Позвонить',
 };

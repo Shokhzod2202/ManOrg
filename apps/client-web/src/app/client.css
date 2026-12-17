@@ -447,6 +447,9 @@ main.client:has(.stores-on-map) > * {
 }
 .map-panel {
   gap: 6px;
+  /* Rows keep their own height and the panel scrolls, instead of the grid
+     squeezing rows that scroll sideways (the filter chips). */
+  grid-auto-rows: max-content;
   margin-top: 4px;
   max-height: 42vh;
   max-height: 42dvh;
@@ -454,6 +457,10 @@ main.client:has(.stores-on-map) > * {
   overscroll-behavior: contain;
   padding: 12px 16px 6px;
   background: var(--card);
+  /* 99% instead of solid: when the panel scrolls, Chrome treats a solid
+     scroller as covering the map and skips drawing the map under it,
+     leaving a grey block below the panel. */
+  background: color-mix(in srgb, var(--card) 99%, transparent);
   border-radius: var(--radius);
   box-shadow: 0 10px 28px -14px rgb(16 24 40 / 45%);
 }
@@ -830,7 +837,11 @@ button.scanned-minus {
 }
 .pay-bar {
   position: sticky;
-  bottom: calc(var(--tab-float) + var(--tab-body) + var(--safe-bottom) + 8px);
+  /* 8px above the tab bar. The page (.client) is the scroller, and a sticky bottom is measured
+     from inside its bottom padding, which already clears the tab bar plus 34px, so only that
+     34px is taken back. Measured from the screen's edge, the bar floated ~120px too high. */
+  bottom: calc(8px - 34px);
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -908,4 +919,76 @@ button.scanned-minus {
     max-width: none;
     padding-bottom: calc(22px + var(--safe-bottom));
   }
+}
+
+/* Decided 2026-12-16 (owner): directions to a store in KakaoMap or Naver Map. */
+.directions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.directions .row > button {
+  flex: 1;
+  min-height: 44px;
+}
+
+/* Decided 2026-12-16 (owner): the halal shops map's places on HayPay's map. */
+.place-filter {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* One row that stays at the top of the panel while it scrolls, so the
+     filter is in reach even on small phones with a card open. */
+  position: sticky;
+  top: -12px;
+  z-index: 1;
+  margin: -12px -16px 0;
+  padding: 12px 16px 4px;
+  background: color-mix(in srgb, var(--card) 99%, transparent);
+}
+.place-filter::-webkit-scrollbar {
+  display: none;
+}
+button.place-chip {
+  flex: none;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line, #d9e2de);
+  background: transparent;
+  color: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  opacity: 0.55;
+}
+button.place-chip.on {
+  opacity: 1;
+  background: var(--card, #fff);
+}
+.place-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+  flex: none;
+}
+.place-kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--muted, #5b6b66);
+}
+.place-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
 }

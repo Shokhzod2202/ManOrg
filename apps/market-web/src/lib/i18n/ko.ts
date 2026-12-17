@@ -2572,4 +2572,19 @@ export const ko: Record<string, string> = {
   'Payment under manual check': '결제 직접 확인 중',
   'The bank SMS did not confirm {amount} from {sender}. They may leave; check the transfer later in Handheld checkout.':
     '은행 문자로 {sender}님의 {amount} 입금이 확인되지 않았습니다. 고객은 나가도 됩니다. 나중에 휴대용 계산에서 이체를 확인하세요.',
+  'Order {name}': '{name} 발주',
+  'No supplier sells this item yet. A supplier product with the same barcode shows here.':
+    '아직 이 상품을 파는 공급처가 없습니다. 같은 바코드의 공급처 상품이 있으면 여기에 표시됩니다.',
+  '{n} suppliers sell it. Cheapest first.':
+    '공급처 {n}곳에서 판매합니다. 가장 싼 곳부터 표시합니다.',
+  'Added {q} to the truck for {name}.': '{name} 트럭에 {q} 담았습니다.',
+  'Sold by the box of {n}': '{n}개들이 박스 단위로 판매',
+  'Price per item': '개당 가격',
+  'On the truck: {q}': '트럭에 담음: {q}',
+  'In the order for {date}: {q}': '{date} 주문에 있음: {q}',
+  'Decrease quantity': '수량 줄이기',
+  'Increase quantity': '수량 늘리기',
+  'Add to truck': '트럭에 담기',
+  'Add to the order for {date}': '{date} 주문에 추가',
+  'Open the truck': '트럭 열기',
 };

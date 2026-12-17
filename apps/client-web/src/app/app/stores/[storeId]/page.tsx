@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { ProductTile } from '../../../../components/cards';
+import { Directions } from '../../../../components/directions';
 import { Icon } from '../../../../components/icons';
 import { Loaded } from '../../../../components/ui';
 import { get } from '../../../../lib/api';
@@ -52,6 +53,16 @@ export default function Store() {
               ) : null}
             </Link>
           </div>
+          {typeof p.store.latitude === 'number' && typeof p.store.longitude === 'number' ? (
+            <Directions
+              place={{
+                name: p.store.name,
+                latitude: p.store.latitude,
+                longitude: p.store.longitude,
+                address: p.store.address,
+              }}
+            />
+          ) : null}
           {guest ? null : (
             <div className="card row between">
               <span>{t('Coupon balance')}</span>
