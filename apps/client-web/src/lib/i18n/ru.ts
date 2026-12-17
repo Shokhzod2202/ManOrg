@@ -496,4 +496,19 @@ export const ru: Record<string, string> = {
   Restaurants: 'Рестораны',
   'Russian/Uzbek shops': 'Русские/узбекские магазины',
   Call: 'Позвонить',
+  Mosque: 'Мечеть',
+  Mosques: 'Мечети',
+  'Near me': 'Рядом со мной',
+  'Your current store': 'Ваш текущий магазин',
+  'Your connected stores ({n})': 'Подключённые магазины ({n})',
+  'Finding where you are…': 'Определяем, где вы…',
+  'Allow location for HayPay in your phone settings to see places near you.':
+    'Чтобы видеть места рядом, разрешите HayPay доступ к геолокации в настройках телефона.',
+  'Could not find where you are. Try again outside or with Wi-Fi on.':
+    'Не удалось определить, где вы. Попробуйте на улице или с включённым Wi-Fi.',
+  'The mosque list is coming soon.': 'Список мечетей скоро появится.',
+  'Nothing found near you yet.': 'Рядом с вами пока ничего не найдено.',
+  '{n} closest stores': '{n} ближайших магазинов',
+  '{n} closest restaurants': '{n} ближайших ресторанов',
+  '{n} closest mosques': '{n} ближайших мечетей',
 };

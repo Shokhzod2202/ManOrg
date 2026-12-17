@@ -474,6 +474,107 @@ main.client:has(.stores-on-map) > * {
   margin: 0;
   font-size: 1.05rem;
 }
+/* Decided 2026-12-17 (owner): the panel stays small: the current store, then the connected
+   stores folded away in a list that opens and scrolls on its own. */
+.map-panel-label {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+.map-panel .current-store {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+button.connected-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 2px;
+  border: 0;
+  border-top: 1px solid var(--line, #d9e2de);
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.map-panel .connected-list {
+  max-height: 30vh;
+  max-height: 30dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* Decided 2026-12-17 (owner): Near me, with Stores, Restaurants and Mosques. */
+.near-me {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+button.near-me-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--green);
+  background: transparent;
+  color: var(--green);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+button.near-me-toggle.on {
+  background: var(--green);
+  color: var(--on-primary, #fff);
+}
+.near-me-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.near-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+button.near-row {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--line, #d9e2de);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-align: left;
+}
+button.near-row .grow {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.near-row:last-child {
+  border-bottom: 0;
+}
+button.near-row img {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
 .map-panel-auth {
   flex-wrap: wrap;
   gap: 8px;
@@ -507,23 +608,42 @@ main.client:has(.stores-on-map) > * {
   object-fit: cover;
   background: #fff;
 }
-/* Decided 2026-12-16 (owner): stores the client has not joined are lighter and smaller; a store
-   that does not use HayPay yet is grey. */
-.store-pin.other {
-  width: 34px;
-  height: 34px;
-  min-height: 34px;
-  border: 2px solid var(--green);
-  background: #fff;
-  color: var(--green);
-  font-size: 0.9rem;
+/* Decided 2026-12-17 (owner): a store the client has not joined is a small dot with its name,
+   like the other places, without its logo. */
+button.store-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
-.store-pin.no-haypay {
-  border-color: #fff;
-  background: var(--muted);
-  color: #fff;
-  filter: grayscale(1);
-  opacity: 0.75;
+.store-dot-mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--green);
+  box-shadow: 0 1px 4px rgb(16 24 40 / 35%);
+}
+.store-dot.no-haypay .store-dot-mark {
+  background: #8a948f;
+}
+.store-dot-name {
+  max-width: 9.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  color: #2d3a36;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 2px #fff,
+    0 0 3px #fff;
 }
 .map-other {
   display: grid;
