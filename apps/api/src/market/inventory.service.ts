@@ -32,6 +32,7 @@ import { AUTO_CORRECT, AUTO_RECEIVE, autoStockInOn, supplierMatches } from './au
 import { daysUntilExpiry, nearExpiryWindow } from './near-expiry';
 import { parseSaleTime } from './sale-time';
 import { matchesSearch } from './search-text';
+import { barcodeForms } from './gtin';
 import { parseScaleBarcode, scaleItemBarcodes } from './scale-barcode';
 
 const SYSTEM_USER = '00000000-0000-4000-8000-000000000000';
@@ -109,7 +110,8 @@ export class InventoryService {
       // Decided 2026-12-10: forgiving search (see search-text.ts), done here so the apostrophe
       // kind, spaces and word order do not matter. A scale label finds its item (2026-12-09).
       const needs = await productsNeedingCount(tx, org.organizationId);
-      const scale = q.q ? scaleItemBarcodes(q.q) : [];
+      // A shop barcode in any written form (UPC-A with or without a 0 in front, UPC-E), 2026-12-17.
+      const scale = q.q ? [...barcodeForms(q.q), ...scaleItemBarcodes(q.q)] : [];
       const found = q.q
         ? products.filter(
             (p) =>
@@ -762,10 +764,21 @@ export class InventoryService {
       return p ? { productId: p.id, unitsPerScan: 1 } : { error: 'Unknown product.' };
     }
     if (l.barcode) {
-      const exact = await tx.productBarcode.findFirst({
-        where: { organizationId, barcode: l.barcode, product: { deletedAt: null } },
-        select: { productId: true, unitsPerScan: true },
-      });
+      // The form as read first, then its other written forms (UPC-A with or without a 0 in front,
+      // UPC-E), as on Scan (2026-12-17).
+      const others = barcodeForms(l.barcode).filter((f) => f !== l.barcode);
+      const exact =
+        (await tx.productBarcode.findFirst({
+          where: { organizationId, barcode: l.barcode, product: { deletedAt: null } },
+          select: { productId: true, unitsPerScan: true },
+        })) ??
+        (others.length
+          ? await tx.productBarcode.findFirst({
+              where: { organizationId, barcode: { in: others }, product: { deletedAt: null } },
+              orderBy: { barcode: 'asc' },
+              select: { productId: true, unitsPerScan: true },
+            })
+          : null);
       if (exact) return { productId: exact.productId, unitsPerScan: exact.unitsPerScan };
       const scale = parseScaleBarcode(l.barcode);
       if (scale) {

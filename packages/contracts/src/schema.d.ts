@@ -4798,7 +4798,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Which product carries a scanned barcode (M1) */
+        /**
+         * Which product carries a scanned barcode (M1)
+         * @description Decided 2026-12-17 (owner): a shop barcode is also found under its other written forms (UPC-A with or without a 0 in front, UPC-E, GTIN-14), because phones report a UPC-A label as EAN-13 with a 0 in front. The code as read wins when both forms are saved. Own codes (such as the POS item code 0007) and scale labels keep their own rules. 404 when no product of this organization carries the code.
+         */
         get: operations["lookupMarketBarcode"];
         put?: never;
         post?: never;
