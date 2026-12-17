@@ -482,4 +482,19 @@ export const ko: Record<string, string> = {
   Restaurants: '식당',
   'Russian/Uzbek shops': '러시아·우즈베크 마트',
   Call: '전화',
+  Mosque: '모스크',
+  Mosques: '모스크',
+  'Near me': '내 주변',
+  'Your current store': '지금 이용 중인 매장',
+  'Your connected stores ({n})': '연결된 매장 ({n})',
+  'Finding where you are…': '현재 위치를 찾는 중…',
+  'Allow location for HayPay in your phone settings to see places near you.':
+    '주변 장소를 보려면 휴대폰 설정에서 HayPay의 위치 접근을 허용하세요.',
+  'Could not find where you are. Try again outside or with Wi-Fi on.':
+    '현재 위치를 찾지 못했습니다. 밖에서 또는 Wi-Fi를 켜고 다시 시도하세요.',
+  'The mosque list is coming soon.': '모스크 목록은 곧 추가됩니다.',
+  'Nothing found near you yet.': '아직 주변에서 찾은 곳이 없습니다.',
+  '{n} closest stores': '가까운 매장 {n}곳',
+  '{n} closest restaurants': '가까운 식당 {n}곳',
+  '{n} closest mosques': '가까운 모스크 {n}곳',
 };

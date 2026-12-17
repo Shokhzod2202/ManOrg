@@ -4,7 +4,7 @@ import { own } from './base';
  * Decided 2026-12-16 (owner): every place on the Haydar halal shops map shows on HayPay's map too,
  * as data only (public/halal-places.json, made by scripts/import-halal-places.mjs).
  */
-export type PlaceKind = 'shop' | 'restaurant' | 'cis';
+export type PlaceKind = 'shop' | 'restaurant' | 'cis' | 'mosque';
 
 export interface HalalPlace {
   id: string;
@@ -31,6 +31,7 @@ export interface HalalPlaces {
   places: HalalPlace[];
 }
 
+/** The kinds with a show/hide chip. Mosques show only from Near me (decided 2026-12-17). */
 export const PLACE_KINDS: PlaceKind[] = ['shop', 'restaurant', 'cis'];
 
 let cached: Promise<HalalPlaces> | null = null;
@@ -46,6 +47,23 @@ export function loadHalalPlaces(): Promise<HalalPlaces> {
   return cached;
 }
 
+let mosques: Promise<HalalPlace[]> | null = null;
+
+/**
+ * Decided 2026-12-17 (owner): mosques, shown from Near me → Mosques. The owner sends the list later;
+ * until then public/mosques.json is empty and Near me says the list is coming.
+ */
+export function loadMosques(): Promise<HalalPlace[]> {
+  mosques ??= fetch(own('/mosques.json'))
+    .then((r) => (r.ok ? (r.json() as Promise<HalalPlaces>) : Promise.reject(new Error('mosques'))))
+    .then((d) => d.places.map((p) => ({ ...p, kind: 'mosque' as const })))
+    .catch(() => {
+      mosques = null;
+      return [];
+    });
+  return mosques;
+}
+
 /** Metres between two points (good enough at shop distances). */
 export function metres(aLat: number, aLng: number, bLat: number, bLng: number): number {
   const r = 6_371_000;
@@ -58,16 +76,28 @@ export function metres(aLat: number, aLng: number, bLat: number, bLng: number): 
 /** A place already on HayPay (a store within 40 m) shows once, as the HayPay store. */
 export const SAME_PLACE_M = 40;
 
+/**
+ * The same shop under the same name a little further away (a store's saved place and the map's
+ * may differ by a building or two) also shows once (decided 2026-12-17).
+ */
+export const SAME_NAME_M = 500;
+
+const plain = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
 export function withoutHayPayStores(
   places: HalalPlace[],
-  stores: { latitude?: number | null; longitude?: number | null }[],
+  stores: { name?: string; latitude?: number | null; longitude?: number | null }[],
 ): HalalPlace[] {
   const located = stores.filter(
-    (s): s is { latitude: number; longitude: number } =>
+    (s): s is { name?: string; latitude: number; longitude: number } =>
       typeof s.latitude === 'number' && typeof s.longitude === 'number',
   );
   return places.filter(
-    (p) => !located.some((s) => metres(p.lat, p.lng, s.latitude, s.longitude) < SAME_PLACE_M),
+    (p) =>
+      !located.some((s) => {
+        const m = metres(p.lat, p.lng, s.latitude, s.longitude);
+        return m < SAME_PLACE_M || (m < SAME_NAME_M && !!s.name && plain(s.name) === plain(p.name));
+      }),
   );
 }
 
@@ -75,4 +105,25 @@ export function withoutHayPayStores(
 export function firstPhone(phone: string | undefined): string | null {
   const m = phone?.match(/\+?\d[\d\s-]{6,}\d/);
   return m ? m[0].replace(/[\s-]/g, '') : null;
+}
+
+/** Decided 2026-12-17 (owner): Near me shows this many of the closest places of each kind. */
+export const NEAR_COUNT = { stores: 20, restaurants: 20, mosques: 25 } as const;
+
+/** The `count` closest points to `from`, closest first, each with its distance in metres. */
+export function nearest<T extends { lat: number; lng: number }>(
+  from: { lat: number; lng: number },
+  points: T[],
+  count: number,
+): (T & { metres: number })[] {
+  return points
+    .map((p) => ({ ...p, metres: metres(from.lat, from.lng, p.lat, p.lng) }))
+    .sort((a, b) => a.metres - b.metres)
+    .slice(0, count);
+}
+
+/** "350 m", "1.2 km", "15 km". */
+export function distanceLabel(m: number): string {
+  if (m < 1000) return `${Math.max(10, Math.round(m / 10) * 10)} m`;
+  return m < 10_000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 1000)} km`;
 }

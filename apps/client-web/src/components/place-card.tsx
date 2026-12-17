@@ -16,11 +16,13 @@ const KIND_ONE: Record<PlaceKind, string> = {
   shop: mark('Halal shop'),
   restaurant: mark('Halal restaurant'),
   cis: mark('Russian/Uzbek shop'),
+  mosque: mark('Mosque'),
 };
 const KIND_MANY: Record<PlaceKind, string> = {
   shop: mark('Halal shops'),
   restaurant: mark('Restaurants'),
   cis: mark('Russian/Uzbek shops'),
+  mosque: mark('Mosques'),
 };
 
 /** Decided 2026-12-16 (owner): the halal shops map's places, loaded once, with show/hide. */
@@ -128,9 +130,11 @@ export function PlaceCard({ place, onClose }: { place: HalalPlace; onClose: () =
           naverPage: place.naver,
         }}
       />
-      <span className="small">
-        <span className="pill">{t('Doesn’t use HayPay yet')}</span>
-      </span>
+      {place.kind === 'mosque' ? null : (
+        <span className="small">
+          <span className="pill">{t('Doesn’t use HayPay yet')}</span>
+        </span>
+      )}
     </div>
   );
 }

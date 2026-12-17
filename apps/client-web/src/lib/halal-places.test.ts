@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { firstPhone, type HalalPlaces, metres, withoutHayPayStores } from './halal-places';
+import {
+  distanceLabel,
+  firstPhone,
+  type HalalPlaces,
+  metres,
+  NEAR_COUNT,
+  nearest,
+  withoutHayPayStores,
+} from './halal-places';
 
 const data = JSON.parse(
   readFileSync(join(__dirname, '../../public/halal-places.json'), 'utf8'),
@@ -45,5 +53,56 @@ describe('halal shops map places on HayPay (decided 2026-12-16)', () => {
     expect(firstPhone('02-6404-7774, 010-2728-1193')).toBe('0264047774');
     expect(firstPhone('')).toBeNull();
     expect(firstPhone(undefined)).toBeNull();
+  });
+});
+
+describe('Near me (decided 2026-12-17)', () => {
+  const home = { lat: 37.4502, lng: 126.6575 };
+
+  it('picks the 20 closest stores and restaurants, closest first', () => {
+    const shops = nearest(
+      home,
+      data.places.filter((p) => p.kind !== 'restaurant'),
+      NEAR_COUNT.stores,
+    );
+    expect(shops).toHaveLength(20);
+    for (let i = 1; i < shops.length; i++)
+      expect(shops[i]!.metres).toBeGreaterThanOrEqual(shops[i - 1]!.metres);
+    const food = nearest(
+      home,
+      data.places.filter((p) => p.kind === 'restaurant'),
+      NEAR_COUNT.restaurants,
+    );
+    expect(food.every((p) => p.kind === 'restaurant')).toBe(true);
+    expect(NEAR_COUNT.mosques).toBe(25);
+  });
+
+  it('writes distances people read at a glance', () => {
+    expect(distanceLabel(3)).toBe('10 m');
+    expect(distanceLabel(347)).toBe('350 m');
+    expect(distanceLabel(1234)).toBe('1.2 km');
+    expect(distanceLabel(15_400)).toBe('15 km');
+  });
+
+  it('ships a mosque list in the same shape (empty until the owner sends it)', () => {
+    const m = JSON.parse(
+      readFileSync(join(__dirname, '../../public/mosques.json'), 'utf8'),
+    ) as HalalPlaces;
+    expect(Array.isArray(m.places)).toBe(true);
+  });
+});
+
+describe('one shop shows once (decided 2026-12-17)', () => {
+  it('drops a place with the HayPay store’s name a little further away', () => {
+    const place = {
+      id: 'p',
+      kind: 'shop' as const,
+      name: 'Shohona Halal Mart',
+      lat: 37.4517,
+      lng: 126.6575,
+    };
+    const other = { ...place, id: 'q', name: 'Seoul Halal Food' };
+    const store = { name: 'SHOHONA HALAL MART', latitude: 37.4502, longitude: 126.6575 };
+    expect(withoutHayPayStores([place, other], [store]).map((p) => p.id)).toEqual(['q']);
   });
 });

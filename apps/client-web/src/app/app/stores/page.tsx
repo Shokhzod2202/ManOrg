@@ -1,13 +1,15 @@
 'use client';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { AuthButtons, GuestWelcome } from '../../../components/guest';
 import { Welcome } from '../../../components/welcome';
 import { Directions } from '../../../components/directions';
+import { NearMe, type NearItem } from '../../../components/near-me';
 import { PlaceCard, PlaceFilter, useHalalPlaces } from '../../../components/place-card';
 import { type HalalPlace, withoutHayPayStores } from '../../../lib/halal-places';
 import { Icon } from '../../../components/icons';
-import { type MapStore, StoresMap, located } from '../../../components/stores-map';
+import { type MapStore, type Near, StoresMap, located } from '../../../components/stores-map';
 import { Loaded } from '../../../components/ui';
 import { get } from '../../../lib/api';
 import { count } from '../../../lib/format';
@@ -37,6 +39,8 @@ function GuestStores() {
   );
   const halal = useHalalPlaces();
   const [place, setPlace] = useState<HalalPlace | null>(null);
+  const near = useNear();
+  const router = useRouter();
   if (!id || (state.error && !state.data)) return <GuestWelcome />;
   const stores = state.data ? [state.data.store] : [];
   return (
@@ -45,11 +49,26 @@ function GuestStores() {
         stores={stores}
         places={withoutHayPayStores(halal.visible, stores)}
         onPlace={setPlace}
+        near={near.near}
+        onNear={(nid) => {
+          const i = near.find(nid);
+          if (i?.store) router.push(`/app/stores/${i.store.id}`);
+          else if (i?.place) setPlace(i.place);
+        }}
       />
       <section className="map-panel stack" data-testid="map-panel">
         <PlaceFilter {...halal} />
+        <NearMe
+          stores={stores}
+          places={halal.places}
+          onShow={near.show}
+          onPick={(i) => {
+            if (i.store) router.push(`/app/stores/${i.store.id}`);
+            else if (i.place) setPlace(i.place);
+          }}
+        />
         {place ? <PlaceCard place={place} onClose={() => setPlace(null)} /> : null}
-        <h1 className="map-panel-title">{t('Your stores')}</h1>
+        <h1 className="map-panel-label">{t('Your current store')}</h1>
         <Loaded state={state}>
           {(p) =>
             p ? (
@@ -97,16 +116,41 @@ function MemberStores() {
   const halal = useHalalPlaces();
   const [place, setPlace] = useState<HalalPlace | null>(null);
   const unread = useUnread();
+  const near = useNear();
+  const router = useRouter();
+  const [listOpen, setListOpen] = useState(false);
   const others = (all.data?.stores ?? []).filter((s) => !s.joined);
   // Decided 2026-12-10 (owner): no store yet → a welcome, not an empty list. Since 2026-12-16 the
   // map shows every store, so the welcome stays only when there is no store on the map either.
   if (state.data && state.data.stores.length === 0 && all.data && others.length === 0)
     return <Welcome />;
+  /** Near me's row, or its ring on the map: a joined store opens, others show their card. */
+  const pick = (i: NearItem) => {
+    if (i.store && i.store.joined !== false) {
+      router.push(`/app/stores/${i.store.id}`);
+      return;
+    }
+    if (i.store) {
+      setPlace(null);
+      setPicked(others.find((o) => o.id === i.store!.id) ?? null);
+      return;
+    }
+    if (i.place) {
+      setPicked(null);
+      setPlace(i.place);
+    }
+  };
+  const mapStores = [...(state.data?.stores ?? []), ...others];
   // Decided 2026-12-15 (owner): the stores float on a map of where they are.
   return (
     <div className="stack stores-on-map">
       <StoresMap
-        stores={[...(state.data?.stores ?? []), ...others]}
+        stores={mapStores}
+        near={near.near}
+        onNear={(nid) => {
+          const i = near.find(nid);
+          if (i) pick(i);
+        }}
         onOther={(s) => {
           setPlace(null);
           setPicked(others.find((o) => o.id === s.id) ?? null);
@@ -119,9 +163,9 @@ function MemberStores() {
       />
       <section className="map-panel stack" data-testid="map-panel">
         <PlaceFilter {...halal} />
+        <NearMe stores={mapStores} places={halal.places} onShow={near.show} onPick={pick} />
         {picked ? <OtherStore store={picked} onClose={() => setPicked(null)} /> : null}
         {place ? <PlaceCard place={place} onClose={() => setPlace(null)} /> : null}
-        <h1 className="map-panel-title">{t('Your stores')}</h1>
         <Loaded
           state={state}
           isEmpty={(d) => d.stores.length === 0}
@@ -129,47 +173,100 @@ function MemberStores() {
             'You have not joined a store yet. Go to a store on the map that uses HayPay and tap Scan inside: you are connected by yourself.',
           )}
         >
-          {({ stores }) => (
-            <div className="list" data-testid="store-list">
-              {stores.map((s) => (
+          {({ stores }) => {
+            // Decided 2026-12-17 (owner): the store in use first; the rest fold away so the
+            // panel stays small with 10 to 15 stores.
+            const current = stores.find((s) => s.id === lastStore()) ?? stores[0]!;
+            return (
+              <>
+                <h1 className="map-panel-label">{t('Your current store')}</h1>
                 <Link
-                  key={s.id}
-                  href={`/app/stores/${s.id}`}
-                  className="list-row"
-                  data-testid="store-row"
+                  href={`/app/stores/${current.id}`}
+                  className="list-row current-store"
+                  data-testid="current-store"
                 >
-                  {s.logoUrl ? (
-                    <img
-                      src={s.logoUrl}
-                      alt=""
-                      width={36}
-                      height={36}
-                      className="app-bar-store-logo"
-                    />
-                  ) : (
-                    <Icon name="store" />
-                  )}
+                  <StoreLogo store={current} />
                   <span className="grow">
-                    <strong>{s.name}</strong>
-                    {s.address ? <span className="muted small"> · {s.address}</span> : null}
-                    {unread.of(s.id) > 0 ? (
-                      <span className="pill ok" data-testid="store-unread">
-                        {t('{n} new messages', { n: unread.of(s.id) })}
+                    <strong>{current.name}</strong>
+                    {unread.of(current.id) > 0 ? (
+                      <span className="pill ok">
+                        {t('{n} new messages', { n: unread.of(current.id) })}
                       </span>
-                    ) : null}
-                    {s.basketCount > 0 ? (
-                      <span className="pill warn">{count(s.basketCount, 'item')}</span>
                     ) : null}
                   </span>
                   <Icon name="right" />
                 </Link>
-              ))}
-            </div>
-          )}
+                <button
+                  type="button"
+                  className="connected-toggle"
+                  aria-expanded={listOpen}
+                  aria-controls="connected-stores"
+                  onClick={() => setListOpen((o) => !o)}
+                  data-testid="connected-toggle"
+                >
+                  {t('Your connected stores ({n})', { n: stores.length })}
+                  <Icon name={listOpen ? 'down' : 'right'} size={16} />
+                </button>
+                {listOpen ? (
+                  <div
+                    className="list connected-list"
+                    id="connected-stores"
+                    data-testid="store-list"
+                  >
+                    {stores.map((s) => (
+                      <Link
+                        key={s.id}
+                        href={`/app/stores/${s.id}`}
+                        className="list-row"
+                        data-testid="store-row"
+                      >
+                        <StoreLogo store={s} />
+                        <span className="grow">
+                          <strong>{s.name}</strong>
+                          {s.address ? <span className="muted small"> · {s.address}</span> : null}
+                          {unread.of(s.id) > 0 ? (
+                            <span className="pill ok" data-testid="store-unread">
+                              {t('{n} new messages', { n: unread.of(s.id) })}
+                            </span>
+                          ) : null}
+                          {s.basketCount > 0 ? (
+                            <span className="pill warn">{count(s.basketCount, 'item')}</span>
+                          ) : null}
+                        </span>
+                        <Icon name="right" />
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
+              </>
+            );
+          }}
         </Loaded>
       </section>
     </div>
   );
+}
+
+function StoreLogo({ store }: { store: { logoUrl?: string | null } }) {
+  return store.logoUrl ? (
+    <img src={store.logoUrl} alt="" width={36} height={36} className="app-bar-store-logo" />
+  ) : (
+    <Icon name="store" />
+  );
+}
+
+/** Near me's places on the map, and its rows by id (for a tapped ring). */
+function useNear() {
+  const [near, setNear] = useState<Near | null>(null);
+  const [items, setItems] = useState<NearItem[]>([]);
+  return {
+    near,
+    show: (n: Near | null, list: NearItem[]) => {
+      setNear(n);
+      setItems(list);
+    },
+    find: (id: string) => items.find((i) => i.id === id),
+  };
 }
 
 /**
