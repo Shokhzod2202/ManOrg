@@ -2619,4 +2619,19 @@ export const uz: Record<string, string> = {
   'Payment under manual check': 'To‘lov qo‘lda tekshirilmoqda',
   'The bank SMS did not confirm {amount} from {sender}. They may leave; check the transfer later in Handheld checkout.':
     'Bank SMS {sender} dan {amount} o‘tkazmani tasdiqlamadi. Mijoz chiqib ketishi mumkin; o‘tkazmani keyinroq «Qo‘lda hisob-kitob» bo‘limida tekshiring.',
+  'Order {name}': '{name} buyurtma qilish',
+  'No supplier sells this item yet. A supplier product with the same barcode shows here.':
+    'Bu mahsulotni hali hech bir yetkazib beruvchi sotmaydi. Shu shtrix-kodli yetkazib beruvchi mahsuloti shu yerda chiqadi.',
+  '{n} suppliers sell it. Cheapest first.':
+    'Uni {n} ta yetkazib beruvchi sotadi. Eng arzoni birinchi.',
+  'Added {q} to the truck for {name}.': '{name} uchun yuk mashinasiga {q} qo‘shildi.',
+  'Sold by the box of {n}': '{n} donali quti bilan sotiladi',
+  'Price per item': 'Bir dona narxi',
+  'On the truck: {q}': 'Yuk mashinasida: {q}',
+  'In the order for {date}: {q}': '{date} buyurtmasida: {q}',
+  'Decrease quantity': 'Miqdorni kamaytirish',
+  'Increase quantity': 'Miqdorni oshirish',
+  'Add to truck': 'Yuk mashinasiga qo‘shish',
+  'Add to the order for {date}': '{date} buyurtmasiga qo‘shish',
+  'Open the truck': 'Yuk mashinasini ochish',
 };

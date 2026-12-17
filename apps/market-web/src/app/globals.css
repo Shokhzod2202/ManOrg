@@ -1904,6 +1904,48 @@ button.scan-history-toggle:hover {
   width: 100%;
 }
 
+/* Decided 2026-12-17 (owner): Order from the Scan screen. The sheet sits above the tab bar. */
+.scan-order-open {
+  width: 100%;
+}
+.sheet-wrap.scan-order-wrap {
+  z-index: 40;
+  padding: max(12px, env(safe-area-inset-top, 0px)) 0
+    calc(var(--tab-body) + var(--tab-float) + var(--safe-bottom) + 8px);
+}
+.sheet-wrap.scan-order-wrap .scan-order {
+  border-radius: var(--radius);
+  width: min(560px, calc(100% - 16px));
+  max-height: 100%;
+  gap: 10px;
+  color: var(--ink);
+  box-shadow: 0 18px 40px -16px rgb(16 24 40 / 45%);
+}
+.scan-order .stack {
+  grid-auto-rows: max-content;
+  align-content: start;
+}
+.scan-offer {
+  gap: 8px;
+  align-content: start;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.scan-offer button {
+  min-height: 44px;
+}
+.scan-offer-logo {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
 /* Covers the front page or Sign in while a saved session is checked (decided 2026-12-07). */
 .boot-cover {
   position: fixed;

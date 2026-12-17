@@ -18,6 +18,8 @@ import { PromotionsController } from './promotions.controller';
 import { PromotionsService } from './promotions.service';
 import { OrderDraftsController } from './order-drafts.controller';
 import { OrderDraftsService } from './order-drafts.service';
+import { ProductOffersController } from './product-offers.controller';
+import { ProductOffersService } from './product-offers.service';
 import { PartnersController } from './partners.controller';
 import { PartnersService } from './partners.service';
 import { SalesController } from './sales.controller';
@@ -41,6 +43,7 @@ import { GeocodeService } from '../organizations/geocode';
     PromotionsController,
     PartnersController,
     OrderDraftsController,
+    ProductOffersController,
     SalesController,
   ],
   providers: [
@@ -55,6 +58,7 @@ import { GeocodeService } from '../organizations/geocode';
     PromotionsService,
     PartnersService,
     OrderDraftsService,
+    ProductOffersService,
     SalesService,
     StockStatusService,
   ],

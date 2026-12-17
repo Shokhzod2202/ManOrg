@@ -81,10 +81,13 @@ for (const theme of THEMES) {
     const { card, errors } = await openRice(page, theme);
     await expect(card.getByTestId('needs-count')).toHaveText('Needs count');
 
-    const receive = (await card.getByTestId('scan-move-receive').boundingBox())!;
-    const count = (await card.getByTestId('scan-move-count').boundingBox())!;
-    const waste = (await card.getByTestId('scan-move-waste').boundingBox())!;
-    const sale = (await card.getByTestId('scan-move-sale').boundingBox())!;
+    // Read together: the card may still be scrolling into view between separate reads.
+    const [receive, count, waste, sale] = await card.getByTestId('scan-moves').evaluate((el) =>
+      ['receive', 'count', 'waste', 'sale'].map((m) => {
+        const r = el.querySelector(`[data-testid=scan-move-${m}]`)!.getBoundingClientRect();
+        return { x: r.x, y: r.y };
+      }),
+    );
     expect(receive.x).toBeLessThan(count.x);
     expect(waste.x).toBeLessThan(sale.x);
     expect(Math.abs(receive.y - count.y)).toBeLessThan(4);
