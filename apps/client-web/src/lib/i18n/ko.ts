@@ -475,4 +475,11 @@ export const ko: Record<string, string> = {
   'Directions in {app}': '{app}에서 길찾기',
   KakaoMap: '카카오맵',
   'Naver Map': '네이버 지도',
+  'Halal shop': '할랄 마트',
+  'Halal restaurant': '할랄 식당',
+  'Russian/Uzbek shop': '러시아·우즈베크 마트',
+  'Halal shops': '할랄 마트',
+  Restaurants: '식당',
+  'Russian/Uzbek shops': '러시아·우즈베크 마트',
+  Call: '전화',
 };

@@ -489,4 +489,11 @@ export const ru: Record<string, string> = {
   'Directions in {app}': 'Маршрут в {app}',
   KakaoMap: 'KakaoMap',
   'Naver Map': 'Naver Map',
+  'Halal shop': 'Халяль-магазин',
+  'Halal restaurant': 'Халяль-ресторан',
+  'Russian/Uzbek shop': 'Русский/узбекский магазин',
+  'Halal shops': 'Халяль-магазины',
+  Restaurants: 'Рестораны',
+  'Russian/Uzbek shops': 'Русские/узбекские магазины',
+  Call: 'Позвонить',
 };

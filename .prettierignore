@@ -10,3 +10,4 @@ apps/api/prisma/migrations/**/*.sql
 docs/SPEC.md
 CLAUDE.md
 docs/design/mockups
+apps/client-web/public/halal-places.json
