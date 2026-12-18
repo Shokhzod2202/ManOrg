@@ -92,6 +92,7 @@ export async function settingsFor(tx: Tx, organizationId: string) {
       pointsRateBp: 100,
       unregisteredReports: true,
       scanAnywhere: false,
+      transferDiscountBp: 0,
       version: 0,
     }
   );
@@ -228,6 +229,7 @@ export async function markPaid(
     where: { purchaseId: p.id },
     select: { productId: true, quantity: true, unitPrice: true },
   });
+  const price = await salePrice(tx, p.id);
   await earnPoints(tx, p, actorId);
   for (const l of lines) {
     await takeStock(tx, {
@@ -236,13 +238,29 @@ export async function markPaid(
       quantity: l.quantity,
       kind: 'sale',
       actorId,
-      unitPrice: l.unitPrice,
+      unitPrice: price(l.unitPrice),
       refType: 'client_purchase',
       refId: p.id,
       reason: 'Handheld checkout',
     });
   }
   return now;
+}
+
+/**
+ * Decided 2026-12-18 (owner): the price a purchase line is booked at in sales. With a transfer
+ * discount the store took less money, so each line is booked at its share of what was paid
+ * (rounded to the won). The sale and its refund use this same price, so a refund nets out.
+ */
+async function salePrice(tx: Tx, purchaseId: string): Promise<(unitPrice: number) => number> {
+  const row = await tx.clientPurchase.findUnique({
+    where: { id: purchaseId },
+    select: { total: true, transferDiscount: true },
+  });
+  const total = row?.total ?? 0;
+  const off = row?.transferDiscount ?? 0;
+  if (off <= 0 || total <= 0) return (u) => u;
+  return (u) => Math.round((u * (total - off)) / total);
 }
 
 /** The coupon amount still held for a purchase (holds minus releases). */
@@ -302,6 +320,7 @@ export async function refundPurchase(
     where: { purchaseId: p.id },
     select: { productId: true, quantity: true, unitPrice: true },
   });
+  const price = await salePrice(tx, p.id);
   const locationId = await defaultLocation(tx, p.organizationId);
   const moves = await tx.stockMovement.findMany({
     where: {
@@ -334,7 +353,7 @@ export async function refundPurchase(
       shortQuantity: plan.short,
       kind: 'sale',
       actorId,
-      unitPrice: l.unitPrice,
+      unitPrice: price(l.unitPrice),
       refType: 'client_purchase_refund',
       refId: p.id,
       reason,
@@ -357,6 +376,15 @@ export async function refundPurchase(
     data: { cancelledAt: now },
   });
   await reversePoints(tx, p, actorId, reason);
+}
+
+/**
+ * Decided 2026-12-18 (owner): won taken off the transfer part of a purchase at the store's rate
+ * (hundredths of a percent). Rounded down. The HayPay basket shows the same sum before Pay.
+ */
+export function transferDiscountFor(transferPart: number, rateBp: number): number {
+  if (transferPart <= 0 || rateBp <= 0) return 0;
+  return Math.floor((transferPart * rateBp) / 10000);
 }
 
 /**

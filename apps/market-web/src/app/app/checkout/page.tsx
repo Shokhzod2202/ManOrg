@@ -1842,6 +1842,8 @@ interface Settings {
   unregisteredReports: boolean;
   /** Decided 2026-12-16 (owner): clients may scan outside the store (off: within 100 m only). */
   scanAnywhere: boolean;
+  /** Decided 2026-12-18 (owner): percent off the part clients pay by transfer (0 = off). */
+  transferDiscount: number;
   ready: boolean;
 }
 
@@ -1868,6 +1870,7 @@ function Setup({ onSaved }: { onSaved: () => void }) {
         pointsEnabled: f.pointsEnabled,
         pointsRate: f.pointsRate,
         scanAnywhere: f.scanAnywhere,
+        transferDiscount: f.transferDiscount,
       }),
     );
     if (ok) {
@@ -1992,6 +1995,35 @@ function Setup({ onSaved }: { onSaved: () => void }) {
                     </span>
                   </label>
                 ) : null}
+                {/* Decided 2026-12-18 (owner): the store's own percent off transfer payments. */}
+                <label>
+                  {t('Transfer discount (%)')}
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    max={30}
+                    step={0.01}
+                    value={f.transferDiscount}
+                    onChange={(e) => setF({ ...f, transferDiscount: Number(e.target.value) })}
+                    style={{ width: 100 }}
+                    data-testid="transfer-discount"
+                  />
+                  <span className="muted small">
+                    {f.transferDiscount > 0
+                      ? t(
+                          'Clients pay ₩{n} by transfer for a ₩10,000 purchase. Only the transfer part is discounted, never coupons.',
+                          {
+                            n: (
+                              10_000 -
+                              Math.floor((10_000 * Math.round(f.transferDiscount * 100)) / 10_000)
+                            ).toLocaleString(),
+                          },
+                        )
+                      : t('0 = off. Clients pay the full price by transfer.')}
+                  </span>
+                  <FieldError fields={act.fields} name="transferDiscount" />
+                </label>
                 {/* Decided 2026-12-16 (owner): off by default, clients scan only in the store. */}
                 <label className="switch-row">
                   <span>

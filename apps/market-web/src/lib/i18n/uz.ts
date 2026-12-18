@@ -1854,6 +1854,11 @@ export const uz: Record<string, string> = {
   'A client sent a transfer to check.': "Mijoz tekshirish uchun o'tkazma yubordi.",
   'New message from {clientName}.': '{clientName}dan yangi xabar.',
   'A ₩10,000 purchase gives {n} points.': '₩10,000 lik xarid {n} ball beradi.',
+  'Transfer discount (%)': 'Oʻtkazma chegirmasi (%)',
+  'Clients pay ₩{n} by transfer for a ₩10,000 purchase. Only the transfer part is discounted, never coupons.':
+    '₩10,000 lik xarid uchun mijoz oʻtkazma orqali ₩{n} toʻlaydi. Chegirma faqat oʻtkazma qismiga beriladi, kuponlarga emas.',
+  '0 = off. Clients pay the full price by transfer.':
+    '0 = oʻchiq. Mijozlar oʻtkazma orqali toʻliq narxni toʻlaydi.',
   'Add points': "Ball qo'shish",
   'By hand': "Qo'lda",
   'Clients collect points on what they pay by transfer here (coupon money earns none). You use them up for a gift or discount in Clients.':

@@ -15,6 +15,7 @@ import {
   receiptNo,
   releaseHold,
   settingsFor,
+  transferDiscountFor,
   writeLedger,
 } from '../checkout/core';
 import { AppError, Errors } from '../common/errors';
@@ -578,6 +579,8 @@ export class ClientService {
         balance: pointBalance,
         history: pointRows,
       },
+      // Decided 2026-12-18 (owner): percent off the transfer part of each purchase (0 = off).
+      transferDiscount: settings.transferDiscountBp / 100,
       // Decided 2026-12-10 (owner): a menu item shows once it has a picture.
       menu: menu
         .map((m) => card(m.productId))
@@ -950,8 +953,12 @@ export class ClientService {
       if (couponAmount > total) {
         throw Errors.validation({ couponAmount: ['The coupon part is more than the total.'] });
       }
-      const transfer = total - couponAmount;
       const settings = await settingsFor(tx, storeId);
+      // Decided 2026-12-18 (owner): the store's transfer discount comes off the transfer part only;
+      // the coupon part is already discounted. Rounded down, so the store never gives more.
+      const discountBp = settings.transferDiscountBp;
+      const discount = transferDiscountFor(total - couponAmount, discountBp);
+      const transfer = total - couponAmount - discount;
       if (transfer > 0 && !hasBankAccount(settings)) {
         throw Errors.unprocessable(
           'NO_BANK_ACCOUNT',
@@ -974,6 +981,8 @@ export class ClientService {
           status: 'pending_payment',
           couponAmount,
           transferAmount: transfer,
+          transferDiscountBp: discount > 0 ? discountBp : 0,
+          transferDiscount: discount,
           couponGroupId: groupId,
           orderedAt: now,
           version: { increment: 1 },
@@ -1012,6 +1021,8 @@ export class ClientService {
           total,
           couponAmount,
           transfer,
+          transferDiscount: discount,
+          transferDiscountRate: discount > 0 ? discountBp / 100 : 0,
         },
       });
       return { pricesChanged: false, purchase: await this.presentPurchase(tx, basket.id) };
@@ -1888,11 +1899,17 @@ export class ClientService {
       tx,
       lines.map((l) => l.productId),
     );
+    const { transferDiscountBp } = await settingsFor(tx, b.organizationId);
     return {
       id: b.id,
       storeId: b.organizationId,
       total: b.total,
       itemCount: b.itemCount,
+      /**
+       * Decided 2026-12-18 (owner): percent the store takes off the transfer part at Pay (0 = off).
+       * The basket shows the same rounded-down sum the API charges.
+       */
+      transferDiscount: transferDiscountBp / 100,
       updatedAt: b.lastActivityAt,
       lines: lines.map((l) => ({
         ...l,
@@ -1949,6 +1966,9 @@ export class ClientService {
       itemCount: p.itemCount,
       couponAmount: p.couponAmount,
       transferAmount: p.transferAmount,
+      /** Decided 2026-12-18 (owner): won the store's transfer discount took off, and its percent. */
+      transferDiscount: p.transferDiscount,
+      transferDiscountRate: p.transferDiscountBp / 100,
       orderedAt: p.orderedAt,
       sentAt: p.sentAt,
       paidAt: p.paidAt,
