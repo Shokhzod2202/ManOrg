@@ -171,6 +171,8 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}
       BANK_SMS_ENCRYPTION_KEY: ${BANK_SMS_ENCRYPTION_KEY:-}
+      # Kakao address search (PR #99): business address -> place on the map. A secret.
+      KAKAO_REST_API_KEY: ${KAKAO_REST_API_KEY:-}
       # Forgot-password email. Leave SMTP_URL empty to write the message to the API log.
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-Haydar Systems <no-reply@haydar.store>}
