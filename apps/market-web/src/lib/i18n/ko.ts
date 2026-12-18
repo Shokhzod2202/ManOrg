@@ -2600,4 +2600,52 @@ export const ko: Record<string, string> = {
   'Note to the store': '매장에 남긴 메모',
   'Copy did not work here. Tap Download instead.':
     '여기서는 복사가 되지 않습니다. 다운로드를 누르세요.',
+  'A page for a computer in the store. It thanks each customer aloud, in the language of their app, when their bank transfer is received, and reads your notices in between. Open the link there; no sign-in needed. Best in Microsoft Edge.':
+    '매장 컴퓨터용 페이지입니다. 고객의 계좌이체가 확인되면 고객 앱의 언어로 감사 인사를 소리 내어 말하고, 그 사이에는 공지를 읽어 줍니다. 그 컴퓨터에서 링크를 여세요. 로그인은 필요 없습니다. Microsoft Edge에서 가장 잘 작동합니다.',
+  'Add a notice': '공지 추가',
+  'Anyone with the link hears payments. Make new link if it was shared by mistake.':
+    '링크가 있는 사람은 누구나 결제 안내를 들을 수 있습니다. 잘못 공유했다면 새 링크를 만드세요.',
+  'Auto start': '자동 시작',
+  'Done. Close this window; the speaker opens again on its own.':
+    '완료. 이 창을 닫아도 스피커가 다시 자동으로 열립니다.',
+  'Each customer hears: “Thank you, {name}, for your {amount} won payment. Your transfer is received.” in the language of their app.':
+    '고객은 “{name}님, {amount}원 결제 감사합니다. 이체가 확인되었습니다.”를 자기 앱의 언어로 듣습니다.',
+  'For example: Fresh bread every morning at 9.': '예: 매일 아침 9시에 갓 구운 빵이 나옵니다.',
+  'It was turned off or replaced. Open Handheld checkout → Set up for the new link.':
+    '꺼졌거나 새 링크로 바뀌었습니다. 핸드헬드 결제 → 설정에서 새 링크를 여세요.',
+  'Just said': '방금 말한 내용',
+  'Keep the computer’s sound on. Anyone with this link can hear payments and change notices, so keep it inside the store.':
+    '컴퓨터 소리를 켜 두세요. 이 링크가 있는 사람은 누구나 결제 안내를 듣고 공지를 바꿀 수 있으니 매장 안에서만 쓰세요.',
+  'Listening for bank transfers': '계좌이체를 기다리는 중',
+  'Make new link': '새 링크 만들기',
+  'Make speaker link': '스피커 링크 만들기',
+  'Minutes between notices': '공지 사이 간격(분)',
+  'No connection. Trying again…': '연결이 없습니다. 다시 시도하는 중…',
+  'No voice in this browser': '이 브라우저에는 음성이 없습니다',
+  Notices: '공지',
+  'Open the file once. If Windows asks, choose More info, then Run anyway.':
+    '파일을 한 번 여세요. Windows가 물으면 추가 정보 → 실행을 누르세요.',
+  'Opens this page by itself in Microsoft Edge every time this Windows computer starts, ready to speak without a tap.':
+    '이 Windows 컴퓨터가 켜질 때마다 Microsoft Edge에서 이 페이지를 자동으로 열고, 탭 없이 바로 말할 수 있게 합니다.',
+  'Pause voice': '음성 일시정지',
+  Play: '재생',
+  'Read aloud in the same soft voice, one at a time, when no transfer is being announced.':
+    '이체 안내가 없을 때 같은 부드러운 목소리로 하나씩 읽어 줍니다.',
+  'Save notices': '공지 저장',
+  'Saved.': '저장했습니다.',
+  'Tap Start to turn the voice on.': '시작을 눌러 음성을 켜세요.',
+  'Tap Turn on auto start. A small file downloads.':
+    '자동 시작 켜기를 누르세요. 작은 파일이 다운로드됩니다.',
+  Test: '테스트',
+  'This browser cannot speak. Open the link in Microsoft Edge.':
+    '이 브라우저는 말할 수 없습니다. Microsoft Edge에서 링크를 여세요.',
+  'This browser has no Uzbek voice. Open this link in Microsoft Edge (Windows) for the native Uzbek voice Madina. Until then Uzbek customers are thanked in English.':
+    '이 브라우저에는 우즈베크어 음성이 없습니다. 우즈베크어 원어민 음성 Madina를 쓰려면 Microsoft Edge(Windows)에서 이 링크를 여세요. 그 전까지 우즈베크어 고객에게는 영어로 감사 인사를 합니다.',
+  'This speaker link does not work': '이 스피커 링크는 작동하지 않습니다',
+  'Transfer speaker': '이체 스피커',
+  'Turn off auto start': '자동 시작 끄기',
+  'Turn on auto start': '자동 시작 켜기',
+  'Voice is paused': '음성 일시정지됨',
+  Voices: '음성',
+  'not a natural voice': '자연스러운 음성 아님',
 };

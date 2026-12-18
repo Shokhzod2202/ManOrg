@@ -1,0 +1,16 @@
+# Transfer speaker (owner, 2026-12-18)
+
+**Decision.** A store admin makes a secret speaker link in Handheld checkout → Set up → Transfer speaker. The link (`/speaker/<token>`) opens on any computer browser with no sign-in. Whenever a customer's bank transfer is received (a purchase with a transfer part marked paid, by staff, auto-approve or bank SMS, or a coupon bought by transfer approved), the page says aloud, in the **customer's own app language** (`users.locale`):
+
+- en: "Thank you, {first name}, for your {amount} won payment. Your transfer is received."
+- ko: "{이름}님, {amount}원 결제 감사합니다. 이체가 확인되었습니다."
+- uz: "Rahmat, {ism}, {amount} vonlik to'lovingiz uchun. O'tkazmangiz qabul qilindi."
+- ru: "Спасибо, {имя}, за оплату {amount} вон. Ваш перевод получен."
+
+Between payments it reads the store's notices (up to 10, 300 characters each, each in its chosen language, one every 1–240 minutes, default 15). Notices can be edited on the speaker page itself or by an admin in the app (`PUT /checkout/speaker/notices`); every change is audited with `via`. **Make new link** stops the old link at once; **Turn off** stops the page. The page has **Turn on auto start**: it downloads a Windows file which, run once, adds a start file to the user's Startup folder that opens the page in its own Microsoft Edge window (`--app`, own profile, `--autoplay-policy=no-user-gesture-required`) every time the computer starts, so it speaks without a tap. **Turn off auto start** downloads the file that removes it.
+
+**Why.** Customers get a warm, immediate confirmation that their transfer arrived, without staff reading the screen. Voices: browsers speak with their own voices. Microsoft Edge ships natural (neural) voices for all four languages, including the native Uzbek voice Madina, at no cost and with no key or new server setting; the page picks soft female voices (Ava, SunHi, Madina, Svetlana), slightly slow (rate 0.92) and below full volume. The owner ruled out broken Uzbek, so Uzbek is never read by a voice of another language: in a browser with no Uzbek voice the page shows a warning to use Edge, thanks Uzbek customers in English and skips Uzbek notices. Browsers do not let a page speak before a tap; opened by the start file it can, and otherwise a big **Start** button appears and nothing waiting is lost. A web page cannot add itself to a computer's start-up, so auto start is a file the user runs once (Windows only).
+
+Privacy: the link answers only the first name, amount and language of transfers from the last 15 minutes; nothing else about the customer. The token carries the store id and 12 random bytes (as catalog links), is rate-limited, and the page reads on behalf of the admin who made it. Thanked ids are kept in the browser for an hour so a reload does not repeat them.
+
+**Where.** API `apps/api/src/checkout/speaker.*` (table `transfer_speakers`, migration `20270213100000_transfer_speaker`, tenant RLS); OpenAPI `/checkout/speaker*` and `/public/speaker/{token}*`; market-web `src/app/speaker/[token]`, `src/components/transfer-speaker.tsx`, `src/components/speaker-setup.tsx`, `src/lib/speaker.ts`; tests `apps/api/test/api/checkout.test.ts` (Transfer speaker), `src/lib/speaker.test.ts`, `e2e/transfer-speaker.pw.ts`.

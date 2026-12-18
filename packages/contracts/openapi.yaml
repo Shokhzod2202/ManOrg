@@ -18211,6 +18211,198 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /checkout/speaker:
+    get:
+      operationId: getTransferSpeaker
+      summary: The store's transfer speaker link and notices
+      description: >-
+        Decided 2026-12-18 (owner). A page opened from a secret link on a computer in the store,
+        with no sign-in, thanks each customer aloud when their bank transfer is received, in the
+        customer's own app language, and reads the store's notices in between. path is null while
+        no link is on. Admins only (checkout.manage).
+      tags: [checkout]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransferSpeaker' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /checkout/speaker/link:
+    post:
+      operationId: makeTransferSpeakerLink
+      summary: Make a new speaker link (the old one stops working)
+      description: >-
+        Decided 2026-12-18 (owner). The token is the store id and random bytes, as catalog links.
+        A new link replaces the old one at once, so a leaked link is fixed by making a new one.
+        Audited (transfer_speaker.link_made or link_replaced).
+      tags: [checkout]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransferSpeaker' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /checkout/speaker/link/off:
+    post:
+      operationId: turnOffTransferSpeakerLink
+      summary: Turn the speaker link off
+      description: >-
+        Decided 2026-12-18 (owner). The page answers 404 from its next request and stops speaking.
+        The notices are kept. Audited (transfer_speaker.link_off).
+      tags: [checkout]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransferSpeaker' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /checkout/speaker/notices:
+    put:
+      operationId: saveTransferSpeakerNotices
+      summary: Save the notices the speaker reads between payments
+      description: >-
+        Decided 2026-12-18 (owner). Up to 10 notices of up to 300 characters, each spoken in its
+        own language, one every noticeMinutes. version is the one read (0 before any); a stale
+        version answers 409. Audited with via app.
+      tags: [checkout]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SpeakerNoticesInput' }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransferSpeaker' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /public/speaker/{token}:
+    get:
+      operationId: publicTransferSpeaker
+      summary: The speaker page (no account)
+      description: >-
+        Decided 2026-12-18 (owner). The store name, the notices and the server time, which the
+        page uses as its clock for asking about transfers. Rate-limited per network address. 404
+        for a wrong or turned-off link.
+      tags: [checkout]
+      security: []
+      x-tenant-scoped: false
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SpeakerNotices'
+                  - type: object
+                    required: [store, now]
+                    properties:
+                      store: { type: string }
+                      now: { type: string, format: date-time }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /public/speaker/{token}/transfers:
+    get:
+      operationId: publicTransferSpeakerTransfers
+      summary: Bank transfers received since the page last asked
+      description: >-
+        Decided 2026-12-18 (owner). Purchases whose transfer part is paid and coupons bought by
+        transfer, received after `after` and never more than 15 minutes back. Each has only the
+        customer's first name, the amount sent and the customer's app language; nothing else about
+        the customer leaves the store. The page asks again with `now` and skips ids it has said.
+        Rate-limited (60 a minute per address).
+      tags: [checkout]
+      security: []
+      x-tenant-scoped: false
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+        - { name: after, in: query, required: false, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SpeakerNotices'
+                  - type: object
+                    required: [transfers, now]
+                    properties:
+                      now: { type: string, format: date-time }
+                      transfers:
+                        type: array
+                        items:
+                          type: object
+                          required: [id, firstName, locale, amount, at]
+                          properties:
+                            id: { type: string, format: uuid }
+                            firstName: { type: string }
+                            locale: { type: string, enum: [en, ko, uz, ru] }
+                            amount: { type: integer }
+                            at: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /public/speaker/{token}/notices:
+    put:
+      operationId: publicSaveTransferSpeakerNotices
+      summary: Save the notices from the speaker page
+      description: >-
+        Decided 2026-12-18 (owner). The link is the key, so the person at the store computer can
+        change the notices there. Same rules as the app; audited with via speaker_link.
+      tags: [checkout]
+      security: []
+      x-tenant-scoped: false
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SpeakerNoticesInput' }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SpeakerNotices' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 components:
   securitySchemes:
     bearerAuth:
@@ -18297,6 +18489,37 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    SpeakerNotice:
+      type: object
+      additionalProperties: false
+      required: [text, locale]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 300 }
+        locale: { type: string, enum: [en, ko, uz, ru] }
+    SpeakerNotices:
+      type: object
+      required: [notices, noticeMinutes, version]
+      properties:
+        notices:
+          { type: array, maxItems: 10, items: { $ref: '#/components/schemas/SpeakerNotice' } }
+        noticeMinutes: { type: integer, minimum: 1, maximum: 240 }
+        version: { type: integer, minimum: 0 }
+    SpeakerNoticesInput:
+      type: object
+      additionalProperties: false
+      required: [notices, noticeMinutes, version]
+      properties:
+        notices:
+          { type: array, maxItems: 10, items: { $ref: '#/components/schemas/SpeakerNotice' } }
+        noticeMinutes: { type: integer, minimum: 1, maximum: 240 }
+        version: { type: integer, minimum: 0 }
+    TransferSpeaker:
+      allOf:
+        - $ref: '#/components/schemas/SpeakerNotices'
+        - type: object
+          required: [path]
+          properties:
+            path: { type: [string, 'null'], description: '/speaker/{token}, or null when off' }
     NotificationChannels:
       type: object
       additionalProperties: false

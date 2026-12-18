@@ -7917,10 +7917,169 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkout/speaker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's transfer speaker link and notices
+         * @description Decided 2026-12-18 (owner). A page opened from a secret link on a computer in the store, with no sign-in, thanks each customer aloud when their bank transfer is received, in the customer's own app language, and reads the store's notices in between. path is null while no link is on. Admins only (checkout.manage).
+         */
+        get: operations["getTransferSpeaker"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/speaker/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a new speaker link (the old one stops working)
+         * @description Decided 2026-12-18 (owner). The token is the store id and random bytes, as catalog links. A new link replaces the old one at once, so a leaked link is fixed by making a new one. Audited (transfer_speaker.link_made or link_replaced).
+         */
+        post: operations["makeTransferSpeakerLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/speaker/link/off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn the speaker link off
+         * @description Decided 2026-12-18 (owner). The page answers 404 from its next request and stops speaking. The notices are kept. Audited (transfer_speaker.link_off).
+         */
+        post: operations["turnOffTransferSpeakerLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/speaker/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the notices the speaker reads between payments
+         * @description Decided 2026-12-18 (owner). Up to 10 notices of up to 300 characters, each spoken in its own language, one every noticeMinutes. version is the one read (0 before any); a stale version answers 409. Audited with via app.
+         */
+        put: operations["saveTransferSpeakerNotices"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/speaker/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The speaker page (no account)
+         * @description Decided 2026-12-18 (owner). The store name, the notices and the server time, which the page uses as its clock for asking about transfers. Rate-limited per network address. 404 for a wrong or turned-off link.
+         */
+        get: operations["publicTransferSpeaker"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/speaker/{token}/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bank transfers received since the page last asked
+         * @description Decided 2026-12-18 (owner). Purchases whose transfer part is paid and coupons bought by transfer, received after `after` and never more than 15 minutes back. Each has only the customer's first name, the amount sent and the customer's app language; nothing else about the customer leaves the store. The page asks again with `now` and skips ids it has said. Rate-limited (60 a minute per address).
+         */
+        get: operations["publicTransferSpeakerTransfers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/speaker/{token}/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the notices from the speaker page
+         * @description Decided 2026-12-18 (owner). The link is the key, so the person at the store computer can change the notices there. Same rules as the app; audited with via speaker_link.
+         */
+        put: operations["publicSaveTransferSpeakerNotices"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        SpeakerNotice: {
+            text: string;
+            /** @enum {string} */
+            locale: "en" | "ko" | "uz" | "ru";
+        };
+        SpeakerNotices: {
+            notices: components["schemas"]["SpeakerNotice"][];
+            noticeMinutes: number;
+            version: number;
+        };
+        SpeakerNoticesInput: {
+            notices: components["schemas"]["SpeakerNotice"][];
+            noticeMinutes: number;
+            version: number;
+        };
+        TransferSpeaker: components["schemas"]["SpeakerNotices"] & {
+            /** @description /speaker/{token}, or null when off */
+            path: string | null;
+        };
         NotificationChannels: {
             app: boolean;
             telegram: boolean;
@@ -28732,6 +28891,214 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getTransferSpeaker: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferSpeaker"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    makeTransferSpeakerLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferSpeaker"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    turnOffTransferSpeakerLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferSpeaker"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveTransferSpeakerNotices: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeakerNoticesInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferSpeaker"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    publicTransferSpeaker: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeakerNotices"] & {
+                        store: string;
+                        /** Format: date-time */
+                        now: string;
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    publicTransferSpeakerTransfers: {
+        parameters: {
+            query?: {
+                after?: string;
+            };
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeakerNotices"] & {
+                        /** Format: date-time */
+                        now: string;
+                        transfers: {
+                            /** Format: uuid */
+                            id: string;
+                            firstName: string;
+                            /** @enum {string} */
+                            locale: "en" | "ko" | "uz" | "ru";
+                            amount: number;
+                            /** Format: date-time */
+                            at: string;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    publicSaveTransferSpeakerNotices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeakerNoticesInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeakerNotices"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["RateLimited"];
         };
     };
 }

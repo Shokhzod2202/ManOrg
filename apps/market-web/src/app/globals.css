@@ -5624,3 +5624,42 @@ button.order-line.ticked .line-name {
   border-color: var(--saffron);
   background: var(--saffron-soft);
 }
+
+/* Decided 2026-12-18 (owner): the transfer speaker page, made for a store computer. */
+.public-catalog.speaker {
+  max-width: 760px;
+}
+.speaker-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+}
+.speaker-dot.live {
+  background: var(--ok);
+  box-shadow: 0 0 0 0 var(--ok-soft);
+  animation: speaker-pulse 2s ease-out infinite;
+}
+@keyframes speaker-pulse {
+  70% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .speaker-dot.live {
+    animation: none;
+  }
+}
+.speaker-start {
+  min-width: 160px;
+  min-height: 52px;
+  font-size: 1.15rem;
+}
+.speaker-warn {
+  color: var(--warn-ink);
+}
+.public-catalog.speaker textarea {
+  width: 100%;
+  min-height: 64px;
+}
