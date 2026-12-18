@@ -2640,4 +2640,11 @@ export const uz: Record<string, string> = {
   'Add to truck': 'Yuk mashinasiga qo‘shish',
   'Add to the order for {date}': '{date} buyurtmasiga qo‘shish',
   'Open the truck': 'Yuk mashinasini ochish',
+  Coming: 'Keladi',
+  pcs: 'dona',
+  Download: 'Yuklab olish',
+  'Copy order': 'Buyurtmani nusxalash',
+  'Note to the store': "Do'konga izoh",
+  'Copy did not work here. Tap Download instead.':
+    "Bu yerda nusxalab bo'lmadi. Yuklab olish tugmasini bosing.",
 };

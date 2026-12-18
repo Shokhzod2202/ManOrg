@@ -2593,4 +2593,11 @@ export const ko: Record<string, string> = {
   'Add to truck': '트럭에 담기',
   'Add to the order for {date}': '{date} 주문에 추가',
   'Open the truck': '트럭 열기',
+  Coming: '입고',
+  pcs: '개',
+  Download: '다운로드',
+  'Copy order': '주문 복사',
+  'Note to the store': '매장에 남긴 메모',
+  'Copy did not work here. Tap Download instead.':
+    '여기서는 복사가 되지 않습니다. 다운로드를 누르세요.',
 };
