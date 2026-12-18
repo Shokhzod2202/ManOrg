@@ -77,6 +77,12 @@ export const ko: Record<string, string> = {
   'Create your account': '계정 만들기',
   'Creating…': '만드는 중…',
   Email: '이메일',
+  'Mobile number or email': '휴대폰 번호 또는 이메일',
+  'Email (optional)': '이메일 (선택)',
+  'You sign in with your mobile number. Add an email to reset a forgotten password.':
+    '휴대폰 번호로 로그인합니다. 비밀번호를 잊었을 때 재설정하려면 이메일을 추가하세요.',
+  'The mobile number, email or password is incorrect.':
+    '휴대폰 번호, 이메일 또는 비밀번호가 올바르지 않습니다.',
   'Enter your email and we will send you a link.': '이메일을 입력하면 링크를 보내 드립니다.',
   Find: '찾기',
   'Forgot password?': '비밀번호를 잊으셨나요?',

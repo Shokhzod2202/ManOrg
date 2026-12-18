@@ -33,6 +33,8 @@ import {
   sentSchema,
   type SignUpInput,
   signUpSchema,
+  phoneSignInSchema,
+  type PhoneSignInInput,
   type StartShoppingInput,
   startShoppingSchema,
   type UpdateMeInput,
@@ -62,10 +64,17 @@ const uuid = new ParseUUIDPipe();
 export class ClientAuthController {
   constructor(private readonly clients: ClientService) {}
 
-  /** AUTH-1. Sign-in, refresh, sign-out and forgot password use /auth/… as the store app does. */
+  /** AUTH-1. Email sign-in, refresh, sign-out and forgot password use /auth/… as the store app does. */
   @Post('sign-up')
   signUp(@ZodBody(signUpSchema) body: SignUpInput) {
     return this.clients.signUp(body);
+  }
+
+  /** Decided 2026-12-18 (owner): sign in with the mobile number and password. */
+  @Post('sign-in')
+  @HttpCode(200)
+  signIn(@ZodBody(phoneSignInSchema) body: PhoneSignInInput) {
+    return this.clients.phoneSignIn(body);
   }
 }
 

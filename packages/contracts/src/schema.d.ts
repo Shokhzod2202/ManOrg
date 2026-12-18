@@ -6484,8 +6484,31 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign up as a client: name, email, password and a Korean mobile number (AUTH-1) */
+        /**
+         * Sign up as a client: name, password and a Korean mobile number; email optional (AUTH-1)
+         * @description Decided 2026-12-18 (owner): email is optional; an empty string counts as none. Without an email the client signs in with the mobile number (POST /client/auth/sign-in), and "Forgot password" cannot reach them.
+         */
         post: operations["clientSignUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/auth/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in as a client with the mobile number and password
+         * @description Decided 2026-12-18 (owner): HayPay clients sign in with their mobile number (any written form, e.g. 010-1234-5678 or +82 10 1234 5678) or, as before, with email at /auth/login. The number is found through a read rule that shows only the row with exactly that number, set for one transaction. A wrong number and a wrong password give the same 401 and take the same time, so the endpoint never tells whether a number has an account. Rate-limited like sign-up. Returns the same shape as /auth/login.
+         */
+        post: operations["clientPhoneSignIn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -25510,8 +25533,8 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
-                    /** Format: email */
-                    email: string;
+                    /** @description Optional. An empty string counts as none. */
+                    email?: string;
                     password: string;
                     /** @description Korean mobile number, e.g. 010-1234-5678; stored as +82. */
                     phone: string;
@@ -25541,6 +25564,44 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    clientPhoneSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Korean mobile number, e.g. 010-1234-5678. */
+                    phone: string;
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: {
+                            [key: string]: unknown;
+                        };
+                        tokens: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
             429: components["responses"]["RateLimited"];
         };
     };

@@ -12,6 +12,8 @@ const COOKIE = 'haydar_client_rt';
 /** The browser action and the API path it calls. */
 const ACTIONS: Record<string, string> = {
   login: '/auth/login',
+  /** Decided 2026-12-18 (owner): HayPay clients sign in with the mobile number too. */
+  'phone-login': '/client/auth/sign-in',
   'sign-up': '/client/auth/sign-up',
   refresh: '/auth/refresh',
   logout: '/auth/logout',

@@ -78,6 +78,12 @@ export const uz: Record<string, string> = {
   'Create your account': 'Hisobingizni yarating',
   'Creating…': 'Yaratilmoqda…',
   Email: 'Email',
+  'Mobile number or email': 'Telefon raqami yoki email',
+  'Email (optional)': 'Email (ixtiyoriy)',
+  'You sign in with your mobile number. Add an email to reset a forgotten password.':
+    'Siz telefon raqamingiz bilan kirasiz. Unutilgan parolni tiklash uchun email qoʻshing.',
+  'The mobile number, email or password is incorrect.':
+    'Telefon raqami, email yoki parol notoʻgʻri.',
   'Enter your email and we will send you a link.': 'Emailingizni kiriting, sizga havola yuboramiz.',
   Find: 'Topish',
   'Forgot password?': 'Parolni unutdingizmi?',
