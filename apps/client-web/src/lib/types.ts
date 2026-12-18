@@ -44,6 +44,8 @@ export interface StorePage {
     latitude?: number | null;
     longitude?: number | null;
   };
+  /** Decided 2026-12-18 (owner): percent off the transfer part of each purchase (0 = off). */
+  transferDiscount?: number;
   menu: Card[];
   newProducts: Card[];
   appSales: Card[];
@@ -82,6 +84,8 @@ export interface Basket {
   storeId: string;
   total: number;
   itemCount: number;
+  /** Decided 2026-12-18 (owner): percent the store takes off the transfer part at Pay (0 = off). */
+  transferDiscount?: number;
   lines: Line[];
 }
 
@@ -96,7 +100,11 @@ export interface Purchase {
   total: number;
   itemCount: number;
   couponAmount: number;
+  /** What the client sends by transfer, after any transfer discount. */
   transferAmount: number;
+  /** Decided 2026-12-18 (owner): won the transfer discount took off, and its percent. */
+  transferDiscount?: number;
+  transferDiscountRate?: number;
   orderedAt: string;
   sentAt: string | null;
   paidAt: string | null;

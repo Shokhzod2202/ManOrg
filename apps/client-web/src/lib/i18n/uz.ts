@@ -384,6 +384,9 @@ export const uz: Record<string, string> = {
   '{n} new messages': '{n} ta yangi xabar',
   'Ask at the counter to use them.': "Ishlatish uchun kassada so'rang.",
   'Points earned': "Yig'ilgan ballar",
+  'Transfer discount {rate}%': 'Oʻtkazma chegirmasi {rate}%',
+  'Pay by transfer: {rate}% off the part you transfer.':
+    'Oʻtkazma orqali toʻlang: oʻtkaziladigan qismga {rate}% chegirma.',
   'Points history': 'Ballar tarixi',
   Refund: 'Qaytarish',
   'This store does not give new points right now. Ask at the counter to use yours.':

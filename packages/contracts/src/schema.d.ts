@@ -6617,7 +6617,7 @@ export interface paths {
         };
         /**
          * A store’s page: menu, new products, app sales, coupon offers, bank account, coupon balance
-         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes. Decided 2026-12-15 (owner): `store` also has `latitude` and `longitude` (or null), the location the store saved, for its pin on the Stores tab map.
+         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes. Decided 2026-12-15 (owner): `store` also has `latitude` and `longitude` (or null), the location the store saved, for its pin on the Stores tab map. Decided 2026-12-18 (owner): `transferDiscount` is the percent the store takes off the part a client pays by bank transfer (0 = off), so HayPay can show it before Pay.
          */
         get: operations["getClientStore"];
         put?: never;
@@ -8054,6 +8054,8 @@ export interface components {
             storeId: string;
             total: number;
             itemCount: number;
+            /** @description Percent the store takes off the transfer part at Pay (0 = off; decided 2026-12-18). The won off is floor((total - coupon part) × percent / 100). */
+            transferDiscount?: number;
             /** Format: date-time */
             updatedAt?: string | null;
             lines: components["schemas"]["ClientLine"][];
@@ -8101,7 +8103,12 @@ export interface components {
             total: number;
             itemCount: number;
             couponAmount: number;
+            /** @description What the client sends by transfer, after any transfer discount. */
             transferAmount: number;
+            /** @description Won the store's transfer discount took off at Pay (decided 2026-12-18). */
+            transferDiscount?: number;
+            /** @description The percent used for transferDiscount (0 = none). */
+            transferDiscountRate?: number;
             /** Format: date-time */
             orderedAt?: string | null;
             /** Format: date-time */
@@ -8134,7 +8141,12 @@ export interface components {
             total: number;
             itemCount: number;
             couponAmount: number;
+            /** @description What the client sends by transfer, after any transfer discount. */
             transferAmount: number;
+            /** @description Won the store's transfer discount took off at Pay (decided 2026-12-18). */
+            transferDiscount?: number;
+            /** @description The percent used for transferDiscount (0 = none). */
+            transferDiscountRate?: number;
             autoApproved?: boolean;
             /** @description A deposit message arrived that might be this transfer, and it was left for a person (decided 2026-12-11). Never set because a transfer was rejected. */
             smsReceived?: boolean;
@@ -26959,6 +26971,8 @@ export interface operations {
                     unregisteredReports?: boolean;
                     /** @description Let clients scan outside the store (decided 2026-12-16, owner). Default off: a client scans only after HayPay found them within 100 m of the store's pin in the last 2 hours (POST /client/here). Left out keeps it. */
                     scanAnywhere?: boolean;
+                    /** @description Percent off the part of each HayPay purchase a client pays by bank transfer (decided 2026-12-18, owner), 0 to 30 with up to 2 decimals; 0 = off (default). The coupon part is never discounted, since coupons already carry their own discount. The won taken off is rounded down and kept on each purchase, so a later change never alters earlier purchases. Left out keeps it. */
+                    transferDiscount?: number;
                 };
             };
         };

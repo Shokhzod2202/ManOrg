@@ -1820,6 +1820,11 @@ export const ko: Record<string, string> = {
   'A client sent a transfer to check.': '고객이 확인할 송금을 보냈습니다.',
   'New message from {clientName}.': '{clientName}님의 새 메시지.',
   'A ₩10,000 purchase gives {n} points.': '₩10,000 구매 시 {n}포인트가 적립됩니다.',
+  'Transfer discount (%)': '계좌이체 할인 (%)',
+  'Clients pay ₩{n} by transfer for a ₩10,000 purchase. Only the transfer part is discounted, never coupons.':
+    '₩10,000 구매 시 고객은 계좌이체로 ₩{n}을 냅니다. 할인은 이체 금액에만 적용되며 쿠폰에는 적용되지 않습니다.',
+  '0 = off. Clients pay the full price by transfer.':
+    '0 = 사용 안 함. 고객은 이체로 전액을 냅니다.',
   'Add points': '포인트 추가',
   'By hand': '직접 조정',
   'Clients collect points on what they pay by transfer here (coupon money earns none). You use them up for a gift or discount in Clients.':

@@ -380,6 +380,9 @@ export const ko: Record<string, string> = {
   '{n} new messages': '새 메시지 {n}개',
   'Ask at the counter to use them.': '사용하려면 계산대에 말씀해 주세요.',
   'Points earned': '적립 포인트',
+  'Transfer discount {rate}%': '계좌이체 할인 {rate}%',
+  'Pay by transfer: {rate}% off the part you transfer.':
+    '계좌이체로 결제하면 이체 금액에서 {rate}% 할인됩니다.',
   'Points history': '포인트 내역',
   Refund: '환불',
   'This store does not give new points right now. Ask at the counter to use yours.':

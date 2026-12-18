@@ -88,6 +88,9 @@ export class CheckoutService {
           ? { unregisteredReports: input.unregisteredReports }
           : {}),
         ...(input.scanAnywhere !== undefined ? { scanAnywhere: input.scanAnywhere } : {}),
+        ...(input.transferDiscount !== undefined
+          ? { transferDiscountBp: Math.round(input.transferDiscount * 100) }
+          : {}),
       };
       const row = before
         ? await tx.checkoutSettings.update({
@@ -1712,6 +1715,9 @@ export class CheckoutService {
       itemCount: p.itemCount,
       couponAmount: p.couponAmount,
       transferAmount: p.transferAmount,
+      /** Decided 2026-12-18 (owner): won the store's transfer discount took off, and its percent. */
+      transferDiscount: p.transferDiscount,
+      transferDiscountRate: p.transferDiscountBp / 100,
       orderedAt: p.orderedAt,
       sentAt: p.sentAt,
       paidAt: p.paidAt,
@@ -1753,6 +1759,7 @@ function present(s: {
   pointsRateBp: number;
   unregisteredReports: boolean;
   scanAnywhere: boolean;
+  transferDiscountBp: number;
   version: number;
 }) {
   return {
@@ -1766,6 +1773,8 @@ function present(s: {
     autoApproveCoupons: s.autoApproveCoupons,
     unregisteredReports: s.unregisteredReports,
     scanAnywhere: s.scanAnywhere,
+    /** Percent off the transfer part of each purchase; 0 = off. */
+    transferDiscount: s.transferDiscountBp / 100,
     passMinutes: s.passMinutes,
     ready: hasBankAccount(s),
     version: s.version,

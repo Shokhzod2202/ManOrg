@@ -17,6 +17,9 @@ import { useAction, useLoad } from '../../../lib/use-load';
 
 type Way = 'transfer' | 'coupon' | 'mixed';
 
+/** 5 → "5", 2.5 → "2.5": a percent without trailing zeros. */
+const pct = (n: number) => String(Math.round(n * 100) / 100);
+
 /**
  * MANUAL C2 to C4 (CL-10 to CL-15): the basket, then how to pay. Transfer, coupon, or both
  * (decided 2026-12-09, owner: mixed payment is fine). The coupon covers as much as it can by
@@ -69,7 +72,14 @@ function BasketScreen() {
       : chosen === 'mixed'
         ? Math.max(0, Math.min(Number(couponPart.replace(/\D/g, '')) || 0, balance, total))
         : 0;
-  const transferAmount = total - couponAmount;
+  // Decided 2026-12-18 (owner): the store's transfer discount, off the transfer part only (coupons
+  // are discounted already). Same rounding as the API, so the shopper sees what they will send.
+  const discountRate = b?.transferDiscount ?? page.data?.transferDiscount ?? 0;
+  const discount =
+    discountRate > 0
+      ? Math.floor(((total - couponAmount) * Math.round(discountRate * 100)) / 10_000)
+      : 0;
+  const transferAmount = total - couponAmount - discount;
   const problem =
     chosen === 'coupon' && balance < total
       ? t('Your coupon balance here is {balance}. Use coupon and transfer together.', {
@@ -276,10 +286,23 @@ function BasketScreen() {
                   <strong>{won(couponAmount)}</strong>
                 </div>
               ) : null}
+              {discount > 0 ? (
+                <div className="row between" data-testid="transfer-discount">
+                  <span>{t('Transfer discount {rate}%', { rate: pct(discountRate) })}</span>
+                  <strong className="discount-minus">−{won(discount)}</strong>
+                </div>
+              ) : null}
               {transferAmount > 0 ? (
                 <div className="row between">
                   <span>{t('Transfer')}</span>
                   <strong>{won(transferAmount)}</strong>
+                </div>
+              ) : null}
+              {discountRate > 0 && chosen !== 'transfer' ? (
+                <div className="muted small" data-testid="transfer-discount-hint">
+                  {t('Pay by transfer: {rate}% off the part you transfer.', {
+                    rate: pct(discountRate),
+                  })}
                 </div>
               ) : null}
               {problem ? <div className="notice error">{problem}</div> : null}
@@ -289,7 +312,7 @@ function BasketScreen() {
                 disabled={act.busy || problem !== null || waiting.length > 0}
                 data-testid="pay"
               >
-                {act.busy ? t('Working…') : t('Pay {amount}', { amount: won(bk.total) })}
+                {act.busy ? t('Working…') : t('Pay {amount}', { amount: won(bk.total - discount) })}
               </button>
               <p className="muted small">
                 {t(

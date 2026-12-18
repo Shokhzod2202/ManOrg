@@ -387,6 +387,9 @@ export const ru: Record<string, string> = {
   '{n} new messages': 'Новых сообщений: {n}',
   'Ask at the counter to use them.': 'Чтобы использовать их, обратитесь на кассу.',
   'Points earned': 'Начислено баллов',
+  'Transfer discount {rate}%': 'Скидка за перевод {rate}%',
+  'Pay by transfer: {rate}% off the part you transfer.':
+    'Оплатите переводом: скидка {rate}% на сумму перевода.',
   'Points history': 'История баллов',
   Refund: 'Возврат',
   'This store does not give new points right now. Ask at the counter to use yours.':

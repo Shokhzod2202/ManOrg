@@ -1511,3 +1511,151 @@ describe('barcodes the store has not registered (decided 2026-12-12)', () => {
     expect((await list()).some((x) => x.code === '8809000000070')).toBe(true);
   });
 });
+
+describe('transfer discount (decided 2026-12-18)', () => {
+  const saleMoves = (purchaseId: string) =>
+    asOwner({ organizationId: storeId, userId: owner.userId }, (tx) =>
+      tx.stockMovement.findMany({
+        where: { refId: purchaseId },
+        select: { unitPrice: true, quantity: true, refType: true },
+      }),
+    );
+
+  it('admins set a percent; staff and bad values are refused; the change is audited', async () => {
+    const now = (await adm().get('/checkout/settings').expect(200)).body.settings;
+    expect(now.transferDiscount).toBe(0);
+    const base = {
+      bankName: now.bankName,
+      accountNumber: now.accountNumber,
+      accountHolder: now.accountHolder,
+      autoApproveTransfers: false,
+      passMinutes: now.passMinutes,
+    };
+    await emp()
+      .put('/checkout/settings')
+      .send({ ...base, transferDiscount: 5 })
+      .expect(403);
+    for (const bad of [31, -1, 3.333, '5']) {
+      await adm()
+        .put('/checkout/settings')
+        .send({ ...base, transferDiscount: bad })
+        .expect(400);
+    }
+    const saved = (
+      await adm()
+        .put('/checkout/settings')
+        .send({ ...base, transferDiscount: 5 })
+        .expect(200)
+    ).body.settings;
+    expect(saved.transferDiscount).toBe(5);
+    // Left out keeps it.
+    const kept = (await adm().put('/checkout/settings').send(base).expect(200)).body.settings;
+    expect(kept.transferDiscount).toBe(5);
+    // Another store is not touched.
+    const other = (await api.as(otherAdmin, otherId).get('/checkout/settings').expect(200)).body
+      .settings;
+    expect(other.transferDiscount).toBe(0);
+    const rows = await asOwner({ organizationId: storeId, userId: owner.userId }, (tx) =>
+      tx.auditLog.findMany({
+        where: { organizationId: storeId, action: 'checkout_settings.update' },
+        orderBy: { at: 'asc' },
+      }),
+    );
+    expect(
+      rows.some(
+        (r) =>
+          (r.before as { transferDiscount?: number } | null)?.transferDiscount === 0 &&
+          (r.after as { transferDiscount?: number }).transferDiscount === 5,
+      ),
+    ).toBe(true);
+  });
+
+  it('takes the percent off the transfer part only, and books sales at what was paid', async () => {
+    const page = (await cl(client2).get(`/client/stores/${storeId}`).expect(200)).body;
+    expect(page.transferDiscount).toBe(5);
+    const basket = (
+      await cl(client2)
+        .post(`/client/stores/${storeId}/basket/lines`)
+        .send({ productId: samsa })
+        .expect(201)
+    ).body.basket;
+    expect(basket).toMatchObject({ total: 3000, transferDiscount: 5 });
+    const p = (await cl(client2).post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200))
+      .body.purchase;
+    expect(p).toMatchObject({
+      total: 3000,
+      couponAmount: 0,
+      transferAmount: 2850,
+      transferDiscount: 150,
+      transferDiscountRate: 5,
+    });
+    const audit = await auditFor(p.id, { organizationId: storeId, userId: owner.userId });
+    expect(audit.find((r) => r.action === 'client_purchase.pay')?.after).toMatchObject({
+      total: 3000,
+      transfer: 2850,
+      transferDiscount: 150,
+    });
+    await cl(client2)
+      .post(`/client/purchases/${p.id}/sent`)
+      .field('senderName', 'KIM TEST')
+      .attach('proof', PNG, 'transfer.png')
+      .expect(200);
+    const paid = (
+      await emp()
+        .post(`/checkout/purchases/${p.id}/review`)
+        .send({ decision: 'approve' })
+        .expect(200)
+    ).body.purchase;
+    expect(paid).toMatchObject({ transferAmount: 2850, transferDiscount: 150 });
+    expect(await saleMoves(p.id)).toEqual([
+      { unitPrice: 2850, quantity: -1, refType: 'client_purchase' },
+    ]);
+    // A refund books the same price back, so the sales report nets to zero.
+    await adm().post(`/checkout/purchases/${p.id}/refund`).send({ reason: 'Stale' }).expect(200);
+    const moves = await saleMoves(p.id);
+    expect(moves.map((m) => m.unitPrice)).toEqual([2850, 2850]);
+  });
+
+  it('a mixed payment: the coupon part is not discounted again', async () => {
+    await adm()
+      .post(`/checkout/clients/${client2.userId}/coupon-adjust`)
+      .send({ amount: 3000, reason: 'Gift' })
+      .expect(200);
+    await cl(client2)
+      .post(`/client/stores/${storeId}/basket/lines`)
+      .send({ productId: samsa, quantity: 3 })
+      .expect(201);
+    const p = (
+      await cl(client2)
+        .post(`/client/stores/${storeId}/basket/pay`)
+        .send({ couponAmount: 3000 })
+        .expect(200)
+    ).body.purchase;
+    // 9,000 total: 3,000 coupon, then 5% off the 6,000 transfer part.
+    expect(p).toMatchObject({ couponAmount: 3000, transferAmount: 5700, transferDiscount: 300 });
+    // Cancelled before paying: the held coupon part comes back in full.
+    await cl(client2).post(`/client/purchases/${p.id}/cancel`).expect(200);
+  });
+
+  it('turned off (0): the full transfer is asked again', async () => {
+    const now = (await adm().get('/checkout/settings').expect(200)).body.settings;
+    await adm()
+      .put('/checkout/settings')
+      .send({
+        bankName: now.bankName,
+        accountNumber: now.accountNumber,
+        accountHolder: now.accountHolder,
+        autoApproveTransfers: false,
+        passMinutes: now.passMinutes,
+        transferDiscount: 0,
+      })
+      .expect(200);
+    await cl()
+      .post(`/client/stores/${storeId}/basket/lines`)
+      .send({ productId: samsa })
+      .expect(201);
+    const p = (await cl().post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200)).body
+      .purchase;
+    expect(p).toMatchObject({ transferAmount: 3000, transferDiscount: 0, transferDiscountRate: 0 });
+  });
+});

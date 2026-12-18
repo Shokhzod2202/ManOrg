@@ -3024,6 +3024,9 @@ model CheckoutSettings {
   unregisteredReports  Boolean  @default(true) @map("unregistered_reports")
   /// Decided 2026-12-16 (owner): clients may scan outside the store. Off: only within 100 m.
   scanAnywhere         Boolean  @default(false) @map("scan_anywhere")
+  /// Decided 2026-12-18 (owner): percent off the transfer part of a purchase, in hundredths of a
+  /// percent (500 = 5%). 0 = off. Coupons are not discounted again.
+  transferDiscountBp   Int      @default(0) @map("transfer_discount_bp")
   /// Decided 2026-12-11: which bank's deposit SMS to read. Null until the store picks one.
   bankSmsBank          String?  @map("bank_sms_bank")
   /// Off until the store turns it on. A message is stored either way and never rejects a transfer.
@@ -3197,6 +3200,10 @@ model ClientPurchase {
   itemCount         Int       @default(0) @map("item_count")
   couponAmount      Int       @default(0) @map("coupon_amount")
   transferAmount    Int       @default(0) @map("transfer_amount")
+  /// Decided 2026-12-18 (owner): the store's transfer discount at Pay (hundredths of a percent) and
+  /// the won it took off. transferAmount is what the client sends, after this discount.
+  transferDiscountBp Int       @default(0) @map("transfer_discount_bp")
+  transferDiscount  Int       @default(0) @map("transfer_discount")
   /// The coupon balance the coupon part came from (null: the store's own balance).
   couponGroupId     String?   @map("coupon_group_id") @db.Uuid
   lastActivityAt    DateTime  @default(now()) @map("last_activity_at") @db.Timestamptz(3)

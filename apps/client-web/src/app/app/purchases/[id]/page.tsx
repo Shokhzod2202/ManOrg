@@ -461,6 +461,16 @@ function Receipt({ purchase: p }: { purchase: Purchase }) {
           <span>{won(p.couponAmount)}</span>
         </div>
       ) : null}
+      {p.transferDiscount ? (
+        <div className="row between muted small" data-testid="receipt-transfer-discount">
+          <span>
+            {t('Transfer discount {rate}%', {
+              rate: String(Math.round((p.transferDiscountRate ?? 0) * 100) / 100),
+            })}
+          </span>
+          <span>−{won(p.transferDiscount)}</span>
+        </div>
+      ) : null}
       {p.transferAmount > 0 ? (
         <div className="row between muted small">
           <span>{t('Transfer')}</span>

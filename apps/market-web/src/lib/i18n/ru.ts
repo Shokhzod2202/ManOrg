@@ -1830,6 +1830,11 @@ export const ru: Record<string, string> = {
   'A client sent a transfer to check.': 'Клиент отправил перевод для проверки.',
   'New message from {clientName}.': 'Новое сообщение от {clientName}.',
   'A ₩10,000 purchase gives {n} points.': 'За покупку на ₩10 000 начисляется {n} баллов.',
+  'Transfer discount (%)': 'Скидка за перевод (%)',
+  'Clients pay ₩{n} by transfer for a ₩10,000 purchase. Only the transfer part is discounted, never coupons.':
+    'За покупку на ₩10 000 клиент переводит ₩{n}. Скидка действует только на часть, оплаченную переводом, но не на купоны.',
+  '0 = off. Clients pay the full price by transfer.':
+    '0 = выключено. Клиенты переводят полную сумму.',
   'Add points': 'Добавить баллы',
   'By hand': 'Вручную',
   'Clients collect points on what they pay by transfer here (coupon money earns none). You use them up for a gift or discount in Clients.':
