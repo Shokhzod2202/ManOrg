@@ -18500,7 +18500,8 @@ components:
       type: object
       required: [notices, noticeMinutes, version]
       properties:
-        notices: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/SpeakerNotice' } }
+        notices:
+          { type: array, maxItems: 10, items: { $ref: '#/components/schemas/SpeakerNotice' } }
         noticeMinutes: { type: integer, minimum: 1, maximum: 240 }
         version: { type: integer, minimum: 0 }
     SpeakerNoticesInput:
@@ -18508,7 +18509,8 @@ components:
       additionalProperties: false
       required: [notices, noticeMinutes, version]
       properties:
-        notices: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/SpeakerNotice' } }
+        notices:
+          { type: array, maxItems: 10, items: { $ref: '#/components/schemas/SpeakerNotice' } }
         noticeMinutes: { type: integer, minimum: 1, maximum: 240 }
         version: { type: integer, minimum: 0 }
     TransferSpeaker:
