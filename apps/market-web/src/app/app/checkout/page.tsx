@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { JoinPoster } from '../../../components/join-poster';
+import { SpeakerSetup } from '../../../components/speaker-setup';
 import { TextChat } from '../../../components/text-chat';
 import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui';
 import { ApiError, get, patch, post, put } from '../../../lib/api';
@@ -2064,6 +2065,7 @@ function Setup({ onSaved }: { onSaved: () => void }) {
           ) : null
         }
       </Loaded>
+      <SpeakerSetup />
       <ClientJoinLink />
     </div>
   );

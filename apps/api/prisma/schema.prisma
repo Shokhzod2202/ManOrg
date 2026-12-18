@@ -428,6 +428,7 @@ model Organization {
   clientJoinLinks             ClientJoinLink[]
   storeClients                StoreClient[]
   checkoutSettings            CheckoutSettings?
+  transferSpeaker             TransferSpeaker?
   bankSmsMessages             BankSmsMessage[]
   unregisteredScans           UnregisteredScan[]
   unregisteredScanSightings   UnregisteredScanSighting[]
@@ -3000,6 +3001,29 @@ model StoreClient {
   @@unique([organizationId, userId])
   @@index([userId])
   @@map("store_clients")
+}
+
+/// Decided 2026-12-18 (owner): the store's transfer speaker. A page opened from a secret link on a
+/// computer in the store, with no sign-in, thanks each customer aloud when their bank transfer is
+/// received and reads the store's notices in between. One per store; a new link replaces the old.
+model TransferSpeaker {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @unique @map("organization_id") @db.Uuid
+  /// Store id + random bytes (as catalog links). Null: the link is off.
+  token          String?  @unique
+  /// The admin who made the link; the page reads on their behalf.
+  createdById    String   @map("created_by") @db.Uuid
+  /// [{ text, locale }] spoken in turn between payments.
+  notices        Json     @default("[]")
+  /// Minutes between notices (1 to 240).
+  noticeMinutes  Int      @default(15) @map("notice_minutes")
+  version        Int      @default(1)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@map("transfer_speakers")
 }
 
 /// HC-2, HC-6: the store's bank account for transfers and how transfers are approved.

@@ -1738,3 +1738,157 @@ describe('transfer discount (decided 2026-12-18)', () => {
     expect(p).toMatchObject({ transferAmount: 3000, transferDiscount: 0, transferDiscountRate: 0 });
   });
 });
+
+describe('Transfer speaker (decided 2026-12-18)', () => {
+  let link: string;
+  const pub = () => api.http;
+  const tokenOf = (path: string) => path.replace('/speaker/', '');
+
+  it('admins make the link; staff and other stores cannot; it is audited', async () => {
+    await emp().get('/checkout/speaker').expect(403);
+    await emp().post('/checkout/speaker/link').expect(403);
+    await api.http.get('/api/v1/checkout/speaker').expect(401);
+    const none = (await adm().get('/checkout/speaker').expect(200)).body;
+    expect(none).toMatchObject({ path: null, notices: [], noticeMinutes: 15, version: 0 });
+    const made = (await adm().post('/checkout/speaker/link').expect(200)).body;
+    expect(made.path).toMatch(/^\/speaker\/[A-Za-z0-9_-]{38}$/);
+    link = tokenOf(made.path);
+    // Another store sees its own (none), never this one.
+    const other = (await api.as(otherAdmin, otherId).get('/checkout/speaker').expect(200)).body;
+    expect(other.path).toBeNull();
+    const rows = await asOwner({ organizationId: storeId, userId: owner.userId }, (tx) =>
+      tx.auditLog.findMany({ where: { organizationId: storeId, entity: 'transfer_speaker' } }),
+    );
+    expect(rows.map((r) => r.action)).toContain('transfer_speaker.link_made');
+  });
+
+  it('the page opens without sign-in; a wrong link answers 404', async () => {
+    const page = (await pub().get(`/api/v1/public/speaker/${link}`).expect(200)).body;
+    expect(page).toMatchObject({ store: 'Halal Mart', notices: [], noticeMinutes: 15 });
+    expect(typeof page.now).toBe('string');
+    await pub().get('/api/v1/public/speaker/nope').expect(404);
+    const forged = Buffer.concat([
+      Buffer.from(otherId.replace(/-/g, ''), 'hex'),
+      Buffer.from(link, 'base64url').subarray(16),
+    ]).toString('base64url');
+    await pub().get(`/api/v1/public/speaker/${forged}`).expect(404);
+  });
+
+  it('a received transfer comes with the first name, amount and the customer language', async () => {
+    await cl(client2).patch('/me').send({ locale: 'uz' }).expect(200);
+    const before = (await pub().get(`/api/v1/public/speaker/${link}/transfers`).expect(200)).body;
+    await cl(client2)
+      .post(`/client/stores/${storeId}/basket/lines`)
+      .send({ productId: samsa })
+      .expect(201);
+    const p = (await cl(client2).post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200))
+      .body.purchase;
+    await cl(client2)
+      .post(`/client/purchases/${p.id}/sent`)
+      .field('senderName', 'BEKZOD')
+      .attach('proof', PNG, 'transfer.png')
+      .expect(200);
+    // Not yet received: nothing to say.
+    const waiting = (
+      await pub()
+        .get(`/api/v1/public/speaker/${link}/transfers`)
+        .query({ after: before.now })
+        .expect(200)
+    ).body;
+    expect(waiting.transfers.find((t: { id: string }) => t.id === p.id)).toBeUndefined();
+    await emp()
+      .post(`/checkout/purchases/${p.id}/review`)
+      .send({ decision: 'approve' })
+      .expect(200);
+    const got = (
+      await pub()
+        .get(`/api/v1/public/speaker/${link}/transfers`)
+        .query({ after: before.now })
+        .expect(200)
+    ).body;
+    expect(got.transfers).toContainEqual(
+      expect.objectContaining({
+        id: p.id,
+        firstName: 'Bekzod',
+        locale: 'uz',
+        amount: p.transferAmount,
+      }),
+    );
+    // Asked again from its time: said once.
+    const again = (
+      await pub()
+        .get(`/api/v1/public/speaker/${link}/transfers`)
+        .query({ after: got.now })
+        .expect(200)
+    ).body;
+    expect(again.transfers.find((t: { id: string }) => t.id === p.id)).toBeUndefined();
+    // Nothing else about the customer leaves the store.
+    const one = got.transfers.find((t: { id: string }) => t.id === p.id);
+    expect(Object.keys(one).sort()).toEqual(['amount', 'at', 'firstName', 'id', 'locale']);
+    await pub()
+      .get(`/api/v1/public/speaker/${link}/transfers`)
+      .query({ after: 'yesterday' })
+      .expect(400);
+  });
+
+  it('notices are saved from the page or the app, validated, versioned and audited', async () => {
+    const notices = [
+      { text: 'Fresh samsa every morning at 9.', locale: 'en' },
+      { text: 'Har kuni ertalab soat 9 da yangi somsa.', locale: 'uz' },
+    ];
+    for (const bad of [
+      { notices: [{ text: '', locale: 'en' }], noticeMinutes: 15, version: 1 },
+      { notices: [{ text: 'x', locale: 'fr' }], noticeMinutes: 15, version: 1 },
+      { notices: [{ text: 'x'.repeat(301), locale: 'en' }], noticeMinutes: 15, version: 1 },
+      { notices: [], noticeMinutes: 0, version: 1 },
+      { notices: Array(11).fill({ text: 'x', locale: 'en' }), noticeMinutes: 15, version: 1 },
+    ]) {
+      await pub().put(`/api/v1/public/speaker/${link}/notices`).send(bad).expect(400);
+    }
+    const v = (await pub().get(`/api/v1/public/speaker/${link}`).expect(200)).body.version;
+    const saved = (
+      await pub()
+        .put(`/api/v1/public/speaker/${link}/notices`)
+        .send({ notices, noticeMinutes: 10, version: v })
+        .expect(200)
+    ).body;
+    expect(saved).toMatchObject({ notices, noticeMinutes: 10, version: v + 1 });
+    // A stale page is told to reload, not overwritten.
+    await pub()
+      .put(`/api/v1/public/speaker/${link}/notices`)
+      .send({ notices: [], noticeMinutes: 10, version: v })
+      .expect(409);
+    await emp()
+      .put('/checkout/speaker/notices')
+      .send({ notices: [], noticeMinutes: 10, version: v + 1 })
+      .expect(403);
+    const app2 = (
+      await adm()
+        .put('/checkout/speaker/notices')
+        .send({ notices: notices.slice(0, 1), noticeMinutes: 20, version: v + 1 })
+        .expect(200)
+    ).body;
+    expect(app2).toMatchObject({ noticeMinutes: 20, notices: notices.slice(0, 1) });
+    const rows = await asOwner({ organizationId: storeId, userId: owner.userId }, (tx) =>
+      tx.auditLog.findMany({
+        where: { organizationId: storeId, action: 'transfer_speaker.notices' },
+        orderBy: { at: 'asc' },
+      }),
+    );
+    expect(rows.map((r) => (r.after as { via: string }).via)).toEqual(['speaker_link', 'app']);
+  });
+
+  it('a new link stops the old one, and Turn off stops the page', async () => {
+    const fresh = (await adm().post('/checkout/speaker/link').expect(200)).body;
+    await pub().get(`/api/v1/public/speaker/${link}`).expect(404);
+    await pub()
+      .get(`/api/v1/public/speaker/${tokenOf(fresh.path)}`)
+      .expect(200);
+    const off = (await adm().post('/checkout/speaker/link/off').expect(200)).body;
+    expect(off.path).toBeNull();
+    expect(off.noticeMinutes).toBe(20);
+    await pub()
+      .get(`/api/v1/public/speaker/${tokenOf(fresh.path)}/transfers`)
+      .expect(404);
+  });
+});

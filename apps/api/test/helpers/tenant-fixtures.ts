@@ -581,6 +581,9 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     });
     await tx.storeClient.create({ data: mine });
     await tx.checkoutSettings.create({ data: { ...org, bankName: 'KB', accountNumber: '1' } });
+    await tx.transferSpeaker.create({
+      data: { ...org, token: `speaker-${org.organizationId}`, createdById: admin!.id },
+    });
     await tx.menuItem.create({ data: { ...org, productId: product.id, createdById: admin!.id } });
     await tx.appPrice.create({
       data: { ...org, productId: product.id, price: 800, createdById: admin!.id },

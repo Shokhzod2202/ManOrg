@@ -2631,4 +2631,52 @@ export const ru: Record<string, string> = {
   'Add to truck': 'На машину',
   'Add to the order for {date}': 'Добавить в заказ на {date}',
   'Open the truck': 'Открыть машину',
+  'A page for a computer in the store. It thanks each customer aloud, in the language of their app, when their bank transfer is received, and reads your notices in between. Open the link there; no sign-in needed. Best in Microsoft Edge.':
+    'Страница для компьютера в магазине. Когда банковский перевод клиента получен, она вслух благодарит его на языке его приложения, а в перерывах читает ваши объявления. Откройте ссылку на том компьютере; вход не нужен. Лучше всего работает в Microsoft Edge.',
+  'Add a notice': 'Добавить объявление',
+  'Anyone with the link hears payments. Make new link if it was shared by mistake.':
+    'Все, у кого есть ссылка, слышат оплаты. Если ссылку отправили по ошибке, создайте новую.',
+  'Auto start': 'Автозапуск',
+  'Done. Close this window; the speaker opens again on its own.':
+    'Готово. Закройте это окно — динамик снова откроется сам.',
+  'Each customer hears: “Thank you, {name}, for your {amount} won payment. Your transfer is received.” in the language of their app.':
+    'Каждый клиент слышит на языке своего приложения: «Спасибо, {name}, за оплату {amount} вон. Ваш перевод получен.»',
+  'For example: Fresh bread every morning at 9.': 'Например: свежий хлеб каждое утро в 9.',
+  'It was turned off or replaced. Open Handheld checkout → Set up for the new link.':
+    'Ссылку выключили или заменили. Новая ссылка — в Ручной кассе → Настройка.',
+  'Just said': 'Только что сказано',
+  'Keep the computer’s sound on. Anyone with this link can hear payments and change notices, so keep it inside the store.':
+    'Не выключайте звук компьютера. Любой, у кого есть ссылка, слышит оплаты и может менять объявления, поэтому держите её внутри магазина.',
+  'Listening for bank transfers': 'Ждём банковские переводы',
+  'Make new link': 'Создать новую ссылку',
+  'Make speaker link': 'Создать ссылку динамика',
+  'Minutes between notices': 'Минут между объявлениями',
+  'No connection. Trying again…': 'Нет связи. Пробуем снова…',
+  'No voice in this browser': 'В этом браузере нет голоса',
+  Notices: 'Объявления',
+  'Open the file once. If Windows asks, choose More info, then Run anyway.':
+    'Откройте файл один раз. Если Windows спросит, выберите «Подробнее», затем «Выполнить в любом случае».',
+  'Opens this page by itself in Microsoft Edge every time this Windows computer starts, ready to speak without a tap.':
+    'Открывает эту страницу в Microsoft Edge при каждом включении этого компьютера с Windows и сразу может говорить без нажатия.',
+  'Pause voice': 'Пауза голоса',
+  Play: 'Воспроизвести',
+  'Read aloud in the same soft voice, one at a time, when no transfer is being announced.':
+    'Читаются тем же мягким голосом по одному, когда не объявляется перевод.',
+  'Save notices': 'Сохранить объявления',
+  'Saved.': 'Сохранено.',
+  'Tap Start to turn the voice on.': 'Нажмите «Старт», чтобы включить голос.',
+  'Tap Turn on auto start. A small file downloads.':
+    'Нажмите «Включить автозапуск». Скачается небольшой файл.',
+  Test: 'Проверить',
+  'This browser cannot speak. Open the link in Microsoft Edge.':
+    'Этот браузер не умеет говорить. Откройте ссылку в Microsoft Edge.',
+  'This browser has no Uzbek voice. Open this link in Microsoft Edge (Windows) for the native Uzbek voice Madina. Until then Uzbek customers are thanked in English.':
+    'В этом браузере нет узбекского голоса. Откройте ссылку в Microsoft Edge (Windows), там есть родной узбекский голос Madina. До тех пор узбекских клиентов благодарят по-английски.',
+  'This speaker link does not work': 'Эта ссылка динамика не работает',
+  'Transfer speaker': 'Динамик переводов',
+  'Turn off auto start': 'Выключить автозапуск',
+  'Turn on auto start': 'Включить автозапуск',
+  'Voice is paused': 'Голос на паузе',
+  Voices: 'Голоса',
+  'not a natural voice': 'не естественный голос',
 };
