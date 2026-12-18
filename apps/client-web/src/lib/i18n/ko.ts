@@ -121,6 +121,7 @@ export const ko: Record<string, string> = {
   'Loading…': '불러오는 중…',
   Main: '메인',
   Menu: '메뉴',
+  Website: '웹사이트',
   'Mobile number': '휴대폰 번호',
   Name: '이름',
   'New here?': '처음이신가요?',

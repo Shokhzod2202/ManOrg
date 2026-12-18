@@ -81,7 +81,9 @@ export function PlaceFilter({
 /** A place from the halal shops map, tapped on the map. It does not use HayPay (yet). */
 export function PlaceCard({ place, onClose }: { place: HalalPlace; onClose: () => void }) {
   const phone = firstPhone(place.phone);
+  // Decided 2026-12-18 (owner): no bank or donation details on place cards for now.
   const links: [string, string | undefined][] = [
+    [t('Website'), place.website],
     ['Instagram', place.instagram],
     ['Telegram', place.telegram],
     [t('Menu'), place.menu],

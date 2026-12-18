@@ -124,6 +124,7 @@ export const ru: Record<string, string> = {
   'Loading…': 'Загрузка…',
   Main: 'Основной',
   Menu: 'Меню',
+  Website: 'Сайт',
   'Mobile number': 'Номер мобильного',
   Name: 'Название',
   'New here?': 'Впервые здесь?',
