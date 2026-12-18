@@ -1,0 +1,7 @@
+# HayPay sign-in with the mobile number (owner, 2026-12-18)
+
+**Decision.** HayPay clients sign up with name, mobile number and password; email is optional. They sign in with one field, "Mobile number or email", plus the password: anything with an @ goes to the ordinary email sign-in (`/auth/login`), anything else to the new `POST /client/auth/sign-in` with the number in any written form. A password stays required, because there are no SMS codes yet and a number alone would let anyone who knows it spend the client's coupons. A wrong number and a wrong password give the same 401 and take the same time, so nobody can learn whether a number has an account; the endpoint is rate-limited like sign-up. Without an email, "Forgot password" cannot reach the client. Store and bakery accounts are unchanged.
+
+**Why.** The owner wants shoppers to get in with their phone number and name, without needing an email, while email sign-in keeps working.
+
+**Where.** Migration `20270212100000_client_phone_sign_in` (one new read policy on `client_profiles`: only the row whose phone equals `app.phone_sign_in`, set for one transaction). `apps/api/src/client/client.schemas.ts`, `client.service.ts` (`phoneSignIn`, optional email in `signUp`), `client.controller.ts`; `apps/client-web/src/app/signin/page.tsx`, `app/signup/page.tsx`, `src/lib/sign-in-id.ts`, `app/session/[action]/route.ts`. Tests in `apps/api/test/api/checkout.test.ts` and `apps/client-web/src/lib/sign-in-id.test.ts`.

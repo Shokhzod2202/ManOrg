@@ -10,7 +10,7 @@ import {
   UnregisteredScansService,
 } from '../../src/checkout/unregistered-scans.service';
 import { Api, auditFor, createTestApp, PNG, type Session } from '../helpers/app';
-import { asOwner, disconnectDatabases, resetDatabase } from '../helpers/db';
+import { asApp, asOwner, disconnectDatabases, resetDatabase } from '../helpers/db';
 
 let app: INestApplication;
 let api: Api;
@@ -102,7 +102,7 @@ afterAll(async () => {
 });
 
 describe('AUTH-1 to AUTH-4: client accounts', () => {
-  it('needs name, email, password and a Korean mobile number', async () => {
+  it('needs name, password and a Korean mobile number', async () => {
     const base = { name: 'A', email: 'a@client.test', password: 'Password123!' };
     await api.http.post('/api/v1/client/auth/sign-up').send(base).expect(400);
     const bad = await api.http
@@ -137,6 +137,85 @@ describe('AUTH-1 to AUTH-4: client accounts', () => {
       .post('/api/v1/auth/login')
       .send({ email: client.email, password: 'Password123!' })
       .expect(200);
+  });
+
+  // Decided 2026-12-18 (owner): sign in with the mobile number too; email is optional.
+  it('signs in with the mobile number and password, in any written form', async () => {
+    for (const phone of ['010-1234-5678', '01012345678', '+82 10 1234 5678']) {
+      const r = await api.http
+        .post('/api/v1/client/auth/sign-in')
+        .send({ phone, password: 'Password123!' })
+        .expect(200);
+      expect(r.body.user.id).toBe(client.userId);
+      expect(r.body.tokens.accessToken).toBeTruthy();
+    }
+  });
+
+  it('gives one answer for a wrong password and an unknown number', async () => {
+    const wrong = await api.http
+      .post('/api/v1/client/auth/sign-in')
+      .send({ phone: '010-1234-5678', password: 'Wrong-password-1' })
+      .expect(401);
+    const unknown = await api.http
+      .post('/api/v1/client/auth/sign-in')
+      .send({ phone: '010-0000-0001', password: 'Password123!' })
+      .expect(401);
+    expect(wrong.body).toEqual(unknown.body);
+    await api.http
+      .post('/api/v1/client/auth/sign-in')
+      .send({ phone: '02-123-4567', password: 'x' })
+      .expect(400);
+    await api.http.post('/api/v1/client/auth/sign-in').send({ phone: '010-1234-5678' }).expect(400);
+    await api.http
+      .post('/api/v1/client/auth/sign-in')
+      .send({ phone: '010-1234-5678', password: 'x', email: client.email })
+      .expect(400);
+  });
+
+  it('signs up without an email and signs in by phone; the number lookup reveals nothing else', async () => {
+    const res = await api.http
+      .post('/api/v1/client/auth/sign-up')
+      .send({ name: 'Malika', email: '', password: 'Password123!', phone: '010-4444-7777' })
+      .expect(201);
+    expect(res.body.user).toMatchObject({ name: 'Malika', email: null });
+    const signedIn = await api.http
+      .post('/api/v1/client/auth/sign-in')
+      .send({ phone: '01044447777', password: 'Password123!' })
+      .expect(200);
+    const malika = {
+      userId: res.body.user.id as string,
+      email: '',
+      name: 'Malika',
+      accessToken: signedIn.body.tokens.accessToken as string,
+      refreshToken: signedIn.body.tokens.refreshToken as string,
+    };
+    const me = (await cl(malika).get('/client/me').expect(200)).body;
+    expect(me).toMatchObject({ name: 'Malika', email: null, phone: '+821044447777' });
+    const rows = await auditFor(malika.userId, { organizationId: null, userId: malika.userId });
+    expect(rows.find((r) => r.action === 'client.sign_up')?.after).toMatchObject({
+      email: null,
+      phone: '+821044447777',
+    });
+    // The lookup rule shows only the row with the number set for that one transaction: without
+    // it a signed-in client reads only their own profile; with it, only that number's row.
+    const visible = await asApp({ organizationId: null, userId: malika.userId }, (tx) =>
+      tx.clientProfile.findMany({ select: { phone: true } }),
+    );
+    expect(visible.map((v) => v.phone)).toEqual(['+821044447777']);
+    const byNumber = await asApp({ organizationId: null, userId: null }, async (tx) => {
+      await tx.$queryRaw`SELECT set_config('app.phone_sign_in', '+821012345678', true)`;
+      return tx.clientProfile.findMany({ select: { phone: true } });
+    });
+    expect(byNumber.map((v) => v.phone)).toEqual(['+821012345678']);
+    const none = await asApp({ organizationId: null, userId: null }, (tx) =>
+      tx.clientProfile.findMany({ select: { phone: true } }),
+    );
+    expect(none).toEqual([]);
+    // Leaving email out works too; a second account cannot take the same number.
+    await api.http
+      .post('/api/v1/client/auth/sign-up')
+      .send({ name: 'Other', password: 'Password123!', phone: '010-4444-7777' })
+      .expect(409);
   });
 
   it('changes the phone number, audited', async () => {

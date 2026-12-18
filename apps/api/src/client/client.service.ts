@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { AuditService, userActor } from '../audit/audit.service';
-import { hashPassword } from '../auth/password';
+import { hashPassword, verifyAgainstDummy, verifyPassword } from '../auth/password';
 import { TokensService } from '../auth/tokens.service';
 import {
   balanceAt,
@@ -35,6 +35,7 @@ import {
   type AddLineInput,
   type RefundRequestInput,
   type SignUpInput,
+  type PhoneSignInInput,
   type StartShoppingInput,
   type UpdateMeInput,
 } from './client.schemas';
@@ -78,18 +79,24 @@ export class ClientService {
   // AUTH-1 to AUTH-4: account
   // ---------------------------------------------------------------------------------------------
 
-  /** AUTH-1: name, email, password and a Korean mobile number, all required. */
+  /**
+   * AUTH-1: name, password and a Korean mobile number are required. Decided 2026-12-18 (owner):
+   * email is optional.
+   */
   async signUp(input: SignUpInput) {
     const id = randomUUID();
     const passwordHash = await hashPassword(input.password);
     return this.db.run({ organizationId: null, userId: id }, async (tx) => {
-      const taken = await tx.user.findUnique({
-        where: { email: input.email },
-        select: { id: true },
-      });
-      if (taken) throw Errors.conflict('EMAIL_TAKEN', 'An account with this email already exists.');
+      if (input.email) {
+        const taken = await tx.user.findUnique({
+          where: { email: input.email },
+          select: { id: true },
+        });
+        if (taken)
+          throw Errors.conflict('EMAIL_TAKEN', 'An account with this email already exists.');
+      }
       const user = await tx.user.create({
-        data: { id, name: input.name, email: input.email, passwordHash },
+        data: { id, name: input.name, email: input.email ?? null, passwordHash },
         select: { id: true, name: true, email: true },
       });
       try {
@@ -114,6 +121,37 @@ export class ClientService {
         tokens: await this.tokens.issuePair(tx, id),
       };
     });
+  }
+
+  /**
+   * Decided 2026-12-18 (owner): sign in with the mobile number and password. The number is looked
+   * up through a read rule that shows only the row with exactly that number, set for this one
+   * transaction. A wrong number and a wrong password give the same answer, and the password check
+   * takes the same time either way, so the API never tells whether a number has an account.
+   */
+  async phoneSignIn(input: PhoneSignInInput) {
+    const user = await this.db.run({ organizationId: null, userId: null }, async (tx) => {
+      await tx.$queryRaw`SELECT set_config('app.phone_sign_in', ${input.phone}, true)`;
+      const profile = await tx.clientProfile.findUnique({
+        where: { phone: input.phone },
+        select: { userId: true },
+      });
+      return profile
+        ? tx.user.findUnique({
+            where: { id: profile.userId },
+            select: { id: true, name: true, email: true, passwordHash: true, deletedAt: true },
+          })
+        : null;
+    });
+    const ok =
+      user && !user.deletedAt && user.passwordHash
+        ? await verifyPassword(user.passwordHash, input.password)
+        : await verifyAgainstDummy(input.password);
+    if (!user || !ok) throw Errors.unauthenticated('Phone number or password is incorrect.');
+    return this.db.run({ organizationId: null, userId: user.id }, async (tx) => ({
+      user: { id: user.id, name: user.name, email: user.email },
+      tokens: await this.tokens.issuePair(tx, user.id),
+    }));
   }
 
   /**

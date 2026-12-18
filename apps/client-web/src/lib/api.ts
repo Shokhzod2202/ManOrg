@@ -207,7 +207,7 @@ export const del = <T>(path: string, opts?: CallOptions) => api<T>('DELETE', pat
 
 /** Sign-in and sign-up go through this web server, which keeps the refresh cookie. */
 export async function sessionCall(
-  action: 'login' | 'sign-up' | 'logout',
+  action: 'login' | 'phone-login' | 'sign-up' | 'logout',
   body?: unknown,
 ): Promise<void> {
   shownData.clear();

@@ -14021,9 +14021,14 @@ paths:
   /client/auth/sign-up:
     post:
       operationId: clientSignUp
-      summary: 'Sign up as a client: name, email, password and a Korean mobile number (AUTH-1)'
+      summary: 'Sign up as a client: name, password and a Korean mobile number; email optional (AUTH-1)'
+      description: >-
+        Decided 2026-12-18 (owner): email is optional; an empty string counts as none. Without an
+        email the client signs in with the mobile number (POST /client/auth/sign-in), and "Forgot
+        password" cannot reach them.
       tags:
         - client
+      x-tenant-scoped: false
       security: []
       requestBody:
         required: true
@@ -14033,7 +14038,6 @@ paths:
               type: object
               required:
                 - name
-                - email
                 - password
                 - phone
               properties:
@@ -14042,7 +14046,7 @@ paths:
                   maxLength: 100
                 email:
                   type: string
-                  format: email
+                  description: Optional. An empty string counts as none.
                 password:
                   type: string
                   minLength: 10
@@ -14076,6 +14080,61 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /client/auth/sign-in:
+    post:
+      operationId: clientPhoneSignIn
+      summary: Sign in as a client with the mobile number and password
+      description: >-
+        Decided 2026-12-18 (owner): HayPay clients sign in with their mobile number (any written
+        form, e.g. 010-1234-5678 or +82 10 1234 5678) or, as before, with email at /auth/login. The
+        number is found through a read rule that shows only the row with exactly that number, set
+        for one transaction. A wrong number and a wrong password give the same 401 and take the
+        same time, so the endpoint never tells whether a number has an account. Rate-limited like
+        sign-up. Returns the same shape as /auth/login.
+      tags:
+        - client
+      x-tenant-scoped: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - phone
+                - password
+              properties:
+                phone:
+                  type: string
+                  description: Korean mobile number, e.g. 010-1234-5678.
+                password:
+                  type: string
+                  maxLength: 200
+      responses:
+        '200':
+          description: Signed in.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - user
+                  - tokens
+                properties:
+                  user:
+                    type: object
+                    additionalProperties: true
+                  tokens:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
         '429':
           $ref: '#/components/responses/RateLimited'
   /client/join/{storeId}/{token}:

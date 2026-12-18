@@ -79,6 +79,12 @@ export const ru: Record<string, string> = {
   'Create your account': 'Создайте аккаунт',
   'Creating…': 'Создание…',
   Email: 'Email',
+  'Mobile number or email': 'Номер телефона или email',
+  'Email (optional)': 'Email (необязательно)',
+  'You sign in with your mobile number. Add an email to reset a forgotten password.':
+    'Вы входите по номеру телефона. Добавьте email, чтобы восстановить забытый пароль.',
+  'The mobile number, email or password is incorrect.':
+    'Неверный номер телефона, email или пароль.',
   'Enter your email and we will send you a link.': 'Введите email, и мы пришлём ссылку.',
   Find: 'Найти',
   'Forgot password?': 'Забыли пароль?',
