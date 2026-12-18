@@ -116,6 +116,7 @@ export const uz: Record<string, string> = {
   'Loading…': 'Yuklanmoqda…',
   Main: 'Asosiy',
   Menu: 'Menyu',
+  Website: 'Veb-sayt',
   'Mobile number': 'Telefon raqami',
   Name: 'Ism',
   'New here?': 'Yangimisiz?',

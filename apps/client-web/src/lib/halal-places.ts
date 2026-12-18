@@ -23,6 +23,8 @@ export interface HalalPlace {
   instagram?: string;
   telegram?: string;
   menu?: string;
+  /** Decided 2026-12-18 (owner): the place's own website (mosques). */
+  website?: string;
 }
 
 export interface HalalPlaces {

@@ -84,11 +84,55 @@ describe('Near me (decided 2026-12-17)', () => {
     expect(distanceLabel(15_400)).toBe('15 km');
   });
 
-  it('ships a mosque list in the same shape (empty until the owner sends it)', () => {
+  it('ships the South Korea mosque list in the same shape (decided 2026-12-18)', () => {
     const m = JSON.parse(
       readFileSync(join(__dirname, '../../public/mosques.json'), 'utf8'),
     ) as HalalPlaces;
-    expect(Array.isArray(m.places)).toBe(true);
+    expect(m.places.length).toBe(217);
+    expect(new Set(m.places.map((p) => p.id)).size).toBe(m.places.length);
+    for (const p of m.places) {
+      expect(p.kind).toBe('mosque');
+      expect(p.name.trim()).not.toBe('');
+      // Inside South Korea, Jeju included.
+      expect(p.lat).toBeGreaterThan(33);
+      expect(p.lat).toBeLessThan(39);
+      expect(p.lng).toBeGreaterThan(124);
+      expect(p.lng).toBeLessThan(132);
+      for (const url of [p.naver, p.kakao, p.instagram, p.telegram, p.website]) {
+        if (url) expect(url).toMatch(/^https:\/\//);
+      }
+    }
+  });
+
+  it('carries no bank or donation details (decided 2026-12-18, owner: not shown for now)', () => {
+    const raw = readFileSync(join(__dirname, '../../public/mosques.json'), 'utf8');
+    const m = JSON.parse(raw) as HalalPlaces & Record<string, unknown>;
+    expect(m).not.toHaveProperty('bankDonationDisclaimer');
+    for (const p of m.places) {
+      expect(Object.keys(p).sort()).toEqual(
+        Object.keys(p)
+          .filter((k) =>
+            [
+              'id',
+              'kind',
+              'name',
+              'lat',
+              'lng',
+              'address',
+              'phone',
+              'hours',
+              'about',
+              'naver',
+              'kakao',
+              'instagram',
+              'telegram',
+              'website',
+            ].includes(k),
+          )
+          .sort(),
+      );
+      expect(p.about ?? '').not.toMatch(/bank|account|donat|계좌|후원|기부|пожертв|xayriya/i);
+    }
   });
 });
 
