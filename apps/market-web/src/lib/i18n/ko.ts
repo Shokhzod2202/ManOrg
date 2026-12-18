@@ -1275,6 +1275,7 @@ export const ko: Record<string, string> = {
   'Taken into stock {date}': '{date} 입고',
   // Decided 2026-12-14: the store corrects a Manual supplier's invoice itself.
   Boxes: '박스',
+  'Type how many boxes.': '박스 수를 입력하세요.',
   'Correct invoice': '인보이스 수정',
   'None came': '안 들어옴',
   'Price a box': '박스당 가격',
@@ -2592,6 +2593,13 @@ export const ko: Record<string, string> = {
   'Add to truck': '트럭에 담기',
   'Add to the order for {date}': '{date} 주문에 추가',
   'Open the truck': '트럭 열기',
+  Coming: '입고',
+  pcs: '개',
+  Download: '다운로드',
+  'Copy order': '주문 복사',
+  'Note to the store': '매장에 남긴 메모',
+  'Copy did not work here. Tap Download instead.':
+    '여기서는 복사가 되지 않습니다. 다운로드를 누르세요.',
   'A page for a computer in the store. It thanks each customer aloud, in the language of their app, when their bank transfer is received, and reads your notices in between. Open the link there; no sign-in needed. Best in Microsoft Edge.':
     '매장 컴퓨터용 페이지입니다. 고객의 계좌이체가 확인되면 고객 앱의 언어로 감사 인사를 소리 내어 말하고, 그 사이에는 공지를 읽어 줍니다. 그 컴퓨터에서 링크를 여세요. 로그인은 필요 없습니다. Microsoft Edge에서 가장 잘 작동합니다.',
   'Add a notice': '공지 추가',

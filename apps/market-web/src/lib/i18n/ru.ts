@@ -1278,6 +1278,7 @@ export const ru: Record<string, string> = {
   'Taken in: {n} pcs': 'Оприходовано: {n} шт.',
   'Taken into stock {date}': 'Оприходовано {date}',
   Boxes: 'Коробки',
+  'Type how many boxes.': 'Введите количество коробок.',
   'Correct invoice': 'Исправить счёт',
   'None came': 'Ничего не пришло',
   'Price a box': 'Цена за коробку',
@@ -2631,6 +2632,13 @@ export const ru: Record<string, string> = {
   'Add to truck': 'На машину',
   'Add to the order for {date}': 'Добавить в заказ на {date}',
   'Open the truck': 'Открыть машину',
+  Coming: 'Будет',
+  pcs: 'шт.',
+  Download: 'Скачать',
+  'Copy order': 'Копировать заказ',
+  'Note to the store': 'Заметка для магазина',
+  'Copy did not work here. Tap Download instead.':
+    'Здесь не удалось скопировать. Нажмите «Скачать».',
   'A page for a computer in the store. It thanks each customer aloud, in the language of their app, when their bank transfer is received, and reads your notices in between. Open the link there; no sign-in needed. Best in Microsoft Edge.':
     'Страница для компьютера в магазине. Когда банковский перевод клиента получен, она вслух благодарит его на языке его приложения, а в перерывах читает ваши объявления. Откройте ссылку на том компьютере; вход не нужен. Лучше всего работает в Microsoft Edge.',
   'Add a notice': 'Добавить объявление',

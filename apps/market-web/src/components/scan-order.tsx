@@ -151,7 +151,18 @@ export function ScanOrderSheet({
 function OfferCard({ offer: o, onChanged }: { offer: Offer; onChanged: () => void }) {
   const step = stepOf(o);
   const box = o.product.caseQuantity;
-  const [qty, setQty] = useState(step);
+  /**
+   * Decided 2026-12-18 (owner): the amount can be typed as well as stepped with − and +. It is
+   * counted in what the supplier sells by: boxes for a box product (so it stays whole boxes),
+   * otherwise items.
+   */
+  const maxUnits = Math.floor(100000 / step);
+  const [units, setUnits] = useState('1');
+  const n = Number(units);
+  const valid = /^\d+$/.test(units) && n >= 1 && n <= maxUnits;
+  const qty = valid ? n * step : 0;
+  const nudge = (d: number) =>
+    setUnits((u) => String(Math.min(maxUnits, Math.max(1, (Number(u) || 0) + d))));
   const [done, setDone] = useState<{ text: string; truck: boolean } | null>(null);
   const act = useAction();
   const onSale =
@@ -248,19 +259,33 @@ function OfferCard({ offer: o, onChanged }: { offer: Offer; onChanged: () => voi
               type="button"
               className="ghost"
               aria-label={t('Decrease quantity')}
-              disabled={qty <= step}
-              onClick={() => setQty((n) => Math.max(step, n - step))}
+              disabled={valid && n <= 1}
+              onClick={() => nudge(-1)}
             >
               −
             </button>
-            <b style={{ minWidth: 72, textAlign: 'center' }} data-testid="scan-offer-qty">
-              {shown(qty, box)}
-            </b>
+            <input
+              className="scan-offer-input"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              enterKeyHint="done"
+              value={units}
+              onChange={(e) => setUnits(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              onFocus={(e) => e.target.select()}
+              onBlur={() => {
+                if (!valid) setUnits(String(Math.min(maxUnits, Math.max(1, n || 1))));
+              }}
+              aria-label={step > 1 ? t('Boxes') : t('Quantity')}
+              aria-invalid={!valid}
+              data-testid="scan-offer-qty-input"
+            />
             <button
               type="button"
               className="ghost"
               aria-label={t('Increase quantity')}
-              onClick={() => setQty((n) => Math.min(100000, n + step))}
+              disabled={valid && n >= maxUnits}
+              onClick={() => nudge(1)}
             >
               +
             </button>
@@ -270,9 +295,14 @@ function OfferCard({ offer: o, onChanged }: { offer: Offer; onChanged: () => voi
               </span>
             ) : null}
           </div>
+          {step > 1 ? (
+            <span className="muted small" data-testid="scan-offer-qty">
+              {valid ? shown(qty, box) : t('Type how many boxes.')}
+            </span>
+          ) : null}
           <button
             type="button"
-            disabled={act.busy}
+            disabled={act.busy || !valid}
             onClick={() => void toTruck()}
             data-testid="scan-offer-truck"
           >
@@ -283,7 +313,7 @@ function OfferCard({ offer: o, onChanged }: { offer: Offer; onChanged: () => voi
               type="button"
               className="ghost"
               key={p.id}
-              disabled={act.busy}
+              disabled={act.busy || !valid}
               onClick={() => void toOrder(p)}
               data-testid="scan-offer-order"
             >

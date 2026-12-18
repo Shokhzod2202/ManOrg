@@ -1933,6 +1933,19 @@ button.scan-history-toggle:hover {
 .scan-offer button {
   min-height: 44px;
 }
+/* Decided 2026-12-18 (owner): the amount is typed as well as stepped. 18px keeps iPhone from zooming. */
+.scan-offer .scan-offer-input {
+  width: 84px;
+  min-height: 44px;
+  padding: 0 8px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.scan-offer .scan-offer-input[aria-invalid='true'] {
+  border-color: var(--red);
+}
 .scan-offer-logo {
   width: 40px;
   height: 40px;

@@ -1296,6 +1296,7 @@ export const uz: Record<string, string> = {
   'Taken into stock {date}': '{date} kuni omborga olindi',
   // Decided 2026-12-14: the store corrects a Manual supplier's invoice itself.
   Boxes: 'Qutilar',
+  'Type how many boxes.': 'Nechta quti ekanini yozing.',
   'Correct invoice': 'Hisob-fakturani tuzatish',
   'None came': 'Kelmadi',
   'Price a box': 'Quti narxi',
@@ -2639,6 +2640,13 @@ export const uz: Record<string, string> = {
   'Add to truck': 'Yuk mashinasiga qo‘shish',
   'Add to the order for {date}': '{date} buyurtmasiga qo‘shish',
   'Open the truck': 'Yuk mashinasini ochish',
+  Coming: 'Keladi',
+  pcs: 'dona',
+  Download: 'Yuklab olish',
+  'Copy order': 'Buyurtmani nusxalash',
+  'Note to the store': "Do'konga izoh",
+  'Copy did not work here. Tap Download instead.':
+    "Bu yerda nusxalab bo'lmadi. Yuklab olish tugmasini bosing.",
   'A page for a computer in the store. It thanks each customer aloud, in the language of their app, when their bank transfer is received, and reads your notices in between. Open the link there; no sign-in needed. Best in Microsoft Edge.':
     "Do'kondagi kompyuter uchun sahifa. Mijozning bank o'tkazmasi qabul qilinganda, unga o'z ilovasidagi tilda ovoz chiqarib rahmat aytadi, oraliqda esa e'lonlaringizni o'qiydi. Havolani o'sha kompyuterda oching; kirish shart emas. Microsoft Edge'da eng yaxshi ishlaydi.",
   'Add a notice': "E'lon qo'shish",

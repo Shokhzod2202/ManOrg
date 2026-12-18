@@ -224,6 +224,48 @@ test('the Order sheet fits a small phone (360x640)', async ({ page }) => {
   await page.screenshot({ path: join(DOCS, 'modern-order-sheet-360.png'), scale: 'css' });
 });
 
+// Decided 2026-12-18 (owner): the amount is typed, not only stepped.
+test('the amount can be typed: items, or whole boxes for a box product', async ({ page }) => {
+  const writes: Write[] = [];
+  await openOlives(page, 'modern', writes);
+  await page.getByTestId('scan-order-open').click();
+  const offers = page.getByTestId('scan-offer');
+  await expect(offers).toHaveCount(2);
+
+  // Items: type 23, the total follows, and 23 go on the truck (4 already there, so 27).
+  const items = offers.nth(1).getByTestId('scan-offer-qty-input');
+  await items.fill('23');
+  await expect(offers.nth(1)).toContainText('₩69,000');
+  await offers.nth(1).getByTestId('scan-offer-truck').click();
+  await expect(offers.nth(1).getByTestId('scan-offer-done')).toContainText(
+    'Added 23 to the truck for Olive House.',
+  );
+  expect(writes[0]).toMatchObject({
+    method: 'PUT',
+    path: 'draft',
+    body: { lines: [{ productId: 'oh-olives', quantity: 27 }, { productId: 'oh-capers' }] },
+  });
+
+  // Boxes: the box count is typed; letters are dropped; empty keeps Add closed.
+  const boxes = offers.nth(0).getByTestId('scan-offer-qty-input');
+  await boxes.fill('3');
+  await expect(offers.nth(0).getByTestId('scan-offer-qty')).toHaveText('3 boxes · 36');
+  await boxes.fill('');
+  await expect(offers.nth(0).getByTestId('scan-offer-truck')).toBeDisabled();
+  await expect(offers.nth(0).getByTestId('scan-offer-qty')).toHaveText('Type how many boxes.');
+  await boxes.pressSequentially('2a');
+  await expect(boxes).toHaveValue('2');
+  await expect(offers.nth(0).getByTestId('scan-offer-qty')).toHaveText('2 boxes · 24');
+  // − and + still step from what was typed.
+  await offers.nth(0).getByRole('button', { name: 'Increase quantity' }).click();
+  await expect(boxes).toHaveValue('3');
+  // Left empty, it goes back to 1 when the field is left.
+  await boxes.fill('');
+  await boxes.blur();
+  await expect(boxes).toHaveValue('1');
+  await page.screenshot({ path: join(DOCS, 'modern-typed-amount.png'), scale: 'css' });
+});
+
 test('no supplier sells it: the sheet says so', async ({ page }) => {
   await openOlives(page, 'modern', []);
   await page.route('**/api/v1/market/products/p-olives/offers', (route) =>
