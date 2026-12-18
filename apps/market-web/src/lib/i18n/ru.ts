@@ -2631,4 +2631,11 @@ export const ru: Record<string, string> = {
   'Add to truck': 'На машину',
   'Add to the order for {date}': 'Добавить в заказ на {date}',
   'Open the truck': 'Открыть машину',
+  Coming: 'Будет',
+  pcs: 'шт.',
+  Download: 'Скачать',
+  'Copy order': 'Копировать заказ',
+  'Note to the store': 'Заметка для магазина',
+  'Copy did not work here. Tap Download instead.':
+    'Здесь не удалось скопировать. Нажмите «Скачать».',
 };
