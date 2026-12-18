@@ -1296,6 +1296,7 @@ export const uz: Record<string, string> = {
   'Taken into stock {date}': '{date} kuni omborga olindi',
   // Decided 2026-12-14: the store corrects a Manual supplier's invoice itself.
   Boxes: 'Qutilar',
+  'Type how many boxes.': 'Nechta quti ekanini yozing.',
   'Correct invoice': 'Hisob-fakturani tuzatish',
   'None came': 'Kelmadi',
   'Price a box': 'Quti narxi',

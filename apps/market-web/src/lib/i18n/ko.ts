@@ -1275,6 +1275,7 @@ export const ko: Record<string, string> = {
   'Taken into stock {date}': '{date} 입고',
   // Decided 2026-12-14: the store corrects a Manual supplier's invoice itself.
   Boxes: '박스',
+  'Type how many boxes.': '박스 수를 입력하세요.',
   'Correct invoice': '인보이스 수정',
   'None came': '안 들어옴',
   'Price a box': '박스당 가격',
