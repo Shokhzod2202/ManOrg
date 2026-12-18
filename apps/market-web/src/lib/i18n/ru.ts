@@ -1278,6 +1278,7 @@ export const ru: Record<string, string> = {
   'Taken in: {n} pcs': 'Оприходовано: {n} шт.',
   'Taken into stock {date}': 'Оприходовано {date}',
   Boxes: 'Коробки',
+  'Type how many boxes.': 'Введите количество коробок.',
   'Correct invoice': 'Исправить счёт',
   'None came': 'Ничего не пришло',
   'Price a box': 'Цена за коробку',
