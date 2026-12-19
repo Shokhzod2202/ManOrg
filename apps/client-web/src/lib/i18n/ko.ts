@@ -515,4 +515,6 @@ export const ko: Record<string, string> = {
   'New messages': '새 메시지',
   '{n} stores within 5 km': '5km 이내 매장 {n}곳',
   'No stores within 5 km.': '5km 이내에 매장이 없습니다.',
+  '{n} restaurants within 20 km': '20km 이내 식당 {n}곳',
+  'No restaurants within 20 km.': '20km 이내에 식당이 없습니다.',
 };

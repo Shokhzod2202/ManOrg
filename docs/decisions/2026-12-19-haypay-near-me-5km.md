@@ -4,7 +4,7 @@
 
 - Near me → **Stores** lists every store within **5 km**, closest first (HayPay stores, halal and
   Russian/Uzbek shops), however many that is, instead of always the 20 closest. With none it says
-  "No stores within 5 km." Restaurants (20 closest) and mosques (25 closest) are unchanged.
+  "No stores within 5 km." Near me → **Restaurants** likewise lists every restaurant within **20 km** ("No restaurants within 20 km." when none). Mosques stay the 25 closest. The distances apply to Near me only; every place is on the map, found by moving it.
 - The results are no longer ringed and named again on the map. The map still fits the person and
   the results so they are in view, with their usual pins; the person picks from the list, and the
   chosen place's card and green ring show as before.
