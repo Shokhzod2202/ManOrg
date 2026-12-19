@@ -13,7 +13,6 @@ import {
   isIos,
   isRepeat,
   loadReader,
-  trustedAtOnce,
   type Reader,
 } from '../lib/barcode';
 import { scanned, setSoundOn, soundOn, wakeSound, wakeSoundOnNextTap } from '../lib/feedback';
@@ -369,7 +368,9 @@ function Camera({
           const got = c ? await read(c, wide) : null;
           const code = got?.text ?? null;
           const now = Date.now();
-          const sure = code !== null && (trustedAtOnce(code) || confirmed(seen.current, code, now));
+          // Decided 2026-12-19 (owner: a blurry pack read as 9150491941670, which passes the
+          // check digit): every code needs two matching reads, as in the store app's scanner.
+          const sure = code !== null && confirmed(seen.current, code, now);
           seen.current = code ? { code, at: now } : seen.current;
           if (code && sure && id === run.current && !isRepeat(last.current, code, now)) {
             last.current = { code, at: now };

@@ -10,7 +10,6 @@ import {
   confirmed,
   CONFIRM_MS,
   plausible,
-  trustedAtOnce,
   validGtin,
 } from './barcode';
 
@@ -85,14 +84,13 @@ describe('only sure reads count', () => {
   });
 });
 
-describe('trustedAtOnce (decided 2026-12-10: faster scanning)', () => {
-  it('takes a shop barcode with a correct check digit at once; others need a second read', () => {
-    expect(trustedAtOnce('4607109845172')).toBe(true);
-    expect(trustedAtOnce('2000070119006')).toBe(true); // a scale label
-    expect(trustedAtOnce('96385074')).toBe(true);
-    expect(trustedAtOnce('4607109845132')).toBe(false); // one digit wrong
-    expect(trustedAtOnce('HP1.abc')).toBe(false); // a pass QR
-    expect(trustedAtOnce('ABC-123')).toBe(false); // Code 128
+describe('two matching reads (decided 2026-12-19)', () => {
+  it('never takes one read, even a misread that passes the check digit', () => {
+    // The owner's pack (4870…) read once as 9150491941670: a valid check digit, the wrong item.
+    expect(validGtin('9150491941670')).toBe(true);
+    expect(confirmed(null, '9150491941670', 1000)).toBe(false);
+    expect(confirmed({ code: '9150491941670', at: 1000 }, '4870232190017', 1040)).toBe(false);
+    expect(confirmed({ code: '4870232190017', at: 1000 }, '4870232190017', 1040)).toBe(true);
   });
 });
 
