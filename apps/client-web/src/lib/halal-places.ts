@@ -162,3 +162,51 @@ export function initial(name: string): string {
  * zoom 17 one screen of a phone is about 250 m across in Korea, so a 50 m scale bar.
  */
 export const CLOSE_ZOOM = 17;
+
+/** A name as typed or shown, for matching: lower case, no accents, apostrophes or extra spaces. */
+export function nameKey(s: string): string {
+  return s
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase()
+    .replace(/[’'‘`ʻʼ]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Decided 2026-12-19 (owner): search shows at most this many places. */
+export const SEARCH_LIMIT = 30;
+
+/**
+ * Decided 2026-12-19 (owner): places whose name contains what was typed. Names that start with it
+ * come first; then the closest (when the person's place is known), else A to Z. Distance is NaN
+ * when the place is not known.
+ */
+export function searchPlaces<T extends { name: string; lat: number; lng: number }>(
+  query: string,
+  points: T[],
+  from: { lat: number; lng: number } | null,
+  limit = SEARCH_LIMIT,
+): (T & { metres: number })[] {
+  const q = nameKey(query);
+  if (!q) return [];
+  return points
+    .map((p) => ({ p, key: nameKey(p.name) }))
+    .filter(({ key }) => key.includes(q))
+    .map(({ p, key }) => ({
+      ...p,
+      metres: from ? metres(from.lat, from.lng, p.lat, p.lng) : Number.NaN,
+      starts: key.startsWith(q) || key.includes(` ${q}`),
+    }))
+    .sort((a, b) =>
+      a.starts !== b.starts
+        ? a.starts
+          ? -1
+          : 1
+        : from
+          ? a.metres - b.metres
+          : a.name.localeCompare(b.name),
+    )
+    .slice(0, limit)
+    .map(({ starts: _starts, ...p }) => p as T & { metres: number });
+}

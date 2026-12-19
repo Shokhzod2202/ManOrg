@@ -35,10 +35,14 @@ export default function Stores() {
  * Decided 2026-12-19 (owner): what is open in the panel. A store or place chosen in Near me or on
  * the map shows its card (instead of the list) and the map flies to it.
  */
-type Chosen =
+type Chosen = (
   | { kind: 'mine'; point: NearPoint; store: MapStore & { address?: string | null } }
   | { kind: 'other'; point: NearPoint; store: AnyStore }
-  | { kind: 'place'; point: NearPoint; place: HalalPlace };
+  | { kind: 'place'; point: NearPoint; place: HalalPlace }
+) & {
+  /** Chosen from the Near me list or a search, so its card goes Back to it. */
+  fromList?: boolean;
+};
 
 function pointOf(i: NearItem): NearPoint {
   return { id: i.id, name: i.name, lat: i.lat, lng: i.lng };
@@ -223,11 +227,12 @@ function GuestStores() {
   if (!id || (state.error && !state.data)) return <GuestWelcome />;
   const stores: MapStore[] = state.data ? [state.data.store] : [];
   const pick = (i: NearItem) => {
-    if (i.store) setChosen({ kind: 'mine', point: pointOf(i), store: i.store });
-    else if (i.place) setChosen({ kind: 'place', point: pointOf(i), place: i.place });
+    if (i.store) setChosen({ kind: 'mine', point: pointOf(i), store: i.store, fromList: true });
+    else if (i.place)
+      setChosen({ kind: 'place', point: pointOf(i), place: i.place, fromList: true });
   };
   const close = () => setChosen(null);
-  const back = near.near !== null;
+  const back = chosen?.fromList ?? false;
   return (
     <div className="stack stores-on-map">
       <StoresMap
@@ -298,18 +303,18 @@ function MemberStores() {
     const point = pointOf(i);
     if (i.store && i.store.joined !== false) {
       const row = mine.find((s) => s.id === i.store!.id);
-      setChosen({ kind: 'mine', point, store: row ?? i.store });
+      setChosen({ kind: 'mine', point, store: row ?? i.store, fromList: true });
       return;
     }
     if (i.store) {
       const other = others.find((o) => o.id === i.store!.id);
-      if (other) setChosen({ kind: 'other', point, store: other });
+      if (other) setChosen({ kind: 'other', point, store: other, fromList: true });
       return;
     }
-    if (i.place) setChosen({ kind: 'place', point, place: i.place });
+    if (i.place) setChosen({ kind: 'place', point, place: i.place, fromList: true });
   };
   const close = () => setChosen(null);
-  const back = near.near !== null;
+  const back = chosen?.fromList ?? false;
   const mapStores = [...mine, ...others];
   const current = mine.find((s) => s.id === lastStore()) ?? mine[0];
   // Decided 2026-12-15 (owner): the stores float on a map of where they are.

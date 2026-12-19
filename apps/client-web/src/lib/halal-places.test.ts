@@ -168,3 +168,29 @@ describe('place pin letters (decided 2026-12-19)', () => {
     expect(initial('123')).toBe('•');
   });
 });
+
+describe('search by name (decided 2026-12-19)', () => {
+  it('finds names that contain the words, starts first, closest first', async () => {
+    const { searchPlaces } = await import('./halal-places');
+    const pts = [
+      { name: 'Tashkent restaurant', lat: 37.45, lng: 126.65 },
+      { name: 'Samarkand Halal Food', lat: 37.4, lng: 126.7 },
+      { name: 'Samarkand', lat: 37.46, lng: 126.66 },
+      { name: "O'zbegim Choyxona", lat: 37.5, lng: 126.7 },
+    ];
+    const near = { lat: 37.455, lng: 126.655 };
+    expect(searchPlaces('samar', pts, near).map((p) => p.name)).toEqual([
+      'Samarkand',
+      'Samarkand Halal Food',
+    ]);
+    expect(searchPlaces('food', pts, near).map((p) => p.name)).toEqual(['Samarkand Halal Food']);
+    expect(searchPlaces('ozbeg', pts, null).map((p) => p.name)).toEqual(["O'zbegim Choyxona"]);
+    expect(Number.isNaN(searchPlaces('tash', pts, null)[0]!.metres)).toBe(true);
+    expect(searchPlaces('  ', pts, near)).toEqual([]);
+  });
+
+  it('finds real places from the map list', async () => {
+    const { searchPlaces } = await import('./halal-places');
+    expect(searchPlaces('tashkent', data.places, null).length).toBeGreaterThan(0);
+  });
+});
