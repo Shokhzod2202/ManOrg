@@ -79,7 +79,16 @@ export function PlaceFilter({
 }
 
 /** A place from the halal shops map, tapped on the map. It does not use HayPay (yet). */
-export function PlaceCard({ place, onClose }: { place: HalalPlace; onClose: () => void }) {
+export function PlaceCard({
+  place,
+  onClose,
+  back = false,
+}: {
+  place: HalalPlace;
+  onClose: () => void;
+  /** Decided 2026-12-19 (owner): opened from the Near me list, so it closes with Back to it. */
+  back?: boolean;
+}) {
   const phone = firstPhone(place.phone);
   // Decided 2026-12-18 (owner): no bank or donation details on place cards for now.
   const links: [string, string | undefined][] = [
@@ -90,6 +99,7 @@ export function PlaceCard({ place, onClose }: { place: HalalPlace; onClose: () =
   ];
   return (
     <div className="map-other" data-testid="place-card" role="status">
+      {back ? <BackToList onBack={onClose} /> : null}
       <div className="map-other-head">
         <span>
           <strong>{place.name}</strong>
@@ -103,9 +113,11 @@ export function PlaceCard({ place, onClose }: { place: HalalPlace; onClose: () =
             {place.about ? ` · ${place.about}` : ''}
           </span>
         </span>
-        <button type="button" className="link" onClick={onClose} aria-label={t('Close')}>
-          ✕
-        </button>
+        {back ? null : (
+          <button type="button" className="link" onClick={onClose} aria-label={t('Close')}>
+            ✕
+          </button>
+        )}
       </div>
       {place.address ? <span className="muted small">{place.address}</span> : null}
       {place.hours ? <span className="muted small">{place.hours}</span> : null}
@@ -138,5 +150,14 @@ export function PlaceCard({ place, onClose }: { place: HalalPlace; onClose: () =
         </span>
       )}
     </div>
+  );
+}
+
+/** Decided 2026-12-19 (owner): back from a place's card to the Near me list. */
+export function BackToList({ onBack }: { onBack: () => void }) {
+  return (
+    <button type="button" className="map-back" onClick={onBack} data-testid="near-back">
+      <span aria-hidden="true">‹</span> {t('Back to the list')}
+    </button>
   );
 }

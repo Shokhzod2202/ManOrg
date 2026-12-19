@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   distanceLabel,
   type HalalPlace,
@@ -59,12 +59,25 @@ export function NearMe({
   places,
   onShow,
   onPick,
+  detail,
+  collapsed = false,
+  end,
 }: {
   stores: MapStore[];
   places: HalalPlace[];
   /** The places to ring on the map, or null to clear them. */
   onShow: (near: Near | null, items: NearItem[]) => void;
   onPick: (item: NearItem) => void;
+  /**
+   * Decided 2026-12-19 (owner): the card of the chosen place. It takes the list's place (the list
+   * comes back with the card's Back), so a tap on a row always shows its card where the person is
+   * looking.
+   */
+  detail?: ReactNode;
+  /** Decided 2026-12-19 (owner): the panel is folded; only the Near me row shows. */
+  collapsed?: boolean;
+  /** At the end of the Near me row (the panel's fold button). */
+  end?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<NearKind | null>(null);
@@ -141,42 +154,10 @@ export function NearMe({
     );
   }
 
-  return (
-    <div className="near-me" data-testid="near-me">
-      <button
-        type="button"
-        className={`near-me-toggle${open ? ' on' : ''}`}
-        aria-expanded={open}
-        onClick={() => (open ? close() : setOpen(true))}
-        data-testid="near-me-toggle"
-      >
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <path
-            d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-        </svg>
-        {t('Near me')}
-      </button>
-      {open ? (
-        <div className="near-me-kinds" role="group" aria-label={t('Near me')}>
-          {KINDS.map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              className={`place-chip${kind === k ? ' on' : ''}`}
-              aria-pressed={kind === k}
-              onClick={() => void show(k)}
-              data-testid={`near-${k}`}
-            >
-              {t(label)}
-            </button>
-          ))}
-        </div>
-      ) : null}
+  const body = detail ? (
+    detail
+  ) : (
+    <>
       {status === 'locating' ? (
         <span className="muted small" role="status">
           {t('Finding where you are…')}
@@ -239,6 +220,54 @@ export function NearMe({
           </>
         )
       ) : null}
+    </>
+  );
+
+  return (
+    <div className="near-me" data-testid="near-me">
+      {/* Decided 2026-12-19 (owner): Stores, Restaurants and Mosques sit beside Near me, not
+          below it; the row scrolls sideways on narrow phones. */}
+      <div className="near-me-bar">
+        <div className="near-me-scroll">
+          <button
+            type="button"
+            className={`near-me-toggle${open ? ' on' : ''}`}
+            aria-expanded={open}
+            aria-label={open ? t('Near me') : undefined}
+            onClick={() => (open ? close() : setOpen(true))}
+            data-testid="near-me-toggle"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path
+                d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+            </svg>
+            {open ? null : t('Near me')}
+          </button>
+          {open ? (
+            <div className="near-me-kinds" role="group" aria-label={t('Near me')}>
+              {KINDS.map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={`place-chip${kind === k ? ' on' : ''}`}
+                  aria-pressed={kind === k}
+                  onClick={() => void show(k)}
+                  data-testid={`near-${k}`}
+                >
+                  {t(label)}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        {end}
+      </div>
+      {collapsed ? null : body}
     </div>
   );
 }
