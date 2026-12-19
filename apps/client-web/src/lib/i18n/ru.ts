@@ -522,4 +522,9 @@ export const ru: Record<string, string> = {
   '{n} closest restaurants': '{n} ближайших ресторанов',
   '{n} closest mosques': '{n} ближайших мечетей',
   'Hold still, reading again…': 'Держите неподвижно, читаю ещё раз…',
+  'Open the panel': 'Развернуть панель',
+  'Fold the panel': 'Свернуть панель',
+  'Back to the list': 'Назад к списку',
+  'Open the store': 'Открыть магазин',
+  'New messages': 'Новые сообщения',
 };

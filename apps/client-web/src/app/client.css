@@ -442,7 +442,8 @@ main.client:has(.stores-on-map) > * {
 .stores-on-map {
   pointer-events: none;
 }
-.stores-on-map > .map-panel {
+.stores-on-map > .map-panel,
+.stores-on-map > .current-store-float {
   pointer-events: auto;
 }
 .map-panel {
@@ -464,6 +465,14 @@ main.client:has(.stores-on-map) > * {
   border-radius: var(--radius);
   box-shadow: 0 10px 28px -14px rgb(16 24 40 / 45%);
 }
+/* Decided 2026-12-19 (owner): a place's card shows whole on taller phones; on short ones the
+   panel stays small so the place is still in view below it. */
+@media (min-height: 760px) {
+  .map-panel:has(.map-other) {
+    max-height: 54vh;
+    max-height: 54dvh;
+  }
+}
 .map-panel .list {
   padding: 0;
 }
@@ -483,29 +492,13 @@ main.client:has(.stores-on-map) > * {
   letter-spacing: 0.02em;
   color: var(--muted);
 }
-.map-panel .current-store {
+.current-store-card .current-store {
   padding-top: 4px;
   padding-bottom: 4px;
 }
-button.connected-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  min-height: 40px;
-  padding: 6px 2px;
-  border: 0;
-  border-top: 1px solid var(--line, #d9e2de);
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-.map-panel .connected-list {
-  max-height: 30vh;
-  max-height: 30dvh;
+.current-store-card .connected-list {
+  max-height: 26vh;
+  max-height: 26dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -515,7 +508,60 @@ button.connected-toggle {
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
+/* Decided 2026-12-19 (owner): Stores, Restaurants and Mosques beside Near me, and the panel's fold
+   button at the end of the row. */
+.near-me-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.near-me-scroll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.near-me-scroll::-webkit-scrollbar {
+  display: none;
+}
+button.map-fold {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line, #d9e2de);
+  background: transparent;
+  color: var(--muted);
+}
+.map-panel.folded {
+  padding-bottom: 12px;
+}
+button.map-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--green);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+button.map-back span {
+  font-size: 1.3rem;
+  line-height: 1;
+}
 button.near-me-toggle {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-self: start;
@@ -530,12 +576,13 @@ button.near-me-toggle {
   font-weight: 700;
 }
 button.near-me-toggle.on {
+  padding: 4px 10px;
   background: var(--green);
   color: var(--on-primary, #fff);
 }
 .near-me-kinds {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
 }
 .near-list {
@@ -585,21 +632,23 @@ button.near-row img {
 .stores-map .maplibregl-ctrl-bottom-left {
   bottom: calc(var(--tab-float) + var(--tab-body) + var(--safe-bottom) + 10px);
 }
+/* Decided 2026-12-19 (owner): the client's own store pin is about the size of the person's blue
+   dot, and the other places a little smaller, so pins never cover a district when zoomed out. */
 .store-pin {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
   padding: 0;
   overflow: hidden;
-  border: 3px solid #fff;
+  border: 2px solid #fff;
   border-radius: 50%;
   background: var(--green);
   color: var(--on-primary);
   font-weight: 800;
-  font-size: 1.1rem;
-  box-shadow: 0 6px 16px -6px rgb(16 24 40 / 55%);
+  font-size: 0.75rem;
+  box-shadow: 0 2px 6px rgb(16 24 40 / 40%);
   cursor: pointer;
 }
 .store-pin img {
@@ -622,11 +671,17 @@ button.store-dot {
 }
 .store-dot-mark {
   flex: none;
-  width: 12px;
-  height: 12px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  border: 2px solid #fff;
+  border: 1.5px solid #fff;
   background: var(--green);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
   box-shadow: 0 1px 4px rgb(16 24 40 / 35%);
 }
 .store-dot.no-haypay .store-dot-mark {
@@ -637,13 +692,73 @@ button.store-dot {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #2d3a36;
   text-shadow:
     0 0 2px #fff,
     0 0 2px #fff,
     0 0 3px #fff;
+}
+/* Decided 2026-12-19 (owner): the store in use, a small button at the bottom left of the map. It
+   opens a small card with the store and the connected stores. */
+.current-store-float {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  bottom: calc(var(--tab-float) + var(--tab-body) + var(--safe-bottom) + 10px);
+  z-index: 3;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  max-width: calc(100vw - 84px);
+}
+.current-store-card {
+  display: grid;
+  gap: 6px;
+  width: min(330px, calc(100vw - 84px));
+  max-height: 52vh;
+  max-height: 52dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 10px 28px -14px rgb(16 24 40 / 45%);
+}
+.current-store-card .list {
+  padding: 0;
+}
+.current-store-card .list-row:last-child {
+  border-bottom: 0;
+}
+button.current-store-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 14px 4px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--card);
+  color: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: 0 4px 14px -6px rgb(16 24 40 / 55%);
+}
+button.current-store-button img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+.current-store-news {
+  position: absolute;
+  top: 2px;
+  left: 26px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #e5484d;
 }
 .map-other {
   display: grid;

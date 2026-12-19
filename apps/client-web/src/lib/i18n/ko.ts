@@ -508,4 +508,9 @@ export const ko: Record<string, string> = {
   '{n} closest restaurants': '가까운 식당 {n}곳',
   '{n} closest mosques': '가까운 모스크 {n}곳',
   'Hold still, reading again…': '그대로 잡고 계세요, 다시 읽는 중…',
+  'Open the panel': '패널 펼치기',
+  'Fold the panel': '패널 접기',
+  'Back to the list': '목록으로 돌아가기',
+  'Open the store': '매장 열기',
+  'New messages': '새 메시지',
 };

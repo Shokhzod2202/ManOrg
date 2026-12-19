@@ -513,4 +513,9 @@ export const uz: Record<string, string> = {
   '{n} closest restaurants': 'Eng yaqin {n} ta restoran',
   '{n} closest mosques': 'Eng yaqin {n} ta masjid',
   'Hold still, reading again…': "Qimirlatmay turing, qayta o'qilmoqda…",
+  'Open the panel': 'Panelni ochish',
+  'Fold the panel': 'Panelni yig‘ish',
+  'Back to the list': 'Ro‘yxatga qaytish',
+  'Open the store': 'Do‘konni ochish',
+  'New messages': 'Yangi xabarlar',
 };

@@ -150,3 +150,15 @@ describe('one shop shows once (decided 2026-12-17)', () => {
     expect(withoutHayPayStores([place, other], [store]).map((p) => p.id)).toEqual(['q']);
   });
 });
+
+describe('place pin letters (decided 2026-12-19)', () => {
+  it('takes the first letter, skipping brackets and numbers', async () => {
+    const { initial } = await import('./halal-places');
+    expect(initial('Tashkent restaurant')).toBe('T');
+    expect(initial('(Ассорти) bakery')).toBe('А');
+    expect(initial('7 days mart')).toBe('D');
+    expect(initial('할랄 마트')).toBe('할');
+    expect(initial('ömür')).toBe('Ö');
+    expect(initial('123')).toBe('•');
+  });
+});

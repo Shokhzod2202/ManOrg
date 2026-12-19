@@ -129,3 +129,18 @@ export function distanceLabel(m: number): string {
   if (m < 1000) return `${Math.max(10, Math.round(m / 10) * 10)} m`;
   return m < 10_000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 1000)} km`;
 }
+
+/**
+ * Decided 2026-12-19 (owner): a place's pin is the first letter of its name in a circle. Brackets,
+ * numbers and marks before the name are skipped; a name with no letter shows a dot.
+ */
+export function initial(name: string): string {
+  const m = /\p{L}/u.exec(name);
+  return m ? m[0].toLocaleUpperCase() : '•';
+}
+
+/**
+ * Decided 2026-12-19 (owner): the map shows a chosen place or the person from about 50 m up. At
+ * zoom 17 one screen of a phone is about 250 m across in Korea, so a 50 m scale bar.
+ */
+export const CLOSE_ZOOM = 17;
