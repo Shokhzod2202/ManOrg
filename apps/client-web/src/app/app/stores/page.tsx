@@ -241,10 +241,6 @@ function GuestStores() {
           })
         }
         near={near.near}
-        onNear={(nid) => {
-          const i = near.find(nid);
-          if (i) pick(i);
-        }}
         focus={chosen?.point ?? null}
       />
       <MapPanel
@@ -322,10 +318,6 @@ function MemberStores() {
       <StoresMap
         stores={mapStores}
         near={near.near}
-        onNear={(nid) => {
-          const i = near.find(nid);
-          if (i) pick(i);
-        }}
         onOther={(s) => {
           const other = others.find((o) => o.id === s.id);
           if (other && located(other))
@@ -397,19 +389,16 @@ function StoreLogo({
   );
 }
 
-/** Near me's places on the map, and its rows by id (for a tapped ring). */
+/** Near me's places, for the map to fit them. */
 function useNear(onClear: () => void) {
   const [near, setNear] = useState<Near | null>(null);
-  const [items, setItems] = useState<NearItem[]>([]);
   return {
     near,
-    show: (n: Near | null, list: NearItem[]) => {
+    show: (n: Near | null) => {
       setNear(n);
-      setItems(list);
       // A new list, or Near me closed: the card of the place chosen before closes.
       onClear();
     },
-    find: (id: string) => items.find((i) => i.id === id),
   };
 }
 
