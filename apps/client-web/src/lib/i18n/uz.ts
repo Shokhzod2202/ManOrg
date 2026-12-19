@@ -212,6 +212,7 @@ export const uz: Record<string, string> = {
   'Starting the camera…': 'Kamera yoqilmoqda…',
   Store: 'Doʻkon',
   Stores: 'Do‘konlar',
+  Map: 'Xarita',
   Tap: 'Bosing:',
   'Tap Add': '“Add” (Qoʻshish) ni bosing',
   'Tap Add to Home Screen': '“Add to Home Screen” (Bosh ekranga qoʻshish) ni bosing',

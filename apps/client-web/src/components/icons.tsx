@@ -18,6 +18,7 @@ export type IconName =
   | 'key'
   | 'tag'
   | 'store'
+  | 'map'
   | 'plus'
   | 'truckOpen';
 
@@ -62,6 +63,7 @@ const PATHS: Record<
   tag: 'M3 12V4h8l10 10-8 8zM7.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z',
   store:
     'M4 9 5.5 4h13L20 9M4 9h16v11H4zM4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M10 20v-5h4v5',
+  map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
   plus: 'M12 5v14M5 12h14',
   back: 'm15 6-6 6 6 6',
   down: 'm6 9 6 6 6-6',

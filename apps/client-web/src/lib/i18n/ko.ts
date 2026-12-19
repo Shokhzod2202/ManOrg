@@ -211,6 +211,7 @@ export const ko: Record<string, string> = {
   'Starting the camera…': '카메라를 켜는 중…',
   Store: '매장',
   Stores: '매장',
+  Map: '지도',
   Tap: '누르기:',
   'Tap Add': '추가를 누르세요',
   'Tap Add to Home Screen': '홈 화면에 추가를 누르세요',

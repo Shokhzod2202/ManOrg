@@ -216,6 +216,7 @@ export const ru: Record<string, string> = {
   'Starting the camera…': 'Запуск камеры…',
   Store: 'Магазин',
   Stores: 'Магазины',
+  Map: 'Карта',
   Tap: 'Нажмите',
   'Tap Add': 'Нажмите «Добавить»',
   'Tap Add to Home Screen': 'Нажмите «На экран „Домой“»',

@@ -15,7 +15,7 @@ import { useUnread } from '../../lib/unread';
 
 /** MANUAL C3: the bottom tabs. Scan sits in the middle, big, as in the store app. */
 const TABS: { href: string; label: string; icon: IconName }[] = [
-  { href: '/app/stores', label: mark('Stores'), icon: 'store' },
+  { href: '/app/stores', label: mark('Map'), icon: 'map' },
   { href: '/app/coupons', label: mark('Coupons'), icon: 'tag' },
   { href: '/app/scan', label: mark('Scan'), icon: 'scan' },
   { href: '/app/purchases', label: mark('Transfers'), icon: 'receipt' },
