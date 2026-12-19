@@ -1,0 +1,18 @@
+# HayPay Near me: stores within 5 km, no rings on the map (owner, 2026-12-19)
+
+**Decision.**
+
+- Near me → **Stores** lists every store within **5 km**, closest first (HayPay stores, halal and
+  Russian/Uzbek shops), however many that is, instead of always the 20 closest. With none it says
+  "No stores within 5 km." Restaurants (20 closest) and mosques (25 closest) are unchanged.
+- The results are no longer ringed and named again on the map. The map still fits the person and
+  the results so they are in view, with their usual pins; the person picks from the list, and the
+  chosen place's card and green ring show as before.
+
+**Why.** Owner: the gold rings and repeated names piled up on each other and hid the map; people
+choose from the list.
+
+**Where.** `apps/client-web/src/lib/halal-places.ts` (`within`, `NEAR_STORES_M`),
+`apps/client-web/src/components/near-me.tsx`, `apps/client-web/src/components/stores-map.tsx`
+(`drawNear` removed), `apps/client-web/src/app/app/stores/page.tsx`. Screenshot
+`docs/haypay-map/near-stores-5km.png`.

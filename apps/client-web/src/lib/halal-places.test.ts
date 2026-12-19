@@ -7,7 +7,9 @@ import {
   type HalalPlaces,
   metres,
   NEAR_COUNT,
+  NEAR_STORES_M,
   nearest,
+  within,
   withoutHayPayStores,
 } from './halal-places';
 
@@ -59,13 +61,15 @@ describe('halal shops map places on HayPay (decided 2026-12-16)', () => {
 describe('Near me (decided 2026-12-17)', () => {
   const home = { lat: 37.4502, lng: 126.6575 };
 
-  it('picks the 20 closest stores and restaurants, closest first', () => {
-    const shops = nearest(
-      home,
-      data.places.filter((p) => p.kind !== 'restaurant'),
-      NEAR_COUNT.stores,
+  it('lists every store within 5 km, closest first, and the 20 closest restaurants', () => {
+    const all = data.places.filter((p) => p.kind !== 'restaurant');
+    const shops = within(home, all, NEAR_STORES_M);
+    expect(shops.length).toBeGreaterThan(0);
+    expect(shops.every((p) => p.metres <= 5000)).toBe(true);
+    // Nothing within 5 km is left out, however many there are.
+    expect(shops).toHaveLength(
+      nearest(home, all, all.length).filter((p) => p.metres <= 5000).length,
     );
-    expect(shops).toHaveLength(20);
     for (let i = 1; i < shops.length; i++)
       expect(shops[i]!.metres).toBeGreaterThanOrEqual(shops[i - 1]!.metres);
     const food = nearest(

@@ -109,8 +109,23 @@ export function firstPhone(phone: string | undefined): string | null {
   return m ? m[0].replace(/[\s-]/g, '') : null;
 }
 
-/** Decided 2026-12-17 (owner): Near me shows this many of the closest places of each kind. */
-export const NEAR_COUNT = { stores: 20, restaurants: 20, mosques: 25 } as const;
+/**
+ * Decided 2026-12-17 (owner): Near me shows this many of the closest places of each kind. Since
+ * 2026-12-19 stores are not counted: every store within NEAR_STORES_M shows instead.
+ */
+export const NEAR_COUNT = { restaurants: 20, mosques: 25 } as const;
+
+/** Decided 2026-12-19 (owner): Near me → Stores lists every store within 5 km, closest first. */
+export const NEAR_STORES_M = 5000;
+
+/** Every point within `radius` metres of `from`, closest first, each with its distance. */
+export function within<T extends { lat: number; lng: number }>(
+  from: { lat: number; lng: number },
+  points: T[],
+  radius: number,
+): (T & { metres: number })[] {
+  return nearest(from, points, points.length).filter((p) => p.metres <= radius);
+}
 
 /** The `count` closest points to `from`, closest first, each with its distance in metres. */
 export function nearest<T extends { lat: number; lng: number }>(
