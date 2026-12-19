@@ -518,4 +518,7 @@ export const ko: Record<string, string> = {
   'No stores within 5 km.': '5km 이내에 매장이 없습니다.',
   '{n} restaurants within 20 km': '20km 이내 식당 {n}곳',
   'No restaurants within 20 km.': '20km 이내에 식당이 없습니다.',
+  'Search by name': '이름으로 검색',
+  'Close search': '검색 닫기',
+  'No place with that name.': '그 이름의 장소가 없습니다.',
 };

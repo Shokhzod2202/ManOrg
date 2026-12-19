@@ -523,4 +523,7 @@ export const uz: Record<string, string> = {
   'No stores within 5 km.': '5 km ichida do‘kon yo‘q.',
   '{n} restaurants within 20 km': '20 km ichida {n} ta restoran',
   'No restaurants within 20 km.': '20 km ichida restoran yo‘q.',
+  'Search by name': 'Nomi bo‘yicha qidirish',
+  'Close search': 'Qidiruvni yopish',
+  'No place with that name.': 'Bunday nomli joy yo‘q.',
 };

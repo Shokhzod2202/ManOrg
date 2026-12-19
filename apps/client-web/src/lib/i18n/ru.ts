@@ -532,4 +532,7 @@ export const ru: Record<string, string> = {
   'No stores within 5 km.': 'В радиусе 5 км магазинов нет.',
   '{n} restaurants within 20 km': 'Ресторанов в радиусе 20 км: {n}',
   'No restaurants within 20 km.': 'В радиусе 20 км ресторанов нет.',
+  'Search by name': 'Поиск по названию',
+  'Close search': 'Закрыть поиск',
+  'No place with that name.': 'Места с таким названием нет.',
 };
