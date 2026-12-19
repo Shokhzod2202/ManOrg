@@ -199,6 +199,20 @@ export type StockSettingsInput = z.infer<typeof stockSettingsSchema>;
 export const supplierAutoStockInSchema = z.strictObject({ on: z.boolean() });
 export type SupplierAutoStockInInput = z.infer<typeof supplierAutoStockInSchema>;
 
+/**
+ * Decided 2026-12-19 (owner): fix a batch's expiry date that was logged by mistake.
+ * `was` is the date the person saw (null for a batch with no date); if the batch changed
+ * since, the fix is refused with 409 so nobody overwrites a newer fix.
+ */
+export const lotExpirySchema = z
+  .strictObject({
+    expiresOn: isoDate.refine((d) => d >= '2000-01-01' && d <= '2100-12-31', 'Pick a real date.'),
+    was: isoDate.nullable(),
+    reason: z.string().trim().max(300).optional(),
+  })
+  .refine((v) => v.expiresOn !== v.was, { message: 'Pick a different date.', path: ['expiresOn'] });
+export type LotExpiryInput = z.infer<typeof lotExpirySchema>;
+
 export type StockQuery = z.infer<typeof stockQuerySchema>;
 export type ReceiveInput = z.infer<typeof receiveSchema>;
 export type ReceiveDeliveryInput = z.infer<typeof receiveDeliverySchema>;

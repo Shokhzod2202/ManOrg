@@ -11,6 +11,7 @@ import {
 import { AiPrompt } from '../../../components/ai-prompt';
 import {
   NearExpiryDays,
+  FixExpiry,
   NearExpiryList,
   type NearExpiryListData,
 } from '../../../components/near-expiry';
@@ -258,17 +259,20 @@ function ItemDetail({ p, admin, onDone }: { p: StockRow; admin: boolean; onDone:
           p.lots
             .filter((l) => l.quantity !== 0)
             .map((l) => (
-              <div key={l.id} className="row between">
-                <span>
-                  {l.location.name}
-                  {l.lotCode ? ` · lot ${l.lotCode}` : ''}
-                </span>
-                <span>
-                  <b>{l.quantity}</b>
-                  {l.expiresOn
-                    ? ' ' + t('until {expiresOn}', { expiresOn: shortDate(l.expiresOn) })
-                    : ''}
-                </span>
+              <div key={l.id} className="item-lot" data-testid={`item-lot-${l.id}`}>
+                <div className="row between">
+                  <span>
+                    {l.location.name}
+                    {l.lotCode ? ` · lot ${l.lotCode}` : ''}
+                  </span>
+                  <span>
+                    <b>{l.quantity}</b>
+                    {l.expiresOn
+                      ? ' ' + t('until {expiresOn}', { expiresOn: shortDate(l.expiresOn) })
+                      : ''}
+                  </span>
+                </div>
+                <FixExpiry lotId={l.id} expiresOn={l.expiresOn} onDone={onDone} />
               </div>
             ))
         ) : (

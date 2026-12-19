@@ -30,6 +30,8 @@ const LOTS = {
   nextCursor: null,
 };
 
+const fixes: { path: string; body: unknown }[] = [];
+
 async function openNearExpiry(page: Page, theme: Theme) {
   await mockStore(page, { theme });
   const json = (body: unknown) => ({
@@ -53,6 +55,10 @@ async function openNearExpiry(page: Page, theme: Theme) {
       );
     }
     if (path.endsWith('/market/stock/out')) return route.fulfill(json({ recorded: 1 }));
+    if (path.endsWith('/expiry')) {
+      fixes.push({ path, body: route.request().postDataJSON() });
+      return route.fulfill(json({ ...LOTS.items[0], expiresOn: '2027-12-10', expired: false }));
+    }
     if (path.endsWith('/market/stock')) return route.fulfill(json(stock));
     return route.fallback();
   });
@@ -76,5 +82,37 @@ for (const theme of ['modern', 'night'] as const) {
     const yes = await page.getByTestId('confirm-yes').boundingBox();
     expect(yes).toBeTruthy();
     expect(yes!.y + yes!.height).toBeLessThanOrEqual(844);
+  });
+}
+
+// Decided 2026-12-19 (owner): a batch logged with a wrong expiry date can be fixed in place.
+for (const [w, h] of [
+  [360, 640],
+  [390, 844],
+] as const) {
+  test(`fix a batch expiry date at ${w}x${h}`, async ({ page }) => {
+    fixes.length = 0;
+    await page.setViewportSize({ width: w, height: h });
+    await openNearExpiry(page, 'modern');
+    // Write off keeps its place; Fix date sits after it.
+    await expect(page.getByTestId('write-off-lot-old')).toBeVisible();
+    await page.getByTestId('fix-expiry-lot-old').click();
+    const form = page.getByTestId('fix-expiry-form-lot-old');
+    await expect(page.getByTestId('fix-expiry-date-lot-old')).toHaveValue('2026-12-10');
+    await expect(page.getByTestId('fix-expiry-save-lot-old')).toBeDisabled();
+    await page.getByTestId('fix-expiry-date-lot-old').fill('2027-12-10');
+    await expect(form).toContainText('→');
+    await form.scrollIntoViewIfNeeded();
+    if (w === 390) {
+      mkdirSync(DIR, { recursive: true });
+      await page.screenshot({ path: join(DIR, 'fix-date.png') });
+    }
+    const save = await page.getByTestId('fix-expiry-save-lot-old').boundingBox();
+    expect(save!.x + save!.width).toBeLessThanOrEqual(w);
+    await page.getByTestId('fix-expiry-save-lot-old').click();
+    await expect(form).toBeHidden();
+    expect(fixes).toHaveLength(1);
+    expect(fixes[0].path).toContain('/market/stock/lots/lot-old/expiry');
+    expect(fixes[0].body).toMatchObject({ expiresOn: '2027-12-10', was: '2026-12-10' });
   });
 }

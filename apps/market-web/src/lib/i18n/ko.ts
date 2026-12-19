@@ -2648,4 +2648,8 @@ export const ko: Record<string, string> = {
   'Voice is paused': '음성 일시정지됨',
   Voices: '음성',
   'not a natural voice': '자연스러운 음성 아님',
+  'Fix date': '날짜 수정',
+  'Right expiry date': '올바른 유통기한',
+  'Save date': '날짜 저장',
+  'Wrong expiry date logged': '유통기한 잘못 입력됨',
 };

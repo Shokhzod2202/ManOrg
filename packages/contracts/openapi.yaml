@@ -12496,6 +12496,98 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/stock/lots/{id}/expiry:
+    put:
+      operationId: setStockLotExpiry
+      summary: Fix a batch's expiry date logged by mistake (M3)
+      description: >-
+        Decided 2026-12-19 (owner): a worker can log a wrong expiry date when taking goods in,
+        and the batch then shows as expired. This fixes the date of one batch. Only the date
+        changes; quantity and movements stay, and expiry alerts for the batch start again from
+        the new date. Anyone who can move stock (market.stock.move) may fix it, the same people
+        who log the date. `was` is the date the person saw; if the batch changed since, 409
+        LOT_CHANGED. Audited (stock_lot.expiry) with the old and new date and the reason.
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - expiresOn
+                - was
+              properties:
+                expiresOn:
+                  type: string
+                  format: date
+                  description: The right date, 2000-01-01 to 2100-12-31, not the same as `was`.
+                was:
+                  type:
+                    - string
+                    - 'null'
+                  format: date
+                  description: The date shown before the fix (null for a batch with no date).
+                reason:
+                  type: string
+                  maxLength: 300
+      responses:
+        '200':
+          description: The batch with its new date.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - lotId
+                  - product
+                  - location
+                  - quantity
+                  - expiresOn
+                  - daysLeft
+                  - expired
+                properties:
+                  lotId:
+                    type: string
+                    format: uuid
+                  product:
+                    type: object
+                  location:
+                    type: object
+                  quantity:
+                    type: integer
+                  expiresOn:
+                    type: string
+                    format: date
+                  lotCode:
+                    type:
+                      - string
+                      - 'null'
+                  daysLeft:
+                    type: integer
+                  expired:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /market/stock/settings:
     get:
       operationId: getStockSettings

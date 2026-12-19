@@ -238,6 +238,31 @@ export const TOOLS: Tool[] = [
     }),
   }),
   tool({
+    name: 'fix_batch_expiry',
+    title: 'Fix a batch expiry date',
+    // Decided 2026-12-19 (owner): fixes a date logged by mistake; same check and audit as the app.
+    description:
+      'Fixes the expiry date of one batch (lot) that was logged by mistake. Read expiring_stock first: pass the lotId as lot_id and that lot’s expiresOn as was. Only the date changes, not the quantity. Refused with a conflict if the batch changed since you read it; read again. Do not use this to keep selling goods that really expired.',
+    input: z.object({
+      lot_id: id('lot'),
+      expires_on: z.iso.date().describe('The right expiry date, YYYY-MM-DD.'),
+      was: z.iso.date().nullable().describe('The expiresOn you read (null if none).'),
+      reason: z.string().max(300).optional(),
+    }),
+    write: true,
+    scope: 'inventory',
+    types: MARKET,
+    call: (a) => ({
+      method: 'PUT',
+      path: `/market/stock/lots/${a.lot_id}/expiry`,
+      body: {
+        expiresOn: a.expires_on,
+        was: a.was,
+        ...(a.reason ? { reason: a.reason } : {}),
+      },
+    }),
+  }),
+  tool({
     name: 'stock_movements',
     title: 'Stock history',
     description: 'The stock ledger, newest first: receipts, sales, write-offs and corrections.',
