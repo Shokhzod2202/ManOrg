@@ -165,9 +165,7 @@ export function StoresMap({
           // name, like the other places; only the client's own stores carry their logo. Since
           // 2026-12-19 the mark is the store's first letter in a circle, and the logo pin is the
           // size of the person's own blue dot, so neither covers the map when zoomed out.
-          el.className = mine
-            ? 'store-pin'
-            : `store-dot${s.usesHayPay === false ? ' no-haypay' : ''}`;
+          el.className = mine ? 'store-pin' : 'store-dot';
           el.setAttribute(
             'aria-label',
             mine ? t('Open {name}', { name: s.name }) : t('About {name}', { name: s.name }),
@@ -300,13 +298,80 @@ export function StoresMap({
   );
 }
 
-/** The colours of the place dots (HayPay's own; the stores keep their logo pins). */
+/**
+ * The colours of the place pins (the client's own stores keep their logo pins). Decided 2026-12-19
+ * (owner): every store is green (halal, Russian/Uzbek, HayPay stores not joined), restaurants are
+ * red, mosques are gold with a mosque sign.
+ */
 export const PLACE_COLOURS: Record<HalalPlace['kind'], string> = {
   shop: '#1f8a70',
-  restaurant: '#d9622b',
-  cis: '#3b5bdb',
-  mosque: '#7a5c00',
+  restaurant: '#d63c3c',
+  cis: '#1f8a70',
+  mosque: '#c9a227',
 };
+
+const MOSQUE_ICON = 'mosque-sign';
+
+/** How long one glow pulse takes, and how often the glow is redrawn (about 20 times a second). */
+const GLOW_MS = 2400;
+const GLOW_FRAME_MS = 50;
+
+/**
+ * Pulses the mosque glow: it grows from the pin's size to about twice it while fading to a faint halo, then
+ * starts again. With reduced motion asked for in the phone's settings it stays still. It stops by
+ * itself when the map is removed.
+ */
+function glowMosques(m: MapLibre): void {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  let last = 0;
+  let removed = false;
+  m.once('remove', () => {
+    removed = true;
+  });
+  const tick = (now: number) => {
+    if (removed || !m.getLayer('place-mosque-glow')) return;
+    if (now - last >= GLOW_FRAME_MS) {
+      last = now;
+      const t = (now % GLOW_MS) / GLOW_MS;
+      // Ease out: quick to grow, slow to fade.
+      const e = 1 - (1 - t) ** 2;
+      m.setPaintProperty('place-mosque-glow', 'circle-radius', 11 + e * 11);
+      m.setPaintProperty('place-mosque-glow', 'circle-opacity', 0.15 + 0.65 * (1 - e));
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+/** A white mosque (dome, two minarets) drawn once, set on the gold mosque circles. */
+function addMosqueIcon(m: MapLibre): void {
+  if (m.hasImage(MOSQUE_ICON)) return;
+  const size = 28;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const c = canvas.getContext('2d');
+  if (!c) return;
+  c.fillStyle = '#ffffff';
+  // Base
+  c.fillRect(7, 17, 14, 6);
+  // Dome
+  c.beginPath();
+  c.arc(14, 17, 6, Math.PI, 0);
+  c.fill();
+  // Spire on the dome
+  c.fillRect(13.3, 7.5, 1.4, 4);
+  // Minarets with pointed tops
+  for (const x of [3, 22.5]) {
+    c.fillRect(x, 10, 2.5, 13);
+    c.beginPath();
+    c.moveTo(x, 10);
+    c.lineTo(x + 1.25, 6.5);
+    c.lineTo(x + 2.5, 10);
+    c.fill();
+  }
+  m.addImage(MOSQUE_ICON, c.getImageData(0, 0, size, size), { pixelRatio: 2 });
+}
 
 const SOURCE = 'halal-places';
 
@@ -376,6 +441,22 @@ function drawPlaces(m: MapLibre, places: HalalPlace[], onTap: (id: string) => vo
       },
       paint: { 'text-color': '#1d2925' },
     });
+    // Decided 2026-12-19 (owner): a soft yellow glow pulses behind each mosque so people spot
+    // them fast. It is drawn under the pins and names, fades to nothing at its edge, and never
+    // grows past twice the pin, so the map under it stays readable.
+    m.addLayer({
+      id: 'place-mosque-glow',
+      type: 'circle',
+      source: SOURCE,
+      filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'kind'], 'mosque']],
+      paint: {
+        'circle-color': '#ffc400',
+        'circle-radius': 14,
+        'circle-opacity': 0.45,
+        'circle-blur': 0.35,
+      },
+    });
+    glowMosques(m);
     m.addLayer({
       id: 'place-dots',
       type: 'circle',
@@ -406,13 +487,26 @@ function drawPlaces(m: MapLibre, places: HalalPlace[], onTap: (id: string) => vo
       source: SOURCE,
       filter: ['!', ['has', 'point_count']],
       layout: {
-        'text-field': ['get', 'letter'],
+        // Mosques carry the mosque sign instead of a letter.
+        'text-field': ['case', ['==', ['get', 'kind'], 'mosque'], '', ['get', 'letter']],
         'text-font': ['Noto Sans Bold'],
         'text-size': 11,
         'text-allow-overlap': true,
         'text-ignore-placement': true,
       },
       paint: { 'text-color': '#ffffff' },
+    });
+    addMosqueIcon(m);
+    m.addLayer({
+      id: 'place-mosque-signs',
+      type: 'symbol',
+      source: SOURCE,
+      filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'kind'], 'mosque']],
+      layout: {
+        'icon-image': MOSQUE_ICON,
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
     });
     // Decided 2026-12-17 (owner): each place's name beside its dot once the map is close enough
     // to read them; names that would overlap are left out until zoomed in further.
@@ -492,7 +586,8 @@ function drawNear(m: MapLibre, near: Near | null, onTap: (id: string) => void): 
       paint: {
         'circle-radius': 12,
         'circle-color': 'rgba(255,255,255,0.01)',
-        'circle-stroke-color': '#c9a227',
+        // Not gold: gold is the mosques' colour since 2026-12-19.
+        'circle-stroke-color': '#1d2925',
         'circle-stroke-width': 2,
       },
     });
