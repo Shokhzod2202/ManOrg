@@ -1,6 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 import { mockStore } from './mock-api';
 
+const DIR = `${__dirname}/../../../docs/scan-misread`;
+
 /**
  * Decided 2026-12-19 (owner): a pack with barcode 4870259190052 was read as 9150491941670 (its
  * bars backwards, with blur). A code no item has waits a moment; the real code replaces it.
@@ -42,6 +44,7 @@ test('a misread is replaced by the real code without showing "no item"', async (
   await open(page);
   await find(page, '9150491941670');
   await expect(page.getByTestId('scan-checking')).toBeVisible();
+  await page.screenshot({ path: `${DIR}/hold-still.png` });
   await find(page, '4870259190052');
   await expect(page.getByTestId('scan-result')).toContainText('Qurt spicy');
   await expect(page.getByTestId('scan-checking')).toBeHidden();
@@ -56,5 +59,7 @@ test('a code no item has is shown after a moment, with a reminder to check the d
   await find(page, '9150491941670');
   await expect(page.getByText('No item has barcode 9150491941670.')).toBeVisible();
   await expect(page.getByTestId('check-digits')).toBeVisible();
+  await page.getByTestId('check-digits').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${DIR}/no-item-check-digits.png` });
   await expect(page.getByTestId('scan-checking')).toBeHidden();
 });
