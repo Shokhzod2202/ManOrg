@@ -661,8 +661,9 @@ button.near-row img {
    like the other places, without its logo. */
 button.store-dot {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 2px;
   min-height: 0;
   padding: 0;
   border: 0;
@@ -689,6 +690,7 @@ button.store-dot {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-align: center;
   font-size: 12.5px;
   font-weight: 600;
   color: #2d3a36;

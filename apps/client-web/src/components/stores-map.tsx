@@ -191,8 +191,9 @@ export function StoresMap({
           markers.push(
             new ml.Marker({
               element: el,
-              anchor: mine ? 'center' : 'left',
-              offset: mine ? [0, 0] : [-10, 0],
+              // The mark's centre sits on the place; its name hangs below it.
+              anchor: mine ? 'center' : 'top',
+              offset: mine ? [0, 0] : [0, -10],
             })
               .setLngLat([s.longitude, s.latitude])
               .addTo(m),
@@ -469,9 +470,11 @@ function drawPlaces(m: MapLibre, places: HalalPlace[], onTap: (id: string) => vo
         'text-field': ['get', 'name'],
         'text-font': ['Noto Sans Regular'],
         'text-size': 12.5,
-        'text-anchor': 'left',
-        'text-offset': [1, 0],
-        'text-max-width': 9,
+        // Decided 2026-12-19 (owner): the name under the pin, centred, as in KakaoMap.
+        'text-anchor': 'top',
+        'text-offset': [0, 0.95],
+        'text-justify': 'center',
+        'text-max-width': 8,
         'text-optional': true,
       },
       paint: { 'text-color': '#2d3a36', 'text-halo-color': '#ffffff', 'text-halo-width': 1.4 },
