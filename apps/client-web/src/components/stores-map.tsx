@@ -52,7 +52,6 @@ export function StoresMap({
   places = [],
   onPlace,
   near,
-  onNear,
   focus,
 }: {
   stores: MapStore[];
@@ -62,11 +61,10 @@ export function StoresMap({
   places?: HalalPlace[];
   onPlace?: (p: HalalPlace) => void;
   /**
-   * Decided 2026-12-17 (owner): Near me. The person's place and the closest places, ringed and
-   * named; the map fits them. Tapping one calls `onNear` with its id.
+   * Decided 2026-12-17 (owner): Near me. The person's place and the closest places; the map fits
+   * them (since 2026-12-19 without rings or names of their own).
    */
   near?: Near | null;
-  onNear?: (id: string) => void;
   /**
    * Decided 2026-12-19 (owner): the place chosen in Near me or on the map. The map flies to it from
    * about 50 m up, centred in the part of the map the panel does not cover, and rings it.
@@ -89,8 +87,6 @@ export function StoresMap({
   const placeList = useRef(places);
   placeList.current = places;
   const placeKey = places.map((p) => p.id).join('|');
-  const nearTap = useRef(onNear);
-  nearTap.current = onNear;
   const nearKey = near
     ? `${near.me.lat}:${near.me.lng}:${near.points.map((p) => p.id).join('|')}`
     : '';
@@ -195,8 +191,9 @@ export function StoresMap({
           markers.push(
             new ml.Marker({
               element: el,
-              anchor: mine ? 'center' : 'left',
-              offset: mine ? [0, 0] : [-10, 0],
+              // The mark's centre sits on the place; its name hangs below it.
+              anchor: mine ? 'center' : 'top',
+              offset: mine ? [0, 0] : [0, -10],
             })
               .setLngLat([s.longitude, s.latitude])
               .addTo(m),
@@ -226,11 +223,11 @@ export function StoresMap({
     // `key` stands for the pins; `pins` is a new array on every render.
   }, [key, router]);
 
-  // Near me: ring and name the closest places and fit the map to them and the person.
+  // Near me: fit the map to the person and the closest places. Decided 2026-12-19 (owner): they are
+  // not ringed or named again on the map; the person picks from the list.
   useEffect(() => {
     const m = map.current;
     if (!m) return;
-    drawNear(m, near ?? null, (id) => nearTap.current?.(id));
     if (!near?.points.length) return;
     void import('maplibre-gl').then((ml) => {
       const b = new ml.LngLatBounds();
@@ -520,9 +517,11 @@ function drawPlaces(m: MapLibre, places: HalalPlace[], onTap: (id: string) => vo
         'text-field': ['get', 'name'],
         'text-font': ['Noto Sans Regular'],
         'text-size': 12.5,
-        'text-anchor': 'left',
-        'text-offset': [1, 0],
-        'text-max-width': 9,
+        // Decided 2026-12-19 (owner): the name under the pin, centred, as in KakaoMap.
+        'text-anchor': 'top',
+        'text-offset': [0, 0.95],
+        'text-justify': 'center',
+        'text-max-width': 8,
         'text-optional': true,
       },
       paint: { 'text-color': '#2d3a36', 'text-halo-color': '#ffffff', 'text-halo-width': 1.4 },
@@ -545,86 +544,6 @@ function drawPlaces(m: MapLibre, places: HalalPlace[], onTap: (id: string) => vo
       m.on('mouseenter', layer, () => (m.getCanvas().style.cursor = 'pointer'));
       m.on('mouseleave', layer, () => (m.getCanvas().style.cursor = ''));
     }
-  };
-  if (m.isStyleLoaded()) draw();
-  else m.once('load', draw);
-}
-
-const NEAR = 'near-me';
-
-/** Decided 2026-12-17 (owner): Near me's places, ringed and named, and the person's own place. */
-function drawNear(m: MapLibre, near: Near | null, onTap: (id: string) => void): void {
-  const draw = () => {
-    const data = {
-      type: 'FeatureCollection' as const,
-      features: near
-        ? [
-            ...near.points.map((p) => ({
-              type: 'Feature' as const,
-              properties: { id: p.id, name: p.name, me: false },
-              geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
-            })),
-            {
-              type: 'Feature' as const,
-              properties: { id: 'me', name: '', me: true },
-              geometry: { type: 'Point' as const, coordinates: [near.me.lng, near.me.lat] },
-            },
-          ]
-        : [],
-    };
-    const existing = m.getSource(NEAR) as { setData(d: unknown): void } | undefined;
-    if (existing) {
-      existing.setData(data);
-      return;
-    }
-    m.addSource(NEAR, { type: 'geojson', data });
-    m.addLayer({
-      id: 'near-rings',
-      type: 'circle',
-      source: NEAR,
-      filter: ['!', ['get', 'me']],
-      paint: {
-        'circle-radius': 12,
-        'circle-color': 'rgba(255,255,255,0.01)',
-        // Not gold: gold is the mosques' colour since 2026-12-19.
-        'circle-stroke-color': '#1d2925',
-        'circle-stroke-width': 2,
-      },
-    });
-    m.addLayer({
-      id: 'near-names',
-      type: 'symbol',
-      source: NEAR,
-      filter: ['!', ['get', 'me']],
-      layout: {
-        'text-field': ['get', 'name'],
-        'text-font': ['Noto Sans Bold'],
-        'text-size': 12,
-        'text-anchor': 'left',
-        'text-offset': [1.2, 0],
-        'text-max-width': 10,
-        'text-optional': true,
-      },
-      paint: { 'text-color': '#1d2925', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 },
-    });
-    m.addLayer({
-      id: 'near-you',
-      type: 'circle',
-      source: NEAR,
-      filter: ['get', 'me'],
-      paint: {
-        'circle-radius': 8,
-        'circle-color': '#2f6fed',
-        'circle-stroke-color': '#ffffff',
-        'circle-stroke-width': 3,
-      },
-    });
-    m.on('click', 'near-rings', (e) => {
-      const id = e.features?.[0]?.properties?.id as string | undefined;
-      if (id) onTap(id);
-    });
-    m.on('mouseenter', 'near-rings', () => (m.getCanvas().style.cursor = 'pointer'));
-    m.on('mouseleave', 'near-rings', () => (m.getCanvas().style.cursor = ''));
   };
   if (m.isStyleLoaded()) draw();
   else m.once('load', draw);

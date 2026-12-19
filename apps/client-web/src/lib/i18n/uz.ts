@@ -519,4 +519,8 @@ export const uz: Record<string, string> = {
   'Back to the list': 'Ro‘yxatga qaytish',
   'Open the store': 'Do‘konni ochish',
   'New messages': 'Yangi xabarlar',
+  '{n} stores within 5 km': '5 km ichida {n} ta do‘kon',
+  'No stores within 5 km.': '5 km ichida do‘kon yo‘q.',
+  '{n} restaurants within 20 km': '20 km ichida {n} ta restoran',
+  'No restaurants within 20 km.': '20 km ichida restoran yo‘q.',
 };

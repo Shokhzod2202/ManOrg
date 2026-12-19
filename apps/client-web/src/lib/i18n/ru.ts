@@ -528,4 +528,8 @@ export const ru: Record<string, string> = {
   'Back to the list': 'Назад к списку',
   'Open the store': 'Открыть магазин',
   'New messages': 'Новые сообщения',
+  '{n} stores within 5 km': 'Магазинов в радиусе 5 км: {n}',
+  'No stores within 5 km.': 'В радиусе 5 км магазинов нет.',
+  '{n} restaurants within 20 km': 'Ресторанов в радиусе 20 км: {n}',
+  'No restaurants within 20 km.': 'В радиусе 20 км ресторанов нет.',
 };

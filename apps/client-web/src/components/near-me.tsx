@@ -5,7 +5,10 @@ import {
   type HalalPlace,
   loadMosques,
   NEAR_COUNT,
+  NEAR_RESTAURANTS_M,
+  NEAR_STORES_M,
   nearest,
+  within,
   withoutHayPayStores,
 } from '../lib/halal-places';
 import { t } from '../lib/i18n';
@@ -50,8 +53,8 @@ function locate(): Promise<{ lat: number; lng: number }> {
 
 /**
  * Decided 2026-12-17 (owner): Near me. One tap opens Stores, Restaurants and Mosques; each shows
- * the closest ones (20 stores, 20 restaurants, 25 mosques), closest first, on the map and as a
- * list. Stores are the HayPay stores and the halal and Russian/Uzbek shops. The phone's place is
+ * the closest ones (since 2026-12-19 every store within 5 km and every restaurant within 20 km; 25 mosques), closest
+ * first, as a list; the map fits them but does not mark them (decided 2026-12-19). Stores are the HayPay stores and the halal and Russian/Uzbek shops. The phone's place is
  * asked for only now, and never leaves the phone.
  */
 export function NearMe({
@@ -121,10 +124,10 @@ export function NearMe({
         place: p,
       }));
     } else if (k === 'restaurants') {
-      found = nearest(
+      found = within(
         here,
         places.filter((p) => p.kind === 'restaurant'),
-        NEAR_COUNT.restaurants,
+        NEAR_RESTAURANTS_M,
       ).map((p) => ({
         id: p.id,
         name: p.name,
@@ -145,7 +148,7 @@ export function NearMe({
         places.filter((p) => p.kind === 'shop' || p.kind === 'cis'),
         stores,
       ).map((p) => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng, place: p }));
-      found = nearest(here, [...own, ...shops], NEAR_COUNT.stores);
+      found = within(here, [...own, ...shops], NEAR_STORES_M);
     }
     setItems(found);
     onShow(
@@ -176,18 +179,20 @@ export function NearMe({
       {items && kind ? (
         items.length === 0 ? (
           <span className="muted small" role="status" data-testid="near-empty">
-            {kind === 'mosques'
-              ? t('The mosque list is coming soon.')
-              : t('Nothing found near you yet.')}
+            {kind === 'stores'
+              ? t('No stores within 5 km.')
+              : kind === 'restaurants'
+                ? t('No restaurants within 20 km.')
+                : t('Nothing found near you yet.')}
           </span>
         ) : (
           <>
             <span className="muted small" data-testid="near-count">
               {t(
                 kind === 'stores'
-                  ? '{n} closest stores'
+                  ? '{n} stores within 5 km'
                   : kind === 'restaurants'
-                    ? '{n} closest restaurants'
+                    ? '{n} restaurants within 20 km'
                     : '{n} closest mosques',
                 { n: items.length },
               )}
