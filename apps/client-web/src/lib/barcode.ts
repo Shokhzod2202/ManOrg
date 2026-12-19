@@ -263,7 +263,7 @@ export function itemKey(code: string): string {
 
 /**
  * A code counts once it was read the same way twice in a row (within this time): one stray
- * misread is never taken. Costs one read (about 0.07 s).
+ * misread is never taken, even one that passes the check digit. Costs one read (about 0.04 s).
  */
 export const CONFIRM_MS = 1000;
 
@@ -275,14 +275,13 @@ export function confirmed(
   return Boolean(seen && itemKey(seen.code) === itemKey(code) && now - seen.at < CONFIRM_MS);
 }
 
-/**
- * Decided 2026-12-10 (owner: faster scanning): a shop barcode (EAN-13, EAN-8, UPC-A, including
- * scale labels) carries a check digit, so one read that passes it is taken at once. Other codes
- * (Code 128, QR, UPC-E) still need two matching reads.
+/*
+ * Decided 2026-12-10 (owner: faster scanning) a shop barcode with a correct check digit was taken
+ * on one read. Replaced 2026-12-19 (owner): a blurry pack was read as 9150491941670, a wrong
+ * number that still passes the check digit (about one misread in ten does), and the shopper saw
+ * "not in this store's list". Every code now needs two matching reads (confirmed above), which
+ * costs one more read, well under a tenth of a second.
  */
-export function trustedAtOnce(code: string): boolean {
-  return /^(\d{8}|\d{12}|\d{13})$/.test(code) && validGtin(code);
-}
 
 /** The same item, still in front of the camera (last seen less than REPEAT_MS ago). */
 export function isRepeat(
