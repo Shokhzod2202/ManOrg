@@ -6003,6 +6003,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/stock/lots/{id}/expiry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Fix a batch's expiry date logged by mistake (M3)
+         * @description Decided 2026-12-19 (owner): a worker can log a wrong expiry date when taking goods in, and the batch then shows as expired. This fixes the date of one batch. Only the date changes; quantity and movements stay, and expiry alerts for the batch start again from the new date. Anyone who can move stock (market.stock.move) may fix it, the same people who log the date. `was` is the date the person saw; if the batch changed since, 409 LOT_CHANGED. Audited (stock_lot.expiry) with the old and new date and the reason.
+         */
+        put: operations["setStockLotExpiry"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/stock/settings": {
         parameters: {
             query?: never;
@@ -24491,6 +24511,63 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    setStockLotExpiry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: date
+                     * @description The right date, 2000-01-01 to 2100-12-31, not the same as `was`.
+                     */
+                    expiresOn: string;
+                    /**
+                     * Format: date
+                     * @description The date shown before the fix (null for a batch with no date).
+                     */
+                    was: string | null;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The batch with its new date. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        lotId: string;
+                        product: Record<string, never>;
+                        location: Record<string, never>;
+                        quantity: number;
+                        /** Format: date */
+                        expiresOn: string;
+                        lotCode?: string | null;
+                        daysLeft: number;
+                        expired: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     getStockSettings: {

@@ -13,6 +13,7 @@ import {
   type CountInput,
   type CountsQuery,
   type ExpiringQuery,
+  type LotExpiryInput,
   type MovementsQuery,
   type ReceiveDeliveryInput,
   type TakeOutDeliveryInput,
@@ -1315,6 +1316,67 @@ export class InventoryService {
           };
         }),
         nextCursor: null,
+      };
+    });
+  }
+
+  /**
+   * Decided 2026-12-19 (owner): fixes the expiry date of one batch that was logged by mistake.
+   * Only the date changes; quantity and movements stay. Expiry alerts for the batch start again
+   * from the new date. Audited with the old and new date.
+   */
+  setLotExpiry(user: AuthUser, org: OrgContext, lotId: string, input: LotExpiryInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await tx.stockLot.findFirst({
+        where: { id: lotId, organizationId: org.organizationId },
+      });
+      if (!before) throw Errors.notFound('Batch');
+      if (iso(before.expiresOn) !== input.was)
+        throw Errors.conflict(
+          'LOT_CHANGED',
+          'This batch was changed by someone else. Reload and try again.',
+        );
+      const expiresOn = new Date(`${input.expiresOn}T00:00:00Z`);
+      const result = await tx.stockLot.updateMany({
+        where: {
+          id: lotId,
+          organizationId: org.organizationId,
+          expiresOn: before.expiresOn,
+        },
+        data: { expiresOn, alertedDays: null },
+      });
+      if (result.count === 0) throw Errors.versionConflict();
+      const after = await tx.stockLot.findUniqueOrThrow({
+        where: { id: lotId },
+        include: {
+          product: { select: { id: true, name: true } },
+          location: { select: { id: true, name: true } },
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'stock_lot.expiry',
+        entity: 'stock_lot',
+        entityId: lotId,
+        before: { expiresOn: iso(before.expiresOn), productId: before.productId },
+        after: {
+          expiresOn: input.expiresOn,
+          productId: before.productId,
+          reason: input.reason ?? null,
+        },
+      });
+      const o = await tx.organization.findUniqueOrThrow({ where: { id: org.organizationId } });
+      const daysLeft = daysUntilExpiry(expiresOn, localDate(o.timezone));
+      return {
+        lotId: after.id,
+        product: after.product,
+        location: after.location,
+        quantity: after.quantity,
+        expiresOn: input.expiresOn,
+        lotCode: after.lotCode,
+        daysLeft,
+        expired: daysLeft < 0,
       };
     });
   }

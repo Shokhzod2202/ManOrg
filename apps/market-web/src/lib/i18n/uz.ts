@@ -2695,4 +2695,8 @@ export const uz: Record<string, string> = {
   'Voice is paused': "Ovoz to'xtatilgan",
   Voices: 'Ovozlar',
   'not a natural voice': 'tabiiy ovoz emas',
+  'Fix date': 'Sanani tuzatish',
+  'Right expiry date': "To'g'ri yaroqlilik muddati",
+  'Save date': 'Sanani saqlash',
+  'Wrong expiry date logged': 'Yaroqlilik muddati xato kiritilgan',
 };

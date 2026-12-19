@@ -19,6 +19,8 @@ import {
   type ExpiringQuery,
   expiringQuerySchema,
   locationSchema,
+  type LotExpiryInput,
+  lotExpirySchema,
   type MovementsQuery,
   movementsQuerySchema,
   type ReceiveDeliveryInput,
@@ -219,6 +221,18 @@ export class InventoryController {
     @ZodQuery(expiringQuerySchema) q: ExpiringQuery,
   ) {
     return this.inventory.expiring(user, org, q);
+  }
+
+  /** Decided 2026-12-19 (owner): fix a batch's mistaken expiry date; audited. */
+  @Put('lots/:id/expiry')
+  @RequireOrg('market.stock.move')
+  setLotExpiry(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(lotExpirySchema) body: LotExpiryInput,
+  ) {
+    return this.inventory.setLotExpiry(user, org, id, body);
   }
 
   @Get('settings')

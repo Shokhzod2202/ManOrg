@@ -2687,4 +2687,8 @@ export const ru: Record<string, string> = {
   'Voice is paused': 'Голос на паузе',
   Voices: 'Голоса',
   'not a natural voice': 'не естественный голос',
+  'Fix date': 'Исправить дату',
+  'Right expiry date': 'Правильный срок годности',
+  'Save date': 'Сохранить дату',
+  'Wrong expiry date logged': 'Срок годности введён с ошибкой',
 };

@@ -758,6 +758,31 @@ main.content {
 .near-lot input {
   width: 88px;
 }
+/* Decided 2026-12-19: each batch in a stock item's details has its own Fix date. */
+.item-lot {
+  display: grid;
+  gap: 6px;
+  padding: 6px 0;
+}
+.item-lot > button.ghost {
+  justify-self: start;
+  min-height: 36px;
+  padding: 0.3rem 0.9rem;
+}
+/* Decided 2026-12-19: Fix date opens under the batch's buttons, full width. */
+.fix-expiry {
+  flex-basis: 100%;
+  gap: 8px;
+}
+.fix-expiry label {
+  display: grid;
+  gap: 4px;
+}
+.near-lot .fix-expiry input.fix-date,
+.fix-expiry input.fix-date {
+  width: 100%;
+  max-width: 220px;
+}
 .sheet-row {
   display: flex;
   align-items: center;
