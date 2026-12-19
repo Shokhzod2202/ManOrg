@@ -5,7 +5,7 @@ import { AuthButtons, GuestWelcome } from '../../../components/guest';
 import { Welcome } from '../../../components/welcome';
 import { Directions } from '../../../components/directions';
 import { NearMe, type NearItem } from '../../../components/near-me';
-import { BackToList, PlaceCard, PlaceFilter, useHalalPlaces } from '../../../components/place-card';
+import { BackToList, PlaceCard, useHalalPlaces } from '../../../components/place-card';
 import { type HalalPlace, withoutHayPayStores } from '../../../lib/halal-places';
 import { Icon } from '../../../components/icons';
 import {
@@ -45,7 +45,7 @@ function pointOf(i: NearItem): NearPoint {
 }
 
 /**
- * Decided 2026-12-19 (owner): the panel on top of the map: the place chips, then Near me with
+ * Decided 2026-12-19 (owner): the panel on top of the map: Near me with
  * Stores, Restaurants and Mosques beside it, then the list or the chosen place's card. It folds to
  * the Near me row so the map can be seen.
  */
@@ -79,7 +79,6 @@ function MapPanel({
       data-testid="map-panel"
       data-folded={folded}
     >
-      {folded ? null : <PlaceFilter {...halal} />}
       <NearMe
         stores={stores}
         places={halal.places}
@@ -233,7 +232,7 @@ function GuestStores() {
     <div className="stack stores-on-map">
       <StoresMap
         stores={stores}
-        places={withoutHayPayStores(halal.visible, stores)}
+        places={withoutHayPayStores(halal.places, stores)}
         onPlace={(p) =>
           setChosen({
             kind: 'place',
@@ -336,7 +335,7 @@ function MemberStores() {
               store: other,
             });
         }}
-        places={withoutHayPayStores(halal.visible, all.data?.stores ?? mine)}
+        places={withoutHayPayStores(halal.places, all.data?.stores ?? mine)}
         onPlace={(p) =>
           setChosen({
             kind: 'place',
