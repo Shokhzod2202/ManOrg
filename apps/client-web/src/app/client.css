@@ -527,6 +527,46 @@ main.client:has(.stores-on-map) > * {
 .near-me-scroll::-webkit-scrollbar {
   display: none;
 }
+/* Decided 2026-12-19 (owner): a very small search button beside the Near me count; the search
+   row takes the count row's place, so the card keeps its size. */
+.near-count-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 20px;
+}
+button.map-search-toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  margin-block: -3px;
+  padding: 0;
+  border: 1px solid var(--line, #d9e2de);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+}
+.near-me-bar > button.map-search-toggle {
+  margin-block: 0;
+}
+.map-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+input.map-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  min-height: 30px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-size: 16px;
+}
 button.map-fold {
   flex: none;
   display: grid;
