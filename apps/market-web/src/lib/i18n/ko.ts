@@ -2652,4 +2652,7 @@ export const ko: Record<string, string> = {
   'Right expiry date': '올바른 유통기한',
   'Save date': '날짜 저장',
   'Wrong expiry date logged': '유통기한 잘못 입력됨',
+  'Hold still, reading again…': '그대로 잡고 계세요, 다시 읽는 중…',
+  'Check that it matches the digits printed under the bars. If not, scan again.':
+    '막대 아래 인쇄된 숫자와 같은지 확인하세요. 다르면 다시 스캔하세요.',
 };

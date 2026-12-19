@@ -1,3 +1,7 @@
+import { MIN_LINES, ZXING_FORMATS } from './scan-formats';
+
+export { MIN_LINES, ZXING_FORMATS };
+
 /**
  * Decided 2026-12-07 (owner: "there is no scan with the built-in camera"; then "make it faster"):
  * every phone scans with its camera. Chrome on Android has a built-in barcode reader; Safari on
@@ -10,9 +14,42 @@
  * background thread so the screen stays smooth on slower phones.
  */
 
-/** Shop barcodes (EAN/UPC), box labels (Code 128) and QR codes. Fewer kinds read faster. */
-export const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'qr_code'];
-const ZXING_FORMATS = ['EAN13', 'EAN8', 'UPCA', 'UPCE', 'Code128', 'QRCode'] as const;
+/**
+ * Shop barcodes (EAN/UPC), box labels (Code 128), QR codes and, decided 2026-12-19 (owner: "every
+ * type of barcode, like a real scanner"), the other kinds shop scanners read on goods: ITF-14 on
+ * cartons, GS1 DataBar on fresh food and DataMatrix. Weak kinds that misread easily (Code 39,
+ * Codabar) stay off, as on most shop scanners.
+ */
+export const FORMATS = [
+  'ean_13',
+  'ean_8',
+  'upc_a',
+  'upc_e',
+  'code_128',
+  'qr_code',
+  'itf',
+  'data_matrix',
+];
+/**
+ * The code to look up, or null when the read is not worth taking. GS1 codes name the item by its
+ * GTIN: DataBar and GS1 DataMatrix/QR as (01) and 14 digits, ITF-14 as 14 digits. A GTIN-14 that
+ * starts with 0 is the pack's own EAN-13/UPC, so the product is found by its usual barcode.
+ */
+export function settle(text: string, format: string | null | undefined): string | null {
+  const value = text.trim();
+  if (!value) return null;
+  const kind = (format ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const gtin14 = (g: string) => (validGtin(g) ? (g.startsWith('0') ? g.slice(1) : g) : null);
+  const ai = /^\(01\)(\d{14})/.exec(value);
+  if (ai?.[1]) return gtin14(ai[1]);
+  if (kind.startsWith('databar')) {
+    const raw = /^01(\d{14})/.exec(value);
+    return raw?.[1] ? gtin14(raw[1]) : null;
+  }
+  if (kind === 'itf' || kind === 'itf14') return /^\d{14}$/.test(value) ? gtin14(value) : null;
+  if (['ean13', 'ean8', 'upca'].includes(kind)) return validGtin(value) ? value : null;
+  return value;
+}
 
 interface NativeDetector {
   detect(source: HTMLCanvasElement): Promise<{ rawValue: string; format?: string }[]>;
@@ -33,9 +70,7 @@ export function validGtin(code: string): boolean {
 
 /** Whether a code the phone's own reader found is worth taking. */
 export function plausible(format: string | undefined, value: string): boolean {
-  if (!value) return false;
-  if (format === 'ean_13' || format === 'ean_8' || format === 'upc_a') return validGtin(value);
-  return true;
+  return settle(value, format) !== null;
 }
 interface NativeDetectorClass {
   new (opts?: { formats?: string[] }): NativeDetector;
@@ -58,8 +93,11 @@ export function loadReader(): Promise<Reader> {
         const d = new native({ formats });
         return async (canvas) => {
           const found = await d.detect(canvas).catch(() => []);
-          const hit = found.find((f) => plausible(f.format, f.rawValue?.trim() ?? ''));
-          return hit ? hit.rawValue.trim() : null;
+          for (const f of found) {
+            const text = settle(f.rawValue ?? '', f.format);
+            if (text) return text;
+          }
+          return null;
         };
       }
     }
@@ -86,10 +124,15 @@ export function loadReader(): Promise<Reader> {
           tryInvert: false,
           tryDownscale: true,
           maxNumberOfSymbols: 1,
+          minLineCount: MIN_LINES,
+          textMode: 'HRI',
         })
         .catch(() => []);
-      const hit = found.find((r) => r.isValid && r.text);
-      return hit ? hit.text.trim() : null;
+      for (const r of found) {
+        const text = r.isValid ? settle(r.text, r.format) : null;
+        if (text) return text;
+      }
+      return null;
     };
   })();
   loading.catch(() => {
@@ -137,14 +180,16 @@ async function workerReader(): Promise<Reader | null> {
       clearTimeout(timer);
       done(false);
     };
-    worker.onmessage = (e: MessageEvent<{ id: number; text: string | null; failed?: string }>) => {
+    worker.onmessage = (
+      e: MessageEvent<{ id: number; text: string | null; format?: string; failed?: string }>,
+    ) => {
       const answer = waiting.get(e.data.id);
       waiting.delete(e.data.id);
       if (e.data.id === 1) {
         clearTimeout(timer);
         done(!e.data.failed);
       }
-      answer?.(e.data.text);
+      answer?.(e.data.text ? settle(e.data.text, e.data.format) : null);
     };
     void ask();
   });
@@ -257,3 +302,10 @@ export function isRepeat(
 ): boolean {
   return Boolean(last && last.code === code && now - last.at < REPEAT_MS);
 }
+
+/**
+ * Decided 2026-12-19 (owner: a pack with barcode 4870259190052 was read again and again as
+ * 9150491941670, its bars read backwards with blur). A code no item has waits this long on the
+ * Scan tab while the camera keeps reading; the real code, if it comes, replaces it.
+ */
+export const UNSURE_MS = 1200;

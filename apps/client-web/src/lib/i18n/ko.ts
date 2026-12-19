@@ -507,4 +507,5 @@ export const ko: Record<string, string> = {
   '{n} closest stores': '가까운 매장 {n}곳',
   '{n} closest restaurants': '가까운 식당 {n}곳',
   '{n} closest mosques': '가까운 모스크 {n}곳',
+  'Hold still, reading again…': '그대로 잡고 계세요, 다시 읽는 중…',
 };

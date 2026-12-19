@@ -2699,4 +2699,7 @@ export const uz: Record<string, string> = {
   'Right expiry date': "To'g'ri yaroqlilik muddati",
   'Save date': 'Sanani saqlash',
   'Wrong expiry date logged': 'Yaroqlilik muddati xato kiritilgan',
+  'Hold still, reading again…': "Qimirlatmay turing, qayta o'qilmoqda…",
+  'Check that it matches the digits printed under the bars. If not, scan again.':
+    'Chiziqlar ostida bosilgan raqamlarga mosligini tekshiring. Mos kelmasa, qayta skanerlang.',
 };

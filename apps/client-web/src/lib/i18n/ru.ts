@@ -521,4 +521,5 @@ export const ru: Record<string, string> = {
   '{n} closest stores': '{n} ближайших магазинов',
   '{n} closest restaurants': '{n} ближайших ресторанов',
   '{n} closest mosques': '{n} ближайших мечетей',
+  'Hold still, reading again…': 'Держите неподвижно, читаю ещё раз…',
 };
