@@ -309,6 +309,37 @@ export const PLACE_COLOURS: Record<HalalPlace['kind'], string> = {
 
 const MOSQUE_ICON = 'mosque-sign';
 
+/** How long one glow pulse takes, and how often the glow is redrawn (about 20 times a second). */
+const GLOW_MS = 2400;
+const GLOW_FRAME_MS = 50;
+
+/**
+ * Pulses the mosque glow: it grows from the pin's size to about twice it while fading to a faint halo, then
+ * starts again. With reduced motion asked for in the phone's settings it stays still. It stops by
+ * itself when the map is removed.
+ */
+function glowMosques(m: MapLibre): void {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  let last = 0;
+  let removed = false;
+  m.once('remove', () => {
+    removed = true;
+  });
+  const tick = (now: number) => {
+    if (removed || !m.getLayer('place-mosque-glow')) return;
+    if (now - last >= GLOW_FRAME_MS) {
+      last = now;
+      const t = (now % GLOW_MS) / GLOW_MS;
+      // Ease out: quick to grow, slow to fade.
+      const e = 1 - (1 - t) ** 2;
+      m.setPaintProperty('place-mosque-glow', 'circle-radius', 11 + e * 11);
+      m.setPaintProperty('place-mosque-glow', 'circle-opacity', 0.15 + 0.65 * (1 - e));
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
 /** A white mosque (dome, two minarets) drawn once, set on the gold mosque circles. */
 function addMosqueIcon(m: MapLibre): void {
   if (m.hasImage(MOSQUE_ICON)) return;
@@ -407,6 +438,22 @@ function drawPlaces(m: MapLibre, places: HalalPlace[], onTap: (id: string) => vo
       },
       paint: { 'text-color': '#1d2925' },
     });
+    // Decided 2026-12-19 (owner): a soft yellow glow pulses behind each mosque so people spot
+    // them fast. It is drawn under the pins and names, fades to nothing at its edge, and never
+    // grows past twice the pin, so the map under it stays readable.
+    m.addLayer({
+      id: 'place-mosque-glow',
+      type: 'circle',
+      source: SOURCE,
+      filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'kind'], 'mosque']],
+      paint: {
+        'circle-color': '#ffc400',
+        'circle-radius': 14,
+        'circle-opacity': 0.45,
+        'circle-blur': 0.35,
+      },
+    });
+    glowMosques(m);
     m.addLayer({
       id: 'place-dots',
       type: 'circle',
