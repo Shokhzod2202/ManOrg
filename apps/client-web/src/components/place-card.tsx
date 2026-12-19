@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react';
 import {
   type HalalPlace,
   type PlaceKind,
-  PLACE_KINDS,
   firstPhone,
   loadHalalPlaces,
+  loadMosques,
 } from '../lib/halal-places';
 import { t } from '../lib/i18n';
 import { mark } from '../lib/mark';
@@ -18,64 +18,23 @@ const KIND_ONE: Record<PlaceKind, string> = {
   cis: mark('Russian/Uzbek shop'),
   mosque: mark('Mosque'),
 };
-const KIND_MANY: Record<PlaceKind, string> = {
-  shop: mark('Halal shops'),
-  restaurant: mark('Restaurants'),
-  cis: mark('Russian/Uzbek shops'),
-  mosque: mark('Mosques'),
-};
 
-/** Decided 2026-12-16 (owner): the halal shops map's places, loaded once, with show/hide. */
+/**
+ * Decided 2026-12-16 (owner): the halal shops map's places, loaded once. Since 2026-12-19 every
+ * kind shows all the time, mosques too; there are no show/hide chips.
+ */
 export function useHalalPlaces() {
   const [places, setPlaces] = useState<HalalPlace[]>([]);
-  const [shown, setShown] = useState<Set<PlaceKind>>(() => new Set(PLACE_KINDS));
   useEffect(() => {
     let gone = false;
-    void loadHalalPlaces().then((d) => {
-      if (!gone) setPlaces(d.places);
+    void Promise.all([loadHalalPlaces(), loadMosques()]).then(([d, m]) => {
+      if (!gone) setPlaces([...d.places, ...m]);
     });
     return () => {
       gone = true;
     };
   }, []);
-  const toggle = (k: PlaceKind) =>
-    setShown((s) => {
-      const n = new Set(s);
-      if (n.has(k)) n.delete(k);
-      else n.add(k);
-      return n;
-    });
-  return { places, shown, toggle, visible: places.filter((p) => shown.has(p.kind)) };
-}
-
-/** The dot colours, as chips that show or hide each kind of place. */
-export function PlaceFilter({
-  places,
-  shown,
-  toggle,
-}: {
-  places: HalalPlace[];
-  shown: Set<PlaceKind>;
-  toggle: (k: PlaceKind) => void;
-}) {
-  if (!places.length) return null;
-  return (
-    <div className="place-filter" data-testid="place-filter">
-      {PLACE_KINDS.map((k) => (
-        <button
-          key={k}
-          type="button"
-          className={`place-chip${shown.has(k) ? ' on' : ''}`}
-          aria-pressed={shown.has(k)}
-          onClick={() => toggle(k)}
-          data-testid={`place-filter-${k}`}
-        >
-          <span className="place-dot" style={{ background: PLACE_COLOURS[k] }} aria-hidden="true" />
-          {t(KIND_MANY[k])}
-        </button>
-      ))}
-    </div>
-  );
+  return { places };
 }
 
 /** A place from the halal shops map, tapped on the map. It does not use HayPay (yet). */
