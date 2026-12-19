@@ -512,4 +512,5 @@ export const uz: Record<string, string> = {
   '{n} closest stores': 'Eng yaqin {n} ta doʻkon',
   '{n} closest restaurants': 'Eng yaqin {n} ta restoran',
   '{n} closest mosques': 'Eng yaqin {n} ta masjid',
+  'Hold still, reading again…': "Qimirlatmay turing, qayta o'qilmoqda…",
 };

@@ -214,7 +214,9 @@ function Camera({
         w: f.width,
         h: f.height,
       });
-    const k = fitScale(box, wide ? 960 : 720);
+    // Decided 2026-12-19: read the frame sharp (up to 960 px, the whole picture up to 1280 px), so
+    // each thin bar keeps several pixels.
+    const k = fitScale(box, wide ? 1280 : 960);
     const c = (canvas.current ??= document.createElement('canvas'));
     const w = Math.round(box.w * k);
     const h = Math.round(box.h * k);
@@ -242,8 +244,9 @@ function Camera({
             audio: false,
             video: {
               facingMode: { ideal: 'environment' },
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
+              // Decided 2026-12-19: Full HD where the phone gives it, for sharper bars.
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
               frameRate: { ideal: 30 },
             },
           }),

@@ -2691,4 +2691,7 @@ export const ru: Record<string, string> = {
   'Right expiry date': 'Правильный срок годности',
   'Save date': 'Сохранить дату',
   'Wrong expiry date logged': 'Срок годности введён с ошибкой',
+  'Hold still, reading again…': 'Держите неподвижно, читаю ещё раз…',
+  'Check that it matches the digits printed under the bars. If not, scan again.':
+    'Проверьте, что номер совпадает с цифрами под штрихами. Если нет, отсканируйте ещё раз.',
 };
