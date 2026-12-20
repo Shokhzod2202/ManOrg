@@ -799,12 +799,11 @@ describe('count_stock sets the shelf to the counted amount', () => {
     const datedRow = (await store().get('/market/stock').expect(200)).body.items.find(
       (i: { productId: string }) => i.productId === dated,
     );
-    expect(datedRow.lots).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ expiresOn: '2027-04-01', quantity: 11 }),
-        expect.objectContaining({ expiresOn: null, quantity: 3 }),
-      ]),
-    );
+    // Decided 2026-12-20: a dated count is the whole shelf, so the undated 3 go to 0.
+    expect(datedRow.onHand).toBe(11);
+    expect(datedRow.lots).toEqual([
+      expect.objectContaining({ expiresOn: '2027-04-01', quantity: 11 }),
+    ]);
     expect(datedRow.needsCount).toBe(false);
   });
 
@@ -821,13 +820,8 @@ describe('count_stock sets the shelf to the counted amount', () => {
         lines: [
           { productId: product, quantity: 40, expiresOn: '2027-03-15' },
           { productId: product, quantity: 25, expiresOn: '2027-04-15' },
-          { productId: product, quantity: 1 },
         ],
       })
-      .expect(200);
-    await store()
-      .post('/market/stock/count')
-      .send({ lines: [{ productId: product, counted: 0, expiresOn: null }] })
       .expect(200);
 
     const counted = await call(write, 'count_stock', {

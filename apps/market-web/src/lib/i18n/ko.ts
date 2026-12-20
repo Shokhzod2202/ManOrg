@@ -391,8 +391,8 @@ export const ko: Record<string, string> = {
     '위치가 공유되지 않았습니다. 좌표를 직접 입력하세요.',
   Longitude: '경도',
   'Log Count': '재고 기록',
-  'Log Count: batch expiring {expiresOn}: {before} → {counted}. Total stock goes from {totalBefore} to {totalAfter}.':
-    '재고 기록: 유통기한 {expiresOn} 배치: {before} → {counted}. 총 재고가 {totalBefore}에서 {totalAfter}(으)로 바뀝니다.',
+  'Log Count: sets total stock to {counted} (now {now}), all expiring {expiresOn}. Other batches go to 0.':
+    '재고 기록: 총 재고를 {counted}(으)로 맞춥니다 (지금 {now}). 모두 유통기한 {expiresOn}이며, 다른 배치는 0이 됩니다.',
   'Log Count: sets total stock to {counted} (now {now})':
     '재고 기록: 총 재고를 {counted}(으)로 맞춥니다 (지금 {now})',
   'Log Count: {q} × {name}. Waiting for an admin.': '재고 기록: {q} × {name}. 관리자 대기 중.',
@@ -2655,4 +2655,10 @@ export const ko: Record<string, string> = {
   'Hold still, reading again…': '그대로 잡고 계세요, 다시 읽는 중…',
   'Check that it matches the digits printed under the bars. If not, scan again.':
     '막대 아래 인쇄된 숫자와 같은지 확인하세요. 다르면 다시 스캔하세요.',
+  'Expiry date for {name}': '{name} 유통기한',
+  'Missing items': '모자란 수량',
+  '{n} missing:': '{n}개 모자람:',
+  '{n} will be written off as a loss.': '{n}개는 손실로 폐기 처리됩니다.',
+  '{n} will be recorded as sold.': '{n}개는 판매로 기록됩니다.',
+  'Not booked: the count only corrects stock.': '따로 기록하지 않음: 재고 수량만 바로잡습니다.',
 };

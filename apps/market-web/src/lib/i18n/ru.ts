@@ -2573,8 +2573,8 @@ export const ru: Record<string, string> = {
   'few: {n} times': '{n} раза',
   // Shelf counts (added on main 2026-12-15).
   'Log Count': 'Записать пересчёт',
-  'Log Count: batch expiring {expiresOn}: {before} → {counted}. Total stock goes from {totalBefore} to {totalAfter}.':
-    'Записать пересчёт: партия со сроком годности {expiresOn}: {before} → {counted}. Общий остаток изменится с {totalBefore} на {totalAfter}.',
+  'Log Count: sets total stock to {counted} (now {now}), all expiring {expiresOn}. Other batches go to 0.':
+    'Записать пересчёт: общий остаток станет {counted} (сейчас {now}), весь со сроком годности {expiresOn}. Остальные партии станут 0.',
   'Log Count: sets total stock to {counted} (now {now})':
     'Записать пересчёт: общий остаток станет {counted} (сейчас {now})',
   'Log Count: {q} × {name}. Waiting for an admin.':
@@ -2694,4 +2694,10 @@ export const ru: Record<string, string> = {
   'Hold still, reading again…': 'Держите неподвижно, читаю ещё раз…',
   'Check that it matches the digits printed under the bars. If not, scan again.':
     'Проверьте, что номер совпадает с цифрами под штрихами. Если нет, отсканируйте ещё раз.',
+  'Expiry date for {name}': 'Срок годности: {name}',
+  'Missing items': 'Недостача',
+  '{n} missing:': 'Не хватает {n}:',
+  '{n} will be written off as a loss.': '{n} будет списано как убыток.',
+  '{n} will be recorded as sold.': '{n} будет записано как продажа.',
+  'Not booked: the count only corrects stock.': 'Без записи: пересчёт только исправит остаток.',
 };

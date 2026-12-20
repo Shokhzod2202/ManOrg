@@ -5688,3 +5688,30 @@ button.order-line.ticked .line-name {
   width: 100%;
   min-height: 64px;
 }
+
+/* Decided 2026-12-20 (owner): a counted row's expiry date and Write off / Sold for what is missing. */
+.list-row.count-row {
+  flex-wrap: wrap;
+}
+.count-extra {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.count-date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.count-date input {
+  width: auto;
+  min-width: 150px;
+}
+.count-settle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
