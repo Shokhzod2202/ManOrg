@@ -177,7 +177,9 @@ for (const theme of THEMES) {
   });
 }
 
-test('Escape cancels, Tab stays in the dialog, and a date names the batch', async ({ page }) => {
+test('Escape cancels, Tab stays in the dialog, and a dated count sets the whole shelf', async ({
+  page,
+}) => {
   const writes: { path: string; body: unknown }[] = [];
   await openRice(page, 'modern', writes);
   const card = page.getByTestId('scan-result');
@@ -206,7 +208,7 @@ test('Escape cancels, Tab stays in the dialog, and a date names the batch', asyn
     .fill('2027-03-15');
   await form.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByTestId('scan-confirm-text')).toHaveText(
-    'Log Count: batch expiring 2027-03-15: 40 → 1. Total stock goes from 65 to 26.',
+    'Log Count: sets total stock to 1 (now 65), all expiring 2027-03-15. Other batches go to 0.',
   );
   await page.getByTestId('scan-confirm-cancel').click();
   expect(writes).toEqual([]);

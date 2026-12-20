@@ -352,12 +352,19 @@ function useNearExpiry() {
 }
 
 type CountShow = 'all' | 'todo' | 'counted' | 'diff';
+/** Decided 2026-12-20 (owner): how a counted shortfall is booked. Left out, it is a count fix. */
+type Settle = 'waste' | 'sale';
 
 /**
  * Count (store plan): type what is on the shelf; differences show before saving. An employee's
  * count waits for an admin; an admin's applies at once. Decided 2026-12-09 (owner): search by
  * name, code or barcode with a scan button, show all / not counted / counted / differences, and
  * pick a category. Hidden rows keep their numbers and are still saved.
+ *
+ * Decided 2026-12-20 (owner): a counted row can take an expiry date (the whole counted amount has
+ * that date; other batches go to 0). When the count is lower than the app, the row offers Write off
+ * (a loss) and Sold (income at the shelf price) for the missing units; they are recorded first, then
+ * the count. Left alone, the count only corrects stock.
  */
 function Count({
   stock,
@@ -369,6 +376,8 @@ function Count({
   onDone: () => void;
 }) {
   const [counted, setCounted] = useState<Record<string, string>>({});
+  const [dates, setDates] = useState<Record<string, string>>({});
+  const [settle, setSettle] = useState<Record<string, Settle | undefined>>({});
   const [where, setWhere] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -425,18 +434,37 @@ function Count({
       }, 50);
   }
 
+  const missing = (p: StockRow) => p.onHand - Number(counted[p.productId]);
   async function submit() {
-    const r = await act.run(() =>
-      post<{ status: string }>('/market/stock/count', {
+    const r = await act.run(async () => {
+      // The missing units booked as a write-off or a sale go first, so the count then matches.
+      let booked = false;
+      for (const kind of ['waste', 'sale'] as const) {
+        const lines = typed
+          .filter((p) => settle[p.productId] === kind && missing(p) > 0)
+          .map((p) => ({ productId: p.productId, quantity: missing(p) }));
+        if (!lines.length) continue;
+        await post('/market/stock/out', { kind, lines });
+        booked = true;
+      }
+      if (booked) {
+        // Never book them twice if the count below fails and is tried again.
+        setSettle({});
+        onDone();
+      }
+      return post<{ status: string }>('/market/stock/count', {
         note: where.trim() || undefined,
         lines: typed.map((p) => ({
           productId: p.productId,
           counted: Number(counted[p.productId]),
+          ...(dates[p.productId] ? { expiresOn: dates[p.productId] } : {}),
         })),
-      }),
-    );
+      });
+    });
     if (r) {
       setCounted({});
+      setDates({});
+      setSettle({});
       setMsg(
         r.status === 'pending'
           ? t('Sent to an admin to approve. Stock changes once they approve.')
@@ -528,8 +556,9 @@ function Count({
           {rows.map((p) => {
             const v = counted[p.productId] ?? '';
             const diff = v === '' ? 0 : Number(v) - p.onHand;
+            const chosen = settle[p.productId];
             return (
-              <div key={p.productId} className="list-row" data-testid={`count-${p.name}`}>
+              <div key={p.productId} className="list-row count-row" data-testid={`count-${p.name}`}>
                 <span className="grow">
                   <b>{p.name}</b>
                   <span className="muted small">
@@ -552,6 +581,56 @@ function Count({
                   onChange={(e) => setCounted({ ...counted, [p.productId]: e.target.value })}
                   style={{ width: 80, textAlign: 'center' }}
                 />
+                {v !== '' ? (
+                  <div className="count-extra">
+                    <label className="count-date">
+                      <span className="muted small">{t('Expiry date (optional)')}</span>
+                      <input
+                        type="date"
+                        value={dates[p.productId] ?? ''}
+                        onChange={(e) => setDates({ ...dates, [p.productId]: e.target.value })}
+                        aria-label={t('Expiry date for {name}', { name: p.name })}
+                        data-testid="count-date"
+                      />
+                    </label>
+                    {diff < 0 ? (
+                      <div className="count-settle" role="group" aria-label={t('Missing items')}>
+                        <span className="muted small">{t('{n} missing:', { n: -diff })}</span>
+                        {(
+                          [
+                            ['waste', t('Write off')],
+                            ['sale', t('Sold')],
+                          ] as const
+                        ).map(([k, label]) => (
+                          <button
+                            key={k}
+                            type="button"
+                            className={`chip-btn${chosen === k ? ' on' : ''}`}
+                            aria-pressed={chosen === k}
+                            data-testid={`count-settle-${k}`}
+                            onClick={() =>
+                              setSettle({
+                                ...settle,
+                                [p.productId]: chosen === k ? undefined : k,
+                              })
+                            }
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                    {diff < 0 ? (
+                      <span className="muted small" data-testid="count-settle-note">
+                        {chosen === 'waste'
+                          ? t('{n} will be written off as a loss.', { n: -diff })
+                          : chosen === 'sale'
+                            ? t('{n} will be recorded as sold.', { n: -diff })
+                            : t('Not booked: the count only corrects stock.')}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
             );
           })}

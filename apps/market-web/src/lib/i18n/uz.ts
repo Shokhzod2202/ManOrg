@@ -398,8 +398,8 @@ export const uz: Record<string, string> = {
   Longitude: 'Uzunlik',
   Look: 'Koʻrinish',
   'Log Count': 'Sanoqni yozish',
-  'Log Count: batch expiring {expiresOn}: {before} → {counted}. Total stock goes from {totalBefore} to {totalAfter}.':
-    'Sanoqni yozish: muddati {expiresOn} bo‘lgan partiya: {before} → {counted}. Jami zaxira {totalBefore} dan {totalAfter} ga o‘tadi.',
+  'Log Count: sets total stock to {counted} (now {now}), all expiring {expiresOn}. Other batches go to 0.':
+    'Sanoqni yozish: jami zaxirani {counted} qiladi (hozir {now}), hammasining muddati {expiresOn}. Boshqa partiyalar 0 bo‘ladi.',
   'Log Count: sets total stock to {counted} (now {now})':
     'Sanoqni yozish: jami zaxirani {counted} qiladi (hozir {now})',
   'Log Count: {q} × {name}. Waiting for an admin.':
@@ -2702,4 +2702,11 @@ export const uz: Record<string, string> = {
   'Hold still, reading again…': "Qimirlatmay turing, qayta o'qilmoqda…",
   'Check that it matches the digits printed under the bars. If not, scan again.':
     'Chiziqlar ostida bosilgan raqamlarga mosligini tekshiring. Mos kelmasa, qayta skanerlang.',
+  'Expiry date for {name}': '{name} yaroqlilik muddati',
+  'Missing items': 'Yetishmayotganlar',
+  '{n} missing:': '{n} ta yetishmaydi:',
+  '{n} will be written off as a loss.': '{n} ta zarar sifatida hisobdan chiqariladi.',
+  '{n} will be recorded as sold.': '{n} ta sotilgan deb yoziladi.',
+  'Not booked: the count only corrects stock.':
+    'Alohida yozilmaydi: sanoq faqat zaxirani to‘g‘rilaydi.',
 };

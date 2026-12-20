@@ -41,7 +41,7 @@ describe('Scan confirm copy', () => {
     ).toBe('Sold: removes 2 → stock goes from 30 to 28');
   });
 
-  it('names the batch when a date is set, and ignores a lot code on the same day', () => {
+  it('a dated count sets the whole shelf; stock in names the batch and ignores a lot code', () => {
     const count = scanConfirmCopy({
       mode: 'count',
       quantity: 1,
@@ -49,13 +49,12 @@ describe('Scan confirm copy', () => {
       onHand: 65,
       lots,
     });
-    expect(count.vars).toMatchObject({
-      expiresOn: '2027-03-15',
-      before: 40,
-      counted: 1,
-      totalBefore: 65,
-      totalAfter: 26,
-    });
+    // Decided 2026-12-20: a dated count is the whole shelf, all with that date.
+    expect(count.vars).toEqual({ expiresOn: '2027-03-15', counted: 1, now: 65 });
+    setLocale('en');
+    expect(t(count.key, count.vars)).toBe(
+      'Log Count: sets total stock to 1 (now 65), all expiring 2027-03-15. Other batches go to 0.',
+    );
     const received = scanConfirmCopy({
       mode: 'receive',
       quantity: 12,
