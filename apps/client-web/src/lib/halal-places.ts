@@ -110,16 +110,11 @@ export function firstPhone(phone: string | undefined): string | null {
 }
 
 /**
- * Decided 2026-12-17 (owner): Near me shows this many of the closest places of each kind. Since
- * 2026-12-19 stores are not counted: every store within NEAR_STORES_M shows instead.
+ * Decided 2026-12-20 (owner): Near me → Stores, Restaurants and Mosques each list every place
+ * within 5 km, closest first, however many. (Before: stores 5 km, restaurants 20 km, the 25
+ * closest mosques.) The map itself still shows every place.
  */
-export const NEAR_COUNT = { mosques: 25 } as const;
-
-/** Decided 2026-12-19 (owner): Near me → Stores lists every store within 5 km, closest first. */
-export const NEAR_STORES_M = 5000;
-
-/** Decided 2026-12-19 (owner): Near me → Restaurants lists every restaurant within 20 km. */
-export const NEAR_RESTAURANTS_M = 20_000;
+export const NEAR_M = 5000;
 
 /** Every point within `radius` metres of `from`, closest first, each with its distance. */
 export function within<T extends { lat: number; lng: number }>(
