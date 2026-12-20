@@ -2590,7 +2590,6 @@ export const uz: Record<string, string> = {
   'The join link for new stores, and your store groups.':
     'Yangi doʻkonlar uchun qoʻshilish havolasi va doʻkon guruhlaringiz.',
   Map: 'Xarita',
-  'Halal shops map': 'Halol doʻkonlar xaritasi',
   // Decided 2026-12-15: Near expiry list, confirm and the daily count.
   '{action}: removes {removes} → {left}': '{action}: {removes} ta olib tashlanadi → {left}',
   'Batch expires {date}': 'Bu partiyaning muddati {date}',
@@ -2709,4 +2708,36 @@ export const uz: Record<string, string> = {
   '{n} will be recorded as sold.': '{n} ta sotilgan deb yoziladi.',
   'Not booked: the count only corrects stock.':
     'Alohida yozilmaydi: sanoq faqat zaxirani to‘g‘rilaydi.',
+  // Decided 2026-12-20 (owner): the Map tab is HayPay's map; its texts, as in the client app.
+  Directions: 'Yo‘l ko‘rsatish',
+  'Directions in {app}': '{app} orqali yo‘l ko‘rsatish',
+  KakaoMap: 'KakaoMap',
+  'Naver Map': 'Naver Map',
+  Restaurants: 'Restoranlar',
+  Mosques: 'Masjidlar',
+  'Close search': 'Qidiruvni yopish',
+  'No place with that name.': 'Bunday nomli joy yo‘q.',
+  'Finding where you are…': 'Joylashuvingiz aniqlanmoqda…',
+  'Allow location for this app in your phone settings to see places near you.':
+    'Yaqin joylarni koʻrish uchun telefon sozlamalarida bu ilovaga joylashuvni ruxsat bering.',
+  'Could not find where you are. Try again outside or with Wi-Fi on.':
+    'Joylashuvingiz topilmadi. Tashqarida yoki Wi-Fi yoqilgan holda qayta urinib koʻring.',
+  'No stores within 5 km.': '5 km ichida do‘kon yo‘q.',
+  'No restaurants within 5 km.': '5 km ichida restoran yo‘q.',
+  'No mosques within 5 km.': '5 km ichida masjid yo‘q.',
+  'Near me': 'Yaqinimda',
+  '{n} stores within 5 km': '5 km ichida {n} ta do‘kon',
+  '{n} restaurants within 5 km': '5 km ichida {n} ta restoran',
+  '{n} mosques within 5 km': '5 km ichida {n} ta masjid',
+  'Halal shop': 'Halol do‘kon',
+  'Halal restaurant': 'Halol restoran',
+  'Russian/Uzbek shop': 'Rus/o‘zbek do‘koni',
+  Mosque: 'Masjid',
+  Website: 'Veb-sayt',
+  'Doesn’t use HayPay yet': 'Hali HayPay ishlatmaydi',
+  'Back to the list': 'Ro‘yxatga qaytish',
+  'About {name}': '{name} haqida',
+  'Map of your stores': 'Doʻkonlaringiz xaritasi',
+  'Open the panel': 'Panelni ochish',
+  'Fold the panel': 'Panelni yig‘ish',
 };

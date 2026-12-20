@@ -5,7 +5,9 @@
  * shops. Only the data is copied, never its design.
  *
  * Reads the site's published data (index.html `var DATA`, plus Kakao links from its snapshots)
- * and writes public/halal-places.json. Run it again to refresh:
+ * and writes public/halal-places.json. Since 2026-12-20 it writes the same file into the store
+ * app too (apps/market-web/public), whose distributor Map tab is HayPay's map. Run it again to
+ * refresh:
  *
  *   node apps/client-web/scripts/import-halal-places.mjs            # from GitHub (main)
  *   node apps/client-web/scripts/import-halal-places.mjs <checkout> # from a local clone
@@ -15,7 +17,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAW = 'https://raw.githubusercontent.com/Shokhzod2202/halal-shops-map/main';
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '../public/halal-places.json');
+const HERE = dirname(fileURLToPath(import.meta.url));
+const OUT = join(HERE, '../public/halal-places.json');
+/** Decided 2026-12-20 (owner): the distributor's Map tab shows the same places. */
+const STORE_APP_OUT = join(HERE, '../../market-web/public/halal-places.json');
 const local = process.argv[2];
 
 async function read(path) {
@@ -101,6 +106,7 @@ const out = {
   places,
 };
 await writeFile(OUT, `${JSON.stringify(out)}\n`);
+await writeFile(STORE_APP_OUT, `${JSON.stringify(out)}\n`);
 const count = (k) => places.filter((p) => p.kind === k).length;
 console.log(
   `halal-places.json: ${places.length} places (${count('shop')} shops, ${count('restaurant')} restaurants, ${count('cis')} Russian/Uzbek shops), data of ${out.updated}`,

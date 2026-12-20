@@ -11,3 +11,4 @@ docs/SPEC.md
 CLAUDE.md
 docs/design/mockups
 apps/client-web/public/halal-places.json
+apps/market-web/public/halal-places.json

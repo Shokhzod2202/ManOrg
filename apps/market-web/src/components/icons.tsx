@@ -4,6 +4,7 @@ const PATHS: Record<
   | IconName
   | 'back'
   | 'down'
+  | 'up'
   | 'bell'
   | 'check'
   | 'right'
@@ -42,6 +43,7 @@ const PATHS: Record<
   plus: 'M12 5v14M5 12h14',
   back: 'm15 6-6 6 6 6',
   down: 'm6 9 6 6 6-6',
+  up: 'm6 15 6-6 6 6',
   right: 'm9 6 6 6-6 6',
   check: 'm5 12 5 5 9-10',
   bell: 'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',

@@ -161,3 +161,4 @@ Feature ideas beyond these flows go in [`roadmap.md`](roadmap.md).
 - 2026-12-19: HayPay first tab renamed Stores → Map (same route `/app/stores`, same place, size and 66px bar); the e2e tab test ids are unchanged.
 - 2026-12-20: HayPay Near me lists stores, restaurants and mosques within 5 km each (no Tier 1/2 button touched).
 - 2026-12-20: Stock → Count takes an expiry date per row and books a shortfall as Write off or Sold before the count; a dated Log Count sets the whole shelf (no Tier 1/2 button moved). Idea: offer the same Write off / Sold choice on the Scan Log Count confirm.
+- 2026-12-20: Distributor Map tab is HayPay's map (no Tier 1/2 button moved; the 66px bar and its Map tab are unchanged). Idea: show HayPay stores on the distributor's map once there is a store-app endpoint for them.
