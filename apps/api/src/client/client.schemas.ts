@@ -19,8 +19,27 @@ export const phone = z
     return p;
   });
 
-export const signUpSchema = z.strictObject({ name: personName, email, password, phone });
+/**
+ * Decided 2026-12-18 (owner): name, mobile number and password are required; email is optional
+ * (an empty field counts as none). Without an email, "Forgot password" cannot reach the client.
+ */
+export const signUpSchema = z.strictObject({
+  name: personName,
+  email: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    email.optional(),
+  ),
+  password,
+  phone,
+});
 export type SignUpInput = z.infer<typeof signUpSchema>;
+
+/** Decided 2026-12-18 (owner): a client signs in with the mobile number and password too. */
+export const phoneSignInSchema = z.strictObject({
+  phone,
+  password: z.string().min(1).max(200),
+});
+export type PhoneSignInInput = z.infer<typeof phoneSignInSchema>;
 
 /** Decided 2026-12-10 (owner): the name the client's bank shows on a transfer. */
 const senderName = z.string().trim().min(1, 'Type the name your bank shows.').max(60);

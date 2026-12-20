@@ -99,3 +99,16 @@ export function useScanCatalog(storeId: string, guest = false): ScanCatalog | nu
   }, [storeId, guest]);
   return catalog;
 }
+
+/**
+ * Decided 2026-12-19: whether the store has a scanned code, for the camera to hold an unknown one
+ * a moment (a misread). Undefined when the phone cannot tell: no catalog yet, a weighed item's
+ * price label (in-store codes start with 2) or anything that is not a shop barcode (a QR code).
+ */
+export function knownCode(catalog: ScanCatalog | null, code: string): boolean | undefined {
+  if (!catalog || !catalog.size) return undefined;
+  if (matchCode(catalog, code)) return true;
+  const c = code.trim();
+  if (!/^\d{8,14}$/.test(c) || /^0*2\d{11,12}$/.test(c)) return undefined;
+  return false;
+}

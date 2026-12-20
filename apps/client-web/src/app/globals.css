@@ -2740,3 +2740,7 @@ html[data-typing] .order-pill {
 .points-plus {
   color: var(--green);
 }
+/* Decided 2026-12-18 (owner): the store's transfer discount in the basket. */
+.discount-minus {
+  color: var(--green);
+}

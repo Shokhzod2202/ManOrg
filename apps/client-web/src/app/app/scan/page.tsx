@@ -24,7 +24,7 @@ import { t } from '../../../lib/i18n';
 import { useSession } from '../../../lib/session';
 import { type HereState, useHere } from '../../../lib/here';
 import { lastStore, refreshBar, rememberStore, STORE_EVENT } from '../../../lib/store-choice';
-import { matchCode, useScanCatalog } from '../../../lib/scan-catalog';
+import { knownCode, matchCode, useScanCatalog } from '../../../lib/scan-catalog';
 import { scanProblem } from '../../../lib/scan-result';
 import {
   reportUnregistered,
@@ -258,7 +258,7 @@ function InStore({ storeId }: { storeId: string }) {
 
   return (
     <div className="stack scan-page">
-      <Scanner onCode={onCode} live />
+      <Scanner onCode={onCode} live known={(c) => knownCode(catalog, c)} />
       {note ? (
         <div
           className={`notice${note.kind === 'ok' ? ' ok' : note.kind === 'error' ? ' error' : ''}`}
@@ -467,7 +467,7 @@ function GuestInStore({ storeId }: { storeId: string }) {
 
   return (
     <div className="stack scan-page" data-testid="guest-scan">
-      <Scanner onCode={onCode} live />
+      <Scanner onCode={onCode} live known={(c) => knownCode(catalog, c)} />
       {problem ? (
         <div className="notice error" role="status" data-testid="scan-note">
           {problem}

@@ -12175,9 +12175,12 @@ paths:
       description: >-
         Sets on-hand stock to the counted number (not an addition). Used by Scan → Log Count and
         by the count_stock assistant tool. Logging a count clears needsCount for those products.
-        Optional expiresOn on a line applies the count to the lot with that expiry and no lot code
-        (null is the lot with no expiry date; the lot is created when the count adds units). Left
-        out, the count sets the whole amount on hand at that location: a reduction is taken from
+        Decided 2026-12-20 (owner): optional expiresOn on a line means the counted number is the
+        whole amount on the shelf, all with that expiry (null is no expiry date). The product's
+        total at the location becomes the counted number on the lot with that expiry and no lot
+        code, and every other lot, negative ones included, goes to 0. An employee's dated count is
+        applied on approval as counted minus what the app showed, so sales since are kept. Counts
+        saved before 2026-12-20 still set only their one lot. Left out, the count sets the whole amount on hand at that location: a reduction is taken from
         the soonest-expiring lot first (lots with no date last), each lot stops at 0, and a count
         above the total adds the surplus to the lot with no expiry date and no lot code. Every
         change is a stock movement (decided 2026-12-15).
@@ -12217,10 +12220,11 @@ paths:
                         type: [string, 'null']
                         format: date
                         description: >-
-                          When set, the counted number applies to the lot with this expiry and no
-                          lot code. Null is the lot with no expiry date. Left out, the count sets
-                          the whole amount on hand at the location: soonest expiry first, and any
-                          surplus on the lot with no expiry date (decided 2026-12-15).
+                          When set (decided 2026-12-20), the counted number is the whole amount on
+                          hand, all with this expiry; every other lot goes to 0. Null is no expiry
+                          date. Left out, the count sets the whole amount on hand at the location
+                          and keeps the dates: soonest expiry first, and any surplus on the lot
+                          with no expiry date (decided 2026-12-15).
       responses:
         '200':
           description: OK.
@@ -12578,6 +12582,98 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/stock/lots/{id}/expiry:
+    put:
+      operationId: setStockLotExpiry
+      summary: Fix a batch's expiry date logged by mistake (M3)
+      description: >-
+        Decided 2026-12-19 (owner): a worker can log a wrong expiry date when taking goods in,
+        and the batch then shows as expired. This fixes the date of one batch. Only the date
+        changes; quantity and movements stay, and expiry alerts for the batch start again from
+        the new date. Anyone who can move stock (market.stock.move) may fix it, the same people
+        who log the date. `was` is the date the person saw; if the batch changed since, 409
+        LOT_CHANGED. Audited (stock_lot.expiry) with the old and new date and the reason.
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - expiresOn
+                - was
+              properties:
+                expiresOn:
+                  type: string
+                  format: date
+                  description: The right date, 2000-01-01 to 2100-12-31, not the same as `was`.
+                was:
+                  type:
+                    - string
+                    - 'null'
+                  format: date
+                  description: The date shown before the fix (null for a batch with no date).
+                reason:
+                  type: string
+                  maxLength: 300
+      responses:
+        '200':
+          description: The batch with its new date.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - lotId
+                  - product
+                  - location
+                  - quantity
+                  - expiresOn
+                  - daysLeft
+                  - expired
+                properties:
+                  lotId:
+                    type: string
+                    format: uuid
+                  product:
+                    type: object
+                  location:
+                    type: object
+                  quantity:
+                    type: integer
+                  expiresOn:
+                    type: string
+                    format: date
+                  lotCode:
+                    type:
+                      - string
+                      - 'null'
+                  daysLeft:
+                    type: integer
+                  expired:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /market/stock/settings:
     get:
       operationId: getStockSettings
@@ -14103,9 +14199,14 @@ paths:
   /client/auth/sign-up:
     post:
       operationId: clientSignUp
-      summary: 'Sign up as a client: name, email, password and a Korean mobile number (AUTH-1)'
+      summary: 'Sign up as a client: name, password and a Korean mobile number; email optional (AUTH-1)'
+      description: >-
+        Decided 2026-12-18 (owner): email is optional; an empty string counts as none. Without an
+        email the client signs in with the mobile number (POST /client/auth/sign-in), and "Forgot
+        password" cannot reach them.
       tags:
         - client
+      x-tenant-scoped: false
       security: []
       requestBody:
         required: true
@@ -14115,7 +14216,6 @@ paths:
               type: object
               required:
                 - name
-                - email
                 - password
                 - phone
               properties:
@@ -14124,7 +14224,7 @@ paths:
                   maxLength: 100
                 email:
                   type: string
-                  format: email
+                  description: Optional. An empty string counts as none.
                 password:
                   type: string
                   minLength: 10
@@ -14158,6 +14258,61 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /client/auth/sign-in:
+    post:
+      operationId: clientPhoneSignIn
+      summary: Sign in as a client with the mobile number and password
+      description: >-
+        Decided 2026-12-18 (owner): HayPay clients sign in with their mobile number (any written
+        form, e.g. 010-1234-5678 or +82 10 1234 5678) or, as before, with email at /auth/login. The
+        number is found through a read rule that shows only the row with exactly that number, set
+        for one transaction. A wrong number and a wrong password give the same 401 and take the
+        same time, so the endpoint never tells whether a number has an account. Rate-limited like
+        sign-up. Returns the same shape as /auth/login.
+      tags:
+        - client
+      x-tenant-scoped: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - phone
+                - password
+              properties:
+                phone:
+                  type: string
+                  description: Korean mobile number, e.g. 010-1234-5678.
+                password:
+                  type: string
+                  maxLength: 200
+      responses:
+        '200':
+          description: Signed in.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - user
+                  - tokens
+                properties:
+                  user:
+                    type: object
+                    additionalProperties: true
+                  tokens:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
         '429':
           $ref: '#/components/responses/RateLimited'
   /client/join/{storeId}/{token}:
@@ -14491,6 +14646,8 @@ paths:
         points at this store and the last 20 changes.
         Decided 2026-12-15 (owner): `store` also has `latitude` and `longitude` (or null), the
         location the store saved, for its pin on the Stores tab map.
+        Decided 2026-12-18 (owner): `transferDiscount` is the percent the store takes off the part a
+        client pays by bank transfer (0 = off), so HayPay can show it before Pay.
       tags:
         - client
       x-tenant-scoped: false
@@ -16147,6 +16304,17 @@ paths:
                     Let clients scan outside the store (decided 2026-12-16, owner). Default off:
                     a client scans only after HayPay found them within 100 m of the store's pin in
                     the last 2 hours (POST /client/here). Left out keeps it.
+                transferDiscount:
+                  type: number
+                  minimum: 0
+                  maximum: 30
+                  multipleOf: 0.01
+                  description: >-
+                    Percent off the part of each HayPay purchase a client pays by bank transfer
+                    (decided 2026-12-18, owner), 0 to 30 with up to 2 decimals; 0 = off (default).
+                    The coupon part is never discounted, since coupons already carry their own
+                    discount. The won taken off is rounded down and kept on each purchase, so a
+                    later change never alters earlier purchases. Left out keeps it.
       responses:
         '200':
           description: OK.
@@ -18221,6 +18389,198 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /checkout/speaker:
+    get:
+      operationId: getTransferSpeaker
+      summary: The store's transfer speaker link and notices
+      description: >-
+        Decided 2026-12-18 (owner). A page opened from a secret link on a computer in the store,
+        with no sign-in, thanks each customer aloud when their bank transfer is received, in the
+        customer's own app language, and reads the store's notices in between. path is null while
+        no link is on. Admins only (checkout.manage).
+      tags: [checkout]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransferSpeaker' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /checkout/speaker/link:
+    post:
+      operationId: makeTransferSpeakerLink
+      summary: Make a new speaker link (the old one stops working)
+      description: >-
+        Decided 2026-12-18 (owner). The token is the store id and random bytes, as catalog links.
+        A new link replaces the old one at once, so a leaked link is fixed by making a new one.
+        Audited (transfer_speaker.link_made or link_replaced).
+      tags: [checkout]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransferSpeaker' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /checkout/speaker/link/off:
+    post:
+      operationId: turnOffTransferSpeakerLink
+      summary: Turn the speaker link off
+      description: >-
+        Decided 2026-12-18 (owner). The page answers 404 from its next request and stops speaking.
+        The notices are kept. Audited (transfer_speaker.link_off).
+      tags: [checkout]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransferSpeaker' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /checkout/speaker/notices:
+    put:
+      operationId: saveTransferSpeakerNotices
+      summary: Save the notices the speaker reads between payments
+      description: >-
+        Decided 2026-12-18 (owner). Up to 10 notices of up to 300 characters, each spoken in its
+        own language, one every noticeMinutes. version is the one read (0 before any); a stale
+        version answers 409. Audited with via app.
+      tags: [checkout]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SpeakerNoticesInput' }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransferSpeaker' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /public/speaker/{token}:
+    get:
+      operationId: publicTransferSpeaker
+      summary: The speaker page (no account)
+      description: >-
+        Decided 2026-12-18 (owner). The store name, the notices and the server time, which the
+        page uses as its clock for asking about transfers. Rate-limited per network address. 404
+        for a wrong or turned-off link.
+      tags: [checkout]
+      security: []
+      x-tenant-scoped: false
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SpeakerNotices'
+                  - type: object
+                    required: [store, now]
+                    properties:
+                      store: { type: string }
+                      now: { type: string, format: date-time }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /public/speaker/{token}/transfers:
+    get:
+      operationId: publicTransferSpeakerTransfers
+      summary: Bank transfers received since the page last asked
+      description: >-
+        Decided 2026-12-18 (owner). Purchases whose transfer part is paid and coupons bought by
+        transfer, received after `after` and never more than 15 minutes back. Each has only the
+        customer's first name, the amount sent and the customer's app language; nothing else about
+        the customer leaves the store. The page asks again with `now` and skips ids it has said.
+        Rate-limited (60 a minute per address).
+      tags: [checkout]
+      security: []
+      x-tenant-scoped: false
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+        - { name: after, in: query, required: false, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SpeakerNotices'
+                  - type: object
+                    required: [transfers, now]
+                    properties:
+                      now: { type: string, format: date-time }
+                      transfers:
+                        type: array
+                        items:
+                          type: object
+                          required: [id, firstName, locale, amount, at]
+                          properties:
+                            id: { type: string, format: uuid }
+                            firstName: { type: string }
+                            locale: { type: string, enum: [en, ko, uz, ru] }
+                            amount: { type: integer }
+                            at: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /public/speaker/{token}/notices:
+    put:
+      operationId: publicSaveTransferSpeakerNotices
+      summary: Save the notices from the speaker page
+      description: >-
+        Decided 2026-12-18 (owner). The link is the key, so the person at the store computer can
+        change the notices there. Same rules as the app; audited with via speaker_link.
+      tags: [checkout]
+      security: []
+      x-tenant-scoped: false
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SpeakerNoticesInput' }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SpeakerNotices' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 components:
   securitySchemes:
     bearerAuth:
@@ -18312,6 +18672,37 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    SpeakerNotice:
+      type: object
+      additionalProperties: false
+      required: [text, locale]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 300 }
+        locale: { type: string, enum: [en, ko, uz, ru] }
+    SpeakerNotices:
+      type: object
+      required: [notices, noticeMinutes, version]
+      properties:
+        notices:
+          { type: array, maxItems: 10, items: { $ref: '#/components/schemas/SpeakerNotice' } }
+        noticeMinutes: { type: integer, minimum: 1, maximum: 240 }
+        version: { type: integer, minimum: 0 }
+    SpeakerNoticesInput:
+      type: object
+      additionalProperties: false
+      required: [notices, noticeMinutes, version]
+      properties:
+        notices:
+          { type: array, maxItems: 10, items: { $ref: '#/components/schemas/SpeakerNotice' } }
+        noticeMinutes: { type: integer, minimum: 1, maximum: 240 }
+        version: { type: integer, minimum: 0 }
+    TransferSpeaker:
+      allOf:
+        - $ref: '#/components/schemas/SpeakerNotices'
+        - type: object
+          required: [path]
+          properties:
+            path: { type: [string, 'null'], description: '/speaker/{token}, or null when off' }
     NotificationChannels:
       type: object
       additionalProperties: false
@@ -18598,6 +18989,11 @@ components:
           type: integer
         itemCount:
           type: integer
+        transferDiscount:
+          type: number
+          description: >-
+            Percent the store takes off the transfer part at Pay (0 = off; decided 2026-12-18).
+            The won off is floor((total - coupon part) × percent / 100).
         updatedAt:
           type: string
           format: date-time
@@ -18698,6 +19094,13 @@ components:
           type: integer
         transferAmount:
           type: integer
+          description: What the client sends by transfer, after any transfer discount.
+        transferDiscount:
+          type: integer
+          description: Won the store's transfer discount took off at Pay (decided 2026-12-18).
+        transferDiscountRate:
+          type: number
+          description: The percent used for transferDiscount (0 = none).
         orderedAt:
           type: string
           format: date-time
@@ -18770,6 +19173,13 @@ components:
           type: integer
         transferAmount:
           type: integer
+          description: What the client sends by transfer, after any transfer discount.
+        transferDiscount:
+          type: integer
+          description: Won the store's transfer discount took off at Pay (decided 2026-12-18).
+        transferDiscountRate:
+          type: number
+          description: The percent used for transferDiscount (0 = none).
         autoApproved:
           type: boolean
         smsReceived:

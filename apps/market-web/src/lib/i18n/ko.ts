@@ -391,8 +391,8 @@ export const ko: Record<string, string> = {
     '위치가 공유되지 않았습니다. 좌표를 직접 입력하세요.',
   Longitude: '경도',
   'Log Count': '재고 기록',
-  'Log Count: batch expiring {expiresOn}: {before} → {counted}. Total stock goes from {totalBefore} to {totalAfter}.':
-    '재고 기록: 유통기한 {expiresOn} 배치: {before} → {counted}. 총 재고가 {totalBefore}에서 {totalAfter}(으)로 바뀝니다.',
+  'Log Count: sets total stock to {counted} (now {now}), all expiring {expiresOn}. Other batches go to 0.':
+    '재고 기록: 총 재고를 {counted}(으)로 맞춥니다 (지금 {now}). 모두 유통기한 {expiresOn}이며, 다른 배치는 0이 됩니다.',
   'Log Count: sets total stock to {counted} (now {now})':
     '재고 기록: 총 재고를 {counted}(으)로 맞춥니다 (지금 {now})',
   'Log Count: {q} × {name}. Waiting for an admin.': '재고 기록: {q} × {name}. 관리자 대기 중.',
@@ -1275,6 +1275,7 @@ export const ko: Record<string, string> = {
   'Taken into stock {date}': '{date} 입고',
   // Decided 2026-12-14: the store corrects a Manual supplier's invoice itself.
   Boxes: '박스',
+  'Type how many boxes.': '박스 수를 입력하세요.',
   'Correct invoice': '인보이스 수정',
   'None came': '안 들어옴',
   'Price a box': '박스당 가격',
@@ -1820,6 +1821,11 @@ export const ko: Record<string, string> = {
   'A client sent a transfer to check.': '고객이 확인할 송금을 보냈습니다.',
   'New message from {clientName}.': '{clientName}님의 새 메시지.',
   'A ₩10,000 purchase gives {n} points.': '₩10,000 구매 시 {n}포인트가 적립됩니다.',
+  'Transfer discount (%)': '계좌이체 할인 (%)',
+  'Clients pay ₩{n} by transfer for a ₩10,000 purchase. Only the transfer part is discounted, never coupons.':
+    '₩10,000 구매 시 고객은 계좌이체로 ₩{n}을 냅니다. 할인은 이체 금액에만 적용되며 쿠폰에는 적용되지 않습니다.',
+  '0 = off. Clients pay the full price by transfer.':
+    '0 = 사용 안 함. 고객은 이체로 전액을 냅니다.',
   'Add points': '포인트 추가',
   'By hand': '직접 조정',
   'Clients collect points on what they pay by transfer here (coupon money earns none). You use them up for a gift or discount in Clients.':
@@ -2587,4 +2593,72 @@ export const ko: Record<string, string> = {
   'Add to truck': '트럭에 담기',
   'Add to the order for {date}': '{date} 주문에 추가',
   'Open the truck': '트럭 열기',
+  Coming: '입고',
+  pcs: '개',
+  Download: '다운로드',
+  'Copy order': '주문 복사',
+  'Note to the store': '매장에 남긴 메모',
+  'Copy did not work here. Tap Download instead.':
+    '여기서는 복사가 되지 않습니다. 다운로드를 누르세요.',
+  'A page for a computer in the store. It thanks each customer aloud, in the language of their app, when their bank transfer is received, and reads your notices in between. Open the link there; no sign-in needed. Best in Microsoft Edge.':
+    '매장 컴퓨터용 페이지입니다. 고객의 계좌이체가 확인되면 고객 앱의 언어로 감사 인사를 소리 내어 말하고, 그 사이에는 공지를 읽어 줍니다. 그 컴퓨터에서 링크를 여세요. 로그인은 필요 없습니다. Microsoft Edge에서 가장 잘 작동합니다.',
+  'Add a notice': '공지 추가',
+  'Anyone with the link hears payments. Make new link if it was shared by mistake.':
+    '링크가 있는 사람은 누구나 결제 안내를 들을 수 있습니다. 잘못 공유했다면 새 링크를 만드세요.',
+  'Auto start': '자동 시작',
+  'Done. Close this window; the speaker opens again on its own.':
+    '완료. 이 창을 닫아도 스피커가 다시 자동으로 열립니다.',
+  'Each customer hears: “Thank you, {name}, for your {amount} won payment. Your transfer is received.” in the language of their app.':
+    '고객은 “{name}님, {amount}원 결제 감사합니다. 이체가 확인되었습니다.”를 자기 앱의 언어로 듣습니다.',
+  'For example: Fresh bread every morning at 9.': '예: 매일 아침 9시에 갓 구운 빵이 나옵니다.',
+  'It was turned off or replaced. Open Handheld checkout → Set up for the new link.':
+    '꺼졌거나 새 링크로 바뀌었습니다. 핸드헬드 결제 → 설정에서 새 링크를 여세요.',
+  'Just said': '방금 말한 내용',
+  'Keep the computer’s sound on. Anyone with this link can hear payments and change notices, so keep it inside the store.':
+    '컴퓨터 소리를 켜 두세요. 이 링크가 있는 사람은 누구나 결제 안내를 듣고 공지를 바꿀 수 있으니 매장 안에서만 쓰세요.',
+  'Listening for bank transfers': '계좌이체를 기다리는 중',
+  'Make new link': '새 링크 만들기',
+  'Make speaker link': '스피커 링크 만들기',
+  'Minutes between notices': '공지 사이 간격(분)',
+  'No connection. Trying again…': '연결이 없습니다. 다시 시도하는 중…',
+  'No voice in this browser': '이 브라우저에는 음성이 없습니다',
+  Notices: '공지',
+  'Open the file once. If Windows asks, choose More info, then Run anyway.':
+    '파일을 한 번 여세요. Windows가 물으면 추가 정보 → 실행을 누르세요.',
+  'Opens this page by itself in Microsoft Edge every time this Windows computer starts, ready to speak without a tap.':
+    '이 Windows 컴퓨터가 켜질 때마다 Microsoft Edge에서 이 페이지를 자동으로 열고, 탭 없이 바로 말할 수 있게 합니다.',
+  'Pause voice': '음성 일시정지',
+  Play: '재생',
+  'Read aloud in the same soft voice, one at a time, when no transfer is being announced.':
+    '이체 안내가 없을 때 같은 부드러운 목소리로 하나씩 읽어 줍니다.',
+  'Save notices': '공지 저장',
+  'Saved.': '저장했습니다.',
+  'Tap Start to turn the voice on.': '시작을 눌러 음성을 켜세요.',
+  'Tap Turn on auto start. A small file downloads.':
+    '자동 시작 켜기를 누르세요. 작은 파일이 다운로드됩니다.',
+  Test: '테스트',
+  'This browser cannot speak. Open the link in Microsoft Edge.':
+    '이 브라우저는 말할 수 없습니다. Microsoft Edge에서 링크를 여세요.',
+  'This browser has no Uzbek voice. Open this link in Microsoft Edge (Windows) for the native Uzbek voice Madina. Until then Uzbek customers are thanked in English.':
+    '이 브라우저에는 우즈베크어 음성이 없습니다. 우즈베크어 원어민 음성 Madina를 쓰려면 Microsoft Edge(Windows)에서 이 링크를 여세요. 그 전까지 우즈베크어 고객에게는 영어로 감사 인사를 합니다.',
+  'This speaker link does not work': '이 스피커 링크는 작동하지 않습니다',
+  'Transfer speaker': '이체 스피커',
+  'Turn off auto start': '자동 시작 끄기',
+  'Turn on auto start': '자동 시작 켜기',
+  'Voice is paused': '음성 일시정지됨',
+  Voices: '음성',
+  'not a natural voice': '자연스러운 음성 아님',
+  'Fix date': '날짜 수정',
+  'Right expiry date': '올바른 유통기한',
+  'Save date': '날짜 저장',
+  'Wrong expiry date logged': '유통기한 잘못 입력됨',
+  'Hold still, reading again…': '그대로 잡고 계세요, 다시 읽는 중…',
+  'Check that it matches the digits printed under the bars. If not, scan again.':
+    '막대 아래 인쇄된 숫자와 같은지 확인하세요. 다르면 다시 스캔하세요.',
+  'Expiry date for {name}': '{name} 유통기한',
+  'Missing items': '모자란 수량',
+  '{n} missing:': '{n}개 모자람:',
+  '{n} will be written off as a loss.': '{n}개는 손실로 폐기 처리됩니다.',
+  '{n} will be recorded as sold.': '{n}개는 판매로 기록됩니다.',
+  'Not booked: the count only corrects stock.': '따로 기록하지 않음: 재고 수량만 바로잡습니다.',
 };

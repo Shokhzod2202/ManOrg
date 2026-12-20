@@ -10,7 +10,12 @@ import {
   confirmed,
   CONFIRM_MS,
   plausible,
-  trustedAtOnce,
+  settle,
+  stale,
+  type Doubt,
+  UNSURE_GONE_MS,
+  UNSURE_MS,
+  weigh,
   validGtin,
 } from './barcode';
 
@@ -85,14 +90,13 @@ describe('only sure reads count', () => {
   });
 });
 
-describe('trustedAtOnce (decided 2026-12-10: faster scanning)', () => {
-  it('takes a shop barcode with a correct check digit at once; others need a second read', () => {
-    expect(trustedAtOnce('4607109845172')).toBe(true);
-    expect(trustedAtOnce('2000070119006')).toBe(true); // a scale label
-    expect(trustedAtOnce('96385074')).toBe(true);
-    expect(trustedAtOnce('4607109845132')).toBe(false); // one digit wrong
-    expect(trustedAtOnce('HP1.abc')).toBe(false); // a pass QR
-    expect(trustedAtOnce('ABC-123')).toBe(false); // Code 128
+describe('two matching reads (decided 2026-12-19)', () => {
+  it('never takes one read, even a misread that passes the check digit', () => {
+    // The owner's pack (4870…) read once as 9150491941670: a valid check digit, the wrong item.
+    expect(validGtin('9150491941670')).toBe(true);
+    expect(confirmed(null, '9150491941670', 1000)).toBe(false);
+    expect(confirmed({ code: '9150491941670', at: 1000 }, '4870232190017', 1040)).toBe(false);
+    expect(confirmed({ code: '4870232190017', at: 1000 }, '4870232190017', 1040)).toBe(true);
   });
 });
 
@@ -110,5 +114,58 @@ describe('continuous scanning (decided 2026-12-12: like a shop scanner)', () => 
     expect(itemKey('8801234567893')).not.toBe(itemKey('0711844120013'));
     expect(itemKey('0007')).toBe('0007');
     expect(itemKey('0711844120014')).toBe('0711844120014');
+  });
+});
+
+describe('other shop barcode kinds (decided 2026-12-19)', () => {
+  it('finds the item by its GTIN in DataBar, ITF-14 and GS1 DataMatrix', () => {
+    expect(settle('(01)04870259190052', 'DataBarOmni')).toBe('4870259190052');
+    expect(settle('0104870259190052', 'DataBar')).toBe('4870259190052');
+    expect(settle('(01)04870259190052(3103)000500', 'DataBarExp')).toBe('4870259190052');
+    expect(settle('(01)04870259190052(17)271231', 'DataMatrix')).toBe('4870259190052');
+    expect(settle('04870259190052', 'ITF')).toBe('4870259190052');
+    expect(settle('14870259190059', 'itf')).toBe('14870259190059'); // a carton of them
+  });
+  it('drops reads that cannot be right', () => {
+    expect(settle('04870259190053', 'ITF')).toBeNull(); // wrong check digit
+    expect(settle('123456', 'ITF')).toBeNull(); // not ITF-14
+    expect(settle('4870259190053', 'EAN-13')).toBeNull();
+    expect(settle('4870259190053', 'ean_13')).toBeNull();
+    expect(settle('', 'QRCode')).toBeNull();
+    expect(settle('HP1.abc', 'QRCode')).toBe('HP1.abc');
+    expect(plausible('itf', '14870259190059')).toBe(true);
+  });
+});
+
+describe('an unknown code is held while reading goes on (decided 2026-12-19)', () => {
+  it('the owner’s pack: the backwards misread never counts once the real code is read', () => {
+    let doubt: Doubt | null = null;
+    // 9150491941670 is 4870259190052 read backwards with blur; the store does not have it.
+    for (const at of [0, 40, 80, 400, 800]) {
+      const v = weigh(doubt, '9150491941670', false, at);
+      expect(v.take).toBe(false);
+      doubt = v.doubt;
+    }
+    // The real code comes in: taken at once.
+    expect(weigh(doubt, '4870259190052', true, 840)).toEqual({ take: true, doubt: null });
+  });
+  it('an item the store really does not have is taken once it is read steadily for a moment', () => {
+    let doubt: Doubt | null = null;
+    let took = false;
+    for (let at = 0; at <= UNSURE_MS + 40 && !took; at += 40) {
+      const v = weigh(doubt, '4607109845172', false, at);
+      took = v.take;
+      doubt = v.doubt;
+    }
+    expect(took).toBe(true);
+  });
+  it('a held code not read again is dropped, and the time starts again', () => {
+    const d = weigh(null, '4607109845172', false, 0).doubt;
+    expect(stale(d, UNSURE_GONE_MS - 1)).toBe(false);
+    expect(stale(d, UNSURE_GONE_MS)).toBe(true);
+    expect(weigh(d, '4607109845172', false, UNSURE_GONE_MS + 600).take).toBe(false);
+  });
+  it('takes at once when the page cannot tell', () => {
+    expect(weigh(null, 'HP1.abc', undefined, 0)).toEqual({ take: true, doubt: null });
   });
 });

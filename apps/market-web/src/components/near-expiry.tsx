@@ -39,6 +39,88 @@ export function batchLine(expiresOn: string, expired: boolean): string {
 }
 
 /**
+ * Decided 2026-12-19 (owner): fixes a batch's expiry date that was logged by mistake. A small
+ * "Fix date" button opens a date field prefilled with the current date; Save shows old → new
+ * and sends the date the person saw, so a newer fix is never overwritten. Only the date changes.
+ */
+export function FixExpiry({
+  lotId,
+  expiresOn,
+  onDone,
+}: {
+  lotId: string;
+  expiresOn: string | null;
+  onDone: () => void;
+}) {
+  const act = useAction();
+  const [open, setOpen] = useState(false);
+  const [date, setDate] = useState(expiresOn ?? '');
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(date) && date !== expiresOn;
+  if (!open)
+    return (
+      <button
+        type="button"
+        className="ghost"
+        data-testid={`fix-expiry-${lotId}`}
+        onClick={() => {
+          setDate(expiresOn ?? '');
+          setOpen(true);
+        }}
+      >
+        {t('Fix date')}
+      </button>
+    );
+  return (
+    <form
+      className="fix-expiry stack"
+      data-testid={`fix-expiry-form-${lotId}`}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!valid) return;
+        const r = await act.run(() =>
+          put(`/market/stock/lots/${lotId}/expiry`, {
+            expiresOn: date,
+            was: expiresOn,
+            reason: t('Wrong expiry date logged'),
+          }),
+        );
+        if (r !== undefined) {
+          setOpen(false);
+          onDone();
+        }
+      }}
+    >
+      <label className="small muted">
+        {t('Right expiry date')}
+        <input
+          type="date"
+          className="fix-date"
+          required
+          value={date}
+          aria-label={t('Right expiry date')}
+          data-testid={`fix-expiry-date-${lotId}`}
+          onChange={(e) => setDate(e.target.value)}
+        />
+      </label>
+      {valid ? (
+        <span className="small">
+          {expiresOn ? shortDate(expiresOn) : t('No expiry date')} → <b>{shortDate(date)}</b>
+        </span>
+      ) : null}
+      <div className="row">
+        <button disabled={act.busy || !valid} data-testid={`fix-expiry-save-${lotId}`}>
+          {t('Save date')}
+        </button>
+        <button type="button" className="ghost" disabled={act.busy} onClick={() => setOpen(false)}>
+          {t('Cancel')}
+        </button>
+      </div>
+      <ErrorNote error={act.error} />
+    </form>
+  );
+}
+
+/**
  * Lots inside the organization's window, soonest first, and lots already expired.
  * Write off is prefilled with the lot's quantity, editable, and confirmed before it saves.
  * It takes that lot only.
@@ -144,6 +226,7 @@ export function NearExpiryList({
                     >
                       {t('Write off')}
                     </button>
+                    <FixExpiry lotId={l.lotId} expiresOn={l.expiresOn} onDone={onDone} />
                   </div>
                 </div>
               );

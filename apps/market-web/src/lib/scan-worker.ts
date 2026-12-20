@@ -5,8 +5,7 @@
  * reader (iPhone). The page sends a picture; this answers with the code or null.
  */
 import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
-
-const FORMATS = ['EAN13', 'EAN8', 'UPCA', 'UPCE', 'Code128', 'QRCode'] as const;
+import { MIN_LINES, ZXING_FORMATS as FORMATS } from './scan-formats';
 const wasm = new URL('zxing-wasm/reader/zxing_reader.wasm', import.meta.url).href;
 
 let ready: Promise<unknown> | null = null;
@@ -37,9 +36,11 @@ self.onmessage = async (e: MessageEvent<Ask>) => {
       tryInvert: false,
       tryDownscale: true,
       maxNumberOfSymbols: 1,
+      minLineCount: MIN_LINES,
+      textMode: 'HRI',
     });
     const hit = found.find((r) => r.isValid && r.text);
-    self.postMessage({ id, text: hit ? hit.text.trim() : null });
+    self.postMessage({ id, text: hit ? hit.text.trim() : null, format: hit?.format });
   } catch (err) {
     self.postMessage({ id, text: null, failed: String(err) });
   }

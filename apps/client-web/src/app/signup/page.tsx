@@ -12,7 +12,8 @@ import { rememberPhone } from '../../lib/start-shopping';
 import { useAction } from '../../lib/use-load';
 
 /**
- * Decided 2026-12-09 (owner): a client signs up with name, email, password and a mobile number. The
+ * Decided 2026-12-09 (owner): a client signs up with name, password and a mobile number (email is
+ * optional since 2026-12-18). The
  * number is required; confirming it by text message comes later.
  */
 function SignUp() {
@@ -87,16 +88,20 @@ function SignUp() {
           />
           <FieldError fields={act.fields} name="phone" />
         </label>
+        {/* Decided 2026-12-18 (owner): email is optional; the mobile number signs in. */}
         <label>
-          {t('Email')}
+          {t('Email (optional)')}
           <input
             type="email"
             value={form.email}
             onChange={set('email')}
-            required
             autoComplete="email"
             name="email"
+            data-testid="sign-up-email"
           />
+          <span className="muted small">
+            {t('You sign in with your mobile number. Add an email to reset a forgotten password.')}
+          </span>
           <FieldError fields={act.fields} name="email" />
         </label>
         <label>

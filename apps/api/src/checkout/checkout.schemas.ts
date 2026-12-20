@@ -27,6 +27,18 @@ export const settingsSchema = z.strictObject({
    * store's pin. Left out keeps it as it is.
    */
   scanAnywhere: z.boolean().optional(),
+  /**
+   * Decided 2026-12-18 (owner): percent off the part a client pays by bank transfer (never the
+   * coupon part), 0 to 30 with up to 2 decimals. 0 turns it off. Left out keeps it as it is.
+   */
+  transferDiscount: z
+    .number()
+    .min(0)
+    .max(30)
+    .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, {
+      message: 'At most 2 decimals',
+    })
+    .optional(),
 });
 export type SettingsInput = z.infer<typeof settingsSchema>;
 

@@ -10,7 +10,7 @@ import {
   UnregisteredScansService,
 } from '../../src/checkout/unregistered-scans.service';
 import { Api, auditFor, createTestApp, PNG, type Session } from '../helpers/app';
-import { asOwner, disconnectDatabases, resetDatabase } from '../helpers/db';
+import { asApp, asOwner, disconnectDatabases, resetDatabase } from '../helpers/db';
 
 let app: INestApplication;
 let api: Api;
@@ -102,7 +102,7 @@ afterAll(async () => {
 });
 
 describe('AUTH-1 to AUTH-4: client accounts', () => {
-  it('needs name, email, password and a Korean mobile number', async () => {
+  it('needs name, password and a Korean mobile number', async () => {
     const base = { name: 'A', email: 'a@client.test', password: 'Password123!' };
     await api.http.post('/api/v1/client/auth/sign-up').send(base).expect(400);
     const bad = await api.http
@@ -137,6 +137,85 @@ describe('AUTH-1 to AUTH-4: client accounts', () => {
       .post('/api/v1/auth/login')
       .send({ email: client.email, password: 'Password123!' })
       .expect(200);
+  });
+
+  // Decided 2026-12-18 (owner): sign in with the mobile number too; email is optional.
+  it('signs in with the mobile number and password, in any written form', async () => {
+    for (const phone of ['010-1234-5678', '01012345678', '+82 10 1234 5678']) {
+      const r = await api.http
+        .post('/api/v1/client/auth/sign-in')
+        .send({ phone, password: 'Password123!' })
+        .expect(200);
+      expect(r.body.user.id).toBe(client.userId);
+      expect(r.body.tokens.accessToken).toBeTruthy();
+    }
+  });
+
+  it('gives one answer for a wrong password and an unknown number', async () => {
+    const wrong = await api.http
+      .post('/api/v1/client/auth/sign-in')
+      .send({ phone: '010-1234-5678', password: 'Wrong-password-1' })
+      .expect(401);
+    const unknown = await api.http
+      .post('/api/v1/client/auth/sign-in')
+      .send({ phone: '010-0000-0001', password: 'Password123!' })
+      .expect(401);
+    expect(wrong.body).toEqual(unknown.body);
+    await api.http
+      .post('/api/v1/client/auth/sign-in')
+      .send({ phone: '02-123-4567', password: 'x' })
+      .expect(400);
+    await api.http.post('/api/v1/client/auth/sign-in').send({ phone: '010-1234-5678' }).expect(400);
+    await api.http
+      .post('/api/v1/client/auth/sign-in')
+      .send({ phone: '010-1234-5678', password: 'x', email: client.email })
+      .expect(400);
+  });
+
+  it('signs up without an email and signs in by phone; the number lookup reveals nothing else', async () => {
+    const res = await api.http
+      .post('/api/v1/client/auth/sign-up')
+      .send({ name: 'Malika', email: '', password: 'Password123!', phone: '010-4444-7777' })
+      .expect(201);
+    expect(res.body.user).toMatchObject({ name: 'Malika', email: null });
+    const signedIn = await api.http
+      .post('/api/v1/client/auth/sign-in')
+      .send({ phone: '01044447777', password: 'Password123!' })
+      .expect(200);
+    const malika = {
+      userId: res.body.user.id as string,
+      email: '',
+      name: 'Malika',
+      accessToken: signedIn.body.tokens.accessToken as string,
+      refreshToken: signedIn.body.tokens.refreshToken as string,
+    };
+    const me = (await cl(malika).get('/client/me').expect(200)).body;
+    expect(me).toMatchObject({ name: 'Malika', email: null, phone: '+821044447777' });
+    const rows = await auditFor(malika.userId, { organizationId: null, userId: malika.userId });
+    expect(rows.find((r) => r.action === 'client.sign_up')?.after).toMatchObject({
+      email: null,
+      phone: '+821044447777',
+    });
+    // The lookup rule shows only the row with the number set for that one transaction: without
+    // it a signed-in client reads only their own profile; with it, only that number's row.
+    const visible = await asApp({ organizationId: null, userId: malika.userId }, (tx) =>
+      tx.clientProfile.findMany({ select: { phone: true } }),
+    );
+    expect(visible.map((v) => v.phone)).toEqual(['+821044447777']);
+    const byNumber = await asApp({ organizationId: null, userId: null }, async (tx) => {
+      await tx.$queryRaw`SELECT set_config('app.phone_sign_in', '+821012345678', true)`;
+      return tx.clientProfile.findMany({ select: { phone: true } });
+    });
+    expect(byNumber.map((v) => v.phone)).toEqual(['+821012345678']);
+    const none = await asApp({ organizationId: null, userId: null }, (tx) =>
+      tx.clientProfile.findMany({ select: { phone: true } }),
+    );
+    expect(none).toEqual([]);
+    // Leaving email out works too; a second account cannot take the same number.
+    await api.http
+      .post('/api/v1/client/auth/sign-up')
+      .send({ name: 'Other', password: 'Password123!', phone: '010-4444-7777' })
+      .expect(409);
   });
 
   it('changes the phone number, audited', async () => {
@@ -1509,5 +1588,307 @@ describe('barcodes the store has not registered (decided 2026-12-12)', () => {
     expect(await catalog()).toBe(true);
     await report(client, '8809000000070').expect(202);
     expect((await list()).some((x) => x.code === '8809000000070')).toBe(true);
+  });
+});
+
+describe('transfer discount (decided 2026-12-18)', () => {
+  const saleMoves = (purchaseId: string) =>
+    asOwner({ organizationId: storeId, userId: owner.userId }, (tx) =>
+      tx.stockMovement.findMany({
+        where: { refId: purchaseId },
+        select: { unitPrice: true, quantity: true, refType: true },
+      }),
+    );
+
+  it('admins set a percent; staff and bad values are refused; the change is audited', async () => {
+    const now = (await adm().get('/checkout/settings').expect(200)).body.settings;
+    expect(now.transferDiscount).toBe(0);
+    const base = {
+      bankName: now.bankName,
+      accountNumber: now.accountNumber,
+      accountHolder: now.accountHolder,
+      autoApproveTransfers: false,
+      passMinutes: now.passMinutes,
+    };
+    await emp()
+      .put('/checkout/settings')
+      .send({ ...base, transferDiscount: 5 })
+      .expect(403);
+    for (const bad of [31, -1, 3.333, '5']) {
+      await adm()
+        .put('/checkout/settings')
+        .send({ ...base, transferDiscount: bad })
+        .expect(400);
+    }
+    const saved = (
+      await adm()
+        .put('/checkout/settings')
+        .send({ ...base, transferDiscount: 5 })
+        .expect(200)
+    ).body.settings;
+    expect(saved.transferDiscount).toBe(5);
+    // Left out keeps it.
+    const kept = (await adm().put('/checkout/settings').send(base).expect(200)).body.settings;
+    expect(kept.transferDiscount).toBe(5);
+    // Another store is not touched.
+    const other = (await api.as(otherAdmin, otherId).get('/checkout/settings').expect(200)).body
+      .settings;
+    expect(other.transferDiscount).toBe(0);
+    const rows = await asOwner({ organizationId: storeId, userId: owner.userId }, (tx) =>
+      tx.auditLog.findMany({
+        where: { organizationId: storeId, action: 'checkout_settings.update' },
+        orderBy: { at: 'asc' },
+      }),
+    );
+    expect(
+      rows.some(
+        (r) =>
+          (r.before as { transferDiscount?: number } | null)?.transferDiscount === 0 &&
+          (r.after as { transferDiscount?: number }).transferDiscount === 5,
+      ),
+    ).toBe(true);
+  });
+
+  it('takes the percent off the transfer part only, and books sales at what was paid', async () => {
+    const page = (await cl(client2).get(`/client/stores/${storeId}`).expect(200)).body;
+    expect(page.transferDiscount).toBe(5);
+    const basket = (
+      await cl(client2)
+        .post(`/client/stores/${storeId}/basket/lines`)
+        .send({ productId: samsa })
+        .expect(201)
+    ).body.basket;
+    expect(basket).toMatchObject({ total: 3000, transferDiscount: 5 });
+    const p = (await cl(client2).post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200))
+      .body.purchase;
+    expect(p).toMatchObject({
+      total: 3000,
+      couponAmount: 0,
+      transferAmount: 2850,
+      transferDiscount: 150,
+      transferDiscountRate: 5,
+    });
+    const audit = await auditFor(p.id, { organizationId: storeId, userId: owner.userId });
+    expect(audit.find((r) => r.action === 'client_purchase.pay')?.after).toMatchObject({
+      total: 3000,
+      transfer: 2850,
+      transferDiscount: 150,
+    });
+    await cl(client2)
+      .post(`/client/purchases/${p.id}/sent`)
+      .field('senderName', 'KIM TEST')
+      .attach('proof', PNG, 'transfer.png')
+      .expect(200);
+    const paid = (
+      await emp()
+        .post(`/checkout/purchases/${p.id}/review`)
+        .send({ decision: 'approve' })
+        .expect(200)
+    ).body.purchase;
+    expect(paid).toMatchObject({ transferAmount: 2850, transferDiscount: 150 });
+    expect(await saleMoves(p.id)).toEqual([
+      { unitPrice: 2850, quantity: -1, refType: 'client_purchase' },
+    ]);
+    // A refund books the same price back, so the sales report nets to zero.
+    await adm().post(`/checkout/purchases/${p.id}/refund`).send({ reason: 'Stale' }).expect(200);
+    const moves = await saleMoves(p.id);
+    expect(moves.map((m) => m.unitPrice)).toEqual([2850, 2850]);
+  });
+
+  it('a mixed payment: the coupon part is not discounted again', async () => {
+    await adm()
+      .post(`/checkout/clients/${client2.userId}/coupon-adjust`)
+      .send({ amount: 3000, reason: 'Gift' })
+      .expect(200);
+    await cl(client2)
+      .post(`/client/stores/${storeId}/basket/lines`)
+      .send({ productId: samsa, quantity: 3 })
+      .expect(201);
+    const p = (
+      await cl(client2)
+        .post(`/client/stores/${storeId}/basket/pay`)
+        .send({ couponAmount: 3000 })
+        .expect(200)
+    ).body.purchase;
+    // 9,000 total: 3,000 coupon, then 5% off the 6,000 transfer part.
+    expect(p).toMatchObject({ couponAmount: 3000, transferAmount: 5700, transferDiscount: 300 });
+    // Cancelled before paying: the held coupon part comes back in full.
+    await cl(client2).post(`/client/purchases/${p.id}/cancel`).expect(200);
+  });
+
+  it('turned off (0): the full transfer is asked again', async () => {
+    const now = (await adm().get('/checkout/settings').expect(200)).body.settings;
+    await adm()
+      .put('/checkout/settings')
+      .send({
+        bankName: now.bankName,
+        accountNumber: now.accountNumber,
+        accountHolder: now.accountHolder,
+        autoApproveTransfers: false,
+        passMinutes: now.passMinutes,
+        transferDiscount: 0,
+      })
+      .expect(200);
+    await cl()
+      .post(`/client/stores/${storeId}/basket/lines`)
+      .send({ productId: samsa })
+      .expect(201);
+    const p = (await cl().post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200)).body
+      .purchase;
+    expect(p).toMatchObject({ transferAmount: 3000, transferDiscount: 0, transferDiscountRate: 0 });
+  });
+});
+
+describe('Transfer speaker (decided 2026-12-18)', () => {
+  let link: string;
+  const pub = () => api.http;
+  const tokenOf = (path: string) => path.replace('/speaker/', '');
+
+  it('admins make the link; staff and other stores cannot; it is audited', async () => {
+    await emp().get('/checkout/speaker').expect(403);
+    await emp().post('/checkout/speaker/link').expect(403);
+    await api.http.get('/api/v1/checkout/speaker').expect(401);
+    const none = (await adm().get('/checkout/speaker').expect(200)).body;
+    expect(none).toMatchObject({ path: null, notices: [], noticeMinutes: 15, version: 0 });
+    const made = (await adm().post('/checkout/speaker/link').expect(200)).body;
+    expect(made.path).toMatch(/^\/speaker\/[A-Za-z0-9_-]{38}$/);
+    link = tokenOf(made.path);
+    // Another store sees its own (none), never this one.
+    const other = (await api.as(otherAdmin, otherId).get('/checkout/speaker').expect(200)).body;
+    expect(other.path).toBeNull();
+    const rows = await asOwner({ organizationId: storeId, userId: owner.userId }, (tx) =>
+      tx.auditLog.findMany({ where: { organizationId: storeId, entity: 'transfer_speaker' } }),
+    );
+    expect(rows.map((r) => r.action)).toContain('transfer_speaker.link_made');
+  });
+
+  it('the page opens without sign-in; a wrong link answers 404', async () => {
+    const page = (await pub().get(`/api/v1/public/speaker/${link}`).expect(200)).body;
+    expect(page).toMatchObject({ store: 'Halal Mart', notices: [], noticeMinutes: 15 });
+    expect(typeof page.now).toBe('string');
+    await pub().get('/api/v1/public/speaker/nope').expect(404);
+    const forged = Buffer.concat([
+      Buffer.from(otherId.replace(/-/g, ''), 'hex'),
+      Buffer.from(link, 'base64url').subarray(16),
+    ]).toString('base64url');
+    await pub().get(`/api/v1/public/speaker/${forged}`).expect(404);
+  });
+
+  it('a received transfer comes with the first name, amount and the customer language', async () => {
+    await cl(client2).patch('/me').send({ locale: 'uz' }).expect(200);
+    const before = (await pub().get(`/api/v1/public/speaker/${link}/transfers`).expect(200)).body;
+    await cl(client2)
+      .post(`/client/stores/${storeId}/basket/lines`)
+      .send({ productId: samsa })
+      .expect(201);
+    const p = (await cl(client2).post(`/client/stores/${storeId}/basket/pay`).send({}).expect(200))
+      .body.purchase;
+    await cl(client2)
+      .post(`/client/purchases/${p.id}/sent`)
+      .field('senderName', 'BEKZOD')
+      .attach('proof', PNG, 'transfer.png')
+      .expect(200);
+    // Not yet received: nothing to say.
+    const waiting = (
+      await pub()
+        .get(`/api/v1/public/speaker/${link}/transfers`)
+        .query({ after: before.now })
+        .expect(200)
+    ).body;
+    expect(waiting.transfers.find((t: { id: string }) => t.id === p.id)).toBeUndefined();
+    await emp()
+      .post(`/checkout/purchases/${p.id}/review`)
+      .send({ decision: 'approve' })
+      .expect(200);
+    const got = (
+      await pub()
+        .get(`/api/v1/public/speaker/${link}/transfers`)
+        .query({ after: before.now })
+        .expect(200)
+    ).body;
+    expect(got.transfers).toContainEqual(
+      expect.objectContaining({
+        id: p.id,
+        firstName: 'Bekzod',
+        locale: 'uz',
+        amount: p.transferAmount,
+      }),
+    );
+    // Asked again from its time: said once.
+    const again = (
+      await pub()
+        .get(`/api/v1/public/speaker/${link}/transfers`)
+        .query({ after: got.now })
+        .expect(200)
+    ).body;
+    expect(again.transfers.find((t: { id: string }) => t.id === p.id)).toBeUndefined();
+    // Nothing else about the customer leaves the store.
+    const one = got.transfers.find((t: { id: string }) => t.id === p.id);
+    expect(Object.keys(one).sort()).toEqual(['amount', 'at', 'firstName', 'id', 'locale']);
+    await pub()
+      .get(`/api/v1/public/speaker/${link}/transfers`)
+      .query({ after: 'yesterday' })
+      .expect(400);
+  });
+
+  it('notices are saved from the page or the app, validated, versioned and audited', async () => {
+    const notices = [
+      { text: 'Fresh samsa every morning at 9.', locale: 'en' },
+      { text: 'Har kuni ertalab soat 9 da yangi somsa.', locale: 'uz' },
+    ];
+    for (const bad of [
+      { notices: [{ text: '', locale: 'en' }], noticeMinutes: 15, version: 1 },
+      { notices: [{ text: 'x', locale: 'fr' }], noticeMinutes: 15, version: 1 },
+      { notices: [{ text: 'x'.repeat(301), locale: 'en' }], noticeMinutes: 15, version: 1 },
+      { notices: [], noticeMinutes: 0, version: 1 },
+      { notices: Array(11).fill({ text: 'x', locale: 'en' }), noticeMinutes: 15, version: 1 },
+    ]) {
+      await pub().put(`/api/v1/public/speaker/${link}/notices`).send(bad).expect(400);
+    }
+    const v = (await pub().get(`/api/v1/public/speaker/${link}`).expect(200)).body.version;
+    const saved = (
+      await pub()
+        .put(`/api/v1/public/speaker/${link}/notices`)
+        .send({ notices, noticeMinutes: 10, version: v })
+        .expect(200)
+    ).body;
+    expect(saved).toMatchObject({ notices, noticeMinutes: 10, version: v + 1 });
+    // A stale page is told to reload, not overwritten.
+    await pub()
+      .put(`/api/v1/public/speaker/${link}/notices`)
+      .send({ notices: [], noticeMinutes: 10, version: v })
+      .expect(409);
+    await emp()
+      .put('/checkout/speaker/notices')
+      .send({ notices: [], noticeMinutes: 10, version: v + 1 })
+      .expect(403);
+    const app2 = (
+      await adm()
+        .put('/checkout/speaker/notices')
+        .send({ notices: notices.slice(0, 1), noticeMinutes: 20, version: v + 1 })
+        .expect(200)
+    ).body;
+    expect(app2).toMatchObject({ noticeMinutes: 20, notices: notices.slice(0, 1) });
+    const rows = await asOwner({ organizationId: storeId, userId: owner.userId }, (tx) =>
+      tx.auditLog.findMany({
+        where: { organizationId: storeId, action: 'transfer_speaker.notices' },
+        orderBy: { at: 'asc' },
+      }),
+    );
+    expect(rows.map((r) => (r.after as { via: string }).via)).toEqual(['speaker_link', 'app']);
+  });
+
+  it('a new link stops the old one, and Turn off stops the page', async () => {
+    const fresh = (await adm().post('/checkout/speaker/link').expect(200)).body;
+    await pub().get(`/api/v1/public/speaker/${link}`).expect(404);
+    await pub()
+      .get(`/api/v1/public/speaker/${tokenOf(fresh.path)}`)
+      .expect(200);
+    const off = (await adm().post('/checkout/speaker/link/off').expect(200)).body;
+    expect(off.path).toBeNull();
+    expect(off.noticeMinutes).toBe(20);
+    await pub()
+      .get(`/api/v1/public/speaker/${tokenOf(fresh.path)}/transfers`)
+      .expect(404);
   });
 });

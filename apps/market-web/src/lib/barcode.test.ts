@@ -9,6 +9,7 @@ import {
   CONFIRM_MS,
   plausible,
   validGtin,
+  settle,
 } from './barcode';
 
 describe('camera scanning (decided 2026-12-07)', () => {
@@ -79,5 +80,16 @@ describe('only sure reads count', () => {
     expect(confirmed({ code: '4607109845172', at: 1000 }, '4607109845172', 1000 + CONFIRM_MS)).toBe(
       false,
     );
+  });
+});
+
+describe('settle (decided 2026-12-19: other shop barcode kinds)', () => {
+  it('finds the item by GTIN and drops reads that cannot be right', () => {
+    expect(settle('(01)04870259190052', 'DataBarOmni')).toBe('4870259190052');
+    expect(settle('04870259190052', 'ITF')).toBe('4870259190052');
+    expect(settle('04870259190053', 'ITF')).toBeNull();
+    expect(settle('4870259190052', 'EAN13')).toBe('4870259190052');
+    expect(settle('9150491941670', 'EAN13')).toBe('9150491941670'); // valid, so held as unknown
+    expect(plausible('ean_13', '4870259190053')).toBe(false);
   });
 });

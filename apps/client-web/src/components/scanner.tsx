@@ -8,12 +8,14 @@ import {
   COOLDOWN_MS,
   fitScale,
   frameInPicture,
+  stale,
+  type Doubt,
+  weigh,
   isAndroid,
   isInstalled,
   isIos,
   isRepeat,
   loadReader,
-  trustedAtOnce,
   type Reader,
 } from '../lib/barcode';
 import { scanned, setSoundOn, soundOn, wakeSound, wakeSoundOnNextTap } from '../lib/feedback';
@@ -161,9 +163,15 @@ function Camera({
   continuous,
   autoStart,
   onClose,
+  known,
 }: {
   onCode: (code: string, meta: ScanMeta) => void;
   continuous: boolean;
+  /**
+   * Decided 2026-12-19: whether the store has a code (undefined: cannot tell). A code it does not
+   * have is held a moment while reading goes on, so a misread never shows as "not in the list".
+   */
+  known?: (code: string) => boolean | undefined;
   /** `allowed`: start only if the camera is already allowed. `now`: the person just asked. */
   autoStart: 'allowed' | 'now';
   onClose?: () => void;
@@ -191,6 +199,11 @@ function Camera({
   const [tip, setTip] = useState(false);
   const report = useRef(onCode);
   report.current = onCode;
+  const knownRef = useRef(known);
+  knownRef.current = known;
+  /** An unknown code being held (decided 2026-12-19). */
+  const doubt = useRef<Doubt | null>(null);
+  const [doubting, setDoubting] = useState(false);
 
   useEffect(() => setSound(soundOn()), []);
   useEffect(() => () => void (flashTimer.current && clearTimeout(flashTimer.current)), []);
@@ -224,7 +237,9 @@ function Camera({
         w: f.width,
         h: f.height,
       });
-    const k = fitScale(box, wide ? 960 : 640);
+    // Decided 2026-12-19: read the frame sharp (up to 960 px, the whole picture up to 1280 px), so
+    // each thin bar keeps several pixels; shrinking it to 640 px blurred the bars into each other.
+    const k = fitScale(box, wide ? 1280 : 960);
     const c = (canvas.current ??= document.createElement('canvas'));
     const w = Math.round(box.w * k);
     const h = Math.round(box.h * k);
@@ -288,8 +303,9 @@ function Camera({
             audio: false,
             video: {
               facingMode: { ideal: 'environment' },
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
+              // Decided 2026-12-19: Full HD where the phone gives it, for sharper bars.
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
               frameRate: { ideal: 30 },
             },
           }),
@@ -369,9 +385,22 @@ function Camera({
           const got = c ? await read(c, wide) : null;
           const code = got?.text ?? null;
           const now = Date.now();
-          const sure = code !== null && (trustedAtOnce(code) || confirmed(seen.current, code, now));
+          // Decided 2026-12-19 (owner: a blurry pack read as 9150491941670, which passes the
+          // check digit): every code needs two matching reads, as in the store app's scanner.
+          const sure = code !== null && confirmed(seen.current, code, now);
           seen.current = code ? { code, at: now } : seen.current;
+          if (stale(doubt.current, now)) {
+            doubt.current = null;
+            setDoubting(false);
+          }
+          let take = true;
           if (code && sure && id === run.current && !isRepeat(last.current, code, now)) {
+            const verdict = weigh(doubt.current, code, knownRef.current?.(code), now);
+            doubt.current = verdict.doubt;
+            setDoubting(verdict.doubt !== null);
+            take = verdict.take;
+          }
+          if (code && sure && take && id === run.current && !isRepeat(last.current, code, now)) {
             last.current = { code, at: now };
             scanned();
             setHit(code);
@@ -389,7 +418,7 @@ function Camera({
             setFlash(true);
             if (flashTimer.current) clearTimeout(flashTimer.current);
             flashTimer.current = setTimeout(() => setFlash(false), COOLDOWN_MS);
-          } else if (code && sure) last.current = { code, at: now }; // still in front: wait on
+          } else if (code && sure && take) last.current = { code, at: now }; // still in front
         }
         await nextFrame(v);
       }
@@ -454,11 +483,13 @@ function Camera({
             <span className="cam-caption" role="status" data-testid="cam-caption">
               {state === 'starting'
                 ? t('Starting the camera…')
-                : hit && (flash || !continuous)
-                  ? `✓ ${hit}`
-                  : hit
-                    ? `✓ ${hit} · ${t('Point at the next barcode')}`
-                    : t('Point at a barcode')}
+                : doubting
+                  ? t('Hold still, reading again…')
+                  : hit && (flash || !continuous)
+                    ? `✓ ${hit}`
+                    : hit
+                      ? `✓ ${hit} · ${t('Point at the next barcode')}`
+                      : t('Point at a barcode')}
             </span>
             <span className="cam-tools">
               {torch !== null ? (
@@ -545,7 +576,10 @@ export function Scanner({
   live = false,
   compact = false,
   label,
+  known,
 }: {
+  /** Decided 2026-12-19: whether the store has a code; see Camera. */
+  known?: (code: string) => boolean | undefined;
   /** `meta`: how the code was read (camera, typed, the phone app), for reports to the store. */
   onCode: (code: string, meta: ScanMeta) => void;
   live?: boolean;
@@ -635,7 +669,9 @@ export function Scanner({
 
   return (
     <div className="stack">
-      {live && camera && !native ? <Camera onCode={onCode} continuous autoStart="allowed" /> : null}
+      {live && camera && !native ? (
+        <Camera onCode={onCode} continuous autoStart="allowed" known={known} />
+      ) : null}
       {live && native ? (
         <button type="button" className="cam-start-big" onClick={openCamera}>
           <Icon name="camera" size={30} /> {t('Scan with the camera')}

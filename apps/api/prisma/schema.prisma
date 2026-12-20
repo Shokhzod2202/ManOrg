@@ -442,6 +442,7 @@ model Organization {
   clientJoinLinks             ClientJoinLink[]
   storeClients                StoreClient[]
   checkoutSettings            CheckoutSettings?
+  transferSpeaker             TransferSpeaker?
   bankSmsMessages             BankSmsMessage[]
   unregisteredScans           UnregisteredScan[]
   unregisteredScanSightings   UnregisteredScanSighting[]
@@ -3016,6 +3017,29 @@ model StoreClient {
   @@map("store_clients")
 }
 
+/// Decided 2026-12-18 (owner): the store's transfer speaker. A page opened from a secret link on a
+/// computer in the store, with no sign-in, thanks each customer aloud when their bank transfer is
+/// received and reads the store's notices in between. One per store; a new link replaces the old.
+model TransferSpeaker {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @unique @map("organization_id") @db.Uuid
+  /// Store id + random bytes (as catalog links). Null: the link is off.
+  token          String?  @unique
+  /// The admin who made the link; the page reads on their behalf.
+  createdById    String   @map("created_by") @db.Uuid
+  /// [{ text, locale }] spoken in turn between payments.
+  notices        Json     @default("[]")
+  /// Minutes between notices (1 to 240).
+  noticeMinutes  Int      @default(15) @map("notice_minutes")
+  version        Int      @default(1)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@map("transfer_speakers")
+}
+
 /// HC-2, HC-6: the store's bank account for transfers and how transfers are approved.
 model CheckoutSettings {
   id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -3038,6 +3062,9 @@ model CheckoutSettings {
   unregisteredReports  Boolean  @default(true) @map("unregistered_reports")
   /// Decided 2026-12-16 (owner): clients may scan outside the store. Off: only within 100 m.
   scanAnywhere         Boolean  @default(false) @map("scan_anywhere")
+  /// Decided 2026-12-18 (owner): percent off the transfer part of a purchase, in hundredths of a
+  /// percent (500 = 5%). 0 = off. Coupons are not discounted again.
+  transferDiscountBp   Int      @default(0) @map("transfer_discount_bp")
   /// Decided 2026-12-11: which bank's deposit SMS to read. Null until the store picks one.
   bankSmsBank          String?  @map("bank_sms_bank")
   /// Off until the store turns it on. A message is stored either way and never rejects a transfer.
@@ -3211,6 +3238,10 @@ model ClientPurchase {
   itemCount         Int       @default(0) @map("item_count")
   couponAmount      Int       @default(0) @map("coupon_amount")
   transferAmount    Int       @default(0) @map("transfer_amount")
+  /// Decided 2026-12-18 (owner): the store's transfer discount at Pay (hundredths of a percent) and
+  /// the won it took off. transferAmount is what the client sends, after this discount.
+  transferDiscountBp Int       @default(0) @map("transfer_discount_bp")
+  transferDiscount  Int       @default(0) @map("transfer_discount")
   /// The coupon balance the coupon part came from (null: the store's own balance).
   couponGroupId     String?   @map("coupon_group_id") @db.Uuid
   lastActivityAt    DateTime  @default(now()) @map("last_activity_at") @db.Timestamptz(3)

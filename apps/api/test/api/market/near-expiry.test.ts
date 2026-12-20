@@ -151,3 +151,77 @@ describe('daily near-expiry notice', () => {
     expect(await countOf(orgA)).toBe(2);
   });
 });
+
+describe('fix a batch expiry date (decided 2026-12-19)', () => {
+  type Lot = { lotId: string; expiresOn: string; expired: boolean; daysLeft: number };
+  let juice: string;
+  let lot: Lot;
+  const wrong = () => addDays(today(), -30);
+  const right = () => addDays(today(), 40);
+
+  beforeAll(async () => {
+    juice = await product(a(), 'Juice');
+    await receive(a(), juice, -30, 5);
+    const list = await a().get('/market/stock/expiring').expect(200);
+    lot = (list.body.items as (Lot & { product: { id: string } })[]).find(
+      (i) => i.product.id === juice,
+    )!;
+  });
+
+  it('validates the body', async () => {
+    const url = `/market/stock/lots/${lot.lotId}/expiry`;
+    await a().put(url).send({ expiresOn: 'soon', was: wrong() }).expect(400);
+    await a().put(url).send({ expiresOn: right() }).expect(400);
+    await a().put(url).send({ expiresOn: wrong(), was: wrong() }).expect(400);
+    await a().put(url).send({ expiresOn: '1990-01-01', was: wrong() }).expect(400);
+    await a().put(url).send({ expiresOn: right(), was: wrong(), extra: 1 }).expect(400);
+  });
+
+  it('another organization cannot see or fix the batch', async () => {
+    await b()
+      .put(`/market/stock/lots/${lot.lotId}/expiry`)
+      .send({ expiresOn: right(), was: wrong() })
+      .expect(404);
+  });
+
+  it('refuses when the batch was changed since it was shown', async () => {
+    const res = await a()
+      .put(`/market/stock/lots/${lot.lotId}/expiry`)
+      .send({ expiresOn: right(), was: addDays(today(), -29) })
+      .expect(409);
+    expect(res.body.code ?? res.body.error?.code).toBe('LOT_CHANGED');
+  });
+
+  it('an employee fixes the date; the batch leaves the list and the change is audited', async () => {
+    const res = await api
+      .as(clerk, orgA)
+      .put(`/market/stock/lots/${lot.lotId}/expiry`)
+      .send({ expiresOn: right(), was: wrong(), reason: 'Typed the wrong year' })
+      .expect(200);
+    expect(res.body).toMatchObject({ lotId: lot.lotId, expiresOn: right(), expired: false });
+    expect(res.body.daysLeft).toBe(40);
+
+    const list = await a().get('/market/stock/expiring').expect(200);
+    expect((list.body.items as Lot[]).some((i) => i.lotId === lot.lotId)).toBe(false);
+
+    const stock = await a().get('/market/stock').expect(200);
+    expect(JSON.stringify(stock.body)).toContain(right());
+
+    const audit = await asOwner({ organizationId: orgA, userId: adminA.userId }, (tx) =>
+      tx.auditLog.findMany({ where: { organizationId: orgA, action: 'stock_lot.expiry' } }),
+    );
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({
+      actorId: clerk.userId,
+      before: { expiresOn: wrong() },
+      after: { expiresOn: right(), reason: 'Typed the wrong year' },
+    });
+  });
+
+  it('an unknown batch is 404', async () => {
+    await a()
+      .put('/market/stock/lots/00000000-0000-4000-8000-000000000000/expiry')
+      .send({ expiresOn: right(), was: wrong() })
+      .expect(404);
+  });
+});

@@ -1278,6 +1278,7 @@ export const ru: Record<string, string> = {
   'Taken in: {n} pcs': 'Оприходовано: {n} шт.',
   'Taken into stock {date}': 'Оприходовано {date}',
   Boxes: 'Коробки',
+  'Type how many boxes.': 'Введите количество коробок.',
   'Correct invoice': 'Исправить счёт',
   'None came': 'Ничего не пришло',
   'Price a box': 'Цена за коробку',
@@ -1830,6 +1831,11 @@ export const ru: Record<string, string> = {
   'A client sent a transfer to check.': 'Клиент отправил перевод для проверки.',
   'New message from {clientName}.': 'Новое сообщение от {clientName}.',
   'A ₩10,000 purchase gives {n} points.': 'За покупку на ₩10 000 начисляется {n} баллов.',
+  'Transfer discount (%)': 'Скидка за перевод (%)',
+  'Clients pay ₩{n} by transfer for a ₩10,000 purchase. Only the transfer part is discounted, never coupons.':
+    'За покупку на ₩10 000 клиент переводит ₩{n}. Скидка действует только на часть, оплаченную переводом, но не на купоны.',
+  '0 = off. Clients pay the full price by transfer.':
+    '0 = выключено. Клиенты переводят полную сумму.',
   'Add points': 'Добавить баллы',
   'By hand': 'Вручную',
   'Clients collect points on what they pay by transfer here (coupon money earns none). You use them up for a gift or discount in Clients.':
@@ -2567,8 +2573,8 @@ export const ru: Record<string, string> = {
   'few: {n} times': '{n} раза',
   // Shelf counts (added on main 2026-12-15).
   'Log Count': 'Записать пересчёт',
-  'Log Count: batch expiring {expiresOn}: {before} → {counted}. Total stock goes from {totalBefore} to {totalAfter}.':
-    'Записать пересчёт: партия со сроком годности {expiresOn}: {before} → {counted}. Общий остаток изменится с {totalBefore} на {totalAfter}.',
+  'Log Count: sets total stock to {counted} (now {now}), all expiring {expiresOn}. Other batches go to 0.':
+    'Записать пересчёт: общий остаток станет {counted} (сейчас {now}), весь со сроком годности {expiresOn}. Остальные партии станут 0.',
   'Log Count: sets total stock to {counted} (now {now})':
     'Записать пересчёт: общий остаток станет {counted} (сейчас {now})',
   'Log Count: {q} × {name}. Waiting for an admin.':
@@ -2626,4 +2632,72 @@ export const ru: Record<string, string> = {
   'Add to truck': 'На машину',
   'Add to the order for {date}': 'Добавить в заказ на {date}',
   'Open the truck': 'Открыть машину',
+  Coming: 'Будет',
+  pcs: 'шт.',
+  Download: 'Скачать',
+  'Copy order': 'Копировать заказ',
+  'Note to the store': 'Заметка для магазина',
+  'Copy did not work here. Tap Download instead.':
+    'Здесь не удалось скопировать. Нажмите «Скачать».',
+  'A page for a computer in the store. It thanks each customer aloud, in the language of their app, when their bank transfer is received, and reads your notices in between. Open the link there; no sign-in needed. Best in Microsoft Edge.':
+    'Страница для компьютера в магазине. Когда банковский перевод клиента получен, она вслух благодарит его на языке его приложения, а в перерывах читает ваши объявления. Откройте ссылку на том компьютере; вход не нужен. Лучше всего работает в Microsoft Edge.',
+  'Add a notice': 'Добавить объявление',
+  'Anyone with the link hears payments. Make new link if it was shared by mistake.':
+    'Все, у кого есть ссылка, слышат оплаты. Если ссылку отправили по ошибке, создайте новую.',
+  'Auto start': 'Автозапуск',
+  'Done. Close this window; the speaker opens again on its own.':
+    'Готово. Закройте это окно — динамик снова откроется сам.',
+  'Each customer hears: “Thank you, {name}, for your {amount} won payment. Your transfer is received.” in the language of their app.':
+    'Каждый клиент слышит на языке своего приложения: «Спасибо, {name}, за оплату {amount} вон. Ваш перевод получен.»',
+  'For example: Fresh bread every morning at 9.': 'Например: свежий хлеб каждое утро в 9.',
+  'It was turned off or replaced. Open Handheld checkout → Set up for the new link.':
+    'Ссылку выключили или заменили. Новая ссылка — в Ручной кассе → Настройка.',
+  'Just said': 'Только что сказано',
+  'Keep the computer’s sound on. Anyone with this link can hear payments and change notices, so keep it inside the store.':
+    'Не выключайте звук компьютера. Любой, у кого есть ссылка, слышит оплаты и может менять объявления, поэтому держите её внутри магазина.',
+  'Listening for bank transfers': 'Ждём банковские переводы',
+  'Make new link': 'Создать новую ссылку',
+  'Make speaker link': 'Создать ссылку динамика',
+  'Minutes between notices': 'Минут между объявлениями',
+  'No connection. Trying again…': 'Нет связи. Пробуем снова…',
+  'No voice in this browser': 'В этом браузере нет голоса',
+  Notices: 'Объявления',
+  'Open the file once. If Windows asks, choose More info, then Run anyway.':
+    'Откройте файл один раз. Если Windows спросит, выберите «Подробнее», затем «Выполнить в любом случае».',
+  'Opens this page by itself in Microsoft Edge every time this Windows computer starts, ready to speak without a tap.':
+    'Открывает эту страницу в Microsoft Edge при каждом включении этого компьютера с Windows и сразу может говорить без нажатия.',
+  'Pause voice': 'Пауза голоса',
+  Play: 'Воспроизвести',
+  'Read aloud in the same soft voice, one at a time, when no transfer is being announced.':
+    'Читаются тем же мягким голосом по одному, когда не объявляется перевод.',
+  'Save notices': 'Сохранить объявления',
+  'Saved.': 'Сохранено.',
+  'Tap Start to turn the voice on.': 'Нажмите «Старт», чтобы включить голос.',
+  'Tap Turn on auto start. A small file downloads.':
+    'Нажмите «Включить автозапуск». Скачается небольшой файл.',
+  Test: 'Проверить',
+  'This browser cannot speak. Open the link in Microsoft Edge.':
+    'Этот браузер не умеет говорить. Откройте ссылку в Microsoft Edge.',
+  'This browser has no Uzbek voice. Open this link in Microsoft Edge (Windows) for the native Uzbek voice Madina. Until then Uzbek customers are thanked in English.':
+    'В этом браузере нет узбекского голоса. Откройте ссылку в Microsoft Edge (Windows), там есть родной узбекский голос Madina. До тех пор узбекских клиентов благодарят по-английски.',
+  'This speaker link does not work': 'Эта ссылка динамика не работает',
+  'Transfer speaker': 'Динамик переводов',
+  'Turn off auto start': 'Выключить автозапуск',
+  'Turn on auto start': 'Включить автозапуск',
+  'Voice is paused': 'Голос на паузе',
+  Voices: 'Голоса',
+  'not a natural voice': 'не естественный голос',
+  'Fix date': 'Исправить дату',
+  'Right expiry date': 'Правильный срок годности',
+  'Save date': 'Сохранить дату',
+  'Wrong expiry date logged': 'Срок годности введён с ошибкой',
+  'Hold still, reading again…': 'Держите неподвижно, читаю ещё раз…',
+  'Check that it matches the digits printed under the bars. If not, scan again.':
+    'Проверьте, что номер совпадает с цифрами под штрихами. Если нет, отсканируйте ещё раз.',
+  'Expiry date for {name}': 'Срок годности: {name}',
+  'Missing items': 'Недостача',
+  '{n} missing:': 'Не хватает {n}:',
+  '{n} will be written off as a loss.': '{n} будет списано как убыток.',
+  '{n} will be recorded as sold.': '{n} будет записано как продажа.',
+  'Not booked: the count only corrects stock.': 'Без записи: пересчёт только исправит остаток.',
 };

@@ -758,6 +758,31 @@ main.content {
 .near-lot input {
   width: 88px;
 }
+/* Decided 2026-12-19: each batch in a stock item's details has its own Fix date. */
+.item-lot {
+  display: grid;
+  gap: 6px;
+  padding: 6px 0;
+}
+.item-lot > button.ghost {
+  justify-self: start;
+  min-height: 36px;
+  padding: 0.3rem 0.9rem;
+}
+/* Decided 2026-12-19: Fix date opens under the batch's buttons, full width. */
+.fix-expiry {
+  flex-basis: 100%;
+  gap: 8px;
+}
+.fix-expiry label {
+  display: grid;
+  gap: 4px;
+}
+.near-lot .fix-expiry input.fix-date,
+.fix-expiry input.fix-date {
+  width: 100%;
+  max-width: 220px;
+}
 .sheet-row {
   display: flex;
   align-items: center;
@@ -1932,6 +1957,19 @@ button.scan-history-toggle:hover {
 }
 .scan-offer button {
   min-height: 44px;
+}
+/* Decided 2026-12-18 (owner): the amount is typed as well as stepped. 18px keeps iPhone from zooming. */
+.scan-offer .scan-offer-input {
+  width: 84px;
+  min-height: 44px;
+  padding: 0 8px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.scan-offer .scan-offer-input[aria-invalid='true'] {
+  border-color: var(--red);
 }
 .scan-offer-logo {
   width: 40px;
@@ -5610,4 +5648,70 @@ button.order-line.ticked .line-name {
 .stepper input.qty-changed {
   border-color: var(--saffron);
   background: var(--saffron-soft);
+}
+
+/* Decided 2026-12-18 (owner): the transfer speaker page, made for a store computer. */
+.public-catalog.speaker {
+  max-width: 760px;
+}
+.speaker-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+}
+.speaker-dot.live {
+  background: var(--ok);
+  box-shadow: 0 0 0 0 var(--ok-soft);
+  animation: speaker-pulse 2s ease-out infinite;
+}
+@keyframes speaker-pulse {
+  70% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .speaker-dot.live {
+    animation: none;
+  }
+}
+.speaker-start {
+  min-width: 160px;
+  min-height: 52px;
+  font-size: 1.15rem;
+}
+.speaker-warn {
+  color: var(--warn-ink);
+}
+.public-catalog.speaker textarea {
+  width: 100%;
+  min-height: 64px;
+}
+
+/* Decided 2026-12-20 (owner): a counted row's expiry date and Write off / Sold for what is missing. */
+.list-row.count-row {
+  flex-wrap: wrap;
+}
+.count-extra {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.count-date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.count-date input {
+  width: auto;
+  min-width: 150px;
+}
+.count-settle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }

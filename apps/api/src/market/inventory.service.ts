@@ -13,6 +13,7 @@ import {
   type CountInput,
   type CountsQuery,
   type ExpiringQuery,
+  type LotExpiryInput,
   type MovementsQuery,
   type ReceiveDeliveryInput,
   type TakeOutDeliveryInput,
@@ -45,13 +46,17 @@ const iso = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
  */
 /**
  * One line of a stock count: what was counted and what the app showed at that moment.
- * `expiresOn` is present only when the count names one lot. Null is the lot with no expiry date.
+ * `expiresOn` is present only when the count gives an expiry date. Null is no expiry date.
+ * `whole` (decided 2026-12-20, owner): the counted number is the product's whole amount at the
+ * location, all with that expiry, and `system` is the whole amount the app showed. Lines saved
+ * before that date have no `whole`: their `system` is the one lot, and they still set that lot.
  */
 interface CountLine {
   productId: string;
   counted: number;
   system: number;
   expiresOn?: string | null;
+  whole?: boolean;
 }
 
 /** The calendar day a named lot uses. Null is the lot with no expiry date. */
@@ -884,16 +889,8 @@ export class InventoryService {
         lines.push({
           productId: l.productId,
           counted: l.counted,
-          system: named
-            ? await this.lotOnHand(
-                tx,
-                org.organizationId,
-                l.productId,
-                locationId,
-                expiresOn ?? null,
-              )
-            : await this.onHandAt(tx, org.organizationId, l.productId, locationId),
-          ...(named ? { expiresOn: expiresOn ?? null } : {}),
+          system: await this.onHandAt(tx, org.organizationId, l.productId, locationId),
+          ...(named ? { expiresOn: expiresOn ?? null, whole: true } : {}),
         });
       }
       const differences = lines.filter((l) => l.counted !== l.system).length;
@@ -988,6 +985,11 @@ export class InventoryService {
       expiresOn?: string | null;
     }[] = [];
     for (const l of lines) {
+      if (l.expiresOn !== undefined && l.whole) {
+        const moved = await this.applyDatedCount(tx, user, org, locationId, l, countId);
+        if (moved) changes.push(moved);
+        continue;
+      }
       if (l.expiresOn !== undefined) {
         const moved = await this.applyLotCount(tx, user, org, locationId, l, countId);
         if (moved) changes.push(moved);
@@ -1078,7 +1080,74 @@ export class InventoryService {
   }
 
   /**
-   * Sets one lot to the counted number (as a difference from what that lot showed), and leaves
+   * Decided 2026-12-20 (owner): a count with an expiry date is the real amount on the shelf, all
+   * with that date. The product's total at the location becomes the counted number (plus any
+   * sales or deliveries since an employee counted, as counted - system), on the lot with that
+   * expiry and no lot code. Every other lot, negative ones from short sales included, goes to 0.
+   * Every change is a count movement; lot rows are not removed, and nothing is recorded short.
+   */
+  private async applyDatedCount(
+    tx: Tx,
+    user: AuthUser,
+    org: OrgContext,
+    locationId: string,
+    l: CountLine,
+    countId: string,
+  ) {
+    const expiresOn = l.expiresOn ?? null;
+    const where = { organizationId: org.organizationId, productId: l.productId, locationId };
+    const before = await this.onHandAt(tx, org.organizationId, l.productId, locationId);
+    const target = Math.max(0, l.counted + (before - l.system));
+    const move = { kind: 'count' as const, actorId: user.userId, reason: 'Stock count' };
+    const ref = { refType: 'stock_count', refId: countId };
+    const day = lotDay(expiresOn)?.getTime() ?? null;
+    const isTarget = (lot: { expiresOn: Date | null; lotCode: string | null }) =>
+      lot.lotCode === null && (lot.expiresOn?.getTime() ?? null) === day;
+    const lots = await tx.stockLot.findMany({ where });
+    let moved = false;
+    for (const lot of lots) {
+      if (isTarget(lot) || lot.quantity === 0) continue;
+      moved = true;
+      if (lot.quantity > 0) {
+        await takeStock(tx, {
+          ...where,
+          ...move,
+          ...ref,
+          quantity: lot.quantity,
+          lotId: lot.id,
+        });
+      } else {
+        await addStock(tx, {
+          ...where,
+          ...move,
+          ...ref,
+          quantity: -lot.quantity,
+          expiresOn: iso(lot.expiresOn),
+          lotCode: lot.lotCode,
+        });
+      }
+    }
+    const current = await this.lotOnHand(
+      tx,
+      org.organizationId,
+      l.productId,
+      locationId,
+      expiresOn,
+    );
+    const diff = target - current;
+    if (diff > 0) {
+      await addStock(tx, { ...where, ...move, ...ref, quantity: diff, expiresOn, lotCode: null });
+    } else if (diff < 0) {
+      const lot = (await tx.stockLot.findMany({ where })).find(isTarget);
+      if (lot) await takeStock(tx, { ...where, ...move, ...ref, quantity: -diff, lotId: lot.id });
+    }
+    if (!moved && diff === 0) return null;
+    return { productId: l.productId, before, counted: target, expiresOn };
+  }
+
+  /**
+   * Lines saved before 2026-12-20 only (no `whole`): sets one lot to the counted number (as a
+   * difference from what that lot showed), and leaves
    * every other lot alone. The lot is the one Stock in uses: this expiry, no lot code. Null
    * expiry is the lot with no expiry date. A missing lot is created when the count adds units.
    */
@@ -1315,6 +1384,67 @@ export class InventoryService {
           };
         }),
         nextCursor: null,
+      };
+    });
+  }
+
+  /**
+   * Decided 2026-12-19 (owner): fixes the expiry date of one batch that was logged by mistake.
+   * Only the date changes; quantity and movements stay. Expiry alerts for the batch start again
+   * from the new date. Audited with the old and new date.
+   */
+  setLotExpiry(user: AuthUser, org: OrgContext, lotId: string, input: LotExpiryInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await tx.stockLot.findFirst({
+        where: { id: lotId, organizationId: org.organizationId },
+      });
+      if (!before) throw Errors.notFound('Batch');
+      if (iso(before.expiresOn) !== input.was)
+        throw Errors.conflict(
+          'LOT_CHANGED',
+          'This batch was changed by someone else. Reload and try again.',
+        );
+      const expiresOn = new Date(`${input.expiresOn}T00:00:00Z`);
+      const result = await tx.stockLot.updateMany({
+        where: {
+          id: lotId,
+          organizationId: org.organizationId,
+          expiresOn: before.expiresOn,
+        },
+        data: { expiresOn, alertedDays: null },
+      });
+      if (result.count === 0) throw Errors.versionConflict();
+      const after = await tx.stockLot.findUniqueOrThrow({
+        where: { id: lotId },
+        include: {
+          product: { select: { id: true, name: true } },
+          location: { select: { id: true, name: true } },
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'stock_lot.expiry',
+        entity: 'stock_lot',
+        entityId: lotId,
+        before: { expiresOn: iso(before.expiresOn), productId: before.productId },
+        after: {
+          expiresOn: input.expiresOn,
+          productId: before.productId,
+          reason: input.reason ?? null,
+        },
+      });
+      const o = await tx.organization.findUniqueOrThrow({ where: { id: org.organizationId } });
+      const daysLeft = daysUntilExpiry(expiresOn, localDate(o.timezone));
+      return {
+        lotId: after.id,
+        product: after.product,
+        location: after.location,
+        quantity: after.quantity,
+        expiresOn: input.expiresOn,
+        lotCode: after.lotCode,
+        daysLeft,
+        expired: daysLeft < 0,
       };
     });
   }

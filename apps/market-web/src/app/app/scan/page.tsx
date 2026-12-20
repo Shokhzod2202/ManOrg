@@ -19,6 +19,7 @@ import { ApiError, get, post } from '../../../lib/api';
 import { won } from '../../../lib/format';
 import { scanConfirmCopy } from '../../../lib/scan-confirm';
 import { parseScaleBarcode, type ScaleLabel } from '../../../lib/scale-barcode';
+import { UNSURE_MS } from '../../../lib/barcode';
 import { useSession } from '../../../lib/session';
 import { useAction } from '../../../lib/use-load';
 import { t } from '../../../lib/i18n';
@@ -46,6 +47,14 @@ export default function Scan() {
   const [hit, setHit] = useState<Hit | null>(null);
   const [stock, setStock] = useState<StockRow | null>(null);
   const [unknown, setUnknown] = useState<string | null>(null);
+  /**
+   * Decided 2026-12-19 (owner: a pack read backwards as 9150491941670): a code with no item waits
+   * UNSURE_MS while the camera keeps reading; the real code, if it comes, replaces it.
+   */
+  const [checking, setChecking] = useState(false);
+  const unsureTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastScan = useRef(0);
+  useEffect(() => () => void (unsureTimer.current && clearTimeout(unsureTimer.current)), []);
   const [mode, setMode] = useState<ScanMove | null>(null);
   const [quantity, setQuantity] = useState('1');
   const [expiresOn, setExpiresOn] = useState('');
@@ -80,6 +89,9 @@ export default function Scan() {
 
   const onCode = useCallback(
     async (code: string) => {
+      const mine = ++lastScan.current;
+      if (unsureTimer.current) clearTimeout(unsureTimer.current);
+      setChecking(false);
       setHit(null);
       setStock(null);
       setUnknown(null);
@@ -99,12 +111,25 @@ export default function Scan() {
       }
       try {
         const h = await get<Hit>(`/market/barcodes/${encodeURIComponent(code)}`);
+        if (mine !== lastScan.current) return;
         setHit(h);
         setQuantity(String(h.unitsPerScan));
         await loadStock(h);
       } catch (e) {
-        if (e instanceof ApiError && e.status === 404) setUnknown(code);
-        else setUnknown(null);
+        if (mine !== lastScan.current) return;
+        if (e instanceof ApiError && e.status === 404) {
+          // A weighed item's label is never a misread of another item: show it at once.
+          if (parseScaleBarcode(code)) {
+            setUnknown(code);
+            return;
+          }
+          setChecking(true);
+          unsureTimer.current = setTimeout(() => {
+            if (mine !== lastScan.current) return;
+            setChecking(false);
+            setUnknown(code);
+          }, UNSURE_MS);
+        } else setUnknown(null);
       }
     },
     [loadStock],
@@ -200,6 +225,11 @@ export default function Scan() {
       <div className="card scan-card">
         <Scanner live onCode={(c) => void onCode(c)} />
       </div>
+      {checking ? (
+        <div className="notice small" role="status" data-testid="scan-checking">
+          {t('Hold still, reading again…')}
+        </div>
+      ) : null}
       {done ? <div className="notice">{done}</div> : null}
       {pass ? <PassResult result={pass} onClose={() => setPass(null)} /> : null}
       <ErrorNote error={passError} />
@@ -220,7 +250,13 @@ export default function Scan() {
               </span>
             </>
           ) : (
-            <b>{t('No item has barcode {unknown}.', { unknown })}</b>
+            <>
+              <b>{t('No item has barcode {unknown}.', { unknown })}</b>
+              {/* Decided 2026-12-19: a blurry read can give a wrong number; check before adding. */}
+              <span className="muted small" data-testid="check-digits">
+                {t('Check that it matches the digits printed under the bars. If not, scan again.')}
+              </span>
+            </>
           )}
           {org?.role === 'admin' ? (
             <Link

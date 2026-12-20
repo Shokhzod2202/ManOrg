@@ -5,6 +5,8 @@ import { ErrorNote } from './ui';
 import { ApiError, get, patch } from '../lib/api';
 import { shortDate, won } from '../lib/format';
 import { LanguagePicker, t } from '../lib/i18n';
+import { saveFile } from '../lib/save-file';
+import { orderCsv, orderFileName, orderText } from '../lib/order-export';
 import { useAction } from '../lib/use-load';
 
 interface Line {
@@ -61,6 +63,8 @@ export function SupplierOrderLink({ token }: { token: string }) {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [note, setNote] = useState('');
   const [saved, setSaved] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const act = useAction();
 
   const show = (o: Order) => {
@@ -132,6 +136,18 @@ export function SupplierOrderLink({ token }: { token: string }) {
         setSaved(true);
       });
 
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(orderText(order));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setCopyFailed(true);
+    }
+  };
+  const download = () =>
+    void saveFile(new File([orderCsv(order)], orderFileName(order), { type: 'text/csv' }));
+
   return (
     <div className="public-catalog stack" data-testid="supplier-order-link">
       <div className="row between">
@@ -148,6 +164,22 @@ export function SupplierOrderLink({ token }: { token: string }) {
         </span>
         <b>{t('Pickup {date}', { date: shortDate(order.pickupOn) })}</b>
         {order.note ? <p style={{ margin: 0 }}>{order.note}</p> : null}
+        <div className="row wrap" style={{ gap: 8, marginTop: 6 }}>
+          <button
+            type="button"
+            className="ghost"
+            data-testid="order-copy"
+            onClick={() => void copy()}
+          >
+            {copied ? t('Copied') : t('Copy order')}
+          </button>
+          <button type="button" className="ghost" data-testid="order-download" onClick={download}>
+            {t('Download')}
+          </button>
+        </div>
+        {copyFailed ? (
+          <span className="small muted">{t('Copy did not work here. Tap Download instead.')}</span>
+        ) : null}
       </header>
 
       {order.status === 'cancelled' ? (

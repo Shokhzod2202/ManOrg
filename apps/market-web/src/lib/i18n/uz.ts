@@ -398,8 +398,8 @@ export const uz: Record<string, string> = {
   Longitude: 'Uzunlik',
   Look: 'Koʻrinish',
   'Log Count': 'Sanoqni yozish',
-  'Log Count: batch expiring {expiresOn}: {before} → {counted}. Total stock goes from {totalBefore} to {totalAfter}.':
-    'Sanoqni yozish: muddati {expiresOn} bo‘lgan partiya: {before} → {counted}. Jami zaxira {totalBefore} dan {totalAfter} ga o‘tadi.',
+  'Log Count: sets total stock to {counted} (now {now}), all expiring {expiresOn}. Other batches go to 0.':
+    'Sanoqni yozish: jami zaxirani {counted} qiladi (hozir {now}), hammasining muddati {expiresOn}. Boshqa partiyalar 0 bo‘ladi.',
   'Log Count: sets total stock to {counted} (now {now})':
     'Sanoqni yozish: jami zaxirani {counted} qiladi (hozir {now})',
   'Log Count: {q} × {name}. Waiting for an admin.':
@@ -1296,6 +1296,7 @@ export const uz: Record<string, string> = {
   'Taken into stock {date}': '{date} kuni omborga olindi',
   // Decided 2026-12-14: the store corrects a Manual supplier's invoice itself.
   Boxes: 'Qutilar',
+  'Type how many boxes.': 'Nechta quti ekanini yozing.',
   'Correct invoice': 'Hisob-fakturani tuzatish',
   'None came': 'Kelmadi',
   'Price a box': 'Quti narxi',
@@ -1854,6 +1855,11 @@ export const uz: Record<string, string> = {
   'A client sent a transfer to check.': "Mijoz tekshirish uchun o'tkazma yubordi.",
   'New message from {clientName}.': '{clientName}dan yangi xabar.',
   'A ₩10,000 purchase gives {n} points.': '₩10,000 lik xarid {n} ball beradi.',
+  'Transfer discount (%)': 'Oʻtkazma chegirmasi (%)',
+  'Clients pay ₩{n} by transfer for a ₩10,000 purchase. Only the transfer part is discounted, never coupons.':
+    '₩10,000 lik xarid uchun mijoz oʻtkazma orqali ₩{n} toʻlaydi. Chegirma faqat oʻtkazma qismiga beriladi, kuponlarga emas.',
+  '0 = off. Clients pay the full price by transfer.':
+    '0 = oʻchiq. Mijozlar oʻtkazma orqali toʻliq narxni toʻlaydi.',
   'Add points': "Ball qo'shish",
   'By hand': "Qo'lda",
   'Clients collect points on what they pay by transfer here (coupon money earns none). You use them up for a gift or discount in Clients.':
@@ -2634,4 +2640,73 @@ export const uz: Record<string, string> = {
   'Add to truck': 'Yuk mashinasiga qo‘shish',
   'Add to the order for {date}': '{date} buyurtmasiga qo‘shish',
   'Open the truck': 'Yuk mashinasini ochish',
+  Coming: 'Keladi',
+  pcs: 'dona',
+  Download: 'Yuklab olish',
+  'Copy order': 'Buyurtmani nusxalash',
+  'Note to the store': "Do'konga izoh",
+  'Copy did not work here. Tap Download instead.':
+    "Bu yerda nusxalab bo'lmadi. Yuklab olish tugmasini bosing.",
+  'A page for a computer in the store. It thanks each customer aloud, in the language of their app, when their bank transfer is received, and reads your notices in between. Open the link there; no sign-in needed. Best in Microsoft Edge.':
+    "Do'kondagi kompyuter uchun sahifa. Mijozning bank o'tkazmasi qabul qilinganda, unga o'z ilovasidagi tilda ovoz chiqarib rahmat aytadi, oraliqda esa e'lonlaringizni o'qiydi. Havolani o'sha kompyuterda oching; kirish shart emas. Microsoft Edge'da eng yaxshi ishlaydi.",
+  'Add a notice': "E'lon qo'shish",
+  'Anyone with the link hears payments. Make new link if it was shared by mistake.':
+    "Havolasi bor har kim to'lovlarni eshitadi. Adashib ulashilgan bo'lsa, yangi havola yarating.",
+  'Auto start': 'Avtomatik ishga tushirish',
+  'Done. Close this window; the speaker opens again on its own.':
+    "Tayyor. Bu oynani yopsangiz ham, karnay o'zi yana ochiladi.",
+  'Each customer hears: “Thank you, {name}, for your {amount} won payment. Your transfer is received.” in the language of their app.':
+    "Har bir mijoz o'z ilovasi tilida eshitadi: “Rahmat, {name}, {amount} vonlik to'lovingiz uchun. O'tkazmangiz qabul qilindi.”",
+  'For example: Fresh bread every morning at 9.': 'Masalan: Har kuni ertalab soat 9 da yangi non.',
+  'It was turned off or replaced. Open Handheld checkout → Set up for the new link.':
+    "U o'chirilgan yoki almashtirilgan. Yangi havola uchun Qo'l terminali → Sozlash bo'limini oching.",
+  'Just said': 'Hozirgina aytildi',
+  'Keep the computer’s sound on. Anyone with this link can hear payments and change notices, so keep it inside the store.':
+    "Kompyuter ovozini yoqib qo'ying. Havolasi bor har kim to'lovlarni eshitishi va e'lonlarni o'zgartirishi mumkin, shuning uchun uni do'kon ichida saqlang.",
+  'Listening for bank transfers': "Bank o'tkazmalari kutilmoqda",
+  'Make new link': 'Yangi havola yaratish',
+  'Make speaker link': 'Karnay havolasini yaratish',
+  'Minutes between notices': "E'lonlar orasidagi daqiqalar",
+  'No connection. Trying again…': "Aloqa yo'q. Qayta urinilmoqda…",
+  'No voice in this browser': "Bu brauzerda ovoz yo'q",
+  Notices: "E'lonlar",
+  'Open the file once. If Windows asks, choose More info, then Run anyway.':
+    "Faylni bir marta oching. Windows so'rasa, «Batafsil», keyin «Baribir ishga tushirish»ni tanlang.",
+  'Opens this page by itself in Microsoft Edge every time this Windows computer starts, ready to speak without a tap.':
+    "Bu Windows kompyuteri har safar yoqilganda sahifani Microsoft Edge'da o'zi ochadi va bosmasdan gapirishga tayyor bo'ladi.",
+  'Pause voice': "Ovozni to'xtatish",
+  Play: 'Ijro etish',
+  'Read aloud in the same soft voice, one at a time, when no transfer is being announced.':
+    "O'tkazma e'lon qilinmayotganda, xuddi shu yumshoq ovozda birma-bir o'qiladi.",
+  'Save notices': "E'lonlarni saqlash",
+  'Saved.': 'Saqlandi.',
+  'Tap Start to turn the voice on.': 'Ovozni yoqish uchun Boshlashni bosing.',
+  'Tap Turn on auto start. A small file downloads.':
+    'Avtomatik ishga tushirishni yoqishni bosing. Kichik fayl yuklab olinadi.',
+  Test: 'Sinash',
+  'This browser cannot speak. Open the link in Microsoft Edge.':
+    "Bu brauzer gapira olmaydi. Havolani Microsoft Edge'da oching.",
+  'This browser has no Uzbek voice. Open this link in Microsoft Edge (Windows) for the native Uzbek voice Madina. Until then Uzbek customers are thanked in English.':
+    "Bu brauzerda o'zbekcha ovoz yo'q. O'zbek tilidagi asl Madina ovozi uchun havolani Microsoft Edge'da (Windows) oching. Ungacha o'zbek mijozlarga ingliz tilida rahmat aytiladi.",
+  'This speaker link does not work': 'Bu karnay havolasi ishlamaydi',
+  'Transfer speaker': "O'tkazma karnayi",
+  'Turn off auto start': "Avtomatik ishga tushirishni o'chirish",
+  'Turn on auto start': 'Avtomatik ishga tushirishni yoqish',
+  'Voice is paused': "Ovoz to'xtatilgan",
+  Voices: 'Ovozlar',
+  'not a natural voice': 'tabiiy ovoz emas',
+  'Fix date': 'Sanani tuzatish',
+  'Right expiry date': "To'g'ri yaroqlilik muddati",
+  'Save date': 'Sanani saqlash',
+  'Wrong expiry date logged': 'Yaroqlilik muddati xato kiritilgan',
+  'Hold still, reading again…': "Qimirlatmay turing, qayta o'qilmoqda…",
+  'Check that it matches the digits printed under the bars. If not, scan again.':
+    'Chiziqlar ostida bosilgan raqamlarga mosligini tekshiring. Mos kelmasa, qayta skanerlang.',
+  'Expiry date for {name}': '{name} yaroqlilik muddati',
+  'Missing items': 'Yetishmayotganlar',
+  '{n} missing:': '{n} ta yetishmaydi:',
+  '{n} will be written off as a loss.': '{n} ta zarar sifatida hisobdan chiqariladi.',
+  '{n} will be recorded as sold.': '{n} ta sotilgan deb yoziladi.',
+  'Not booked: the count only corrects stock.':
+    'Alohida yozilmaydi: sanoq faqat zaxirani to‘g‘rilaydi.',
 };

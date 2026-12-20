@@ -5990,7 +5990,7 @@ export interface paths {
         put?: never;
         /**
          * Submit a stock count that sets absolute stock. An admin's count applies at once; an employee's waits for an admin (decided 2026-12-06)
-         * @description Sets on-hand stock to the counted number (not an addition). Used by Scan → Log Count and by the count_stock assistant tool. Logging a count clears needsCount for those products. Optional expiresOn on a line applies the count to the lot with that expiry and no lot code (null is the lot with no expiry date; the lot is created when the count adds units). Left out, the count sets the whole amount on hand at that location: a reduction is taken from the soonest-expiring lot first (lots with no date last), each lot stops at 0, and a count above the total adds the surplus to the lot with no expiry date and no lot code. Every change is a stock movement (decided 2026-12-15).
+         * @description Sets on-hand stock to the counted number (not an addition). Used by Scan → Log Count and by the count_stock assistant tool. Logging a count clears needsCount for those products. Decided 2026-12-20 (owner): optional expiresOn on a line means the counted number is the whole amount on the shelf, all with that expiry (null is no expiry date). The product's total at the location becomes the counted number on the lot with that expiry and no lot code, and every other lot, negative ones included, goes to 0. An employee's dated count is applied on approval as counted minus what the app showed, so sales since are kept. Counts saved before 2026-12-20 still set only their one lot. Left out, the count sets the whole amount on hand at that location: a reduction is taken from the soonest-expiring lot first (lots with no date last), each lot stops at 0, and a count above the total adds the surplus to the lot with no expiry date and no lot code. Every change is a stock movement (decided 2026-12-15).
          */
         post: operations["countStock"];
         delete?: never;
@@ -6063,6 +6063,26 @@ export interface paths {
          */
         get: operations["listExpiringStock"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/stock/lots/{id}/expiry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Fix a batch's expiry date logged by mistake (M3)
+         * @description Decided 2026-12-19 (owner): a worker can log a wrong expiry date when taking goods in, and the batch then shows as expired. This fixes the date of one batch. Only the date changes; quantity and movements stay, and expiry alerts for the batch start again from the new date. Anyone who can move stock (market.stock.move) may fix it, the same people who log the date. `was` is the date the person saw; if the batch changed since, 409 LOT_CHANGED. Audited (stock_lot.expiry) with the old and new date and the reason.
+         */
+        put: operations["setStockLotExpiry"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6551,8 +6571,31 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign up as a client: name, email, password and a Korean mobile number (AUTH-1) */
+        /**
+         * Sign up as a client: name, password and a Korean mobile number; email optional (AUTH-1)
+         * @description Decided 2026-12-18 (owner): email is optional; an empty string counts as none. Without an email the client signs in with the mobile number (POST /client/auth/sign-in), and "Forgot password" cannot reach them.
+         */
         post: operations["clientSignUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/auth/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in as a client with the mobile number and password
+         * @description Decided 2026-12-18 (owner): HayPay clients sign in with their mobile number (any written form, e.g. 010-1234-5678 or +82 10 1234 5678) or, as before, with email at /auth/login. The number is found through a read rule that shows only the row with exactly that number, set for one transaction. A wrong number and a wrong password give the same 401 and take the same time, so the endpoint never tells whether a number has an account. Rate-limited like sign-up. Returns the same shape as /auth/login.
+         */
+        post: operations["clientPhoneSignIn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6684,7 +6727,7 @@ export interface paths {
         };
         /**
          * A store’s page: menu, new products, app sales, coupon offers, bank account, coupon balance
-         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes. Decided 2026-12-15 (owner): `store` also has `latitude` and `longitude` (or null), the location the store saved, for its pin on the Stores tab map.
+         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes. Decided 2026-12-15 (owner): `store` also has `latitude` and `longitude` (or null), the location the store saved, for its pin on the Stores tab map. Decided 2026-12-18 (owner): `transferDiscount` is the percent the store takes off the part a client pays by bank transfer (0 = off), so HayPay can show it before Pay.
          */
         get: operations["getClientStore"];
         put?: never;
@@ -7961,10 +8004,169 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkout/speaker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's transfer speaker link and notices
+         * @description Decided 2026-12-18 (owner). A page opened from a secret link on a computer in the store, with no sign-in, thanks each customer aloud when their bank transfer is received, in the customer's own app language, and reads the store's notices in between. path is null while no link is on. Admins only (checkout.manage).
+         */
+        get: operations["getTransferSpeaker"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/speaker/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a new speaker link (the old one stops working)
+         * @description Decided 2026-12-18 (owner). The token is the store id and random bytes, as catalog links. A new link replaces the old one at once, so a leaked link is fixed by making a new one. Audited (transfer_speaker.link_made or link_replaced).
+         */
+        post: operations["makeTransferSpeakerLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/speaker/link/off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn the speaker link off
+         * @description Decided 2026-12-18 (owner). The page answers 404 from its next request and stops speaking. The notices are kept. Audited (transfer_speaker.link_off).
+         */
+        post: operations["turnOffTransferSpeakerLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/speaker/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the notices the speaker reads between payments
+         * @description Decided 2026-12-18 (owner). Up to 10 notices of up to 300 characters, each spoken in its own language, one every noticeMinutes. version is the one read (0 before any); a stale version answers 409. Audited with via app.
+         */
+        put: operations["saveTransferSpeakerNotices"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/speaker/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The speaker page (no account)
+         * @description Decided 2026-12-18 (owner). The store name, the notices and the server time, which the page uses as its clock for asking about transfers. Rate-limited per network address. 404 for a wrong or turned-off link.
+         */
+        get: operations["publicTransferSpeaker"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/speaker/{token}/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bank transfers received since the page last asked
+         * @description Decided 2026-12-18 (owner). Purchases whose transfer part is paid and coupons bought by transfer, received after `after` and never more than 15 minutes back. Each has only the customer's first name, the amount sent and the customer's app language; nothing else about the customer leaves the store. The page asks again with `now` and skips ids it has said. Rate-limited (60 a minute per address).
+         */
+        get: operations["publicTransferSpeakerTransfers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/speaker/{token}/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the notices from the speaker page
+         * @description Decided 2026-12-18 (owner). The link is the key, so the person at the store computer can change the notices there. Same rules as the app; audited with via speaker_link.
+         */
+        put: operations["publicSaveTransferSpeakerNotices"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        SpeakerNotice: {
+            text: string;
+            /** @enum {string} */
+            locale: "en" | "ko" | "uz" | "ru";
+        };
+        SpeakerNotices: {
+            notices: components["schemas"]["SpeakerNotice"][];
+            noticeMinutes: number;
+            version: number;
+        };
+        SpeakerNoticesInput: {
+            notices: components["schemas"]["SpeakerNotice"][];
+            noticeMinutes: number;
+            version: number;
+        };
+        TransferSpeaker: components["schemas"]["SpeakerNotices"] & {
+            /** @description /speaker/{token}, or null when off */
+            path: string | null;
+        };
         NotificationChannels: {
             app: boolean;
             telegram: boolean;
@@ -8121,6 +8323,8 @@ export interface components {
             storeId: string;
             total: number;
             itemCount: number;
+            /** @description Percent the store takes off the transfer part at Pay (0 = off; decided 2026-12-18). The won off is floor((total - coupon part) × percent / 100). */
+            transferDiscount?: number;
             /** Format: date-time */
             updatedAt?: string | null;
             lines: components["schemas"]["ClientLine"][];
@@ -8168,7 +8372,12 @@ export interface components {
             total: number;
             itemCount: number;
             couponAmount: number;
+            /** @description What the client sends by transfer, after any transfer discount. */
             transferAmount: number;
+            /** @description Won the store's transfer discount took off at Pay (decided 2026-12-18). */
+            transferDiscount?: number;
+            /** @description The percent used for transferDiscount (0 = none). */
+            transferDiscountRate?: number;
             /** Format: date-time */
             orderedAt?: string | null;
             /** Format: date-time */
@@ -8201,7 +8410,12 @@ export interface components {
             total: number;
             itemCount: number;
             couponAmount: number;
+            /** @description What the client sends by transfer, after any transfer discount. */
             transferAmount: number;
+            /** @description Won the store's transfer discount took off at Pay (decided 2026-12-18). */
+            transferDiscount?: number;
+            /** @description The percent used for transferDiscount (0 = none). */
+            transferDiscountRate?: number;
             autoApproved?: boolean;
             /** @description A deposit message arrived that might be this transfer, and it was left for a person (decided 2026-12-11). Never set because a transfer was rejected. */
             smsReceived?: boolean;
@@ -24247,7 +24461,7 @@ export interface operations {
                         counted: number;
                         /**
                          * Format: date
-                         * @description When set, the counted number applies to the lot with this expiry and no lot code. Null is the lot with no expiry date. Left out, the count sets the whole amount on hand at the location: soonest expiry first, and any surplus on the lot with no expiry date (decided 2026-12-15).
+                         * @description When set (decided 2026-12-20), the counted number is the whole amount on hand, all with this expiry; every other lot goes to 0. Null is no expiry date. Left out, the count sets the whole amount on hand at the location and keeps the dates: soonest expiry first, and any surplus on the lot with no expiry date (decided 2026-12-15).
                          */
                         expiresOn?: string | null;
                     }[];
@@ -24488,6 +24702,63 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    setStockLotExpiry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: date
+                     * @description The right date, 2000-01-01 to 2100-12-31, not the same as `was`.
+                     */
+                    expiresOn: string;
+                    /**
+                     * Format: date
+                     * @description The date shown before the fix (null for a batch with no date).
+                     */
+                    was: string | null;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The batch with its new date. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        lotId: string;
+                        product: Record<string, never>;
+                        location: Record<string, never>;
+                        quantity: number;
+                        /** Format: date */
+                        expiresOn: string;
+                        lotCode?: string | null;
+                        daysLeft: number;
+                        expired: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     getStockSettings: {
@@ -25689,8 +25960,8 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
-                    /** Format: email */
-                    email: string;
+                    /** @description Optional. An empty string counts as none. */
+                    email?: string;
                     password: string;
                     /** @description Korean mobile number, e.g. 010-1234-5678; stored as +82. */
                     phone: string;
@@ -25720,6 +25991,44 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    clientPhoneSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Korean mobile number, e.g. 010-1234-5678. */
+                    phone: string;
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: {
+                            [key: string]: unknown;
+                        };
+                        tokens: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
             429: components["responses"]["RateLimited"];
         };
     };
@@ -27150,6 +27459,8 @@ export interface operations {
                     unregisteredReports?: boolean;
                     /** @description Let clients scan outside the store (decided 2026-12-16, owner). Default off: a client scans only after HayPay found them within 100 m of the store's pin in the last 2 hours (POST /client/here). Left out keeps it. */
                     scanAnywhere?: boolean;
+                    /** @description Percent off the part of each HayPay purchase a client pays by bank transfer (decided 2026-12-18, owner), 0 to 30 with up to 2 decimals; 0 = off (default). The coupon part is never discounted, since coupons already carry their own discount. The won taken off is rounded down and kept on each purchase, so a later change never alters earlier purchases. Left out keeps it. */
+                    transferDiscount?: number;
                 };
             };
         };
@@ -28848,6 +29159,214 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getTransferSpeaker: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferSpeaker"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    makeTransferSpeakerLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferSpeaker"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    turnOffTransferSpeakerLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferSpeaker"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveTransferSpeakerNotices: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeakerNoticesInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferSpeaker"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    publicTransferSpeaker: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeakerNotices"] & {
+                        store: string;
+                        /** Format: date-time */
+                        now: string;
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    publicTransferSpeakerTransfers: {
+        parameters: {
+            query?: {
+                after?: string;
+            };
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeakerNotices"] & {
+                        /** Format: date-time */
+                        now: string;
+                        transfers: {
+                            /** Format: uuid */
+                            id: string;
+                            firstName: string;
+                            /** @enum {string} */
+                            locale: "en" | "ko" | "uz" | "ru";
+                            amount: number;
+                            /** Format: date-time */
+                            at: string;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    publicSaveTransferSpeakerNotices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeakerNoticesInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeakerNotices"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["RateLimited"];
         };
     };
 }

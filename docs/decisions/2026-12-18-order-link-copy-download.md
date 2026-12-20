@@ -1,0 +1,7 @@
+# Copy and download on a store's order link (owner, 2026-12-18)
+
+**Decision.** The page a store's own (manual) supplier opens from an order link (`/o/<token>`) has two buttons under the order's header: **Copy order** and **Download**. Copy puts the order on the clipboard as plain text (order number, store, address and phone, pickup date, the store's note, then one numbered item per line with its amount, barcode and price, and the total), ready to paste into KakaoTalk or notes. Download saves a CSV file `order-<number>-<pickup date>.csv` with one row per item (item, barcode, unit, ordered, pieces, coming, out of stock, price, amount). On a phone it opens the share sheet ("Save to Files", or send to a chat), the same way invoices save. Both use the order as last saved, so they match what the store sees. If the browser blocks the clipboard, the page says to tap Download instead.
+
+**Why.** Distributors who are not on Haydar keep orders in chats, notes and spreadsheets. Copying by hand from the page was slow and error-prone. CSV opens in Excel and Google Sheets; it starts with a byte-order mark so Korean names show correctly, and cells that start with `= + - @` are kept as text so a spreadsheet never runs them.
+
+**Where.** `apps/market-web/src/lib/order-export.ts` (text and CSV, with `order-export.test.ts`), `src/components/supplier-order-link.tsx` (buttons), `src/lib/save-file.ts` (the save helper, moved out of `invoices.tsx` so the public page does not load the invoice screen), e2e `e2e/order-link-export.pw.ts`. No API, OpenAPI or migration change.

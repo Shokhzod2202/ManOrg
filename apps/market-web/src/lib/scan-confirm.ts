@@ -2,8 +2,8 @@ import { mark } from './mark';
 
 /**
  * Plain-language preview of a Scan card save, from the stock already on screen.
- * An empty expiry on Log Count is the whole amount on hand. A date is one batch:
- * the lot with that expiry and no lot code, the same lot the count API sets.
+ * Log Count is always the whole amount on hand. Decided 2026-12-20 (owner): with a date, all of
+ * it has that expiry and the other batches go to 0, as the count API does.
  * Write off and Sold stop at 0, matching the shelf.
  */
 const STOCK_IN = mark('Stock in: adds {add} → stock goes from {before} to {after}');
@@ -11,8 +11,8 @@ const STOCK_IN_BATCH = mark(
   'Stock in: adds {add} to the batch expiring {expiresOn}: {before} → {after}. Stock goes from {totalBefore} to {totalAfter}.',
 );
 const COUNT_ALL = mark('Log Count: sets total stock to {counted} (now {now})');
-const COUNT_BATCH = mark(
-  'Log Count: batch expiring {expiresOn}: {before} → {counted}. Total stock goes from {totalBefore} to {totalAfter}.',
+const COUNT_DATED = mark(
+  'Log Count: sets total stock to {counted} (now {now}), all expiring {expiresOn}. Other batches go to 0.',
 );
 const WRITE_OFF = mark('Write off: removes {remove} → stock goes from {before} to {after}');
 const SOLD = mark('Sold: removes {remove} → stock goes from {before} to {after}');
@@ -64,19 +64,7 @@ export function scanConfirmCopy(input: {
     return { key: STOCK_IN, vars: { add: q, before: onHand, after: onHand + q } };
   }
   if (input.mode === 'count') {
-    if (date) {
-      const before = batchOnHand(input.lots, date);
-      return {
-        key: COUNT_BATCH,
-        vars: {
-          expiresOn: date,
-          before,
-          counted: q,
-          totalBefore: onHand,
-          totalAfter: onHand - before + q,
-        },
-      };
-    }
+    if (date) return { key: COUNT_DATED, vars: { counted: q, now: onHand, expiresOn: date } };
     return { key: COUNT_ALL, vars: { counted: q, now: onHand } };
   }
   const after = Math.max(0, onHand - q);

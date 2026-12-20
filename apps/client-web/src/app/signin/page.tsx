@@ -4,9 +4,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { AuthHead } from '../../components/auth-head';
 import { ErrorNote, FieldError } from '../../components/ui';
-import { post, sessionCall } from '../../lib/api';
+import { ApiError, post, sessionCall } from '../../lib/api';
 import { t } from '../../lib/i18n';
 import { nextQuery, safeNext } from '../../lib/next-page';
+import { signInRequest } from '../../lib/sign-in-id';
 import { useSession } from '../../lib/session';
 import { forgetPhone, rememberedPhone } from '../../lib/start-shopping';
 import { useAction } from '../../lib/use-load';
@@ -88,7 +89,20 @@ function SignIn() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     await act.run(async () => {
-      await sessionCall('login', { email: email.trim(), password });
+      const req = signInRequest(email, password);
+      try {
+        await sessionCall(req.action, req.body);
+      } catch (err) {
+        // One translated answer for a wrong number, email or password.
+        if (err instanceof ApiError && err.status === 401) {
+          throw new ApiError(
+            401,
+            err.code,
+            t('The mobile number, email or password is incorrect.'),
+          );
+        }
+        throw err;
+      }
       const m = await reloadMe();
       if (m) router.push(next ?? '/app/scan');
     });
@@ -111,15 +125,20 @@ function SignIn() {
         ) : null}
         {notClient ? null : (
           <>
+            {/* Decided 2026-12-18 (owner): the mobile number or the email, in one field. */}
             <label>
-              {t('Email')}
+              {t('Mobile number or email')}
               <input
-                type="email"
+                type="text"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                autoComplete="email"
-                name="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="010-1234-5678"
+                name="username"
+                data-testid="sign-in-id"
               />
             </label>
             <label>
