@@ -6641,8 +6641,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * The store the client is standing in, from Scan
-         * @description Decided 2026-12-16 (owner): the phone sends its location when the client taps Scan (never in the background). The nearest store within 100 m of its pin is the store they are in; none gives `store: null`. A store that does not use HayPay yet is only named (`usesHayPay: false`) and nothing is connected. In a HayPay store the client is connected automatically (no join link needed: being there is the proof; audited as store_client.join with source "location") and may scan there for the next 2 hours. `scanAnywhere` is the store's switch for scanning outside it.
+         * The store the client is standing in, from Scan or the Map tab
+         * @description Decided 2026-12-16 (owner): the phone sends its location when the client opens Scan (since 2026-12-21 also the Map tab; never in the background). Decided 2026-12-21 (owner): the client is inside a store when within that store's own radius of its pin (`joinRadiusM` in its checkout settings: 40 m unless its admin changed it, 20 to 500 m). The nearest store the client is inside is the store they are in; none gives `store: null`. A store that does not use HayPay yet is only named (`usesHayPay: false`) and nothing is connected. In a HayPay store the client is connected automatically (no join link needed: being there is the proof; audited as store_client.join with source "location") and may scan there for the next 2 hours. `scanAnywhere` is the store's switch for scanning outside it.
          */
         post: operations["clientHere"];
         delete?: never;
@@ -27266,8 +27266,10 @@ export interface operations {
                     pointsRate?: number;
                     /** @description Clients' phones report barcodes the store has not registered (decided 2026-12-12). Default on; off, nothing is sent or kept. Left out keeps it. */
                     unregisteredReports?: boolean;
-                    /** @description Let clients scan outside the store (decided 2026-12-16, owner). Default off: a client scans only after HayPay found them within 100 m of the store's pin in the last 2 hours (POST /client/here). Left out keeps it. */
+                    /** @description Let clients scan outside the store (decided 2026-12-16, owner). Default off: a client scans only after HayPay found them within joinRadiusM of the store's pin in the last 2 hours (POST /client/here). Left out keeps it. */
                     scanAnywhere?: boolean;
+                    /** @description Decided 2026-12-21 (owner): a HayPay client within this many metres of the store's pin is inside the store and is connected to it automatically (POST /client/here, from Scan or the Map tab). Default 40; the store admin sets it from 20 to 500 m, audited as checkout_settings.update. Left out keeps it. */
+                    joinRadiusM?: number;
                     /** @description Percent off the part of each HayPay purchase a client pays by bank transfer (decided 2026-12-18, owner), 0 to 30 with up to 2 decimals; 0 = off (default). The coupon part is never discounted, since coupons already carry their own discount. The won taken off is rounded down and kept on each purchase, so a later change never alters earlier purchases. Left out keeps it. */
                     transferDiscount?: number;
                 };

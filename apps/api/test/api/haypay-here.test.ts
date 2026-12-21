@@ -5,8 +5,9 @@ import { asOwner, disconnectDatabases, resetDatabase } from '../helpers/db';
 
 /**
  * Decided 2026-12-16 (owner): HayPay's map shows every store, joined or not. Tapping Scan sends
- * the phone's location; inside a store (within 100 m of its pin) that uses HayPay the client is
- * connected automatically and may scan. A store that does not use HayPay yet is only named.
+ * the phone's location; inside a store that uses HayPay the client is connected automatically and
+ * may scan. Decided 2026-12-21 (owner): "inside" is within the store's own radius of its pin, 40 m
+ * unless the store's admin changed it (20 to 500 m). A store that does not use HayPay yet is only named.
  * Scanning outside the store is refused unless the store's admin allows it (off by default).
  */
 let app: INestApplication;
@@ -118,7 +119,7 @@ describe('HayPay map: every store', () => {
 });
 
 describe('Scan: the store you are in', () => {
-  it('finds nothing farther than 100 m from any store', async () => {
+  it('finds nothing far from every store', async () => {
     const res = await as(shopper).post('/client/here').send(near(-150)).expect(200);
     expect(res.body).toEqual({ store: null });
   });
@@ -139,7 +140,7 @@ describe('Scan: the store you are in', () => {
   });
 
   it('connects the client inside a HayPay store automatically, with an audit row', async () => {
-    const res = await as(shopper).post('/client/here').send(near(60)).expect(200);
+    const res = await as(shopper).post('/client/here').send(near(30)).expect(200);
     expect(res.body).toMatchObject({
       store: { id: martId, name: 'Shohona Halal Mart' },
       usesHayPay: true,
@@ -155,7 +156,7 @@ describe('Scan: the store you are in', () => {
       (a) => a.action === 'store_client.join',
     );
     expect(audit).toHaveLength(1);
-    expect(audit[0]!.after).toMatchObject({ source: 'location', meters: 60 });
+    expect(audit[0]!.after).toMatchObject({ source: 'location', meters: 30 });
     const again = await as(shopper).post('/client/here').send(MART).expect(200);
     expect(again.body.newlyJoined).toBe(false);
   });
@@ -229,5 +230,84 @@ describe('Scan: the store you are in', () => {
       await as(shopper).post('/client/here').send(body).expect(400);
     await api.http.post('/api/v1/client/here').send(MART).expect(401);
     await api.as(owner).post('/client/here').send(MART).expect(403);
+  });
+});
+
+describe('the store’s own radius (decided 2026-12-21, owner)', () => {
+  let visitor: Session;
+  beforeAll(async () => {
+    visitor = await client('Radius Visitor', 'here.radius@client.test', '010-5555-6666');
+  });
+
+  const settingsOf = async () =>
+    (await adm(martId).get('/checkout/settings').expect(200)).body.settings as {
+      bankName: string;
+      accountNumber: string;
+      accountHolder: string;
+      autoApproveTransfers: boolean;
+      joinRadiusM: number;
+    };
+  const save = async (joinRadiusM: unknown, as = owner, status = 200) => {
+    const s = await settingsOf();
+    return await api
+      .as(as, martId)
+      .put('/checkout/settings')
+      .send({
+        bankName: s.bankName,
+        accountNumber: s.accountNumber,
+        accountHolder: s.accountHolder,
+        autoApproveTransfers: s.autoApproveTransfers,
+        joinRadiusM,
+      })
+      .expect(status);
+  };
+
+  it('is 40 m by default: 35 m away connects, 45 m away does not', async () => {
+    expect((await settingsOf()).joinRadiusM).toBe(40);
+    const outside = await as(visitor).post('/client/here').send(near(45)).expect(200);
+    expect(outside.body).toEqual({ store: null });
+    expect((await as(visitor).get('/client/stores').expect(200)).body.stores).toEqual([]);
+    const inside = await as(visitor).post('/client/here').send(near(-35)).expect(200);
+    expect(inside.body).toMatchObject({ store: { id: martId }, newlyJoined: true });
+  });
+
+  it('the store admin can widen it, audited, and it applies at once', async () => {
+    const other2 = await client('Wide Visitor', 'here.wide@client.test', '010-7777-8888');
+    expect((await as(other2).post('/client/here').send(near(90)).expect(200)).body).toEqual({
+      store: null,
+    });
+    const saved = await save(100);
+    expect(saved.body.settings.joinRadiusM).toBe(100);
+    const row = await asOwner({ organizationId: martId, userId: owner.userId }, (tx) =>
+      tx.checkoutSettings.findUniqueOrThrow({ where: { organizationId: martId } }),
+    );
+    const audit = await auditFor(row.id, { organizationId: martId, userId: owner.userId });
+    expect(audit.at(-1)!.before).toMatchObject({ joinRadiusM: 40 });
+    expect(audit.at(-1)!.after).toMatchObject({ joinRadiusM: 100 });
+    const res = await as(other2).post('/client/here').send(near(90)).expect(200);
+    expect(res.body).toMatchObject({ store: { id: martId }, newlyJoined: true });
+  });
+
+  it('keeps the radius when left out, and checks it', async () => {
+    const s = await settingsOf();
+    await adm(martId)
+      .put('/checkout/settings')
+      .send({
+        bankName: s.bankName,
+        accountNumber: s.accountNumber,
+        accountHolder: s.accountHolder,
+        autoApproveTransfers: s.autoApproveTransfers,
+      })
+      .expect(200);
+    expect((await settingsOf()).joinRadiusM).toBe(100);
+    for (const bad of [19, 501, 40.5, '40', null]) await save(bad, owner, 400);
+    expect((await settingsOf()).joinRadiusM).toBe(100);
+    await save(40);
+  });
+
+  it('only a store admin changes it', async () => {
+    const clerk = await api.hireEmployee(martId, owner, 'Radius Clerk');
+    await save(200, clerk, 403);
+    expect((await settingsOf()).joinRadiusM).toBe(40);
   });
 });

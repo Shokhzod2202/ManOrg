@@ -2486,8 +2486,11 @@ export const ko: Record<string, string> = {
   'Let clients scan outside the store': '가게 밖에서도 손님 스캔 허용',
   'On: clients can scan your products and pay from anywhere, for example at home.':
     '켜짐: 손님이 집 등 어디서나 상품을 스캔하고 결제할 수 있어요.',
-  'Off: clients scan only inside your store. HayPay checks their location (within 100 m of your store’s pin) when they tap Scan.':
-    '꺼짐: 손님은 가게 안에서만 스캔할 수 있어요. 스캔을 누르면 HayPay가 위치를 확인해요(가게 핀에서 100m 이내).',
+  'Off: clients scan only inside your store. HayPay checks their location (within {n} m of your store’s pin) when they open Scan.':
+    '꺼짐: 손님은 가게 안에서만 스캔할 수 있어요. 스캔을 열면 HayPay가 위치를 확인해요(가게 핀에서 {n}m 이내).',
+  'Connect clients within (metres)': '손님 자동 연결 거리(미터)',
+  'A HayPay client this close to your store’s pin is inside your store: HayPay connects them to your store by itself when they open the app. 40 m suits most stores; make it larger for a big store or a weak signal indoors (20 to 500 m).':
+    '가게 핀에서 이 거리 안에 있는 HayPay 손님은 가게 안에 있는 것으로 봐요. 앱을 열면 HayPay가 손님을 가게에 자동으로 연결해요. 대부분의 가게는 40m면 충분해요. 가게가 크거나 실내 신호가 약하면 늘려 주세요(20~500m).',
   'On: when a client scans a barcode you do not have, their phone sends it here.':
     '켜짐: 고객이 없는 바코드를 스캔하면 고객 휴대폰이 여기로 보냅니다.',
   'Off: clients’ phones send nothing, and no new reports are kept.':

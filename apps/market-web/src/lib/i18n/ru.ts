@@ -2503,8 +2503,11 @@ export const ru: Record<string, string> = {
   'Let clients scan outside the store': 'Разрешить клиентам сканировать вне магазина',
   'On: clients can scan your products and pay from anywhere, for example at home.':
     'Вкл.: клиенты могут сканировать ваши товары и платить откуда угодно, например из дома.',
-  'Off: clients scan only inside your store. HayPay checks their location (within 100 m of your store’s pin) when they tap Scan.':
-    'Выкл.: клиенты сканируют только внутри магазина. Когда они нажимают «Сканировать», HayPay проверяет их место (в пределах 100 м от метки магазина).',
+  'Off: clients scan only inside your store. HayPay checks their location (within {n} m of your store’s pin) when they open Scan.':
+    'Выкл.: клиенты сканируют только внутри магазина. Когда они открывают «Сканировать», HayPay проверяет их место (в пределах {n} м от метки магазина).',
+  'Connect clients within (metres)': 'Подключать клиентов в радиусе (метров)',
+  'A HayPay client this close to your store’s pin is inside your store: HayPay connects them to your store by itself when they open the app. 40 m suits most stores; make it larger for a big store or a weak signal indoors (20 to 500 m).':
+    'Клиент HayPay так близко к метке магазина считается находящимся в магазине: при открытии приложения HayPay сам подключает его к вашему магазину. Большинству магазинов подходит 40 м; увеличьте для большого магазина или слабого сигнала внутри (от 20 до 500 м).',
   'On: when a client scans a barcode you do not have, their phone sends it here.':
     'Включено: когда клиент сканирует штрихкод, которого у вас нет, его телефон отправляет его сюда.',
   'Off: clients’ phones send nothing, and no new reports are kept.':

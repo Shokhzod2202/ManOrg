@@ -283,7 +283,7 @@ export const ko: Record<string, string> = {
   'Location is off for HayPay. Stores that let you scan only inside need it: allow location, then check again.':
     'HayPay 위치 권한이 꺼져 있어요. 가게 안에서만 스캔할 수 있는 가게는 위치가 필요해요. 위치를 허용한 뒤 다시 확인하세요.',
   'Could not tell which store you are in.': '어느 가게에 계신지 알 수 없어요.',
-  'No store within 100 m of you.': '100m 안에 가게가 없어요.',
+  'You are not inside a store right now.': '지금은 가게 안에 있지 않아요.',
   'You are at {name}.': '{name}에 계세요.',
   'You are at {name}. This store doesn’t use HayPay yet, so you cannot scan here for now.':
     '{name}에 계세요. 이 가게는 아직 HayPay를 쓰지 않아서 지금은 스캔할 수 없어요.',

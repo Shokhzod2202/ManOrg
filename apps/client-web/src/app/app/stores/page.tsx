@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { AuthButtons, GuestWelcome } from '../../../components/guest';
 import { Welcome } from '../../../components/welcome';
 import { Directions } from '../../../components/directions';
@@ -21,7 +21,8 @@ import { count } from '../../../lib/format';
 import { storePath } from '../../../lib/guest';
 import { t } from '../../../lib/i18n';
 import { useSession } from '../../../lib/session';
-import { lastStore } from '../../../lib/store-choice';
+import { useHere } from '../../../lib/here';
+import { lastStore, rememberStore } from '../../../lib/store-choice';
 import type { StorePage, StoreRow } from '../../../lib/types';
 import { useUnread } from '../../../lib/unread';
 import { useLoad } from '../../../lib/use-load';
@@ -292,6 +293,7 @@ function MemberStores() {
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const unread = useUnread();
   const near = useNear(() => setChosen(null));
+  const joinedHere = useJoinHere(state.reload, all.reload);
   const others = (all.data?.stores ?? []).filter((s) => !s.joined);
   // Decided 2026-12-10 (owner): no store yet → a welcome, not an empty list. Since 2026-12-16 the
   // map shows every store, so the welcome stays only when there is no store on the map either.
@@ -358,6 +360,13 @@ function MemberStores() {
           ) : null
         }
       >
+        {joinedHere ? (
+          <div className="notice ok" role="status" data-testid="here-joined">
+            {t('You are at {name}. You are now connected to it, so you can scan here.', {
+              name: joinedHere,
+            })}
+          </div>
+        ) : null}
         <Loaded
           state={state}
           isEmpty={(d) => d.stores.length === 0}
@@ -392,6 +401,31 @@ function StoreLogo({
   ) : (
     <Icon name="store" />
   );
+}
+
+/**
+ * Decided 2026-12-21 (owner): opening the Map tab also finds the store the client is standing in
+ * (within that store's own radius, 40 m unless the store changed it). Inside a HayPay store the
+ * client is connected by themselves and it becomes their current store. The location is read once
+ * when the tab opens, never in the background. Returns the name of a store just joined.
+ */
+function useJoinHere(reloadMine: () => Promise<void>, reloadAll: () => Promise<void>) {
+  const here = useHere();
+  const check = here.check;
+  const [joined, setJoined] = useState<string | null>(null);
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current) return;
+    asked.current = true;
+    void check().then(async (r) => {
+      if (!r?.store || !r.usesHayPay) return;
+      rememberStore(r.store.id);
+      if (!r.newlyJoined) return;
+      setJoined(r.store.name);
+      await Promise.all([reloadMine(), reloadAll()]);
+    });
+  }, [check, reloadMine, reloadAll]);
+  return joined;
 }
 
 /** Near me's places, for the map to fit them. */

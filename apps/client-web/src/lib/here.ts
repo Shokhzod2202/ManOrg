@@ -29,8 +29,9 @@ function position(): Promise<GeolocationPosition | 'denied' | null> {
 }
 
 /**
- * Decided 2026-12-16 (owner): when the client opens Scan, HayPay reads the phone's location once
- * (never in the background) and asks the server which store they are in (within 100 m). In a store
+ * Decided 2026-12-16 (owner): when the client opens Scan (since 2026-12-21 also the Map tab), HayPay
+ * reads the phone's location once (never in the background) and asks the server which store they
+ * are in (within the store's own radius, 40 m unless the store changed it). In a store
  * that uses HayPay they are connected by themselves; the store's own switch says whether they may
  * scan from outside it.
  */

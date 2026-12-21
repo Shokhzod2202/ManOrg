@@ -289,7 +289,7 @@ export const ru: Record<string, string> = {
   'Location is off for HayPay. Stores that let you scan only inside need it: allow location, then check again.':
     'Для HayPay выключена геолокация. Она нужна магазинам, где сканировать можно только внутри: разрешите геолокацию и проверьте снова.',
   'Could not tell which store you are in.': 'Не удалось определить, в каком вы магазине.',
-  'No store within 100 m of you.': 'В радиусе 100 м нет магазинов.',
+  'You are not inside a store right now.': 'Сейчас вы не в магазине.',
   'You are at {name}.': 'Вы в магазине «{name}».',
   'You are at {name}. This store doesn’t use HayPay yet, so you cannot scan here for now.':
     'Вы в магазине «{name}». Он пока не работает с HayPay, поэтому сканировать здесь пока нельзя.',
