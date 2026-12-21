@@ -75,6 +75,14 @@ export async function clientPrices(
 }
 
 /** The store's checkout settings (defaults until the admin saves them). */
+/**
+ * Decided 2026-12-21 (owner): a client within this many metres of a store's pin is inside it and
+ * is connected automatically. Each store's admin can set its own, from 20 to 500 m.
+ */
+export const JOIN_RADIUS_DEFAULT_M = 40;
+export const JOIN_RADIUS_MIN_M = 20;
+export const JOIN_RADIUS_MAX_M = 500;
+
 export async function settingsFor(tx: Tx, organizationId: string) {
   const row = await tx.checkoutSettings.findUnique({ where: { organizationId } });
   return (
@@ -92,6 +100,7 @@ export async function settingsFor(tx: Tx, organizationId: string) {
       pointsRateBp: 100,
       unregisteredReports: true,
       scanAnywhere: false,
+      joinRadiusM: JOIN_RADIUS_DEFAULT_M,
       transferDiscountBp: 0,
       version: 0,
     }

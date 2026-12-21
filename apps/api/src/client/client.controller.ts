@@ -239,7 +239,7 @@ export class ClientController {
     return this.clients.map(user.userId);
   }
 
-  /** Decided 2026-12-16 (owner): the store the client is in (100 m), from Scan. */
+  /** Decided 2026-12-16 (owner): the store the client is in, from Scan or the Map tab (2026-12-21: the store's own radius, 40 m by default). */
   @Post('here')
   @HttpCode(200)
   here(@CurrentUser() user: AuthUser, @ZodBody(hereSchema) body: HereInput) {

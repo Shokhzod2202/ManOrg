@@ -3046,8 +3046,11 @@ model CheckoutSettings {
   /// Decided 2026-12-12 (owner): clients' phones report barcodes the store has not registered.
   /// On until an admin turns it off; off, nothing is sent or kept.
   unregisteredReports  Boolean  @default(true) @map("unregistered_reports")
-  /// Decided 2026-12-16 (owner): clients may scan outside the store. Off: only within 100 m.
+  /// Decided 2026-12-16 (owner): clients may scan outside the store. Off: only once found inside.
   scanAnywhere         Boolean  @default(false) @map("scan_anywhere")
+  /// Decided 2026-12-21 (owner): "inside the store" is within this many metres of its pin; there a
+  /// client is connected automatically. 40 by default, 20 to 500.
+  joinRadiusM          Int      @default(40) @map("join_radius_m")
   /// Decided 2026-12-18 (owner): percent off the transfer part of a purchase, in hundredths of a
   /// percent (500 = 5%). 0 = off. Coupons are not discounted again.
   transferDiscountBp   Int      @default(0) @map("transfer_discount_bp")

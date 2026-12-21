@@ -88,6 +88,7 @@ export class CheckoutService {
           ? { unregisteredReports: input.unregisteredReports }
           : {}),
         ...(input.scanAnywhere !== undefined ? { scanAnywhere: input.scanAnywhere } : {}),
+        ...(input.joinRadiusM !== undefined ? { joinRadiusM: input.joinRadiusM } : {}),
         ...(input.transferDiscount !== undefined
           ? { transferDiscountBp: Math.round(input.transferDiscount * 100) }
           : {}),
@@ -1759,6 +1760,7 @@ function present(s: {
   pointsRateBp: number;
   unregisteredReports: boolean;
   scanAnywhere: boolean;
+  joinRadiusM: number;
   transferDiscountBp: number;
   version: number;
 }) {
@@ -1773,6 +1775,8 @@ function present(s: {
     autoApproveCoupons: s.autoApproveCoupons,
     unregisteredReports: s.unregisteredReports,
     scanAnywhere: s.scanAnywhere,
+    /** Metres from the store's pin within which a client is inside and connected automatically. */
+    joinRadiusM: s.joinRadiusM,
     /** Percent off the transfer part of each purchase; 0 = off. */
     transferDiscount: s.transferDiscountBp / 100,
     passMinutes: s.passMinutes,

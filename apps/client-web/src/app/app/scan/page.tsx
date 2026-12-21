@@ -48,8 +48,9 @@ function MemberScan() {
   const here = useHere();
   const reloadStores = stores.reload;
   const checkHere = here.check;
-  // Decided 2026-12-16 (owner): opening Scan finds the store the client is in (100 m). A HayPay
-  // store connects them by itself and becomes the store they scan in.
+  // Decided 2026-12-16 (owner): opening Scan finds the store the client is in (since 2026-12-21
+  // within the store's own radius, 40 m by default). A HayPay store connects them by itself and
+  // becomes the store they scan in.
   const findStore = useCallback(async () => {
     const r = await checkHere();
     if (!r?.store || !r.usesHayPay) return;
@@ -562,7 +563,7 @@ function HereNote({ state, onAgain }: { state: HereState; onAgain: () => void })
   if (!result.store)
     return (
       <span className="muted small" data-testid="here-none">
-        {t('No store within 100 m of you.')} {again}
+        {t('You are not inside a store right now.')} {again}
       </span>
     );
   if (!result.usesHayPay)

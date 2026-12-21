@@ -2532,8 +2532,11 @@ export const uz: Record<string, string> = {
     'Mijozlarga doʻkondan tashqarida skanerlashga ruxsat berish',
   'On: clients can scan your products and pay from anywhere, for example at home.':
     'Yoqilgan: mijozlar mahsulotlaringizni istalgan joydan, masalan uydan skanerlab toʻlay oladi.',
-  'Off: clients scan only inside your store. HayPay checks their location (within 100 m of your store’s pin) when they tap Scan.':
-    'Oʻchiq: mijozlar faqat doʻkoningiz ichida skanerlaydi. Ular Skanerni bosganda HayPay joylashuvini tekshiradi (doʻkon belgisidan 100 m ichida).',
+  'Off: clients scan only inside your store. HayPay checks their location (within {n} m of your store’s pin) when they open Scan.':
+    'Oʻchiq: mijozlar faqat doʻkoningiz ichida skanerlaydi. Ular Skanerni ochganda HayPay joylashuvini tekshiradi (doʻkon belgisidan {n} m ichida).',
+  'Connect clients within (metres)': 'Mijozlarni ulash masofasi (metr)',
+  'A HayPay client this close to your store’s pin is inside your store: HayPay connects them to your store by itself when they open the app. 40 m suits most stores; make it larger for a big store or a weak signal indoors (20 to 500 m).':
+    'Doʻkon belgisiga shu qadar yaqin turgan HayPay mijozi doʻkon ichida hisoblanadi: ilovani ochganda HayPay uni doʻkoningizga oʻzi ulaydi. Koʻp doʻkonlarga 40 m yetadi; doʻkon katta boʻlsa yoki ichkarida signal kuchsiz boʻlsa, kattaroq qiling (20 dan 500 m gacha).',
   'On: when a client scans a barcode you do not have, their phone sends it here.':
     'Yoqilgan: mijoz sizda yo‘q shtrix-kodni skanerlasa, uning telefoni uni shu yerga yuboradi.',
   'Off: clients’ phones send nothing, and no new reports are kept.':

@@ -14,6 +14,7 @@ import {
   pointsAt,
   receiptNo,
   releaseHold,
+  JOIN_RADIUS_MAX_M,
   settingsFor,
   transferDiscountFor,
   writeLedger,
@@ -413,15 +414,19 @@ export class ClientService {
   }
 
   /**
-   * Decided 2026-12-16 (owner): the store the client is standing in, when they tap Scan. The
-   * nearest store within 100 m of its pin wins. A store that uses HayPay connects the client
-   * automatically (no join link needed: being there is the proof) and notes the time, which lets
-   * them scan there for the next hours. A store that does not use HayPay yet is only named.
+   * Decided 2026-12-16 (owner): the store the client is standing in, when they open Scan (and,
+   * since 2026-12-21, the Map tab). Decided 2026-12-21 (owner): "inside" is within the store's own
+   * radius of its pin (40 m unless its admin changed it, 20 to 500 m); the nearest store the
+   * client is inside wins. A store that uses HayPay connects the client automatically (no join
+   * link needed: being there is the proof) and notes the time, which lets them scan there for the
+   * next hours. A store that does not use HayPay yet is only named.
    */
   here(userId: string, input: { latitude: number; longitude: number }) {
     return this.db.run({ organizationId: null, userId }, async (tx) => {
       await this.profile(tx, userId);
-      const dLat = HERE_METERS / 111_000;
+      // Every store whose largest possible radius reaches the client; each store's own radius
+      // decides below.
+      const dLat = JOIN_RADIUS_MAX_M / 111_000;
       const dLng = dLat / Math.max(0.01, Math.cos((input.latitude * Math.PI) / 180));
       const near = await tx.organization.findMany({
         where: {
@@ -434,13 +439,23 @@ export class ClientService {
       });
       const ranked = near
         .map((o) => ({ o, m: metersBetween(input, where(o)) }))
-        .filter((x) => x.m <= HERE_METERS)
+        .filter((x) => x.m <= JOIN_RADIUS_MAX_M)
         .sort((a, b) => a.m - b.m);
-      const found = ranked[0];
-      if (!found) return { store: null };
+      let found: (typeof ranked)[number] | undefined;
+      let settings: Awaited<ReturnType<typeof settingsFor>> | undefined;
+      for (const x of ranked) {
+        // The store's settings are read in its own context (RLS).
+        await switchOrganization(tx, x.o.id);
+        const s = await settingsFor(tx, x.o.id);
+        if (x.m <= s.joinRadiusM) {
+          found = x;
+          settings = s;
+          break;
+        }
+      }
+      if (!found || !settings) return { store: null };
       const o = found.o;
       const store = { id: o.id, name: o.name, address: o.address, ...where(o) };
-      await switchOrganization(tx, o.id);
       const link = await tx.clientJoinLink.findFirst({
         where: { organizationId: o.id, revokedAt: null },
         select: { id: true },
@@ -477,8 +492,7 @@ export class ClientService {
         });
         newlyJoined = true;
       }
-      const { scanAnywhere } = await settingsFor(tx, o.id);
-      return { store, usesHayPay: true, newlyJoined, scanAnywhere };
+      return { store, usesHayPay: true, newlyJoined, scanAnywhere: settings.scanAnywhere };
     });
   }
 
@@ -2143,8 +2157,6 @@ export function checkProof(file: Express.Multer.File | undefined) {
   return { buffer: file.buffer, ext, type: CONTENT_TYPES[ext] };
 }
 
-/** Decided 2026-12-16 (owner): "inside the store" is within 100 m of its pin. */
-const HERE_METERS = 100;
 /** How long being found inside lets the client scan there (one shopping trip). */
 const HERE_HOURS = 2;
 /** The map lists at most this many stores. */

@@ -1841,8 +1841,10 @@ interface Settings {
   pointsRate: number;
   /** Decided 2026-12-12: reports of unknown barcodes (set in the Unknown barcodes tab). */
   unregisteredReports: boolean;
-  /** Decided 2026-12-16 (owner): clients may scan outside the store (off: within 100 m only). */
+  /** Decided 2026-12-16 (owner): clients may scan outside the store (off: only once found inside). */
   scanAnywhere: boolean;
+  /** Decided 2026-12-21 (owner): clients this close to the store's pin are connected by themselves. */
+  joinRadiusM: number;
   /** Decided 2026-12-18 (owner): percent off the part clients pay by transfer (0 = off). */
   transferDiscount: number;
   ready: boolean;
@@ -1871,6 +1873,7 @@ function Setup({ onSaved }: { onSaved: () => void }) {
         pointsEnabled: f.pointsEnabled,
         pointsRate: f.pointsRate,
         scanAnywhere: f.scanAnywhere,
+        joinRadiusM: f.joinRadiusM,
         transferDiscount: f.transferDiscount,
       }),
     );
@@ -2035,7 +2038,8 @@ function Setup({ onSaved }: { onSaved: () => void }) {
                             'On: clients can scan your products and pay from anywhere, for example at home.',
                           )
                         : t(
-                            'Off: clients scan only inside your store. HayPay checks their location (within 100 m of your store’s pin) when they tap Scan.',
+                            'Off: clients scan only inside your store. HayPay checks their location (within {n} m of your store’s pin) when they open Scan.',
+                            { n: f.joinRadiusM },
                           )}
                     </span>
                   </span>
@@ -2046,6 +2050,28 @@ function Setup({ onSaved }: { onSaved: () => void }) {
                     onChange={(e) => setF({ ...f, scanAnywhere: e.target.checked })}
                     data-testid="scan-anywhere"
                   />
+                </label>
+                {/* Decided 2026-12-21 (owner): clients inside the store are connected by
+                    themselves; inside is within this many metres of the pin (40 m by default). */}
+                <label>
+                  {t('Connect clients within (metres)')}
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={20}
+                    max={500}
+                    step={1}
+                    value={f.joinRadiusM}
+                    onChange={(e) => setF({ ...f, joinRadiusM: Number(e.target.value) })}
+                    style={{ width: 100 }}
+                    data-testid="join-radius"
+                  />
+                  <span className="muted small">
+                    {t(
+                      'A HayPay client this close to your store’s pin is inside your store: HayPay connects them to your store by itself when they open the app. 40 m suits most stores; make it larger for a big store or a weak signal indoors (20 to 500 m).',
+                    )}
+                  </span>
+                  <FieldError fields={act.fields} name="joinRadiusM" />
                 </label>
               </div>
               <label>

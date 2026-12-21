@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { JOIN_RADIUS_MAX_M, JOIN_RADIUS_MIN_M } from './core';
 
 const won = z.number().int().min(1).max(100_000_000);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD.');
@@ -23,10 +24,20 @@ export const settingsSchema = z.strictObject({
   /** Decided 2026-12-12 (owner): reports of unknown barcodes; left out keeps it as it is. */
   unregisteredReports: z.boolean().optional(),
   /**
-   * Decided 2026-12-16 (owner): clients may scan outside the store; off, only within 100 m of the
-   * store's pin. Left out keeps it as it is.
+   * Decided 2026-12-16 (owner): clients may scan outside the store; off, only once HayPay found
+   * them inside it (within joinRadiusM of its pin). Left out keeps it as it is.
    */
   scanAnywhere: z.boolean().optional(),
+  /**
+   * Decided 2026-12-21 (owner): within this many metres of the store's pin a client is inside the
+   * store and is connected automatically. 20 to 500 m; 40 by default. Left out keeps it as it is.
+   */
+  joinRadiusM: z
+    .number()
+    .int('Whole metres.')
+    .min(JOIN_RADIUS_MIN_M, `At least ${JOIN_RADIUS_MIN_M} m.`)
+    .max(JOIN_RADIUS_MAX_M, `At most ${JOIN_RADIUS_MAX_M} m.`)
+    .optional(),
   /**
    * Decided 2026-12-18 (owner): percent off the part a client pays by bank transfer (never the
    * coupon part), 0 to 30 with up to 2 decimals. 0 turns it off. Left out keeps it as it is.

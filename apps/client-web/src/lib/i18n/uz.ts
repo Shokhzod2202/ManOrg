@@ -285,7 +285,7 @@ export const uz: Record<string, string> = {
   'Location is off for HayPay. Stores that let you scan only inside need it: allow location, then check again.':
     'HayPay uchun joylashuv oʻchiq. Faqat ichkarida skanerlashga ruxsat beradigan doʻkonlarga u kerak: joylashuvga ruxsat bering va qayta tekshiring.',
   'Could not tell which store you are in.': 'Qaysi doʻkonda ekaningizni aniqlab boʻlmadi.',
-  'No store within 100 m of you.': '100 m ichida doʻkon yoʻq.',
+  'You are not inside a store right now.': 'Hozir doʻkon ichida emassiz.',
   'You are at {name}.': 'Siz {name} doʻkonidasiz.',
   'You are at {name}. This store doesn’t use HayPay yet, so you cannot scan here for now.':
     'Siz {name} doʻkonidasiz. Bu doʻkon hali HayPay ishlatmaydi, shuning uchun hozircha bu yerda skanerlab boʻlmaydi.',
