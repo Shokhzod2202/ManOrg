@@ -2743,4 +2743,16 @@ export const uz: Record<string, string> = {
   'Map of your stores': 'Doʻkonlaringiz xaritasi',
   'Open the panel': 'Panelni ochish',
   'Fold the panel': 'Panelni yig‘ish',
+  'Telegram group': 'Telegram guruh',
+  'Each order to this supplier is posted here, with the order link.':
+    'Bu yetkazib beruvchiga har bir buyurtma havolasi bilan shu yerga yuboriladi.',
+  'Connect the group or topic you share with this supplier. Each order is posted there, with the order link.':
+    'Bu yetkazib beruvchi bilan umumiy guruh yoki mavzuni ulang. Har bir buyurtma havolasi bilan o‘sha yerga yuboriladi.',
+  'Add @{bot} to the group, then send this in the topic for orders. It works once, for one hour.':
+    '@{bot} ni guruhga qo‘shing, so‘ng buyurtmalar mavzusida buni yuboring. Bir marta, bir soat ishlaydi.',
+  'Connect another group': 'Boshqa guruhni ulash',
+  'Connect a Telegram group': 'Telegram guruhni ulash',
+  'Stop posting orders here?': 'Bu yerga buyurtmalar yuborishni to‘xtatasizmi?',
+  'Orders stay in Haydar. You can connect the group again later.':
+    'Buyurtmalar Haydarda qoladi. Guruhni keyin yana ulashingiz mumkin.',
 };

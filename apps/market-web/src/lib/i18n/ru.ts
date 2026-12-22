@@ -2734,4 +2734,16 @@ export const ru: Record<string, string> = {
   'Map of your stores': 'Карта ваших магазинов',
   'Open the panel': 'Развернуть панель',
   'Fold the panel': 'Свернуть панель',
+  'Telegram group': 'Группа в Telegram',
+  'Each order to this supplier is posted here, with the order link.':
+    'Каждый заказ этому поставщику публикуется здесь со ссылкой на заказ.',
+  'Connect the group or topic you share with this supplier. Each order is posted there, with the order link.':
+    'Подключите группу или тему, общую с этим поставщиком. Каждый заказ будет публиковаться там со ссылкой на заказ.',
+  'Add @{bot} to the group, then send this in the topic for orders. It works once, for one hour.':
+    'Добавьте @{bot} в группу, затем отправьте это в теме для заказов. Работает один раз, в течение часа.',
+  'Connect another group': 'Подключить другую группу',
+  'Connect a Telegram group': 'Подключить группу Telegram',
+  'Stop posting orders here?': 'Перестать публиковать заказы здесь?',
+  'Orders stay in Haydar. You can connect the group again later.':
+    'Заказы остаются в Haydar. Группу можно подключить снова позже.',
 };

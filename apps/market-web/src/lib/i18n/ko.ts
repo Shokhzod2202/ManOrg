@@ -2695,4 +2695,16 @@ export const ko: Record<string, string> = {
   'Map of your stores': '내 가게 지도',
   'Open the panel': '패널 펼치기',
   'Fold the panel': '패널 접기',
+  'Telegram group': '텔레그램 그룹',
+  'Each order to this supplier is posted here, with the order link.':
+    '이 공급업체에 넣는 주문이 주문 링크와 함께 여기에 게시됩니다.',
+  'Connect the group or topic you share with this supplier. Each order is posted there, with the order link.':
+    '이 공급업체와 함께 쓰는 그룹이나 토픽을 연결하세요. 주문마다 주문 링크와 함께 그곳에 게시됩니다.',
+  'Add @{bot} to the group, then send this in the topic for orders. It works once, for one hour.':
+    '@{bot}을(를) 그룹에 추가한 다음, 주문용 토픽에 이것을 보내세요. 한 번, 한 시간 동안 사용할 수 있습니다.',
+  'Connect another group': '다른 그룹 연결',
+  'Connect a Telegram group': '텔레그램 그룹 연결',
+  'Stop posting orders here?': '여기에 주문 게시를 멈출까요?',
+  'Orders stay in Haydar. You can connect the group again later.':
+    '주문은 Haydar에 그대로 남습니다. 나중에 그룹을 다시 연결할 수 있습니다.',
 };

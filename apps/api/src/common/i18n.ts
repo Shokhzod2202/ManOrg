@@ -146,6 +146,22 @@ const KO: Record<string, string> = {
   'of {ordered} ordered': '(주문 {ordered})',
   'Total: {delivered} delivered, {ordered} ordered': '합계: 배송 {delivered}, 주문 {ordered}',
   'This chat was disconnected from Haydar.': '이 채팅은 Haydar에서 연결 해제되었습니다.',
+  '🧾 New order <b>#{number}</b> from <b>{store}</b>':
+    '🧾 <b>{store}</b>의 새 주문 <b>#{number}</b>',
+  '✏️ Order <b>#{number}</b> from <b>{store}</b> was changed':
+    '✏️ <b>{store}</b>의 주문 <b>#{number}</b>이(가) 변경되었습니다',
+  '❌ Order <b>#{number}</b> from <b>{store}</b> was cancelled':
+    '❌ <b>{store}</b>의 주문 <b>#{number}</b>이(가) 취소되었습니다',
+  'Pickup: <b>{day}</b>': '수령일: <b>{day}</b>',
+  pcs: '개',
+  box: '박스',
+  'Note: {note}': '메모: {note}',
+  'Out of stock or a different price? Mark it on the order link below.':
+    '재고가 없거나 가격이 다른가요? 아래 주문 링크에서 표시해 주세요.',
+  'Open the order': '주문 열기',
+  'Connected: <b>{store}</b> → <b>{supplier}</b>.': '연결됨: <b>{store}</b> → <b>{supplier}</b>.',
+  "This store's orders for this supplier are posted here.":
+    '이 매장이 이 공급업체에 넣는 주문이 여기에 게시됩니다.',
   'This code has expired. Make a new one in Haydar: Settings → Telegram groups.':
     '이 코드는 만료되었습니다. Haydar에서 새로 만드세요: 설정 → 텔레그램 그룹.',
   'Connected to <b>{bakery}</b> for <b>{contractor}</b>.':
@@ -389,6 +405,22 @@ const UZ: Record<string, string> = {
   'Total: {delivered} delivered, {ordered} ordered':
     'Jami: {delivered} yetkazildi, {ordered} buyurtma qilingan',
   'This chat was disconnected from Haydar.': 'Bu chat Haydardan uzildi.',
+  '🧾 New order <b>#{number}</b> from <b>{store}</b>':
+    '🧾 <b>{store}</b> dan yangi buyurtma <b>#{number}</b>',
+  '✏️ Order <b>#{number}</b> from <b>{store}</b> was changed':
+    '✏️ <b>{store}</b> buyurtmasi <b>#{number}</b> o‘zgartirildi',
+  '❌ Order <b>#{number}</b> from <b>{store}</b> was cancelled':
+    '❌ <b>{store}</b> buyurtmasi <b>#{number}</b> bekor qilindi',
+  'Pickup: <b>{day}</b>': 'Olib ketish: <b>{day}</b>',
+  pcs: 'dona',
+  box: 'quti',
+  'Note: {note}': 'Izoh: {note}',
+  'Out of stock or a different price? Mark it on the order link below.':
+    'Mahsulot yo‘qmi yoki narx boshqami? Quyidagi buyurtma havolasida belgilang.',
+  'Open the order': 'Buyurtmani ochish',
+  'Connected: <b>{store}</b> → <b>{supplier}</b>.': 'Ulandi: <b>{store}</b> → <b>{supplier}</b>.',
+  "This store's orders for this supplier are posted here.":
+    'Bu do‘konning ushbu yetkazib beruvchiga buyurtmalari shu yerga yuboriladi.',
   'This code has expired. Make a new one in Haydar: Settings → Telegram groups.':
     'Bu kodning muddati tugagan. Haydarda yangisini yarating: Sozlamalar → Telegram guruhlari.',
   'Connected to <b>{bakery}</b> for <b>{contractor}</b>.':
@@ -632,6 +664,23 @@ const RU: Record<string, string> = {
   'Total: {delivered} delivered, {ordered} ordered':
     'Итого: доставлено {delivered}, заказано {ordered}',
   'This chat was disconnected from Haydar.': 'Этот чат отключён от Haydar.',
+  '🧾 New order <b>#{number}</b> from <b>{store}</b>':
+    '🧾 Новый заказ <b>#{number}</b> от <b>{store}</b>',
+  '✏️ Order <b>#{number}</b> from <b>{store}</b> was changed':
+    '✏️ Заказ <b>#{number}</b> от <b>{store}</b> изменён',
+  '❌ Order <b>#{number}</b> from <b>{store}</b> was cancelled':
+    '❌ Заказ <b>#{number}</b> от <b>{store}</b> отменён',
+  'Pickup: <b>{day}</b>': 'Забрать: <b>{day}</b>',
+  pcs: 'шт.',
+  box: 'кор.',
+  'Note: {note}': 'Примечание: {note}',
+  'Out of stock or a different price? Mark it on the order link below.':
+    'Нет в наличии или другая цена? Отметьте это по ссылке на заказ ниже.',
+  'Open the order': 'Открыть заказ',
+  'Connected: <b>{store}</b> → <b>{supplier}</b>.':
+    'Подключено: <b>{store}</b> → <b>{supplier}</b>.',
+  "This store's orders for this supplier are posted here.":
+    'Заказы этого магазина этому поставщику будут публиковаться здесь.',
   'This code has expired. Make a new one in Haydar: Settings → Telegram groups.':
     'Срок действия кода истёк. Создайте новый в Haydar: Настройки → Группы Telegram.',
   'Connected to <b>{bakery}</b> for <b>{contractor}</b>.':
