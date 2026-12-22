@@ -5663,6 +5663,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/suppliers/{id}/to-manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn a connected supplier into a Manual supplier (store admins)
+         * @description Decided 2026-12-22 (owner): "Turning Connected Suppliers to manual suppliers so that I can manage my suppliers if they stop supporting our system." In one step a Manual supplier is made with the supplier's name (or `name`) and phone. Its list holds every supplier item the store already matched to one of its own items (remembered by hand, or the same barcode), each with how the supplier sells it (by the box of N, or by the piece) and the store's regular price there now (a sale price is not copied). Then the supplier is disconnected as with POST /market/suppliers/{id}/disconnect. Refused with 409 OPEN_ORDERS while an order is open (nothing is made), and 409 NAME_TAKEN when a Manual supplier has that name. Audited (`custom_supplier.from_supplier`, `contractor_link.disconnect`).
+         */
+        post: operations["supplierToManual"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/suppliers/{id}/disconnect": {
         parameters: {
             query?: never;
@@ -23424,6 +23444,49 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    supplierToManual: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                /** @description The supplier organization. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The Manual supplier was made and the supplier disconnected. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        customSupplierId: string;
+                        name: string;
+                        /** @description Items copied to its list. */
+                        items: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     disconnectSupplier: {

@@ -5,10 +5,13 @@ import { TYPE_LABEL } from '../common/org-types';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
 import { localDate } from '../common/time';
 import { DatabaseService } from '../database/database.service';
-import { switchOrganization } from '../database/prisma-client';
+import { switchOrganization, type Tx } from '../database/prisma-client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { StorageService } from '../storage/storage.service';
-import { type DisconnectSupplierInput } from './supplier-links.schemas';
+import { barcodeForms } from './gtin';
+import { orderUnit } from './sell-unit';
+import { type DisconnectSupplierInput, type ToManualInput } from './supplier-links.schemas';
+import { regularPriceForTier, tierForBuyer } from './tier-pricing';
 
 /**
  * Decided 2026-12-22 (owner): "Disconnecting Suppliers, so that they don't show in Suppliers tab,
@@ -34,74 +37,227 @@ export class SupplierLinksService {
 
   disconnect(user: AuthUser, org: OrgContext, supplierId: string, input: DisconnectSupplierInput) {
     return this.db.run(dbContext(user, org), async (tx) => {
-      if (org.organizationType !== 'contractor') throw Errors.forbidden();
-      const link = await tx.contractorLink.findFirst({
-        where: {
-          organizationId: supplierId,
-          contractorOrgId: org.organizationId,
-          status: { in: ['pending', 'approved'] },
-        },
-        include: { bakery: { select: { name: true, timezone: true } } },
-      });
-      if (!link) throw Errors.notFound('Supplier');
-      const today = localDate(link.bakery.timezone);
-      // Open: placed for today or later, and not delivered yet (no completed delivery that day).
-      const from = new Date(`${today}T00:00:00Z`);
-      const pair = { organizationId: supplierId, contractorOrgId: org.organizationId };
-      // One query at a time: this runs inside an interactive transaction.
-      const placed = await tx.order.findMany({
-        where: { ...pair, status: 'placed', deliveryDate: { gte: from } },
-        select: { deliveryDate: true },
-      });
-      const delivered = await tx.delivery.findMany({
-        where: { ...pair, deliveryDate: { gte: from }, status: { not: 'draft' } },
-        select: { deliveryDate: true },
-      });
-      const done = new Set(delivered.map((d) => d.deliveryDate.getTime()));
-      const open = placed.filter((o) => !done.has(o.deliveryDate.getTime())).length;
-      if (open)
-        throw Errors.conflict(
-          'OPEN_ORDERS',
-          `${open} order(s) with this supplier are still open. Cancel them or wait for the delivery, then disconnect.`,
-        );
-      const now = new Date();
-      const updated = await tx.contractorLink.updateMany({
-        where: { id: link.id, version: link.version, status: link.status },
-        data: {
-          status: 'disconnected',
-          disconnectedAt: now,
-          disconnectedById: user.userId,
-          version: { increment: 1 },
-        },
-      });
-      if (updated.count !== 1) throw Errors.versionConflict();
-      await this.audit.record(tx, {
-        organizationId: org.organizationId,
-        actor: actorFor(user),
-        action: 'contractor_link.disconnect',
-        entity: 'contractor_link',
-        entityId: link.id,
-        before: { status: link.status },
-        after: { status: 'disconnected', reason: input.reason ?? null },
-      });
-      const store = await tx.organization.findUnique({
-        where: { id: org.organizationId },
-        select: { name: true },
-      });
-      // The supplier's admins are read inside the supplier's organization (RLS).
-      await switchOrganization(tx, supplierId);
-      try {
-        await this.notifications.notify(tx, {
-          organizationId: supplierId,
-          userIds: await this.notifications.admins(tx, supplierId),
-          type: 'supplier.disconnected',
-          payload: { storeId: org.organizationId, storeName: store?.name ?? '' },
-        });
-      } finally {
-        await switchOrganization(tx, org.organizationId);
-      }
+      const link = await this.openLink(tx, org, supplierId);
+      const now = await this.close(tx, user, org, supplierId, link, input.reason ?? null);
       return { linkId: link.id, status: 'disconnected' as const, disconnectedAt: now };
     });
+  }
+
+  /**
+   * Decided 2026-12-22 (owner): "Turning Connected Suppliers to manual suppliers so that I can
+   * manage my suppliers if they stop supporting our system."
+   *
+   * In one step: a Manual supplier is made with the supplier's name and phone, and its list holds
+   * every supplier item the store already matched to one of its own items (remembered by hand, or
+   * the same barcode). Each line keeps how the supplier sells it (by the box of N, or by the
+   * piece) and the store's regular price there now; a sale price is not copied. Then the supplier
+   * is disconnected, as with Disconnect: refused while an order is open, old records stay, the
+   * supplier is told. The store edits the Manual supplier like any other. Audited.
+   */
+  toManual(user: AuthUser, org: OrgContext, supplierId: string, input: ToManualInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const link = await this.openLink(tx, org, supplierId);
+      const storeId = org.organizationId;
+      const supplier = await tx.organization.findUniqueOrThrow({
+        where: { id: supplierId },
+        select: { name: true, phone: true },
+      });
+      const mine = await tx.product.findMany({
+        where: { organizationId: storeId, deletedAt: null },
+        select: { id: true, barcodes: { select: { barcode: true } } },
+      });
+      const maps = await tx.supplierProductMap.findMany({
+        where: { organizationId: storeId, supplierOrgId: supplierId },
+        select: { supplierProductId: true, productId: true },
+      });
+      const live = new Set(mine.map((p) => p.id));
+      const byCode = new Map<string, string>();
+      for (const p of mine)
+        for (const b of p.barcodes)
+          for (const f of barcodeForms(b.barcode)) if (!byCode.has(f)) byCode.set(f, p.id);
+      const remembered = new Map(
+        maps.filter((m) => live.has(m.productId)).map((m) => [m.supplierProductId, m.productId]),
+      );
+      // The supplier's items and prices are read inside the supplier's organization (RLS).
+      const now = new Date();
+      const lines: {
+        productId: string;
+        unit: string;
+        unitsPerBox: number;
+        price: number | null;
+      }[] = [];
+      await switchOrganization(tx, supplierId);
+      try {
+        const theirs = await tx.product.findMany({
+          where: { organizationId: supplierId, deletedAt: null },
+          orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+          select: {
+            id: true,
+            caseQuantity: true,
+            sellUnit: true,
+            barcodes: { select: { barcode: true } },
+            prices: {
+              orderBy: [{ effectiveFrom: 'desc' }, { createdAt: 'desc' }],
+              take: 1,
+              select: { unitPrice: true },
+            },
+          },
+        });
+        const tier =
+          link.status === 'approved' ? await tierForBuyer(tx, supplierId, storeId) : null;
+        const taken = new Set<string>();
+        for (const p of theirs) {
+          const productId =
+            remembered.get(p.id) ??
+            p.barcodes
+              .flatMap((b) => barcodeForms(b.barcode))
+              .map((f) => byCode.get(f))
+              .find(Boolean);
+          if (!productId || taken.has(productId)) continue;
+          taken.add(productId);
+          const each = await regularPriceForTier(
+            tx,
+            tier,
+            p.id,
+            p.prices[0]?.unitPrice ?? null,
+            now,
+          );
+          const byBox = orderUnit(p.caseQuantity, p.sellUnit) !== 'item';
+          const unitsPerBox = byBox ? p.caseQuantity! : 1;
+          lines.push({
+            productId,
+            unit: byBox ? 'box' : 'piece',
+            unitsPerBox,
+            price: each === null ? null : each * unitsPerBox,
+          });
+        }
+      } finally {
+        await switchOrganization(tx, storeId);
+      }
+      const name = (input.name ?? supplier.name).trim().slice(0, 120);
+      const same = await tx.customSupplier.findFirst({
+        where: {
+          organizationId: storeId,
+          archivedAt: null,
+          name: { equals: name, mode: 'insensitive' },
+        },
+        select: { id: true },
+      });
+      if (same)
+        throw Errors.conflict(
+          'NAME_TAKEN',
+          'You already have a Manual supplier with this name. Pick another name.',
+        );
+      const created = await tx.customSupplier.create({
+        data: {
+          organizationId: storeId,
+          name,
+          phone: supplier.phone,
+          sourceOrgId: supplierId,
+          createdById: user.userId,
+        },
+      });
+      await tx.customSupplierItem.createMany({
+        data: lines.map((l, i) => ({
+          ...l,
+          organizationId: storeId,
+          supplierId: created.id,
+          sortOrder: i,
+        })),
+      });
+      await this.audit.record(tx, {
+        organizationId: storeId,
+        actor: actorFor(user),
+        action: 'custom_supplier.from_supplier',
+        entity: 'custom_supplier',
+        entityId: created.id,
+        after: { name, sourceOrgId: supplierId, items: lines.length },
+      });
+      await this.close(tx, user, org, supplierId, link, 'Turned into a Manual supplier');
+      return { customSupplierId: created.id, name, items: lines.length };
+    });
+  }
+
+  private async openLink(tx: Tx, org: OrgContext, supplierId: string) {
+    if (org.organizationType !== 'contractor') throw Errors.forbidden();
+    const link = await tx.contractorLink.findFirst({
+      where: {
+        organizationId: supplierId,
+        contractorOrgId: org.organizationId,
+        status: { in: ['pending', 'approved'] },
+      },
+      include: { bakery: { select: { name: true, timezone: true } } },
+    });
+    if (!link) throw Errors.notFound('Supplier');
+    return link;
+  }
+
+  /** Disconnects the link: refused while an order is open; audited; the supplier is told. */
+  private async close(
+    tx: Tx,
+    user: AuthUser,
+    org: OrgContext,
+    supplierId: string,
+    link: Awaited<ReturnType<SupplierLinksService['openLink']>>,
+    reason: string | null,
+  ): Promise<Date> {
+    const today = localDate(link.bakery.timezone);
+    // Open: placed for today or later, and not delivered yet (no completed delivery that day).
+    const from = new Date(`${today}T00:00:00Z`);
+    const pair = { organizationId: supplierId, contractorOrgId: org.organizationId };
+    // One query at a time: this runs inside an interactive transaction.
+    const placed = await tx.order.findMany({
+      where: { ...pair, status: 'placed', deliveryDate: { gte: from } },
+      select: { deliveryDate: true },
+    });
+    const delivered = await tx.delivery.findMany({
+      where: { ...pair, deliveryDate: { gte: from }, status: { not: 'draft' } },
+      select: { deliveryDate: true },
+    });
+    const done = new Set(delivered.map((d) => d.deliveryDate.getTime()));
+    const open = placed.filter((o) => !done.has(o.deliveryDate.getTime())).length;
+    if (open)
+      throw Errors.conflict(
+        'OPEN_ORDERS',
+        `${open} order(s) with this supplier are still open. Cancel them or wait for the delivery, then disconnect.`,
+      );
+    const now = new Date();
+    const updated = await tx.contractorLink.updateMany({
+      where: { id: link.id, version: link.version, status: link.status },
+      data: {
+        status: 'disconnected',
+        disconnectedAt: now,
+        disconnectedById: user.userId,
+        version: { increment: 1 },
+      },
+    });
+    if (updated.count !== 1) throw Errors.versionConflict();
+    await this.audit.record(tx, {
+      organizationId: org.organizationId,
+      actor: actorFor(user),
+      action: 'contractor_link.disconnect',
+      entity: 'contractor_link',
+      entityId: link.id,
+      before: { status: link.status },
+      after: { status: 'disconnected', reason },
+    });
+    const store = await tx.organization.findUnique({
+      where: { id: org.organizationId },
+      select: { name: true },
+    });
+    // The supplier's admins are read inside the supplier's organization (RLS).
+    await switchOrganization(tx, supplierId);
+    try {
+      await this.notifications.notify(tx, {
+        organizationId: supplierId,
+        userIds: await this.notifications.admins(tx, supplierId),
+        type: 'supplier.disconnected',
+        payload: { storeId: org.organizationId, storeName: store?.name ?? '' },
+      });
+    } finally {
+      await switchOrganization(tx, org.organizationId);
+    }
+    return now;
   }
 
   /** Suppliers this store disconnected (and is not connected to again), newest first. */

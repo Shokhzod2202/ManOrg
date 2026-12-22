@@ -10943,6 +10943,62 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/suppliers/{id}/to-manual:
+    post:
+      operationId: supplierToManual
+      summary: Turn a connected supplier into a Manual supplier (store admins)
+      description: >-
+        Decided 2026-12-22 (owner): "Turning Connected Suppliers to manual suppliers so that I can
+        manage my suppliers if they stop supporting our system." In one step a Manual supplier is
+        made with the supplier's name (or `name`) and phone. Its list holds every supplier item the
+        store already matched to one of its own items (remembered by hand, or the same barcode),
+        each with how the supplier sells it (by the box of N, or by the piece) and the store's
+        regular price there now (a sale price is not copied). Then the supplier is disconnected
+        as with POST /market/suppliers/{id}/disconnect. Refused with 409 OPEN_ORDERS while an order
+        is open (nothing is made), and 409 NAME_TAKEN when a Manual supplier has that name.
+        Audited (`custom_supplier.from_supplier`, `contractor_link.disconnect`).
+      tags:
+        - market
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          description: The supplier organization.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+      responses:
+        '201':
+          description: The Manual supplier was made and the supplier disconnected.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [customSupplierId, name, items]
+                properties:
+                  customSupplierId: { type: string, format: uuid }
+                  name: { type: string }
+                  items: { type: integer, description: Items copied to its list. }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /market/suppliers/{id}/disconnect:
     post:
       operationId: disconnectSupplier

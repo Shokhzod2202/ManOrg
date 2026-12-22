@@ -2759,4 +2759,13 @@ export const uz: Record<string, string> = {
   'Old invoices and payments': 'Eski hisob-fakturalar va toʻlovlar',
   'A store disconnected from you: {storeName}.': 'Doʻkon siz bilan aloqani uzdi: {storeName}.',
   'A store disconnected': 'Doʻkon aloqani uzdi',
+  'Manage this supplier myself': 'Bu yetkazib beruvchini o‘zim boshqaraman',
+  'Make {name} a Manual supplier?': '{name} qo‘lda qo‘shilgan yetkazib beruvchiga aylantirilsinmi?',
+  'Your matched items come along with their prices now, and you edit them yourself. Then this supplier is disconnected.':
+    'Moslangan mahsulotlaringiz hozirgi narxlari bilan ko‘chadi va ularni o‘zingiz tahrirlaysiz. So‘ng bu yetkazib beruvchi uziladi.',
+  'Use this when they stop using Haydar. Old invoices and payments stay under Find suppliers → Disconnected.':
+    'Ular Haydardan foydalanmay qo‘yganda shuni tanlang. Eski hisob-fakturalar va to‘lovlar Yetkazib beruvchilarni topish → Uzilganlar bo‘limida qoladi.',
+  'Make Manual supplier': 'Qo‘lda qo‘shilgan yetkazib beruvchiga aylantirish',
+  'Now a Manual supplier: {n} items came along with their prices. Change them any time.':
+    'Endi qo‘lda qo‘shilgan yetkazib beruvchi: {n} ta mahsulot narxi bilan ko‘chdi. Ularni istalgan vaqtda o‘zgartiring.',
 };
