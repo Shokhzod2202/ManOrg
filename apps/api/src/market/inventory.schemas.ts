@@ -138,7 +138,21 @@ export const countSchema = z.strictObject({
       }),
     )
     .min(1)
-    .max(500),
+    .max(500)
+    // Decided 2026-12-22: each line is applied against the same starting number, so an item
+    // listed twice would be counted wrong. Add the shelves together into one line instead.
+    .superRefine((lines, ctx) => {
+      const seen = new Set<string>();
+      lines.forEach((l, i) => {
+        if (seen.has(l.productId))
+          ctx.addIssue({
+            code: 'custom',
+            path: [i, 'productId'],
+            message: 'This item is already in the count. Add the numbers together into one line.',
+          });
+        seen.add(l.productId);
+      });
+    }),
   /** Where in the store, e.g. "aisle 3"; shown to the admin who approves. */
   note: z.string().trim().max(200).optional(),
 });

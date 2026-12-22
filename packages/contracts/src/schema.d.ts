@@ -5923,7 +5923,7 @@ export interface paths {
         put?: never;
         /**
          * Submit a stock count that sets absolute stock. An admin's count applies at once; an employee's waits for an admin (decided 2026-12-06)
-         * @description Sets on-hand stock to the counted number (not an addition). Used by Scan → Log Count and by the count_stock assistant tool. Logging a count clears needsCount for those products. Decided 2026-12-20 (owner): optional expiresOn on a line means the counted number is the whole amount on the shelf, all with that expiry (null is no expiry date). The product's total at the location becomes the counted number on the lot with that expiry and no lot code, and every other lot, negative ones included, goes to 0. An employee's dated count is applied on approval as counted minus what the app showed, so sales since are kept. Counts saved before 2026-12-20 still set only their one lot. Left out, the count sets the whole amount on hand at that location: a reduction is taken from the soonest-expiring lot first (lots with no date last), each lot stops at 0, and a count above the total adds the surplus to the lot with no expiry date and no lot code. Every change is a stock movement (decided 2026-12-15).
+         * @description Sets on-hand stock to the counted number (not an addition). Used by Scan → Log Count and by the count_stock assistant tool. Logging a count clears needsCount for those products. Decided 2026-12-20 (owner): optional expiresOn on a line means the counted number is the whole amount on the shelf, all with that expiry (null is no expiry date). The product's total at the location becomes the counted number on the lot with that expiry and no lot code, and every other lot, negative ones included, goes to 0. An employee's dated count is applied on approval as counted minus what the app showed, so sales since are kept. Counts saved before 2026-12-20 still set only their one lot. Left out, the count sets the whole amount on hand at that location: a reduction is taken from the soonest-expiring lot first (lots with no date last), each lot stops at 0, and a count above the total adds the surplus to the lot with no expiry date and no lot code. Every change is a stock movement (decided 2026-12-15). Decided 2026-12-22: lots below zero go back to 0 on every count, so no positive batch is left beside a negative one; and each product may appear once per count (400 otherwise), because every line is applied against the same starting number.
          */
         post: operations["countStock"];
         delete?: never;
@@ -24096,7 +24096,9 @@ export interface operations {
                             notSelling: number;
                             notStocked: number;
                             toOrder: number;
+                            /** @description Items with stock that expires within the near-expiry window or has already expired; the same items as only=expiring and the Near expiry list (decided 2026-12-22). */
                             expiring: number;
+                            /** @description The part of `expiring` already past its date. */
                             expired: number;
                             /** @description Nothing was ever stocked in or counted. */
                             neverStocked: boolean;
@@ -24220,7 +24222,10 @@ export interface operations {
                 "application/json": {
                     /** Format: uuid */
                     productId: string;
-                    /** Format: uuid */
+                    /**
+                     * Format: uuid
+                     * @description A batch of this same product; another item's batch is a 400 (decided 2026-12-22).
+                     */
                     lotId?: string;
                     /** Format: uuid */
                     locationId?: string;
