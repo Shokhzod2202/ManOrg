@@ -5643,6 +5643,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/suppliers/disconnected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suppliers this store disconnected, for their old records (decided 2026-12-22)
+         * @description Decided 2026-12-22 (owner): a disconnected supplier leaves the Suppliers tab but stays reachable under Find suppliers for its old invoices and payments. Lists each supplier the store disconnected and is not connected to again (a new request hides it), newest first. Store admins only.
+         */
+        get: operations["listDisconnectedSuppliers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/suppliers/{id}/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A store admin disconnects a supplier; old records stay (decided 2026-12-22)
+         * @description Decided 2026-12-22 (owner): "Disconnecting Suppliers, so that they don't show in Suppliers tab, but still be accessible for old records." The link (approved or still pending) gets status `disconnected`: catalog, ordering, reminders and chat need an approved link, so they stop. Orders, deliveries and invoices belong to the pair and stay; the money endpoints (`/finance/*`, `/payments`) accept a disconnected link for both sides, so what is owed can still be seen and settled. Refused (409 OPEN_ORDERS) while an order for today or later is placed and not delivered. Connecting again is a new application. Audited (`contractor_link.disconnect`); the supplier's admins get `supplier.disconnected`.
+         */
+        post: operations["disconnectSupplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/suppliers/{id}/usual": {
         parameters: {
             query?: never;
@@ -23341,6 +23381,93 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listDisconnectedSuppliers: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            linkId: string;
+                            /** Format: date-time */
+                            disconnectedAt: string | null;
+                            organization: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                type: string;
+                                typeLabel: string;
+                                phone?: string | null;
+                                address?: string | null;
+                                logoUrl?: string | null;
+                            };
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    disconnectSupplier: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                /** @description The supplier organization. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Disconnected. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        linkId: string;
+                        /** @enum {string} */
+                        status: "disconnected";
+                        /** Format: date-time */
+                        disconnectedAt: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     marketSupplierUsualOrder: {

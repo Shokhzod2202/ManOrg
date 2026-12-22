@@ -28,6 +28,7 @@ export const TEXT: Record<string, string> = {
   'application.rejected': mark('Your application was not approved.'),
   'organization.deleted': mark('An organization you belong to was deleted by its owner.'),
   'order.placed': mark('A store placed an order.'),
+  'supplier.disconnected': mark('A store disconnected from you: {storeName}.'),
   'order.edited': mark('An order was changed.'),
   'order.change_requested': mark('A store asked to change an order.'),
   'order.change_accepted': mark('Your order change was accepted.'),
@@ -103,6 +104,7 @@ export function textOf(n: Notice, member: boolean): string {
   return t(TEXT[n.type] ?? n.type, {
     partnerName: String(n.payload.partnerName ?? ''),
     clientName: String(n.payload.clientName ?? ''),
+    storeName: String(n.payload.storeName ?? ''),
     code: String(n.payload.code ?? ''),
     item: String(n.payload.item ?? ''),
     supplier: String(n.payload.supplier ?? ''),

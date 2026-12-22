@@ -1654,4 +1654,6 @@ export const ko: Record<string, string> = {
     '{name}이(가) 삭제되었습니다. 30일 동안 여기서 복구할 수 있습니다.',
   '{name} will be hidden from search and nobody can open it. Nothing is erased: you can restore it here for 30 days.':
     '{name}은(는) 검색에서 숨겨지고 아무도 열 수 없습니다. 지워지는 것은 없으며 30일 동안 여기서 복구할 수 있습니다.',
+  'A store disconnected from you. Old orders and payments stay.':
+    '매장이 연결을 해제했습니다. 이전 주문과 결제는 그대로 남습니다.',
 };

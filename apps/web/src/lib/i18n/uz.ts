@@ -1683,4 +1683,6 @@ export const uz: Record<string, string> = {
     '{name} oʻchirildi. Uni 30 kun davomida shu yerda tiklashingiz mumkin.',
   '{name} will be hidden from search and nobody can open it. Nothing is erased: you can restore it here for 30 days.':
     '{name} qidiruvdan yashiriladi va uni hech kim ocha olmaydi. Hech narsa oʻchirilmaydi: uni 30 kun davomida shu yerda tiklashingiz mumkin.',
+  'A store disconnected from you. Old orders and payments stay.':
+    'Doʻkon siz bilan aloqani uzdi. Eski buyurtmalar va toʻlovlar saqlanadi.',
 };
