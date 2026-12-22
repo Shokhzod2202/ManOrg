@@ -943,12 +943,11 @@ export default function Inventory() {
     void reloadStatus();
   }, [reloadStock, reloadExpiring, reloadPending, reloadStatus]);
   const toggle = useCallback((id: string) => setOpen((o) => (o === id ? null : id)), []);
+  // Decided 2026-12-22: items, not batches, so the tab and the Expiring tile show one number.
+  const nearItems = new Set(expiring.data?.items.map((i) => i.product.id)).size;
   const views: [View, string][] = [
     ['stock', t('Stock')],
-    [
-      'expiring',
-      `${t('Near expiry')}${expiring.data?.items.length ? ` (${expiring.data.items.length})` : ''}`,
-    ],
+    ['expiring', `${t('Near expiry')}${nearItems ? ` (${nearItems})` : ''}`],
     ['count', t('Count')],
     ...(admin
       ? ([
