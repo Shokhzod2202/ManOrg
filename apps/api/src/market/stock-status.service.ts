@@ -231,7 +231,11 @@ export class StockStatusService {
           notSelling: count('not_selling'),
           notStocked: count('not_stocked'),
           toOrder: items.filter((i) => i.suggest > 0).length,
-          expiring: items.filter((i) => i.expiringSoon).length,
+          // Decided 2026-12-22 (owner: the Expiring tile showed 0 while Near expiry showed 4):
+          // one number everywhere. Items with stock that expires within the window or has
+          // already expired, as the Expiring filter and the Near expiry tab count them.
+          // `expired` is the part of those already past their date.
+          expiring: items.filter((i) => i.expiringSoon || i.expired).length,
           expired: items.filter((i) => i.expired).length,
           // Nothing was ever stocked in or counted: every number above starts from 0.
           neverStocked: everStocked.size === 0,
