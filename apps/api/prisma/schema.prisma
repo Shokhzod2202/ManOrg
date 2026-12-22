@@ -2649,6 +2649,11 @@ model CustomSupplier {
   /// Decided 2026-12-13 (owner, #53): Auto Stock In for this supplier; stored and shown only, since
   /// its orders are taken in by hand. Kept here when it moves to a real account.
   autoStockIn     Boolean   @default(false) @map("auto_stock_in")
+  /// Decided 2026-12-22 (owner): other stores can find this supplier by name and add a copy.
+  isPublic        Boolean   @default(false) @map("is_public")
+  publicAt        DateTime? @map("public_at") @db.Timestamptz(3)
+  /// The public Manual supplier of another store this one was copied from.
+  copiedFromId    String?   @map("copied_from_id") @db.Uuid
   createdById     String    @map("created_by") @db.Uuid
   archivedAt      DateTime? @map("archived_at") @db.Timestamptz(3)
   version         Int       @default(1)

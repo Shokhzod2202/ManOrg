@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { QuickAutoStockIn } from '../../../components/auto-stock-in';
 import { Avatar } from '../../../components/settings-sections';
 import { SupplierForm } from '../../../components/own-supplier-form';
+import { SharedSuppliers } from '../../../components/public-suppliers';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, patch, post } from '../../../lib/api';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
@@ -139,6 +140,7 @@ export default function Suppliers() {
           </div>
         )}
       </Loaded>
+      {admin ? <SharedSuppliers query={query} /> : null}
     </div>
   );
 }

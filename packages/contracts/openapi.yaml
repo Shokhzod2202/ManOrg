@@ -10601,7 +10601,8 @@ paths:
       summary: Rename, edit or archive a private supplier (store admins)
       description: >-
         Decided 2026-12-13 (owner). Nothing is deleted: archived suppliers stay, out of ordering.
-        Audited.
+        Decided 2026-12-22 (owner): `public` lets other stores find it by name (GET
+        /market/public-suppliers) and add their own copy; off by default. Audited.
       tags: [market]
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -10625,6 +10626,11 @@ paths:
                   description: >-
                     Decided 2026-12-13 (owner, #53). Stored and shown only: orders from a private
                     supplier are still taken into stock by hand.
+                public:
+                  type: boolean
+                  description: >-
+                    Decided 2026-12-22 (owner). Other stores can find it by name and add a copy
+                    of its name, phone, note and items (not prices or orders).
       responses:
         '200':
           description: OK.
@@ -10678,6 +10684,85 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/public-suppliers:
+    get:
+      operationId: searchPublicSuppliers
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      summary: Find other stores' public Manual suppliers by name (store admins)
+      description: >-
+        Decided 2026-12-22 (owner): "Enable making public my manual suppliers so that my other
+        organization or my friend's organization can set it up easily just by searching and adding
+        that public manual Supplier." Only suppliers their owner made public, active, of other
+        organizations; at most 20, names that start with `q` first. `addedAs` is this store's copy
+        when it already added one. A row-level policy lets any organization read public suppliers;
+        their items are read by the server inside the owner's organization only.
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 80 } }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, phone, note, sharedBy, itemCount, addedAs]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        phone: { type: [string, 'null'] }
+                        note: { type: [string, 'null'] }
+                        sharedBy: { type: string, description: The owner store's name. }
+                        itemCount: { type: integer }
+                        addedAs: { type: [string, 'null'], format: uuid }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/public-suppliers/{id}/add:
+    post:
+      operationId: addPublicSupplier
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      summary: Add your own copy of a public Manual supplier (store admins)
+      description: >-
+        Decided 2026-12-22 (owner). Makes this store's own Manual supplier with the same name,
+        phone and note, and its items: each becomes one of this store's own items (one it already
+        has with the same barcode, else a new item with the name, barcodes, box size and a copy of
+        the picture). How each is ordered (box of N or piece) comes along; prices do not. The copy
+        is this store's alone: later changes on either side do not reach the other. 409
+        ALREADY_ADDED or NAME_TAKEN; 404 when it is not public (any more). At most 300 items.
+        Audited (`custom_supplier.add_public`, `product.create`).
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '201':
+          description: Added.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [customSupplierId, name, items, newProducts]
+                properties:
+                  customSupplierId: { type: string, format: uuid }
+                  name: { type: string }
+                  items: { type: integer }
+                  newProducts: { type: integer, description: New items made in this store. }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /market/custom-suppliers/{id}/items:
     post:
       operationId: addCustomSupplierItem
@@ -19437,13 +19522,16 @@ components:
           type: integer
     CustomSupplier:
       type: object
-      required: [id, name, phone, note, archived, mergedInto, autoStockIn, version]
+      required: [id, name, phone, note, archived, mergedInto, autoStockIn, public, version]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         phone: { type: [string, 'null'] }
         note: { type: [string, 'null'] }
         archived: { type: boolean }
+        public:
+          description: Decided 2026-12-22 (owner). Other stores can find it and add a copy.
+          type: boolean
         autoStockIn:
           description: >-
             Decided 2026-12-13 (owner, #53). Auto Stock In for this supplier, off at first. Stored

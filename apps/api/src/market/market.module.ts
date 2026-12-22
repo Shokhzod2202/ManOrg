@@ -14,6 +14,8 @@ import {
 import { CustomSupplierOrdersService } from './custom-supplier-orders.service';
 import { CustomSuppliersController } from './custom-suppliers.controller';
 import { CustomSuppliersService } from './custom-suppliers.service';
+import { PublicSuppliersController } from './public-suppliers.controller';
+import { PublicSuppliersService } from './public-suppliers.service';
 import { PromotionsController } from './promotions.controller';
 import { PromotionsService } from './promotions.service';
 import { OrderDraftsController } from './order-drafts.controller';
@@ -33,6 +35,7 @@ import { GeocodeService } from '../organizations/geocode';
 @Module({
   controllers: [
     CatalogController,
+    PublicSuppliersController,
     InventoryController,
     WorkplaceController,
     JoinLinksController,
@@ -54,6 +57,7 @@ import { GeocodeService } from '../organizations/geocode';
     JoinLinksService,
     CatalogLinksService,
     CustomSuppliersService,
+    PublicSuppliersService,
     CustomSupplierOrdersService,
     PromotionsService,
     PartnersService,

@@ -5537,7 +5537,7 @@ export interface paths {
         head?: never;
         /**
          * Rename, edit or archive a private supplier (store admins)
-         * @description Decided 2026-12-13 (owner). Nothing is deleted: archived suppliers stay, out of ordering. Audited.
+         * @description Decided 2026-12-13 (owner). Nothing is deleted: archived suppliers stay, out of ordering. Decided 2026-12-22 (owner): `public` lets other stores find it by name (GET /market/public-suppliers) and add their own copy; off by default. Audited.
          */
         patch: operations["updateCustomSupplier"];
         trace?: never;
@@ -5556,6 +5556,46 @@ export interface paths {
          * @description Decided 2026-12-13 (owner). The supplier joined ManOrg and the store is connected with it (asked or approved; 422 NOT_CONNECTED otherwise). The private supplier is archived and points at the real account; its open orders stay, so the store can still take them into stock or cancel them. 409 ALREADY_MERGED. Bringing the supplier back (PATCH archived false) undoes the merge. Audited.
          */
         post: operations["mergeCustomSupplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/public-suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find other stores' public Manual suppliers by name (store admins)
+         * @description Decided 2026-12-22 (owner): "Enable making public my manual suppliers so that my other organization or my friend's organization can set it up easily just by searching and adding that public manual Supplier." Only suppliers their owner made public, active, of other organizations; at most 20, names that start with `q` first. `addedAs` is this store's copy when it already added one. A row-level policy lets any organization read public suppliers; their items are read by the server inside the owner's organization only.
+         */
+        get: operations["searchPublicSuppliers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/public-suppliers/{id}/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add your own copy of a public Manual supplier (store admins)
+         * @description Decided 2026-12-22 (owner). Makes this store's own Manual supplier with the same name, phone and note, and its items: each becomes one of this store's own items (one it already has with the same barcode, else a new item with the name, barcodes, box size and a copy of the picture). How each is ordered (box of N or piece) comes along; prices do not. The copy is this store's alone: later changes on either side do not reach the other. 409 ALREADY_ADDED or NAME_TAKEN; 404 when it is not public (any more). At most 300 items. Audited (`custom_supplier.add_public`, `product.create`).
+         */
+        post: operations["addPublicSupplier"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8481,6 +8521,8 @@ export interface components {
             phone: string | null;
             note: string | null;
             archived: boolean;
+            /** @description Decided 2026-12-22 (owner). Other stores can find it and add a copy. */
+            public: boolean;
             /** @description Decided 2026-12-13 (owner, #53). Auto Stock In for this supplier, off at first. Stored and shown only; its orders are taken into stock by hand. Kept here when it is moved to a real account. */
             autoStockIn: boolean;
             /** @description The real ManOrg account the store moved this supplier over to, if any. */
@@ -23069,6 +23111,8 @@ export interface operations {
                     archived?: boolean;
                     /** @description Decided 2026-12-13 (owner, #53). Stored and shown only: orders from a private supplier are still taken into stock by hand. */
                     autoStockIn?: boolean;
+                    /** @description Decided 2026-12-22 (owner). Other stores can find it by name and add a copy of its name, phone, note and items (not prices or orders). */
+                    public?: boolean;
                 };
             };
         };
@@ -23132,6 +23176,85 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
             428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    searchPublicSuppliers: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            phone: string | null;
+                            note: string | null;
+                            /** @description The owner store's name. */
+                            sharedBy: string;
+                            itemCount: number;
+                            /** Format: uuid */
+                            addedAs: string | null;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    addPublicSupplier: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        customSupplierId: string;
+                        name: string;
+                        items: number;
+                        /** @description New items made in this store. */
+                        newProducts: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     addCustomSupplierItem: {

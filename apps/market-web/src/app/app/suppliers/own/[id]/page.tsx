@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Scanner } from '../../../../../components/scanner';
 import { SupplierForm } from '../../../../../components/own-supplier-form';
+import { ShareSupplier } from '../../../../../components/public-suppliers';
 import { ErrorNote, Loaded, PageHead } from '../../../../../components/ui';
 import { ApiError, get, patch, post } from '../../../../../lib/api';
 import { shortDate, won } from '../../../../../lib/format';
@@ -32,6 +33,7 @@ interface Detail {
   archived: boolean;
   mergedInto: { id: string; name: string | null } | null;
   autoStockIn: boolean;
+  public: boolean;
   itemCount: number;
   version: number;
   items: Item[];
@@ -54,6 +56,12 @@ export default function OwnSupplier() {
   const [editing, setEditing] = useState(false);
   const [moving, setMoving] = useState(false);
   const d = state.data;
+  // Decided 2026-12-22 (owner): just added from another store's public supplier.
+  const [added, setAdded] = useState<number | null>(null);
+  useEffect(() => {
+    const n = new URLSearchParams(window.location.search).get('added');
+    if (n !== null && /^\d+$/.test(n)) setAdded(Number(n));
+  }, []);
 
   const saveSupplier = async (body: Record<string, unknown>) => {
     if (!d) return;
@@ -76,6 +84,13 @@ export default function OwnSupplier() {
       <Loaded state={state}>
         {(d) => (
           <>
+            {added !== null ? (
+              <div className="notice" data-testid="added-public">
+                {t('Added: {n} items are now on its list. Set your prices when you order.', {
+                  n: added,
+                })}
+              </div>
+            ) : null}
             {d.mergedInto ? (
               <div className="notice row between">
                 <span>
@@ -148,6 +163,9 @@ export default function OwnSupplier() {
               </Link>
             ) : null}
             <RecentOrders supplierId={d.id} />
+            {!d.archived && !d.mergedInto ? (
+              <ShareSupplier supplier={d} onChanged={() => void state.reload()} />
+            ) : null}
             {!d.archived ? <AddItem supplierId={d.id} onAdded={() => void state.reload()} /> : null}
             <h2>{t('Items you buy here')}</h2>
             {d.items.length ? (
