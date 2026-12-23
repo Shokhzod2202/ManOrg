@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { Scanner } from '../../../../../components/scanner';
 import { SupplierForm } from '../../../../../components/own-supplier-form';
+import { SupplierTelegram } from '../../../../../components/supplier-telegram';
 import { ErrorNote, Loaded, PageHead } from '../../../../../components/ui';
 import { ApiError, get, patch, post } from '../../../../../lib/api';
 import { shortDate, won } from '../../../../../lib/format';
@@ -148,6 +149,7 @@ export default function OwnSupplier() {
               </Link>
             ) : null}
             <RecentOrders supplierId={d.id} />
+            {!d.archived ? <SupplierTelegram supplierId={d.id} /> : null}
             {!d.archived ? <AddItem supplierId={d.id} onAdded={() => void state.reload()} /> : null}
             <h2>{t('Items you buy here')}</h2>
             {d.items.length ? (

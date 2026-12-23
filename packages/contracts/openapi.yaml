@@ -10678,6 +10678,105 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-suppliers/{id}/telegram:
+    get:
+      operationId: listCustomSupplierTelegramChats
+      x-tenant-scoped: true
+      summary: The Telegram groups or topics connected with a Manual supplier (store admins)
+      description: >-
+        Decided 2026-12-22 (owner). A store connects a group or topic it shares with one of its
+        Manual suppliers; the store bot posts the store's orders for that supplier there (a new
+        order, a changed order, a cancelled order), each with the order link where the supplier
+        marks what is missing and their prices. Only this store's chats for this supplier; another
+        store's supplier is 404.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [available, botUsername, items]
+                properties:
+                  available:
+                    type: boolean
+                    description: False when the store bot is not set up on this server.
+                  botUsername: { type: string }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, title, topic, linkedAt]
+                      properties:
+                        id: { type: string, format: uuid }
+                        title: { type: [string, 'null'] }
+                        topic: { type: boolean, description: One topic of a group with topics. }
+                        linkedAt: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/custom-suppliers/{id}/telegram/codes:
+    post:
+      operationId: createCustomSupplierTelegramCode
+      x-tenant-scoped: true
+      summary: A one-time code that connects a group or topic with a Manual supplier (store admins)
+      description: >-
+        Decided 2026-12-22 (owner). The code works once, for one hour, with the store bot only:
+        add the bot to the group (or open addToGroupUrl) and send the command there, in the topic
+        the orders should go to. Connecting the same group or topic again replaces the old
+        connection. Only a hash of the code is stored. 409 SUPPLIER_ARCHIVED for an archived
+        supplier; 503 TELEGRAM_NOT_CONFIGURED without the store bot. Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, command, addToGroupUrl, expiresAt]
+                properties:
+                  code: { type: string }
+                  command: { type: string, description: 'For example /connect@bot CODE.' }
+                  addToGroupUrl: { type: string }
+                  expiresAt: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503':
+          description: Telegram is not set up on this server.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /market/custom-suppliers/{id}/telegram/{linkId}/disconnect:
+    post:
+      operationId: disconnectCustomSupplierTelegramChat
+      x-tenant-scoped: true
+      summary: Stop posting a Manual supplier's orders in a group or topic (store admins)
+      description: >-
+        Decided 2026-12-22 (owner). Posting stops at once and the bot says so in the chat. The
+        connection row stays for the audit trail (nothing is deleted). Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: linkId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '204': { description: Disconnected. }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /market/custom-suppliers/{id}/items:
     post:
       operationId: addCustomSupplierItem

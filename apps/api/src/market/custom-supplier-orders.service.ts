@@ -16,6 +16,7 @@ import {
 } from './custom-supplier-orders.schemas';
 import { itemBarcode } from './custom-suppliers.service';
 import { addStock, resolveLocation } from './stock-ledger';
+import { queueSupplierOrderPost } from '../telegram/supplier-order-posts';
 
 /** The supplier has no account: changes made on the order link name the system stand-in. */
 const SYSTEM: AuditActor = { type: 'user', id: '00000000-0000-4000-8000-000000000000' };
@@ -218,6 +219,14 @@ export class CustomSupplierOrdersService {
         entityId: order.id,
         after: this.auditView(after),
       });
+      // Decided 2026-12-22 (owner): posted to the Telegram groups connected with this supplier.
+      await queueSupplierOrderPost(
+        tx,
+        org.organizationId,
+        supplierId,
+        'custom_order.placed',
+        after,
+      );
       return this.detail(tx, org, after);
     });
   }
@@ -281,6 +290,13 @@ export class CustomSupplierOrdersService {
         before: this.auditView(before),
         after: this.auditView(after),
       });
+      await queueSupplierOrderPost(
+        tx,
+        org.organizationId,
+        before.supplierId,
+        input.cancelled ? 'custom_order.cancelled' : 'custom_order.updated',
+        after,
+      );
       return this.detail(tx, org, after);
     });
   }

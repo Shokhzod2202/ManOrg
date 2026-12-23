@@ -5562,6 +5562,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/custom-suppliers/{id}/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Telegram groups or topics connected with a Manual supplier (store admins)
+         * @description Decided 2026-12-22 (owner). A store connects a group or topic it shares with one of its Manual suppliers; the store bot posts the store's orders for that supplier there (a new order, a changed order, a cancelled order), each with the order link where the supplier marks what is missing and their prices. Only this store's chats for this supplier; another store's supplier is 404.
+         */
+        get: operations["listCustomSupplierTelegramChats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/telegram/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A one-time code that connects a group or topic with a Manual supplier (store admins)
+         * @description Decided 2026-12-22 (owner). The code works once, for one hour, with the store bot only: add the bot to the group (or open addToGroupUrl) and send the command there, in the topic the orders should go to. Connecting the same group or topic again replaces the old connection. Only a hash of the code is stored. 409 SUPPLIER_ARCHIVED for an archived supplier; 503 TELEGRAM_NOT_CONFIGURED without the store bot. Audited.
+         */
+        post: operations["createCustomSupplierTelegramCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/telegram/{linkId}/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop posting a Manual supplier's orders in a group or topic (store admins)
+         * @description Decided 2026-12-22 (owner). Posting stops at once and the bot says so in the chat. The connection row stays for the audit trail (nothing is deleted). Audited.
+         */
+        post: operations["disconnectCustomSupplierTelegramChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/custom-suppliers/{id}/items": {
         parameters: {
             query?: never;
@@ -23172,6 +23232,122 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
             428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    listCustomSupplierTelegramChats: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description False when the store bot is not set up on this server. */
+                        available: boolean;
+                        botUsername: string;
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            title: string | null;
+                            /** @description One topic of a group with topics. */
+                            topic: boolean;
+                            /** Format: date-time */
+                            linkedAt: string;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createCustomSupplierTelegramCode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        /** @description For example /connect@bot CODE. */
+                        command: string;
+                        addToGroupUrl: string;
+                        /** Format: date-time */
+                        expiresAt: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description Telegram is not set up on this server. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    disconnectCustomSupplierTelegramChat: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disconnected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     addCustomSupplierItem: {
