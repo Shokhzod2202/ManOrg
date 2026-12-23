@@ -74,6 +74,7 @@ const LABEL: Record<string, string> = {
   'stock.count_approved': mark('My stock count was approved'),
   'stock.count_rejected': mark('My stock count was rejected'),
   'application.created': mark('Someone applied to join'),
+  'supplier.disconnected': mark('A store disconnected'),
   'punch.flagged': mark('A punch looks wrong'),
   'punch.change_decided': mark('My punch change was decided'),
   'task.assigned': mark('A task was given to me'),

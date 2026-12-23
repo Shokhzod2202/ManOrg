@@ -11,7 +11,8 @@ export interface DeliveryDay {
 /** A supplier this store buys from, or has asked to (GET /market/suppliers). */
 export interface Supplier {
   linkId: string;
-  status: 'pending' | 'approved';
+  /** 'disconnected' only on a past supplier's read-only page (decided 2026-12-22). */
+  status: 'pending' | 'approved' | 'disconnected';
   organization: {
     id: string;
     name: string;
@@ -71,4 +72,23 @@ export function nextCutoff(s: Supplier): string | null {
     time: d.orderBy.time,
     date2: dayLabel(d.date),
   });
+}
+
+/** Decided 2026-12-22 (owner): a supplier this store disconnected; old records stay readable. */
+export interface PastSupplier {
+  linkId: string;
+  organization: Supplier['organization'];
+  disconnectedAt: string;
+}
+
+/** A past supplier shaped for the supplier page's Invoices and Finance tabs (no terms, no tier). */
+export function pastAsSupplier(p: PastSupplier): Supplier {
+  return {
+    linkId: p.linkId,
+    status: 'disconnected',
+    organization: p.organization,
+    tier: null,
+    terms: {} as Terms,
+    nextDeliveryDays: [],
+  };
 }

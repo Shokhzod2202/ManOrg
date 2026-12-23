@@ -1669,4 +1669,6 @@ export const ru: Record<string, string> = {
   'few: {n} pieces': '{n} штуки',
   'few: {n} products': '{n} товара',
   'few: {n} times': '{n} раза',
+  'A store disconnected from you. Old orders and payments stay.':
+    'Магазин отключился от вас. Старые заказы и платежи сохраняются.',
 };

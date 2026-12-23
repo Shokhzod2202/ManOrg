@@ -179,6 +179,10 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
   ],
   'ingredient.due': (p) => ['Order today: <b>{name}</b>', { name: p.name }],
   'order.placed': () => ['A store placed an order.'],
+  'supplier.disconnected': (p) => [
+    'A store disconnected from you: <b>{name}</b>. Old orders and payments stay.',
+    { name: p.storeName },
+  ],
   'order.edited': () => ['Your order was changed by the bakery.'],
   'order.confirmed': () => ['Your supplier confirmed your order.'],
   'order.assigned': (p) => [

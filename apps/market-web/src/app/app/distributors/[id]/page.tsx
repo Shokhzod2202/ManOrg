@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Icon } from '../../../../components/icons';
 import { InvoiceList, useInvoices } from '../../../../components/invoices';
@@ -31,11 +31,18 @@ import {
   supplierParty,
   useStoreOrders,
 } from '../../../../components/store-orders';
-import { Loaded } from '../../../../components/ui';
-import { get } from '../../../../lib/api';
+import { ConfirmDialog } from '../../../../components/confirm-dialog';
+import { ErrorNote, Loaded } from '../../../../components/ui';
+import { get, post } from '../../../../lib/api';
 import { useSession } from '../../../../lib/session';
-import { nextCutoff, type Supplier } from '../../../../lib/suppliers';
-import { useLoad } from '../../../../lib/use-load';
+import {
+  nextCutoff,
+  type PastSupplier,
+  pastAsSupplier,
+  type Supplier,
+} from '../../../../lib/suppliers';
+import { useAction, useLoad } from '../../../../lib/use-load';
+import { shortDate } from '../../../../lib/format';
 import { tabLabel, mark, t } from '../../../../lib/i18n';
 
 type Tab = 'catalog' | 'invoices' | 'finance' | 'chat' | 'documents';
@@ -73,6 +80,17 @@ export default function DistributorPage() {
   const [tab, setTab] = useState<Tab>('catalog');
   const [placed, setPlaced] = useState(false);
   const s = list.data?.items.find((x) => x.organization.id === id && x.status === 'approved');
+  const admin = org?.role === 'admin';
+  // Decided 2026-12-22 (owner): a disconnected supplier opens read-only, for old records.
+  const past = useLoad(
+    async () =>
+      admin
+        ? ((await get<{ items: PastSupplier[] }>('/market/suppliers/disconnected')).items.find(
+            (p) => p.organization.id === id,
+          ) ?? null)
+        : null,
+    [admin, id],
+  );
   const unread = chats.data?.items.find((c) => c.partnerId === id)?.unread ?? 0;
 
   useEffect(() => {
@@ -94,7 +112,9 @@ export default function DistributorPage() {
     <div className="stack">
       <Loaded state={list}>
         {() =>
-          !s ? (
+          !s && past.data ? (
+            <PastSupplierPage p={past.data} storeName={org?.organization.name ?? ''} />
+          ) : !s ? (
             <div className="empty">
               {t('This supplier is not in your list, or has not approved you yet.')}{' '}
               <Link href="/app/distributors">{t('Back to Suppliers')}</Link>
@@ -165,11 +185,120 @@ export default function DistributorPage() {
                 <Chat partnerId={s.organization.id} partnerName={s.organization.name} />
               ) : null}
               {tab === 'documents' ? <SharedDocs partnerId={s.organization.id} /> : null}
+              {admin ? <Disconnect s={s} /> : null}
             </>
           )
         }
       </Loaded>
     </div>
+  );
+}
+
+/**
+ * Decided 2026-12-22 (owner): a store admin disconnects a supplier. It leaves the Suppliers tab
+ * and nothing new can be ordered; its invoices and payments stay under Find suppliers →
+ * Disconnected. The server refuses while an order for today or later is still open.
+ */
+function Disconnect({ s }: { s: Supplier }) {
+  const [asking, setAsking] = useState(false);
+  const act = useAction();
+  const router = useRouter();
+  return (
+    <section className="stack sup-disconnect">
+      <ErrorNote error={act.error} />
+      <button
+        type="button"
+        className="ghost danger-text"
+        data-testid="disconnect-supplier"
+        onClick={() => setAsking(true)}
+      >
+        {t('Disconnect this supplier')}
+      </button>
+      {asking ? (
+        <ConfirmDialog
+          title={t('Disconnect {name}?', { name: s.organization.name })}
+          line={t('It leaves your Suppliers tab and you cannot order from it.')}
+          detail={t(
+            'Old invoices and payments stay under Find suppliers → Disconnected. You can ask to connect again later.',
+          )}
+          confirmLabel={t('Disconnect')}
+          busy={act.busy}
+          onCancel={() => setAsking(false)}
+          onConfirm={() =>
+            void act
+              .run(() => post(`/market/suppliers/${s.organization.id}/disconnect`, {}))
+              .then((r) => {
+                setAsking(false);
+                if (r) router.push('/app/suppliers?disconnected=1');
+              })
+          }
+        />
+      ) : null}
+    </section>
+  );
+}
+
+/** A disconnected supplier: its invoices and money only, and a way to connect again. */
+function PastSupplierPage({ p, storeName }: { p: PastSupplier; storeName: string }) {
+  const s = pastAsSupplier(p);
+  const [tab, setTab] = useState<'invoices' | 'finance'>('invoices');
+  const act = useAction();
+  const [asked, setAsked] = useState(false);
+  return (
+    <>
+      <div className="sup-head-row">
+        <SupplierLogo org={s.organization} size={52} />
+        <div className="sup-head">
+          <h1>{s.organization.name}</h1>
+          <span className="muted small">{t(s.organization.typeLabel)}</span>
+        </div>
+      </div>
+      <div className="notice row between" data-testid="supplier-disconnected">
+        <span>
+          {t('Disconnected on {date}. Old invoices and payments only.', {
+            date: shortDate(p.disconnectedAt.slice(0, 10)),
+          })}
+        </span>
+        {asked ? (
+          <span className="pill">{t('Waiting for approval')}</span>
+        ) : (
+          <button
+            type="button"
+            className="ghost"
+            disabled={act.busy}
+            onClick={() =>
+              void act
+                .run(() => post(`/organizations/${s.organization.id}/applications`))
+                .then((r) => r && setAsked(true))
+            }
+          >
+            {t('Connect again')}
+          </button>
+        )}
+      </div>
+      <ErrorNote error={act.error} />
+      <nav className="tabs" role="tablist" aria-label={s.organization.name}>
+        {(
+          [
+            ['invoices', mark('Invoices'), 'receipt'],
+            ['finance', mark('Finance'), 'wallet'],
+          ] as const
+        ).map(([k, label, icon]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            className={tab === k ? 'on' : ''}
+            onClick={() => setTab(k)}
+          >
+            <Icon name={icon} size={18} />
+            <span>{tabLabel(label)}</span>
+          </button>
+        ))}
+      </nav>
+      {tab === 'invoices' ? <SupplierInvoices s={s} storeName={storeName} /> : <Money s={s} />}
+    </>
   );
 }
 

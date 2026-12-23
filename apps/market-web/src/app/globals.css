@@ -5709,3 +5709,13 @@ button.order-line.ticked .line-name {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* Decided 2026-12-22 (owner): Disconnect sits at the end of a supplier's page, away from ordering. */
+.sup-disconnect {
+  margin-top: 2rem;
+  align-items: flex-start;
+}
+.past-supplier-link {
+  color: inherit;
+  text-decoration: none;
+}
