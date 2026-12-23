@@ -10894,6 +10894,110 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/suppliers/disconnected:
+    get:
+      operationId: listDisconnectedSuppliers
+      summary: Suppliers this store disconnected, for their old records (decided 2026-12-22)
+      description: >-
+        Decided 2026-12-22 (owner): a disconnected supplier leaves the Suppliers tab but stays
+        reachable under Find suppliers for its old invoices and payments. Lists each supplier the
+        store disconnected and is not connected to again (a new request hides it), newest first.
+        Store admins only.
+      tags:
+        - market
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [linkId, organization, disconnectedAt]
+                      properties:
+                        linkId: { type: string, format: uuid }
+                        disconnectedAt: { type: string, format: date-time, nullable: true }
+                        organization:
+                          type: object
+                          required: [id, name, type, typeLabel]
+                          properties:
+                            id: { type: string, format: uuid }
+                            name: { type: string }
+                            type: { type: string }
+                            typeLabel: { type: string }
+                            phone: { type: string, nullable: true }
+                            address: { type: string, nullable: true }
+                            logoUrl: { type: string, nullable: true }
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/suppliers/{id}/disconnect:
+    post:
+      operationId: disconnectSupplier
+      summary: A store admin disconnects a supplier; old records stay (decided 2026-12-22)
+      description: >-
+        Decided 2026-12-22 (owner): "Disconnecting Suppliers, so that they don't show in Suppliers
+        tab, but still be accessible for old records." The link (approved or still pending) gets
+        status `disconnected`: catalog, ordering, reminders and chat need an approved link, so they
+        stop. Orders, deliveries and invoices belong to the pair and stay; the money endpoints
+        (`/finance/*`, `/payments`) accept a disconnected link for both sides, so what is owed can
+        still be seen and settled. Refused (409 OPEN_ORDERS) while an order for today or later is
+        placed and not delivered. Connecting again is a new application. Audited
+        (`contractor_link.disconnect`); the supplier's admins get `supplier.disconnected`.
+      tags:
+        - market
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          description: The supplier organization.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason: { type: string, maxLength: 300 }
+      responses:
+        '200':
+          description: Disconnected.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [linkId, status, disconnectedAt]
+                properties:
+                  linkId: { type: string, format: uuid }
+                  status: { type: string, enum: [disconnected] }
+                  disconnectedAt: { type: string, format: date-time }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /market/suppliers/{id}/usual:
     get:
       operationId: marketSupplierUsualOrder

@@ -55,6 +55,8 @@ enum LinkStatus {
   pending
   approved
   rejected
+  /// Decided 2026-12-22 (owner): the store ended the link. No new orders; old records stay.
+  disconnected
 
   @@map("link_status")
 }
@@ -526,6 +528,9 @@ model ContractorLink {
   buyerDetails      Json?      @map("buyer_details")
   decidedById       String?    @map("decided_by") @db.Uuid
   decidedAt         DateTime?  @map("decided_at") @db.Timestamptz(3)
+  /// Decided 2026-12-22 (owner): when and by whom the store disconnected (status 'disconnected').
+  disconnectedAt    DateTime?  @map("disconnected_at") @db.Timestamptz(3)
+  disconnectedById  String?    @map("disconnected_by") @db.Uuid
   version           Int        @default(1)
   createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)

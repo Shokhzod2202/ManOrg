@@ -63,7 +63,8 @@ export class FinanceService {
         where: {
           organizationId: q.provider_id,
           contractorOrgId: org.organizationId,
-          status: 'approved',
+          // Decided 2026-12-22: a disconnected supplier's money stays visible and payable.
+          status: { in: ['approved', 'disconnected'] },
         },
       });
       if (!link) throw Errors.notFound('Bakery');
@@ -74,7 +75,7 @@ export class FinanceService {
       where: {
         organizationId: org.organizationId,
         contractorOrgId: q.contractor_id,
-        status: 'approved',
+        status: { in: ['approved', 'disconnected'] },
       },
     });
     if (!link) throw Errors.notFound('Store');
@@ -106,10 +107,15 @@ export class FinanceService {
 
   private async contractorsOf(tx: Tx, providerId: string) {
     const links = await tx.contractorLink.findMany({
-      where: { organizationId: providerId, status: 'approved' },
+      // A store that disconnected still owes or is owed what was delivered (2026-12-22).
+      where: { organizationId: providerId, status: { in: ['approved', 'disconnected'] } },
       include: { contractor: { select: { id: true, name: true } } },
     });
-    return links.map((l) => l.contractor).sort((a, b) => a.name.localeCompare(b.name));
+    const seen = new Set<string>();
+    return links
+      .map((l) => l.contractor)
+      .filter((c) => !seen.has(c.id) && !!seen.add(c.id))
+      .sort((a, b) => a.name.localeCompare(b.name));
   }
 
   /** Today in the bakery's time zone. */

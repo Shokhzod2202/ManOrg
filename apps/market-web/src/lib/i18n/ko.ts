@@ -2695,4 +2695,20 @@ export const ko: Record<string, string> = {
   'Map of your stores': '내 가게 지도',
   'Open the panel': '패널 펼치기',
   'Fold the panel': '패널 접기',
+  'Disconnect this supplier': '이 공급업체 연결 해제',
+  'Disconnect {name}?': '{name} 연결을 해제할까요?',
+  'It leaves your Suppliers tab and you cannot order from it.':
+    '공급업체 탭에서 사라지고 더 이상 주문할 수 없습니다.',
+  'Old invoices and payments stay under Find suppliers → Disconnected. You can ask to connect again later.':
+    '이전 청구서와 결제는 공급업체 찾기 → 연결 해제됨에 남습니다. 나중에 다시 연결을 요청할 수 있습니다.',
+  'Disconnected on {date}. Old invoices and payments only.':
+    '{date}에 연결 해제됨. 이전 청구서와 결제만 볼 수 있습니다.',
+  'Connect again': '다시 연결',
+  Disconnected: '연결 해제됨',
+  'Disconnected. Its old invoices and payments are below.':
+    '연결이 해제되었습니다. 이전 청구서와 결제는 아래에 있습니다.',
+  'Disconnected on {date}': '{date}에 연결 해제됨',
+  'Old invoices and payments': '이전 청구서와 결제',
+  'A store disconnected from you: {storeName}.': '매장이 연결을 해제했습니다: {storeName}.',
+  'A store disconnected': '매장의 연결 해제',
 };

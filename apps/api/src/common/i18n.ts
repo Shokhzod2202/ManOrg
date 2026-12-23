@@ -49,6 +49,8 @@ const KO: Record<string, string> = {
   '{emoji} on your task <b>{title}</b>': '내 작업 <b>{title}</b>에 {emoji}',
   'Comment on <b>{title}</b>: {text}': '<b>{title}</b>에 댓글: {text}',
   'A store placed an order.': '매장이 주문했습니다.',
+  'A store disconnected from you: <b>{name}</b>. Old orders and payments stay.':
+    '매장이 연결을 해제했습니다: <b>{name}</b>. 이전 주문과 결제는 그대로 남습니다.',
   'Your order was changed by the bakery.': '빵집이 주문을 변경했습니다.',
   'Your supplier confirmed your order.': '공급업체가 주문을 확인했습니다.',
   'A stock count is waiting for your approval.': '재고 실사가 승인을 기다리고 있습니다.',
@@ -287,6 +289,8 @@ const UZ: Record<string, string> = {
   '{emoji} on your task <b>{title}</b>': 'Vazifangiz <b>{title}</b> uchun {emoji}',
   'Comment on <b>{title}</b>: {text}': '<b>{title}</b> boʻyicha izoh: {text}',
   'A store placed an order.': 'Doʻkon buyurtma berdi.',
+  'A store disconnected from you: <b>{name}</b>. Old orders and payments stay.':
+    'Doʻkon siz bilan aloqani uzdi: <b>{name}</b>. Eski buyurtmalar va toʻlovlar saqlanadi.',
   'Your order was changed by the bakery.': 'Novvoyxona buyurtmangizni oʻzgartirdi.',
   'Your supplier confirmed your order.': 'Yetkazib beruvchi buyurtmangizni tasdiqladi.',
   'A stock count is waiting for your approval.': 'Ombor sanog‘i tasdiqlashingizni kutmoqda.',
@@ -533,6 +537,8 @@ const RU: Record<string, string> = {
   '{emoji} on your task <b>{title}</b>': '{emoji} к вашей задаче <b>{title}</b>',
   'Comment on <b>{title}</b>: {text}': 'Комментарий к <b>{title}</b>: {text}',
   'A store placed an order.': 'Магазин сделал заказ.',
+  'A store disconnected from you: <b>{name}</b>. Old orders and payments stay.':
+    'Магазин отключился от вас: <b>{name}</b>. Старые заказы и платежи сохраняются.',
   'Your order was changed by the bakery.': 'Пекарня изменила ваш заказ.',
   'Your supplier confirmed your order.': 'Поставщик подтвердил ваш заказ.',
   'A stock count is waiting for your approval.': 'Инвентаризация ждёт вашего подтверждения.',

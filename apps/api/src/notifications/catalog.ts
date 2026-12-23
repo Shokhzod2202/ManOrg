@@ -219,6 +219,14 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
     orgs: MARKET,
   },
   // People
+  // Decided 2026-12-22 (owner): a store disconnected this supplier.
+  {
+    type: 'supplier.disconnected',
+    group: 'partners',
+    audience: 'admins',
+    employees: false,
+    orgs: SELLER,
+  },
   {
     type: 'application.created',
     group: 'people',
