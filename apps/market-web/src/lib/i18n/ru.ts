@@ -2750,4 +2750,6 @@ export const ru: Record<string, string> = {
   'Old invoices and payments': 'Старые счета и платежи',
   'A store disconnected from you: {storeName}.': 'Магазин отключился от вас: {storeName}.',
   'A store disconnected': 'Магазин отключился',
+  'Suggested from your sales. Change it if you like.':
+    'Предложено по вашим продажам. При желании измените.',
 };

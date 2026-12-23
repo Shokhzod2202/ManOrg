@@ -2759,4 +2759,6 @@ export const uz: Record<string, string> = {
   'Old invoices and payments': 'Eski hisob-fakturalar va toʻlovlar',
   'A store disconnected from you: {storeName}.': 'Doʻkon siz bilan aloqani uzdi: {storeName}.',
   'A store disconnected': 'Doʻkon aloqani uzdi',
+  'Suggested from your sales. Change it if you like.':
+    'Sotuvlaringiz asosida taklif qilindi. Xohlasangiz o‘zgartiring.',
 };
