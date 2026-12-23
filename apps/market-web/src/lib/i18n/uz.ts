@@ -2755,4 +2755,20 @@ export const uz: Record<string, string> = {
   'Stop posting orders here?': 'Bu yerga buyurtmalar yuborishni to‘xtatasizmi?',
   'Orders stay in Haydar. You can connect the group again later.':
     'Buyurtmalar Haydarda qoladi. Guruhni keyin yana ulashingiz mumkin.',
+  'Disconnect this supplier': 'Bu yetkazib beruvchini uzish',
+  'Disconnect {name}?': '{name} uzilsinmi?',
+  'It leaves your Suppliers tab and you cannot order from it.':
+    'U Yetkazib beruvchilar boʻlimidan chiqadi va undan buyurtma bera olmaysiz.',
+  'Old invoices and payments stay under Find suppliers → Disconnected. You can ask to connect again later.':
+    'Eski hisob-fakturalar va toʻlovlar Yetkazib beruvchi topish → Uzilganlar boʻlimida qoladi. Keyinroq yana ulanishni soʻrashingiz mumkin.',
+  'Disconnected on {date}. Old invoices and payments only.':
+    '{date} kuni uzilgan. Faqat eski hisob-fakturalar va toʻlovlar.',
+  'Connect again': 'Qayta ulanish',
+  Disconnected: 'Uzilganlar',
+  'Disconnected. Its old invoices and payments are below.':
+    'Uzildi. Uning eski hisob-fakturalari va toʻlovlari quyida.',
+  'Disconnected on {date}': '{date} kuni uzilgan',
+  'Old invoices and payments': 'Eski hisob-fakturalar va toʻlovlar',
+  'A store disconnected from you: {storeName}.': 'Doʻkon siz bilan aloqani uzdi: {storeName}.',
+  'A store disconnected': 'Doʻkon aloqani uzdi',
 };

@@ -2746,4 +2746,20 @@ export const ru: Record<string, string> = {
   'Stop posting orders here?': 'Перестать публиковать заказы здесь?',
   'Orders stay in Haydar. You can connect the group again later.':
     'Заказы остаются в Haydar. Группу можно подключить снова позже.',
+  'Disconnect this supplier': 'Отключить этого поставщика',
+  'Disconnect {name}?': 'Отключить {name}?',
+  'It leaves your Suppliers tab and you cannot order from it.':
+    'Он исчезнет со вкладки «Поставщики», и заказывать у него будет нельзя.',
+  'Old invoices and payments stay under Find suppliers → Disconnected. You can ask to connect again later.':
+    'Старые счета и платежи останутся в разделе «Найти поставщиков» → «Отключённые». Позже можно снова запросить подключение.',
+  'Disconnected on {date}. Old invoices and payments only.':
+    'Отключён {date}. Только старые счета и платежи.',
+  'Connect again': 'Подключиться снова',
+  Disconnected: 'Отключённые',
+  'Disconnected. Its old invoices and payments are below.':
+    'Отключено. Старые счета и платежи — ниже.',
+  'Disconnected on {date}': 'Отключён {date}',
+  'Old invoices and payments': 'Старые счета и платежи',
+  'A store disconnected from you: {storeName}.': 'Магазин отключился от вас: {storeName}.',
+  'A store disconnected': 'Магазин отключился',
 };

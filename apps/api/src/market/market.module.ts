@@ -14,6 +14,8 @@ import {
 import { CustomSupplierOrdersService } from './custom-supplier-orders.service';
 import { CustomSuppliersController } from './custom-suppliers.controller';
 import { CustomSuppliersService } from './custom-suppliers.service';
+import { SupplierLinksController } from './supplier-links.controller';
+import { SupplierLinksService } from './supplier-links.service';
 import { PromotionsController } from './promotions.controller';
 import { PromotionsService } from './promotions.service';
 import { OrderDraftsController } from './order-drafts.controller';
@@ -38,6 +40,7 @@ import { GeocodeService } from '../organizations/geocode';
     JoinLinksController,
     CatalogLinksController,
     CustomSuppliersController,
+    SupplierLinksController,
     CustomSupplierOrdersController,
     CustomSupplierOrderLinkController,
     PromotionsController,
@@ -54,6 +57,7 @@ import { GeocodeService } from '../organizations/geocode';
     JoinLinksService,
     CatalogLinksService,
     CustomSuppliersService,
+    SupplierLinksService,
     CustomSupplierOrdersService,
     PromotionsService,
     PartnersService,

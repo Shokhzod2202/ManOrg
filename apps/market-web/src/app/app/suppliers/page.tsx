@@ -1,7 +1,7 @@
 'use client';
 import { type Terms, termsText } from '../../../components/terms';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { QuickAutoStockIn } from '../../../components/auto-stock-in';
 import { Avatar } from '../../../components/settings-sections';
 import { SupplierForm } from '../../../components/own-supplier-form';
@@ -10,6 +10,8 @@ import { get, patch, post } from '../../../lib/api';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
 import { t } from '../../../lib/i18n';
 import { useSession } from '../../../lib/session';
+import { type PastSupplier } from '../../../lib/suppliers';
+import { shortDate } from '../../../lib/format';
 
 interface Supplier {
   linkId: string;
@@ -105,6 +107,7 @@ export default function Suppliers() {
         )}
       </Loaded>
       {admin ? <OwnSuppliers /> : null}
+      {admin ? <PastSuppliers onAsked={() => void mine.reload()} /> : null}
       <h2 style={{ marginTop: '1rem' }}>{t('Find a distributor')}</h2>
       <input placeholder={t('Search by name')} value={q} onChange={(e) => setQ(e.target.value)} />
       <ErrorNote error={act.error} />
@@ -239,5 +242,73 @@ function OwnSuppliers() {
         </button>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Decided 2026-12-22 (owner): suppliers this store disconnected. They are not in the Suppliers tab;
+ * here a tap opens their old invoices and payments, and Connect again asks them as before.
+ */
+function PastSuppliers({ onAsked }: { onAsked: () => void }) {
+  const state = useLoad(() => get<{ items: PastSupplier[] }>('/market/suppliers/disconnected'));
+  const act = useAction();
+  const [just, setJust] = useState(false);
+  useEffect(() => {
+    setJust(new URLSearchParams(window.location.search).get('disconnected') === '1');
+  }, []);
+  const items = state.data?.items ?? [];
+  if (!items.length && !just) return null;
+  return (
+    <section className="stack" data-testid="past-suppliers">
+      <h2 style={{ marginTop: '1rem' }}>{t('Disconnected')}</h2>
+      {just ? (
+        <div className="notice ok">
+          {t('Disconnected. Its old invoices and payments are below.')}
+        </div>
+      ) : null}
+      <ErrorNote error={act.error} />
+      <div className="grid2">
+        {items.map((p) => (
+          <div key={p.linkId} className="card stack" data-testid="past-supplier">
+            <Link
+              href={`/app/distributors/${p.organization.id}`}
+              className="row past-supplier-link"
+              style={{ gap: 10 }}
+            >
+              <Avatar name={p.organization.name} url={p.organization.logoUrl} size={40} />
+              <span className="stack" style={{ gap: 2 }}>
+                <b>{p.organization.name}</b>
+                <span className="muted small">
+                  {t('Disconnected on {date}', {
+                    date: shortDate(p.disconnectedAt.slice(0, 10)),
+                  })}
+                </span>
+              </span>
+            </Link>
+            <div className="row">
+              <Link className="btn ghost" href={`/app/distributors/${p.organization.id}`}>
+                {t('Old invoices and payments')}
+              </Link>
+              <button
+                type="button"
+                className="ghost"
+                disabled={act.busy}
+                onClick={() =>
+                  void act
+                    .run(() => post(`/organizations/${p.organization.id}/applications`))
+                    .then((r) => {
+                      if (!r) return;
+                      void state.reload();
+                      onAsked();
+                    })
+                }
+              >
+                {t('Connect again')}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

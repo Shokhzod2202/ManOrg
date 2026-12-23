@@ -19,6 +19,7 @@ const TEXT: Record<string, string> = {
   'task.reaction': 'Someone reacted to your task.',
   'task.comment': 'New comment on a task.',
   'application.created': 'Someone applied to join.',
+  'supplier.disconnected': 'A store disconnected from you. Old orders and payments stay.',
   'ingredient.ordered': 'An ingredient order was requested.',
   'ingredient.fulfilled': 'An ingredient order was bought.',
   'ingredient.arrived': 'An ingredient arrived and is ready to use.',
