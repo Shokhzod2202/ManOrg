@@ -2657,6 +2657,9 @@ model CustomSupplier {
   note            String?
   /// For the later merge: the real organization this supplier turned out to be, once it joined.
   mergedIntoOrgId String?   @map("merged_into_org_id") @db.Uuid
+  /// Decided 2026-12-22 (owner): the Haydar supplier this Manual supplier was made from, when the
+  /// store turned a connected supplier into a Manual one.
+  sourceOrgId     String?   @map("source_org_id") @db.Uuid
   /// Decided 2026-12-13 (owner, #53): Auto Stock In for this supplier; stored and shown only, since
   /// its orders are taken in by hand. Kept here when it moves to a real account.
   autoStockIn     Boolean   @default(false) @map("auto_stock_in")
