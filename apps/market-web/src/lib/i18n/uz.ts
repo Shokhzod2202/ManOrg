@@ -2842,4 +2842,20 @@ export const uz: Record<string, string> = {
   'Waiting for a check': 'Tekshiruv kutilmoqda',
   'What looks wrong? e.g. The bank shows a smaller amount':
     'Nima noto‘g‘ri? Masalan: bankda kamroq summa ko‘rinyapti',
+  'Bank SMS': 'Bank SMS',
+  'Bank and auto-confirm': 'Hisob va avto-tasdiq',
+  'Confirmed by bank SMS': 'Bank SMS bilan tasdiqlandi',
+  'Coupons sold · {n}': 'Sotilgan kuponlar · {n}',
+  'Coupons to glance at': 'Ko‘zdan kechiriladigan kuponlar',
+  'Last SMS received {time}': 'Oxirgi SMS keldi: {time}',
+  'Needs you': 'Sizni kutmoqda',
+  'No SMS received yet. Check that the phone is forwarding.':
+    'Hali SMS kelmadi. Telefon xabarlarni yuborayotganini tekshiring.',
+  'Nothing needs you right now.': 'Hozircha sizni kutayotgan narsa yo‘q.',
+  'Open auto-confirm': 'Avto-tasdiqni ochish',
+  'Received by transfer': 'O‘tkazma orqali olindi',
+  'This moved to Handheld checkout → Setup, beside your bank account.':
+    'Bu Qo‘lda hisob-kitob → Sozlash bo‘limiga, bank hisobingiz yoniga ko‘chdi.',
+  'Unread messages': 'O‘qilmagan xabarlar',
+  '{n} of {total}': '{total} tadan {n} tasi',
 };

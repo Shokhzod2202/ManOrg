@@ -2,7 +2,6 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
-import { BankSmsSection } from '../../../components/bank-sms-settings';
 import { AccountSection, TelegramSection } from '../../../components/settings-sections';
 import { LookSection } from '../../../components/look';
 import { SmartDefaultsSection } from '../../../components/smart-defaults';
@@ -48,7 +47,15 @@ export default function Settings() {
       <LookSection />
       <SmartDefaultsSection />
       <TelegramSection />
-      {org?.role === 'admin' && org.organization.type === 'contractor' ? <BankSmsSection /> : null}
+      {org?.role === 'admin' && org.organization.type === 'contractor' ? (
+        <section className="card stack" data-testid="bank-sms-moved">
+          <h2>{t('Bank transfer auto-confirm')}</h2>
+          <p className="muted small">
+            {t('This moved to Handheld checkout → Setup, beside your bank account.')}
+          </p>
+          <Link href="/app/checkout?tab=setup&sub=account">{t('Open auto-confirm')}</Link>
+        </section>
+      ) : null}
     </div>
   );
 }

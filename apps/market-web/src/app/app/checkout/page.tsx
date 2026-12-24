@@ -2,7 +2,9 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
+import { BankSmsSection } from '../../../components/bank-sms-settings';
 import { CouponPurchases } from '../../../components/coupon-purchases';
+import { DepositDayView } from '../../../components/deposit-day';
 import { JoinPoster } from '../../../components/join-poster';
 import { SpeakerSetup } from '../../../components/speaker-setup';
 import { TextChat } from '../../../components/text-chat';
@@ -82,29 +84,73 @@ interface CouponOrder {
   client?: { userId: string; name: string };
 }
 
-type Tab =
-  | 'transfers'
-  | 'messages'
+type Tab = 'today' | 'payments' | 'clients' | 'setup';
+type Sub =
   | 'purchases'
-  | 'refunds'
+  | 'coupons'
+  | 'sms'
   | 'clients'
-  | 'setup'
+  | 'messages'
+  | 'refunds'
+  | 'account'
+  | 'offers'
   | 'menu'
   | 'prices'
-  | 'coupons'
   | 'unregistered';
+
+/**
+ * Decided 2026-12-24 (owner, Handheld checkout upgrade): 10 tabs become 4. Staff get Today,
+ * Payments → Purchases and Clients → Messages, as before; the rest is for admins. The server
+ * still checks every request.
+ */
 const TABS: { id: Tab; label: string; admin: boolean }[] = [
-  { id: 'transfers', label: mark('Transfers'), admin: false },
-  { id: 'messages', label: mark('Messages'), admin: false },
-  { id: 'purchases', label: mark('Purchases'), admin: false },
-  { id: 'refunds', label: mark('Refunds'), admin: true },
-  { id: 'clients', label: mark('Clients'), admin: true },
+  { id: 'today', label: mark('Today'), admin: false },
+  { id: 'payments', label: mark('Payments'), admin: false },
+  { id: 'clients', label: mark('Clients'), admin: false },
   { id: 'setup', label: mark('Setup'), admin: true },
-  { id: 'menu', label: mark('Menu'), admin: true },
-  { id: 'prices', label: mark('App prices'), admin: true },
-  { id: 'coupons', label: mark('Coupons'), admin: true },
-  { id: 'unregistered', label: mark('Unknown barcodes'), admin: true },
 ];
+const SUBS: Record<Tab, { id: Sub; label: string; admin: boolean }[]> = {
+  today: [],
+  payments: [
+    { id: 'purchases', label: mark('Purchases'), admin: false },
+    { id: 'coupons', label: mark('Coupons'), admin: true },
+    { id: 'sms', label: mark('Bank SMS'), admin: true },
+  ],
+  clients: [
+    { id: 'clients', label: mark('Clients'), admin: true },
+    { id: 'messages', label: mark('Messages'), admin: false },
+    { id: 'refunds', label: mark('Refunds'), admin: true },
+  ],
+  setup: [
+    { id: 'account', label: mark('Bank and auto-confirm'), admin: true },
+    { id: 'offers', label: mark('Coupon offers'), admin: true },
+    { id: 'menu', label: mark('Menu'), admin: true },
+    { id: 'prices', label: mark('App prices'), admin: true },
+    { id: 'unregistered', label: mark('Unknown barcodes'), admin: true },
+  ],
+};
+/** Old ?tab= links (notifications, bookmarks) keep working. */
+const LEGACY: Record<string, [Tab, Sub?]> = {
+  transfers: ['today'],
+  messages: ['clients', 'messages'],
+  purchases: ['payments', 'purchases'],
+  refunds: ['clients', 'refunds'],
+  menu: ['setup', 'menu'],
+  prices: ['setup', 'prices'],
+  coupons: ['payments', 'coupons'],
+  unregistered: ['setup', 'unregistered'],
+};
+
+/** Decided 2026-12-24 (owner): Paid is green and Cancelled is grey, so they never look alike. */
+const STATUS_PILL: Record<string, string> = {
+  paid: 'ok',
+  checked: 'ok',
+  approved: 'ok',
+  pending_payment: 'grey',
+  cancelled: 'grey',
+  rejected: 'bad',
+  refunded: 'bad',
+};
 
 const STATUS: Record<string, string> = {
   pending_payment: mark('Waiting for transfer'),
@@ -141,8 +187,12 @@ function Checkout() {
   const params = useSearchParams();
   const router = useRouter();
   const tabs = TABS.filter((x) => admin || !x.admin);
-  const asked = params.get('tab') as Tab | null;
-  const tab: Tab = tabs.some((x) => x.id === asked) ? asked! : 'transfers';
+  const asked = params.get('tab') ?? '';
+  const legacy = LEGACY[asked];
+  const tab: Tab = legacy ? legacy[0] : tabs.some((x) => x.id === asked) ? (asked as Tab) : 'today';
+  const subs = SUBS[tab].filter((x) => admin || !x.admin);
+  const askedSub = legacy?.[1] ?? params.get('sub');
+  const sub: Sub | undefined = subs.find((x) => x.id === askedSub)?.id ?? subs[0]?.id;
   const summary = useLoad(
     () =>
       get<{
@@ -152,9 +202,34 @@ function Checkout() {
         refundRequests?: number;
         unreadMessages?: number;
       }>('/checkout/summary'),
-    [tab],
+    [tab, sub],
   );
-  const go = (id: Tab) => router.replace(`/app/checkout?tab=${id}`, { scroll: false });
+  const glance = useLoad(
+    () =>
+      admin
+        ? get<{ open?: { toGlance: number; onHold: number } }>(
+            '/checkout/coupon-orders?filter=to_glance',
+          )
+        : Promise.resolve(null),
+    [tab, sub, admin],
+  );
+  const go = (id: Tab, next?: Sub) =>
+    router.replace(`/app/checkout?tab=${id}${next ? `&sub=${next}` : ''}`, { scroll: false });
+  const s = summary.data;
+  const toGlance = glance.data?.open?.toGlance ?? 0;
+  const badge = (id: Tab | Sub): number => {
+    if (!s) return 0;
+    if (id === 'today') return s.waiting + toGlance;
+    if (id === 'clients') return (s.unreadMessages ?? 0) + (admin ? (s.refundRequests ?? 0) : 0);
+    if (id === 'messages') return s.unreadMessages ?? 0;
+    if (id === 'refunds') return s.refundRequests ?? 0;
+    if (id === 'coupons' || id === 'payments') return toGlance;
+    return 0;
+  };
+  const reload = () => {
+    void summary.reload();
+    void glance.reload();
+  };
 
   return (
     <div className="stack">
@@ -162,15 +237,15 @@ function Checkout() {
         title={t('Handheld checkout')}
         sub={t('Clients scan and pay with their phone, then show a QR code. Check it in Scan.')}
       />
-      {admin && summary.data && !summary.data.ready ? (
+      {admin && s && !s.ready ? (
         <div className="notice row between" data-testid="checkout-not-ready">
           <span>{t('Add your bank account so clients can pay by transfer.')}</span>
-          <button type="button" onClick={() => go('setup')}>
+          <button type="button" onClick={() => go('setup', 'account')}>
             {t('Set up')}
           </button>
         </div>
       ) : null}
-      <div className="co-tabs" role="tablist">
+      <div className="co-tabs co-tabs-4" role="tablist">
         {tabs.map((x) => (
           <button
             key={x.id}
@@ -181,31 +256,176 @@ function Checkout() {
             onClick={() => go(x.id)}
             data-testid={`co-tab-${x.id}`}
           >
-            {t(x.label)}
-            {x.id === 'transfers' && summary.data?.waiting ? (
-              <span className="badge-count">{summary.data.waiting}</span>
-            ) : null}
-            {x.id === 'messages' && summary.data?.unreadMessages ? (
-              <span className="badge-count">{summary.data.unreadMessages}</span>
-            ) : null}
-            {x.id === 'refunds' && summary.data?.refundRequests ? (
-              <span className="badge-count">{summary.data.refundRequests}</span>
-            ) : null}
+            <span className="co-tab-label">{t(x.label)}</span>
+            {badge(x.id) ? <span className="badge-count">{badge(x.id)}</span> : null}
           </button>
         ))}
       </div>
-      {tab === 'transfers' ? (
-        <TransfersTab admin={admin} onChange={() => void summary.reload()} />
+      {subs.length > 1 ? (
+        <div className="seg co-sub" role="tablist">
+          {subs.map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              role="tab"
+              aria-selected={sub === x.id}
+              className={sub === x.id ? 'on' : ''}
+              onClick={() => go(tab, x.id)}
+              data-testid={`co-sub-${x.id}`}
+            >
+              {t(x.label)}
+              {badge(x.id) ? <span className="badge-count">{badge(x.id)}</span> : null}
+            </button>
+          ))}
+        </div>
       ) : null}
-      {tab === 'messages' ? <Messages onRead={() => void summary.reload()} /> : null}
-      {tab === 'purchases' ? <Purchases admin={admin} /> : null}
-      {tab === 'refunds' ? <RefundRequests onChange={() => void summary.reload()} /> : null}
-      {tab === 'clients' ? <Clients /> : null}
-      {tab === 'setup' ? <Setup onSaved={() => void summary.reload()} /> : null}
-      {tab === 'menu' ? <Menu /> : null}
-      {tab === 'prices' ? <Prices /> : null}
-      {tab === 'coupons' ? <Coupons /> : null}
-      {tab === 'unregistered' ? <UnregisteredScans /> : null}
+      {tab === 'today' ? (
+        <TodayTab
+          admin={admin}
+          waiting={s?.waiting ?? 0}
+          toGlance={toGlance}
+          refunds={admin ? (s?.refundRequests ?? 0) : 0}
+          unread={s?.unreadMessages ?? 0}
+          go={go}
+          onChange={reload}
+        />
+      ) : null}
+      {tab === 'payments' && sub === 'purchases' ? <Purchases admin={admin} /> : null}
+      {tab === 'payments' && sub === 'coupons' ? <CouponPurchases onChange={reload} /> : null}
+      {tab === 'payments' && sub === 'sms' ? <DepositDayView /> : null}
+      {tab === 'clients' && sub === 'clients' ? <Clients /> : null}
+      {tab === 'clients' && sub === 'messages' ? <Messages onRead={reload} /> : null}
+      {tab === 'clients' && sub === 'refunds' ? <RefundRequests onChange={reload} /> : null}
+      {tab === 'setup' && sub === 'account' ? (
+        <>
+          <Setup onSaved={reload} />
+          <BankSmsSection />
+        </>
+      ) : null}
+      {tab === 'setup' && sub === 'offers' ? <Coupons /> : null}
+      {tab === 'setup' && sub === 'menu' ? <Menu /> : null}
+      {tab === 'setup' && sub === 'prices' ? <Prices /> : null}
+      {tab === 'setup' && sub === 'unregistered' ? <UnregisteredScans /> : null}
+    </div>
+  );
+}
+
+/**
+ * Decided 2026-12-24 (owner): the page opens on Today: the day's money, then only what needs a
+ * person, each with a way to it, then the transfers to check.
+ */
+function TodayTab({
+  admin,
+  waiting,
+  toGlance,
+  refunds,
+  unread,
+  go,
+  onChange,
+}: {
+  admin: boolean;
+  waiting: number;
+  toGlance: number;
+  refunds: number;
+  unread: number;
+  go: (tab: Tab, sub?: Sub) => void;
+  onChange: () => void;
+}) {
+  const day = seoulDate();
+  const purchases = useLoad(
+    () => get<{ purchases: Purchase[] }>(`/checkout/purchases?day=${day}`),
+    [day],
+  );
+  const coupons = useLoad(
+    () =>
+      admin
+        ? get<{ summary?: { bought: number; received: number } }>(
+            `/checkout/coupon-orders?period=day&day=${day}`,
+          )
+        : Promise.resolve(null),
+    [day, admin],
+  );
+  const paid = (purchases.data?.purchases ?? []).filter(
+    (p) => p.status === 'paid' || p.status === 'checked',
+  );
+  const byTransfer = paid.reduce((n, p) => n + (p.transferAmount ?? 0), 0);
+  const bySms = paid.filter((p) => p.transferAmount && p.autoApproved).length;
+  const withTransfer = paid.filter((p) => p.transferAmount).length;
+  const needs: { key: string; n: number; label: string; to: () => void }[] = [
+    {
+      key: 'transfers',
+      n: waiting,
+      label: t('Transfers to check'),
+      to: () => document.getElementById('co-to-check')?.scrollIntoView({ block: 'start' }),
+    },
+    ...(admin
+      ? [
+          {
+            key: 'glance',
+            n: toGlance,
+            label: t('Coupons to glance at'),
+            to: () => go('payments', 'coupons'),
+          },
+          {
+            key: 'refunds',
+            n: refunds,
+            label: t('Refund requests'),
+            to: () => go('clients', 'refunds'),
+          },
+        ]
+      : []),
+    {
+      key: 'messages',
+      n: unread,
+      label: t('Unread messages'),
+      to: () => go('clients', 'messages'),
+    },
+  ].filter((x) => x.n > 0);
+  return (
+    <div className="stack" data-testid="co-today">
+      <div className="co-money" data-testid="co-today-money">
+        <div>
+          <b>{won(byTransfer)}</b>
+          <span className="muted small">{t('Received by transfer')}</span>
+        </div>
+        {admin ? (
+          <div>
+            <b>{won(coupons.data?.summary?.received ?? 0)}</b>
+            <span className="muted small">
+              {t('Coupons sold · {n}', { n: coupons.data?.summary?.bought ?? 0 })}
+            </span>
+          </div>
+        ) : null}
+        <div>
+          <b>{t('{n} of {total}', { n: bySms, total: withTransfer })}</b>
+          <span className="muted small">{t('Confirmed by bank SMS')}</span>
+        </div>
+      </div>
+      <section className="card stack" data-testid="co-needs-you">
+        <b>{t('Needs you')}</b>
+        {needs.length ? (
+          needs.map((x) => (
+            <button
+              key={x.key}
+              type="button"
+              className="list-row co-need"
+              onClick={x.to}
+              data-testid={`co-need-${x.key}`}
+            >
+              <span className="grow">{x.label}</span>
+              <span className="badge-count">{x.n}</span>
+              <span aria-hidden>›</span>
+            </button>
+          ))
+        ) : (
+          <span className="muted small" data-testid="co-needs-none">
+            {t('Nothing needs you right now.')}
+          </span>
+        )}
+      </section>
+      <div id="co-to-check">
+        <TransfersTab admin={admin} onChange={onChange} />
+      </div>
     </div>
   );
 }
@@ -309,7 +529,7 @@ function Messages({ onRead }: { onRead: () => void }) {
     return () => clearInterval(timer);
   }, [open, reload]);
   const go = (client: string | null) =>
-    router.replace(`/app/checkout?tab=messages${client ? `&client=${client}` : ''}`, {
+    router.replace(`/app/checkout?tab=clients&sub=messages${client ? `&client=${client}` : ''}`, {
       scroll: false,
     });
   if (open) {
@@ -1398,9 +1618,7 @@ function Purchases({ admin }: { admin: boolean }) {
                       #{p.receiptNo} · {time(p.orderedAt)}
                     </span>
                     <br />
-                    <span
-                      className={`pill ${p.status === 'refunded' || p.status === 'rejected' ? 'bad' : p.status === 'pending_payment' ? 'grey' : ''}`}
-                    >
+                    <span className={`pill ${STATUS_PILL[p.status] ?? ''}`}>
                       {t(STATUS[p.status] ?? p.status)}
                     </span>
                   </span>
@@ -1757,7 +1975,7 @@ function ClientDetail({
             className="ghost"
             onClick={() =>
               router.push(
-                `/app/checkout?tab=messages&client=${userId}&name=${encodeURIComponent(name)}`,
+                `/app/checkout?tab=clients&sub=messages&client=${userId}&name=${encodeURIComponent(name)}`,
               )
             }
             data-testid="message-client"
@@ -2696,7 +2914,6 @@ function Coupons() {
 
   return (
     <div className="stack">
-      <CouponPurchases />
       <section className="card stack">
         <h2 style={{ margin: 0 }}>{t('Coupon offers')}</h2>
         <span className="muted small">
