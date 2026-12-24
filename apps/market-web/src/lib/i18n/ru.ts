@@ -2378,6 +2378,7 @@ export const ru: Record<string, string> = {
   'When one pending transfer in the last {hours} hours is close enough in name, and in amount, for the level you pick, it is approved on its own. Low allows a deposit from 90% to 110% of the order. Anything unclear stays in To check, marked SMS received. A transfer is never rejected from a message.':
     'Когда один ожидающий перевод за последние {hours} ч достаточно близок по имени и сумме для выбранного уровня, он одобряется сам. «Низкая» допускает поступление от 90% до 110% суммы заказа. Всё неясное остаётся в «Проверить» с пометкой «SMS получено». По сообщению перевод никогда не отклоняется.',
   'Name matching': 'Сопоставление имени',
+  'Matching level': 'Уровень сопоставления',
   High: 'Высокая',
   Normal: 'Обычная',
   Low: 'Низкая',
@@ -2793,4 +2794,15 @@ export const ru: Record<string, string> = {
   'Make Manual supplier': 'Сделать поставщиком вручную',
   'Now a Manual supplier: {n} items came along with their prices. Change them any time.':
     'Теперь это поставщик вручную: перенесено товаров с ценами — {n}. Меняйте их в любое время.',
+  'Approved by a person': 'Подтверждено человеком',
+  'No screenshot: this transfer is checked by name and amount.':
+    'Скриншота нет: этот перевод проверяется по имени и сумме.',
+  'High: at least half the name, the exact amount, and within 1 minute of the transfer being marked sent.':
+    'Высокий: не меньше половины имени, точная сумма и не позже 1 минуты после отметки «перевод отправлен».',
+  'Normal: at least 30% of the name, 95% to 105% of the amount, and within 2 minutes.':
+    'Обычный: не меньше 30% имени, от 95% до 105% суммы и в пределах 2 минут.',
+  'Low: the name is not needed. 95% to 105% of the amount, within 5 minutes. If the amount is not exact, it is marked and you are told.':
+    'Низкий: имя не нужно. От 95% до 105% суммы, в пределах 5 минут. Если сумма не точная, это отмечается и вам сообщают.',
+  'When one pending transfer passes the level you pick (name, amount and time between the deposit and the transfer), it is approved on its own. A one-letter typo in a long name still counts when the amount is exact. Anything unclear stays in To check, marked SMS received, for {hours} hours. A transfer is never rejected from a message.':
+    'Если выбранный уровень (имя, сумма и время между поступлением и переводом) проходит ровно один ожидающий перевод, он подтверждается сам. Если сумма точная, одна опечатка в длинном имени не мешает. Всё неясное {hours} ч остаётся в «Проверить» с пометкой «SMS получено». Перевод никогда не отклоняется по сообщению.',
 };

@@ -13,7 +13,7 @@ export interface Deposit {
   amount: number | null;
   depositor: string | null;
   result: DepositResult | string;
-  matchKind: 'exact' | 'truncated' | 'partial' | 'name_mismatch' | null;
+  matchKind: 'exact' | 'truncated' | 'partial' | 'name_mismatch' | 'by_hand' | null;
   matchLevel: 'low' | 'normal' | 'high' | null;
   matchScore: number | null;
   amountDiffers: boolean;
@@ -71,6 +71,7 @@ export const MATCH_KIND: Record<string, string> = {
   truncated: mark('Cut-off name'),
   partial: mark('Partial name'),
   name_mismatch: mark('Name differs'),
+  by_hand: mark('Approved by a person'),
 };
 
 export const MATCH_LEVEL: Record<string, string> = {

@@ -3118,6 +3118,8 @@ model BankSmsMessage {
   amountDiffers  Boolean  @default(false) @map("amount_differs")
   purchaseId     String?  @map("purchase_id") @db.Uuid
   couponOrderId  String?  @map("coupon_order_id") @db.Uuid
+  /// A person approved the transfer and this waiting message was linked to it (2026-12-24).
+  linkedBy       String?  @map("linked_by") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)

@@ -1,24 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { decideMatch, type NameLevel, type TransferCandidate } from './bank-sms.match';
 
-const NOW = new Date('2026-12-11T05:23:00.000Z');
-const HOUR = 3_600_000;
-const WINDOW = 48 * HOUR;
+const NOW = new Date('2026-12-24T08:18:00.000Z');
+const MINUTE = 60_000;
+const WINDOW = 48 * 60 * MINUTE;
 
+/** A transfer marked sent this many minutes before the deposit (negative: after it). */
 function row(
   id: string,
   amount: number,
   senderName: string,
-  hoursAgo: number,
+  minutesAgo = 0.5,
   kind: TransferCandidate['kind'] = 'purchase',
 ): TransferCandidate {
-  return {
-    kind,
-    id,
-    amount,
-    senderName,
-    sentAt: new Date(NOW.getTime() - hoursAgo * HOUR),
-  };
+  return { kind, id, amount, senderName, sentAt: new Date(NOW.getTime() - minutesAgo * MINUTE) };
 }
 
 function decide(
@@ -30,51 +25,149 @@ function decide(
   return decideMatch({ amount, depositor, now: NOW, windowMs: WINDOW, level, candidates });
 }
 
+/**
+ * Decided 2026-12-24 (owner): Low name 0%, amount 95%, 5 minutes; Normal name 30%, amount 95%,
+ * 2 minutes; High name 50%, exact amount, 1 minute.
+ */
 describe('bank SMS matching', () => {
-  const one = row('p1', 50000, '홍길동', 1);
+  const one = row('p1', 50000, '홍길동');
 
   it('approves the one pending transfer with the same amount and sender name', () => {
-    const d = decide(50000, '홍길동님', [one, row('p2', 30000, '김철수', 2)]);
-    expect(d.result).toBe('approved');
-    expect(d.match?.id).toBe('p1');
-    expect(d.matchKind).toBe('exact');
+    const d = decide(50000, '홍길동님', [one, row('p2', 30000, '김철수')]);
+    expect(d).toMatchObject({ result: 'approved', match: { id: 'p1' }, matchKind: 'exact' });
     expect(d.level).toBe('normal');
     expect(d.flag).toEqual([]);
   });
 
-  it('does not approve when the amount differs, and flags the same name', () => {
-    const d = decide(30000, '홍길동', [one]);
-    expect(d.result).toBe('ambiguous');
-    expect(d.match).toBeNull();
-    expect(d.flag.map((c) => c.id)).toEqual(['p1']);
+  it("approves the 24 Dec transfer: a typo in the client's name and a 10-letter bank name", () => {
+    const t = row('t', 6555, 'Tsshtemirov Javokhir');
+    for (const level of ['low', 'normal', 'high'] as const) {
+      expect(decide(6555, 'TASHTEMIRO', [t], level)).toMatchObject({
+        result: 'approved',
+        match: { id: 't' },
+        amountDiffers: false,
+      });
+    }
+    expect(decide(6555, 'TASHTEMIRO', [t], 'normal').matchKind).toBe('truncated');
   });
 
-  it('does not approve when the name differs, and flags the same amount', () => {
-    const d = decide(50000, '김철수', [one]);
-    expect(d.result).toBe('ambiguous');
-    expect(d.match).toBeNull();
-    expect(d.flag.map((c) => c.id)).toEqual(['p1']);
+  it('allows a typo only with the exact amount', () => {
+    const t = row('t', 10000, 'Tsshtemirov Javokhir');
+    expect(decide(9800, 'TASHTEMIRO', [t], 'normal').match).toBeNull();
+    // Low does not need the name at all.
+    expect(decide(9800, 'TASHTEMIRO', [t], 'low')).toMatchObject({
+      result: 'approved',
+      amountDiffers: true,
+      matchKind: 'name_mismatch',
+    });
   });
 
-  it('does not approve when two transfers match, and flags both', () => {
-    const other = row('c1', 50000, '홍길동', 3, 'coupon');
-    const d = decide(50000, '홍길동', [one, other]);
-    expect(d.result).toBe('ambiguous');
-    expect(d.match).toBeNull();
-    expect(d.flag.map((c) => c.id).sort()).toEqual(['c1', 'p1']);
+  it('does not count a typo in a short word, or two typos', () => {
+    expect(decide(5000, 'KIMM', [row('a', 5000, 'Kima Lee')], 'normal').match).toBeNull();
+    expect(decide(5000, 'TOSHTAMIROV', [row('a', 5000, 'Tashtemirov')], 'high').match).toBeNull();
   });
 
-  it('does not approve a match older than the window, and flags it', () => {
-    const old = row('old', 50000, '홍길동', 49);
-    const d = decide(50000, '홍길동', [old]);
-    expect(d.result).toBe('ambiguous');
-    expect(d.match).toBeNull();
-    expect(d.flag.map((c) => c.id)).toEqual(['old']);
+  it('keeps each level inside its minutes, either way round', () => {
+    const at = (minutes: number, level: NameLevel) =>
+      decide(50000, '홍길동', [row('p', 50000, '홍길동', minutes)], level).result;
+    expect(at(5, 'low')).toBe('approved');
+    expect(at(-5, 'low')).toBe('approved');
+    expect(at(5.1, 'low')).toBe('ambiguous');
+    expect(at(2, 'normal')).toBe('approved');
+    expect(at(-2, 'normal')).toBe('approved');
+    expect(at(2.1, 'normal')).toBe('ambiguous');
+    expect(at(1, 'high')).toBe('approved');
+    expect(at(1.1, 'high')).toBe('ambiguous');
   });
 
-  it('leaves an unrelated deposit unmatched and flags nothing', () => {
-    const d = decide(12000, 'PARK MIN', [one]);
-    expect(d).toEqual({
+  it('uses the time the message arrived, not the time it is matched', () => {
+    const d = decideMatch({
+      amount: 50000,
+      depositor: '홍길동',
+      now: new Date(NOW.getTime() + 30 * MINUTE),
+      at: NOW,
+      windowMs: WINDOW,
+      level: 'high',
+      candidates: [row('p', 50000, '홍길동', -0.5)],
+    });
+    expect(d.result).toBe('approved');
+  });
+
+  it('allows 95% to 105% on Low and Normal, and only the exact amount on High', () => {
+    const paid = (total: number, sms: number, level: NameLevel) =>
+      decide(sms, '홍길동', [row('p', total, '홍길동')], level);
+    for (const level of ['low', 'normal'] as const) {
+      expect(paid(10000, 9500, level)).toMatchObject({ result: 'approved', amountDiffers: true });
+      expect(paid(10000, 10500, level)).toMatchObject({ result: 'approved', amountDiffers: true });
+      expect(paid(10000, 9499, level).match).toBeNull();
+      expect(paid(10000, 10501, level).match).toBeNull();
+      expect(paid(10000, 10000, level).amountDiffers).toBe(false);
+    }
+    expect(paid(10000, 9999, 'high').match).toBeNull();
+    expect(paid(10000, 10000, 'high').result).toBe('approved');
+  });
+
+  it('needs the name share of each level', () => {
+    const client = row('full', 6100, 'Shokhzod Khaydarov');
+    // KHAYDAROV is 9 of 17 letters: 53%.
+    expect(decide(6100, 'KHAYDAROV', [client], 'high').result).toBe('approved');
+    expect(decide(6100, 'KHAYDAROV', [client], 'normal').matchScore).toBe(53);
+    // SHOKHZOD is 8 of 26 letters: 31%.
+    const long = row('long', 6100, 'Shokhzod Khaydarov Murodjon');
+    expect(decide(6100, 'SHOKHZOD', [long], 'normal').result).toBe('approved');
+    expect(decide(6100, 'SHOKHZOD', [long], 'high').match).toBeNull();
+    expect(decide(6100, 'SHOKHZODKHAYDA', [client], 'high')).toMatchObject({
+      result: 'approved',
+      matchKind: 'truncated',
+      matchScore: 100,
+    });
+  });
+
+  it('on Low, approves with no name match, and flags a different name on Normal and High', () => {
+    expect(decide(50000, '김철수', [one], 'low')).toMatchObject({
+      result: 'approved',
+      matchKind: 'name_mismatch',
+      matchScore: 0,
+    });
+    for (const level of ['normal', 'high'] as const) {
+      const d = decide(50000, '김철수', [one], level);
+      expect(d.result).toBe('ambiguous');
+      expect(d.flag.map((c) => c.id)).toEqual(['p1']);
+    }
+  });
+
+  it('leaves two candidates for a person', () => {
+    const a = row('a', 10000, '홍길동');
+    const b = row('b', 10000, '김철수', 1);
+    // Low does not use the name, so both are possible.
+    const low = decide(10000, '홍길동', [a, b], 'low');
+    expect(low.result).toBe('ambiguous');
+    expect(low.flag.map((c) => c.id).sort()).toEqual(['a', 'b']);
+    // Normal and High approve the one whose name passes.
+    expect(decide(10000, '홍길동', [a, b], 'normal')).toMatchObject({ match: { id: 'a' } });
+    const twins = decide(10000, '홍길동', [a, row('c', 10000, '홍길동', 1)], 'high');
+    expect(twins.result).toBe('ambiguous');
+    expect(twins.flag.map((c) => c.id).sort()).toEqual(['a', 'c']);
+  });
+
+  it('picks the only exact amount when several pass', () => {
+    const a = row('a', 10000, '홍길동');
+    const b = row('b', 10200, '홍길동', 1);
+    for (const level of ['low', 'normal'] as const) {
+      expect(decide(10000, '홍길동', [a, b], level)).toMatchObject({
+        result: 'approved',
+        match: { id: 'a' },
+        amountDiffers: false,
+      });
+      expect(decide(10100, '홍길동', [a, b], level).result).toBe('ambiguous');
+    }
+  });
+
+  it('flags a match older than the window, and an unrelated deposit flags nothing', () => {
+    const old = decide(50000, '홍길동', [row('old', 50000, '홍길동', 49 * 60)]);
+    expect(old.result).toBe('ambiguous');
+    expect(old.flag.map((c) => c.id)).toEqual(['old']);
+    expect(decide(12000, 'PARK MIN', [one])).toEqual({
       result: 'unmatched',
       match: null,
       matchKind: null,
@@ -85,115 +178,8 @@ describe('bank SMS matching', () => {
     });
   });
 
-  const full = 'Shokhzod Khaydarov Murodjon Ugli';
-
-  it('at high, approves a bank-truncated prefix and not a family name alone', () => {
-    const client = row('full', 6100, 'Shokhzod Khaydarov', 1);
-    const cut = decide(6100, 'SHOKHZODKHAYDA', [client], 'high');
-    expect(cut).toMatchObject({
-      result: 'approved',
-      matchKind: 'truncated',
-      matchScore: 100,
-      amountDiffers: false,
-      match: { id: 'full' },
-    });
-    const spaced = decide(6100, 'SHOKHZOD KHAYDAROV', [client], 'high');
-    expect(spaced.matchKind).toBe('exact');
-    const family = decide(6100, 'KHAYDAROV', [client], 'high');
-    expect(family.result).toBe('ambiguous');
-    expect(family.match).toBeNull();
-    const normal = decide(6100, 'KHAYDAROV', [client], 'normal');
-    expect(normal).toMatchObject({
-      result: 'approved',
-      matchKind: 'partial',
-      matchScore: 53,
-      match: { id: 'full' },
-    });
-    const low = decide(6100, 'KHAYDAROV', [client], 'low');
-    expect(low.result).toBe('approved');
-  });
-
-  it('at normal, approves a first name and a cut-off bank name', () => {
-    const first = decide(6100, full, [row('short', 6100, 'Shokhzod', 1)], 'normal');
-    expect(first).toMatchObject({
-      result: 'approved',
-      matchKind: 'partial',
-      match: { id: 'short' },
-    });
-    const cut = decide(
-      6100,
-      'SHOKHZODKHAYDA',
-      [row('full', 6100, 'Shokhzod Khaydarov', 1)],
-      'normal',
-    );
-    expect(cut).toMatchObject({ result: 'approved', matchKind: 'truncated' });
-  });
-
-  it('at low, does not approve a name below 20%, and flags the same amount', () => {
-    const d = decide(50000, '김철수', [one], 'low');
-    expect(d.result).toBe('ambiguous');
-    expect(d.match).toBeNull();
-    expect(d.amountDiffers).toBe(false);
-    expect(d.flag.map((c) => c.id)).toEqual(['p1']);
-  });
-
-  it('at low, approves a deposit within 10% and marks that the amount differs', () => {
-    const same = (total: number, paid: number) =>
-      decide(paid, '홍길동', [row('p', total, '홍길동', 1)], 'low');
-    expect(same(5900, 5500)).toMatchObject({
-      result: 'approved',
-      amountDiffers: true,
-      matchScore: 100,
-      match: { id: 'p', amount: 5900 },
-    });
-    expect(same(5550, 5500).result).toBe('approved');
-    expect(same(10000, 9000)).toMatchObject({ result: 'approved', amountDiffers: true });
-    expect(same(10000, 11000)).toMatchObject({ result: 'approved', amountDiffers: true });
-    expect(same(10000, 10000).amountDiffers).toBe(false);
-    expect(same(10000, 8900).match).toBeNull();
-    expect(same(10000, 8999).match).toBeNull();
-    expect(same(10000, 11001).match).toBeNull();
-    expect(decide(5500, '홍길동', [row('p', 5900, '홍길동', 1)], 'normal').match).toBeNull();
-    expect(decide(5500, '홍길동', [row('p', 5900, '홍길동', 1)], 'high').match).toBeNull();
-  });
-
-  it('at low, leaves two orders inside the band for a person', () => {
-    const a = row('a', 10000, '홍길동', 1);
-    const b = row('b', 10500, '김철수', 1);
-    const d = decide(10000, '홍길동', [a, b], 'low');
-    expect(d.result).toBe('ambiguous');
-    expect(d.match).toBeNull();
-    expect(d.flag.map((c) => c.id).sort()).toEqual(['a', 'b']);
-    expect(decide(10000, '홍길동', [a, b], 'normal')).toMatchObject({
-      result: 'approved',
-      match: { id: 'a' },
-      amountDiffers: false,
-    });
-  });
-
-  it('does not approve a name mismatch at high or normal', () => {
-    expect(decide(50000, '김철수', [one], 'high').match).toBeNull();
-    expect(decide(50000, '김철수', [one], 'normal').result).toBe('ambiguous');
-    expect(decide(50000, '김철수', [one], 'normal').matchKind).toBeNull();
-  });
-
-  it('does not approve when two transfers match at the chosen level', () => {
-    const a = row('a', 6100, 'Shokhzod Khaydarov', 1);
-    const b = row('b', 6100, 'Shokhzod Karimov', 2);
-    const normal = decide(6100, 'SHOKHZOD KHAYDAROV MURODJON', [a, b], 'normal');
-    expect(normal.result).toBe('ambiguous');
-    expect(normal.match).toBeNull();
-    expect(normal.flag.map((c) => c.id).sort()).toEqual(['a', 'b']);
-    const low = decide(6100, 'OTHER PERSON', [a, b], 'low');
-    expect(low.result).toBe('ambiguous');
-    expect(low.flag.map((c) => c.id).sort()).toEqual(['a', 'b']);
-    const high = decide(6100, 'SHOKHZOD KHAYDAROV', [a, row('other', 6100, 'Kim Park', 1)], 'high');
-    expect(high).toMatchObject({ result: 'approved', matchKind: 'exact', match: { id: 'a' } });
-  });
-
   it('does not treat a two-letter cut as a truncation', () => {
-    const d = decide(6100, 'SH', [row('full', 6100, 'Shokhzod Khaydarov', 1)], 'high');
-    expect(d.match).toBeNull();
+    expect(decide(6100, 'SH', [row('f', 6100, 'Shokhzod Khaydarov')], 'high').match).toBeNull();
   });
 
   it('does not match a message with no amount or no name', () => {

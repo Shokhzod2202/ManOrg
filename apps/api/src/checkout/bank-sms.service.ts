@@ -218,6 +218,7 @@ export class BankSmsService {
           amountDiffers: true,
           purchaseId: true,
           couponOrderId: true,
+          linkedBy: true,
         },
         ...pageArgs(page),
       });
@@ -254,7 +255,7 @@ export class BankSmsService {
           amount: m.amount ?? 0,
           depositor: m.depositor,
           result: m.result,
-          matchKind: isMatchKind(m.matchKind) ? m.matchKind : null,
+          matchKind: m.linkedBy ? 'by_hand' : isMatchKind(m.matchKind) ? m.matchKind : null,
           matchLevel: m.matchLevel && isNameLevel(m.matchLevel) ? m.matchLevel : null,
           matchScore: m.matchScore,
           amountDiffers: m.amountDiffers,
@@ -353,6 +354,7 @@ export class BankSmsService {
       amount: parsed?.amount ?? null,
       depositor: parsed?.depositor ?? null,
       now: new Date(),
+      at: new Date(),
       windowMs,
       level,
       candidates: parsed ? await this.candidates(tx, input.organizationId) : [],
@@ -438,6 +440,7 @@ export class BankSmsService {
         amount: message.amount,
         depositor: message.depositor,
         now: new Date(),
+        at: message.createdAt,
         windowMs,
         level,
         candidates: await this.candidates(tx, organizationId),
@@ -568,21 +571,20 @@ export class BankSmsService {
   }
 
   private async candidates(tx: Tx, organizationId: string): Promise<TransferCandidate[]> {
-    const [purchases, coupons] = await Promise.all([
-      tx.clientPurchase.findMany({
-        where: {
-          organizationId,
-          status: 'pending_payment',
-          sentAt: { not: null },
-          transferAmount: { gt: 0 },
-        },
-        select: { id: true, transferAmount: true, senderName: true, sentAt: true },
-      }),
-      tx.couponOrder.findMany({
-        where: { organizationId, status: 'pending_payment', sentAt: { not: null } },
-        select: { id: true, price: true, senderName: true, sentAt: true },
-      }),
-    ]);
+    // One query at a time: this runs inside an interactive transaction.
+    const purchases = await tx.clientPurchase.findMany({
+      where: {
+        organizationId,
+        status: 'pending_payment',
+        sentAt: { not: null },
+        transferAmount: { gt: 0 },
+      },
+      select: { id: true, transferAmount: true, senderName: true, sentAt: true },
+    });
+    const coupons = await tx.couponOrder.findMany({
+      where: { organizationId, status: 'pending_payment', sentAt: { not: null } },
+      select: { id: true, price: true, senderName: true, sentAt: true },
+    });
     return [
       ...purchases.flatMap((p) =>
         p.sentAt
@@ -884,7 +886,7 @@ export class BankSmsService {
         amount: m.amount,
         depositor: m.depositor,
         result: m.result,
-        matchKind: isMatchKind(m.matchKind) ? m.matchKind : null,
+        matchKind: m.linkedBy ? 'by_hand' : isMatchKind(m.matchKind) ? m.matchKind : null,
         matchLevel: m.matchLevel && isNameLevel(m.matchLevel) ? m.matchLevel : null,
         matchScore: m.matchScore,
         amountDiffers: m.amountDiffers,

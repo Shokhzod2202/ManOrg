@@ -7481,7 +7481,7 @@ export interface paths {
         put?: never;
         /**
          * A deposit SMS or bank-app notification forwarded from the store owner's phone
-         * @description Public. Authenticated by the webhook secret as a Bearer token, an X-Bank-Sms-Token header, the token query, or an HMAC-SHA256 of the raw body in X-Bank-Sms-Signature (sha256=<hex>). Text or JSON. The raw message is stored. The same message (its hash) is accepted once. Rate-limited. The amount must match exactly, and exactly one pending transfer inside the window must match at the store's name level (high, normal or low). Low may approve when the name differs and tells the store. Anything else stays for a person and is never rejected.
+         * @description Public. Authenticated by the webhook secret as a Bearer token, an X-Bank-Sms-Token header, the token query, or an HMAC-SHA256 of the raw body in X-Bank-Sms-Signature (sha256=<hex>). Text or JSON. The raw message is stored. The same message (its hash) is accepted once. Rate-limited. Decided 2026-12-24 (owner): exactly one pending transfer must pass the store's level, counting from when this message arrived and when the client marked the transfer sent, either way round. Low: name not needed, 95%-105% of the amount, 5 minutes. Normal: name 30%, 95%-105%, 2 minutes. High: name 50%, exact amount, 1 minute. When several pass, the only exact amount wins. Anything else stays for a person (flagged up to the 48-hour window) and is never rejected.
          */
         post: operations["ingestBankSms"];
         delete?: never;
@@ -7713,7 +7713,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Approve or reject a transfer, or tick off one approved automatically; audited (HC-6) */
+        /**
+         * Approve or reject a transfer, or tick off one approved automatically; audited (HC-6)
+         * @description Decided 2026-12-24 (owner): approving links the bank message that was waiting for this transfer, so it no longer reads "Needs a person": not yet used, from 30 minutes before the transfer was marked sent (at most 48 hours ago), for 95% to 105% of the amount, the exact amount first, then the nearest in time. Its matchKind is by_hand. The audit row names it.
+         */
         post: operations["reviewClientPurchase"];
         delete?: never;
         options?: never;
@@ -7730,7 +7733,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Approve or reject a coupon transfer, or tick it off; audited (HC-6, HC-9) */
+        /**
+         * Approve or reject a coupon transfer, or tick it off; audited (HC-6, HC-9)
+         * @description Decided 2026-12-24 (owner): approving links the bank message that was waiting for this transfer, so it no longer reads "Needs a person": not yet used, from 30 minutes before the transfer was marked sent (at most 48 hours ago), for 95% to 105% of the amount, the exact amount first, then the nearest in time. Its matchKind is by_hand. The audit row names it.
+         */
         post: operations["reviewCouponOrder"];
         delete?: never;
         options?: never;
@@ -8512,7 +8518,7 @@ export interface components {
             autoApproved?: boolean;
             /** @description A deposit message arrived that might be this transfer, and it was left for a person (decided 2026-12-11). Never set because a transfer was rejected. */
             smsReceived?: boolean;
-            /** @description Low approved a deposit from 90% to 110% of this transfer that was not the exact total (decided 2026-12-11). */
+            /** @description A deposit from 95% to 105% of this transfer, not the exact total, was approved (Low or Normal, decided 2026-12-24). */
             amountDiffers?: boolean;
             /** @description The deposit amount on that message, next to the order total. */
             smsDepositAmount?: number | null;
@@ -27836,7 +27842,7 @@ export interface operations {
                     bank: "kb" | "shinhan" | "woori" | "hana" | "nh" | "ibk" | "kakaobank" | "toss" | "other";
                     enabled: boolean;
                     /**
-                     * @description How close the depositor must be: low 20%, normal 50% (default), high 80%. Low also allows a deposit from 90% to 110% of the order. Omitted keeps the saved level.
+                     * @description Decided 2026-12-24 (owner). Low: name not needed, deposit 95%-105% of the transfer, within 5 minutes of it being marked sent. Normal (default): name 30%, 95%-105%, 2 minutes. High: name 50%, the exact amount, 1 minute. A one-letter typo in a word of 6 letters or more counts when the amount is exact. Omitted keeps the saved level.
                      * @enum {string}
                      */
                     nameLevel?: "low" | "normal" | "high";
@@ -27921,7 +27927,7 @@ export interface operations {
                             /** @enum {string} */
                             result: "approved" | "ambiguous" | "unmatched" | "disabled";
                             /** @enum {string|null} */
-                            matchKind?: "exact" | "truncated" | "partial" | "name_mismatch" | null;
+                            matchKind?: "exact" | "truncated" | "partial" | "name_mismatch" | "by_hand" | null;
                             /** @enum {string|null} */
                             matchLevel?: "low" | "normal" | "high" | null;
                             matchScore?: number | null;
@@ -28024,12 +28030,12 @@ export interface operations {
                         /** Format: uuid */
                         couponOrderId?: string | null;
                         /** @enum {string|null} */
-                        matchKind?: "exact" | "truncated" | "partial" | "name_mismatch" | null;
+                        matchKind?: "exact" | "truncated" | "partial" | "name_mismatch" | "by_hand" | null;
                         /** @enum {string|null} */
                         matchLevel?: "low" | "normal" | "high" | null;
                         /** @description Rounded percent of the client's name the deposit covered. */
                         matchScore?: number | null;
-                        /** @description True when Low approved a deposit from 90% to 110% of the order that was not the exact total. */
+                        /** @description True when a deposit from 95% to 105% of the transfer, not the exact total, was approved (Low or Normal). */
                         amountDiffers?: boolean;
                     };
                 };

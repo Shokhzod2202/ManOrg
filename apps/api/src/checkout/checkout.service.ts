@@ -1,3 +1,4 @@
+import { linkDepositByHand } from './bank-sms.link';
 import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { actorFor, AuditService } from '../audit/audit.service';
@@ -671,6 +672,7 @@ export class CheckoutService {
       });
       if (!p) throw Errors.notFound('Purchase');
       const now = new Date();
+      let linkedSms: string | null = null;
       if (input.decision === 'checked') {
         if (!p.autoApproved || p.transferCheckedAt) {
           throw Errors.conflict('NOT_TO_CHECK', 'This transfer has nothing to tick off.');
@@ -692,6 +694,14 @@ export class CheckoutService {
         }
         if (input.decision === 'approve') {
           await markPaid(tx, p, user.userId, { reviewedById: user.userId });
+          linkedSms = await linkDepositByHand(tx, {
+            organizationId: p.organizationId,
+            kind: 'purchase',
+            id: p.id,
+            amount: p.transferAmount,
+            sentAt: p.sentAt,
+            by: user.userId,
+          });
           await notifyClient(tx, p.organizationId, p.userId, 'client.transfer_approved', {
             purchaseId: p.id,
             amount: p.transferAmount,
@@ -734,6 +744,7 @@ export class CheckoutService {
                 : p.status,
           reason: input.reason ?? null,
           transferAmount: p.transferAmount,
+          ...(linkedSms ? { bankSmsMessageId: linkedSms } : {}),
         },
       });
       return { purchase: await this.presentPurchase(tx, id) };
@@ -747,6 +758,7 @@ export class CheckoutService {
       });
       if (!o) throw Errors.notFound('Coupon order');
       const now = new Date();
+      let linkedSms: string | null = null;
       if (input.decision === 'checked') {
         if (!o.autoApproved || o.transferCheckedAt) {
           throw Errors.conflict('NOT_TO_CHECK', 'This transfer has nothing to tick off.');
@@ -765,6 +777,14 @@ export class CheckoutService {
         }
         if (input.decision === 'approve') {
           await approveCouponOrder(tx, o, user.userId, user.userId, false);
+          linkedSms = await linkDepositByHand(tx, {
+            organizationId: o.organizationId,
+            kind: 'coupon',
+            id: o.id,
+            amount: o.price,
+            sentAt: o.sentAt,
+            by: user.userId,
+          });
           await notifyClient(tx, o.organizationId, o.userId, 'client.coupon_approved', {
             couponOrderId: o.id,
             value: o.value,
@@ -803,6 +823,7 @@ export class CheckoutService {
                 : o.status,
           reason: input.reason ?? null,
           value: o.value,
+          ...(linkedSms ? { bankSmsMessageId: linkedSms } : {}),
         },
       });
       const row = await tx.couponOrder.findUniqueOrThrow({ where: { id } });
@@ -939,6 +960,14 @@ export class CheckoutService {
       });
       if (back.count !== 1) throw Errors.conflict('ALREADY_DECIDED', 'This purchase was decided.');
       await markPaid(tx, p, user.userId, { reviewedById: user.userId });
+      const linkedSms = await linkDepositByHand(tx, {
+        organizationId: p.organizationId,
+        kind: 'purchase',
+        id: p.id,
+        amount: p.transferAmount,
+        sentAt: p.sentAt,
+        by: user.userId,
+      });
       await notifyClient(tx, p.organizationId, p.userId, 'client.transfer_approved', {
         purchaseId: p.id,
         amount: p.transferAmount,
@@ -951,7 +980,12 @@ export class CheckoutService {
         entity: 'client_purchase',
         entityId: id,
         before: { status: 'rejected', rejectReason: p.rejectReason },
-        after: { status: 'paid', reason, transferAmount: p.transferAmount },
+        after: {
+          status: 'paid',
+          reason,
+          transferAmount: p.transferAmount,
+          ...(linkedSms ? { bankSmsMessageId: linkedSms } : {}),
+        },
       });
       return { purchase: await this.presentPurchase(tx, id) };
     });
