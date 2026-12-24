@@ -2743,6 +2743,26 @@ export const uz: Record<string, string> = {
   'Map of your stores': 'Doʻkonlaringiz xaritasi',
   'Open the panel': 'Panelni ochish',
   'Fold the panel': 'Panelni yig‘ish',
+  'Manual suppliers shared by other stores':
+    'Boshqa do‘konlar ulashgan qo‘lda qo‘shilgan yetkazib beruvchilar',
+  'Shared by {store}': '{store} ulashgan',
+  'Already in your suppliers': 'Allaqachon yetkazib beruvchilaringizda',
+  'Add to my suppliers': 'Yetkazib beruvchilarimga qo‘shish',
+  'Share with other stores': 'Boshqa do‘konlar bilan ulashish',
+  Public: 'Ochiq',
+  'Other stores can find {name} by name and add a copy. Prices and orders stay private.':
+    'Boshqa do‘konlar {name} ni nomi bo‘yicha topib, nusxasini qo‘sha oladi. Narxlar va buyurtmalar maxfiy qoladi.',
+  'Let your other store or a friend find this supplier by name and set it up in one tap.':
+    'Boshqa do‘koningiz yoki do‘stingiz bu yetkazib beruvchini nomi bo‘yicha topib, bir bosishda sozlay olsin.',
+  'Stop sharing': 'Ulashishni to‘xtatish',
+  'Make public': 'Ochiq qilish',
+  'Make {name} public?': '{name} ochiq qilinsinmi?',
+  'Other stores can find it by name and add a copy of its name, phone, note and items.':
+    'Boshqa do‘konlar uni nomi bo‘yicha topib, nomi, telefoni, izohi va mahsulotlari nusxasini qo‘sha oladi.',
+  'Prices and orders are never shared. You can stop sharing any time; copies already added stay with those stores.':
+    'Narxlar va buyurtmalar hech qachon ulashilmaydi. Ulashishni istalgan vaqtda to‘xtatishingiz mumkin; qo‘shilgan nusxalar o‘sha do‘konlarda qoladi.',
+  'Added: {n} items are now on its list. Set your prices when you order.':
+    'Qo‘shildi: ro‘yxatda {n} ta mahsulot bor. Narxlarni buyurtma berishda belgilang.',
   'Telegram group': 'Telegram guruh',
   'Each order to this supplier is posted here, with the order link.':
     'Bu yetkazib beruvchiga har bir buyurtma havolasi bilan shu yerga yuboriladi.',

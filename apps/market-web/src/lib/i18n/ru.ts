@@ -2734,6 +2734,26 @@ export const ru: Record<string, string> = {
   'Map of your stores': 'Карта ваших магазинов',
   'Open the panel': 'Развернуть панель',
   'Fold the panel': 'Свернуть панель',
+  'Manual suppliers shared by other stores':
+    'Поставщики вручную, которыми поделились другие магазины',
+  'Shared by {store}': 'Поделился: {store}',
+  'Already in your suppliers': 'Уже в ваших поставщиках',
+  'Add to my suppliers': 'Добавить в мои поставщики',
+  'Share with other stores': 'Поделиться с другими магазинами',
+  Public: 'Открыт',
+  'Other stores can find {name} by name and add a copy. Prices and orders stay private.':
+    'Другие магазины могут найти {name} по названию и добавить копию. Цены и заказы остаются скрытыми.',
+  'Let your other store or a friend find this supplier by name and set it up in one tap.':
+    'Пусть ваш другой магазин или друг найдёт этого поставщика по названию и добавит его в одно касание.',
+  'Stop sharing': 'Перестать делиться',
+  'Make public': 'Сделать открытым',
+  'Make {name} public?': 'Сделать {name} открытым?',
+  'Other stores can find it by name and add a copy of its name, phone, note and items.':
+    'Другие магазины смогут найти его по названию и добавить копию названия, телефона, заметки и товаров.',
+  'Prices and orders are never shared. You can stop sharing any time; copies already added stay with those stores.':
+    'Цены и заказы никогда не передаются. Можно перестать делиться в любой момент; уже добавленные копии останутся у тех магазинов.',
+  'Added: {n} items are now on its list. Set your prices when you order.':
+    'Добавлено: в списке товаров — {n}. Укажите свои цены при заказе.',
   'Telegram group': 'Группа в Telegram',
   'Each order to this supplier is posted here, with the order link.':
     'Каждый заказ этому поставщику публикуется здесь со ссылкой на заказ.',

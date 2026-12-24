@@ -14,7 +14,15 @@ export const createCustomSupplierSchema = z.strictObject({
 
 export const updateCustomSupplierSchema = z
   // Decided 2026-12-13 (owner, #53): autoStockIn is stored and shown only (taken in by hand).
-  .strictObject({ name, phone, note, archived: z.boolean(), autoStockIn: z.boolean() })
+  // Decided 2026-12-22 (owner): `public` lets other stores find it by name and add a copy.
+  .strictObject({
+    name,
+    phone,
+    note,
+    archived: z.boolean(),
+    autoStockIn: z.boolean(),
+    public: z.boolean(),
+  })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
 

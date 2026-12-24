@@ -44,6 +44,8 @@ function urlFor(
   }[]) {
     if (p.in !== 'query' || !p.required || !p.name) continue;
     if (p.name === 'provider_id') query.push(`provider_id=${w.a.id}`);
+    // A required search word (decided 2026-12-22: public Manual suppliers).
+    if (p.name === 'q') query.push('q=te');
     // An employee of the organization asking (decided 2026-11-26: efficiency).
     if (p.name === 'employee_id') query.push(`employee_id=${me.employee.userId}`);
     if (p.schema?.format === 'date') {

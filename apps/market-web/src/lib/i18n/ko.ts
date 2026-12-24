@@ -2695,6 +2695,25 @@ export const ko: Record<string, string> = {
   'Map of your stores': '내 가게 지도',
   'Open the panel': '패널 펼치기',
   'Fold the panel': '패널 접기',
+  'Manual suppliers shared by other stores': '다른 매장이 공유한 수동 공급업체',
+  'Shared by {store}': '{store}에서 공유',
+  'Already in your suppliers': '이미 내 공급업체에 있음',
+  'Add to my suppliers': '내 공급업체에 추가',
+  'Share with other stores': '다른 매장과 공유',
+  Public: '공개',
+  'Other stores can find {name} by name and add a copy. Prices and orders stay private.':
+    '다른 매장이 이름으로 {name}을(를) 찾아 복사본을 추가할 수 있습니다. 가격과 주문은 비공개로 유지됩니다.',
+  'Let your other store or a friend find this supplier by name and set it up in one tap.':
+    '내 다른 매장이나 지인이 이름으로 이 공급업체를 찾아 한 번에 설정할 수 있게 하세요.',
+  'Stop sharing': '공유 중지',
+  'Make public': '공개하기',
+  'Make {name} public?': '{name}을(를) 공개할까요?',
+  'Other stores can find it by name and add a copy of its name, phone, note and items.':
+    '다른 매장이 이름으로 찾아 이름, 전화번호, 메모, 상품의 복사본을 추가할 수 있습니다.',
+  'Prices and orders are never shared. You can stop sharing any time; copies already added stay with those stores.':
+    '가격과 주문은 절대 공유되지 않습니다. 언제든지 공유를 멈출 수 있으며, 이미 추가된 복사본은 해당 매장에 남습니다.',
+  'Added: {n} items are now on its list. Set your prices when you order.':
+    '추가됨: 상품 {n}개가 목록에 있습니다. 주문할 때 가격을 정하세요.',
   'Telegram group': '텔레그램 그룹',
   'Each order to this supplier is posted here, with the order link.':
     '이 공급업체에 넣는 주문이 주문 링크와 함께 여기에 게시됩니다.',
