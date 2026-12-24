@@ -2714,6 +2714,18 @@ export const ko: Record<string, string> = {
     '가격과 주문은 절대 공유되지 않습니다. 언제든지 공유를 멈출 수 있으며, 이미 추가된 복사본은 해당 매장에 남습니다.',
   'Added: {n} items are now on its list. Set your prices when you order.':
     '추가됨: 상품 {n}개가 목록에 있습니다. 주문할 때 가격을 정하세요.',
+  'Telegram group': '텔레그램 그룹',
+  'Each order to this supplier is posted here, with the order link.':
+    '이 공급업체에 넣는 주문이 주문 링크와 함께 여기에 게시됩니다.',
+  'Connect the group or topic you share with this supplier. Each order is posted there, with the order link.':
+    '이 공급업체와 함께 쓰는 그룹이나 토픽을 연결하세요. 주문마다 주문 링크와 함께 그곳에 게시됩니다.',
+  'Add @{bot} to the group, then send this in the topic for orders. It works once, for one hour.':
+    '@{bot}을(를) 그룹에 추가한 다음, 주문용 토픽에 이것을 보내세요. 한 번, 한 시간 동안 사용할 수 있습니다.',
+  'Connect another group': '다른 그룹 연결',
+  'Connect a Telegram group': '텔레그램 그룹 연결',
+  'Stop posting orders here?': '여기에 주문 게시를 멈출까요?',
+  'Orders stay in Haydar. You can connect the group again later.':
+    '주문은 Haydar에 그대로 남습니다. 나중에 그룹을 다시 연결할 수 있습니다.',
   'Disconnect this supplier': '이 공급업체 연결 해제',
   'Disconnect {name}?': '{name} 연결을 해제할까요?',
   'It leaves your Suppliers tab and you cannot order from it.':
@@ -2730,4 +2742,13 @@ export const ko: Record<string, string> = {
   'Old invoices and payments': '이전 청구서와 결제',
   'A store disconnected from you: {storeName}.': '매장이 연결을 해제했습니다: {storeName}.',
   'A store disconnected': '매장의 연결 해제',
+  'Manage this supplier myself': '이 공급업체를 직접 관리',
+  'Make {name} a Manual supplier?': '{name}을(를) 수동 공급업체로 만들까요?',
+  'Your matched items come along with their prices now, and you edit them yourself. Then this supplier is disconnected.':
+    '연결해 둔 상품이 지금 가격과 함께 옮겨지고, 직접 수정하게 됩니다. 그런 다음 이 공급업체와의 연결이 해제됩니다.',
+  'Use this when they stop using Haydar. Old invoices and payments stay under Find suppliers → Disconnected.':
+    '공급업체가 Haydar를 더 이상 쓰지 않을 때 사용하세요. 이전 송장과 결제는 공급업체 찾기 → 연결 해제됨에 남습니다.',
+  'Make Manual supplier': '수동 공급업체로 만들기',
+  'Now a Manual supplier: {n} items came along with their prices. Change them any time.':
+    '이제 수동 공급업체입니다: 상품 {n}개가 가격과 함께 옮겨졌습니다. 언제든지 바꿀 수 있습니다.',
 };

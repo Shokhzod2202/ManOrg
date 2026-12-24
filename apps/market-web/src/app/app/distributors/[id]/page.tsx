@@ -201,11 +201,48 @@ export default function DistributorPage() {
  */
 function Disconnect({ s }: { s: Supplier }) {
   const [asking, setAsking] = useState(false);
+  const [converting, setConverting] = useState(false);
   const act = useAction();
   const router = useRouter();
   return (
     <section className="stack sup-disconnect">
       <ErrorNote error={act.error} />
+      {/* Decided 2026-12-22 (owner): keep ordering from them as a Manual supplier. */}
+      <button
+        type="button"
+        className="ghost"
+        data-testid="supplier-to-manual"
+        onClick={() => setConverting(true)}
+      >
+        {t('Manage this supplier myself')}
+      </button>
+      {converting ? (
+        <ConfirmDialog
+          title={t('Make {name} a Manual supplier?', { name: s.organization.name })}
+          line={t(
+            'Your matched items come along with their prices now, and you edit them yourself. Then this supplier is disconnected.',
+          )}
+          detail={t(
+            'Use this when they stop using Haydar. Old invoices and payments stay under Find suppliers → Disconnected.',
+          )}
+          confirmLabel={t('Make Manual supplier')}
+          busy={act.busy}
+          onCancel={() => setConverting(false)}
+          onConfirm={() =>
+            void act
+              .run(() =>
+                post<{ customSupplierId: string; items: number }>(
+                  `/market/suppliers/${s.organization.id}/to-manual`,
+                  {},
+                ),
+              )
+              .then((r) => {
+                setConverting(false);
+                if (r) router.push(`/app/suppliers/own/${r.customSupplierId}?copied=${r.items}`);
+              })
+          }
+        />
+      ) : null}
       <button
         type="button"
         className="ghost danger-text"

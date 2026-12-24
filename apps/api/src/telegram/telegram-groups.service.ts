@@ -7,6 +7,7 @@ import { type AuthUser, dbContext, memberCan, type OrgContext } from '../common/
 import { localDate } from '../common/time';
 import { env } from '../config/env';
 import { DatabaseService } from '../database/database.service';
+import { type Tx } from '../database/prisma-client';
 import { StorageService } from '../storage/storage.service';
 import { placeOrderSchema } from '../orders/orders.schemas';
 import { OrdersService } from '../orders/orders.service';
@@ -286,6 +287,129 @@ export class TelegramGroupsService implements OnModuleInit {
     );
   }
 
+  // ------------------------------------------------------------------ a store's Manual suppliers
+
+  /**
+   * Decided 2026-12-22 (owner): the Telegram groups or topics a store shares with one of its
+   * Manual suppliers. The store bot posts that supplier's orders there. Store admins only.
+   */
+  supplierChats(user: AuthUser, org: OrgContext, supplierId: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      await this.customSupplier(tx, org, supplierId);
+      const rows = await tx.telegramChatLink.findMany({
+        where: {
+          organizationId: org.organizationId,
+          customSupplierId: supplierId,
+          disconnectedAt: null,
+        },
+        orderBy: { linkedAt: 'desc' },
+      });
+      return {
+        available: this.storeClient !== null,
+        botUsername: this.config.TELEGRAM_STORE_BOT_USERNAME,
+        items: rows.map((r) => ({
+          id: r.id,
+          title: r.title,
+          topic: r.threadId !== null,
+          linkedAt: r.linkedAt,
+        })),
+      };
+    });
+  }
+
+  /** A one-time code (one hour) that connects a group or topic with this Manual supplier. */
+  createSupplierCode(user: AuthUser, org: OrgContext, supplierId: string) {
+    if (!this.storeClient) {
+      throw new AppError(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        'TELEGRAM_NOT_CONFIGURED',
+        'Telegram is not set up on this server yet.',
+      );
+    }
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const s = await this.customSupplier(tx, org, supplierId);
+      if (s.archivedAt)
+        throw Errors.conflict('SUPPLIER_ARCHIVED', 'Bring this supplier back before connecting.');
+      const secret = randomBytes(18).toString('base64url');
+      const code = `${packId(org.organizationId)}${secret}`;
+      const expiresAt = new Date(Date.now() + CODE_TTL_MS);
+      const row = await tx.telegramChatCode.create({
+        data: {
+          organizationId: org.organizationId,
+          customSupplierId: supplierId,
+          codeHash: hash(secret),
+          expiresAt,
+          createdById: user.userId,
+          bot: 'store',
+        },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'telegram_group.code',
+        entity: 'telegram_chat_code',
+        entityId: row.id,
+        after: { customSupplierId: supplierId, expiresAt },
+      });
+      const bot = this.config.TELEGRAM_STORE_BOT_USERNAME;
+      return {
+        code,
+        command: `/connect@${bot} ${code}`,
+        addToGroupUrl: `https://t.me/${bot}?startgroup=${code}`,
+        expiresAt,
+      };
+    });
+  }
+
+  /** Stops order posts in that group or topic at once; the row stays for the audit trail. */
+  async disconnectSupplierChat(
+    user: AuthUser,
+    org: OrgContext,
+    supplierId: string,
+    id: string,
+  ): Promise<void> {
+    const link = await this.db.run(dbContext(user, org), async (tx) => {
+      const found = await tx.telegramChatLink.findFirst({
+        where: {
+          id,
+          organizationId: org.organizationId,
+          customSupplierId: supplierId,
+          disconnectedAt: null,
+        },
+      });
+      if (!found) throw Errors.notFound('Telegram group');
+      await tx.telegramChatLink.update({
+        where: { id },
+        data: { disconnectedAt: new Date(), disconnectedById: user.userId },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'telegram_group.disconnect',
+        entity: 'telegram_chat_link',
+        entityId: id,
+        before: { title: found.title, customSupplierId: supplierId },
+        after: { disconnected: true },
+      });
+      return found;
+    });
+    await this.say(
+      link.chatId,
+      link.threadId,
+      t('This chat was disconnected from Haydar.', link.locale),
+      link.bot,
+    );
+  }
+
+  private async customSupplier(tx: Tx, org: OrgContext, id: string) {
+    const s = await tx.customSupplier.findFirst({
+      where: { id, organizationId: org.organizationId },
+      select: { id: true, name: true, archivedAt: true },
+    });
+    if (!s) throw Errors.notFound('Supplier');
+    return s;
+  }
+
   // ------------------------------------------------------------------ messages from groups
 
   /**
@@ -363,6 +487,12 @@ export class TelegramGroupsService implements OnModuleInit {
         where: { id: result.createdById },
         select: { locale: true },
       });
+      const supplier = result.customSupplierId
+        ? await tx.customSupplier.findFirst({
+            where: { id: result.customSupplierId, organizationId },
+            select: { name: true },
+          })
+        : null;
       const orgs = await tx.organization.findMany({
         where: { id: { in: [organizationId, result.contractorOrgId].filter(Boolean) as string[] } },
         select: { id: true, name: true },
@@ -378,6 +508,9 @@ export class TelegramGroupsService implements OnModuleInit {
         data: {
           organizationId,
           contractorOrgId: result.contractorOrgId,
+          customSupplierId: result.customSupplierId,
+          // A Manual supplier's group gets its orders only, no delivery posts.
+          ...(result.customSupplierId ? { deliveryEvents: [] } : {}),
           chatId,
           threadId,
           title: msg.chat.title?.slice(0, 200) ?? null,
@@ -399,6 +532,7 @@ export class TelegramGroupsService implements OnModuleInit {
           kind,
           bot,
           contractorOrgId: result.contractorOrgId,
+          customSupplierId: result.customSupplierId,
           replaced: replaced.count,
           telegramUser: msg.from?.username ?? null,
         },
@@ -407,9 +541,25 @@ export class TelegramGroupsService implements OnModuleInit {
         locale: link.locale,
         bakery: nameOf(organizationId),
         contractor: result.contractorOrgId ? nameOf(result.contractorOrgId) : null,
+        supplier: supplier?.name ?? null,
       };
     });
     const l = linked.locale;
+    if (linked.supplier) {
+      await this.reply(
+        msg,
+        [
+          t('Connected: <b>{store}</b> → <b>{supplier}</b>.', l, {
+            store: esc(linked.bakery),
+            supplier: esc(linked.supplier),
+          }),
+          t("This store's orders for this supplier are posted here.", l),
+        ].join('\n'),
+        undefined,
+        'store',
+      );
+      return;
+    }
     const lines = linked.contractor
       ? [
           t('Connected to <b>{bakery}</b> for <b>{contractor}</b>.', l, {
@@ -824,7 +974,8 @@ export class TelegramGroupsService implements OnModuleInit {
     try {
       const orgs = await this.db.run({ organizationId: null, userId: SYSTEM_USER }, (tx) =>
         tx.organization.findMany({
-          where: { type: { in: ['provider', 'distributor'] } },
+          // Decided 2026-12-22: stores too, for their Manual suppliers' groups.
+          where: { type: { in: ['provider', 'distributor', 'contractor'] } },
           select: { id: true },
         }),
       );
@@ -919,8 +1070,8 @@ export class TelegramGroupsService implements OnModuleInit {
    */
   private async deliver(
     client: TelegramClient,
-    link: { chatId: bigint; threadId: number | null },
-    post: { text: string; media: unknown; url: string | null },
+    link: { chatId: bigint; threadId: number | null; locale: string },
+    post: { text: string; media: unknown; url: string | null; event: string },
   ): Promise<void> {
     const media = Array.isArray(post.media) ? (post.media as PostPicture[]) : [];
     const pictures: { bytes: Buffer; type: string; caption: string }[] = [];
@@ -932,7 +1083,20 @@ export class TelegramGroupsService implements OnModuleInit {
       await client.sendAlbum(link.chatId, pictures.slice(i, i + 10), { threadId: link.threadId });
     await client.post(link.chatId, post.text, {
       threadId: link.threadId,
-      ...(post.url ? { buttons: [[{ text: t('Open the catalog', null), url: post.url }]] } : {}),
+      ...(post.url
+        ? {
+            buttons: [
+              [
+                {
+                  text: post.event.startsWith('custom_order.')
+                    ? t('Open the order', link.locale)
+                    : t('Open the catalog', null),
+                  url: post.url,
+                },
+              ],
+            ],
+          }
+        : {}),
     });
   }
 

@@ -2763,6 +2763,18 @@ export const uz: Record<string, string> = {
     'Narxlar va buyurtmalar hech qachon ulashilmaydi. Ulashishni istalgan vaqtda to‘xtatishingiz mumkin; qo‘shilgan nusxalar o‘sha do‘konlarda qoladi.',
   'Added: {n} items are now on its list. Set your prices when you order.':
     'Qo‘shildi: ro‘yxatda {n} ta mahsulot bor. Narxlarni buyurtma berishda belgilang.',
+  'Telegram group': 'Telegram guruh',
+  'Each order to this supplier is posted here, with the order link.':
+    'Bu yetkazib beruvchiga har bir buyurtma havolasi bilan shu yerga yuboriladi.',
+  'Connect the group or topic you share with this supplier. Each order is posted there, with the order link.':
+    'Bu yetkazib beruvchi bilan umumiy guruh yoki mavzuni ulang. Har bir buyurtma havolasi bilan o‘sha yerga yuboriladi.',
+  'Add @{bot} to the group, then send this in the topic for orders. It works once, for one hour.':
+    '@{bot} ni guruhga qo‘shing, so‘ng buyurtmalar mavzusida buni yuboring. Bir marta, bir soat ishlaydi.',
+  'Connect another group': 'Boshqa guruhni ulash',
+  'Connect a Telegram group': 'Telegram guruhni ulash',
+  'Stop posting orders here?': 'Bu yerga buyurtmalar yuborishni to‘xtatasizmi?',
+  'Orders stay in Haydar. You can connect the group again later.':
+    'Buyurtmalar Haydarda qoladi. Guruhni keyin yana ulashingiz mumkin.',
   'Disconnect this supplier': 'Bu yetkazib beruvchini uzish',
   'Disconnect {name}?': '{name} uzilsinmi?',
   'It leaves your Suppliers tab and you cannot order from it.':
@@ -2779,4 +2791,13 @@ export const uz: Record<string, string> = {
   'Old invoices and payments': 'Eski hisob-fakturalar va toʻlovlar',
   'A store disconnected from you: {storeName}.': 'Doʻkon siz bilan aloqani uzdi: {storeName}.',
   'A store disconnected': 'Doʻkon aloqani uzdi',
+  'Manage this supplier myself': 'Bu yetkazib beruvchini o‘zim boshqaraman',
+  'Make {name} a Manual supplier?': '{name} qo‘lda qo‘shilgan yetkazib beruvchiga aylantirilsinmi?',
+  'Your matched items come along with their prices now, and you edit them yourself. Then this supplier is disconnected.':
+    'Moslangan mahsulotlaringiz hozirgi narxlari bilan ko‘chadi va ularni o‘zingiz tahrirlaysiz. So‘ng bu yetkazib beruvchi uziladi.',
+  'Use this when they stop using Haydar. Old invoices and payments stay under Find suppliers → Disconnected.':
+    'Ular Haydardan foydalanmay qo‘yganda shuni tanlang. Eski hisob-fakturalar va to‘lovlar Yetkazib beruvchilarni topish → Uzilganlar bo‘limida qoladi.',
+  'Make Manual supplier': 'Qo‘lda qo‘shilgan yetkazib beruvchiga aylantirish',
+  'Now a Manual supplier: {n} items came along with their prices. Change them any time.':
+    'Endi qo‘lda qo‘shilgan yetkazib beruvchi: {n} ta mahsulot narxi bilan ko‘chdi. Ularni istalgan vaqtda o‘zgartiring.',
 };

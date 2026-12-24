@@ -2043,6 +2043,9 @@ model TelegramChatLink {
   organizationId   String    @map("organization_id") @db.Uuid
   contractorOrgId  String?   @map("contractor_org_id") @db.Uuid
   chatId           BigInt    @map("chat_id")
+  /// Decided 2026-12-22 (owner): a store's group with one of its Manual suppliers; the store
+  /// bot posts that supplier's orders here. organization_id is then the store.
+  customSupplierId String?   @map("custom_supplier_id") @db.Uuid
   /// The topic (message_thread_id) in a group with topics; empty for the whole group.
   threadId         Int?      @map("thread_id")
   title            String?
@@ -2064,6 +2067,7 @@ model TelegramChatLink {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
   @@index([organizationId, chatId])
+  @@index([organizationId, customSupplierId])
   @@map("telegram_chat_links")
 }
 
@@ -2072,7 +2076,9 @@ model TelegramChatLink {
 model TelegramChatCode {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId  String    @map("organization_id") @db.Uuid
-  contractorOrgId String?   @map("contractor_org_id") @db.Uuid
+  contractorOrgId  String?   @map("contractor_org_id") @db.Uuid
+  /// Decided 2026-12-22: a code for a store's group with one of its Manual suppliers.
+  customSupplierId String?   @map("custom_supplier_id") @db.Uuid
   codeHash        String    @unique @map("code_hash")
   expiresAt       DateTime  @map("expires_at") @db.Timestamptz(3)
   usedAt          DateTime? @map("used_at") @db.Timestamptz(3)
@@ -2651,6 +2657,9 @@ model CustomSupplier {
   note            String?
   /// For the later merge: the real organization this supplier turned out to be, once it joined.
   mergedIntoOrgId String?   @map("merged_into_org_id") @db.Uuid
+  /// Decided 2026-12-22 (owner): the Haydar supplier this Manual supplier was made from, when the
+  /// store turned a connected supplier into a Manual one.
+  sourceOrgId     String?   @map("source_org_id") @db.Uuid
   /// Decided 2026-12-13 (owner, #53): Auto Stock In for this supplier; stored and shown only, since
   /// its orders are taken in by hand. Kept here when it moves to a real account.
   autoStockIn     Boolean   @default(false) @map("auto_stock_in")

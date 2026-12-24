@@ -10684,6 +10684,105 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-suppliers/{id}/telegram:
+    get:
+      operationId: listCustomSupplierTelegramChats
+      x-tenant-scoped: true
+      summary: The Telegram groups or topics connected with a Manual supplier (store admins)
+      description: >-
+        Decided 2026-12-22 (owner). A store connects a group or topic it shares with one of its
+        Manual suppliers; the store bot posts the store's orders for that supplier there (a new
+        order, a changed order, a cancelled order), each with the order link where the supplier
+        marks what is missing and their prices. Only this store's chats for this supplier; another
+        store's supplier is 404.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [available, botUsername, items]
+                properties:
+                  available:
+                    type: boolean
+                    description: False when the store bot is not set up on this server.
+                  botUsername: { type: string }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, title, topic, linkedAt]
+                      properties:
+                        id: { type: string, format: uuid }
+                        title: { type: [string, 'null'] }
+                        topic: { type: boolean, description: One topic of a group with topics. }
+                        linkedAt: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/custom-suppliers/{id}/telegram/codes:
+    post:
+      operationId: createCustomSupplierTelegramCode
+      x-tenant-scoped: true
+      summary: A one-time code that connects a group or topic with a Manual supplier (store admins)
+      description: >-
+        Decided 2026-12-22 (owner). The code works once, for one hour, with the store bot only:
+        add the bot to the group (or open addToGroupUrl) and send the command there, in the topic
+        the orders should go to. Connecting the same group or topic again replaces the old
+        connection. Only a hash of the code is stored. 409 SUPPLIER_ARCHIVED for an archived
+        supplier; 503 TELEGRAM_NOT_CONFIGURED without the store bot. Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, command, addToGroupUrl, expiresAt]
+                properties:
+                  code: { type: string }
+                  command: { type: string, description: 'For example /connect@bot CODE.' }
+                  addToGroupUrl: { type: string }
+                  expiresAt: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503':
+          description: Telegram is not set up on this server.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /market/custom-suppliers/{id}/telegram/{linkId}/disconnect:
+    post:
+      operationId: disconnectCustomSupplierTelegramChat
+      x-tenant-scoped: true
+      summary: Stop posting a Manual supplier's orders in a group or topic (store admins)
+      description: >-
+        Decided 2026-12-22 (owner). Posting stops at once and the bot says so in the chat. The
+        connection row stays for the audit trail (nothing is deleted). Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: linkId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '204': { description: Disconnected. }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /market/public-suppliers:
     get:
       operationId: searchPublicSuppliers
@@ -11033,6 +11132,62 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/suppliers/{id}/to-manual:
+    post:
+      operationId: supplierToManual
+      summary: Turn a connected supplier into a Manual supplier (store admins)
+      description: >-
+        Decided 2026-12-22 (owner): "Turning Connected Suppliers to manual suppliers so that I can
+        manage my suppliers if they stop supporting our system." In one step a Manual supplier is
+        made with the supplier's name (or `name`) and phone. Its list holds every supplier item the
+        store already matched to one of its own items (remembered by hand, or the same barcode),
+        each with how the supplier sells it (by the box of N, or by the piece) and the store's
+        regular price there now (a sale price is not copied). Then the supplier is disconnected
+        as with POST /market/suppliers/{id}/disconnect. Refused with 409 OPEN_ORDERS while an order
+        is open (nothing is made), and 409 NAME_TAKEN when a Manual supplier has that name.
+        Audited (`custom_supplier.from_supplier`, `contractor_link.disconnect`).
+      tags:
+        - market
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          description: The supplier organization.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+      responses:
+        '201':
+          description: The Manual supplier was made and the supplier disconnected.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [customSupplierId, name, items]
+                properties:
+                  customSupplierId: { type: string, format: uuid }
+                  name: { type: string }
+                  items: { type: integer, description: Items copied to its list. }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /market/suppliers/{id}/disconnect:
     post:
       operationId: disconnectSupplier
