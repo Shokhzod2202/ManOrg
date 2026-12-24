@@ -2805,4 +2805,32 @@ export const ru: Record<string, string> = {
     'Низкий: имя не нужно. От 95% до 105% суммы, в пределах 5 минут. Если сумма не точная, это отмечается и вам сообщают.',
   'When one pending transfer passes the level you pick (name, amount and time between the deposit and the transfer), it is approved on its own. A one-letter typo in a long name still counts when the amount is exact. Anything unclear stays in To check, marked SMS received, for {hours} hours. A transfer is never rejected from a message.':
     'Если выбранный уровень (имя, сумма и время между поступлением и переводом) проходит ровно один ожидающий перевод, он подтверждается сам. Если сумма точная, одна опечатка в длинном имени не мешает. Всё неясное {hours} ч остаётся в «Проверить» с пометкой «SMS получено». Перевод никогда не отклоняется по сообщению.',
+  'A bank message approved these on their own. Compare each with your bank app. Nothing here takes coupon money back.':
+    'Их подтвердило сообщение банка. Сверьте каждый с банковским приложением. Здесь деньги купона не списываются обратно.',
+  'Bank message · looked at': 'Сообщение банка · проверено',
+  'Bank message': 'Сообщение банка',
+  'Coupon purchases': 'Покупки купонов',
+  Earlier: 'Раньше',
+  'Looks right': 'Всё верно',
+  'No coupons were bought in this period.': 'За этот период купоны не покупали.',
+  'Nothing to glance at. Every coupon a bank message approved has been looked at.':
+    'Проверять нечего. Все купоны, подтверждённые сообщением банка, просмотрены.',
+  'On hold by {name}: “{note}”': 'Приостановил(а) {name}: «{note}»',
+  'On hold': 'Приостановлено',
+  'Paid {paid} for {total}': 'Оплачено {paid} из {total}',
+  Period: 'Период',
+  'Put on hold': 'Приостановить',
+  'Received and value given count coupons approved in this period. Used is coupon money spent in this period; still unused is what clients hold today.':
+    '«Получено» и «выдано» считают купоны, подтверждённые за период. «Использовано» — деньги купонов, потраченные за период; «не использовано» — что у клиентов сегодня.',
+  'Received · {n} coupons': 'Получено · купонов: {n}',
+  'See the transfer screenshot': 'Посмотреть скриншот перевода',
+  'Sender name': 'Имя отправителя',
+  'Something’s wrong': 'Что-то не так',
+  'Still unused': 'Не использовано',
+  'To glance at': 'Проверить',
+  Used: 'Использовано',
+  'Value given': 'Выдано',
+  'Waiting for a check': 'Ждёт проверки',
+  'What looks wrong? e.g. The bank shows a smaller amount':
+    'Что не так? Например: в банке сумма меньше',
 };

@@ -513,7 +513,49 @@ export const TOOLS: Tool[] = [
     }),
   }),
 
+  tool({
+    name: 'coupon_purchases',
+    title: 'Coupon purchases',
+    description:
+      'Coupons clients bought by bank transfer, apart from purchase transfers (decided 2026-12-24). period day, week (Monday to Sunday) or month around day (default today). filter: all (default), approved or rejected follow the period; to_glance (approved by a bank SMS, not yet looked at), on_hold and waiting (transfer sent, not decided) list every open one whatever the period. The summary gives coupons bought, money received, coupon value given, coupon money used in the period and still unused now.',
+    input: z.object({
+      period: z.enum(['day', 'week', 'month']).optional(),
+      day: date.optional(),
+      filter: z.enum(['all', 'to_glance', 'on_hold', 'waiting', 'approved', 'rejected']).optional(),
+    }),
+    write: false,
+    types: STORES,
+    call: (a) => ({
+      method: 'GET',
+      path: '/checkout/coupon-orders',
+      query: { period: a.period, day: a.day, filter: a.filter },
+    }),
+  }),
+
   // Write tools: create and change only, never delete.
+  tool({
+    name: 'glance_coupon',
+    title: 'Mark a coupon a bank SMS approved as looked at',
+    description:
+      'For a coupon in coupon_purchases with state to_glance or on_hold: looks_right ends the glance (and a hold); something_wrong puts it on hold with a note (required). Neither takes coupon money back or adds any; a wrong coupon is fixed with a coupon adjustment by an admin. Audited.',
+    input: z.object({
+      coupon_order_id: id('coupon order'),
+      result: z.enum(['looks_right', 'something_wrong']),
+      note: z
+        .string()
+        .max(300)
+        .optional()
+        .describe('What looks wrong. Required for something_wrong.'),
+    }),
+    write: true,
+    types: STORES,
+    call: (a) => ({
+      method: 'POST',
+      path: `/checkout/coupon-orders/${a.coupon_order_id}/glance`,
+      body: { result: a.result, ...(a.note ? { note: a.note } : {}) },
+    }),
+  }),
+
   tool({
     name: 'create_product',
     title: 'Create a product',

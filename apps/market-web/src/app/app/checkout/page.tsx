@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
+import { CouponPurchases } from '../../../components/coupon-purchases';
 import { JoinPoster } from '../../../components/join-poster';
 import { SpeakerSetup } from '../../../components/speaker-setup';
 import { TextChat } from '../../../components/text-chat';
@@ -928,7 +929,7 @@ function TransferHistory({ admin, onChange }: { admin: boolean; onChange: () => 
     const cls =
       i.status === 'rejected' || i.status === 'refunded'
         ? 'bad'
-        : i.status === 'pending_payment'
+        : i.status === 'pending_payment' || i.status === 'cancelled'
           ? 'grey'
           : 'ok';
     return <span className={`pill ${cls}`}>{t(STATUS[i.status] ?? i.status)}</span>;
@@ -2695,6 +2696,7 @@ function Coupons() {
 
   return (
     <div className="stack">
+      <CouponPurchases />
       <section className="card stack">
         <h2 style={{ margin: 0 }}>{t('Coupon offers')}</h2>
         <span className="muted small">

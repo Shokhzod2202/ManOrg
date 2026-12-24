@@ -12,6 +12,7 @@ import { BankSmsService } from './bank-sms.service';
 import { CheckoutController } from './checkout.controller';
 import { CheckoutService } from './checkout.service';
 import { ClientChatService } from './client-chat.service';
+import { CouponOrdersService } from './coupon-orders.service';
 import { SpeakerController, SpeakerLinkController } from './speaker.controller';
 import { SpeakerService } from './speaker.service';
 import { UnregisteredScansService } from './unregistered-scans.service';
@@ -33,6 +34,7 @@ import { UnregisteredScansService } from './unregistered-scans.service';
     ClientService,
     CheckoutService,
     ClientChatService,
+    CouponOrdersService,
     BankSmsService,
     UnregisteredScansService,
     SpeakerService,

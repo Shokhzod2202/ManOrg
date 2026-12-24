@@ -2814,4 +2814,32 @@ export const uz: Record<string, string> = {
     'Past: ism shart emas. Summaning 95–105%, 5 daqiqa ichida. Summa aniq bo‘lmasa, belgilanadi va sizga xabar beriladi.',
   'When one pending transfer passes the level you pick (name, amount and time between the deposit and the transfer), it is approved on its own. A one-letter typo in a long name still counts when the amount is exact. Anything unclear stays in To check, marked SMS received, for {hours} hours. A transfer is never rejected from a message.':
     'Tanlagan darajangizdan (ism, summa va pul tushishi bilan o‘tkazma orasidagi vaqt) bitta kutilayotgan o‘tkazma o‘tsa, u o‘zi tasdiqlanadi. Summa aniq bo‘lsa, uzun ismdagi bitta harf xatosi ham hisoblanadi. Noaniqlari {hours} soat davomida “Tekshirish”da “SMS keldi” belgisi bilan qoladi. Xabar orqali o‘tkazma hech qachon rad etilmaydi.',
+  'A bank message approved these on their own. Compare each with your bank app. Nothing here takes coupon money back.':
+    'Bularni bank xabari o‘zi tasdiqladi. Har birini bank ilovangiz bilan solishtiring. Bu yerda kupon puli qaytarib olinmaydi.',
+  'Bank message · looked at': 'Bank xabari · ko‘rildi',
+  'Bank message': 'Bank xabari',
+  'Coupon purchases': 'Kupon xaridlari',
+  Earlier: 'Oldingi',
+  'Looks right': 'To‘g‘ri',
+  'No coupons were bought in this period.': 'Bu davrda kupon sotib olinmagan.',
+  'Nothing to glance at. Every coupon a bank message approved has been looked at.':
+    'Ko‘rib chiqadigan narsa yo‘q. Bank xabari tasdiqlagan barcha kuponlar ko‘rildi.',
+  'On hold by {name}: “{note}”': '{name} to‘xtatdi: “{note}”',
+  'On hold': 'To‘xtatilgan',
+  'Paid {paid} for {total}': '{total} o‘rniga {paid} to‘landi',
+  Period: 'Davr',
+  'Put on hold': 'To‘xtatish',
+  'Received and value given count coupons approved in this period. Used is coupon money spent in this period; still unused is what clients hold today.':
+    'Olingan va berilgan summa shu davrda tasdiqlangan kuponlar bo‘yicha. Ishlatilgan — shu davrda sarflangan kupon puli; ishlatilmagan — mijozlarda bugun qolgani.',
+  'Received · {n} coupons': 'Olindi · {n} ta kupon',
+  'See the transfer screenshot': 'O‘tkazma skrinshotini ko‘rish',
+  'Sender name': 'Yuboruvchi ismi',
+  'Something’s wrong': 'Nimadir noto‘g‘ri',
+  'Still unused': 'Ishlatilmagan',
+  'To glance at': 'Ko‘rib chiqish',
+  Used: 'Ishlatilgan',
+  'Value given': 'Berilgan qiymat',
+  'Waiting for a check': 'Tekshiruv kutilmoqda',
+  'What looks wrong? e.g. The bank shows a smaller amount':
+    'Nima noto‘g‘ri? Masalan: bankda kamroq summa ko‘rinyapti',
 };

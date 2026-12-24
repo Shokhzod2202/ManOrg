@@ -42,6 +42,13 @@ import {
   unregisteredListSchema,
 } from './checkout.schemas';
 import { CheckoutService } from './checkout.service';
+import {
+  type CouponGlanceInput,
+  couponGlanceSchema,
+  type CouponOrdersQuery,
+  couponOrdersQuerySchema,
+} from './coupon-orders.schemas';
+import { CouponOrdersService } from './coupon-orders.service';
 import { ClientChatService } from './client-chat.service';
 import { UnregisteredScansService } from './unregistered-scans.service';
 
@@ -57,7 +64,32 @@ export class CheckoutController {
     private readonly checkout: CheckoutService,
     private readonly chat: ClientChatService,
     private readonly unregistered: UnregisteredScansService,
+    private readonly coupons: CouponOrdersService,
   ) {}
+
+  /** Decided 2026-12-24 (owner): coupon purchases apart, with day/week/month history. */
+  @Get('coupon-orders')
+  @RequireOrg('checkout.transfers.review')
+  couponOrders(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(couponOrdersQuerySchema) q: CouponOrdersQuery,
+  ) {
+    return this.coupons.list(user, org, q);
+  }
+
+  /** "Looks right" or "Something's wrong" on a coupon a bank SMS approved; audited. */
+  @Post('coupon-orders/:id/glance')
+  @HttpCode(200)
+  @RequireOrg('checkout.transfers.review')
+  glanceCouponOrder(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(couponGlanceSchema) body: CouponGlanceInput,
+  ) {
+    return this.coupons.glance(user, org, id, body);
+  }
 
   /** Decided 2026-12-12 (owner): barcodes shoppers scanned that the store has not registered. */
   @Get('unregistered-scans')

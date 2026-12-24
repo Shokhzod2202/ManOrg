@@ -7744,6 +7744,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkout/coupon-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Coupon purchases apart from purchase transfers, by day, week or month
+         * @description Decided 2026-12-24 (owner): coupons clients bought by bank transfer get their own list and history. period day, week (Monday to Sunday, Asia/Seoul) or month around day (default today). filter all, approved and rejected follow the period; to_glance (approved by a bank SMS, not yet looked at), on_hold and waiting (transfer sent, not decided) list every open one whatever the period, so none is missed. At most 500 rows, newest first. summary covers the period: coupons bought (approved), money received (their price), coupon value given, coupon money spent at this store in the period (used), and the coupon money still unused now (the sum of this store's coupon ledger). open counts the open lists. Each item carries the bank SMS that confirmed it, when there is one. Staff who review transfers may read it.
+         */
+        get: operations["listCouponOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/coupon-orders/{id}/glance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Looks right, or something's wrong, on a coupon a bank SMS approved; audited
+         * @description Decided 2026-12-24 (owner): a coupon a bank SMS approved on its own waits in "To glance at". looks_right ends the glance, and a hold. something_wrong (a note is required) puts it on hold, shown as On hold with the note. Neither takes coupon money back or adds any: a wrong coupon is fixed with a coupon adjustment, so a client never loses money by mistake. Only an approved, auto-approved coupon not yet looked at (409 NOT_TO_GLANCE otherwise); a hold twice is 409 ALREADY_HELD. Writes coupon_order.glance_ok or coupon_order.hold.
+         */
+        post: operations["glanceCouponOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkout/purchases": {
         parameters: {
             query?: never;
@@ -28663,6 +28703,167 @@ export interface operations {
                     "application/json": {
                         order: {
                             [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listCouponOrders: {
+        parameters: {
+            query?: {
+                period?: "day" | "week" | "month";
+                /** @description Any day in the period, YYYY-MM-DD (Asia/Seoul). */
+                day?: string;
+                filter?: "all" | "to_glance" | "on_hold" | "waiting" | "approved" | "rejected";
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        period: "day" | "week" | "month";
+                        /** Format: date */
+                        day: string;
+                        /**
+                         * Format: date
+                         * @description First day of the period.
+                         */
+                        from: string;
+                        /**
+                         * Format: date
+                         * @description Last day of the period.
+                         */
+                        to: string;
+                        filter: string;
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            receiptNo: string;
+                            client: {
+                                /** Format: uuid */
+                                userId: string;
+                                name: string;
+                            };
+                            /** @description Money the client transfers */
+                            price: number;
+                            /** @description Coupon money the client gets. */
+                            value: number;
+                            /** @enum {string} */
+                            status: "pending_payment" | "approved" | "rejected" | "cancelled";
+                            /** @enum {string} */
+                            state: "waiting" | "to_glance" | "on_hold" | "approved" | "rejected" | "cancelled";
+                            /** Format: date-time */
+                            sentAt?: string | null;
+                            senderName?: string | null;
+                            /** Format: date-time */
+                            reviewedAt?: string | null;
+                            reviewedBy?: string | null;
+                            rejectReason?: string | null;
+                            autoApproved: boolean;
+                            /** Format: date-time */
+                            glancedAt: string | null;
+                            held: {
+                                /** Format: date-time */
+                                at: string;
+                                by: string | null;
+                                note: string;
+                            } | null;
+                            amountDiffers?: boolean;
+                            sms: {
+                                amount: number | null;
+                                depositor: string | null;
+                                /** Format: date-time */
+                                receivedAt: string;
+                                matchKind: string | null;
+                                matchScore: number | null;
+                            } | null;
+                            proof?: {
+                                url?: string;
+                                type?: string;
+                            } | null;
+                        }[];
+                        summary: {
+                            bought: number;
+                            received: number;
+                            valueGiven: number;
+                            used: number;
+                            unused: number;
+                            rejected: number;
+                        };
+                        open: {
+                            toGlance: number;
+                            onHold: number;
+                            waiting: number;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    glanceCouponOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    result: "looks_right" | "something_wrong";
+                    /** @description Required for something_wrong. */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        order: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            state: "waiting" | "to_glance" | "on_hold" | "approved" | "rejected" | "cancelled";
+                            /** Format: date-time */
+                            glancedAt: string | null;
+                            held: {
+                                /** Format: date-time */
+                                at?: string;
+                                note?: string;
+                            } | null;
                         };
                     };
                 };
