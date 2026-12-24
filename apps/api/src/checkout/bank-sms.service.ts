@@ -579,12 +579,21 @@ export class BankSmsService {
         sentAt: { not: null },
         transferAmount: { gt: 0 },
       },
-      select: { id: true, transferAmount: true, senderName: true, sentAt: true },
+      select: { id: true, userId: true, transferAmount: true, senderName: true, sentAt: true },
     });
     const coupons = await tx.couponOrder.findMany({
       where: { organizationId, status: 'pending_payment', sentAt: { not: null } },
-      select: { id: true, price: true, senderName: true, sentAt: true },
+      select: { id: true, userId: true, price: true, senderName: true, sentAt: true },
     });
+    const clients = [...new Set([...purchases, ...coupons].map((r) => r.userId))];
+    const remembered = clients.length
+      ? await tx.clientBankName.findMany({
+          where: { organizationId, userId: { in: clients }, forgottenAt: null },
+          select: { userId: true, normalized: true },
+        })
+      : [];
+    const knownNames = (userId: string) =>
+      remembered.filter((r) => r.userId === userId).map((r) => r.normalized);
     return [
       ...purchases.flatMap((p) =>
         p.sentAt
@@ -595,6 +604,7 @@ export class BankSmsService {
                 amount: p.transferAmount,
                 senderName: p.senderName,
                 sentAt: p.sentAt,
+                knownNames: knownNames(p.userId),
               },
             ]
           : [],
@@ -608,6 +618,7 @@ export class BankSmsService {
                 amount: o.price,
                 senderName: o.senderName,
                 sentAt: o.sentAt,
+                knownNames: knownNames(o.userId),
               },
             ]
           : [],
@@ -678,6 +689,7 @@ export class BankSmsService {
           depositor,
           matchKind,
           level,
+          ...(decision.knownName ? { knownName: true } : {}),
           matchScore: decision.matchScore,
           amountDiffers: decision.amountDiffers,
           smsAmount,
@@ -726,6 +738,7 @@ export class BankSmsService {
         depositor,
         matchKind,
         level,
+        ...(decision.knownName ? { knownName: true } : {}),
         matchScore: decision.matchScore,
         amountDiffers: decision.amountDiffers,
         smsAmount,

@@ -1705,6 +1705,64 @@ function ClientPoints({
   );
 }
 
+/**
+ * Decided 2026-12-24 (owner, decision 2): bank deposit names the store remembers for a client,
+ * saved when someone approved a transfer whose deposit name did not match. A deposit from one of
+ * them is matched on its own. Forget stops that; the history stays.
+ */
+function ClientBankNames({
+  userId,
+  names,
+  onChanged,
+}: {
+  userId: string;
+  names: { id: string; name: string; createdAt: string; createdBy: string | null }[];
+  onChanged: () => void;
+}) {
+  const act = useAction();
+  const forget = async (id: string) => {
+    const ok = await act.run(() => post(`/checkout/clients/${userId}/bank-names/${id}/forget`));
+    if (ok) onChanged();
+  };
+  return (
+    <section className="card stack" data-testid="client-bank-names">
+      <b className="small">{t('Bank names we know')}</b>
+      {names.length ? (
+        names.map((n) => (
+          <div key={n.id} className="row between" data-testid="client-bank-name">
+            <span style={{ minWidth: 0 }}>
+              <b>{n.name}</b>
+              <span className="muted small">
+                {' '}
+                ·{' '}
+                {n.createdBy
+                  ? t('saved by {name}, {time}', { name: n.createdBy, time: time(n.createdAt) })
+                  : time(n.createdAt)}
+              </span>
+            </span>
+            <button
+              type="button"
+              className="ghost"
+              disabled={act.busy}
+              onClick={() => void forget(n.id)}
+              data-testid="forget-bank-name"
+            >
+              {t('Forget')}
+            </button>
+          </div>
+        ))
+      ) : (
+        <span className="muted small">
+          {t(
+            'None yet. When you approve a transfer whose bank name differs, that name is kept here and matched next time.',
+          )}
+        </span>
+      )}
+      <ErrorNote error={act.error} />
+    </section>
+  );
+}
+
 function ClientDetail({
   userId,
   name,
@@ -1721,6 +1779,7 @@ function ClientDetail({
     () =>
       get<{
         client: { couponBalance: number; points?: number };
+        bankNames?: { id: string; name: string; createdAt: string; createdBy: string | null }[];
         pointHistory?: {
           id: string;
           amount: number;
@@ -1775,6 +1834,11 @@ function ClientDetail({
             userId={userId}
             points={d.client.points ?? 0}
             history={d.pointHistory ?? []}
+            onChanged={() => void state.reload()}
+          />
+          <ClientBankNames
+            userId={userId}
+            names={d.bankNames ?? []}
             onChanged={() => void state.reload()}
           />
           <form className="co-adjust" onSubmit={save}>
