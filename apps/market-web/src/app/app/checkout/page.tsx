@@ -255,7 +255,7 @@ function ProofView({ proof }: { proof?: Proof | null }) {
   if (!proof) {
     return (
       <span className="muted small" data-testid="no-proof">
-        {t('No screenshot (sent before screenshots were required).')}
+        {t('No screenshot: this transfer is checked by name and amount.')}
       </span>
     );
   }

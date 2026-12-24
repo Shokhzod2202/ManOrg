@@ -16683,9 +16683,11 @@ paths:
                   type: string
                   enum: [low, normal, high]
                   description: >-
-                    How close the depositor must be: low 20%, normal 50% (default), high 80%.
-                    Low also allows a deposit from 90% to 110% of the order. Omitted keeps the
-                    saved level.
+                    Decided 2026-12-24 (owner). Low: name not needed, deposit 95%-105% of the
+                    transfer, within 5 minutes of it being marked sent. Normal (default): name
+                    30%, 95%-105%, 2 minutes. High: name 50%, the exact amount, 1 minute. A
+                    one-letter typo in a word of 6 letters or more counts when the amount is
+                    exact. Omitted keeps the saved level.
       responses:
         '200':
           description: OK.
@@ -16772,7 +16774,7 @@ paths:
                         matchKind:
                           type: string
                           nullable: true
-                          enum: [exact, truncated, partial, name_mismatch]
+                          enum: [exact, truncated, partial, name_mismatch, by_hand]
                         matchLevel: { type: string, nullable: true, enum: [low, normal, high] }
                         matchScore: { type: integer, nullable: true }
                         amountDiffers: { type: boolean }
@@ -16823,9 +16825,12 @@ paths:
         Public. Authenticated by the webhook secret as a Bearer token, an X-Bank-Sms-Token header,
         the token query, or an HMAC-SHA256 of the raw body in X-Bank-Sms-Signature (sha256=<hex>).
         Text or JSON. The raw message is stored. The same message (its hash) is accepted once.
-        Rate-limited. The amount must match exactly, and exactly one pending transfer inside the
-        window must match at the store's name level (high, normal or low). Low may approve when
-        the name differs and tells the store. Anything else stays for a person and is never rejected.
+        Rate-limited. Decided 2026-12-24 (owner): exactly one pending transfer must pass the
+        store's level, counting from when this message arrived and when the client marked the
+        transfer sent, either way round. Low: name not needed, 95%-105% of the amount, 5 minutes.
+        Normal: name 30%, 95%-105%, 2 minutes. High: name 50%, exact amount, 1 minute. When several
+        pass, the only exact amount wins. Anything else stays for a person (flagged up to the
+        48-hour window) and is never rejected.
       tags: [checkout]
       security: []
       parameters:
@@ -16883,7 +16888,7 @@ paths:
                   matchKind:
                     type: string
                     nullable: true
-                    enum: [exact, truncated, partial, name_mismatch]
+                    enum: [exact, truncated, partial, name_mismatch, by_hand]
                   matchLevel:
                     type: string
                     nullable: true
@@ -16897,8 +16902,8 @@ paths:
                   amountDiffers:
                     type: boolean
                     description: >-
-                      True when Low approved a deposit from 90% to 110% of the order that was
-                      not the exact total.
+                      True when a deposit from 95% to 105% of the transfer, not the exact total,
+                      was approved (Low or Normal).
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -17525,6 +17530,11 @@ paths:
     post:
       operationId: reviewClientPurchase
       summary: Approve or reject a transfer, or tick off one approved automatically; audited (HC-6)
+      description: >-
+        Decided 2026-12-24 (owner): approving links the bank message that was waiting for this
+        transfer, so it no longer reads "Needs a person": not yet used, from 30 minutes before the
+        transfer was marked sent (at most 48 hours ago), for 95% to 105% of the amount, the exact
+        amount first, then the nearest in time. Its matchKind is by_hand. The audit row names it.
       tags:
         - checkout
       parameters:
@@ -17580,6 +17590,11 @@ paths:
     post:
       operationId: reviewCouponOrder
       summary: Approve or reject a coupon transfer, or tick it off; audited (HC-6, HC-9)
+      description: >-
+        Decided 2026-12-24 (owner): approving links the bank message that was waiting for this
+        transfer, so it no longer reads "Needs a person": not yet used, from 30 minutes before the
+        transfer was marked sent (at most 48 hours ago), for 95% to 105% of the amount, the exact
+        amount first, then the nearest in time. Its matchKind is by_hand. The audit row names it.
       tags:
         - checkout
       parameters:
@@ -19476,8 +19491,8 @@ components:
         amountDiffers:
           type: boolean
           description: >-
-            Low approved a deposit from 90% to 110% of this transfer that was not the exact
-            total (decided 2026-12-11).
+            A deposit from 95% to 105% of this transfer, not the exact total, was approved (Low
+            or Normal, decided 2026-12-24).
         smsDepositAmount:
           type: integer
           nullable: true

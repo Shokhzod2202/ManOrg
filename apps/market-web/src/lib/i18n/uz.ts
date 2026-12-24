@@ -2406,6 +2406,7 @@ export const uz: Record<string, string> = {
   'When one pending transfer in the last {hours} hours is close enough in name, and in amount, for the level you pick, it is approved on its own. Low allows a deposit from 90% to 110% of the order. Anything unclear stays in To check, marked SMS received. A transfer is never rejected from a message.':
     'Oxirgi {hours} soat ichida bitta kutilayotgan o‘tkazma ism va summa bo‘yicha tanlangan darajada yaqin bo‘lsa, o‘zi tasdiqlanadi. Past daraja buyurtmaning 90% dan 110% gacha tushumni qabul qiladi. Noaniq holat Tekshirishda qoladi va SMS keldi deb belgilanadi. Xabar tufayli o‘tkazma rad etilmaydi.',
   'Name matching': 'Ismni solishtirish',
+  'Matching level': 'Moslik darajasi',
   High: 'Yuqori',
   Normal: 'O‘rtacha',
   Low: 'Past',
@@ -2802,4 +2803,15 @@ export const uz: Record<string, string> = {
   'Make Manual supplier': 'Qo‘lda qo‘shilgan yetkazib beruvchiga aylantirish',
   'Now a Manual supplier: {n} items came along with their prices. Change them any time.':
     'Endi qo‘lda qo‘shilgan yetkazib beruvchi: {n} ta mahsulot narxi bilan ko‘chdi. Ularni istalgan vaqtda o‘zgartiring.',
+  'Approved by a person': 'Xodim tasdiqladi',
+  'No screenshot: this transfer is checked by name and amount.':
+    'Skrinshot yo‘q: bu o‘tkazma ism va summa bo‘yicha tekshiriladi.',
+  'High: at least half the name, the exact amount, and within 1 minute of the transfer being marked sent.':
+    'Yuqori: ismning kamida yarmi, aniq summa va o‘tkazma yuborilgan deb belgilanganidan keyin 1 daqiqa ichida.',
+  'Normal: at least 30% of the name, 95% to 105% of the amount, and within 2 minutes.':
+    'O‘rtacha: ismning kamida 30%, summaning 95–105% va 2 daqiqa ichida.',
+  'Low: the name is not needed. 95% to 105% of the amount, within 5 minutes. If the amount is not exact, it is marked and you are told.':
+    'Past: ism shart emas. Summaning 95–105%, 5 daqiqa ichida. Summa aniq bo‘lmasa, belgilanadi va sizga xabar beriladi.',
+  'When one pending transfer passes the level you pick (name, amount and time between the deposit and the transfer), it is approved on its own. A one-letter typo in a long name still counts when the amount is exact. Anything unclear stays in To check, marked SMS received, for {hours} hours. A transfer is never rejected from a message.':
+    'Tanlagan darajangizdan (ism, summa va pul tushishi bilan o‘tkazma orasidagi vaqt) bitta kutilayotgan o‘tkazma o‘tsa, u o‘zi tasdiqlanadi. Summa aniq bo‘lsa, uzun ismdagi bitta harf xatosi ham hisoblanadi. Noaniqlari {hours} soat davomida “Tekshirish”da “SMS keldi” belgisi bilan qoladi. Xabar orqali o‘tkazma hech qachon rad etilmaydi.',
 };

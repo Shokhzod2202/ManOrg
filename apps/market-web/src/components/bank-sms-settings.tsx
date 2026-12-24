@@ -36,21 +36,21 @@ const LEVELS: { id: 'low' | 'normal' | 'high'; label: string; hint: string }[] =
     id: 'high',
     label: mark('High'),
     hint: mark(
-      'High needs the name to be at least 80% the same. A bank that cuts the name short still counts. The amount must be exact.',
+      'High: at least half the name, the exact amount, and within 1 minute of the transfer being marked sent.',
     ),
   },
   {
     id: 'normal',
     label: mark('Normal'),
     hint: mark(
-      'Normal needs the name to be at least 50% the same. A family name on its own is about half. The amount must be exact.',
+      'Normal: at least 30% of the name, 95% to 105% of the amount, and within 2 minutes.',
     ),
   },
   {
     id: 'low',
     label: mark('Low'),
     hint: mark(
-      'Low needs the name to be at least 20% the same, and a deposit from 90% to 110% of the order. If the amount is not exact, it is marked and the store is told.',
+      'Low: the name is not needed. 95% to 105% of the amount, within 5 minutes. If the amount is not exact, it is marked and you are told.',
     ),
   },
 ];
@@ -60,6 +60,7 @@ const MATCH_KIND: Record<string, string> = {
   truncated: mark('Cut-off name'),
   partial: mark('Partial name'),
   name_mismatch: mark('Name differs'),
+  by_hand: mark('Approved by a person'),
 };
 
 interface Message {
@@ -68,7 +69,7 @@ interface Message {
   amount: number | null;
   depositor: string | null;
   result: string;
-  matchKind: 'exact' | 'truncated' | 'partial' | 'name_mismatch' | null;
+  matchKind: 'exact' | 'truncated' | 'partial' | 'name_mismatch' | 'by_hand' | null;
   matchLevel: 'low' | 'normal' | 'high' | null;
   matchScore: number | null;
   amountDiffers: boolean;
@@ -158,7 +159,7 @@ export function BankSmsSection() {
           <>
             <p className="muted small">
               {t(
-                'When one pending transfer in the last {hours} hours is close enough in name, and in amount, for the level you pick, it is approved on its own. Low allows a deposit from 90% to 110% of the order. Anything unclear stays in To check, marked SMS received. A transfer is never rejected from a message.',
+                'When one pending transfer passes the level you pick (name, amount and time between the deposit and the transfer), it is approved on its own. A one-letter typo in a long name still counts when the amount is exact. Anything unclear stays in To check, marked SMS received, for {hours} hours. A transfer is never rejected from a message.',
                 { hours: d.settings.windowHours },
               )}
             </p>
@@ -174,7 +175,7 @@ export function BankSmsSection() {
                     )}
             </p>
             <label>
-              {t('Name matching')}
+              {t('Matching level')}
               <select
                 value={nameLevel}
                 onChange={(e) => setNameLevel(e.target.value as 'low' | 'normal' | 'high')}

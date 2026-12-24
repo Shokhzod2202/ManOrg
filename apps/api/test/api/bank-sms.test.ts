@@ -247,6 +247,7 @@ describe('bank SMS auto-confirm', () => {
   });
 
   it('does not approve a match older than 48 hours', async () => {
+    await clearPending();
     const id = await buy('홍길동', 5600);
     await asOwner({ organizationId: storeId, userId: owner.userId }, (tx) =>
       tx.clientPurchase.update({
@@ -344,7 +345,8 @@ describe('bank SMS auto-confirm', () => {
     expect(log.nameLevel).toBe('normal');
   });
 
-  it('at high, approves a cut-off name and leaves a family name for a person', async () => {
+  it('at high, approves a cut-off name or a family name, and leaves a first name for a person', async () => {
+    await clearPending();
     await adm()
       .put('/checkout/bank-sms')
       .send({ bank: 'kb', enabled: true, nameLevel: 'high' })
@@ -359,17 +361,32 @@ describe('bank SMS auto-confirm', () => {
       amountDiffers: false,
       purchaseId: full,
     });
+    // Decided 2026-12-24 (owner): High needs 50%; KHAYDAROV is 9 of 17 letters.
     const family = await buy('Shokhzod Khaydarov', 7200);
-    const partial = await postText(sms(7200, 'KHAYDAROV', 'HIGH2')).expect(200);
-    expect(partial.body).toMatchObject({ result: 'ambiguous', matchKind: null, purchaseId: null });
+    const half = await postText(sms(7200, 'KHAYDAROV', 'HIGH2')).expect(200);
+    expect(half.body).toMatchObject({ result: 'approved', matchScore: 53, purchaseId: family });
+    // SHOKHZOD alone is 8 of 17: below 50%.
+    const first = await buy('Shokhzod Khaydarov', 7300);
+    const short = await postText(sms(7300, 'SHOKHZOD', 'HIGH3')).expect(200);
+    expect(short.body).toMatchObject({ result: 'ambiguous', matchKind: null, purchaseId: null });
     const waiting = (await adm().get('/checkout/transfers').expect(200)).body.purchases;
-    expect(waiting.find((p: { id: string }) => p.id === family)).toMatchObject({
+    expect(waiting.find((p: { id: string }) => p.id === first)).toMatchObject({
       status: 'pending_payment',
       smsReceived: true,
     });
+    // High needs the exact amount.
+    const exact = await buy('Shokhzod Khaydarov', 7700);
+    const less = await postText(sms(7690, 'SHOKHZOD KHAYDAROV', 'HIGH4')).expect(200);
+    expect(less.body).toMatchObject({ result: 'ambiguous', purchaseId: null });
+    expect(
+      (await adm().get('/checkout/transfers').expect(200)).body.purchases.find(
+        (p: { id: string }) => p.id === exact,
+      ).status,
+    ).toBe('pending_payment');
   });
 
   it('at normal, approves a family name that covers about half', async () => {
+    await clearPending();
     await adm()
       .put('/checkout/bank-sms')
       .send({ bank: 'kb', enabled: true, nameLevel: 'normal' })
@@ -385,18 +402,20 @@ describe('bank SMS auto-confirm', () => {
     });
   });
 
-  it('at low, does not approve a name below 20%, and flags two orders in the band', async () => {
+  it('at low, approves any name with the amount and time, and flags two orders in the band', async () => {
+    await clearPending();
     await adm()
       .put('/checkout/bank-sms')
       .send({ bank: 'kb', enabled: true, nameLevel: 'low' })
       .expect(200);
+    // Decided 2026-12-24 (owner): Low needs no name match.
     const id = await buy('홍길동', 7400);
     const res = await postText(sms(7400, 'KIM CHULSU', 'LOW1')).expect(200);
-    expect(res.body).toMatchObject({ result: 'ambiguous', matchKind: null, purchaseId: null });
-    const waiting = (await adm().get('/checkout/transfers').expect(200)).body.purchases;
-    expect(waiting.find((p: { id: string }) => p.id === id)).toMatchObject({
-      status: 'pending_payment',
-      smsReceived: true,
+    expect(res.body).toMatchObject({
+      result: 'approved',
+      matchKind: 'name_mismatch',
+      matchScore: 0,
+      purchaseId: id,
     });
 
     const a = await buy('Shokhzod Khaydarov', 7500);
@@ -408,28 +427,18 @@ describe('bank SMS auto-confirm', () => {
     expect(again.find((p: { id: string }) => p.id === b).smsReceived).toBe(true);
   });
 
-  it('at low, approves a deposit within 10% and marks that the amount differs', async () => {
+  it('at low and normal, approves a deposit from 95% and marks that the amount differs', async () => {
+    await clearPending();
     await adm()
       .put('/checkout/bank-sms')
       .send({ bank: 'kb', enabled: true, nameLevel: 'low' })
       .expect(200);
-    // Earlier examples left other pending transfers. Clear them so this band has one order.
-    await asOwner({ organizationId: storeId, userId: owner.userId }, async (tx) => {
-      await tx.clientPurchase.updateMany({
-        where: { organizationId: storeId, status: 'pending_payment' },
-        data: { status: 'cancelled' },
-      });
-      await tx.couponOrder.updateMany({
-        where: { organizationId: storeId, status: 'pending_payment' },
-        data: { status: 'cancelled' },
-      });
-    });
     const close = await buy('홍길동', 5900);
-    const paid = await postText(sms(5500, '홍길동', 'BAND1')).expect(200);
+    const paid = await postText(sms(5700, '홍길동', 'BAND1')).expect(200);
     expect(paid.body).toMatchObject({
       result: 'approved',
       purchaseId: close,
-      amount: 5500,
+      amount: 5700,
       amountDiffers: true,
       matchLevel: 'low',
       matchScore: 100,
@@ -439,7 +448,7 @@ describe('bank SMS auto-confirm', () => {
       transfers.notChecked.purchases.find((p: { id: string }) => p.id === close),
     ).toMatchObject({
       amountDiffers: true,
-      smsDepositAmount: 5500,
+      smsDepositAmount: 5700,
       transferAmount: 5900,
       autoApproved: true,
       status: 'paid',
@@ -447,7 +456,7 @@ describe('bank SMS auto-confirm', () => {
     const rows = await auditFor(close, { organizationId: storeId, userId: owner.userId });
     expect(rows.find((r) => r.action === 'client_purchase.sms_auto_approve')?.after).toMatchObject({
       amountDiffers: true,
-      smsAmount: 5500,
+      smsAmount: 5700,
       amount: 5900,
       matchScore: 100,
       level: 'low',
@@ -465,20 +474,20 @@ describe('bank SMS auto-confirm', () => {
           amountDiffers?: boolean;
         };
         return (
-          payload.purchaseId === close && payload.paid === 5500 && payload.amountDiffers === true
+          payload.purchaseId === close && payload.paid === 5700 && payload.amountDiffers === true
         );
       }),
     ).toBe(true);
     const log = (await adm().get('/checkout/bank-sms').expect(200)).body.settings.messages;
     expect(log[0]).toMatchObject({
-      amount: 5500,
+      amount: 5700,
       amountDiffers: true,
       matchScore: 100,
       matchLevel: 'low',
     });
 
     const miss = await buy('홍길동', 10000);
-    const far = await postText(sms(8900, '홍길동', 'BAND2')).expect(200);
+    const far = await postText(sms(9400, '홍길동', 'BAND2')).expect(200);
     expect(far.body).toMatchObject({ result: 'ambiguous', purchaseId: null });
     const pending = (await adm().get('/checkout/transfers').expect(200)).body.purchases;
     expect(pending.find((p: { id: string }) => p.id === miss)).toMatchObject({
@@ -486,18 +495,22 @@ describe('bank SMS auto-confirm', () => {
       smsReceived: true,
     });
 
-    const normalOrder = await buy('홍길동', 5550);
+    await clearPending();
     await adm()
       .put('/checkout/bank-sms')
       .send({ bank: 'kb', enabled: true, nameLevel: 'normal' })
       .expect(200);
-    const exactOnly = await postText(sms(5500, '홍길동', 'BAND3')).expect(200);
-    expect(exactOnly.body).toMatchObject({ result: 'ambiguous', purchaseId: null });
-    const still = (await adm().get('/checkout/transfers').expect(200)).body.purchases;
-    expect(still.find((p: { id: string }) => p.id === normalOrder).status).toBe('pending_payment');
+    const normalOrder = await buy('홍길동', 5550);
+    const near = await postText(sms(5500, '홍길동', 'BAND3')).expect(200);
+    expect(near.body).toMatchObject({
+      result: 'approved',
+      purchaseId: normalOrder,
+      amountDiffers: true,
+    });
   });
 
   it('approves a deposit that arrived before the buyer pressed sent, and uses it once', async () => {
+    await clearPending();
     await adm()
       .put('/checkout/bank-sms')
       .send({ bank: 'kb', enabled: true, nameLevel: 'normal' })
@@ -518,6 +531,39 @@ describe('bank SMS auto-confirm', () => {
     expect(waiting.find((p: { id: string }) => p.id === second)).toMatchObject({
       status: 'pending_payment',
     });
+  });
+
+  it('links the waiting message when a person approves the transfer (24 Dec)', async () => {
+    await clearPending();
+    await adm()
+      .put('/checkout/bank-sms')
+      .send({ bank: 'kb', enabled: true, nameLevel: 'normal' })
+      .expect(200);
+    const id = await buy('Kim Jisoo', 31234);
+    const waiting = await postText(sms(31234, 'PARK MIN', 'BYHAND')).expect(200);
+    expect(waiting.body).toMatchObject({ result: 'ambiguous', purchaseId: null });
+    await adm().post(`/checkout/purchases/${id}/review`).send({ decision: 'approve' }).expect(200);
+    const log = (await adm().get('/checkout/bank-sms').expect(200)).body.settings.messages;
+    const linked = log.find(
+      (m: { amount: number; depositor: string }) =>
+        m.amount === 31234 && m.depositor === 'PARK MIN',
+    );
+    expect(linked).toMatchObject({ result: 'approved', matchKind: 'by_hand', matchLevel: null });
+    const rows = await auditFor(id, { organizationId: storeId, userId: owner.userId });
+    expect(rows.find((r) => r.action === 'client_purchase.approve')?.after).toMatchObject({
+      status: 'paid',
+      bankSmsMessageId: linked.id,
+    });
+    // A message used by hand is not used again.
+    const next = await buy('Kim Jisoo', 31234);
+    await adm()
+      .post(`/checkout/purchases/${next}/review`)
+      .send({ decision: 'approve' })
+      .expect(200);
+    const after = await auditFor(next, { organizationId: storeId, userId: owner.userId });
+    expect(after.find((r) => r.action === 'client_purchase.approve')?.after).not.toHaveProperty(
+      'bankSmsMessageId',
+    );
   });
 
   it('reparses a stored 농협 message when the buyer marks the transfer sent', async () => {
@@ -563,6 +609,7 @@ KHAYDAROV 잔액
   });
 
   it('approves a coupon whose deposit arrived before it was marked sent', async () => {
+    await clearPending();
     await adm()
       .put('/checkout/bank-sms')
       .send({ bank: 'kb', enabled: true, nameLevel: 'normal' })
@@ -587,6 +634,23 @@ KHAYDAROV 잔액
     ).toMatchObject({ status: 'approved', autoApproved: true });
   });
 });
+
+/**
+ * Decided 2026-12-24: Normal and Low allow 95% to 105%, so a transfer left waiting by an
+ * earlier example can share the band. Examples that need one candidate clear the others first.
+ */
+async function clearPending(): Promise<void> {
+  await asOwner({ organizationId: storeId, userId: owner.userId }, async (tx) => {
+    await tx.clientPurchase.updateMany({
+      where: { organizationId: storeId, status: 'pending_payment' },
+      data: { status: 'cancelled' },
+    });
+    await tx.couponOrder.updateMany({
+      where: { organizationId: storeId, status: 'pending_payment' },
+      data: { status: 'cancelled' },
+    });
+  });
+}
 
 async function orderOnly(amount: number): Promise<string> {
   if (priceId) await adm().post(`/checkout/app-prices/${priceId}/end`).expect(200);

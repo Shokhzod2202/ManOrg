@@ -97,7 +97,47 @@ export function scorePasses(covered: number, total: number, threshold: number): 
   return covered * 100 >= threshold * total;
 }
 
-export function nameSimilarity(smsName: string, clientName: string): NameScore {
+/** Shortest word a typo is allowed in (decided 2026-12-24). */
+const MIN_TYPO_WORD = 6;
+
+/** True when a and b differ by at most one letter added, removed or changed. */
+export function oneEditApart(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i += 1;
+      j += 1;
+      continue;
+    }
+    edits += 1;
+    if (edits > 1) return false;
+    if (a.length > b.length) i += 1;
+    else if (b.length > a.length) j += 1;
+    else {
+      i += 1;
+      j += 1;
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
+/** `sms` is the start of `word` with at most one typo (the bank cut the rest off). */
+function fuzzyPrefix(word: string, sms: string): boolean {
+  if (sms.length < MIN_TYPO_WORD) return false;
+  return [sms.length - 1, sms.length, sms.length + 1].some(
+    (n) => n >= MIN_TYPO_WORD && n <= word.length && oneEditApart(word.slice(0, n), sms),
+  );
+}
+
+export function nameSimilarity(
+  smsName: string,
+  clientName: string,
+  options: { typos?: boolean } = {},
+): NameScore {
   const tokens = depositorWords(clientName);
   const total = tokens.reduce((n, word) => n + word.length, 0);
   const sms = normalizeDepositor(smsName);
@@ -105,12 +145,12 @@ export function nameSimilarity(smsName: string, clientName: string): NameScore {
   const empty: NameScore = { covered: 0, total, kind: null, percent: 0 };
   if (!sms || !client || total === 0) return empty;
   if (sms === client) return { covered: total, total, kind: 'exact', percent: 100 };
-  if (
+  const cut =
     tokens.join('') === client &&
     sms.length >= MIN_TRUNCATION &&
     sms.length < client.length &&
-    client.startsWith(sms)
-  ) {
+    (client.startsWith(sms) || (!!options.typos && fuzzyPrefix(client, sms)));
+  if (cut) {
     let consumed = 0;
     let covered = 0;
     for (const token of tokens) {
@@ -131,7 +171,13 @@ export function nameSimilarity(smsName: string, clientName: string): NameScore {
   for (const token of tokens) {
     const hit =
       sms.includes(token) ||
-      smsTokens.some((part) => part.length >= MIN_TRUNCATION && token.startsWith(part));
+      smsTokens.some((part) => part.length >= MIN_TRUNCATION && token.startsWith(part)) ||
+      (!!options.typos &&
+        token.length >= MIN_TYPO_WORD &&
+        smsTokens.some(
+          (part) =>
+            part.length >= MIN_TYPO_WORD && (oneEditApart(token, part) || fuzzyPrefix(token, part)),
+        ));
     if (hit) covered += token.length;
   }
   if (covered === 0) return empty;

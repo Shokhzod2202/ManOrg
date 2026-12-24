@@ -2361,6 +2361,7 @@ export const ko: Record<string, string> = {
   'When one pending transfer in the last {hours} hours is close enough in name, and in amount, for the level you pick, it is approved on its own. Low allows a deposit from 90% to 110% of the order. Anything unclear stays in To check, marked SMS received. A transfer is never rejected from a message.':
     '최근 {hours}시간 안에 대기 이체가 하나이고 고른 수준만큼 이름과 금액이 가까우면 스스로 승인됩니다. 낮음은 주문 금액의 90%에서 110%까지 입금을 받습니다. 애매한 것은 확인 목록에 남고 SMS 받음으로 표시됩니다. 문자 때문에 이체가 거절되지는 않습니다.',
   'Name matching': '이름 맞추기',
+  'Matching level': '매칭 수준',
   High: '높음',
   Normal: '보통',
   Low: '낮음',
@@ -2753,4 +2754,15 @@ export const ko: Record<string, string> = {
   'Make Manual supplier': '수동 공급업체로 만들기',
   'Now a Manual supplier: {n} items came along with their prices. Change them any time.':
     '이제 수동 공급업체입니다: 상품 {n}개가 가격과 함께 옮겨졌습니다. 언제든지 바꿀 수 있습니다.',
+  'Approved by a person': '직원이 승인함',
+  'No screenshot: this transfer is checked by name and amount.':
+    '스크린샷 없음: 이 송금은 이름과 금액으로 확인합니다.',
+  'High: at least half the name, the exact amount, and within 1 minute of the transfer being marked sent.':
+    '높음: 이름이 절반 이상 같고, 금액이 정확히 같고, 송금 완료 표시 후 1분 이내여야 합니다.',
+  'Normal: at least 30% of the name, 95% to 105% of the amount, and within 2 minutes.':
+    '보통: 이름의 30% 이상, 금액의 95~105%, 2분 이내여야 합니다.',
+  'Low: the name is not needed. 95% to 105% of the amount, within 5 minutes. If the amount is not exact, it is marked and you are told.':
+    '낮음: 이름은 보지 않습니다. 금액의 95~105%, 5분 이내. 금액이 정확하지 않으면 표시되고 알려 드립니다.',
+  'When one pending transfer passes the level you pick (name, amount and time between the deposit and the transfer), it is approved on its own. A one-letter typo in a long name still counts when the amount is exact. Anything unclear stays in To check, marked SMS received, for {hours} hours. A transfer is never rejected from a message.':
+    "선택한 수준(이름, 금액, 입금과 송금 사이 시간)을 통과하는 대기 중 송금이 하나뿐이면 자동으로 승인됩니다. 금액이 정확하면 긴 이름의 한 글자 오타도 인정됩니다. 불확실한 것은 {hours}시간 동안 '확인할 것'에 'SMS 받음'으로 남습니다. 메시지로 송금이 거절되는 일은 없습니다.",
 };
