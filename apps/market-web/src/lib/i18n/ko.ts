@@ -2765,4 +2765,32 @@ export const ko: Record<string, string> = {
     '낮음: 이름은 보지 않습니다. 금액의 95~105%, 5분 이내. 금액이 정확하지 않으면 표시되고 알려 드립니다.',
   'When one pending transfer passes the level you pick (name, amount and time between the deposit and the transfer), it is approved on its own. A one-letter typo in a long name still counts when the amount is exact. Anything unclear stays in To check, marked SMS received, for {hours} hours. A transfer is never rejected from a message.':
     "선택한 수준(이름, 금액, 입금과 송금 사이 시간)을 통과하는 대기 중 송금이 하나뿐이면 자동으로 승인됩니다. 금액이 정확하면 긴 이름의 한 글자 오타도 인정됩니다. 불확실한 것은 {hours}시간 동안 '확인할 것'에 'SMS 받음'으로 남습니다. 메시지로 송금이 거절되는 일은 없습니다.",
+  'A bank message approved these on their own. Compare each with your bank app. Nothing here takes coupon money back.':
+    '은행 메시지로 자동 승인된 쿠폰입니다. 은행 앱과 하나씩 비교해 보세요. 여기서는 쿠폰 금액이 회수되지 않습니다.',
+  'Bank message · looked at': '은행 메시지 · 확인함',
+  'Bank message': '은행 메시지',
+  'Coupon purchases': '쿠폰 구매',
+  Earlier: '이전',
+  'Looks right': '맞아요',
+  'No coupons were bought in this period.': '이 기간에 구매된 쿠폰이 없습니다.',
+  'Nothing to glance at. Every coupon a bank message approved has been looked at.':
+    '확인할 것이 없습니다. 은행 메시지로 승인된 쿠폰은 모두 확인했습니다.',
+  'On hold by {name}: “{note}”': '{name} 님이 보류: “{note}”',
+  'On hold': '보류',
+  'Paid {paid} for {total}': '{total} 중 {paid} 입금',
+  Period: '기간',
+  'Put on hold': '보류하기',
+  'Received and value given count coupons approved in this period. Used is coupon money spent in this period; still unused is what clients hold today.':
+    '받은 금액과 지급한 금액은 이 기간에 승인된 쿠폰 기준입니다. 사용은 이 기간에 쓴 쿠폰 금액, 미사용은 오늘 고객이 가진 금액입니다.',
+  'Received · {n} coupons': '받음 · 쿠폰 {n}개',
+  'See the transfer screenshot': '송금 스크린샷 보기',
+  'Sender name': '보낸 사람 이름',
+  'Something’s wrong': '뭔가 이상해요',
+  'Still unused': '미사용',
+  'To glance at': '확인할 것',
+  Used: '사용',
+  'Value given': '지급한 금액',
+  'Waiting for a check': '확인 대기',
+  'What looks wrong? e.g. The bank shows a smaller amount':
+    '무엇이 이상한가요? 예: 은행에 더 적은 금액이 보여요',
 };

@@ -17647,6 +17647,217 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /checkout/coupon-orders:
+    get:
+      operationId: listCouponOrders
+      summary: Coupon purchases apart from purchase transfers, by day, week or month
+      description: >-
+        Decided 2026-12-24 (owner): coupons clients bought by bank transfer get their own list and
+        history. period day, week (Monday to Sunday, Asia/Seoul) or month around day (default
+        today). filter all, approved and rejected follow the period; to_glance (approved by a bank
+        SMS, not yet looked at), on_hold and waiting (transfer sent, not decided) list every open
+        one whatever the period, so none is missed. At most 500 rows, newest first. summary covers
+        the period: coupons bought (approved), money received (their price), coupon value given,
+        coupon money spent at this store in the period (used), and the coupon money still unused
+        now (the sum of this store's coupon ledger). open counts the open lists. Each item carries
+        the bank SMS that confirmed it, when there is one. Staff who review transfers may read it.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: period
+          in: query
+          required: false
+          schema: { type: string, enum: [day, week, month], default: day }
+        - name: day
+          in: query
+          required: false
+          description: Any day in the period, YYYY-MM-DD (Asia/Seoul).
+          schema: { type: string, format: date }
+        - name: filter
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, to_glance, on_hold, waiting, approved, rejected]
+            default: all
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [period, day, from, to, filter, items, summary, open]
+                properties:
+                  period: { type: string, enum: [day, week, month] }
+                  day: { type: string, format: date }
+                  from: { type: string, format: date, description: First day of the period. }
+                  to: { type: string, format: date, description: Last day of the period. }
+                  filter: { type: string }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - receiptNo
+                        - client
+                        - price
+                        - value
+                        - status
+                        - state
+                        - autoApproved
+                        - glancedAt
+                        - held
+                        - sms
+                      properties:
+                        id: { type: string, format: uuid }
+                        receiptNo: { type: string }
+                        client:
+                          type: object
+                          required: [userId, name]
+                          properties:
+                            userId: { type: string, format: uuid }
+                            name: { type: string }
+                        price: { type: integer, description: Money the client transfers, in won. }
+                        value: { type: integer, description: Coupon money the client gets. }
+                        status:
+                          type: string
+                          enum: [pending_payment, approved, rejected, cancelled]
+                        state:
+                          type: string
+                          enum: [waiting, to_glance, on_hold, approved, rejected, cancelled]
+                        sentAt: { type: string, format: date-time, nullable: true }
+                        senderName: { type: string, nullable: true }
+                        reviewedAt: { type: string, format: date-time, nullable: true }
+                        reviewedBy: { type: string, nullable: true }
+                        rejectReason: { type: string, nullable: true }
+                        autoApproved: { type: boolean }
+                        glancedAt: { type: string, format: date-time, nullable: true }
+                        held:
+                          type: object
+                          nullable: true
+                          required: [at, by, note]
+                          properties:
+                            at: { type: string, format: date-time }
+                            by: { type: string, nullable: true }
+                            note: { type: string }
+                        amountDiffers: { type: boolean }
+                        sms:
+                          type: object
+                          nullable: true
+                          required: [amount, depositor, receivedAt, matchKind, matchScore]
+                          properties:
+                            amount: { type: integer, nullable: true }
+                            depositor: { type: string, nullable: true }
+                            receivedAt: { type: string, format: date-time }
+                            matchKind: { type: string, nullable: true }
+                            matchScore: { type: integer, nullable: true }
+                        proof:
+                          type: object
+                          nullable: true
+                          properties:
+                            url: { type: string }
+                            type: { type: string }
+                  summary:
+                    type: object
+                    required: [bought, received, valueGiven, used, unused, rejected]
+                    properties:
+                      bought: { type: integer }
+                      received: { type: integer }
+                      valueGiven: { type: integer }
+                      used: { type: integer }
+                      unused: { type: integer }
+                      rejected: { type: integer }
+                  open:
+                    type: object
+                    required: [toGlance, onHold, waiting]
+                    properties:
+                      toGlance: { type: integer }
+                      onHold: { type: integer }
+                      waiting: { type: integer }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/coupon-orders/{id}/glance:
+    post:
+      operationId: glanceCouponOrder
+      summary: Looks right, or something's wrong, on a coupon a bank SMS approved; audited
+      description: >-
+        Decided 2026-12-24 (owner): a coupon a bank SMS approved on its own waits in "To glance
+        at". looks_right ends the glance, and a hold. something_wrong (a note is required) puts it
+        on hold, shown as On hold with the note. Neither takes coupon money back or adds any: a
+        wrong coupon is fixed with a coupon adjustment, so a client never loses money by mistake.
+        Only an approved, auto-approved coupon not yet looked at (409 NOT_TO_GLANCE otherwise);
+        a hold twice is 409 ALREADY_HELD. Writes coupon_order.glance_ok or coupon_order.hold.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result]
+              additionalProperties: false
+              properties:
+                result: { type: string, enum: [looks_right, something_wrong] }
+                note:
+                  type: string
+                  maxLength: 300
+                  description: Required for something_wrong.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    type: object
+                    required: [id, state, glancedAt, held]
+                    properties:
+                      id: { type: string, format: uuid }
+                      state:
+                        type: string
+                        enum: [waiting, to_glance, on_hold, approved, rejected, cancelled]
+                      glancedAt: { type: string, format: date-time, nullable: true }
+                      held:
+                        type: object
+                        nullable: true
+                        properties:
+                          at: { type: string, format: date-time }
+                          note: { type: string }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /checkout/purchases:
     get:
       operationId: listStorePurchases
