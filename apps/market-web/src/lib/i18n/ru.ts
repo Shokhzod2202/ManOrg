@@ -2809,4 +2809,32 @@ export const ru: Record<string, string> = {
   'None yet. When you approve a transfer whose bank name differs, that name is kept here and matched next time.':
     'Пока нет. Когда вы подтверждаете перевод с другим именем в банке, это имя сохраняется здесь и в следующий раз совпадёт само.',
   'saved by {name}, {time}': 'сохранил(а) {name}, {time}',
+  'A bank message approved these on their own. Compare each with your bank app. Nothing here takes coupon money back.':
+    'Их подтвердило сообщение банка. Сверьте каждый с банковским приложением. Здесь деньги купона не списываются обратно.',
+  'Bank message · looked at': 'Сообщение банка · проверено',
+  'Bank message': 'Сообщение банка',
+  'Coupon purchases': 'Покупки купонов',
+  Earlier: 'Раньше',
+  'Looks right': 'Всё верно',
+  'No coupons were bought in this period.': 'За этот период купоны не покупали.',
+  'Nothing to glance at. Every coupon a bank message approved has been looked at.':
+    'Проверять нечего. Все купоны, подтверждённые сообщением банка, просмотрены.',
+  'On hold by {name}: “{note}”': 'Приостановил(а) {name}: «{note}»',
+  'On hold': 'Приостановлено',
+  'Paid {paid} for {total}': 'Оплачено {paid} из {total}',
+  Period: 'Период',
+  'Put on hold': 'Приостановить',
+  'Received and value given count coupons approved in this period. Used is coupon money spent in this period; still unused is what clients hold today.':
+    '«Получено» и «выдано» считают купоны, подтверждённые за период. «Использовано» — деньги купонов, потраченные за период; «не использовано» — что у клиентов сегодня.',
+  'Received · {n} coupons': 'Получено · купонов: {n}',
+  'See the transfer screenshot': 'Посмотреть скриншот перевода',
+  'Sender name': 'Имя отправителя',
+  'Something’s wrong': 'Что-то не так',
+  'Still unused': 'Не использовано',
+  'To glance at': 'Проверить',
+  Used: 'Использовано',
+  'Value given': 'Выдано',
+  'Waiting for a check': 'Ждёт проверки',
+  'What looks wrong? e.g. The bank shows a smaller amount':
+    'Что не так? Например: в банке сумма меньше',
 };

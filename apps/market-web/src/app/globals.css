@@ -3696,6 +3696,10 @@ button.co-tab.on {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.coupon-flat {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
 .sender-line {
   display: flex;
   align-items: baseline;

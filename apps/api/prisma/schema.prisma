@@ -3456,6 +3456,11 @@ model CouponOrder {
   smsAmountDiffers  Boolean   @default(false) @map("sms_amount_differs")
   /// The deposit amount from that SMS, so the screen can show it next to the order total.
   smsDepositAmount  Int?      @map("sms_deposit_amount")
+  /// Decided 2026-12-24 (owner): "Something's wrong" on an auto-approved coupon. A hold never
+  /// takes coupon money back; "Looks right" (transfer_checked_at) ends it.
+  heldAt            DateTime? @map("held_at") @db.Timestamptz(3)
+  heldBy            String?   @map("held_by") @db.Uuid
+  heldNote          String?   @map("held_note")
   version           Int       @default(1)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
