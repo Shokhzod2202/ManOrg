@@ -7640,10 +7640,33 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One client with purchases, coupon orders and coupon history (HC-5) */
+        /**
+         * One client with purchases, coupon orders and coupon history (HC-5)
+         * @description Decided 2026-12-24 (owner, decision 2): bankNames lists the bank deposit names the store remembers for this client (saved when a person approved a transfer whose deposit name did not match), newest first, without forgotten ones. Bank SMS matching treats a deposit from one of them as the client's own name.
+         */
         get: operations["getStoreClient"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/clients/{userId}/bank-names/{id}/forget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop matching bank deposits from a name remembered for a client; audited
+         * @description Decided 2026-12-24 (owner, decision 2): admins only (checkout.manage). The name stays in the database marked forgotten, so the history is kept, and bank SMS matching stops using it. 409 ALREADY_FORGOTTEN when it already is; 404 when it is not this store's name for this client. Audited as client_bank_name.forget.
+         */
+        post: operations["forgetClientBankName"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7715,7 +7738,7 @@ export interface paths {
         put?: never;
         /**
          * Approve or reject a transfer, or tick off one approved automatically; audited (HC-6)
-         * @description Decided 2026-12-24 (owner): approving links the bank message that was waiting for this transfer, so it no longer reads "Needs a person": not yet used, from 30 minutes before the transfer was marked sent (at most 48 hours ago), for 95% to 105% of the amount, the exact amount first, then the nearest in time. Its matchKind is by_hand. The audit row names it.
+         * @description Decided 2026-12-24 (owner): approving links the bank message that was waiting for this transfer, so it no longer reads "Needs a person": not yet used, from 30 minutes before the transfer was marked sent (at most 48 hours ago), for 95% to 105% of the amount, the exact amount first, then the nearest in time. Its matchKind is by_hand. The audit row names it. When that deposit name would not pass Normal for the client's sender name, the store remembers it for the client (rememberedBankName in the audit row), so the next deposit from that account matches on its own (owner decision 2).
          */
         post: operations["reviewClientPurchase"];
         delete?: never;
@@ -7735,7 +7758,7 @@ export interface paths {
         put?: never;
         /**
          * Approve or reject a coupon transfer, or tick it off; audited (HC-6, HC-9)
-         * @description Decided 2026-12-24 (owner): approving links the bank message that was waiting for this transfer, so it no longer reads "Needs a person": not yet used, from 30 minutes before the transfer was marked sent (at most 48 hours ago), for 95% to 105% of the amount, the exact amount first, then the nearest in time. Its matchKind is by_hand. The audit row names it.
+         * @description Decided 2026-12-24 (owner): approving links the bank message that was waiting for this transfer, so it no longer reads "Needs a person": not yet used, from 30 minutes before the transfer was marked sent (at most 48 hours ago), for 95% to 105% of the amount, the exact amount first, then the nearest in time. Its matchKind is by_hand. The audit row names it. When that deposit name would not pass Normal for the client's sender name, the store remembers it for the client (rememberedBankName in the audit row), so the next deposit from that account matches on its own (owner decision 2).
          */
         post: operations["reviewCouponOrder"];
         delete?: never;
@@ -28507,6 +28530,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        bankNames?: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            createdBy: string | null;
+                        }[];
+                    } & {
                         [key: string]: unknown;
                     };
                 };
@@ -28515,6 +28547,39 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    forgetClientBankName: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                userId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Forgotten. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     adjustPoints: {

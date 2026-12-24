@@ -32,6 +32,22 @@ function decide(
 describe('bank SMS matching', () => {
   const one = row('p1', 50000, '홍길동');
 
+  it('matches a bank name the store remembered for the client (owner decision 2)', () => {
+    const known = { ...row('p1', 50000, 'Kim Jisoo'), knownNames: ['LEEBANKNAME'] };
+    const d = decide(50000, 'LEE BANKNAME', [known], 'high');
+    expect(d).toMatchObject({ result: 'approved', matchKind: 'exact', knownName: true });
+    expect(d.match?.id).toBe('p1');
+    // Without the remembered name it is for a person.
+    expect(decide(50000, 'LEE BANKNAME', [row('p1', 50000, 'Kim Jisoo')], 'high').result).toBe(
+      'ambiguous',
+    );
+    // On Low, a remembered name breaks a tie between two transfers in the amount and time.
+    const other = row('p2', 50000, 'Park Min');
+    const low = decide(50000, 'LEE BANKNAME', [known, other], 'low');
+    expect(low).toMatchObject({ result: 'approved', knownName: true });
+    expect(low.match?.id).toBe('p1');
+  });
+
   it('approves the one pending transfer with the same amount and sender name', () => {
     const d = decide(50000, '홍길동님', [one, row('p2', 30000, '김철수')]);
     expect(d).toMatchObject({ result: 'approved', match: { id: 'p1' }, matchKind: 'exact' });

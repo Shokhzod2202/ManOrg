@@ -2805,6 +2805,10 @@ export const ru: Record<string, string> = {
     'Низкий: имя не нужно. От 95% до 105% суммы, в пределах 5 минут. Если сумма не точная, это отмечается и вам сообщают.',
   'When one pending transfer passes the level you pick (name, amount and time between the deposit and the transfer), it is approved on its own. A one-letter typo in a long name still counts when the amount is exact. Anything unclear stays in To check, marked SMS received, for {hours} hours. A transfer is never rejected from a message.':
     'Если выбранный уровень (имя, сумма и время между поступлением и переводом) проходит ровно один ожидающий перевод, он подтверждается сам. Если сумма точная, одна опечатка в длинном имени не мешает. Всё неясное {hours} ч остаётся в «Проверить» с пометкой «SMS получено». Перевод никогда не отклоняется по сообщению.',
+  'Bank names we know': 'Известные имена в банке',
+  'None yet. When you approve a transfer whose bank name differs, that name is kept here and matched next time.':
+    'Пока нет. Когда вы подтверждаете перевод с другим именем в банке, это имя сохраняется здесь и в следующий раз совпадёт само.',
+  'saved by {name}, {time}': 'сохранил(а) {name}, {time}',
   'A bank message approved these on their own. Compare each with your bank app. Nothing here takes coupon money back.':
     'Их подтвердило сообщение банка. Сверьте каждый с банковским приложением. Здесь деньги купона не списываются обратно.',
   'Bank message · looked at': 'Сообщение банка · проверено',
