@@ -743,9 +743,10 @@ export class FinanceService {
   // ------------------------------------------------------------------ bakery-logged (PAY-9 to PAY-12)
 
   /**
-   * PAY-9 (decided 2026-12-05): the bakery admin logs a payment it received, split across
-   * deliveries. It stays pending, outside the official balance, until the contractor admin
-   * confirms it (PAY-11).
+   * PAY-9: the seller's admin logs a payment it received, split across deliveries.
+   * Decided 2026-12-24 (owner): it counts in the official balance at once, as approved by the
+   * seller. The store is only told; it does not confirm it. Earlier it stayed pending until the
+   * store's admin confirmed it (PAY-11), and payments logged before this change still can be.
    */
   logPayment(user: AuthUser, org: OrgContext, input: LogPaymentInput) {
     return this.db.run(dbContext(user, org), async (tx) => {
@@ -760,6 +761,10 @@ export class FinanceService {
           submittedAmount: input.amount,
           paymentDate: day(input.paymentDate),
           note: input.note ?? null,
+          status: 'approved',
+          approvedAmount: input.amount,
+          reviewedById: user.userId,
+          reviewedAt: new Date(),
         },
       });
       await this.saveAllocations(tx, payment, input.allocations, user.userId);
@@ -769,19 +774,26 @@ export class FinanceService {
         action: 'payment.log',
         entity: 'payment',
         entityId: payment.id,
-        after: { status: 'pending', contractorOrgId: p.contractorId, ...this.loggedValues(input) },
+        after: {
+          status: 'approved',
+          contractorOrgId: p.contractorId,
+          ...this.loggedValues(input),
+        },
       });
       await this.tellContractor(tx, payment, 'payment.logged', {
         paymentId: payment.id,
         amount: input.amount,
+        paymentDate: input.paymentDate,
       });
       return this.presentPayment(tx, payment.id);
     });
   }
 
   /**
-   * PAY-10: the bakery edits a payment it logged until the contractor confirms it. Editing a
-   * disputed one sends it back for confirmation. A confirmed payment is never edited (rule 6).
+   * PAY-10: the seller edits a payment it logged. Decided 2026-12-24 (owner): it may change it at
+   * any time without the store's confirmation, and the store is told. The edited payment counts
+   * at once at the new amount, date and split. A payment dated in a closed settlement period is
+   * never changed (it is reversed instead), and the new date may not be in one either.
    */
   editLogged(user: AuthUser, org: OrgContext, id: string, input: EditLoggedPaymentInput) {
     return this.db.run(dbContext(user, org), async (tx) => {
@@ -794,10 +806,11 @@ export class FinanceService {
           submittedAmount: input.amount,
           paymentDate: day(input.paymentDate),
           note: input.note ?? null,
-          status: 'pending',
+          status: 'approved',
+          approvedAmount: input.amount,
           rejectionReason: null,
-          reviewedById: null,
-          reviewedAt: null,
+          reviewedById: user.userId,
+          reviewedAt: new Date(),
           version: { increment: 1 },
         },
       });
@@ -820,18 +833,23 @@ export class FinanceService {
           })),
           ...(payment.rejectionReason ? { rejectionReason: payment.rejectionReason } : {}),
         },
-        after: { status: 'pending', ...this.loggedValues(input) },
+        after: { status: 'approved', ...this.loggedValues(input) },
       });
       await this.tellContractor(tx, payment, 'payment.logged', {
         paymentId: id,
         amount: input.amount,
+        paymentDate: input.paymentDate,
         edited: true,
+        was: payment.approvedAmount ?? payment.submittedAmount,
       });
       return this.presentPayment(tx, id);
     });
   }
 
-  /** PAY-10: the bakery withdraws a payment it logged before the contractor confirms it. */
+  /**
+   * PAY-10: the seller withdraws a payment it logged. Decided 2026-12-24 (owner): also once it
+   * counts, without the store's confirmation; it then stops counting and the store is told.
+   */
   withdrawLogged(user: AuthUser, org: OrgContext, id: string) {
     return this.db.run(dbContext(user, org), async (tx) => {
       const payment = await this.logged(tx, org, id);
@@ -845,8 +863,16 @@ export class FinanceService {
         action: 'payment.cancel',
         entity: 'payment',
         entityId: id,
-        before: { status: payment.status },
+        before: {
+          status: payment.status,
+          amount: payment.approvedAmount ?? payment.submittedAmount,
+        },
         after: { status: 'cancelled' },
+      });
+      await this.tellContractor(tx, payment, 'payment.logged', {
+        paymentId: id,
+        amount: payment.approvedAmount ?? payment.submittedAmount,
+        withdrawn: true,
       });
       return this.presentPayment(tx, id);
     });
@@ -955,7 +981,10 @@ export class FinanceService {
     });
   }
 
-  /** A payment this bakery logged that may still change: pending, or disputed by the contractor. */
+  /**
+   * A payment this seller logged that it may change: pending or disputed (logged before
+   * 2026-12-24), or counted, unless it is dated in a closed settlement period.
+   */
   private async logged(tx: Tx, org: OrgContext, id: string) {
     const payment = await tx.payment.findFirst({
       where: { id, organizationId: org.organizationId },
@@ -967,12 +996,21 @@ export class FinanceService {
         'SUBMITTED_BY_CONTRACTOR',
         'The contractor sent this payment; approve or reject it instead.',
       );
-    if (payment.status !== 'pending' && payment.status !== 'rejected')
+    if (!['pending', 'rejected', 'approved'].includes(payment.status))
+      throw Errors.conflict('NOT_EDITABLE', `This payment is ${payment.status}.`);
+    if (
+      payment.status === 'approved' &&
+      payment.paymentDate &&
+      (await inClosedPeriod(
+        tx,
+        payment.organizationId,
+        payment.contractorOrgId,
+        payment.paymentDate,
+      ))
+    )
       throw Errors.conflict(
-        'NOT_EDITABLE',
-        payment.status === 'approved'
-          ? 'The contractor already confirmed this payment. Reverse it and log a new one.'
-          : `This payment is ${payment.status}.`,
+        'PERIOD_CLOSED',
+        'This payment is dated in a closed settlement period. Reverse it and log a new one.',
       );
     return payment;
   }

@@ -469,7 +469,13 @@ describe('settlement (SET-1 to SET-6)', () => {
   });
 });
 
-describe('payments the bakery logs and the contractor confirms (PAY-9 to PAY-12)', () => {
+/**
+ * Decided 2026-12-24 (owner): a payment the seller logs counts at once. The seller edits or
+ * withdraws it without the store's confirmation; the store is only told. Payments logged before
+ * then (still pending, or disputed) can still be confirmed by the store, or counted by the
+ * seller with an edit. A payment dated in a closed settlement period is never changed.
+ */
+describe('payments the bakery logs (PAY-9 to PAY-12)', () => {
   let delivery: string;
   const deliCtx = () => api.as(deli.admin, deli.id);
   const log = (amount: number, extra: Record<string, unknown> = {}) =>
@@ -483,31 +489,75 @@ describe('payments the bakery logs and the contractor confirms (PAY-9 to PAY-12)
         allocations: [{ deliveryId: delivery, amount }],
         ...extra,
       });
+  /** What the store's admins were told about one payment, oldest first. */
+  const told = (paymentId: string) =>
+    asOwner({ organizationId: w.contractor.id, userId: w.contractor.admin.userId }, (tx) =>
+      tx.notification.findMany({
+        where: { userId: w.contractor.admin.userId, type: 'payment.logged' },
+        orderBy: { createdAt: 'asc' },
+      }),
+    ).then((rows) =>
+      rows
+        .map((n) => n.payload as Record<string, unknown>)
+        .filter((n) => n.paymentId === paymentId),
+    );
+  /** A payment logged before 2026-12-24, still waiting for the store. */
+  const legacy = async (amount: number) => {
+    const id = await asOwner({ organizationId: w.a.id, userId: w.a.admin.userId }, async (tx) => {
+      const row = await tx.payment.create({
+        data: {
+          organizationId: w.a.id,
+          contractorOrgId: w.contractor.id,
+          origin: 'provider',
+          submittedById: w.a.admin.userId,
+          submittedAmount: amount,
+          paymentDate: new Date(`${ago(2)}T00:00:00Z`),
+        },
+      });
+      await tx.paymentAllocation.create({
+        data: {
+          organizationId: w.a.id,
+          contractorOrgId: w.contractor.id,
+          paymentId: row.id,
+          deliveryId: delivery,
+          amount,
+          createdById: w.a.admin.userId,
+        },
+      });
+      return row.id;
+    });
+    return id;
+  };
 
-  it('a logged payment stays pending, with no proof, until the contractor confirms it', async () => {
+  it('a logged payment counts at once, with no proof, and the store is only told', async () => {
     delivery = (await deliver(w.contractor.id, ago(3), 100, 100)).id;
     const before = await outstanding();
     const res = await log(60_000).expect(201);
     expect(res.body).toMatchObject({
       origin: 'provider',
-      status: 'pending',
+      status: 'approved',
       submittedAmount: 60_000,
+      approvedAmount: 60_000,
       paymentDate: ago(2),
       proofUrl: null,
       note: 'Cash at the door',
       allocations: [{ deliveryId: delivery, amount: 60_000 }],
     });
-    expect(await outstanding()).toBe(before);
-    // The contractor sees it among its payments, waiting for its confirmation.
-    const theirs = await cafe().get(`/payments?provider_id=${w.a.id}&status=pending`).expect(200);
-    expect(theirs.body.items.map((x: { id: string }) => x.id)).toContain(res.body.id);
+    expect(await outstanding()).toBe(before - 60_000);
+    expect(await told(res.body.id)).toEqual([
+      expect.objectContaining({ amount: 60_000, paymentDate: ago(2) }),
+    ]);
+    // Nothing is left for the store to confirm or dispute.
+    await cafe().post(`/payments/${res.body.id}/confirm`).expect(409);
+    await cafe().post(`/payments/${res.body.id}/dispute`).send({ reason: 'No' }).expect(409);
     const audit = await auditFor(res.body.id, {
       organizationId: w.a.id,
       userId: w.a.admin.userId,
     });
     expect(audit.map((a) => a.action)).toEqual(['payment.log']);
+    expect(audit[0]?.after).toMatchObject({ status: 'approved', amount: 60_000 });
 
-    // The bakery edits it before it is confirmed; old and new values are audited.
+    // The bakery changes it without asking; it counts at the new amount and the store is told.
     const edited = await admin()
       .put(`/payments/${res.body.id}/logged`)
       .send({
@@ -516,29 +566,13 @@ describe('payments the bakery logs and the contractor confirms (PAY-9 to PAY-12)
         allocations: [{ deliveryId: delivery, amount: 70_000 }],
       })
       .expect(200);
-    expect(edited.body).toMatchObject({ submittedAmount: 70_000, paymentDate: ago(1), note: null });
-    const editAudit = (
-      await auditFor(res.body.id, { organizationId: w.a.id, userId: w.a.admin.userId })
-    ).find((a) => a.action === 'payment.edit');
-    expect(editAudit?.before).toMatchObject({ amount: 60_000, paymentDate: ago(2) });
-    expect(editAudit?.after).toMatchObject({ amount: 70_000, paymentDate: ago(1) });
-
-    // Only the contractor confirms; the bakery cannot approve its own entry.
-    const own = await admin()
-      .post(`/payments/${res.body.id}/approve`)
-      .send({
-        approvedAmount: 70_000,
-        paymentDate: ago(1),
-        allocations: [{ deliveryId: delivery, amount: 70_000 }],
-      })
-      .expect(409);
-    expect(own.body.error.code).toBe('LOGGED_BY_BAKERY');
-    await admin().post(`/payments/${res.body.id}/confirm`).expect(403);
-    await deliCtx().post(`/payments/${res.body.id}/confirm`).expect(404);
-    await cafe().post(`/payments/${res.body.id}/cancel`).expect(409);
-
-    const confirmed = await cafe().post(`/payments/${res.body.id}/confirm`).expect(200);
-    expect(confirmed.body).toMatchObject({ status: 'approved', approvedAmount: 70_000 });
+    expect(edited.body).toMatchObject({
+      status: 'approved',
+      submittedAmount: 70_000,
+      approvedAmount: 70_000,
+      paymentDate: ago(1),
+      note: null,
+    });
     expect(await outstanding()).toBe(before - 70_000);
     const deliveries = await admin()
       .get(`/finance/deliveries?contractor_id=${w.contractor.id}&from=${ago(3)}&to=${ago(3)}`)
@@ -547,58 +581,131 @@ describe('payments the bakery logs and the contractor confirms (PAY-9 to PAY-12)
       paidValue: 70_000,
       remainingValue: 30_000,
     });
-    const finalAudit = await auditFor(res.body.id, {
-      organizationId: w.a.id,
-      userId: w.a.admin.userId,
+    expect((await told(res.body.id)).at(-1)).toMatchObject({
+      edited: true,
+      was: 60_000,
+      amount: 70_000,
     });
-    expect(finalAudit.at(-1)).toMatchObject({
-      action: 'payment.confirm',
-      actorId: w.contractor.admin.userId,
+    const editAudit = (
+      await auditFor(res.body.id, { organizationId: w.a.id, userId: w.a.admin.userId })
+    ).find((a) => a.action === 'payment.edit');
+    expect(editAudit?.before).toMatchObject({
+      status: 'approved',
+      amount: 60_000,
+      paymentDate: ago(2),
     });
+    expect(editAudit?.after).toMatchObject({ status: 'approved', amount: 70_000 });
 
-    // A confirmed payment is never edited; it is reversed instead (rule 6).
-    const late = await admin()
+    // Still refused: more than the delivery is worth, someone else's store, a store, an employee.
+    await admin()
       .put(`/payments/${res.body.id}/logged`)
       .send({
-        amount: 1_000,
+        amount: 1_000_000,
         paymentDate: ago(1),
-        allocations: [{ deliveryId: delivery, amount: 1_000 }],
+        allocations: [{ deliveryId: delivery, amount: 1_000_000 }],
       })
-      .expect(409);
-    expect(late.body.error.code).toBe('NOT_EDITABLE');
+      .expect(400);
+    const body = {
+      amount: 1_000,
+      paymentDate: ago(1),
+      allocations: [{ deliveryId: delivery, amount: 1_000 }],
+    };
+    await cafe().put(`/payments/${res.body.id}/logged`).send(body).expect(403);
+    await api
+      .as(w.a.employee, w.a.id)
+      .put(`/payments/${res.body.id}/logged`)
+      .send(body)
+      .expect(403);
+    await api.as(w.b.admin, w.b.id).put(`/payments/${res.body.id}/logged`).send(body).expect(404);
+    await deliCtx().post(`/payments/${res.body.id}/withdraw`).expect(403);
+
+    // The bakery withdraws it; it stops counting and the store is told.
+    const gone = await admin().post(`/payments/${res.body.id}/withdraw`).expect(200);
+    expect(gone.body.status).toBe('cancelled');
+    expect(await outstanding()).toBe(before);
+    expect((await told(res.body.id)).at(-1)).toMatchObject({ withdrawn: true, amount: 70_000 });
     await admin().post(`/payments/${res.body.id}/withdraw`).expect(409);
+    const actions = (
+      await auditFor(res.body.id, { organizationId: w.a.id, userId: w.a.admin.userId })
+    ).map((a) => a.action);
+    expect(actions).toEqual(['payment.log', 'payment.edit', 'payment.cancel']);
   });
 
-  it('a disputed payment changes nothing; editing sends it back, and the bakery may withdraw it', async () => {
+  it('a payment logged before the change can still be confirmed, or counted by the bakery', async () => {
     const before = await outstanding();
-    const p = (await log(10_000).expect(201)).body;
-    await cafe().post(`/payments/${p.id}/dispute`).send({ reason: '' }).expect(400);
-    const disputed = await cafe()
-      .post(`/payments/${p.id}/dispute`)
-      .send({ reason: 'We paid 12,000' })
-      .expect(200);
-    expect(disputed.body).toMatchObject({ status: 'rejected', rejectionReason: 'We paid 12,000' });
+    const waiting = await legacy(10_000);
     expect(await outstanding()).toBe(before);
-    await cafe().post(`/payments/${p.id}/confirm`).expect(409);
+    const confirmed = await cafe().post(`/payments/${waiting}/confirm`).expect(200);
+    expect(confirmed.body).toMatchObject({ status: 'approved', approvedAmount: 10_000 });
+    expect(await outstanding()).toBe(before - 10_000);
 
-    const again = await admin()
-      .put(`/payments/${p.id}/logged`)
+    // A disputed one changes nothing until the bakery saves it; then it counts.
+    const disputedId = await legacy(5_000);
+    const disputed = await cafe()
+      .post(`/payments/${disputedId}/dispute`)
+      .send({ reason: 'We paid 6,000' })
+      .expect(200);
+    expect(disputed.body).toMatchObject({ status: 'rejected', rejectionReason: 'We paid 6,000' });
+    expect(await outstanding()).toBe(before - 10_000);
+    const counted = await admin()
+      .put(`/payments/${disputedId}/logged`)
       .send({
-        amount: 12_000,
+        amount: 6_000,
         paymentDate: ago(1),
-        allocations: [{ deliveryId: delivery, amount: 12_000 }],
+        allocations: [{ deliveryId: delivery, amount: 6_000 }],
       })
       .expect(200);
-    expect(again.body).toMatchObject({ status: 'pending', rejectionReason: null });
-
-    const gone = await admin().post(`/payments/${p.id}/withdraw`).expect(200);
-    expect(gone.body.status).toBe('cancelled');
-    await cafe().post(`/payments/${p.id}/confirm`).expect(409);
-    expect(await outstanding()).toBe(before);
+    expect(counted.body).toMatchObject({
+      status: 'approved',
+      approvedAmount: 6_000,
+      rejectionReason: null,
+    });
+    expect(await outstanding()).toBe(before - 16_000);
     const actions = (
-      await auditFor(p.id, { organizationId: w.a.id, userId: w.a.admin.userId })
+      await auditFor(disputedId, { organizationId: w.a.id, userId: w.a.admin.userId })
     ).map((a) => a.action);
-    expect(actions).toEqual(['payment.log', 'payment.dispute', 'payment.edit', 'payment.cancel']);
+    expect(actions).toEqual(['payment.dispute', 'payment.edit']);
+  });
+
+  it('never changes a payment dated in a closed settlement period', async () => {
+    // Green Deli's first period (40 to 29 days ago) was closed in the settlement tests.
+    const old = (
+      await admin()
+        .get(`/finance/deliveries?contractor_id=${deli.id}&from=${ago(35)}&to=${ago(35)}`)
+        .expect(200)
+    ).body.items[0].id as string;
+    const split = [{ deliveryId: old, amount: 1_000 }];
+    const id = await asOwner({ organizationId: w.a.id, userId: w.a.admin.userId }, async (tx) => {
+      const row = await tx.payment.create({
+        data: {
+          organizationId: w.a.id,
+          contractorOrgId: deli.id,
+          origin: 'provider',
+          status: 'approved',
+          submittedById: w.a.admin.userId,
+          submittedAmount: 1_000,
+          approvedAmount: 1_000,
+          paymentDate: new Date(`${ago(35)}T00:00:00Z`),
+        },
+      });
+      return row.id;
+    });
+    const edit = await admin()
+      .put(`/payments/${id}/logged`)
+      .send({ amount: 1_000, paymentDate: ago(1), allocations: split })
+      .expect(409);
+    expect(edit.body.error.code).toBe('PERIOD_CLOSED');
+    expect((await admin().post(`/payments/${id}/withdraw`).expect(409)).body.error.code).toBe(
+      'PERIOD_CLOSED',
+    );
+    // A new date may not be in a closed period either.
+    const open = (
+      await admin()
+        .post('/payments/logged')
+        .send({ contractorId: deli.id, amount: 1_000, paymentDate: ago(35), allocations: split })
+        .expect(409)
+    ).body;
+    expect(open.error.code).toBe('PERIOD_CLOSED');
   });
 
   it('refuses a future date, too much on a delivery, and contractors logging', async () => {

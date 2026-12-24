@@ -2820,4 +2820,10 @@ export const ko: Record<string, string> = {
     '{amount} 쿠폰이 은행 문자로 승인되었지만 입금은 {paid}이었습니다.',
   'A coupon was approved by a bank SMS, and the amount or the name differs':
     '쿠폰이 은행 문자로 승인되었고 금액이나 이름이 다릅니다',
+  'Your supplier logged a payment. It counts in your balance now.':
+    '공급업체가 입금을 기록했습니다. 지금 잔액에 반영됩니다.',
+  'Your supplier changed a payment. It counts in your balance now.':
+    '공급업체가 입금 기록을 수정했습니다. 지금 잔액에 반영됩니다.',
+  'Your supplier withdrew a payment. It no longer counts in your balance.':
+    '공급업체가 입금 기록을 철회했습니다. 더 이상 잔액에 반영되지 않습니다.',
 };

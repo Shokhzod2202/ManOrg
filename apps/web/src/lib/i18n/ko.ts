@@ -1656,4 +1656,26 @@ export const ko: Record<string, string> = {
     '{name}은(는) 검색에서 숨겨지고 아무도 열 수 없습니다. 지워지는 것은 없으며 30일 동안 여기서 복구할 수 있습니다.',
   'A store disconnected from you. Old orders and payments stay.':
     '매장이 연결을 해제했습니다. 이전 주문과 결제는 그대로 남습니다.',
+  'Your supplier logged a payment. It counts in your balance now.':
+    '공급업체가 입금을 기록했습니다. 지금 잔액에 반영됩니다.',
+  'Your supplier changed a payment. It counts in your balance now.':
+    '공급업체가 입금 기록을 수정했습니다. 지금 잔액에 반영됩니다.',
+  'Your supplier withdrew a payment. It no longer counts in your balance.':
+    '공급업체가 입금 기록을 철회했습니다. 더 이상 잔액에 반영되지 않습니다.',
+  'Received a payment? Log it here. It counts at once, and the store is told.':
+    '입금을 받으셨나요? 여기에 기록하세요. 바로 반영되고 매장에 알림이 갑니다.',
+  'Logged by you before, not counted yet': '이전에 기록했고 아직 반영되지 않음',
+  'These were logged when the store still had to confirm. Count them now, or edit them.':
+    '매장 확인이 필요하던 때 기록된 입금입니다. 지금 반영하거나 수정하세요.',
+  'Saved. It counts now, and {contractor} is told.':
+    '저장했습니다. 지금 반영되고 {contractor}에 알림이 갑니다.',
+  'Save changes': '변경 사항 저장',
+  'Log payment': '입금 기록',
+  'Withdraw this payment? It stops counting, and the store is told.':
+    '이 입금을 철회할까요? 더 이상 반영되지 않고 매장에 알림이 갑니다.',
+  'Withdraw this payment? The store will no longer see it.':
+    '이 입금을 철회할까요? 매장에 더 이상 보이지 않습니다.',
+  'Logged by you': '직접 기록함',
+  'Not counted yet': '아직 반영 안 됨',
+  'Count it now': '지금 반영',
 };

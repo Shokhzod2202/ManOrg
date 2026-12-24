@@ -2860,4 +2860,10 @@ export const ru: Record<string, string> = {
     'Купон на {amount} одобрен по банковскому SMS, но поступило {paid}.',
   'A coupon was approved by a bank SMS, and the amount or the name differs':
     'Купон одобрен по банковскому SMS, но сумма или имя отличаются',
+  'Your supplier logged a payment. It counts in your balance now.':
+    'Поставщик записал платёж. Он уже учтён в вашем балансе.',
+  'Your supplier changed a payment. It counts in your balance now.':
+    'Поставщик изменил платёж. Он уже учтён в вашем балансе.',
+  'Your supplier withdrew a payment. It no longer counts in your balance.':
+    'Поставщик отозвал платёж. Он больше не учитывается в вашем балансе.',
 };

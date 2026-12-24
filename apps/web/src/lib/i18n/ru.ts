@@ -1671,4 +1671,26 @@ export const ru: Record<string, string> = {
   'few: {n} times': '{n} раза',
   'A store disconnected from you. Old orders and payments stay.':
     'Магазин отключился от вас. Старые заказы и платежи сохраняются.',
+  'Your supplier logged a payment. It counts in your balance now.':
+    'Поставщик записал платёж. Он уже учтён в вашем балансе.',
+  'Your supplier changed a payment. It counts in your balance now.':
+    'Поставщик изменил платёж. Он уже учтён в вашем балансе.',
+  'Your supplier withdrew a payment. It no longer counts in your balance.':
+    'Поставщик отозвал платёж. Он больше не учитывается в вашем балансе.',
+  'Received a payment? Log it here. It counts at once, and the store is told.':
+    'Получили платёж? Запишите его здесь. Он сразу учитывается, а магазин получает уведомление.',
+  'Logged by you before, not counted yet': 'Записаны вами раньше, ещё не учтены',
+  'These were logged when the store still had to confirm. Count them now, or edit them.':
+    'Они записаны, когда магазин ещё должен был подтверждать. Учтите их сейчас или измените.',
+  'Saved. It counts now, and {contractor} is told.':
+    'Сохранено. Платёж учтён, {contractor} получает уведомление.',
+  'Save changes': 'Сохранить изменения',
+  'Log payment': 'Записать платёж',
+  'Withdraw this payment? It stops counting, and the store is told.':
+    'Отозвать этот платёж? Он перестанет учитываться, а магазин получит уведомление.',
+  'Withdraw this payment? The store will no longer see it.':
+    'Отозвать этот платёж? Магазин больше не увидит его.',
+  'Logged by you': 'Записан вами',
+  'Not counted yet': 'Ещё не учтён',
+  'Count it now': 'Учесть сейчас',
 };

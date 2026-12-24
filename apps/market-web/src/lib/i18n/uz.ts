@@ -2869,4 +2869,10 @@ export const uz: Record<string, string> = {
     '{amount} kupon bank SMS orqali tasdiqlandi, lekin tushum {paid} edi.',
   'A coupon was approved by a bank SMS, and the amount or the name differs':
     'Kupon bank SMS orqali tasdiqlandi, summa yoki ism farq qiladi',
+  'Your supplier logged a payment. It counts in your balance now.':
+    'Yetkazib beruvchi toʻlovni qayd etdi. U hozir balansingizda hisoblanadi.',
+  'Your supplier changed a payment. It counts in your balance now.':
+    'Yetkazib beruvchi toʻlovni oʻzgartirdi. U hozir balansingizda hisoblanadi.',
+  'Your supplier withdrew a payment. It no longer counts in your balance.':
+    'Yetkazib beruvchi toʻlovni qaytarib oldi. U endi balansingizda hisoblanmaydi.',
 };

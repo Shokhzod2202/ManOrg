@@ -1685,4 +1685,26 @@ export const uz: Record<string, string> = {
     '{name} qidiruvdan yashiriladi va uni hech kim ocha olmaydi. Hech narsa oʻchirilmaydi: uni 30 kun davomida shu yerda tiklashingiz mumkin.',
   'A store disconnected from you. Old orders and payments stay.':
     'Doʻkon siz bilan aloqani uzdi. Eski buyurtmalar va toʻlovlar saqlanadi.',
+  'Your supplier logged a payment. It counts in your balance now.':
+    'Yetkazib beruvchi toʻlovni qayd etdi. U hozir balansingizda hisoblanadi.',
+  'Your supplier changed a payment. It counts in your balance now.':
+    'Yetkazib beruvchi toʻlovni oʻzgartirdi. U hozir balansingizda hisoblanadi.',
+  'Your supplier withdrew a payment. It no longer counts in your balance.':
+    'Yetkazib beruvchi toʻlovni qaytarib oldi. U endi balansingizda hisoblanmaydi.',
+  'Received a payment? Log it here. It counts at once, and the store is told.':
+    'Toʻlov oldingizmi? Shu yerda qayd eting. U darhol hisoblanadi va doʻkonga xabar boradi.',
+  'Logged by you before, not counted yet': 'Oldin siz qayd etgansiz, hali hisoblanmagan',
+  'These were logged when the store still had to confirm. Count them now, or edit them.':
+    'Bular doʻkon tasdiqlashi kerak boʻlgan paytda qayd etilgan. Ularni hozir hisoblang yoki tahrirlang.',
+  'Saved. It counts now, and {contractor} is told.':
+    'Saqlandi. U hozir hisoblanadi va {contractor}ga xabar boradi.',
+  'Save changes': 'Oʻzgarishlarni saqlash',
+  'Log payment': 'Toʻlovni qayd etish',
+  'Withdraw this payment? It stops counting, and the store is told.':
+    'Bu toʻlov qaytarib olinsinmi? U endi hisoblanmaydi va doʻkonga xabar boradi.',
+  'Withdraw this payment? The store will no longer see it.':
+    'Bu toʻlov qaytarib olinsinmi? Doʻkon uni endi koʻrmaydi.',
+  'Logged by you': 'Siz qayd etgansiz',
+  'Not counted yet': 'Hali hisoblanmagan',
+  'Count it now': 'Hozir hisoblash',
 };

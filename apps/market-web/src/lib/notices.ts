@@ -44,7 +44,8 @@ export const TEXT: Record<string, string> = {
   'payment.approved': mark('Your payment was approved.'),
   'payment.rejected': mark('Your payment was not approved.'),
   'payment.reversed': mark('A payment was reversed.'),
-  'payment.logged': mark('Your supplier logged a payment. Confirm it in Payments.'),
+  // Decided 2026-12-24 (owner): a logged payment counts at once; the store is only told.
+  'payment.logged': mark('Your supplier logged a payment. It counts in your balance now.'),
   'payment.confirmed': mark('A store confirmed a payment you logged.'),
   'payment.disputed': mark('A store did not confirm a payment you logged.'),
   'settlement.closed': mark('A settlement period was closed.'),
@@ -105,6 +106,10 @@ export function textOf(n: Notice, member: boolean): string {
       paid: typeof n.payload.paid === 'number' ? won(n.payload.paid) : '',
     });
   }
+  if (n.type === 'payment.logged' && n.payload.withdrawn)
+    return t('Your supplier withdrew a payment. It no longer counts in your balance.');
+  if (n.type === 'payment.logged' && n.payload.edited)
+    return t('Your supplier changed a payment. It counts in your balance now.');
   if (n.type === 'checkout.name_mismatch' && n.payload.amountDiffers) {
     return t('A transfer of {amount} was approved, but the deposit was {paid}.', {
       amount: typeof n.payload.amount === 'number' ? won(n.payload.amount) : '',

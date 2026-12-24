@@ -89,6 +89,12 @@ const KO: Record<string, string> = {
   'Your payment of <b>{amount} won</b> was approved.': '<b>{amount}원</b> 입금이 승인되었습니다.',
   'Your payment of <b>{amount} won</b> was not approved: {reason}':
     '<b>{amount}원</b> 입금이 승인되지 않았습니다: {reason}',
+  'Your supplier logged a payment of <b>{amount} won</b>. It counts in your balance now.':
+    '공급업체가 <b>{amount}원</b> 입금을 기록했습니다. 지금 잔액에 반영됩니다.',
+  'Your supplier changed a payment from <b>{was} won</b> to <b>{amount} won</b>. It counts in your balance now.':
+    '공급업체가 입금을 <b>{was}원</b>에서 <b>{amount}원</b>으로 수정했습니다. 지금 잔액에 반영됩니다.',
+  'Your supplier withdrew a payment of <b>{amount} won</b>. It no longer counts in your balance.':
+    '공급업체가 <b>{amount}원</b> 입금 기록을 철회했습니다. 더 이상 잔액에 반영되지 않습니다.',
   'The bakery logged a payment of <b>{amount} won</b>. Confirm it in Finance.':
     '베이커리가 <b>{amount}원</b> 입금을 기록했습니다. 정산에서 확인하세요.',
   'The bakery changed a payment of <b>{amount} won</b>. Confirm it in Finance.':
@@ -350,6 +356,12 @@ const UZ: Record<string, string> = {
     '<b>{amount} von</b> toʻlovingiz tasdiqlandi.',
   'Your payment of <b>{amount} won</b> was not approved: {reason}':
     '<b>{amount} von</b> toʻlovingiz tasdiqlanmadi: {reason}',
+  'Your supplier logged a payment of <b>{amount} won</b>. It counts in your balance now.':
+    'Yetkazib beruvchi <b>{amount} von</b> toʻlovni qayd etdi. U hozir balansingizda hisoblanadi.',
+  'Your supplier changed a payment from <b>{was} won</b> to <b>{amount} won</b>. It counts in your balance now.':
+    'Yetkazib beruvchi toʻlovni <b>{was} von</b>dan <b>{amount} von</b>ga oʻzgartirdi. U hozir balansingizda hisoblanadi.',
+  'Your supplier withdrew a payment of <b>{amount} won</b>. It no longer counts in your balance.':
+    'Yetkazib beruvchi <b>{amount} von</b> toʻlovni qaytarib oldi. U endi balansingizda hisoblanmaydi.',
   'The bakery logged a payment of <b>{amount} won</b>. Confirm it in Finance.':
     'Novvoyxona <b>{amount} von</b> toʻlovni qayd etdi. Uni Moliya boʻlimida tasdiqlang.',
   'The bakery changed a payment of <b>{amount} won</b>. Confirm it in Finance.':
@@ -617,6 +629,12 @@ const RU: Record<string, string> = {
   'Your payment of <b>{amount} won</b> was approved.': 'Ваш платёж на <b>{amount} вон</b> одобрен.',
   'Your payment of <b>{amount} won</b> was not approved: {reason}':
     'Ваш платёж на <b>{amount} вон</b> не одобрен: {reason}',
+  'Your supplier logged a payment of <b>{amount} won</b>. It counts in your balance now.':
+    'Поставщик записал платёж на <b>{amount} вон</b>. Он уже учтён в вашем балансе.',
+  'Your supplier changed a payment from <b>{was} won</b> to <b>{amount} won</b>. It counts in your balance now.':
+    'Поставщик изменил платёж с <b>{was} вон</b> на <b>{amount} вон</b>. Он уже учтён в вашем балансе.',
+  'Your supplier withdrew a payment of <b>{amount} won</b>. It no longer counts in your balance.':
+    'Поставщик отозвал платёж на <b>{amount} вон</b>. Он больше не учитывается в вашем балансе.',
   'The bakery logged a payment of <b>{amount} won</b>. Confirm it in Finance.':
     'Пекарня записала платёж на <b>{amount} вон</b>. Подтвердите в Финансах.',
   'The bakery changed a payment of <b>{amount} won</b>. Confirm it in Finance.':
