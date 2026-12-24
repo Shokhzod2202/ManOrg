@@ -265,11 +265,14 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     'Your payment of <b>{amount} won</b> was not approved: {reason}',
     { amount: won(p.amount), reason: p.reason },
   ],
+  // Decided 2026-12-24 (owner): a payment the supplier logs counts at once; the store is told.
   'payment.logged': (p) => [
-    p.edited
-      ? 'The bakery changed a payment of <b>{amount} won</b>. Confirm it in Finance.'
-      : 'The bakery logged a payment of <b>{amount} won</b>. Confirm it in Finance.',
-    { amount: won(p.amount) },
+    p.withdrawn
+      ? 'Your supplier withdrew a payment of <b>{amount} won</b>. It no longer counts in your balance.'
+      : p.edited
+        ? 'Your supplier changed a payment from <b>{was} won</b> to <b>{amount} won</b>. It counts in your balance now.'
+        : 'Your supplier logged a payment of <b>{amount} won</b>. It counts in your balance now.',
+    { amount: won(p.amount), was: won(p.was ?? p.amount) },
   ],
   'payment.confirmed': (p) => [
     'A store confirmed the payment of <b>{amount} won</b> you logged.',

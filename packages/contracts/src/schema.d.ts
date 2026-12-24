@@ -937,7 +937,7 @@ export interface paths {
         put?: never;
         /**
          * Log a payment the bakery received (PAY-9)
-         * @description Bakery admins. Stays pending, outside the official balance, until the contractor admin confirms it. Allocations add up to the amount. The date may not be in the future or in a closed period (409 PERIOD_CLOSED). Audited; the contractor admins are notified.
+         * @description Bakery admins. Decided 2026-12-24 (owner): it counts in the official balance at once (status approved); the contractor does not confirm it, its admins are only notified. Allocations add up to the amount. The date may not be in the future or in a closed period (409 PERIOD_CLOSED). Audited.
          */
         post: operations["logPayment"];
         delete?: never;
@@ -955,8 +955,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Edit a payment the bakery logged, while pending or disputed (PAY-10)
-         * @description It goes (back) to pending and the contractor admins are asked to confirm it again. 409 NOT_EDITABLE once confirmed. Audited with old and new values.
+         * Edit a payment the bakery logged (PAY-10)
+         * @description Decided 2026-12-24 (owner): the bakery changes it without the contractor's confirmation, whether it counts already or was logged before then (pending or disputed); it then counts at the new amount, date and split, and the contractor admins are notified with the old and new amount. 409 PERIOD_CLOSED when the payment or the new date is in a closed settlement period (reverse it instead); 409 NOT_EDITABLE when withdrawn or reversed. Audited with old and new values.
          */
         put: operations["editLoggedPayment"];
         post?: never;
@@ -975,7 +975,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Withdraw a payment the bakery logged, before it is confirmed (PAY-10) */
+        /**
+         * Withdraw a payment the bakery logged (PAY-10)
+         * @description Decided 2026-12-24 (owner): also once it counts, without the contractor's confirmation; it stops counting and the contractor admins are notified. 409 PERIOD_CLOSED when it is dated in a closed settlement period (reverse it instead); 409 NOT_EDITABLE when already withdrawn or reversed. Audited.
+         */
         post: operations["withdrawLoggedPayment"];
         delete?: never;
         options?: never;
@@ -993,8 +996,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Confirm a payment the bakery logged (contractor admin, PAY-11)
-         * @description Only now does it change the official balance, at the logged amount, date and split. 409 PERIOD_CLOSED or ALLOCATION_STALE when the bakery must update it first. Audited; the bakery admins are notified.
+         * Confirm a payment the bakery logged before 2026-12-24 (contractor admin, PAY-11)
+         * @description Only for payments logged before 2026-12-24 that are still pending; newer ones count at once (409 NOT_PENDING). Only now does it change the official balance, at the logged amount, date and split. 409 PERIOD_CLOSED or ALLOCATION_STALE when the bakery must update it first. Audited; the bakery admins are notified.
          */
         post: operations["confirmLoggedPayment"];
         delete?: never;

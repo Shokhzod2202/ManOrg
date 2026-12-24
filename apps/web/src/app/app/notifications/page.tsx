@@ -39,7 +39,8 @@ const TEXT: Record<string, string> = {
   'payment.approved': 'Your payment was approved.',
   'payment.rejected': 'Your payment was not approved.',
   'payment.reversed': 'A payment was reversed.',
-  'payment.logged': 'The bakery logged a payment. Confirm it in Finance.',
+  // Decided 2026-12-24 (owner): a logged payment counts at once; the store is only told.
+  'payment.logged': 'Your supplier logged a payment. It counts in your balance now.',
   'payment.confirmed': 'A store confirmed a payment you logged.',
   'payment.disputed': 'A store did not confirm a payment you logged.',
   'settlement.closed': 'A settlement period was closed.',
@@ -189,6 +190,11 @@ function noticeTitle(n: N): string {
       break;
     case 'ingredient.reminder':
       if (d?.item && d.by) return t('{who} reminds you: {item} is still not bought.', v);
+      break;
+    case 'payment.logged':
+      if (p.withdrawn)
+        return t('Your supplier withdrew a payment. It no longer counts in your balance.');
+      if (p.edited) return t('Your supplier changed a payment. It counts in your balance now.');
       break;
   }
   return t(TEXT[n.type] ?? n.type);

@@ -312,7 +312,7 @@ function PaymentReview({
           </p>
         ) : !logging ? (
           <p className="muted small" style={{ margin: 0 }}>
-            {t('Received a payment? Log it here. Their admin confirms it, and then it counts.')}
+            {t('Received a payment? Log it here. It counts at once, and the store is told.')}
           </p>
         ) : (
           <LogPaymentForm
@@ -329,7 +329,12 @@ function PaymentReview({
       </section>
       {logged.length ? (
         <section className="card">
-          <h2>{t('Logged by you, waiting for confirmation')}</h2>
+          <h2>{t('Logged by you before, not counted yet')}</h2>
+          <p className="muted small" style={{ margin: 0 }}>
+            {t(
+              'These were logged when the store still had to confirm. Count them now, or edit them.',
+            )}
+          </p>
           {logged.map((p) => (
             <LoggedRow
               key={p.id}
@@ -391,9 +396,20 @@ function PaymentReview({
         {recent.data && !recent.data.items.length ? (
           <Empty>{t('No approved payments yet.')}</Empty>
         ) : null}
-        {recent.data?.items.slice(0, 30).map((p) => (
-          <ApprovedRow key={p.id} p={p} onDone={reload} />
-        ))}
+        {recent.data?.items.slice(0, 30).map((p) =>
+          // Decided 2026-12-24 (owner): a payment the bakery logged is the bakery's to change.
+          p.origin === 'provider' ? (
+            <LoggedRow
+              key={p.id}
+              p={p}
+              editing={open === p.id}
+              onEdit={(o) => setOpen(o ? p.id : null)}
+              onDone={reload}
+            />
+          ) : (
+            <ApprovedRow key={p.id} p={p} onDone={reload} />
+          ),
+        )}
       </section>
     </div>
   );
@@ -622,9 +638,8 @@ function SplitFields({ split, amount }: { split: ReturnType<typeof useSplit>; am
 }
 
 /**
- * PAY-9, PAY-10 (decided 2026-12-05): the bakery admin logs a payment it received, or edits one it
- * logged that is not confirmed yet. The contractor admin then confirms it; until then it does not
- * change the balance.
+ * PAY-9, PAY-10: the bakery admin logs a payment it received, or edits one it logged.
+ * Decided 2026-12-24 (owner): it counts in the balance at once; the store is only told.
  */
 function LogPaymentForm({
   contractorId,
@@ -665,11 +680,7 @@ function LogPaymentForm({
       };
       if (payment) await put(`/payments/${payment.id}/logged`, body);
       else await post('/payments/logged', { contractorId, ...body });
-      onDone(
-        t('Saved. {contractor} is asked to confirm it; it counts once they do.', {
-          contractor: contractorName,
-        }),
-      );
+      onDone(t('Saved. It counts now, and {contractor} is told.', { contractor: contractorName }));
     } catch (e2) {
       setErr(e2 as ApiError);
     } finally {
@@ -722,7 +733,7 @@ function LogPaymentForm({
       <SplitFields split={split} amount={amount} />
       <div className="row wrap">
         <button className="btn" disabled={busy || amount <= 0 || split.allocated !== amount}>
-          {busy ? t('Sending…') : payment ? t('Save and ask again') : t('Log and ask to confirm')}
+          {busy ? t('Sending…') : payment ? t('Save changes') : t('Log payment')}
         </button>
         <button type="button" className="btn ghost" onClick={onCancel}>
           {t('Cancel')}
@@ -732,7 +743,11 @@ function LogPaymentForm({
   );
 }
 
-/** PAY-10: a payment the bakery logged, waiting for the contractor or disputed by it. */
+/**
+ * PAY-10: a payment the bakery logged. Decided 2026-12-24 (owner): one that counts is edited or
+ * withdrawn without the store's confirmation. One logged before then (pending or disputed) is
+ * counted with Count it now, or edited.
+ */
 function LoggedRow({
   p,
   editing,
@@ -745,10 +760,14 @@ function LoggedRow({
   onDone: (msg?: string) => void;
 }) {
   const [err, setErr] = useState<ApiError | null>(null);
+  const [busy, setBusy] = useState(false);
+  const counted = p.status === 'approved';
   async function withdraw() {
     if (
       !(await confirmAction(
-        t('Withdraw this payment? The store will no longer see it to confirm.'),
+        counted
+          ? t('Withdraw this payment? It stops counting, and the store is told.')
+          : t('Withdraw this payment? The store will no longer see it.'),
       ))
     )
       return;
@@ -760,16 +779,38 @@ function LoggedRow({
       setErr(e as ApiError);
     }
   }
+  /** Counts a payment logged before 2026-12-24 as it is, by saving it unchanged. */
+  async function countNow() {
+    setErr(null);
+    setBusy(true);
+    try {
+      await put(`/payments/${p.id}/logged`, {
+        amount: p.submittedAmount,
+        paymentDate: p.paymentDate ?? today(),
+        ...(p.note ? { note: p.note } : {}),
+        allocations: p.allocations.map((a) => ({ deliveryId: a.deliveryId, amount: a.amount })),
+      });
+      onDone(
+        t('Saved. It counts now, and {contractor} is told.', { contractor: p.contractor.name }),
+      );
+    } catch (e) {
+      setErr(e as ApiError);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <div className="stack" style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}>
       <div className="row between wrap">
         <span>
-          <b>{p.contractor.name}</b> · {won(p.submittedAmount)} ·{' '}
+          <b>{p.contractor.name}</b> · {won(p.approvedAmount ?? p.submittedAmount)} ·{' '}
           {p.paymentDate ? formatDate(p.paymentDate) : '—'}{' '}
-          {p.status === 'rejected' ? (
+          {counted ? (
+            <span className="pill ok">{t('Logged by you')}</span>
+          ) : p.status === 'rejected' ? (
             <span className="pill">{t('Not confirmed')}</span>
           ) : (
-            <span className="pill warn">{t('Waiting for the store')}</span>
+            <span className="pill warn">{t('Not counted yet')}</span>
           )}
           {p.note ? <span className="muted"> · “{p.note}”</span> : null}
           {p.rejectionReason ? (
@@ -785,9 +826,14 @@ function LoggedRow({
           <button className="btn ghost" onClick={withdraw}>
             {t('Withdraw')}
           </button>
-          <button className="btn" onClick={() => onEdit(!editing)}>
+          <button className={counted ? 'btn ghost' : 'btn'} onClick={() => onEdit(!editing)}>
             {t('Edit')}
           </button>
+          {counted ? null : (
+            <button className="btn" disabled={busy} onClick={() => void countNow()}>
+              {t('Count it now')}
+            </button>
+          )}
         </span>
       </div>
       <ErrorBox error={err} />
