@@ -568,7 +568,22 @@ export class CheckoutService {
       });
       const list = [];
       for (const p of purchases) list.push(await this.presentPurchase(tx, p.id));
+      const bankNames = await tx.clientBankName.findMany({
+        where: { organizationId: org.organizationId, userId: clientId, forgottenAt: null },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, name: true, createdAt: true, createdBy: true },
+      });
+      const savers = await this.names(
+        tx,
+        bankNames.map((b) => b.createdBy),
+      );
       return {
+        bankNames: bankNames.map((b) => ({
+          id: b.id,
+          name: b.name,
+          createdAt: b.createdAt,
+          createdBy: savers.get(b.createdBy) ?? null,
+        })),
         client: {
           userId: clientId,
           name: u?.name ?? '',
@@ -672,7 +687,7 @@ export class CheckoutService {
       });
       if (!p) throw Errors.notFound('Purchase');
       const now = new Date();
-      let linkedSms: string | null = null;
+      let linkedSms: Awaited<ReturnType<typeof linkDepositByHand>> = null;
       if (input.decision === 'checked') {
         if (!p.autoApproved || p.transferCheckedAt) {
           throw Errors.conflict('NOT_TO_CHECK', 'This transfer has nothing to tick off.');
@@ -701,6 +716,8 @@ export class CheckoutService {
             amount: p.transferAmount,
             sentAt: p.sentAt,
             by: user.userId,
+            userId: p.userId,
+            senderName: p.senderName,
           });
           await notifyClient(tx, p.organizationId, p.userId, 'client.transfer_approved', {
             purchaseId: p.id,
@@ -744,7 +761,14 @@ export class CheckoutService {
                 : p.status,
           reason: input.reason ?? null,
           transferAmount: p.transferAmount,
-          ...(linkedSms ? { bankSmsMessageId: linkedSms } : {}),
+          ...(linkedSms
+            ? {
+                bankSmsMessageId: linkedSms.messageId,
+                ...(linkedSms.rememberedName
+                  ? { rememberedBankName: linkedSms.rememberedName }
+                  : {}),
+              }
+            : {}),
         },
       });
       return { purchase: await this.presentPurchase(tx, id) };
@@ -758,7 +782,7 @@ export class CheckoutService {
       });
       if (!o) throw Errors.notFound('Coupon order');
       const now = new Date();
-      let linkedSms: string | null = null;
+      let linkedSms: Awaited<ReturnType<typeof linkDepositByHand>> = null;
       if (input.decision === 'checked') {
         if (!o.autoApproved || o.transferCheckedAt) {
           throw Errors.conflict('NOT_TO_CHECK', 'This transfer has nothing to tick off.');
@@ -784,6 +808,8 @@ export class CheckoutService {
             amount: o.price,
             sentAt: o.sentAt,
             by: user.userId,
+            userId: o.userId,
+            senderName: o.senderName,
           });
           await notifyClient(tx, o.organizationId, o.userId, 'client.coupon_approved', {
             couponOrderId: o.id,
@@ -823,7 +849,14 @@ export class CheckoutService {
                 : o.status,
           reason: input.reason ?? null,
           value: o.value,
-          ...(linkedSms ? { bankSmsMessageId: linkedSms } : {}),
+          ...(linkedSms
+            ? {
+                bankSmsMessageId: linkedSms.messageId,
+                ...(linkedSms.rememberedName
+                  ? { rememberedBankName: linkedSms.rememberedName }
+                  : {}),
+              }
+            : {}),
         },
       });
       const row = await tx.couponOrder.findUniqueOrThrow({ where: { id } });
@@ -920,6 +953,35 @@ export class CheckoutService {
   }
 
   /**
+   * Decided 2026-12-24 (owner, decision 2): stop matching deposits from a remembered bank name.
+   * The row stays, marked forgotten; audited. Admins only.
+   */
+  forgetBankName(user: AuthUser, org: OrgContext, clientId: string, id: string) {
+    return this.run(user, org, async (tx) => {
+      const row = await tx.clientBankName.findFirst({
+        where: { id, organizationId: org.organizationId, userId: clientId },
+      });
+      if (!row) throw Errors.notFound('Bank name');
+      if (row.forgottenAt) throw Errors.conflict('ALREADY_FORGOTTEN', 'This name is forgotten.');
+      const now = new Date();
+      await tx.clientBankName.update({
+        where: { id },
+        data: { forgottenAt: now, forgottenBy: user.userId },
+      });
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'client_bank_name.forget',
+        entity: 'client_bank_name',
+        entityId: id,
+        before: { name: row.name, forgottenAt: null },
+        after: { name: row.name, forgottenAt: now },
+      });
+      return { ok: true };
+    });
+  }
+
+  /**
    * Decided 2026-12-10 (owner): approve a purchase transfer that was rejected by mistake. Admins
    * only, with a reason. The coupon part is held again (refused if the balance is now short), then
    * the purchase is paid as on a normal approval: stock and sales move once.
@@ -967,6 +1029,8 @@ export class CheckoutService {
         amount: p.transferAmount,
         sentAt: p.sentAt,
         by: user.userId,
+        userId: p.userId,
+        senderName: p.senderName,
       });
       await notifyClient(tx, p.organizationId, p.userId, 'client.transfer_approved', {
         purchaseId: p.id,
@@ -984,7 +1048,14 @@ export class CheckoutService {
           status: 'paid',
           reason,
           transferAmount: p.transferAmount,
-          ...(linkedSms ? { bankSmsMessageId: linkedSms } : {}),
+          ...(linkedSms
+            ? {
+                bankSmsMessageId: linkedSms.messageId,
+                ...(linkedSms.rememberedName
+                  ? { rememberedBankName: linkedSms.rememberedName }
+                  : {}),
+              }
+            : {}),
         },
       });
       return { purchase: await this.presentPurchase(tx, id) };

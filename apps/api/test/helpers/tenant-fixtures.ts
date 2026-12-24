@@ -616,6 +616,16 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         purchaseId: purchase.id,
       },
     });
+    // Decided 2026-12-24: a bank deposit name remembered for the client.
+    await tx.clientBankName.create({
+      data: {
+        ...org,
+        userId: client.id,
+        name: 'Fixture Bank',
+        normalized: 'FIXTUREBANK',
+        createdBy: client.id,
+      },
+    });
     // Decided 2026-12-12: a barcode a client scanned that the store has not registered.
     const unregistered = await tx.unregisteredScan.create({
       data: { ...org, code: `fixture-${org.organizationId}`, lastRead: {}, lastUserId: client.id },

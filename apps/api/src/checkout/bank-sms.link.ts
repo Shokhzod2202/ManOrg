@@ -1,5 +1,6 @@
 import { type Tx } from '../database/prisma-client';
-import { amountWithinBand } from './bank-sms.match';
+import { amountWithinBand, LEVEL_RULES } from './bank-sms.match';
+import { nameSimilarity, normalizeDepositor, scorePasses } from './bank-sms.parse';
 
 const OPEN = ['unmatched', 'unparsed', 'ambiguous'];
 /** A deposit can come a little before the client taps "sent". */
@@ -13,6 +14,10 @@ const WINDOW_MS = 48 * 3_600_000;
  * the transfer was marked sent until now (at most 48 hours ago), for 95% to 105% of the amount.
  * The exact amount comes first, then the one nearest in time. Nothing is linked when none fits.
  * Returns the message id, for the caller's audit row.
+ *
+ * Decided 2026-12-24 (owner, decision 2): when that message's deposit name would not pass Normal
+ * for the client's sender name, the store remembers it for the client (client_bank_names), so the
+ * next deposit from the same account matches on its own. Returned as rememberedName.
  */
 export async function linkDepositByHand(
   tx: Tx,
@@ -24,8 +29,11 @@ export async function linkDepositByHand(
     sentAt: Date | null;
     /** The person approving. */
     by: string;
+    /** The client, and the sender name they typed. */
+    userId: string;
+    senderName: string | null;
   },
-): Promise<string | null> {
+): Promise<{ messageId: string; rememberedName: string | null } | null> {
   if (!input.sentAt || input.amount <= 0) return null;
   const now = Date.now();
   const from = Math.max(input.sentAt.getTime() - EARLY_MS, now - WINDOW_MS);
@@ -38,7 +46,7 @@ export async function linkDepositByHand(
       amount: { not: null },
       createdAt: { gte: new Date(from) },
     },
-    select: { id: true, amount: true, createdAt: true },
+    select: { id: true, amount: true, createdAt: true, depositor: true },
   });
   const sent = input.sentAt.getTime();
   const pick = open
@@ -63,5 +71,57 @@ export async function linkDepositByHand(
       amountDiffers: pick.amount !== input.amount,
     },
   });
-  return claimed.count === 1 ? pick.id : null;
+  if (claimed.count !== 1) return null;
+  const rememberedName = await rememberBankName(tx, {
+    organizationId: input.organizationId,
+    userId: input.userId,
+    depositor: pick.depositor,
+    senderName: input.senderName,
+    messageId: pick.id,
+    by: input.by,
+  });
+  return { messageId: pick.id, rememberedName };
+}
+
+/** Saves a deposit name for a client unless it already matches or is already remembered. */
+async function rememberBankName(
+  tx: Tx,
+  input: {
+    organizationId: string;
+    userId: string;
+    depositor: string | null;
+    senderName: string | null;
+    messageId: string;
+    by: string;
+  },
+): Promise<string | null> {
+  const name = input.depositor?.trim();
+  if (!name) return null;
+  const normalized = normalizeDepositor(name);
+  if (normalized.length < 2) return null;
+  if (input.senderName) {
+    const score = nameSimilarity(name, input.senderName);
+    if (score.kind && scorePasses(score.covered, score.total, LEVEL_RULES.normal.name)) return null;
+  }
+  const known = await tx.clientBankName.findFirst({
+    where: {
+      organizationId: input.organizationId,
+      userId: input.userId,
+      normalized,
+      forgottenAt: null,
+    },
+    select: { id: true },
+  });
+  if (known) return null;
+  await tx.clientBankName.create({
+    data: {
+      organizationId: input.organizationId,
+      userId: input.userId,
+      name: name.slice(0, 100),
+      normalized,
+      bankSmsMessageId: input.messageId,
+      createdBy: input.by,
+    },
+  });
+  return name.slice(0, 100);
 }

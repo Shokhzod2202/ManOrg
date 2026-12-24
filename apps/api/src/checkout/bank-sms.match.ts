@@ -1,4 +1,10 @@
-import { nameSimilarity, scorePasses, type NameKind } from './bank-sms.parse';
+import {
+  nameSimilarity,
+  type NameKind,
+  type NameScore,
+  normalizeDepositor,
+  scorePasses,
+} from './bank-sms.parse';
 
 /**
  * Decided 2026-12-11: a deposit approves a pending bank transfer only when exactly one candidate
@@ -60,6 +66,11 @@ export interface TransferCandidate {
   amount: number;
   senderName: string | null;
   sentAt: Date;
+  /**
+   * Bank names the store remembers for this client (normalized), saved when a person approved a
+   * transfer whose deposit name did not match (decided 2026-12-24, owner decision 2).
+   */
+  knownNames?: string[];
 }
 
 export interface MatchDecision {
@@ -72,6 +83,8 @@ export interface MatchDecision {
   matchScore: number | null;
   /** True when Low approved a deposit inside the band that is not the exact total. */
   amountDiffers: boolean;
+  /** The deposit name is one the store remembered for this client. */
+  knownName?: boolean;
   level: NameLevel;
   /** Pending transfers a person should see marked "SMS received". */
   flag: TransferCandidate[];
@@ -106,8 +119,18 @@ export function withinTime(sentAt: Date, at: Date, level: NameLevel): boolean {
  * Decided 2026-12-24 (owner): a one-letter typo in a word of 6 letters or more still counts, but
  * only when the deposit is the exact amount.
  */
-const scored = (candidate: TransferCandidate, depositor: string, exact = false) => {
-  if (!candidate.senderName || !depositor.trim()) return null;
+const scored = (
+  candidate: TransferCandidate,
+  depositor: string,
+  exact = false,
+): (NameScore & { known?: boolean }) | null => {
+  if (!depositor.trim()) return null;
+  // A name the store remembered for this client is the same bank account: a full match.
+  const normalized = normalizeDepositor(depositor);
+  if (normalized && candidate.knownNames?.includes(normalized)) {
+    return { covered: 1, total: 1, kind: 'exact', percent: 100, known: true };
+  }
+  if (!candidate.senderName) return null;
   const score = nameSimilarity(depositor, candidate.senderName, { typos: exact });
   if (!score.kind || score.covered <= 0) return null;
   return score;
@@ -156,15 +179,22 @@ export function decideMatch(input: {
       passes,
       matchKind: (score?.kind ?? 'name_mismatch') as MatchKind,
       matchScore: score?.percent ?? 0,
+      known: !!score?.known,
     };
   });
   const passing = judged.filter((j) => j.passes);
-  // When several pass, the one with the exact amount wins, if there is only one.
+  // When several pass, the one with the exact amount wins, if there is only one; then the only
+  // one from a bank name the store remembered for the client.
   const exact = passing.filter((j) => j.c.amount === amount);
-  const hits = passing.length > 1 && exact.length === 1 ? exact : passing;
+  const byAmount = passing.length > 1 && exact.length === 1 ? exact : passing;
+  const known = byAmount.filter((j) => j.known);
+  const hits = byAmount.length > 1 && known.length === 1 ? known : byAmount;
   // Low does not use the name, so two candidates in the amount and time are for a person,
-  // unless only one of them is the exact amount.
-  if (hits.length === 1 && (rule.name > 0 || close.length === 1 || exact.length === 1)) {
+  // unless only one of them is the exact amount or a remembered name.
+  if (
+    hits.length === 1 &&
+    (rule.name > 0 || close.length === 1 || exact.length === 1 || known.length === 1)
+  ) {
     const hit = hits[0]!;
     return {
       result: 'approved',
@@ -172,6 +202,7 @@ export function decideMatch(input: {
       matchKind: hit.matchKind,
       matchScore: hit.matchScore,
       amountDiffers: hit.c.amount !== amount,
+      knownName: hit.known,
       level,
       flag: [],
     };

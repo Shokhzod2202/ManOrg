@@ -432,6 +432,7 @@ model Organization {
   checkoutSettings            CheckoutSettings?
   transferSpeaker             TransferSpeaker?
   bankSmsMessages             BankSmsMessage[]
+  clientBankNames             ClientBankName[]
   unregisteredScans           UnregisteredScan[]
   unregisteredScanSightings   UnregisteredScanSighting[]
   menuItems                   MenuItem[]
@@ -3129,6 +3130,30 @@ model BankSmsMessage {
   @@unique([organizationId, messageHash])
   @@index([organizationId, createdAt])
   @@map("bank_sms_messages")
+}
+
+/// Decided 2026-12-24 (owner, decision 2): a bank deposit name the store remembers for a client,
+/// saved when a person approved a transfer whose deposit name did not match. Matching then also
+/// compares deposits with these names. Forgetting keeps the row (forgotten_at).
+model ClientBankName {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String    @map("organization_id") @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  name             String
+  /// Uppercased, spaces and punctuation removed: the form the matcher compares.
+  normalized       String
+  /// manual_approval.
+  source           String    @default("manual_approval")
+  bankSmsMessageId String?   @map("bank_sms_message_id") @db.Uuid
+  createdBy        String    @map("created_by") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  forgottenAt      DateTime? @map("forgotten_at") @db.Timestamptz(3)
+  forgottenBy      String?   @map("forgotten_by") @db.Uuid
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, userId])
+  @@map("client_bank_names")
 }
 
 /// Decided 2026-12-12 (owner): a barcode a shopper scanned in the client app that matched no
