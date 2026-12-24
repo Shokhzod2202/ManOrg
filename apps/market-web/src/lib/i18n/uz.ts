@@ -2791,6 +2791,8 @@ export const uz: Record<string, string> = {
   'Old invoices and payments': 'Eski hisob-fakturalar va toʻlovlar',
   'A store disconnected from you: {storeName}.': 'Doʻkon siz bilan aloqani uzdi: {storeName}.',
   'A store disconnected': 'Doʻkon aloqani uzdi',
+  'Suggested from your sales. Change it if you like.':
+    'Sotuvlaringiz asosida taklif qilindi. Xohlasangiz o‘zgartiring.',
   'Manage this supplier myself': 'Bu yetkazib beruvchini o‘zim boshqaraman',
   'Make {name} a Manual supplier?': '{name} qo‘lda qo‘shilgan yetkazib beruvchiga aylantirilsinmi?',
   'Your matched items come along with their prices now, and you edit them yourself. Then this supplier is disconnected.':

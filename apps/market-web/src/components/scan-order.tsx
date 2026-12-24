@@ -55,10 +55,13 @@ export function ScanOrderSheet({
   productId,
   productName,
   onClose,
+  suggest,
 }: {
   productId: string;
   productName: string;
   onClose: () => void;
+  /** Items to start at, e.g. the reorder suggestion from Stock (decided 2026-12-23). */
+  suggest?: number;
 }) {
   const state = useLoad(
     () => get<{ items: Offer[] }>(`/market/products/${productId}/offers`),
@@ -137,6 +140,7 @@ export function ScanOrderSheet({
                 <OfferCard
                   key={`${o.supplier.id}:${o.product.id}`}
                   offer={o}
+                  suggest={suggest}
                   onChanged={() => state.reload()}
                 />
               ))}
@@ -148,7 +152,15 @@ export function ScanOrderSheet({
   );
 }
 
-function OfferCard({ offer: o, onChanged }: { offer: Offer; onChanged: () => void }) {
+function OfferCard({
+  offer: o,
+  onChanged,
+  suggest,
+}: {
+  offer: Offer;
+  onChanged: () => void;
+  suggest?: number;
+}) {
   const step = stepOf(o);
   const box = o.product.caseQuantity;
   /**
@@ -157,7 +169,9 @@ function OfferCard({ offer: o, onChanged }: { offer: Offer; onChanged: () => voi
    * otherwise items.
    */
   const maxUnits = Math.floor(100000 / step);
-  const [units, setUnits] = useState('1');
+  // A suggestion is only where the amount starts; nothing is added until the button is tapped.
+  const start = suggest && suggest > 0 ? Math.min(maxUnits, Math.ceil(suggest / step)) : 1;
+  const [units, setUnits] = useState(String(start));
   const n = Number(units);
   const valid = /^\d+$/.test(units) && n >= 1 && n <= maxUnits;
   const qty = valid ? n * step : 0;
@@ -295,6 +309,11 @@ function OfferCard({ offer: o, onChanged }: { offer: Offer; onChanged: () => voi
               </span>
             ) : null}
           </div>
+          {start > 1 && Number(units) === start ? (
+            <span className="muted small" data-testid="scan-offer-suggested">
+              {t('Suggested from your sales. Change it if you like.')}
+            </span>
+          ) : null}
           {step > 1 ? (
             <span className="muted small" data-testid="scan-offer-qty">
               {valid ? shown(qty, box) : t('Type how many boxes.')}

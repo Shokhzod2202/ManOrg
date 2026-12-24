@@ -17,6 +17,7 @@ import {
 } from '../../../components/near-expiry';
 import { STOCK_PROMPT } from '../../../lib/ai-prompts';
 import { Icon } from '../../../components/icons';
+import { ScanOrderSheet } from '../../../components/scan-order';
 import { NeedsCountBadge } from '../../../components/scan-stock';
 import { Scanner } from '../../../components/scanner';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
@@ -779,6 +780,7 @@ const StockItem = memo(function StockItem({
   onDone,
   info,
   salesDays,
+  onOrder,
 }: {
   p: StockRow;
   open: boolean;
@@ -787,6 +789,8 @@ const StockItem = memo(function StockItem({
   onDone: () => void;
   info?: StatusItem;
   salesDays: number;
+  /** Set on the Running out and Out of stock lists for a store admin. */
+  onOrder?: (p: StockRow) => void;
 }) {
   const pace = paceLine(info, salesDays);
   return (
@@ -834,6 +838,18 @@ const StockItem = memo(function StockItem({
           {p.onHand}
         </b>
       </button>
+      {onOrder ? (
+        <div className="stock-order-row">
+          <button
+            type="button"
+            className="ghost small-btn"
+            data-testid="stock-add-truck"
+            onClick={() => onOrder(p)}
+          >
+            {t('Add to truck')}
+          </button>
+        </div>
+      ) : null}
       {open ? <ItemDetail p={p} admin={admin} onDone={onDone} /> : null}
     </div>
   );
@@ -851,6 +867,7 @@ function StockList({
   reload,
   info,
   salesDays,
+  orderable,
 }: {
   items: StockRow[];
   open: string | null;
@@ -859,7 +876,15 @@ function StockList({
   reload: () => void;
   info: Map<string, StatusItem>;
   salesDays: number;
+  orderable: boolean;
 }) {
+  /**
+   * Decided 2026-12-23 (owner): on Running out (and Out of stock) each item has Add to truck. It
+   * opens the same sheet as Scan → Order: every supplier that sells it, with the amount the store
+   * should order filled in. It goes on that supplier's truck, or into a placed order still due.
+   */
+  const [ordering, setOrdering] = useState<StockRow | null>(null);
+  const closeOrder = useCallback(() => setOrdering(null), []);
   const first = useMemo(() => items.slice(0, 30), [items]);
   const rows = useDeferredValue(items, first);
   // Decided 2026-12-10: what is on the shelf first; the rest under a line.
@@ -882,9 +907,18 @@ function StockList({
             onDone={reload}
             info={info.get(p.productId)}
             salesDays={salesDays}
+            onOrder={orderable ? setOrdering : undefined}
           />
         </div>
       ))}
+      {ordering ? (
+        <ScanOrderSheet
+          productId={ordering.productId}
+          productName={ordering.name}
+          suggest={info.get(ordering.productId)?.suggest}
+          onClose={closeOrder}
+        />
+      ) : null}
     </div>
   );
 }
@@ -1077,6 +1111,11 @@ export default function Inventory() {
                       reload={reload}
                       info={info}
                       salesDays={status.data?.salesDays ?? 28}
+                      orderable={
+                        admin &&
+                        org?.organization.type === 'contractor' &&
+                        (filter === 'low' || filter === 'out')
+                      }
                     />
                   ) : (
                     <p className="muted" data-testid="stock-none">

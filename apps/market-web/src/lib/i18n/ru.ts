@@ -2782,6 +2782,8 @@ export const ru: Record<string, string> = {
   'Old invoices and payments': 'Старые счета и платежи',
   'A store disconnected from you: {storeName}.': 'Магазин отключился от вас: {storeName}.',
   'A store disconnected': 'Магазин отключился',
+  'Suggested from your sales. Change it if you like.':
+    'Предложено по вашим продажам. При желании измените.',
   'Manage this supplier myself': 'Вести этого поставщика самому',
   'Make {name} a Manual supplier?': 'Сделать {name} поставщиком вручную?',
   'Your matched items come along with their prices now, and you edit them yourself. Then this supplier is disconnected.':

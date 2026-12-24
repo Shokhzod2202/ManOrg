@@ -2742,6 +2742,8 @@ export const ko: Record<string, string> = {
   'Old invoices and payments': '이전 청구서와 결제',
   'A store disconnected from you: {storeName}.': '매장이 연결을 해제했습니다: {storeName}.',
   'A store disconnected': '매장의 연결 해제',
+  'Suggested from your sales. Change it if you like.':
+    '판매량을 기준으로 추천한 수량입니다. 원하면 바꾸세요.',
   'Manage this supplier myself': '이 공급업체를 직접 관리',
   'Make {name} a Manual supplier?': '{name}을(를) 수동 공급업체로 만들까요?',
   'Your matched items come along with their prices now, and you edit them yourself. Then this supplier is disconnected.':
