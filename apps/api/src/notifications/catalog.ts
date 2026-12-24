@@ -297,6 +297,15 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
     orgs: STORE,
     staff: true,
   },
+  // Decided 2026-12-24 (owner): a coupon a bank SMS confirmed without a clean match. Money, so
+  // admins only.
+  {
+    type: 'checkout.coupon_glance',
+    group: 'checkout',
+    audience: 'admins',
+    employees: false,
+    orgs: STORE,
+  },
   // Decided 2026-12-12 (owner): a shopper scanned a barcode the store has not registered.
   {
     type: 'checkout.unregistered_scan',

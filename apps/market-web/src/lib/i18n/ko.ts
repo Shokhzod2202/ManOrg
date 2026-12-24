@@ -2814,4 +2814,10 @@ export const ko: Record<string, string> = {
     '핸드헬드 결제 → 설정으로 옮겼습니다. 계좌 정보 옆에 있습니다.',
   'Unread messages': '읽지 않은 메시지',
   '{n} of {total}': '{total}건 중 {n}건',
+  'A coupon was approved by a bank SMS, but the depositor name differs. Glance at it.':
+    '쿠폰이 은행 문자로 승인되었지만 입금자 이름이 다릅니다. 확인해 보세요.',
+  'A coupon of {amount} was approved by a bank SMS, but the deposit was {paid}.':
+    '{amount} 쿠폰이 은행 문자로 승인되었지만 입금은 {paid}이었습니다.',
+  'A coupon was approved by a bank SMS, and the amount or the name differs':
+    '쿠폰이 은행 문자로 승인되었고 금액이나 이름이 다릅니다',
 };
