@@ -2793,4 +2793,5 @@ export const ko: Record<string, string> = {
   'Waiting for a check': '확인 대기',
   'What looks wrong? e.g. The bank shows a smaller amount':
     '무엇이 이상한가요? 예: 은행에 더 적은 금액이 보여요',
+  'Call {phone}': '{phone}로 전화',
 };

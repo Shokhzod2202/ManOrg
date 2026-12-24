@@ -2842,4 +2842,5 @@ export const uz: Record<string, string> = {
   'Waiting for a check': 'Tekshiruv kutilmoqda',
   'What looks wrong? e.g. The bank shows a smaller amount':
     'Nima noto‘g‘ri? Masalan: bankda kamroq summa ko‘rinyapti',
+  'Call {phone}': '{phone} raqamiga qo‘ng‘iroq',
 };

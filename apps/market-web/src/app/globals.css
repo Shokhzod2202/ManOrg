@@ -5729,3 +5729,21 @@ button.order-line.ticked .line-name {
   justify-content: flex-end;
   padding: 0 12px 10px;
 }
+
+/* Decided 2026-12-24 (owner): admins call a client from where they see them. */
+a.call-client {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  min-height: 32px;
+  color: var(--green-deep);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+a.call-client.button {
+  margin-left: 0;
+  min-height: 44px;
+  justify-content: center;
+}

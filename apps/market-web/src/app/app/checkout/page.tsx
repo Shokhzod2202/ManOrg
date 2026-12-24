@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
+import { CallClient, ClientPhonesProvider, phoneText } from '../../../components/client-phone';
 import { CouponPurchases } from '../../../components/coupon-purchases';
 import { JoinPoster } from '../../../components/join-poster';
 import { SpeakerSetup } from '../../../components/speaker-setup';
@@ -157,56 +158,58 @@ function Checkout() {
   const go = (id: Tab) => router.replace(`/app/checkout?tab=${id}`, { scroll: false });
 
   return (
-    <div className="stack">
-      <PageHead
-        title={t('Handheld checkout')}
-        sub={t('Clients scan and pay with their phone, then show a QR code. Check it in Scan.')}
-      />
-      {admin && summary.data && !summary.data.ready ? (
-        <div className="notice row between" data-testid="checkout-not-ready">
-          <span>{t('Add your bank account so clients can pay by transfer.')}</span>
-          <button type="button" onClick={() => go('setup')}>
-            {t('Set up')}
-          </button>
+    <ClientPhonesProvider admin={admin}>
+      <div className="stack">
+        <PageHead
+          title={t('Handheld checkout')}
+          sub={t('Clients scan and pay with their phone, then show a QR code. Check it in Scan.')}
+        />
+        {admin && summary.data && !summary.data.ready ? (
+          <div className="notice row between" data-testid="checkout-not-ready">
+            <span>{t('Add your bank account so clients can pay by transfer.')}</span>
+            <button type="button" onClick={() => go('setup')}>
+              {t('Set up')}
+            </button>
+          </div>
+        ) : null}
+        <div className="co-tabs" role="tablist">
+          {tabs.map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === x.id}
+              className={tab === x.id ? 'co-tab on' : 'co-tab'}
+              onClick={() => go(x.id)}
+              data-testid={`co-tab-${x.id}`}
+            >
+              {t(x.label)}
+              {x.id === 'transfers' && summary.data?.waiting ? (
+                <span className="badge-count">{summary.data.waiting}</span>
+              ) : null}
+              {x.id === 'messages' && summary.data?.unreadMessages ? (
+                <span className="badge-count">{summary.data.unreadMessages}</span>
+              ) : null}
+              {x.id === 'refunds' && summary.data?.refundRequests ? (
+                <span className="badge-count">{summary.data.refundRequests}</span>
+              ) : null}
+            </button>
+          ))}
         </div>
-      ) : null}
-      <div className="co-tabs" role="tablist">
-        {tabs.map((x) => (
-          <button
-            key={x.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === x.id}
-            className={tab === x.id ? 'co-tab on' : 'co-tab'}
-            onClick={() => go(x.id)}
-            data-testid={`co-tab-${x.id}`}
-          >
-            {t(x.label)}
-            {x.id === 'transfers' && summary.data?.waiting ? (
-              <span className="badge-count">{summary.data.waiting}</span>
-            ) : null}
-            {x.id === 'messages' && summary.data?.unreadMessages ? (
-              <span className="badge-count">{summary.data.unreadMessages}</span>
-            ) : null}
-            {x.id === 'refunds' && summary.data?.refundRequests ? (
-              <span className="badge-count">{summary.data.refundRequests}</span>
-            ) : null}
-          </button>
-        ))}
+        {tab === 'transfers' ? (
+          <TransfersTab admin={admin} onChange={() => void summary.reload()} />
+        ) : null}
+        {tab === 'messages' ? <Messages onRead={() => void summary.reload()} /> : null}
+        {tab === 'purchases' ? <Purchases admin={admin} /> : null}
+        {tab === 'refunds' ? <RefundRequests onChange={() => void summary.reload()} /> : null}
+        {tab === 'clients' ? <Clients /> : null}
+        {tab === 'setup' ? <Setup onSaved={() => void summary.reload()} /> : null}
+        {tab === 'menu' ? <Menu /> : null}
+        {tab === 'prices' ? <Prices /> : null}
+        {tab === 'coupons' ? <Coupons /> : null}
+        {tab === 'unregistered' ? <UnregisteredScans /> : null}
       </div>
-      {tab === 'transfers' ? (
-        <TransfersTab admin={admin} onChange={() => void summary.reload()} />
-      ) : null}
-      {tab === 'messages' ? <Messages onRead={() => void summary.reload()} /> : null}
-      {tab === 'purchases' ? <Purchases admin={admin} /> : null}
-      {tab === 'refunds' ? <RefundRequests onChange={() => void summary.reload()} /> : null}
-      {tab === 'clients' ? <Clients /> : null}
-      {tab === 'setup' ? <Setup onSaved={() => void summary.reload()} /> : null}
-      {tab === 'menu' ? <Menu /> : null}
-      {tab === 'prices' ? <Prices /> : null}
-      {tab === 'coupons' ? <Coupons /> : null}
-      {tab === 'unregistered' ? <UnregisteredScans /> : null}
-    </div>
+    </ClientPhonesProvider>
   );
 }
 
@@ -321,6 +324,7 @@ function Messages({ onRead }: { onRead: () => void }) {
           ‹ {t('All messages')}
         </button>
         <h2 style={{ margin: 0 }}>{name}</h2>
+        <CallClient userId={open} />
         <TextChat
           url={`/checkout/chats/${open}/messages`}
           readUrl={`/checkout/chats/${open}/read`}
@@ -457,6 +461,7 @@ function RefundRequests({ onChange }: { onChange: () => void }) {
                 <div className="row between">
                   <div style={{ minWidth: 0 }}>
                     <b>{r.purchase.client.name}</b>
+                    <CallClient userId={r.purchase.client.userId} />
                     <div className="muted small">
                       {t('Purchase {no}', { no: r.purchase.receiptNo })} ·{' '}
                       {t('asked {time}', { time: time(r.createdAt) })}
@@ -999,6 +1004,7 @@ function TransferHistory({ admin, onChange }: { admin: boolean; onChange: () => 
                 <div className="row between">
                   <div style={{ minWidth: 0 }}>
                     <b>{i.client.name}</b>
+                    <CallClient userId={i.client.userId} />
                     <div className="muted small">
                       {i.kind === 'purchase'
                         ? t('Purchase {no}', { no: i.receiptNo })
@@ -1176,6 +1182,7 @@ function Transfers({ onChange }: { onChange: () => void }) {
               <div className="row between">
                 <div>
                   <b>{p.client.name}</b>
+                  <CallClient userId={p.client.userId} />
                   {p.client.staff ? (
                     <>
                       {' '}
@@ -1218,6 +1225,7 @@ function Transfers({ onChange }: { onChange: () => void }) {
               <div className="row between">
                 <div>
                   <b>{o.client?.name}</b>
+                  <CallClient userId={o.client?.userId} />
                   <div className="muted small">
                     {t('Coupon {value} · sent {time}', {
                       value: won(o.value),
@@ -1408,6 +1416,7 @@ function Purchases({ admin }: { admin: boolean }) {
                 </button>
                 {open === p.id ? (
                   <div className="stack">
+                    <CallClient userId={p.client.userId} />
                     {p.transferAmount ? <SenderLine name={p.senderName} /> : null}
                     {p.transferAmount ? <ProofView proof={p.proof} /> : null}
                     <LinesList lines={p.lines} />
@@ -1503,12 +1512,6 @@ const initials = (name: string) =>
     .join('') || '?';
 
 /** +821058119669 → 010-5811-9669 (Korean mobile); anything else as stored. */
-function phoneText(phone: string) {
-  const local = phone.replace(/^\+82/, '0').replace(/\D/g, '');
-  return /^01\d{9}$/.test(local)
-    ? `${local.slice(0, 3)}-${local.slice(3, 7)}-${local.slice(7)}`
-    : phone.replace(/^\+82/, '0');
-}
 
 function Clients() {
   const state = useLoad(() => get<{ clients: ClientRow[] }>('/checkout/clients'));
@@ -1587,6 +1590,7 @@ function Clients() {
                     <ClientDetail
                       userId={c.userId}
                       name={c.name}
+                      phone={c.phone}
                       onChanged={() => void state.reload()}
                     />
                   ) : null}
@@ -1704,10 +1708,12 @@ function ClientPoints({
 function ClientDetail({
   userId,
   name,
+  phone,
   onChanged,
 }: {
   userId: string;
   name: string;
+  phone: string | null;
   onChanged: () => void;
 }) {
   const router = useRouter();
@@ -1752,6 +1758,7 @@ function ClientDetail({
     <Loaded state={state}>
       {(d) => (
         <div className="stack">
+          <CallClient phone={phone} button />
           <button
             type="button"
             className="ghost"

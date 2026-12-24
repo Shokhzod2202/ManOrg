@@ -78,11 +78,18 @@ export interface MockOptions {
   todayTotal?: number;
   /** `contractor` is a store. A distributor gets the Stores tab in the middle. */
   orgType?: 'contractor' | 'distributor';
+  /** The signed-in person's role. */
+  role?: 'admin' | 'employee';
 }
 
 export async function mockStore(
   page: Page,
-  { theme = 'modern', todayTotal = 268_000, orgType = 'contractor' }: MockOptions = {},
+  {
+    theme = 'modern',
+    todayTotal = 268_000,
+    orgType = 'contractor',
+    role = 'admin',
+  }: MockOptions = {},
 ) {
   const org = {
     ...ORG,
@@ -115,7 +122,7 @@ export async function mockStore(
         hasPassword: true,
         locale: 'en',
         memberships: [
-          { id: 'm1', role: 'admin', status: 'active', owner: true, organization: org },
+          { id: 'm1', role, status: 'active', owner: role === 'admin', organization: org },
         ],
         preferences: { lastOrganizationId: org.id, smartDefaults: true },
       });
