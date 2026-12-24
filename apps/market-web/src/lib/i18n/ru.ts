@@ -2837,6 +2837,7 @@ export const ru: Record<string, string> = {
   'Waiting for a check': 'Ждёт проверки',
   'What looks wrong? e.g. The bank shows a smaller amount':
     'Что не так? Например: в банке сумма меньше',
+  'Call {phone}': 'Позвонить {phone}',
   'Bank SMS': 'SMS банка',
   'Bank and auto-confirm': 'Счёт и автоподтверждение',
   'Confirmed by bank SMS': 'Подтверждено SMS банка',
