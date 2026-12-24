@@ -2798,4 +2798,20 @@ export const ko: Record<string, string> = {
   'What looks wrong? e.g. The bank shows a smaller amount':
     '무엇이 이상한가요? 예: 은행에 더 적은 금액이 보여요',
   'Call {phone}': '{phone}로 전화',
+  'Bank SMS': '은행 문자',
+  'Bank and auto-confirm': '계좌와 자동 확인',
+  'Confirmed by bank SMS': '은행 문자로 확인됨',
+  'Coupons sold · {n}': '판매된 쿠폰 · {n}',
+  'Coupons to glance at': '훑어볼 쿠폰',
+  'Last SMS received {time}': '마지막 문자 수신 {time}',
+  'Needs you': '확인이 필요해요',
+  'No SMS received yet. Check that the phone is forwarding.':
+    '아직 받은 문자가 없습니다. 휴대폰이 전달하고 있는지 확인하세요.',
+  'Nothing needs you right now.': '지금은 확인할 것이 없습니다.',
+  'Open auto-confirm': '자동 확인 열기',
+  'Received by transfer': '송금으로 받음',
+  'This moved to Handheld checkout → Setup, beside your bank account.':
+    '핸드헬드 결제 → 설정으로 옮겼습니다. 계좌 정보 옆에 있습니다.',
+  'Unread messages': '읽지 않은 메시지',
+  '{n} of {total}': '{total}건 중 {n}건',
 };

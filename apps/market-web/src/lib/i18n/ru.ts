@@ -2838,4 +2838,20 @@ export const ru: Record<string, string> = {
   'What looks wrong? e.g. The bank shows a smaller amount':
     'Что не так? Например: в банке сумма меньше',
   'Call {phone}': 'Позвонить {phone}',
+  'Bank SMS': 'SMS банка',
+  'Bank and auto-confirm': 'Счёт и автоподтверждение',
+  'Confirmed by bank SMS': 'Подтверждено SMS банка',
+  'Coupons sold · {n}': 'Продано купонов · {n}',
+  'Coupons to glance at': 'Купоны для просмотра',
+  'Last SMS received {time}': 'Последнее SMS получено {time}',
+  'Needs you': 'Ждёт вас',
+  'No SMS received yet. Check that the phone is forwarding.':
+    'SMS ещё не приходили. Проверьте, что телефон пересылает сообщения.',
+  'Nothing needs you right now.': 'Сейчас ничего не ждёт вас.',
+  'Open auto-confirm': 'Открыть автоподтверждение',
+  'Received by transfer': 'Получено переводом',
+  'This moved to Handheld checkout → Setup, beside your bank account.':
+    'Это перенесено в «Касса на телефоне» → «Настройка», рядом с банковским счётом.',
+  'Unread messages': 'Непрочитанные сообщения',
+  '{n} of {total}': '{n} из {total}',
 };

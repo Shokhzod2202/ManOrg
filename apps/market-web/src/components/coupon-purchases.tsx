@@ -114,7 +114,7 @@ export function shiftPeriod(day: string, period: Period, n: number): string {
  * below is the history by day, week or month with the money received, the coupon value given, and
  * the coupon money used and still unused.
  */
-export function CouponPurchases() {
+export function CouponPurchases({ onChange }: { onChange?: () => void } = {}) {
   const today = seoulDate();
   const [period, setPeriod] = useState<Period>('day');
   const [day, setDay] = useState(today);
@@ -127,6 +127,7 @@ export function CouponPurchases() {
   const held = useLoad(() => get<CouponOrders>('/checkout/coupon-orders?filter=on_hold'), []);
   const reload = async () => {
     await Promise.all([history.reload(), glance.reload(), held.reload()]);
+    onChange?.();
   };
   const open = [...(glance.data?.items ?? []), ...(held.data?.items ?? [])];
   const latest = shiftPeriod(day, period, 1) > today;
