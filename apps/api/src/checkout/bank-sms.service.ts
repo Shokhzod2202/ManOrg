@@ -714,14 +714,29 @@ export class BankSmsService {
       couponOrderId: o.id,
       value: o.value,
     });
-    if (tell) {
-      await this.tellStore(tx, o.organizationId, {
-        couponOrderId: o.id,
-        amount: o.price,
-        paid: smsAmount,
-        sender: o.senderName ?? '',
-        depositor,
-        amountDiffers: decision.amountDiffers,
+    // Decided 2026-12-24 (owner, checkout plan PR 4): a coupon confirmed by a bank SMS that was
+    // not a clean match tells the admins (in the app, and on Telegram where their rule says so)
+    // to glance at it in Payments → Coupons. Coupons carry money, so employees are not told.
+    const unusual = [
+      ...(matchKind === 'name_mismatch' ? ['name'] : []),
+      ...(matchKind === 'partial' ? ['partial_name'] : []),
+      ...(decision.amountDiffers ? ['amount'] : []),
+    ];
+    if (unusual.length) {
+      await this.notifications.notify(tx, {
+        organizationId: o.organizationId,
+        userIds: await this.notifications.admins(tx, o.organizationId),
+        type: 'checkout.coupon_glance',
+        payload: {
+          couponOrderId: o.id,
+          amount: o.price,
+          value: o.value,
+          paid: smsAmount,
+          sender: o.senderName ?? '',
+          depositor,
+          reasons: unusual,
+          amountDiffers: decision.amountDiffers,
+        },
       });
     }
     await this.audit.record(tx, {

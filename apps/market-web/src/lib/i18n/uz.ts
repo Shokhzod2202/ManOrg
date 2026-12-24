@@ -2862,4 +2862,10 @@ export const uz: Record<string, string> = {
     'Bu Qo‘lda hisob-kitob → Sozlash bo‘limiga, bank hisobingiz yoniga ko‘chdi.',
   'Unread messages': 'O‘qilmagan xabarlar',
   '{n} of {total}': '{total} tadan {n} tasi',
+  'A coupon was approved by a bank SMS, but the depositor name differs. Glance at it.':
+    'Kupon bank SMS orqali tasdiqlandi, lekin yuboruvchi ismi farq qiladi. Koʻrib chiqing.',
+  'A coupon of {amount} was approved by a bank SMS, but the deposit was {paid}.':
+    '{amount} kupon bank SMS orqali tasdiqlandi, lekin tushum {paid} edi.',
+  'A coupon was approved by a bank SMS, and the amount or the name differs':
+    'Kupon bank SMS orqali tasdiqlandi, summa yoki ism farq qiladi',
 };

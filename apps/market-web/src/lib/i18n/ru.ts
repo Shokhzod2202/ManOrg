@@ -2853,4 +2853,10 @@ export const ru: Record<string, string> = {
     'Это перенесено в «Касса на телефоне» → «Настройка», рядом с банковским счётом.',
   'Unread messages': 'Непрочитанные сообщения',
   '{n} of {total}': '{n} из {total}',
+  'A coupon was approved by a bank SMS, but the depositor name differs. Glance at it.':
+    'Купон одобрен по банковскому SMS, но имя отправителя отличается. Проверьте его.',
+  'A coupon of {amount} was approved by a bank SMS, but the deposit was {paid}.':
+    'Купон на {amount} одобрен по банковскому SMS, но поступило {paid}.',
+  'A coupon was approved by a bank SMS, and the amount or the name differs':
+    'Купон одобрен по банковскому SMS, но сумма или имя отличаются',
 };

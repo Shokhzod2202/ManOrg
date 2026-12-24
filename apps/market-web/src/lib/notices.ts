@@ -55,6 +55,9 @@ export const TEXT: Record<string, string> = {
   'checkout.transfer': mark('A client sent a transfer to check.'),
   'checkout.name_mismatch': mark('A transfer was approved, but the depositor name differs.'),
   'checkout.refund_request': mark('A client asked for a refund.'),
+  'checkout.coupon_glance': mark(
+    'A coupon was approved by a bank SMS, but the depositor name differs. Glance at it.',
+  ),
   'checkout.chat_message': mark('New message from {clientName}.'),
   'checkout.unregistered_scan': mark(
     'A client scanned a barcode that is not in your products: {code}.',
@@ -94,6 +97,13 @@ export function textOf(n: Notice, member: boolean): string {
     return n.type === 'application.approved'
       ? t('A supplier approved your store.')
       : t('A supplier did not approve your store.');
+  }
+  // Decided 2026-12-24 (owner): a coupon a bank SMS confirmed without a clean match.
+  if (n.type === 'checkout.coupon_glance' && n.payload.amountDiffers) {
+    return t('A coupon of {amount} was approved by a bank SMS, but the deposit was {paid}.', {
+      amount: typeof n.payload.amount === 'number' ? won(n.payload.amount) : '',
+      paid: typeof n.payload.paid === 'number' ? won(n.payload.paid) : '',
+    });
   }
   if (n.type === 'checkout.name_mismatch' && n.payload.amountDiffers) {
     return t('A transfer of {amount} was approved, but the deposit was {paid}.', {
@@ -139,6 +149,8 @@ export function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: b
     }
     // Decided 2026-12-12 (owner): an unknown barcode opens the list where it is registered.
     if (n.type === 'checkout.unregistered_scan') return '/app/checkout?tab=unregistered';
+    // Decided 2026-12-24 (owner): a coupon to glance at opens Payments → Coupons.
+    if (n.type === 'checkout.coupon_glance') return '/app/checkout?tab=payments&sub=coupons';
     return n.type === 'checkout.refund_request'
       ? '/app/checkout?tab=refunds'
       : '/app/checkout?tab=transfers';

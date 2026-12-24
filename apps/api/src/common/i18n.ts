@@ -202,6 +202,10 @@ const KO: Record<string, string> = {
   'A transfer of <b>{amount} won</b> was approved, but the deposit was <b>{paid} won</b> (depositor {depositor}, order name {sender}).':
     '<b>{amount}원</b> 송금이 승인되었지만 입금은 <b>{paid}원</b>이었습니다 (입금자 {depositor}, 주문자 이름 {sender}).',
   'A client asked for a refund.': '고객이 환불을 요청했습니다.',
+  'A coupon of <b>{amount} won</b> was approved by a bank SMS, but the deposit was <b>{paid} won</b> (depositor {depositor}). Glance at it in Payments → Coupons.':
+    '<b>{amount}원</b> 쿠폰이 은행 문자로 승인되었지만 입금은 <b>{paid}원</b>이었습니다 (입금자 {depositor}). 입금 → 쿠폰에서 확인하세요.',
+  'A coupon of <b>{amount} won</b> was approved by a bank SMS, but the depositor {depositor} differs from {sender}. Glance at it in Payments → Coupons.':
+    '<b>{amount}원</b> 쿠폰이 은행 문자로 승인되었지만 입금자 {depositor} 이름이 {sender}와 다릅니다. 입금 → 쿠폰에서 확인하세요.',
   'A shopper scanned a barcode that is not in your products: <b>{code}</b>. Open it to register the product.':
     '고객이 상품에 없는 바코드를 스캔했습니다: <b>{code}</b>. 열어서 상품을 등록하세요.',
   'New message from {name}: {preview}': '{name}님의 새 메시지: {preview}',
@@ -466,6 +470,10 @@ const UZ: Record<string, string> = {
   'A transfer of <b>{amount} won</b> was approved, but the deposit was <b>{paid} won</b> (depositor {depositor}, order name {sender}).':
     '<b>{amount} von</b> o‘tkazma tasdiqlandi, lekin tushum <b>{paid} von</b> edi (yuboruvchi {depositor}, buyurtma nomi {sender}).',
   'A client asked for a refund.': 'Mijoz pulni qaytarishni soʻradi.',
+  'A coupon of <b>{amount} won</b> was approved by a bank SMS, but the deposit was <b>{paid} won</b> (depositor {depositor}). Glance at it in Payments → Coupons.':
+    '<b>{amount} von</b> kupon bank SMS orqali tasdiqlandi, lekin tushum <b>{paid} von</b> edi (yuboruvchi {depositor}). Toʻlovlar → Kuponlar boʻlimida koʻrib chiqing.',
+  'A coupon of <b>{amount} won</b> was approved by a bank SMS, but the depositor {depositor} differs from {sender}. Glance at it in Payments → Coupons.':
+    '<b>{amount} von</b> kupon bank SMS orqali tasdiqlandi, lekin yuboruvchi {depositor} {sender} dan farq qiladi. Toʻlovlar → Kuponlar boʻlimida koʻrib chiqing.',
   'A shopper scanned a barcode that is not in your products: <b>{code}</b>. Open it to register the product.':
     'Xaridor mahsulotlaringizda yoʻq shtrix-kodni skanerladi: <b>{code}</b>. Mahsulotni roʻyxatga olish uchun oching.',
   'New message from {name}: {preview}': '{name}dan yangi xabar: {preview}',
@@ -724,6 +732,10 @@ const RU: Record<string, string> = {
   'A transfer of <b>{amount} won</b> was approved, but the deposit was <b>{paid} won</b> (depositor {depositor}, order name {sender}).':
     'Перевод на <b>{amount} вон</b> одобрен, но поступило <b>{paid} вон</b> (отправитель {depositor}, имя в заказе {sender}).',
   'A client asked for a refund.': 'Клиент попросил возврат.',
+  'A coupon of <b>{amount} won</b> was approved by a bank SMS, but the deposit was <b>{paid} won</b> (depositor {depositor}). Glance at it in Payments → Coupons.':
+    'Купон на <b>{amount} вон</b> одобрен по банковскому SMS, но поступило <b>{paid} вон</b> (отправитель {depositor}). Проверьте в разделе Платежи → Купоны.',
+  'A coupon of <b>{amount} won</b> was approved by a bank SMS, but the depositor {depositor} differs from {sender}. Glance at it in Payments → Coupons.':
+    'Купон на <b>{amount} вон</b> одобрен по банковскому SMS, но отправитель {depositor} отличается от {sender}. Проверьте в разделе Платежи → Купоны.',
   'A shopper scanned a barcode that is not in your products: <b>{code}</b>. Open it to register the product.':
     'Покупатель отсканировал штрихкод, которого нет в ваших товарах: <b>{code}</b>. Откройте, чтобы зарегистрировать товар.',
   'New message from {name}: {preview}': 'Новое сообщение от {name}: {preview}',
