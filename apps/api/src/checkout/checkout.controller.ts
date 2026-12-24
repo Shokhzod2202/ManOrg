@@ -208,6 +208,19 @@ export class CheckoutController {
     return this.checkout.client(user, org, userId);
   }
 
+  /** Decided 2026-12-24 (owner): stop matching deposits from a remembered bank name. */
+  @Post('clients/:userId/bank-names/:id/forget')
+  @HttpCode(200)
+  @RequireOrg('checkout.manage')
+  forgetBankName(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('userId', uuid) userId: string,
+    @Param('id', uuid) id: string,
+  ) {
+    return this.checkout.forgetBankName(user, org, userId, id);
+  }
+
   @Post('clients/:userId/coupon-adjust')
   @HttpCode(200)
   @RequireOrg('checkout.coupons.adjust')

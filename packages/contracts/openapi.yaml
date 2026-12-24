@@ -17344,6 +17344,11 @@ paths:
     get:
       operationId: getStoreClient
       summary: One client with purchases, coupon orders and coupon history (HC-5)
+      description: >-
+        Decided 2026-12-24 (owner, decision 2): bankNames lists the bank deposit names the store
+        remembers for this client (saved when a person approved a transfer whose deposit name did
+        not match), newest first, without forgotten ones. Bank SMS matching treats a deposit from
+        one of them as the client's own name.
       tags:
         - checkout
       x-tenant-scoped: true
@@ -17364,6 +17369,17 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+                properties:
+                  bankNames:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, createdAt, createdBy]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        createdAt: { type: string, format: date-time }
+                        createdBy: { type: string, nullable: true }
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
@@ -17372,6 +17388,49 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /checkout/clients/{userId}/bank-names/{id}/forget:
+    post:
+      operationId: forgetClientBankName
+      summary: Stop matching bank deposits from a name remembered for a client; audited
+      description: >-
+        Decided 2026-12-24 (owner, decision 2): admins only (checkout.manage). The name stays in
+        the database marked forgotten, so the history is kept, and bank SMS matching stops using
+        it. 409 ALREADY_FORGOTTEN when it already is; 404 when it is not this store's name for
+        this client. Audited as client_bank_name.forget.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Forgotten.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /checkout/clients/{userId}/points-adjust:
     post:
       operationId: adjustPoints
@@ -17535,6 +17594,9 @@ paths:
         transfer, so it no longer reads "Needs a person": not yet used, from 30 minutes before the
         transfer was marked sent (at most 48 hours ago), for 95% to 105% of the amount, the exact
         amount first, then the nearest in time. Its matchKind is by_hand. The audit row names it.
+        When that deposit name would not pass Normal for the client's sender name, the store
+        remembers it for the client (rememberedBankName in the audit row), so the next deposit
+        from that account matches on its own (owner decision 2).
       tags:
         - checkout
       parameters:
@@ -17595,6 +17657,9 @@ paths:
         transfer, so it no longer reads "Needs a person": not yet used, from 30 minutes before the
         transfer was marked sent (at most 48 hours ago), for 95% to 105% of the amount, the exact
         amount first, then the nearest in time. Its matchKind is by_hand. The audit row names it.
+        When that deposit name would not pass Normal for the client's sender name, the store
+        remembers it for the client (rememberedBankName in the audit row), so the next deposit
+        from that account matches on its own (owner decision 2).
       tags:
         - checkout
       parameters:
