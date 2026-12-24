@@ -5,6 +5,7 @@ import { get, post } from '../lib/api';
 import { seoulDate, won } from '../lib/format';
 import { intl, mark, t } from '../lib/i18n';
 import { useAction, useLoad } from '../lib/use-load';
+import { CallClient } from './client-phone';
 import { ErrorNote, Loaded } from './ui';
 
 type Period = 'day' | 'week' | 'month';
@@ -297,6 +298,7 @@ function CouponRow({
       <div className="row between">
         <div style={{ minWidth: 0 }}>
           <b>{i.client.name}</b>
+          <CallClient userId={i.client.userId} />
           <div className="muted small">
             {t('Coupon {value}', { value: won(i.value) })} ·{' '}
             {t('sent {time}', { time: clock(i.sentAt) })}

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { BankSmsSection } from '../../../components/bank-sms-settings';
+import { CallClient, ClientPhonesProvider, phoneText } from '../../../components/client-phone';
 import { CouponPurchases } from '../../../components/coupon-purchases';
 import { DepositDayView } from '../../../components/deposit-day';
 import { JoinPoster } from '../../../components/join-poster';
@@ -232,81 +233,83 @@ function Checkout() {
   };
 
   return (
-    <div className="stack">
-      <PageHead
-        title={t('Handheld checkout')}
-        sub={t('Clients scan and pay with their phone, then show a QR code. Check it in Scan.')}
-      />
-      {admin && s && !s.ready ? (
-        <div className="notice row between" data-testid="checkout-not-ready">
-          <span>{t('Add your bank account so clients can pay by transfer.')}</span>
-          <button type="button" onClick={() => go('setup', 'account')}>
-            {t('Set up')}
-          </button>
-        </div>
-      ) : null}
-      <div className="co-tabs co-tabs-4" role="tablist">
-        {tabs.map((x) => (
-          <button
-            key={x.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === x.id}
-            className={tab === x.id ? 'co-tab on' : 'co-tab'}
-            onClick={() => go(x.id)}
-            data-testid={`co-tab-${x.id}`}
-          >
-            <span className="co-tab-label">{t(x.label)}</span>
-            {badge(x.id) ? <span className="badge-count">{badge(x.id)}</span> : null}
-          </button>
-        ))}
-      </div>
-      {subs.length > 1 ? (
-        <div className="seg co-sub" role="tablist">
-          {subs.map((x) => (
+    <ClientPhonesProvider admin={admin}>
+      <div className="stack">
+        <PageHead
+          title={t('Handheld checkout')}
+          sub={t('Clients scan and pay with their phone, then show a QR code. Check it in Scan.')}
+        />
+        {admin && s && !s.ready ? (
+          <div className="notice row between" data-testid="checkout-not-ready">
+            <span>{t('Add your bank account so clients can pay by transfer.')}</span>
+            <button type="button" onClick={() => go('setup', 'account')}>
+              {t('Set up')}
+            </button>
+          </div>
+        ) : null}
+        <div className="co-tabs co-tabs-4" role="tablist">
+          {tabs.map((x) => (
             <button
               key={x.id}
               type="button"
               role="tab"
-              aria-selected={sub === x.id}
-              className={sub === x.id ? 'on' : ''}
-              onClick={() => go(tab, x.id)}
-              data-testid={`co-sub-${x.id}`}
+              aria-selected={tab === x.id}
+              className={tab === x.id ? 'co-tab on' : 'co-tab'}
+              onClick={() => go(x.id)}
+              data-testid={`co-tab-${x.id}`}
             >
-              {t(x.label)}
+              <span className="co-tab-label">{t(x.label)}</span>
               {badge(x.id) ? <span className="badge-count">{badge(x.id)}</span> : null}
             </button>
           ))}
         </div>
-      ) : null}
-      {tab === 'today' ? (
-        <TodayTab
-          admin={admin}
-          waiting={s?.waiting ?? 0}
-          toGlance={toGlance}
-          refunds={admin ? (s?.refundRequests ?? 0) : 0}
-          unread={s?.unreadMessages ?? 0}
-          go={go}
-          onChange={reload}
-        />
-      ) : null}
-      {tab === 'payments' && sub === 'purchases' ? <Purchases admin={admin} /> : null}
-      {tab === 'payments' && sub === 'coupons' ? <CouponPurchases onChange={reload} /> : null}
-      {tab === 'payments' && sub === 'sms' ? <DepositDayView /> : null}
-      {tab === 'clients' && sub === 'clients' ? <Clients /> : null}
-      {tab === 'clients' && sub === 'messages' ? <Messages onRead={reload} /> : null}
-      {tab === 'clients' && sub === 'refunds' ? <RefundRequests onChange={reload} /> : null}
-      {tab === 'setup' && sub === 'account' ? (
-        <>
-          <Setup onSaved={reload} />
-          <BankSmsSection />
-        </>
-      ) : null}
-      {tab === 'setup' && sub === 'offers' ? <Coupons /> : null}
-      {tab === 'setup' && sub === 'menu' ? <Menu /> : null}
-      {tab === 'setup' && sub === 'prices' ? <Prices /> : null}
-      {tab === 'setup' && sub === 'unregistered' ? <UnregisteredScans /> : null}
-    </div>
+        {subs.length > 1 ? (
+          <div className="seg co-sub" role="tablist">
+            {subs.map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                role="tab"
+                aria-selected={sub === x.id}
+                className={sub === x.id ? 'on' : ''}
+                onClick={() => go(tab, x.id)}
+                data-testid={`co-sub-${x.id}`}
+              >
+                {t(x.label)}
+                {badge(x.id) ? <span className="badge-count">{badge(x.id)}</span> : null}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {tab === 'today' ? (
+          <TodayTab
+            admin={admin}
+            waiting={s?.waiting ?? 0}
+            toGlance={toGlance}
+            refunds={admin ? (s?.refundRequests ?? 0) : 0}
+            unread={s?.unreadMessages ?? 0}
+            go={go}
+            onChange={reload}
+          />
+        ) : null}
+        {tab === 'payments' && sub === 'purchases' ? <Purchases admin={admin} /> : null}
+        {tab === 'payments' && sub === 'coupons' ? <CouponPurchases onChange={reload} /> : null}
+        {tab === 'payments' && sub === 'sms' ? <DepositDayView /> : null}
+        {tab === 'clients' && sub === 'clients' ? <Clients /> : null}
+        {tab === 'clients' && sub === 'messages' ? <Messages onRead={reload} /> : null}
+        {tab === 'clients' && sub === 'refunds' ? <RefundRequests onChange={reload} /> : null}
+        {tab === 'setup' && sub === 'account' ? (
+          <>
+            <Setup onSaved={reload} />
+            <BankSmsSection />
+          </>
+        ) : null}
+        {tab === 'setup' && sub === 'offers' ? <Coupons /> : null}
+        {tab === 'setup' && sub === 'menu' ? <Menu /> : null}
+        {tab === 'setup' && sub === 'prices' ? <Prices /> : null}
+        {tab === 'setup' && sub === 'unregistered' ? <UnregisteredScans /> : null}
+      </div>
+    </ClientPhonesProvider>
   );
 }
 
@@ -541,6 +544,7 @@ function Messages({ onRead }: { onRead: () => void }) {
           ‹ {t('All messages')}
         </button>
         <h2 style={{ margin: 0 }}>{name}</h2>
+        <CallClient userId={open} />
         <TextChat
           url={`/checkout/chats/${open}/messages`}
           readUrl={`/checkout/chats/${open}/read`}
@@ -677,6 +681,7 @@ function RefundRequests({ onChange }: { onChange: () => void }) {
                 <div className="row between">
                   <div style={{ minWidth: 0 }}>
                     <b>{r.purchase.client.name}</b>
+                    <CallClient userId={r.purchase.client.userId} />
                     <div className="muted small">
                       {t('Purchase {no}', { no: r.purchase.receiptNo })} ·{' '}
                       {t('asked {time}', { time: time(r.createdAt) })}
@@ -1219,6 +1224,7 @@ function TransferHistory({ admin, onChange }: { admin: boolean; onChange: () => 
                 <div className="row between">
                   <div style={{ minWidth: 0 }}>
                     <b>{i.client.name}</b>
+                    <CallClient userId={i.client.userId} />
                     <div className="muted small">
                       {i.kind === 'purchase'
                         ? t('Purchase {no}', { no: i.receiptNo })
@@ -1396,6 +1402,7 @@ function Transfers({ onChange }: { onChange: () => void }) {
               <div className="row between">
                 <div>
                   <b>{p.client.name}</b>
+                  <CallClient userId={p.client.userId} />
                   {p.client.staff ? (
                     <>
                       {' '}
@@ -1438,6 +1445,7 @@ function Transfers({ onChange }: { onChange: () => void }) {
               <div className="row between">
                 <div>
                   <b>{o.client?.name}</b>
+                  <CallClient userId={o.client?.userId} />
                   <div className="muted small">
                     {t('Coupon {value} · sent {time}', {
                       value: won(o.value),
@@ -1626,6 +1634,7 @@ function Purchases({ admin }: { admin: boolean }) {
                 </button>
                 {open === p.id ? (
                   <div className="stack">
+                    <CallClient userId={p.client.userId} />
                     {p.transferAmount ? <SenderLine name={p.senderName} /> : null}
                     {p.transferAmount ? <ProofView proof={p.proof} /> : null}
                     <LinesList lines={p.lines} />
@@ -1721,12 +1730,6 @@ const initials = (name: string) =>
     .join('') || '?';
 
 /** +821058119669 → 010-5811-9669 (Korean mobile); anything else as stored. */
-function phoneText(phone: string) {
-  const local = phone.replace(/^\+82/, '0').replace(/\D/g, '');
-  return /^01\d{9}$/.test(local)
-    ? `${local.slice(0, 3)}-${local.slice(3, 7)}-${local.slice(7)}`
-    : phone.replace(/^\+82/, '0');
-}
 
 function Clients() {
   const state = useLoad(() => get<{ clients: ClientRow[] }>('/checkout/clients'));
@@ -1805,6 +1808,7 @@ function Clients() {
                     <ClientDetail
                       userId={c.userId}
                       name={c.name}
+                      phone={c.phone}
                       onChanged={() => void state.reload()}
                     />
                   ) : null}
@@ -1980,10 +1984,12 @@ function ClientBankNames({
 function ClientDetail({
   userId,
   name,
+  phone,
   onChanged,
 }: {
   userId: string;
   name: string;
+  phone: string | null;
   onChanged: () => void;
 }) {
   const router = useRouter();
@@ -2029,6 +2035,7 @@ function ClientDetail({
     <Loaded state={state}>
       {(d) => (
         <div className="stack">
+          <CallClient phone={phone} button />
           <button
             type="button"
             className="ghost"
