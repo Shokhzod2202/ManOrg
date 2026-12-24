@@ -13,7 +13,7 @@ for (const theme of THEMES) {
   test(`auto-confirm levels explain name, amount and time (${theme})`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await mockStore(page, { theme });
-    await page.goto('/app/settings');
+    await page.goto('/app/checkout?tab=setup&sub=account');
     const card = page.getByTestId('bank-sms');
     await card.scrollIntoViewIfNeeded();
     const hint = page.getByTestId('bank-sms-level-hint');

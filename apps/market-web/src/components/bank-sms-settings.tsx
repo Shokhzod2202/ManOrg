@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { ErrorNote, FieldError, Loaded } from './ui';
 import { get, post, put } from '../lib/api';
 import { won } from '../lib/format';
-import { mark, t } from '../lib/i18n';
+import { intl, mark, t } from '../lib/i18n';
 import { useAction, useLoad } from '../lib/use-load';
 
 const BANKS: { id: string; label: string }[] = [
@@ -174,6 +174,21 @@ export function BankSmsSection() {
                       'On. A matching deposit is approved on its own. You still tick it off in Transfers.',
                     )}
             </p>
+            {d.settings.configured ? (
+              <p className="small" data-testid="bank-sms-last">
+                {d.settings.messages[0]
+                  ? t('Last SMS received {time}', {
+                      time: new Date(d.settings.messages[0].receivedAt).toLocaleString(intl(), {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        timeZone: 'Asia/Seoul',
+                      }),
+                    })
+                  : t('No SMS received yet. Check that the phone is forwarding.')}
+              </p>
+            ) : null}
             <label>
               {t('Matching level')}
               <select

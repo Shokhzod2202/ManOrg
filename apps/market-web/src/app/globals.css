@@ -5729,3 +5729,70 @@ button.order-line.ticked .line-name {
   justify-content: flex-end;
   padding: 0 12px 10px;
 }
+
+/* Decided 2026-12-24 (owner): Handheld checkout has 4 tabs, each with its own sub-tabs. */
+.co-tabs.co-tabs-4 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 6px;
+  overflow: visible;
+}
+.co-tabs.co-tabs-4 {
+  margin: 0;
+  padding: 8px 0 4px;
+}
+.co-tabs.co-tabs-4 button.co-tab {
+  position: relative;
+  min-width: 0;
+  padding-inline: 0.3rem;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  overflow: visible;
+}
+.co-tabs.co-tabs-4 button.co-tab .badge-count {
+  position: absolute;
+  top: -7px;
+  right: -3px;
+  margin: 0;
+}
+.seg.co-sub {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.seg.co-sub::-webkit-scrollbar {
+  display: none;
+}
+.seg.co-sub button {
+  flex: 1 0 auto;
+  white-space: nowrap;
+}
+.co-money {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+}
+.co-money > div {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.co-money b {
+  font-size: 1.1rem;
+}
+button.co-need {
+  width: 100%;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 10px 0;
+  min-height: 44px;
+  text-align: left;
+  gap: 10px;
+}
