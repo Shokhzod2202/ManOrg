@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Scanner } from '../../../../../components/scanner';
 import { SupplierForm } from '../../../../../components/own-supplier-form';
+import { SupplierTelegram } from '../../../../../components/supplier-telegram';
 import { ErrorNote, Loaded, PageHead } from '../../../../../components/ui';
 import { ApiError, get, patch, post } from '../../../../../lib/api';
 import { shortDate, won } from '../../../../../lib/format';
@@ -54,6 +55,12 @@ export default function OwnSupplier() {
   const [editing, setEditing] = useState(false);
   const [moving, setMoving] = useState(false);
   const d = state.data;
+  // Decided 2026-12-22 (owner): just made from a connected supplier; say what came along.
+  const [copied, setCopied] = useState<number | null>(null);
+  useEffect(() => {
+    const n = new URLSearchParams(window.location.search).get('copied');
+    if (n !== null && /^\d+$/.test(n)) setCopied(Number(n));
+  }, []);
 
   const saveSupplier = async (body: Record<string, unknown>) => {
     if (!d) return;
@@ -76,6 +83,14 @@ export default function OwnSupplier() {
       <Loaded state={state}>
         {(d) => (
           <>
+            {copied !== null ? (
+              <div className="notice" data-testid="made-manual">
+                {t(
+                  'Now a Manual supplier: {n} items came along with their prices. Change them any time.',
+                  { n: copied },
+                )}
+              </div>
+            ) : null}
             {d.mergedInto ? (
               <div className="notice row between">
                 <span>
@@ -148,6 +163,7 @@ export default function OwnSupplier() {
               </Link>
             ) : null}
             <RecentOrders supplierId={d.id} />
+            {!d.archived ? <SupplierTelegram supplierId={d.id} /> : null}
             {!d.archived ? <AddItem supplierId={d.id} onAdded={() => void state.reload()} /> : null}
             <h2>{t('Items you buy here')}</h2>
             {d.items.length ? (

@@ -5562,6 +5562,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/custom-suppliers/{id}/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Telegram groups or topics connected with a Manual supplier (store admins)
+         * @description Decided 2026-12-22 (owner). A store connects a group or topic it shares with one of its Manual suppliers; the store bot posts the store's orders for that supplier there (a new order, a changed order, a cancelled order), each with the order link where the supplier marks what is missing and their prices. Only this store's chats for this supplier; another store's supplier is 404.
+         */
+        get: operations["listCustomSupplierTelegramChats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/telegram/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A one-time code that connects a group or topic with a Manual supplier (store admins)
+         * @description Decided 2026-12-22 (owner). The code works once, for one hour, with the store bot only: add the bot to the group (or open addToGroupUrl) and send the command there, in the topic the orders should go to. Connecting the same group or topic again replaces the old connection. Only a hash of the code is stored. 409 SUPPLIER_ARCHIVED for an archived supplier; 503 TELEGRAM_NOT_CONFIGURED without the store bot. Audited.
+         */
+        post: operations["createCustomSupplierTelegramCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/telegram/{linkId}/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop posting a Manual supplier's orders in a group or topic (store admins)
+         * @description Decided 2026-12-22 (owner). Posting stops at once and the bot says so in the chat. The connection row stays for the audit trail (nothing is deleted). Audited.
+         */
+        post: operations["disconnectCustomSupplierTelegramChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/custom-suppliers/{id}/items": {
         parameters: {
             query?: never;
@@ -5657,6 +5717,26 @@ export interface paths {
         get: operations["listDisconnectedSuppliers"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/suppliers/{id}/to-manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn a connected supplier into a Manual supplier (store admins)
+         * @description Decided 2026-12-22 (owner): "Turning Connected Suppliers to manual suppliers so that I can manage my suppliers if they stop supporting our system." In one step a Manual supplier is made with the supplier's name (or `name`) and phone. Its list holds every supplier item the store already matched to one of its own items (remembered by hand, or the same barcode), each with how the supplier sells it (by the box of N, or by the piece) and the store's regular price there now (a sale price is not copied). Then the supplier is disconnected as with POST /market/suppliers/{id}/disconnect. Refused with 409 OPEN_ORDERS while an order is open (nothing is made), and 409 NAME_TAKEN when a Manual supplier has that name. Audited (`custom_supplier.from_supplier`, `contractor_link.disconnect`).
+         */
+        post: operations["supplierToManual"];
         delete?: never;
         options?: never;
         head?: never;
@@ -23174,6 +23254,122 @@ export interface operations {
             428: components["responses"]["PreconditionRequired"];
         };
     };
+    listCustomSupplierTelegramChats: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description False when the store bot is not set up on this server. */
+                        available: boolean;
+                        botUsername: string;
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            title: string | null;
+                            /** @description One topic of a group with topics. */
+                            topic: boolean;
+                            /** Format: date-time */
+                            linkedAt: string;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createCustomSupplierTelegramCode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        /** @description For example /connect@bot CODE. */
+                        command: string;
+                        addToGroupUrl: string;
+                        /** Format: date-time */
+                        expiresAt: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description Telegram is not set up on this server. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    disconnectCustomSupplierTelegramChat: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disconnected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     addCustomSupplierItem: {
         parameters: {
             query?: never;
@@ -23424,6 +23620,49 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    supplierToManual: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                /** @description The supplier organization. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The Manual supplier was made and the supplier disconnected. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        customSupplierId: string;
+                        name: string;
+                        /** @description Items copied to its list. */
+                        items: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     disconnectSupplier: {

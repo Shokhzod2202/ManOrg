@@ -2734,6 +2734,18 @@ export const ru: Record<string, string> = {
   'Map of your stores': 'Карта ваших магазинов',
   'Open the panel': 'Развернуть панель',
   'Fold the panel': 'Свернуть панель',
+  'Telegram group': 'Группа в Telegram',
+  'Each order to this supplier is posted here, with the order link.':
+    'Каждый заказ этому поставщику публикуется здесь со ссылкой на заказ.',
+  'Connect the group or topic you share with this supplier. Each order is posted there, with the order link.':
+    'Подключите группу или тему, общую с этим поставщиком. Каждый заказ будет публиковаться там со ссылкой на заказ.',
+  'Add @{bot} to the group, then send this in the topic for orders. It works once, for one hour.':
+    'Добавьте @{bot} в группу, затем отправьте это в теме для заказов. Работает один раз, в течение часа.',
+  'Connect another group': 'Подключить другую группу',
+  'Connect a Telegram group': 'Подключить группу Telegram',
+  'Stop posting orders here?': 'Перестать публиковать заказы здесь?',
+  'Orders stay in Haydar. You can connect the group again later.':
+    'Заказы остаются в Haydar. Группу можно подключить снова позже.',
   'Disconnect this supplier': 'Отключить этого поставщика',
   'Disconnect {name}?': 'Отключить {name}?',
   'It leaves your Suppliers tab and you cannot order from it.':
@@ -2752,4 +2764,13 @@ export const ru: Record<string, string> = {
   'A store disconnected': 'Магазин отключился',
   'Suggested from your sales. Change it if you like.':
     'Предложено по вашим продажам. При желании измените.',
+  'Manage this supplier myself': 'Вести этого поставщика самому',
+  'Make {name} a Manual supplier?': 'Сделать {name} поставщиком вручную?',
+  'Your matched items come along with their prices now, and you edit them yourself. Then this supplier is disconnected.':
+    'Сопоставленные товары перейдут с текущими ценами, и вы будете менять их сами. Затем этот поставщик будет отключён.',
+  'Use this when they stop using Haydar. Old invoices and payments stay under Find suppliers → Disconnected.':
+    'Используйте, когда поставщик перестал работать в Haydar. Старые счета и платежи останутся в разделе Найти поставщиков → Отключённые.',
+  'Make Manual supplier': 'Сделать поставщиком вручную',
+  'Now a Manual supplier: {n} items came along with their prices. Change them any time.':
+    'Теперь это поставщик вручную: перенесено товаров с ценами — {n}. Меняйте их в любое время.',
 };
