@@ -5,6 +5,7 @@ import { telegramStatus, useTelegramConnect } from './telegram-connect';
 import { ErrorNote } from './ui';
 import { useSession } from '../lib/session';
 import { t } from '../lib/i18n';
+import { OnBody } from './on-body';
 
 /** "Not now" hides the pop-up on this device for three days. */
 const SNOOZE_MS = 3 * 86_400_000;
@@ -76,75 +77,77 @@ export function TelegramPrompt() {
 
   if (!open) return null;
   return (
-    <div
-      className="sheet-wrap tg-prompt-wrap"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
-    >
+    <OnBody>
       <div
-        className="sheet tg-prompt"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="tg-prompt-title"
-        data-testid="telegram-prompt"
+        className="sheet-wrap tg-prompt-wrap"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) close();
+        }}
       >
-        <div className="grab" aria-hidden />
-        <div className="tg-prompt-icon" aria-hidden>
-          ✈️
+        <div
+          className="sheet tg-prompt"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tg-prompt-title"
+          data-testid="telegram-prompt"
+        >
+          <div className="grab" aria-hidden />
+          <div className="tg-prompt-icon" aria-hidden>
+            ✈️
+          </div>
+          {done ? (
+            <>
+              <strong id="tg-prompt-title" className="tg-prompt-title">
+                {t('Telegram is connected')}
+              </strong>
+              <p className="muted" style={{ margin: 0 }}>
+                {t('Your notices now also come to Telegram. Choose which in Settings.')}
+              </p>
+              <button type="button" onClick={() => setOpen(false)}>
+                {t('Done')}
+              </button>
+            </>
+          ) : (
+            <>
+              <strong id="tg-prompt-title" className="tg-prompt-title">
+                {t('Connect Telegram')}
+              </strong>
+              <p className="muted" style={{ margin: 0 }}>
+                {t(
+                  'Get new orders, deliveries and payments in Telegram, even when this app is closed.',
+                )}
+              </p>
+              <ErrorNote error={tg.error} />
+              {tg.qr ? (
+                <div className="stack tg-qr">
+                  <Qr text={tg.qr} size={200} label={t('QR code to connect Telegram')} />
+                  <span className="muted small">
+                    {t('Scan this with your phone camera. Telegram opens @{bot}; press Start.', {
+                      bot: bot ?? '',
+                    })}
+                  </span>
+                </div>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => void tg.connect()}
+                disabled={tg.waiting}
+                data-testid="telegram-prompt-connect"
+              >
+                {tg.waiting ? t('Waiting for Telegram…') : t('Connect Telegram')}
+              </button>
+              <button
+                type="button"
+                className="ghost"
+                onClick={close}
+                data-testid="telegram-prompt-later"
+              >
+                {t('Not now')}
+              </button>
+            </>
+          )}
         </div>
-        {done ? (
-          <>
-            <strong id="tg-prompt-title" className="tg-prompt-title">
-              {t('Telegram is connected')}
-            </strong>
-            <p className="muted" style={{ margin: 0 }}>
-              {t('Your notices now also come to Telegram. Choose which in Settings.')}
-            </p>
-            <button type="button" onClick={() => setOpen(false)}>
-              {t('Done')}
-            </button>
-          </>
-        ) : (
-          <>
-            <strong id="tg-prompt-title" className="tg-prompt-title">
-              {t('Connect Telegram')}
-            </strong>
-            <p className="muted" style={{ margin: 0 }}>
-              {t(
-                'Get new orders, deliveries and payments in Telegram, even when this app is closed.',
-              )}
-            </p>
-            <ErrorNote error={tg.error} />
-            {tg.qr ? (
-              <div className="stack tg-qr">
-                <Qr text={tg.qr} size={200} label={t('QR code to connect Telegram')} />
-                <span className="muted small">
-                  {t('Scan this with your phone camera. Telegram opens @{bot}; press Start.', {
-                    bot: bot ?? '',
-                  })}
-                </span>
-              </div>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => void tg.connect()}
-              disabled={tg.waiting}
-              data-testid="telegram-prompt-connect"
-            >
-              {tg.waiting ? t('Waiting for Telegram…') : t('Connect Telegram')}
-            </button>
-            <button
-              type="button"
-              className="ghost"
-              onClick={close}
-              data-testid="telegram-prompt-later"
-            >
-              {t('Not now')}
-            </button>
-          </>
-        )}
       </div>
-    </div>
+    </OnBody>
   );
 }
