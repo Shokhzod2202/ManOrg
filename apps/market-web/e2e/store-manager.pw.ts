@@ -98,12 +98,19 @@ async function mockWork(page: Page) {
         people: [
           {
             employee: { id: 'user-e2e', name: 'Shokhzod Test' },
+            removedOn: null,
             minutes: 5040,
             daysWorked: 11,
             unfinished: 0,
+            openSince: [],
+            days: [],
+            advances: { total: 0, items: [] },
+            hourlyRate: null,
+            laborCost: null,
           },
         ],
-        totals: { minutes: 5040 },
+        totals: { minutes: 5040, advances: 0 },
+        today: seoulDay(),
       });
     if (path === '/checkout/summary')
       return json({
