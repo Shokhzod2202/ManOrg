@@ -95,8 +95,11 @@ export async function queueSupplierOrderPost(
     select: { name: true },
   });
   const base = env().STORE_APP_URL.replace(/\/$/, '');
-  const url =
-    order.shareToken && event !== 'custom_order.cancelled' ? `${base}/o/${order.shareToken}` : null;
+  // Decided 2026-12-26: the order page opens in the chat's language too, unless the reader chose one.
+  const urlFor = (locale: string) =>
+    order.shareToken && event !== 'custom_order.cancelled'
+      ? `${base}/o/${order.shareToken}?lang=${locale}`
+      : null;
   for (const link of links)
     await tx.telegramChatPost.create({
       data: {
@@ -104,7 +107,7 @@ export async function queueSupplierOrderPost(
         linkId: link.id,
         event,
         text: supplierOrderText(event, order, store.name, link.locale),
-        url,
+        url: urlFor(link.locale),
       },
     });
   return links.length;

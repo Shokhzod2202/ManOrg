@@ -2723,6 +2723,10 @@ export const ko: Record<string, string> = {
   'Add @{bot} to the group, then send this in the topic for orders. It works once, for one hour.':
     '@{bot}을(를) 그룹에 추가한 다음, 주문용 토픽에 이것을 보내세요. 한 번, 한 시간 동안 사용할 수 있습니다.',
   'Connect another group': '다른 그룹 연결',
+  'Language of messages': '메시지 언어',
+  'Language of the new group': '새 그룹의 언어',
+  'Saved. The next orders are posted in this language: {language}':
+    '저장했습니다. 다음 주문부터 이 언어로 게시됩니다: {language}',
   'Connect a Telegram group': '텔레그램 그룹 연결',
   'Stop posting orders here?': '여기에 주문 게시를 멈출까요?',
   'Orders stay in Haydar. You can connect the group again later.':

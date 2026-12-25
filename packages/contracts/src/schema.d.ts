@@ -5596,13 +5596,33 @@ export interface paths {
         put?: never;
         /**
          * A one-time code that connects a group or topic with a Manual supplier (store admins)
-         * @description Decided 2026-12-22 (owner). The code works once, for one hour, with the store bot only: add the bot to the group (or open addToGroupUrl) and send the command there, in the topic the orders should go to. Connecting the same group or topic again replaces the old connection. Only a hash of the code is stored. 409 SUPPLIER_ARCHIVED for an archived supplier; 503 TELEGRAM_NOT_CONFIGURED without the store bot. Audited.
+         * @description Decided 2026-12-22 (owner). The code works once, for one hour, with the store bot only: add the bot to the group (or open addToGroupUrl) and send the command there, in the topic the orders should go to. Connecting the same group or topic again replaces the old connection. Only a hash of the code is stored. 409 SUPPLIER_ARCHIVED for an archived supplier; 503 TELEGRAM_NOT_CONFIGURED without the store bot. Audited. Decided 2026-12-26 (owner): `locale` chooses the language of the chat's messages, from the first one on; without it the chat gets the language of the admin who made the code.
          */
         post: operations["createCustomSupplierTelegramCode"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/telegram/{linkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change the language of a Manual supplier's group or topic (store admins)
+         * @description Decided 2026-12-26 (owner). Suppliers speak different languages, so each connected chat has its own. The next posts (new, changed and cancelled orders, the button and the order link) use it; posts already sent stay as they are and the chat is not told. Needs the chat's current `version`. Audited with the old and new language.
+         */
+        patch: operations["updateCustomSupplierTelegramChat"];
         trace?: never;
     };
     "/market/custom-suppliers/{id}/telegram/{linkId}/disconnect": {
@@ -23400,6 +23420,13 @@ export interface operations {
                             title: string | null;
                             /** @description One topic of a group with topics. */
                             topic: boolean;
+                            /**
+                             * @description The language of the messages posted there (decided 2026-12-26).
+                             * @enum {string}
+                             */
+                            locale: "en" | "ko" | "uz" | "ru";
+                            /** @description Send it when changing the language. */
+                            version: number;
                             /** Format: date-time */
                             linkedAt: string;
                         }[];
@@ -23424,7 +23451,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    locale?: "en" | "ko" | "uz" | "ru";
+                };
+            };
+        };
         responses: {
             /** @description Created. */
             201: {
@@ -23456,6 +23490,51 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    updateCustomSupplierTelegramChat: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    /** @enum {string} */
+                    locale: "en" | "ko" | "uz" | "ru";
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        locale: "en" | "ko" | "uz" | "ru";
+                        version: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     disconnectCustomSupplierTelegramChat: {

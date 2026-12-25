@@ -2772,6 +2772,10 @@ export const uz: Record<string, string> = {
   'Add @{bot} to the group, then send this in the topic for orders. It works once, for one hour.':
     '@{bot} ni guruhga qo‘shing, so‘ng buyurtmalar mavzusida buni yuboring. Bir marta, bir soat ishlaydi.',
   'Connect another group': 'Boshqa guruhni ulash',
+  'Language of messages': 'Xabarlar tili',
+  'Language of the new group': 'Yangi guruh tili',
+  'Saved. The next orders are posted in this language: {language}':
+    'Saqlandi. Keyingi buyurtmalar shu tilda yuboriladi: {language}',
   'Connect a Telegram group': 'Telegram guruhni ulash',
   'Stop posting orders here?': 'Bu yerga buyurtmalar yuborishni to‘xtatasizmi?',
   'Orders stay in Haydar. You can connect the group again later.':
