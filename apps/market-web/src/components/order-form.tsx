@@ -26,6 +26,7 @@ import {
   toItems,
   type Unit,
 } from '../lib/sell-unit';
+import { OnBody } from './on-body';
 
 interface Item {
   id: string;
@@ -882,43 +883,45 @@ export function OrderForm({
       ) : null}
 
       {leaving ? (
-        <div className="sheet-wrap" onClick={() => setLeaving(null)}>
-          <div
-            className="sheet stack"
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('Leave this order?')}
-            onClick={(e) => e.stopPropagation()}
-            data-testid="leave"
-          >
-            <span className="grab" aria-hidden />
-            <b style={{ fontSize: '1.2rem' }}>{t('Leave this order?')}</b>
-            <span className="muted">
-              {t('{n} lines · {total}', { n: lines.length, total: won(total) })}
-            </span>
-            <ErrorNote error={saving.error} />
-            <button
-              type="button"
-              disabled={saving.busy}
-              data-testid="save-truck"
-              onClick={() => void saveOnTruck().then((ok) => ok && go(leaving.link))}
+        <OnBody>
+          <div className="sheet-wrap" onClick={() => setLeaving(null)}>
+            <div
+              className="sheet stack confirm-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('Leave this order?')}
+              onClick={(e) => e.stopPropagation()}
+              data-testid="leave"
             >
-              <Icon name="truckOpen" size={20} /> {t('Save on truck')}
-            </button>
-            <button
-              type="button"
-              className="danger"
-              disabled={saving.busy}
-              data-testid="discard-order"
-              onClick={() => void discard().then((ok) => ok && go(leaving.link))}
-            >
-              {t('Discard')}
-            </button>
-            <button type="button" className="ghost" onClick={() => setLeaving(null)}>
-              {t('Keep ordering')}
-            </button>
+              <span className="grab" aria-hidden />
+              <b style={{ fontSize: '1.2rem' }}>{t('Leave this order?')}</b>
+              <span className="muted">
+                {t('{n} lines · {total}', { n: lines.length, total: won(total) })}
+              </span>
+              <ErrorNote error={saving.error} />
+              <button
+                type="button"
+                disabled={saving.busy}
+                data-testid="save-truck"
+                onClick={() => void saveOnTruck().then((ok) => ok && go(leaving.link))}
+              >
+                <Icon name="truckOpen" size={20} /> {t('Save on truck')}
+              </button>
+              <button
+                type="button"
+                className="danger"
+                disabled={saving.busy}
+                data-testid="discard-order"
+                onClick={() => void discard().then((ok) => ok && go(leaving.link))}
+              >
+                {t('Discard')}
+              </button>
+              <button type="button" className="ghost" onClick={() => setLeaving(null)}>
+                {t('Keep ordering')}
+              </button>
+            </div>
           </div>
-        </div>
+        </OnBody>
       ) : null}
     </div>
   );
