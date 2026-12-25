@@ -742,7 +742,8 @@ main.content {
   max-height: 85vh;
   overflow: auto;
 }
-/* A confirm sits above the tab bar; the extra padding clears the home indicator. */
+/* A confirm sits above the tab bar (drawn on the body, on-body.tsx); the extra padding
+   clears the home indicator. */
 .confirm-sheet {
   padding-bottom: calc(28px + var(--safe-bottom));
 }
@@ -5315,6 +5316,7 @@ a.inbox-row .grow b {
   .tg-prompt {
     border-radius: 28px 28px 0 0;
     max-width: none;
+    padding-bottom: calc(22px + var(--safe-bottom));
   }
   .tg-prompt .grab {
     display: block;

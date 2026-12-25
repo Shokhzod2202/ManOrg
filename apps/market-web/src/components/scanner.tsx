@@ -16,6 +16,7 @@ import {
 } from '../lib/barcode';
 import { scanned, setSoundOn, soundOn, wakeSound, wakeSoundOnNextTap } from '../lib/feedback';
 import { t } from '../lib/i18n';
+import { OnBody } from './on-body';
 
 declare global {
   interface Window {
@@ -557,17 +558,19 @@ export function Scanner({
   };
   const showButton = native || (camera && !live);
   const sheetView = sheet ? (
-    <div className="cam-sheet" role="dialog" aria-modal="true" aria-label={t('Scan a barcode')}>
-      <Camera
-        onCode={(c) => {
-          setSheet(false);
-          onCode(c);
-        }}
-        continuous={false}
-        autoStart="now"
-        onClose={() => setSheet(false)}
-      />
-    </div>
+    <OnBody>
+      <div className="cam-sheet" role="dialog" aria-modal="true" aria-label={t('Scan a barcode')}>
+        <Camera
+          onCode={(c) => {
+            setSheet(false);
+            onCode(c);
+          }}
+          continuous={false}
+          autoStart="now"
+          onClose={() => setSheet(false)}
+        />
+      </div>
+    </OnBody>
   ) : null;
 
   if (compact)
