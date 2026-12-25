@@ -2866,4 +2866,31 @@ export const ru: Record<string, string> = {
     'Поставщик изменил платёж. Он уже учтён в вашем балансе.',
   'Your supplier withdrew a payment. It no longer counts in your balance.':
     'Поставщик отозвал платёж. Он больше не учитывается в вашем балансе.',
+  'Shift started': 'Смена начата',
+  'Shift paused': 'Смена на паузе',
+  'Shift resumed': 'Смена продолжена',
+  'Shift ended': 'Смена закончена',
+  'Punch card': 'Карта отметок',
+  'Started {time}': 'Начато в {time}',
+  'Server time': 'Время сервера',
+  'Planned {start}–{end}': 'По плану {start}–{end}',
+  'ends next day': 'заканчивается на следующий день',
+  'No shift planned today': 'На сегодня смена не запланирована',
+  'Location is off for this app': 'Геолокация для этого приложения выключена',
+  'Turn on location': 'Включить геолокацию',
+  'End your shift now?': 'Закончить смену сейчас?',
+  'Allow this app to use your location, then try Start shift again.':
+    'Разрешите приложению доступ к геолокации и снова нажмите «Начать смену».',
+  'Your location could not be found. Go outside or turn on location, then try again.':
+    'Не удалось определить местоположение. Выйдите на улицу или включите геолокацию и попробуйте снова.',
+  'You are not at your workplace: about {d} away. Start your shift within {m} m of it.':
+    'Вы не на рабочем месте: примерно {d} от него. Начните смену в пределах {m} м от него.',
+  'Start shift needs your location to check that you are at your workplace.':
+    'Для начала смены нужна геолокация, чтобы проверить, что вы на рабочем месте.',
+  'Your phone did not allow it. Open the phone’s settings and allow Location for this browser (or Telegram) and this site. Then come back and press Start shift.':
+    'Телефон не разрешил. В настройках телефона разрешите геолокацию для этого браузера (или Telegram) и для этого сайта. Затем вернитесь и нажмите «Начать смену».',
+  'Start shift works within {m} m of your workplace.':
+    'Начать смену можно в пределах {m} м от рабочего места.',
+  'Checking where you are…': 'Проверяем, где вы…',
+  '{h} h {m} min': '{h} ч {m} мин',
 };
