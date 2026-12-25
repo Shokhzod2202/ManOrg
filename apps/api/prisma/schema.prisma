@@ -2094,6 +2094,8 @@ model TelegramChatCode {
   usedAt          DateTime? @map("used_at") @db.Timestamptz(3)
   createdById     String    @map("created_by") @db.Uuid
   bot             String    @default("bakery")
+  /// Decided 2026-12-26 (owner): the language chosen for the chat; empty: the admin's own.
+  locale          String?
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)

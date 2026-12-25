@@ -1,4 +1,5 @@
-import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { z } from 'zod';
 import {
   type AuthUser,
   CurrentOrg,
@@ -6,7 +7,15 @@ import {
   type OrgContext,
   RequireOrg,
 } from '../common/request-context';
-import { TelegramGroupsService } from './telegram-groups.service';
+import { ZodBody } from '../common/zod';
+import { CHAT_LOCALES, TelegramGroupsService } from './telegram-groups.service';
+
+/** `locale`: the language of the chat's messages; without it, the admin's own language. */
+const codeSchema = z.strictObject({ locale: z.enum(CHAT_LOCALES).optional() }).default({});
+const updateSchema = z.strictObject({
+  version: z.number().int().min(1),
+  locale: z.enum(CHAT_LOCALES),
+});
 
 /**
  * Decided 2026-12-22 (owner): a store connects a Telegram group or topic it shares with one of its
@@ -32,8 +41,22 @@ export class SupplierChatsController {
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,
     @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(codeSchema) body: z.infer<typeof codeSchema>,
   ) {
-    return this.groups.createSupplierCode(user, org, id);
+    return this.groups.createSupplierCode(user, org, id, body.locale ?? null);
+  }
+
+  /** Decided 2026-12-26 (owner): the language of this chat's messages. */
+  @Patch(':linkId')
+  @RequireOrg('market.customSuppliers.manage')
+  update(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('linkId', new ParseUUIDPipe()) linkId: string,
+    @ZodBody(updateSchema) body: z.infer<typeof updateSchema>,
+  ) {
+    return this.groups.updateSupplierChat(user, org, id, linkId, body);
   }
 
   @Post(':linkId/disconnect')
