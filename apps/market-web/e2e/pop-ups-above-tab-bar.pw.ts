@@ -115,3 +115,40 @@ test('Discard an order on the truck can be tapped', async ({ page }) => {
   await expectTappable(page, page.getByTestId('confirm-discard'));
   await expectTappable(page, page.getByRole('button', { name: 'Keep it' }));
 });
+
+/** Decided 2026-12-26 (owner): the second pop-up the owner found covered, on a Manual supplier. */
+for (const size of PHONES)
+  test(`Make public and Cancel can be tapped (${size.width})`, async ({ page }) => {
+    await mockStore(page);
+    await page.route('**/api/v1/**', (route) => {
+      const path = new URL(route.request().url()).pathname.replace(/^.*\/api\/v1/, '');
+      const json = (body: unknown) =>
+        route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+      if (path === '/market/custom-suppliers/own-1')
+        return json({
+          id: 'own-1',
+          name: 'Corner mill',
+          phone: null,
+          note: null,
+          archived: false,
+          mergedInto: null,
+          autoStockIn: false,
+          public: false,
+          itemCount: 0,
+          version: 1,
+          items: [],
+        });
+      if (path.startsWith('/market/custom-suppliers/own-1/')) return json({ items: [] });
+      return route.fallback();
+    });
+    await page.setViewportSize(size);
+    await page.goto('/app/suppliers/own/own-1');
+    await likeIphone(page);
+    await page.getByTestId('share-toggle').click();
+    const dialog = page.getByTestId('confirm-dialog');
+    await expectTappable(page, dialog.getByTestId('confirm-yes'));
+    await expectTappable(page, dialog.getByRole('button', { name: 'Cancel' }));
+    await page.screenshot({
+      path: resolve(process.env.SHOTS_DIR ?? SHOTS, `public-${size.width}.png`),
+    });
+  });
