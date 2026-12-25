@@ -1707,4 +1707,22 @@ export const uz: Record<string, string> = {
   'Logged by you': 'Siz qayd etgansiz',
   'Not counted yet': 'Hali hisoblanmagan',
   'Count it now': 'Hozir hisoblash',
+  'Connect ChatGPT or Claude': 'ChatGPT yoki Claude’ni ulash',
+  'In the app’s settings, add a custom connector with this URL, then sign in with HAYDAR. You choose the business, Read or Read and write, and the areas there.':
+    'Ilova sozlamalarida shu URL bilan maxsus konnektor qo‘shing, so‘ng HAYDAR bilan kiring. U yerda biznes, O‘qish yoki O‘qish va yozish hamda bo‘limlarni tanlaysiz.',
+  'Connector URL': 'Konnektor URL',
+  'Claude: Settings → Connectors → Add custom connector, and paste the URL.':
+    'Claude: Sozlamalar → Konnektorlar → Maxsus konnektor qo‘shish va URLni joylashtiring.',
+  'ChatGPT: Settings → Apps and connectors (with developer mode on) → create a connector with this URL.':
+    'ChatGPT: Sozlamalar → Ilovalar va konnektorlar (dasturchi rejimi yoqilgan) → shu URL bilan konnektor yarating.',
+  'Sign in with HAYDAR when asked, and choose what it may do.':
+    'So‘ralganda HAYDAR bilan kiring va nima qila olishini tanlang.',
+  'It works like the in-app bot: it can never delete, owner-only data stays hidden, and every change it makes is in the history.':
+    'U ilovadagi bot kabi ishlaydi: hech narsani o‘chira olmaydi, faqat egasiga ko‘rinadigan ma’lumotlar yashirin qoladi va har bir o‘zgarishi tarixda saqlanadi.',
+  'Step-by-step guide': 'Bosqichma-bosqich qo‘llanma',
+  'Connected app': 'Ulangan ilova',
+  Revoke: 'Bekor qilish',
+  'Revoke the {app} connection?': '{app} ulanishini bekor qilasizmi?',
+  'It stops working at once. Connect it again any time.':
+    'U darhol ishlashdan to‘xtaydi. Istalgan vaqt qayta ulashingiz mumkin.',
 };
