@@ -2879,4 +2879,31 @@ export const uz: Record<string, string> = {
     'Yetkazib beruvchi toʻlovni oʻzgartirdi. U hozir balansingizda hisoblanadi.',
   'Your supplier withdrew a payment. It no longer counts in your balance.':
     'Yetkazib beruvchi toʻlovni qaytarib oldi. U endi balansingizda hisoblanmaydi.',
+  'Shift started': 'Smena boshlandi',
+  'Shift paused': 'Smena toʻxtatildi',
+  'Shift resumed': 'Smena davom ettirildi',
+  'Shift ended': 'Smena tugadi',
+  'Punch card': 'Ish vaqti kartasi',
+  'Started {time}': '{time} da boshlangan',
+  'Server time': 'Server vaqti',
+  'Planned {start}–{end}': 'Reja {start}–{end}',
+  'ends next day': 'ertasi kuni tugaydi',
+  'No shift planned today': 'Bugun smena rejalashtirilmagan',
+  'Location is off for this app': 'Bu ilova uchun joylashuv oʻchiq',
+  'Turn on location': 'Joylashuvni yoqish',
+  'End your shift now?': 'Smenani hozir tugatasizmi?',
+  'Allow this app to use your location, then try Start shift again.':
+    'Ilovaga joylashuvdan foydalanishga ruxsat bering, soʻng smenani qayta boshlang.',
+  'Your location could not be found. Go outside or turn on location, then try again.':
+    'Joylashuvingiz topilmadi. Joylashuvni yoqing yoki tashqariga chiqib, qayta urinib koʻring.',
+  'You are not at your workplace: about {d} away. Start your shift within {m} m of it.':
+    'Siz ish joyingizda emassiz: taxminan {d} uzoqdasiz. Smenani ish joyingizdan {m} m ichida boshlang.',
+  'Start shift needs your location to check that you are at your workplace.':
+    'Smenani boshlash uchun ish joyingizda ekaningizni tekshirishga joylashuvingiz kerak.',
+  'Your phone did not allow it. Open the phone’s settings and allow Location for this browser (or Telegram) and this site. Then come back and press Start shift.':
+    'Telefon ruxsat bermadi. Telefon sozlamalarida bu brauzer (yoki Telegram) va shu sayt uchun Joylashuvga ruxsat bering. Keyin qaytib, Smenani boshlashni bosing.',
+  'Start shift works within {m} m of your workplace.':
+    'Smenani ish joyingizdan {m} m ichida boshlash mumkin.',
+  'Checking where you are…': 'Joylashuvingiz tekshirilmoqda…',
+  '{h} h {m} min': '{h} soat {m} daqiqa',
 };

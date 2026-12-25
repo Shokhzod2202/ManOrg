@@ -1,13 +1,14 @@
 'use client';
 import { useState } from 'react';
 import { Icon } from '../../../components/icons';
+import { PunchCard } from '../../../components/punch-card';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
-import { get, post, put } from '../../../lib/api';
+import { get, put } from '../../../lib/api';
 import { seoulDate } from '../../../lib/format';
 import { useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
 import { count, weekday } from '../../../lib/format';
-import { intl, mark, t } from '../../../lib/i18n';
+import { intl, t } from '../../../lib/i18n';
 
 /**
  * Shifts and work hours (store plan, approved 2026-12-06): the Bakery app's shifts in the store
@@ -28,13 +29,6 @@ interface PlanDay {
 }
 interface Plans {
   items: { employee: Person; days: PlanDay[] }[];
-}
-interface Card {
-  serverTime: string;
-  status: 'off' | 'working' | 'paused';
-  needsLocation: boolean;
-  allowedActions: ('start' | 'pause' | 'resume' | 'end')[];
-  current: { startedAt: string; workedMinutes: number } | null;
 }
 interface Dashboard {
   employees: {
@@ -58,85 +52,6 @@ const hm = (iso: string) =>
     minute: '2-digit',
   });
 const hours = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
-
-const LABEL: Record<Card['allowedActions'][number], string> = {
-  start: mark('Start shift'),
-  pause: mark('Take a break'),
-  resume: mark('Back from break'),
-  end: mark('End shift'),
-};
-
-/** The employee's punch card. The phone's position goes along only when the store asks for it. */
-function PunchCard() {
-  const card = useLoad(() => get<Card>('/punch/card'));
-  const act = useAction();
-  async function punch(action: Card['allowedActions'][number]) {
-    const r = await act.run(async () => {
-      let location: { latitude: number; longitude: number; accuracy?: number } | undefined;
-      if (card.data?.needsLocation)
-        location = await new Promise((ok, fail) =>
-          navigator.geolocation.getCurrentPosition(
-            (p) =>
-              ok({
-                latitude: p.coords.latitude,
-                longitude: p.coords.longitude,
-                accuracy: p.coords.accuracy,
-              }),
-            () => fail(new Error(t('Allow location to punch here.'))),
-          ),
-        );
-      return post<Card>('/punch', { action, ...(location ? { location } : {}) });
-    });
-    if (r) card.setData(r);
-  }
-  return (
-    <Loaded state={card}>
-      {(c) => (
-        <section className="card stack" data-testid="punch-card">
-          <div className="row between">
-            <b>
-              {c.status === 'working'
-                ? t('Working')
-                : c.status === 'paused'
-                  ? t('On a break')
-                  : t('Not working')}
-            </b>
-            <span
-              className={`pill ${c.status === 'working' ? 'ok' : c.status === 'paused' ? 'warn' : 'grey'}`}
-            >
-              {c.current
-                ? t('Since {startedAt}', { startedAt: hm(c.current.startedAt) })
-                : t(t('Off'))}
-            </span>
-          </div>
-          {c.current ? (
-            <span className="muted small">
-              {t('{workedMinutes} worked so far', {
-                workedMinutes: hours(c.current.workedMinutes),
-              })}
-            </span>
-          ) : null}
-          <div className="row">
-            {c.allowedActions.map((a) => (
-              <button
-                key={a}
-                className={a === 'pause' || a === 'end' ? 'ghost' : ''}
-                disabled={act.busy}
-                onClick={() => void punch(a)}
-              >
-                {t(LABEL[a])}
-              </button>
-            ))}
-          </div>
-          <span className="muted small">
-            {t('The time comes from the server, not this phone.')}
-          </span>
-          <ErrorNote error={act.error} />
-        </section>
-      )}
-    </Loaded>
-  );
-}
 
 /** One person's week: a start and end time for each working day. */
 function WeekEditor({ row, onDone }: { row: Plans['items'][number]; onDone: () => void }) {
@@ -336,7 +251,7 @@ export default function Shifts() {
     return (
       <div className="stack">
         <PageHead title={t('My shift')} />
-        <PunchCard />
+        <PunchCard title={t('Punch card')} />
         <h2>{t('My hours this month')}</h2>
         <MonthHours />
       </div>
