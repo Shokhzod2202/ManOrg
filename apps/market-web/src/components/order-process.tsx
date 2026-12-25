@@ -4,6 +4,7 @@ import { ErrorNote } from './ui';
 import { post, put } from '../lib/api';
 import { t } from '../lib/i18n';
 import { useAction } from '../lib/use-load';
+import { OnBody } from './on-body';
 
 export interface Order {
   id: string;
@@ -253,50 +254,52 @@ export function CompleteDelivery({
         {t('Complete the Delivery')}
       </button>
       {asking ? (
-        <div className="sheet-wrap" onClick={() => !act.busy && setAsking(false)}>
-          <div
-            className="sheet stack"
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('Have you completed the delivery?')}
-            onClick={(e) => e.stopPropagation()}
-            data-testid="complete-delivery-ask"
-          >
-            <span className="grab" aria-hidden />
-            <b style={{ fontSize: '1.2rem' }}>{t('Have you completed the delivery?')}</b>
-            <span className="muted">
-              {t(
-                '{name} gets every product as ordered. To change an amount, choose No and use Record delivery.',
-                {
-                  name: o.contractor.name,
-                },
-              )}
-            </span>
-            <ErrorNote error={act.error} />
-            <div className="row" style={{ gap: 12 }}>
-              <button
-                type="button"
-                className="grow"
-                style={{ flex: 1, background: 'var(--ok)' }}
-                disabled={act.busy}
-                onClick={() => void yes()}
-                data-testid="complete-delivery-yes"
-              >
-                {t('Yes')}
-              </button>
-              <button
-                type="button"
-                className="danger grow"
-                style={{ flex: 1 }}
-                disabled={act.busy}
-                onClick={() => setAsking(false)}
-                data-testid="complete-delivery-no"
-              >
-                {t('No')}
-              </button>
+        <OnBody>
+          <div className="sheet-wrap" onClick={() => !act.busy && setAsking(false)}>
+            <div
+              className="sheet stack confirm-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('Have you completed the delivery?')}
+              onClick={(e) => e.stopPropagation()}
+              data-testid="complete-delivery-ask"
+            >
+              <span className="grab" aria-hidden />
+              <b style={{ fontSize: '1.2rem' }}>{t('Have you completed the delivery?')}</b>
+              <span className="muted">
+                {t(
+                  '{name} gets every product as ordered. To change an amount, choose No and use Record delivery.',
+                  {
+                    name: o.contractor.name,
+                  },
+                )}
+              </span>
+              <ErrorNote error={act.error} />
+              <div className="row" style={{ gap: 12 }}>
+                <button
+                  type="button"
+                  className="grow"
+                  style={{ flex: 1, background: 'var(--ok)' }}
+                  disabled={act.busy}
+                  onClick={() => void yes()}
+                  data-testid="complete-delivery-yes"
+                >
+                  {t('Yes')}
+                </button>
+                <button
+                  type="button"
+                  className="danger grow"
+                  style={{ flex: 1 }}
+                  disabled={act.busy}
+                  onClick={() => setAsking(false)}
+                  data-testid="complete-delivery-no"
+                >
+                  {t('No')}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        </OnBody>
       ) : null}
     </>
   );

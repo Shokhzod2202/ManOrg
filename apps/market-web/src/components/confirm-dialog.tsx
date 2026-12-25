@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { t } from '../lib/i18n';
+import { OnBody } from './on-body';
 
 /**
  * Plain words for a stock action, the same shape on every confirm:
@@ -41,31 +42,33 @@ export function ConfirmDialog({
   }, [onCancel]);
 
   return (
-    <div className="sheet-wrap confirm-wrap" onClick={onCancel} data-testid="confirm-dialog">
-      <div
-        className="sheet stack confirm-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="confirm-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <span className="grab" aria-hidden />
-        <h2 id="confirm-title" style={{ margin: 0 }}>
-          {title}
-        </h2>
-        <p data-testid="confirm-line" style={{ margin: 0 }}>
-          {line}
-        </p>
-        {detail ? <p className="muted small">{detail}</p> : null}
-        <div className="row">
-          <button type="button" onClick={onConfirm} disabled={busy} data-testid="confirm-yes">
-            {confirmLabel}
-          </button>
-          <button type="button" className="ghost" onClick={onCancel} disabled={busy}>
-            {t('Cancel')}
-          </button>
+    <OnBody>
+      <div className="sheet-wrap confirm-wrap" onClick={onCancel} data-testid="confirm-dialog">
+        <div
+          className="sheet stack confirm-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-title"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="grab" aria-hidden />
+          <h2 id="confirm-title" style={{ margin: 0 }}>
+            {title}
+          </h2>
+          <p data-testid="confirm-line" style={{ margin: 0 }}>
+            {line}
+          </p>
+          {detail ? <p className="muted small">{detail}</p> : null}
+          <div className="row">
+            <button type="button" onClick={onConfirm} disabled={busy} data-testid="confirm-yes">
+              {confirmLabel}
+            </button>
+            <button type="button" className="ghost" onClick={onCancel} disabled={busy}>
+              {t('Cancel')}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </OnBody>
   );
 }
