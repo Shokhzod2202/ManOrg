@@ -14,7 +14,7 @@ import { TelegramPrompt } from '../../components/telegram-prompt';
 import { Loaded } from '../../components/ui';
 import { get } from '../../lib/api';
 import { count, seoulDate, shortDate, won } from '../../lib/format';
-import { useSession } from '../../lib/session';
+import { runsStore, useSession } from '../../lib/session';
 import { useLoad } from '../../lib/use-load';
 import { intl, t } from '../../lib/i18n';
 import { localDate } from '../../lib/dates';
@@ -91,16 +91,21 @@ function AdminToday({ seller }: { seller: boolean }) {
         <SellerOrders embedded />
       </>
     );
-  return <StoreToday />;
+  return <StoreToday admin />;
 }
 
-/** A store's Today: approvals, its sales, its orders (on Invoices), stock and what it owes. */
-function StoreToday() {
+/**
+ * A store's Today: approvals, its sales, its orders (on Invoices), stock and what it owes. A
+ * Manager has their own punch card in place of the money.
+ */
+function StoreToday({ admin }: { admin: boolean }) {
   const today = seoulDate();
   const orders = useLoad(() => get<{ items: Order[] }>(`/orders?from=${today}&to=${seoulDate(7)}`));
   const expiring = useLoad(() => get<Expiring>('/market/stock/expiring?days=3'));
   // A store's balance is kept per supplier.
-  const money = useLoad(async (): Promise<Summary> => {
+  const money = useLoad(async (): Promise<Summary | null> => {
+    // Decided 2026-12-26 (owner): sales and what is owed are for admins, not for a Manager.
+    if (!admin) return null;
     const sup = await get<{ items: { status: string; organization: { id: string } }[] }>(
       '/market/suppliers',
     );
@@ -115,13 +120,14 @@ function StoreToday() {
         pendingPayments: each.reduce((n, x) => n + x.totals.pendingPayments, 0),
       },
     };
-  });
+  }, [admin]);
   return (
     <>
       <ToApprove />
       <CorrectionsWaiting />
       <ChangesWaiting seller={false} />
-      <SalesCard />
+      {/* Decided 2026-12-26 (owner): a Manager works shifts; an admin logs no hours. */}
+      {admin ? <SalesCard /> : <PunchCard title={t('My shift')} />}
       <section className="card stack">
         <div className="row between">
           <h2 style={{ margin: 0 }}>{t('Your orders this week')}</h2>
@@ -154,7 +160,10 @@ function StoreToday() {
           )}
         </Loaded>
       </section>
-      <div className="grid2" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+      <div
+        className="grid2"
+        style={{ gridTemplateColumns: `repeat(${admin ? 2 : 1}, minmax(0, 1fr))` }}
+      >
         <Stat
           label={t('Expiring in 3 days')}
           value={
@@ -164,12 +173,14 @@ function StoreToday() {
           link={t('Stock')}
           bad={Boolean(expiring.data?.items.length)}
         />
-        <Stat
-          label={t('You owe suppliers')}
-          value={money.data ? won(money.data.totals.outstanding) : money.error ? '—' : '…'}
-          href="/app/invoices"
-          link={t('Invoices')}
-        />
+        {admin ? (
+          <Stat
+            label={t('You owe suppliers')}
+            value={money.data ? won(money.data.totals.outstanding) : money.error ? '—' : '…'}
+            href="/app/invoices"
+            link={t('Invoices')}
+          />
+        ) : null}
       </div>
     </>
   );
@@ -225,6 +236,7 @@ export default function Today() {
   const { org, me } = useSession();
   if (!org) return null;
   const admin = org.role === 'admin';
+  const manager = !admin && runsStore(org);
   const date = localDate(new Date(), intl(), {
     weekday: 'short',
     day: 'numeric',
@@ -259,7 +271,13 @@ export default function Today() {
       </div>
       <Announcements />
       <TelegramPrompt />
-      {admin ? <AdminToday seller={org.organization.type === 'distributor'} /> : <EmployeeToday />}
+      {admin ? (
+        <AdminToday seller={org.organization.type === 'distributor'} />
+      ) : manager ? (
+        <StoreToday admin={false} />
+      ) : (
+        <EmployeeToday />
+      )}
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { ApiError, get, post } from '../lib/api';
 import { won } from '../lib/format';
 import { t } from '../lib/i18n';
 import { nextQuery } from '../lib/next-page';
-import { useSession } from '../lib/session';
+import { runsStore, useSession } from '../lib/session';
 import { useAction, useDebounced } from '../lib/use-load';
 
 interface Item {
@@ -123,8 +123,8 @@ export function PublicCatalog({ token }: { token: string }) {
   const [returned, setReturned] = useState(false);
 
   const back = `/c/${token}?order=1`;
-  const stores = orgs.filter((m) => m.organization.type === 'contractor' && m.role === 'admin');
-  const staffOnly = orgs.some((m) => m.organization.type === 'contractor' && m.role !== 'admin');
+  const stores = orgs.filter((m) => m.organization.type === 'contractor' && runsStore(m));
+  const staffOnly = orgs.some((m) => m.organization.type === 'contractor' && !runsStore(m));
   const chosen = stores.find((m) => m.organization.id === storeId) ?? stores[0] ?? null;
 
   useEffect(() => {

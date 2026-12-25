@@ -6,7 +6,7 @@ import { type Delivery, Receive } from './receive';
 import { ErrorNote, Loaded } from './ui';
 import { get, post } from '../lib/api';
 import { count, seoulDate, shortDate, won } from '../lib/format';
-import { useSession } from '../lib/session';
+import { runsStore, useSession } from '../lib/session';
 import { useAction, useLoad } from '../lib/use-load';
 import { getLocale, t } from '../lib/i18n';
 import { saveFile } from '../lib/save-file';
@@ -26,8 +26,9 @@ export interface Invoice {
   deliveryDate: string;
   status: string;
   totalValue: number;
-  paidValue: number;
-  remainingValue: number;
+  /** Null for a store's manager: what was paid and is owed stays with admins. */
+  paidValue: number | null;
+  remainingValue: number | null;
   lines: {
     productName: string;
     deliveredQuantity: number;
@@ -46,6 +47,7 @@ function payState(i: Invoice): [string, string] {
   if (i.status === 'change_requested') return [t('Correction asked'), 'warn'];
   // Decided 2026-12-07: the supplier asks this store to approve each delivery.
   if (i.status === 'completed') return [t('To approve'), 'warn'];
+  if (i.paidValue === null || i.remainingValue === null) return [t('Delivered'), 'ok'];
   if (i.totalValue > 0 && i.remainingValue <= 0) return ['Paid', 'ok'];
   if (i.paidValue > 0) return [t('Part paid'), 'warn'];
   if (i.totalValue === 0) return [t('No charge'), 'grey'];
@@ -89,7 +91,7 @@ export function InvoiceView({
 }) {
   const { org } = useSession();
   const approving = useAction();
-  const canApprove = i.status === 'completed' && org?.role === 'admin';
+  const canApprove = i.status === 'completed' && runsStore(org);
   const [state, tone] = payState(i);
   const pieces = i.lines.reduce((n, l) => n + l.deliveredQuantity, 0);
 
@@ -160,14 +162,18 @@ export function InvoiceView({
           <span>{t('Total')}</span>
           <b>{won(i.totalValue)}</b>
         </div>
-        <div className="row between muted">
-          <span>{t('Paid (confirmed)')}</span>
-          <span>{won(i.paidValue)}</span>
-        </div>
-        <div className="row between inv-due">
-          <span>{t('Balance due')}</span>
-          <b>{won(Math.max(0, i.remainingValue))}</b>
-        </div>
+        {i.paidValue !== null && i.remainingValue !== null ? (
+          <>
+            <div className="row between muted">
+              <span>{t('Paid (confirmed)')}</span>
+              <span>{won(i.paidValue)}</span>
+            </div>
+            <div className="row between inv-due">
+              <span>{t('Balance due')}</span>
+              <b>{won(Math.max(0, i.remainingValue))}</b>
+            </div>
+          </>
+        ) : null}
       </div>
       {i.status === 'change_requested' ? (
         <div className="stack no-print">

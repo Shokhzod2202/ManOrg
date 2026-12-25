@@ -16,7 +16,13 @@ import {
   useBackTracker,
 } from '../../components/top-bar';
 import { allowedPaths, isUnder, navFor } from '../../lib/nav';
-import { BAKERY_APP_URL, bakeryAppLink, rememberLastOrg, useSession } from '../../lib/session';
+import {
+  BAKERY_APP_URL,
+  bakeryAppLink,
+  isManager,
+  rememberLastOrg,
+  useSession,
+} from '../../lib/session';
 import { tabLabel, t } from '../../lib/i18n';
 
 const TYPED = /^(text|number|search|email|tel|password|url|date|time)$/;
@@ -131,7 +137,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const type = org?.organization.type;
   const role = org?.role;
-  const nav = useMemo(() => (type && role ? navFor(type, role) : null), [type, role]);
+  const manager = isManager(org);
+  const nav = useMemo(
+    () => (type && role ? navFor(type, role, manager) : null),
+    [type, role, manager],
+  );
   const scroller = useRef<HTMLDivElement>(null);
   useBackTracker();
   useTypingFlag();
@@ -170,7 +180,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   // home page shows the requests waiting for approval, with Join and Create.
   if (!org) return <NoOrg path={path}>{children}</NoOrg>;
 
-  const n = nav ?? navFor(org.organization.type, org.role);
+  const n = nav ?? navFor(org.organization.type, org.role, manager);
   // The longest matching item is the one shown as open.
   const best = [...n.tabs, ...n.groups.flatMap((g) => g.items)]
     .map((i) => i.href)

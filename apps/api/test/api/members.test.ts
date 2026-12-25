@@ -34,6 +34,7 @@ describe('GET /members', () => {
     expect(res.body.items[0]).toEqual({
       id: expect.any(String),
       role: 'admin',
+      manager: false,
       status: 'active',
       owner: true,
       worksShifts: false,

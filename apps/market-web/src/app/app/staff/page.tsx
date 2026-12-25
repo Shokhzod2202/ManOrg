@@ -10,6 +10,7 @@ import { t } from '../../../lib/i18n';
 interface Member {
   id: string;
   role: 'admin' | 'employee';
+  manager?: boolean;
   status: string;
   owner: boolean;
   title: string | null;
@@ -27,19 +28,72 @@ interface Invite {
   id: string;
   email: string;
   role: 'admin' | 'employee';
+  manager?: boolean;
   expiresAt: string;
 }
 interface InviteResult {
   result: 'added' | 'invited';
 }
 
+/**
+ * Decided 2026-12-26 (owner): a store has three roles. A Manager is saved as an employee with the
+ * manager mark, so they work shifts like staff and run the store like an admin.
+ */
+type Role = 'admin' | 'manager' | 'employee';
+const roleOf = (m: { role: 'admin' | 'employee'; manager?: boolean }): Role =>
+  m.role === 'admin' ? 'admin' : m.manager ? 'manager' : 'employee';
+const roleLabel = (r: Role) =>
+  r === 'admin' ? t('Admin') : r === 'manager' ? t('Manager') : t('Staff');
+/** Only stores know the manager mark; a distributor's people keep to admin and staff. */
+const roleBody = (r: Role, store: boolean) => ({
+  role: r === 'admin' ? 'admin' : 'employee',
+  ...(store && r !== 'admin' ? { manager: r === 'manager' } : {}),
+});
+
 const JOBS = ['driver', 'loader', 'picker'] as const;
 const jobLabel = (j: (typeof JOBS)[number]) =>
   j === 'driver' ? t('Driver') : j === 'loader' ? t('Loader') : t('Picker');
 
+/** A store member's role. Only an owner makes an admin, or changes one other than themselves. */
+function RolePicker({
+  m,
+  owner,
+  self,
+  busy,
+  onPick,
+}: {
+  m: Member;
+  owner: boolean;
+  self: boolean;
+  busy: boolean;
+  onPick: (r: Role) => void;
+}) {
+  const now = roleOf(m);
+  const canChange = owner || now !== 'admin' || self;
+  if (!canChange) return <span className="pill">{roleLabel(now)}</span>;
+  const roles: Role[] = ['employee', 'manager'];
+  if (owner || now === 'admin') roles.push('admin');
+  return (
+    <select
+      className="role-pick"
+      value={now}
+      disabled={busy}
+      aria-label={t('Role of {name}', { name: m.user.name })}
+      data-testid={`role-${m.user.name}`}
+      onChange={(e) => onPick(e.target.value as Role)}
+    >
+      {roles.map((r) => (
+        <option key={r} value={r}>
+          {roleLabel(r)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /** Staff of a store or distributor: the same memberships as the Bakery app (one account). */
 export default function Staff() {
-  const { org } = useSession();
+  const { org, me } = useSession();
   const state = useLoad(() =>
     Promise.all([
       get<{ items: Member[] }>('/members?limit=100'),
@@ -50,10 +104,11 @@ export default function Staff() {
   const act = useAction();
   const add = useAction();
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState<'admin' | 'employee'>('employee');
+  const [role, setRole] = useState<Role>('employee');
   const [added, setAdded] = useState<string | null>(null);
   // Only owners add admins (the server checks it too).
   const owner = Boolean(org?.owner);
+  const store = org?.organization.type === 'contractor';
 
   /**
    * Decided 2026-12-12 (owner): Add by email. Someone with an account is added at once; anyone
@@ -63,7 +118,9 @@ export default function Staff() {
     e.preventDefault();
     setAdded(null);
     const to = email.trim();
-    const res = await add.run(() => post<InviteResult>('/members/invite', { email: to, role }));
+    const res = await add.run(() =>
+      post<InviteResult>('/members/invite', { email: to, ...roleBody(role, store) }),
+    );
     if (!res) return;
     setAdded(
       res.result === 'added'
@@ -119,9 +176,10 @@ export default function Staff() {
           <select
             value={role}
             aria-label={t('Role')}
-            onChange={(e) => setRole(e.target.value as 'admin' | 'employee')}
+            onChange={(e) => setRole(e.target.value as Role)}
           >
             <option value="employee">{t('Staff')}</option>
+            {store ? <option value="manager">{t('Manager')}</option> : null}
             {owner ? <option value="admin">{t('Admin')}</option> : null}
           </select>
           <button disabled={add.busy || !email.trim()} data-testid="add-by-email-submit">
@@ -154,9 +212,7 @@ export default function Staff() {
                           </div>
                         </td>
                         <td>
-                          <span className="pill">
-                            {i.role === 'admin' ? t('Admin') : t('Staff')}
-                          </span>
+                          <span className="pill">{roleLabel(roleOf(i))}</span>
                         </td>
                         <td>
                           {i.role === 'admin' && !owner ? null : (
@@ -220,7 +276,23 @@ export default function Staff() {
                 </table>
               </div>
             ) : null}
-            <div className="card">
+            <div className="card stack">
+              {store ? (
+                <div className="muted small" data-testid="role-guide">
+                  <div>
+                    <b>{t('Admin')}</b>: {t('everything; logs no hours.')}
+                  </div>
+                  <div>
+                    <b>{t('Manager')}</b>:{' '}
+                    {t(
+                      'runs the store and logs hours. No payments, expenses, sales reports, people, shift approvals or organization settings.',
+                    )}
+                  </div>
+                  <div>
+                    <b>{t('Staff')}</b>: {t('stock, own tasks and checkout; logs hours.')}
+                  </div>
+                </div>
+              ) : null}
               <table>
                 <thead>
                   <tr>
@@ -268,35 +340,55 @@ export default function Staff() {
                           })}
                         </div>
                       </td>
-                      <td>
-                        {m.owner ? (
-                          <span className="pill warn">{t('Owner')}</span>
-                        ) : (
-                          <span className="pill">
-                            {m.role === 'admin' ? t('Admin') : t('Staff')}
-                          </span>
-                        )}
-                      </td>
-                      <td>
-                        {!m.owner ? (
-                          <button
-                            className="link"
-                            onClick={() =>
+                      {store && !m.owner ? (
+                        <td colSpan={2}>
+                          <RolePicker
+                            m={m}
+                            owner={owner}
+                            self={m.user.id === me?.id}
+                            busy={act.busy}
+                            onPick={(r) =>
                               void act
                                 .run(() =>
-                                  patch(
-                                    `/members/${m.id}`,
-                                    { role: m.role === 'admin' ? 'employee' : 'admin' },
-                                    { ifMatch: m.version },
-                                  ),
+                                  patch(`/members/${m.id}`, roleBody(r, store), {
+                                    ifMatch: m.version,
+                                  }),
                                 )
                                 .then(() => state.reload())
                             }
-                          >
-                            {m.role === 'admin' ? t('Make staff') : t('Make admin')}
-                          </button>
-                        ) : null}
-                      </td>
+                          />
+                        </td>
+                      ) : (
+                        <>
+                          <td>
+                            {m.owner ? (
+                              <span className="pill warn">{t('Owner')}</span>
+                            ) : (
+                              <span className="pill">{roleLabel(roleOf(m))}</span>
+                            )}
+                          </td>
+                          <td>
+                            {!m.owner ? (
+                              <button
+                                className="link"
+                                onClick={() =>
+                                  void act
+                                    .run(() =>
+                                      patch(
+                                        `/members/${m.id}`,
+                                        { role: m.role === 'admin' ? 'employee' : 'admin' },
+                                        { ifMatch: m.version },
+                                      ),
+                                    )
+                                    .then(() => state.reload())
+                                }
+                              >
+                                {m.role === 'admin' ? t('Make staff') : t('Make admin')}
+                              </button>
+                            ) : null}
+                          </td>
+                        </>
+                      )}
                     </tr>
                   ))}
                 </tbody>

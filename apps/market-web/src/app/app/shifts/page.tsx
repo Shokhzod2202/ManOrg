@@ -5,7 +5,7 @@ import { PunchCard } from '../../../components/punch-card';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, put } from '../../../lib/api';
 import { seoulDate } from '../../../lib/format';
-import { useSession } from '../../../lib/session';
+import { isManager, useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
 import { count, weekday } from '../../../lib/format';
 import { intl, t } from '../../../lib/i18n';
@@ -246,7 +246,22 @@ function MonthHours() {
 export default function Shifts() {
   const { org } = useSession();
   const admin = org?.role === 'admin';
+  const manager = isManager(org);
   const [view, setView] = useState<'week' | 'hours'>('week');
+  if (manager)
+    return (
+      <div className="stack">
+        <PageHead title={t('Shifts and hours')} />
+        {/* Decided 2026-12-26 (owner): a Manager works shifts and plans the week. Hours are their
+            own; approving and editing punches stays with admins. */}
+        <PunchCard title={t('My shift')} />
+        <NowIn />
+        <h2>{t('Week plan')}</h2>
+        <Plan />
+        <h2>{t('My hours this month')}</h2>
+        <MonthHours />
+      </div>
+    );
   if (!admin)
     return (
       <div className="stack">

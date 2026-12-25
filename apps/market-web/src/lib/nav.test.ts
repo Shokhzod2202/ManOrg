@@ -103,4 +103,21 @@ describe('navFor (decided 2026-12-06, store plan)', () => {
     expect(isUnder('/app/orders/x', '/app/orders')).toBe(true);
     expect(isUnder('/app/order', '/app/orders')).toBe(false);
   });
+
+  it('gives a store Manager the admin menu without money, people and organization settings', () => {
+    // Decided 2026-12-26 (owner).
+    const nav = navFor('contractor', 'employee', true);
+    expect(nav.tabs.map((t) => t.label)).toEqual(['Today', 'Suppliers', 'Scan', 'Stock', 'More']);
+    const paths = allowedPaths(nav);
+    for (const open of ['order', 'truck', 'invoices', 'suppliers', 'products', 'checkout'])
+      expect(paths).toContain(`/app/${open}`);
+    for (const open of ['tasks', 'shifts', 'manuals', 'organization'])
+      expect(paths).toContain(`/app/${open}`);
+    for (const shut of ['payments', 'expenses', 'reports', 'transfer-history', 'staff', 'ai-keys'])
+      expect(paths).not.toContain(`/app/${shut}`);
+  });
+
+  it('knows no Manager outside a store', () => {
+    expect(navFor('distributor', 'employee', true)).toEqual(navFor('distributor', 'employee'));
+  });
 });

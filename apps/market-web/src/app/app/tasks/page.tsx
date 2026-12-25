@@ -4,7 +4,7 @@ import { Icon } from '../../../components/icons';
 import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui';
 import { get, post } from '../../../lib/api';
 import { seoulDate, shortDate } from '../../../lib/format';
-import { useSession } from '../../../lib/session';
+import { runsStore, useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
 import { t } from '../../../lib/i18n';
 
@@ -229,7 +229,7 @@ function NewTask({ onDone }: { onDone: () => void }) {
 
 export default function Tasks() {
   const { me, org } = useSession();
-  const admin = org?.role === 'admin';
+  const admin = runsStore(org);
   const [view, setView] = useState<'open' | 'done'>('open');
   const [adding, setAdding] = useState(false);
   const today = seoulDate();

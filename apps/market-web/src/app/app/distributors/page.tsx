@@ -7,7 +7,7 @@ import { Icon } from '../../../components/icons';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, patch, put } from '../../../lib/api';
 import { won } from '../../../lib/format';
-import { useSession } from '../../../lib/session';
+import { runsStore, useSession } from '../../../lib/session';
 import { move, nextCutoff, sortSuppliers, type Supplier } from '../../../lib/suppliers';
 import { useAction, useLoad } from '../../../lib/use-load';
 import { t } from '../../../lib/i18n';
@@ -39,7 +39,7 @@ export default function Suppliers() {
   const { org, me, reloadMe } = useSession();
   const orgId = org?.organization.id ?? '';
   const list = useLoad(() => get<{ items: Supplier[] }>('/market/suppliers'));
-  const admin = org?.role === 'admin';
+  const admin = runsStore(org);
   // Manual suppliers are the store admins' own (market.customSuppliers.manage).
   const manual = useLoad(
     async () =>
@@ -50,8 +50,12 @@ export default function Suppliers() {
         : [],
     [admin],
   );
+  const seesMoney = org?.role === 'admin';
   const owed = useLoad(async () => {
-    const approved = (list.data?.items ?? []).filter((s) => s.status === 'approved');
+    // What is owed is for admins (decided 2026-12-26, owner).
+    const approved = (seesMoney ? (list.data?.items ?? []) : []).filter(
+      (s) => s.status === 'approved',
+    );
     const rows = await Promise.all(
       approved.map(async (s) => {
         const r = await get<Totals>(`/finance/summary?provider_id=${s.organization.id}`).catch(
@@ -61,7 +65,7 @@ export default function Suppliers() {
       }),
     );
     return new Map(rows);
-  }, [list.data]);
+  }, [list.data, seesMoney]);
   const [sorting, setSorting] = useState(false);
   const [local, setLocal] = useState<string[] | null>(null);
   const saved = local ?? me?.preferences?.supplierOrder?.[orgId] ?? [];

@@ -11,7 +11,7 @@ import { ProductCard } from '../../../components/product-card';
 import { BulkPictures } from '../../../components/bulk-pictures';
 import { ShareCatalog } from '../../../components/share-catalog';
 import { Switch } from '../../../components/settings-sections';
-import { useSession } from '../../../lib/session';
+import { runsStore, useSession } from '../../../lib/session';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
 import { barcodeToSave, parseScaleBarcode } from '../../../lib/scale-barcode';
 import { mark, t } from '../../../lib/i18n';
@@ -1064,7 +1064,7 @@ function listUrl(f: { q: string; cat: string; halal: string; status: Status }, c
 export default function Products() {
   const { org } = useSession();
   const seller = org?.organization.type === 'distributor';
-  const admin = org?.role === 'admin';
+  const admin = runsStore(org);
   const [q, setQ] = useState('');
   const query = useDebounced(q);
   const [cat, setCat] = useState('');

@@ -2893,4 +2893,11 @@ export const ru: Record<string, string> = {
     'Начать смену можно в пределах {m} м от рабочего места.',
   'Checking where you are…': 'Проверяем, где вы…',
   '{h} h {m} min': '{h} ч {m} мин',
+  Manager: 'Менеджер',
+  'Role of {name}': 'Роль: {name}',
+  'everything; logs no hours.': 'полный доступ; рабочие часы не отмечает.',
+  'runs the store and logs hours. No payments, expenses, sales reports, people, shift approvals or organization settings.':
+    'ведёт магазин и отмечает рабочие часы. Без оплат, расходов, отчётов о продажах, сотрудников, утверждения смен и настроек организации.',
+  'stock, own tasks and checkout; logs hours.':
+    'склад, свои задачи и касса; отмечает рабочие часы.',
 };

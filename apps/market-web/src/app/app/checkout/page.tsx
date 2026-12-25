@@ -15,7 +15,7 @@ import { shrinkPicture } from '../../../lib/picture-files';
 import { count, seoulDate, shortDate, won } from '../../../lib/format';
 import { intl, mark, t } from '../../../lib/i18n';
 import { CLIENT_APP_URL } from '../../../lib/links';
-import { useSession } from '../../../lib/session';
+import { runsStore, useSession } from '../../../lib/session';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
 
 /**
@@ -102,32 +102,35 @@ type Sub =
 /**
  * Decided 2026-12-24 (owner, Handheld checkout upgrade): 10 tabs become 4. Staff get Today,
  * Payments → Purchases and Clients → Messages, as before; the rest is for admins. The server
- * still checks every request.
+ * still checks every request. Decided 2026-12-26 (owner): a Manager also has coupons, clients, the
+ * menu, app prices and unknown barcodes; the bank account, bank SMS, coupon offers and refunds
+ * stay with admins.
  */
-const TABS: { id: Tab; label: string; admin: boolean }[] = [
-  { id: 'today', label: mark('Today'), admin: false },
-  { id: 'payments', label: mark('Payments'), admin: false },
-  { id: 'clients', label: mark('Clients'), admin: false },
-  { id: 'setup', label: mark('Setup'), admin: true },
+type Who = 'everyone' | 'manager' | 'admin';
+const TABS: { id: Tab; label: string; who: Who }[] = [
+  { id: 'today', label: mark('Today'), who: 'everyone' },
+  { id: 'payments', label: mark('Payments'), who: 'everyone' },
+  { id: 'clients', label: mark('Clients'), who: 'everyone' },
+  { id: 'setup', label: mark('Setup'), who: 'manager' },
 ];
-const SUBS: Record<Tab, { id: Sub; label: string; admin: boolean }[]> = {
+const SUBS: Record<Tab, { id: Sub; label: string; who: Who }[]> = {
   today: [],
   payments: [
-    { id: 'purchases', label: mark('Purchases'), admin: false },
-    { id: 'coupons', label: mark('Coupons'), admin: true },
-    { id: 'sms', label: mark('Bank SMS'), admin: true },
+    { id: 'purchases', label: mark('Purchases'), who: 'everyone' },
+    { id: 'coupons', label: mark('Coupons'), who: 'manager' },
+    { id: 'sms', label: mark('Bank SMS'), who: 'admin' },
   ],
   clients: [
-    { id: 'clients', label: mark('Clients'), admin: true },
-    { id: 'messages', label: mark('Messages'), admin: false },
-    { id: 'refunds', label: mark('Refunds'), admin: true },
+    { id: 'clients', label: mark('Clients'), who: 'manager' },
+    { id: 'messages', label: mark('Messages'), who: 'everyone' },
+    { id: 'refunds', label: mark('Refunds'), who: 'admin' },
   ],
   setup: [
-    { id: 'account', label: mark('Bank and auto-confirm'), admin: true },
-    { id: 'offers', label: mark('Coupon offers'), admin: true },
-    { id: 'menu', label: mark('Menu'), admin: true },
-    { id: 'prices', label: mark('App prices'), admin: true },
-    { id: 'unregistered', label: mark('Unknown barcodes'), admin: true },
+    { id: 'account', label: mark('Bank and auto-confirm'), who: 'admin' },
+    { id: 'offers', label: mark('Coupon offers'), who: 'admin' },
+    { id: 'menu', label: mark('Menu'), who: 'manager' },
+    { id: 'prices', label: mark('App prices'), who: 'manager' },
+    { id: 'unregistered', label: mark('Unknown barcodes'), who: 'manager' },
   ],
 };
 /** Old ?tab= links (notifications, bookmarks) keep working. */
@@ -185,13 +188,16 @@ export default function CheckoutPage() {
 function Checkout() {
   const { org } = useSession();
   const admin = org?.role === 'admin';
+  /** Admins and Managers. `admin` alone guards money and settings. */
+  const runs = runsStore(org);
+  const may = (who: Who) => who === 'everyone' || admin || (who === 'manager' && runs);
   const params = useSearchParams();
   const router = useRouter();
-  const tabs = TABS.filter((x) => admin || !x.admin);
+  const tabs = TABS.filter((x) => may(x.who));
   const asked = params.get('tab') ?? '';
   const legacy = LEGACY[asked];
   const tab: Tab = legacy ? legacy[0] : tabs.some((x) => x.id === asked) ? (asked as Tab) : 'today';
-  const subs = SUBS[tab].filter((x) => admin || !x.admin);
+  const subs = SUBS[tab].filter((x) => may(x.who));
   const askedSub = legacy?.[1] ?? params.get('sub');
   const sub: Sub | undefined = subs.find((x) => x.id === askedSub)?.id ?? subs[0]?.id;
   const summary = useLoad(
@@ -207,12 +213,12 @@ function Checkout() {
   );
   const glance = useLoad(
     () =>
-      admin
+      runs
         ? get<{ open?: { toGlance: number; onHold: number } }>(
             '/checkout/coupon-orders?filter=to_glance',
           )
         : Promise.resolve(null),
-    [tab, sub, admin],
+    [tab, sub, runs],
   );
   const go = (id: Tab, next?: Sub) =>
     router.replace(`/app/checkout?tab=${id}${next ? `&sub=${next}` : ''}`, { scroll: false });
@@ -233,7 +239,7 @@ function Checkout() {
   };
 
   return (
-    <ClientPhonesProvider admin={admin}>
+    <ClientPhonesProvider admin={runs}>
       <div className="stack">
         <PageHead
           title={t('Handheld checkout')}
@@ -284,6 +290,7 @@ function Checkout() {
         {tab === 'today' ? (
           <TodayTab
             admin={admin}
+            runs={runs}
             waiting={s?.waiting ?? 0}
             toGlance={toGlance}
             refunds={admin ? (s?.refundRequests ?? 0) : 0}
@@ -295,7 +302,7 @@ function Checkout() {
         {tab === 'payments' && sub === 'purchases' ? <Purchases admin={admin} /> : null}
         {tab === 'payments' && sub === 'coupons' ? <CouponPurchases onChange={reload} /> : null}
         {tab === 'payments' && sub === 'sms' ? <DepositDayView /> : null}
-        {tab === 'clients' && sub === 'clients' ? <Clients /> : null}
+        {tab === 'clients' && sub === 'clients' ? <Clients admin={admin} /> : null}
         {tab === 'clients' && sub === 'messages' ? <Messages onRead={reload} /> : null}
         {tab === 'clients' && sub === 'refunds' ? <RefundRequests onChange={reload} /> : null}
         {tab === 'setup' && sub === 'account' ? (
@@ -319,6 +326,7 @@ function Checkout() {
  */
 function TodayTab({
   admin,
+  runs,
   waiting,
   toGlance,
   refunds,
@@ -327,6 +335,8 @@ function TodayTab({
   onChange,
 }: {
   admin: boolean;
+  /** Admins and Managers. */
+  runs: boolean;
   waiting: number;
   toGlance: number;
   refunds: number;
@@ -341,12 +351,12 @@ function TodayTab({
   );
   const coupons = useLoad(
     () =>
-      admin
+      runs
         ? get<{ summary?: { bought: number; received: number } }>(
             `/checkout/coupon-orders?period=day&day=${day}`,
           )
         : Promise.resolve(null),
-    [day, admin],
+    [day, runs],
   );
   const paid = (purchases.data?.purchases ?? []).filter(
     (p) => p.status === 'paid' || p.status === 'checked',
@@ -361,7 +371,7 @@ function TodayTab({
       label: t('Transfers to check'),
       to: () => document.getElementById('co-to-check')?.scrollIntoView({ block: 'start' }),
     },
-    ...(admin
+    ...(runs
       ? [
           {
             key: 'glance',
@@ -369,6 +379,10 @@ function TodayTab({
             label: t('Coupons to glance at'),
             to: () => go('payments', 'coupons'),
           },
+        ]
+      : []),
+    ...(admin
+      ? [
           {
             key: 'refunds',
             n: refunds,
@@ -391,7 +405,7 @@ function TodayTab({
           <b>{won(byTransfer)}</b>
           <span className="muted small">{t('Received by transfer')}</span>
         </div>
-        {admin ? (
+        {runs ? (
           <div>
             <b>{won(coupons.data?.summary?.received ?? 0)}</b>
             <span className="muted small">
@@ -1731,7 +1745,7 @@ const initials = (name: string) =>
 
 /** +821058119669 → 010-5811-9669 (Korean mobile); anything else as stored. */
 
-function Clients() {
+function Clients({ admin }: { admin: boolean }) {
   const state = useLoad(() => get<{ clients: ClientRow[] }>('/checkout/clients'));
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<string | null>(null);
@@ -1806,6 +1820,7 @@ function Clients() {
                   </div>
                   {open === c.userId ? (
                     <ClientDetail
+                      admin={admin}
                       userId={c.userId}
                       name={c.name}
                       phone={c.phone}
@@ -1833,11 +1848,14 @@ const POINT_KIND: Record<string, string> = {
  * reason; taking them is how points are used (a gift or discount at the counter).
  */
 function ClientPoints({
+  admin,
   userId,
   points,
   history,
   onChanged,
 }: {
+  /** Changes points; without it they are only shown. */
+  admin: boolean;
   userId: string;
   points: number;
   history: { id: string; amount: number; kind: string; reason: string | null; createdAt: string }[];
@@ -1869,42 +1887,44 @@ function ClientPoints({
           {points.toLocaleString(intl())}
         </b>
       </div>
-      <div className="co-adjust">
-        <input
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]+"
-          placeholder={t('Points')}
-          value={amount}
-          onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ''))}
-          data-testid="points-amount"
-        />
-        <input
-          placeholder={t('Reason, e.g. free coffee')}
-          value={reason}
-          maxLength={300}
-          onChange={(e) => setReason(e.target.value)}
-          data-testid="points-reason"
-        />
-        <div className="row" style={{ gap: 8 }}>
-          <button
-            type="button"
-            disabled={act.busy || !amount || !reason.trim()}
-            onClick={() => void save(-1)}
-            data-testid="points-use"
-          >
-            {t('Use points')}
-          </button>
-          <button
-            type="button"
-            className="ghost"
-            disabled={act.busy || !amount || !reason.trim()}
-            onClick={() => void save(1)}
-          >
-            {t('Add points')}
-          </button>
+      {admin ? (
+        <div className="co-adjust">
+          <input
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]+"
+            placeholder={t('Points')}
+            value={amount}
+            onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ''))}
+            data-testid="points-amount"
+          />
+          <input
+            placeholder={t('Reason, e.g. free coffee')}
+            value={reason}
+            maxLength={300}
+            onChange={(e) => setReason(e.target.value)}
+            data-testid="points-reason"
+          />
+          <div className="row" style={{ gap: 8 }}>
+            <button
+              type="button"
+              disabled={act.busy || !amount || !reason.trim()}
+              onClick={() => void save(-1)}
+              data-testid="points-use"
+            >
+              {t('Use points')}
+            </button>
+            <button
+              type="button"
+              className="ghost"
+              disabled={act.busy || !amount || !reason.trim()}
+              onClick={() => void save(1)}
+            >
+              {t('Add points')}
+            </button>
+          </div>
         </div>
-      </div>
+      ) : null}
       <ErrorNote error={act.error} />
       {history.length ? (
         <div className="stack" style={{ gap: 4 }}>
@@ -1929,10 +1949,12 @@ function ClientPoints({
  * them is matched on its own. Forget stops that; the history stays.
  */
 function ClientBankNames({
+  admin,
   userId,
   names,
   onChanged,
 }: {
+  admin: boolean;
   userId: string;
   names: { id: string; name: string; createdAt: string; createdBy: string | null }[];
   onChanged: () => void;
@@ -1958,15 +1980,17 @@ function ClientBankNames({
                   : time(n.createdAt)}
               </span>
             </span>
-            <button
-              type="button"
-              className="ghost"
-              disabled={act.busy}
-              onClick={() => void forget(n.id)}
-              data-testid="forget-bank-name"
-            >
-              {t('Forget')}
-            </button>
+            {admin ? (
+              <button
+                type="button"
+                className="ghost"
+                disabled={act.busy}
+                onClick={() => void forget(n.id)}
+                data-testid="forget-bank-name"
+              >
+                {t('Forget')}
+              </button>
+            ) : null}
           </div>
         ))
       ) : (
@@ -1982,11 +2006,14 @@ function ClientBankNames({
 }
 
 function ClientDetail({
+  admin,
   userId,
   name,
   phone,
   onChanged,
 }: {
+  /** Changes coupon balance and points; a Manager only sees them (decided 2026-12-26, owner). */
+  admin: boolean;
   userId: string;
   name: string;
   phone: string | null;
@@ -2049,37 +2076,41 @@ function ClientDetail({
             {t('Message {name}', { name })}
           </button>
           <ClientPoints
+            admin={admin}
             userId={userId}
             points={d.client.points ?? 0}
             history={d.pointHistory ?? []}
             onChanged={() => void state.reload()}
           />
           <ClientBankNames
+            admin={admin}
             userId={userId}
             names={d.bankNames ?? []}
             onChanged={() => void state.reload()}
           />
-          <form className="co-adjust" onSubmit={save}>
-            <b className="small">{t('Change coupon balance')}</b>
-            <input
-              type="text"
-              inputMode="numeric"
-              pattern="-?[0-9]+"
-              required
-              placeholder={t('+5000 or -5000')}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-            <input
-              required
-              placeholder={t('Reason')}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            />
-            <button className="ghost" disabled={act.busy}>
-              {t('Save')}
-            </button>
-          </form>
+          {admin ? (
+            <form className="co-adjust" onSubmit={save}>
+              <b className="small">{t('Change coupon balance')}</b>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="-?[0-9]+"
+                required
+                placeholder={t('+5000 or -5000')}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+              <input
+                required
+                placeholder={t('Reason')}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+              <button className="ghost" disabled={act.busy}>
+                {t('Save')}
+              </button>
+            </form>
+          ) : null}
           <ErrorNote error={act.error} />
           {d.couponHistory.length ? (
             <div className="list" style={{ padding: 0 }}>

@@ -6,6 +6,7 @@ import { ErrorNote, FieldError, Loaded } from './ui';
 import { get, post } from '../lib/api';
 import { seoulDate, shortDate } from '../lib/format';
 import { mark, t } from '../lib/i18n';
+import { useSession } from '../lib/session';
 import { useAction, useLoad } from '../lib/use-load';
 
 export interface BusinessDetails {
@@ -347,6 +348,9 @@ function StatusLine({ c }: { c: Change }) {
 export function SharedDocs({ partnerId }: { partnerId: string }) {
   const state = useLoad(() => get<Shared>(`/market/partners/${partnerId}/shared`), [partnerId]);
   const [changing, setChanging] = useState(false);
+  // Decided 2026-12-26 (owner): a store's Manager reads these; the organization's own details and
+  // documents are changed by its admins.
+  const admin = useSession().org?.role === 'admin';
   const reload = () => {
     setChanging(false);
     void state.reload();
@@ -389,7 +393,7 @@ export function SharedDocs({ partnerId }: { partnerId: string }) {
                       ? t('Your details at {name}', { name: p.name })
                       : t('Their business details')}
                   </h2>
-                  {buyer && !pending ? (
+                  {buyer && !pending && admin ? (
                     <button
                       type="button"
                       className="ghost small-btn"
@@ -429,7 +433,7 @@ export function SharedDocs({ partnerId }: { partnerId: string }) {
           );
         }}
       </Loaded>
-      <MyDocuments />
+      {admin ? <MyDocuments /> : null}
     </div>
   );
 }

@@ -2852,4 +2852,10 @@ export const ko: Record<string, string> = {
   'Start shift works within {m} m of your workplace.': '출근은 근무지 {m}m 이내에서만 됩니다.',
   'Checking where you are…': '위치 확인 중…',
   '{h} h {m} min': '{h}시간 {m}분',
+  Manager: '매니저',
+  'Role of {name}': '{name}의 역할',
+  'everything; logs no hours.': '모든 권한. 근무 시간은 기록하지 않습니다.',
+  'runs the store and logs hours. No payments, expenses, sales reports, people, shift approvals or organization settings.':
+    '매장을 운영하고 근무 시간을 기록합니다. 결제, 지출, 매출 보고서, 직원 관리, 근무 승인, 조직 설정은 할 수 없습니다.',
+  'stock, own tasks and checkout; logs hours.': '재고, 본인 작업, 계산. 근무 시간을 기록합니다.',
 };

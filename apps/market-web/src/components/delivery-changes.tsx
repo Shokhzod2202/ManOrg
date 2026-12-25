@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { ErrorNote, Loaded } from './ui';
 import { get, post } from '../lib/api';
 import { seoulDate, shortDate } from '../lib/format';
-import { useSession } from '../lib/session';
+import { runsStore, useSession } from '../lib/session';
 import { useAction, useLoad } from '../lib/use-load';
 import { t } from '../lib/i18n';
 
@@ -82,7 +82,7 @@ export function PendingCorrection({ d, onDone }: { d: DeliveryRow; onDone: () =>
           </span>
         );
       })}
-      {mine ? null : org?.role === 'admin' ? (
+      {mine ? null : runsStore(org) ? (
         <div className="row">
           <button type="button" disabled={act.busy} onClick={() => void decide('approve')}>
             {t('Approve')}
@@ -357,7 +357,7 @@ export function Correction({
 }) {
   const { org } = useSession();
   const [asking, setAsking] = useState(false);
-  if (org?.role !== 'admin') return null;
+  if (!runsStore(org)) return null;
   return asking ? (
     <DeliveryOf date={date} match={match}>
       {(d, reload) =>

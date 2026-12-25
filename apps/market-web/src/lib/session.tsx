@@ -38,6 +38,8 @@ export interface Membership {
   role: 'admin' | 'employee';
   status: string;
   owner: boolean;
+  /** Decided 2026-12-26 (owner): a store's Manager. The role is then 'employee'. */
+  manager?: boolean;
   organization: { id: string; name: string; type: OrgType; deletedAt?: string | null };
 }
 
@@ -60,6 +62,16 @@ export interface Me {
     smartDefaults?: boolean;
   };
 }
+
+type RoleOf = Pick<Membership, 'role' | 'manager'> | null | undefined;
+
+/**
+ * Decided 2026-12-26 (owner): does the daily work of running the place: an admin, or a store's
+ * Manager. What stays with admins (people, organization, payments, expenses, sales reports, shift
+ * approvals) asks for role 'admin' instead. The server checks every call.
+ */
+export const runsStore = (m: RoleOf): boolean => m?.role === 'admin' || isManager(m);
+export const isManager = (m: RoleOf): boolean => m?.role === 'employee' && m.manager === true;
 
 /** A bakery (producer) opens in the Bakery app, at that bakery. */
 export const bakeryAppLink = (orgId: string) =>
