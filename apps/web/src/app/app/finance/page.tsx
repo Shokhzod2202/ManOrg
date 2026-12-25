@@ -553,7 +553,7 @@ function useSplit(contractorId: string, amount: number, initial?: Record<string,
   const owing = useMemo(
     () =>
       (open.data?.items ?? [])
-        .filter((d) => d.remainingValue > 0)
+        .filter((d) => (d.remainingValue ?? 0) > 0)
         .sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate)),
     [open.data],
   );
@@ -563,7 +563,7 @@ function useSplit(contractorId: string, amount: number, initial?: Record<string,
     const next: Record<string, number> = {};
     for (const d of owing) {
       if (left <= 0) break;
-      const take = Math.min(left, d.remainingValue);
+      const take = Math.min(left, d.remainingValue ?? 0);
       next[d.id] = take;
       left -= take;
     }
@@ -612,7 +612,7 @@ function SplitFields({ split, amount }: { split: ReturnType<typeof useSplit>; am
             style={{ width: 130 }}
             type="number"
             min={0}
-            max={d.remainingValue}
+            max={d.remainingValue ?? 0}
             value={split.split[d.id] ?? ''}
             onChange={(e) =>
               split.setSplit({
@@ -875,7 +875,7 @@ function DeliveriesAndHistory({ query, from, to }: { query: string; from: string
               </span>
               <span>
                 {won(d.totalValue)} · {t('paid {amount}', { amount: won(d.paidValue) })} ·{' '}
-                <b style={{ color: d.remainingValue > 0 ? 'var(--ink)' : 'var(--ok)' }}>
+                <b style={{ color: (d.remainingValue ?? 0) > 0 ? 'var(--ink)' : 'var(--ok)' }}>
                   {t('left {amount}', { amount: won(d.remainingValue) })}
                 </b>
               </span>

@@ -9,7 +9,7 @@ import { env } from '../config/env';
 import { DatabaseService } from '../database/database.service';
 import { MailService } from '../mail/mail.service';
 import { type AcceptInviteInput, type InviteMemberInput } from './members.schemas';
-import { MembersService, ownerOnly } from './members.service';
+import { assertManagerFits, MembersService, ownerOnly } from './members.service';
 
 /** An emailed invite works this long, and once. */
 export const INVITE_DAYS = 14;
@@ -19,6 +19,7 @@ type InviteRow = {
   id: string;
   email: string;
   role: 'admin' | 'employee';
+  manager: boolean;
   invitedById: string;
   expiresAt: Date;
   createdAt: Date;
@@ -30,12 +31,16 @@ function present(row: InviteRow) {
     id: row.id,
     email: row.email,
     role: row.role,
+    manager: row.manager,
     invitedBy: row.invitedById,
     expiresAt: row.expiresAt,
     createdAt: row.createdAt,
     version: row.version,
   };
 }
+
+const roleWords = (m: { role: 'admin' | 'employee'; manager?: boolean }) =>
+  m.role === 'admin' ? 'an admin' : m.manager ? 'a manager' : 'a staff member';
 
 const invalid = () =>
   Errors.unprocessable(
@@ -65,6 +70,7 @@ export class InvitesService {
 
   async invite(user: AuthUser, org: OrgContext, input: InviteMemberInput) {
     if (input.role === 'admin') ownerOnly(user, org);
+    assertManagerFits(org, input.role, input.manager);
     const ctx = dbContext(user, org);
     const { person, inviter, organization } = await this.db.run(ctx, async (tx) => ({
       person: await tx.user.findUnique({
@@ -95,7 +101,7 @@ export class InvitesService {
             person: person.name,
             name: inviter.name,
             org: organization.name,
-            role: translate(input.role === 'admin' ? 'an admin' : 'a staff member', person.locale),
+            role: translate(roleWords(input), person.locale),
           },
         ),
       });
@@ -126,6 +132,7 @@ export class InvitesService {
           organizationId: org.organizationId,
           email: input.email,
           role: input.role,
+          manager: input.manager ?? false,
           tokenHash: hash(token),
           invitedById: user.userId,
           expiresAt: new Date(now.getTime() + INVITE_DAYS * 86_400_000),
@@ -154,7 +161,7 @@ export class InvitesService {
         {
           name: inviter.name,
           org: organization.name,
-          role: translate(input.role === 'admin' ? 'an admin' : 'a staff member', inviter.locale),
+          role: translate(roleWords(input), inviter.locale),
           days: String(INVITE_DAYS),
           link,
         },
@@ -270,6 +277,7 @@ export class InvitesService {
           data: {
             status: 'active',
             role: invite.role,
+            manager: invite.manager,
             decidedById: invite.invitedById,
             decidedAt: now,
             version: { increment: 1 },
@@ -294,6 +302,7 @@ export class InvitesService {
                 organizationId,
                 userId: user.userId,
                 role: invite.role,
+                manager: invite.manager,
                 status: 'active',
                 decidedById: invite.invitedById,
                 decidedAt: now,

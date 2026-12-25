@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
-import { byProductOrder, productOrder } from '../common/memberships';
+import { byProductOrder, productOrder, RUNS_STORE } from '../common/memberships';
 import { Errors } from '../common/errors';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
 import { DatabaseService } from '../database/database.service';
@@ -245,7 +245,7 @@ export class OrderProcessingService {
   private async storeAdmins(tx: Tx, storeId: string, back: string) {
     await switchOrganization(tx, storeId);
     const admins = await tx.membership.findMany({
-      where: { organizationId: storeId, status: 'active', role: 'admin' },
+      where: { organizationId: storeId, status: 'active', ...RUNS_STORE },
       select: { userId: true },
     });
     await switchOrganization(tx, back);

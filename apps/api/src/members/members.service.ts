@@ -4,14 +4,17 @@ import { verifyPassword } from '../auth/password';
 import { Errors } from '../common/errors';
 import {
   activeMembers,
+  adminWorksShifts,
   assertNotInOrganization,
   createMembershipOnce,
+  isManager,
 } from '../common/memberships';
 import { pageArgs, toPage } from '../common/pagination';
-import { type AuthUser, type OrgContext, dbContext } from '../common/request-context';
+import { type AuthUser, type OrgContext, dbContext, orgCan } from '../common/request-context';
 import { StorageService } from '../storage/storage.service';
 import { DatabaseService } from '../database/database.service';
 import { type Tx } from '../database/prisma-client';
+import { type OrganizationType } from '../generated/prisma/client';
 import {
   type CreateMemberInput,
   type ListMembersInput,
@@ -28,6 +31,7 @@ type MemberRow = {
   version: number;
   owner: boolean;
   worksShifts: boolean;
+  manager: boolean;
   workRoles?: string[];
   removedAt: Date | null;
   ownerGrantedById: string | null;
@@ -39,13 +43,15 @@ type MemberRow = {
   avatarUrl?: string | null;
 };
 
-function present(m: MemberRow) {
+function present(m: MemberRow, type: OrganizationType) {
   return {
     id: m.id,
     role: m.role,
+    // Decided 2026-12-26 (owner): a store's manager; the role itself stays `employee`.
+    manager: isManager(type, m),
     status: m.status,
     owner: m.owner,
-    worksShifts: m.role === 'employee' || m.worksShifts,
+    worksShifts: m.role === 'employee' || adminWorksShifts(type, m),
     removedAt: m.removedAt,
     // Decided 2026-11-30: who made them an owner and when; that owner may undo it for 3 days.
     ownerGrantedBy: m.owner ? m.ownerGrantedById : null,
@@ -61,6 +67,26 @@ function present(m: MemberRow) {
   };
 }
 
+/** Decided 2026-12-26 (owner): only a store has managers, and an admin is not one as well. */
+export function assertManagerFits(
+  org: OrgContext,
+  role: 'admin' | 'employee',
+  manager: boolean | undefined,
+) {
+  if (!manager) return;
+  if (org.organizationType !== 'contractor')
+    throw Errors.unprocessable('MANAGER_STORES_ONLY', 'Only a store has managers.');
+  if (role === 'admin')
+    throw Errors.unprocessable(
+      'MANAGER_IS_NOT_ADMIN',
+      'Choose admin or manager. For a manager, send the role employee with manager on.',
+    );
+}
+
+function hideContact(m: ReturnType<typeof present>, people: boolean) {
+  return people ? m : { ...m, user: { ...m.user, email: null } };
+}
+
 /** ACC-7: admins add admins and change account types inside their organization. */
 @Injectable()
 export class MembersService {
@@ -70,7 +96,13 @@ export class MembersService {
     private readonly storage: StorageService,
   ) {}
 
+  /**
+   * Decided 2026-12-26 (owner): a store's manager reads the active team to give out tasks, by name
+   * and job only: no email addresses, and nobody who was removed.
+   */
   list(user: AuthUser, org: OrgContext, input: ListMembersInput) {
+    const people = orgCan(org, 'members.manage');
+    if (!people && input.status !== 'active') throw Errors.forbidden();
     return this.db.run(dbContext(user, org), async (tx) => {
       const rows = await tx.membership.findMany({
         where: { organizationId: org.organizationId, status: input.status },
@@ -97,7 +129,7 @@ export class MembersService {
         })),
       );
       return toPage(withAvatars, input, (m) => ({
-        ...present(m),
+        ...hideContact(present(m, org.organizationType), people),
         ...(left ? { leftover: left(m.user.id) } : {}),
       }));
     });
@@ -184,6 +216,7 @@ export class MembersService {
 
   create(user: AuthUser, org: OrgContext, input: CreateMemberInput) {
     if (input.role === 'admin') ownerOnly(user, org);
+    assertManagerFits(org, input.role, input.manager);
     return this.db.run(dbContext(user, org), async (tx) => {
       const person = await tx.user.findUnique({
         where: { email: input.email },
@@ -203,6 +236,7 @@ export class MembersService {
               organizationId: org.organizationId,
               userId: person.id,
               role: input.role,
+              manager: input.manager ?? false,
               status: 'active',
               decidedById: user.userId,
               decidedAt: new Date(),
@@ -219,7 +253,7 @@ export class MembersService {
         entityId: membership.id,
         after: { ...membership, user: undefined },
       });
-      return present(membership);
+      return present(membership, org.organizationType);
     });
   }
 
@@ -249,6 +283,15 @@ export class MembersService {
       ) {
         ownerOnly(user, org);
       }
+      const role = input.role ?? before.role;
+      assertManagerFits(org, role, input.manager);
+      // Decided 2026-12-26 (owner): a store's admins log no hours; make the person a manager.
+      if (input.worksShifts && org.organizationType === 'contractor' && role === 'admin') {
+        throw Errors.unprocessable(
+          'STORE_ADMINS_LOG_NO_HOURS',
+          'Store admins do not log work hours. Make this person a manager to log their hours.',
+        );
+      }
       if (input.worksShifts !== undefined && (input.role ?? before.role) !== 'admin') {
         throw Errors.unprocessable('EMPLOYEES_ALWAYS_WORK', 'Employees always work shifts.');
       }
@@ -260,6 +303,10 @@ export class MembersService {
         where: { id, version },
         data: {
           ...(input.role !== undefined ? { role: input.role } : {}),
+          // A new role starts without the manager mark unless it is asked for.
+          ...(input.manager !== undefined || changesRole
+            ? { manager: input.manager ?? false }
+            : {}),
           ...(input.status !== undefined ? { status: input.status, removedAt: new Date() } : {}),
           ...(input.worksShifts !== undefined ? { worksShifts: input.worksShifts } : {}),
           ...(input.displayName !== undefined ? { displayName: input.displayName || null } : {}),
@@ -279,7 +326,7 @@ export class MembersService {
         action:
           input.status === 'removed'
             ? 'membership.remove'
-            : changesRole
+            : changesRole || (input.manager !== undefined && input.manager !== before.manager)
               ? 'membership.role_change'
               : input.worksShifts !== undefined
                 ? 'membership.works_shifts'
@@ -291,7 +338,7 @@ export class MembersService {
         before,
         after: { ...after, user: undefined },
       });
-      return present(after);
+      return present(after, org.organizationType);
     });
   }
 
@@ -672,9 +719,9 @@ export class MembersService {
   private async presentOne(tx: Tx, id: string) {
     const row = await tx.membership.findUniqueOrThrow({
       where: { id },
-      include: { user: { select: userFields } },
+      include: { user: { select: userFields }, organization: { select: { type: true } } },
     });
-    return present(row);
+    return present(row, row.organization.type);
   }
 
   /** An organization always keeps at least one active admin. Locks the admin rows first. */

@@ -43,6 +43,7 @@ export class MembersController {
   ) {}
 
   @Get()
+  @RequireOrg('members.read')
   list(
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,

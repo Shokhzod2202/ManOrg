@@ -93,7 +93,7 @@ export class CheckoutController {
 
   /** Decided 2026-12-12 (owner): barcodes shoppers scanned that the store has not registered. */
   @Get('unregistered-scans')
-  @RequireOrg('checkout.manage')
+  @RequireOrg('checkout.catalog.manage')
   unregisteredScans(
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,
@@ -104,7 +104,7 @@ export class CheckoutController {
 
   @Post('unregistered-scans/:id/dismiss')
   @HttpCode(200)
-  @RequireOrg('checkout.manage')
+  @RequireOrg('checkout.catalog.manage')
   dismissUnregistered(
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,
@@ -155,13 +155,13 @@ export class CheckoutController {
   }
 
   @Get('menu')
-  @RequireOrg('checkout.manage')
+  @RequireOrg('checkout.catalog.manage')
   menu(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
     return this.checkout.menu(user, org);
   }
 
   @Put('menu')
-  @RequireOrg('checkout.manage')
+  @RequireOrg('checkout.catalog.manage')
   saveMenu(
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,
@@ -171,13 +171,13 @@ export class CheckoutController {
   }
 
   @Get('app-prices')
-  @RequireOrg('checkout.manage')
+  @RequireOrg('checkout.catalog.manage')
   appPrices(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
     return this.checkout.appPrices(user, org);
   }
 
   @Post('app-prices')
-  @RequireOrg('checkout.manage')
+  @RequireOrg('checkout.catalog.manage')
   addAppPrice(
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,
@@ -188,7 +188,7 @@ export class CheckoutController {
 
   @Post('app-prices/:id/end')
   @HttpCode(200)
-  @RequireOrg('checkout.manage')
+  @RequireOrg('checkout.catalog.manage')
   endAppPrice(
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,
@@ -198,13 +198,13 @@ export class CheckoutController {
   }
 
   @Get('new-products')
-  @RequireOrg('checkout.manage')
+  @RequireOrg('checkout.catalog.manage')
   newProducts(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
     return this.checkout.newProducts(user, org);
   }
 
   @Post('new-products')
-  @RequireOrg('checkout.manage')
+  @RequireOrg('checkout.catalog.manage')
   addNewProduct(
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,
@@ -215,7 +215,7 @@ export class CheckoutController {
 
   @Post('new-products/:id/end')
   @HttpCode(200)
-  @RequireOrg('checkout.manage')
+  @RequireOrg('checkout.catalog.manage')
   endNewProduct(
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,

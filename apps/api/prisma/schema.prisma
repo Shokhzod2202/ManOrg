@@ -468,6 +468,10 @@ model Membership {
   /// Decided 2026-11-26: an admin who also works shifts gets a punch card and shows in shift
   /// lists; off by default. Employees always work shifts.
   worksShifts       Boolean          @default(false) @map("works_shifts")
+  /// Decided 2026-12-26 (owner): a store's manager. The role stays `employee`; this mark opens the
+  /// manager's areas (permissions.ts, contractor_manager). Means nothing for an admin or outside
+  /// a store.
+  manager           Boolean          @default(false)
   /// Decided 2026-11-30: who made this person an owner, when, and their role before it, so the
   /// owner who did it can undo it within 3 days.
   ownerGrantedById  String?          @map("owner_granted_by") @db.Uuid
@@ -1746,6 +1750,8 @@ model OrganizationInvite {
   organizationId String         @map("organization_id") @db.Uuid
   email          String
   role           MembershipRole
+  /// Decided 2026-12-26 (owner): joins as a store's manager (role is then `employee`).
+  manager        Boolean        @default(false)
   tokenHash      String         @unique @map("token_hash")
   invitedById    String         @map("invited_by") @db.Uuid
   expiresAt      DateTime       @map("expires_at") @db.Timestamptz(3)

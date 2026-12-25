@@ -1,5 +1,5 @@
 import { switchOrganization, type Tx } from '../database/prisma-client';
-import { Prisma } from '../generated/prisma/client';
+import { type OrganizationType, Prisma } from '../generated/prisma/client';
 import { Errors } from './errors';
 
 /**
@@ -90,7 +90,28 @@ export async function activeMembers(
  * the Today on-shift list: every employee, and admins switched on in Settings.
  */
 export const WORKS_SHIFTS = {
-  OR: [{ role: 'employee' as const }, { role: 'admin' as const, worksShifts: true }],
+  OR: [
+    { role: 'employee' as const },
+    {
+      role: 'admin' as const,
+      worksShifts: true,
+      // Decided 2026-12-26 (owner): a store's admins log no hours; its managers do.
+      organization: { type: { not: 'contractor' as const } },
+    },
+  ],
+};
+
+/** Whether this admin also punches in and out: never in a store (decided 2026-12-26, owner). */
+export function adminWorksShifts(type: OrganizationType, m: { worksShifts: boolean }): boolean {
+  return m.worksShifts && type !== 'contractor';
+}
+
+/**
+ * Decided 2026-12-26 (owner): the people of a store who order, receive and handle its goods: its
+ * admins and its managers. Money and people notices go to admins alone.
+ */
+export const RUNS_STORE = {
+  OR: [{ role: 'admin' as const }, { role: 'employee' as const, manager: true }],
 };
 
 /**
@@ -173,4 +194,12 @@ export function byProductOrder<T extends { productId: string; productName: strin
         (order.get(b.productId) ?? Number.MAX_SAFE_INTEGER) ||
       a.productName.localeCompare(b.productName),
   );
+}
+
+/** Decided 2026-12-26 (owner): a manager is staff of a store with the manager mark. */
+export function isManager(
+  type: OrganizationType,
+  m: { role: 'admin' | 'employee'; manager: boolean },
+): boolean {
+  return type === 'contractor' && m.role === 'employee' && m.manager;
 }

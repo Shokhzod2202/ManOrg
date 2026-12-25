@@ -16,11 +16,15 @@ export const listMembersSchema = paginationSchema.extend({
 export const createMemberSchema = z.strictObject({
   email,
   role: z.enum(['admin', 'employee']),
+  /** Decided 2026-12-26 (owner): a store's manager; sent with role `employee`. */
+  manager: z.boolean().optional(),
 });
 
 export const updateMemberSchema = z
   .strictObject({
     role: z.enum(['admin', 'employee']).optional(),
+    /** Decided 2026-12-26 (owner): make a store's staff member a manager, or staff again. */
+    manager: z.boolean().optional(),
     status: z.literal('removed').optional(),
     /** Decided 2026-11-26: an admin who also works shifts (punch card, shift lists, hours). */
     worksShifts: z.boolean().optional(),
@@ -36,7 +40,7 @@ export const updateMemberSchema = z
   })
   .refine(
     (v) => Object.values(v).some((x) => x !== undefined),
-    'Send role, status, worksShifts, displayName, title or workRoles.',
+    'Send role, manager, status, worksShifts, displayName, title or workRoles.',
   );
 
 /**
@@ -66,6 +70,8 @@ export type PasswordCheckInput = z.infer<typeof passwordCheckSchema>;
 export const inviteMemberSchema = z.strictObject({
   email,
   role: z.enum(['admin', 'employee']),
+  /** Decided 2026-12-26 (owner): joins as a store's manager; sent with role `employee`. */
+  manager: z.boolean().optional(),
 });
 export type InviteMemberInput = z.infer<typeof inviteMemberSchema>;
 

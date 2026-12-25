@@ -54,8 +54,9 @@ export class FinanceController {
     return this.finance.summary(user, org, q);
   }
 
+  /** Decided 2026-12-26: a store's manager reads invoices, without what was paid. */
   @Get('finance/deliveries')
-  @RequireOrg('finance.view')
+  @RequireOrg('invoices.read')
   deliveries(
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,
@@ -66,7 +67,7 @@ export class FinanceController {
 
   /** Decided 2026-12-08: one delivery's invoice as an A4 PDF download. */
   @Get('finance/deliveries/:id/invoice.pdf')
-  @RequireOrg('finance.view')
+  @RequireOrg('invoices.read')
   async invoicePdf(
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,

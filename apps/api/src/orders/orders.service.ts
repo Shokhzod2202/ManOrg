@@ -4,7 +4,7 @@ import { isSeller } from '../common/org-types';
 import { dayProblem, localNow } from '../market/order-terms';
 import { priceForTier, tierForBuyer } from '../market/tier-pricing';
 import { unitPriceAt } from '../finance/pricing';
-import { byProductOrder, productOrder } from '../common/memberships';
+import { byProductOrder, productOrder, RUNS_STORE } from '../common/memberships';
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors';
@@ -997,7 +997,7 @@ export class OrdersService {
     >`SELECT current_setting('app.organization_id', true) AS org`;
     await switchOrganization(tx, contractorOrgId);
     const admins = await tx.membership.findMany({
-      where: { organizationId: contractorOrgId, status: 'active', role: 'admin' },
+      where: { organizationId: contractorOrgId, status: 'active', ...RUNS_STORE },
       select: { userId: true },
     });
     await switchOrganization(tx, current[0]?.org ?? '');

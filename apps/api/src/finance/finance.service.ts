@@ -3,7 +3,7 @@ import { byProductOrder, productOrder } from '../common/memberships';
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors';
-import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
+import { type AuthUser, dbContext, orgCan, type OrgContext } from '../common/request-context';
 import { addDays, localDate } from '../common/time';
 import { DatabaseService } from '../database/database.service';
 import { switchOrganization, type Tx } from '../database/prisma-client';
@@ -236,6 +236,7 @@ export class FinanceService {
     org: OrgContext,
     q: { contractor_id?: string; provider_id?: string; from: string; to: string },
   ) {
+    const paid = orgCan(org, 'finance.view');
     return this.db.run(dbContext(user, org), async (tx) => {
       const pairs = await this.scope(tx, org, q);
       if (!pairs.length) return { items: [], nextCursor: null };
@@ -257,7 +258,7 @@ export class FinanceService {
       );
       for (const d of rows) d.lines = byProductOrder(d.lines, rank);
       return {
-        items: await Promise.all(rows.map((d) => this.presentDelivery(tx, d))),
+        items: await Promise.all(rows.map((d) => this.presentDelivery(tx, d, paid))),
         nextCursor: null,
       };
     });
@@ -291,7 +292,7 @@ export class FinanceService {
         d.lines.map((l) => l.productId),
       );
       d.lines = byProductOrder(d.lines, rank);
-      const shown = await this.presentDelivery(tx, d);
+      const shown = await this.presentDelivery(tx, d, orgCan(org, 'finance.view'));
       const parties = await tx.organization.findMany({
         where: { id: { in: [d.organizationId, d.contractorOrgId] } },
         select: { id: true, name: true, address: true, phone: true, businessNumber: true },
@@ -324,18 +325,20 @@ export class FinanceService {
     return agg._sum.amount ?? 0;
   }
 
+  /** `money` false leaves out what was paid and what is owed (null), for a store's manager. */
   private async presentDelivery(
     tx: Tx,
     d: Prisma.DeliveryGetPayload<{ include: { lines: true } }>,
+    money: boolean,
   ) {
-    const paid = await this.paidFor(tx, d.id);
+    const paid = money ? await this.paidFor(tx, d.id) : null;
     return {
       id: d.id,
       deliveryDate: iso(d.deliveryDate),
       status: d.status,
       totalValue: d.totalValue ?? 0,
       paidValue: paid,
-      remainingValue: (d.totalValue ?? 0) - paid,
+      remainingValue: paid === null ? null : (d.totalValue ?? 0) - paid,
       lines: d.lines
         .filter((l) => l.deliveredQuantity > 0)
         .map((l) => ({

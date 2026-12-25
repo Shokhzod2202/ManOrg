@@ -266,6 +266,7 @@ const KO: Record<string, string> = {
   'Hello {person},\n\n{name} added you to {org} on Haydar Systems as {role}. Sign in to start. If you belong to more than one organization, switch to {org} at the top of the app.':
     '{person}님, 안녕하세요.\n\n{name}님이 Haydar Systems의 {org}에 {role}(으)로 추가했습니다. 로그인해서 시작하세요. 여러 조직에 속해 있다면 앱 위쪽에서 {org}(으)로 전환하세요.',
   'an admin': '관리자',
+  'a manager': '매니저',
   'a staff member': '직원',
 };
 
@@ -541,6 +542,7 @@ const UZ: Record<string, string> = {
   'Hello {person},\n\n{name} added you to {org} on Haydar Systems as {role}. Sign in to start. If you belong to more than one organization, switch to {org} at the top of the app.':
     'Salom, {person}.\n\n{name} sizni Haydar Systemsdagi {org} ga {role} sifatida qoʻshdi. Boshlash uchun kiring. Agar bir nechta tashkilotga aʼzo boʻlsangiz, ilova tepasida {org} ga oʻting.',
   'an admin': 'admin',
+  'a manager': 'menejer',
   'a staff member': 'xodim',
 };
 
@@ -805,6 +807,7 @@ const RU: Record<string, string> = {
   'Hello {person},\n\n{name} added you to {org} on Haydar Systems as {role}. Sign in to start. If you belong to more than one organization, switch to {org} at the top of the app.':
     'Здравствуйте, {person}!\n\n{name} добавил(а) вас в {org} в Haydar Systems как {role}. Войдите, чтобы начать. Если вы состоите в нескольких организациях, переключитесь на {org} вверху приложения.',
   'an admin': 'администратор',
+  'a manager': 'менеджер',
   'a staff member': 'сотрудник',
 };
 

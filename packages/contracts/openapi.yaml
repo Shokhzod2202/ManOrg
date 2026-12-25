@@ -1339,6 +1339,7 @@ paths:
     get:
       operationId: financeInvoicePdf
       summary: 'One valued delivery as an A4 PDF invoice; a store names the supplier (decided 2026-12-08)'
+      description: Decided 2026-12-26 (owner). For a store's manager the PDF leaves out what was paid and what is due.
       tags: [finance]
       x-tenant-scoped: true
       parameters:
@@ -6845,7 +6846,11 @@ paths:
   /members:
     get:
       operationId: listMembers
-      summary: Members of the organization (admins)
+      summary: Members of the organization (admins, and a store's managers)
+      description: >-
+        Admins read everyone, with email addresses. Decided 2026-12-26 (owner): a store's manager
+        reads the active team too, to give out tasks, but `user.email` is null and
+        `status=removed` answers 403. Every other member route stays with admins.
       tags: [members]
       x-tenant-scoped: true
       parameters:
@@ -17009,6 +17014,7 @@ paths:
     get:
       operationId: getCheckoutMenu
       summary: The client menu in order (HC-4)
+      description: Admins and managers of the store (decided 2026-12-26, owner). The bank account, auto-confirm and coupon offers stay with admins.
       tags:
         - checkout
       x-tenant-scoped: true
@@ -17089,6 +17095,7 @@ paths:
     get:
       operationId: listAppPrices
       summary: App-only prices running or coming (HC-7)
+      description: Admins and managers of the store (decided 2026-12-26, owner). The bank account, auto-confirm and coupon offers stay with admins.
       tags:
         - checkout
       x-tenant-scoped: true
@@ -17205,6 +17212,7 @@ paths:
     get:
       operationId: listNewProducts
       summary: Products in the client app’s New products row (HC-8)
+      description: Admins and managers of the store (decided 2026-12-26, owner). The bank account, auto-confirm and coupon offers stay with admins.
       tags:
         - checkout
       x-tenant-scoped: true
@@ -18526,7 +18534,7 @@ paths:
       operationId: listUnregisteredScans
       summary: Barcodes shoppers scanned that the store has not registered
       description: >-
-        Decided 2026-12-12 (owner): admins (checkout.manage) see one report per barcode, open by
+        Decided 2026-12-12 (owner): admins, and since 2026-12-26 managers, see one report per barcode, open by
         default (newest scan first), with the count, first and last scan, what the newest scan read
         and sent, up to three photos of the barcode and the shopper who scanned it last. An open
         report whose barcode is registered since is closed as registered when read. Decided
@@ -21285,7 +21293,8 @@ components:
           description: Newest first; includes pending and rejected applications.
           items:
             type: object
-            required: [id, role, status, owner, worksShifts, displayName, title, organization]
+            required:
+              [id, role, status, owner, manager, worksShifts, displayName, title, organization]
             properties:
               id: { type: string, format: uuid }
               role: { $ref: '#/components/schemas/MembershipRole' }
@@ -21293,9 +21302,12 @@ components:
               owner:
                 type: boolean
                 description: An owner of the organization; owners alone change who is an admin. Ownership can be shared.
+              manager:
+                type: boolean
+                description: "A store's manager (decided 2026-12-26, owner). The role is then `employee`; everything a manager may do beyond staff is opened by this mark. Always false for admins and outside stores."
               worksShifts:
                 type: boolean
-                description: Has a punch card and shows in shift lists (always true for employees).
+                description: Has a punch card and shows in shift lists. Always true for employees, always false for a store's admins (decided 2026-12-26).
               displayName:
                 type: [string, 'null']
                 description: The name this organization's admins gave you.
@@ -21455,6 +21467,7 @@ components:
             outstanding: { type: integer }
     FinanceDelivery:
       type: object
+      description: Decided 2026-12-26 (owner). A store's manager reads invoices without payments, so paidValue and remainingValue are null for them.
       required: [id, deliveryDate, status, totalValue, paidValue, remainingValue, lines]
       properties:
         contractor: { $ref: '#/components/schemas/PersonRef' }
@@ -21462,8 +21475,8 @@ components:
         deliveryDate: { type: string, format: date }
         status: { type: string }
         totalValue: { type: integer }
-        paidValue: { type: integer }
-        remainingValue: { type: integer }
+        paidValue: { type: [integer, 'null'] }
+        remainingValue: { type: [integer, 'null'] }
         lines:
           type: array
           items:
@@ -24105,6 +24118,7 @@ components:
           role,
           status,
           owner,
+          manager,
           worksShifts,
           removedAt,
           displayName,
@@ -24123,9 +24137,12 @@ components:
         owner:
           type: boolean
           description: An owner of the organization; owners alone change who is an admin. Ownership can be shared.
+        manager:
+          type: boolean
+          description: "A store's manager (decided 2026-12-26, owner). The role is then `employee`; everything a manager may do beyond staff is opened by this mark. Always false for admins and outside stores."
         worksShifts:
           type: boolean
-          description: Has a punch card and shows in shift lists (always true for employees).
+          description: Has a punch card and shows in shift lists. Always true for employees, always false for a store's admins (decided 2026-12-26).
         workRoles:
           type: array
           items: { type: string, enum: [driver, loader, picker] }
@@ -24169,6 +24186,9 @@ components:
       properties:
         email: { type: string, format: email }
         role: { $ref: '#/components/schemas/MembershipRole' }
+        manager:
+          type: boolean
+          description: Joins as a store's manager; send with role `employee` (decided 2026-12-26). 422 MANAGER_STORES_ONLY outside a store, MANAGER_IS_NOT_ADMIN with role admin.
     InviteMemberRequest:
       type: object
       additionalProperties: false
@@ -24176,13 +24196,17 @@ components:
       properties:
         email: { type: string, format: email }
         role: { $ref: '#/components/schemas/MembershipRole' }
+        manager:
+          type: boolean
+          description: Joins as a store's manager; send with role `employee` (decided 2026-12-26). 422 MANAGER_STORES_ONLY outside a store, MANAGER_IS_NOT_ADMIN with role admin.
     MemberInvite:
       type: object
-      required: [id, email, role, invitedBy, expiresAt, createdAt, version]
+      required: [id, email, role, manager, invitedBy, expiresAt, createdAt, version]
       properties:
         id: { type: string, format: uuid }
         email: { type: string, format: email }
         role: { $ref: '#/components/schemas/MembershipRole' }
+        manager: { type: boolean, description: "Joins as a store's manager." }
         invitedBy: { type: string, format: uuid }
         expiresAt: { type: string, format: date-time }
         createdAt: { type: string, format: date-time }
@@ -24229,9 +24253,16 @@ components:
         role:
           $ref: '#/components/schemas/MembershipRole'
           description: Only owners make, demote or remove admins; an owner cannot be demoted or removed.
+        manager:
+          type: boolean
+          description: >-
+            Decided 2026-12-26 (owner), stores only: true makes a staff member a manager, false staff
+            again; any admin may do it. To make an admin a manager send role `employee` with manager
+            true (owners only, or an admin stepping down themselves). Audited as
+            membership.role_change. A change of role without `manager` clears it.
         worksShifts:
           type: boolean
-          description: For admins only; any admin may switch it, for themselves or others.
+          description: For admins only; any admin may switch it, for themselves or others. Not in a store, where admins log no hours and managers do (422 STORE_ADMINS_LOG_NO_HOURS, decided 2026-12-26).
         displayName:
           type: [string, 'null']
           maxLength: 100

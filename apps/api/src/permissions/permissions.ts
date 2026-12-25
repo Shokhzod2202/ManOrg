@@ -10,6 +10,8 @@ import { type EmployeeAccess, type EmployeeAccessKey } from './employee-access';
  * - employee          an employee of a bakery organization
  * - org_admin         an admin of a bakery organization ("Organization Admin" / "Bakery Admin")
  * - contractor_admin  an admin of a contractor organization
+ * - contractor_manager  a manager of a store (decided 2026-12-26): a staff membership with more
+ *                     areas open, listed in MANAGER_GRANTS; everything else is closed
  * - bot               the AI bot acting inside one organization for its admin (phase 2)
  *
  * Grants: 'any' (all records in the organization), 'own' (the caller's own records; services
@@ -19,7 +21,7 @@ import { type EmployeeAccess, type EmployeeAccessKey } from './employee-access';
  * "org_admin" is the admin of a provider organization: a bakery, a cake shop or any producer that
  * sells to contractors (decided 2026-11-13).
  */
-export type Actor = 'employee' | 'org_admin' | 'contractor_admin' | 'bot';
+export type Actor = 'employee' | 'org_admin' | 'contractor_admin' | 'contractor_manager' | 'bot';
 export type Grant =
   'any' | 'own' | false | { setting: EmployeeAccessKey } | { botSetting: BotAccessKey };
 
@@ -45,6 +47,9 @@ const MATRIX = {
   'organization.apply': { employee: 'own', org_admin: false, contractor_admin: 'own' },
   'applications.decide': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   'members.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
+  // Decided 2026-12-26 (owner): the names of the team, for giving out tasks. Without
+  // members.manage only names and jobs come back, no email addresses and nobody removed.
+  'members.read': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   'shifts.set': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   'shifts.read': { employee: setting('allShifts'), org_admin: 'any', contractor_admin: 'any' },
   'punch.self': { employee: 'own', org_admin: false, contractor_admin: false },
@@ -169,6 +174,10 @@ const MATRIX = {
   'checkout.purchases.read': { employee: 'any', org_admin: false, contractor_admin: 'any' },
   'checkout.clients.read': { employee: false, org_admin: false, contractor_admin: 'any' },
   'checkout.manage': { employee: false, org_admin: false, contractor_admin: 'any' },
+  // Decided 2026-12-26 (owner): what clients see and pay per item: the menu, app prices, new
+  // products and unknown barcodes. The bank account, auto-confirm and coupon offers stay in
+  // checkout.manage.
+  'checkout.catalog.manage': { employee: false, org_admin: false, contractor_admin: 'any' },
   'checkout.coupons.adjust': { employee: false, org_admin: false, contractor_admin: 'any' },
   'checkout.refund': { employee: false, org_admin: false, contractor_admin: 'any' },
   // Decided 2026-12-10 (owner): approving a rejected transfer moves money, so admins only.
@@ -183,6 +192,9 @@ const MATRIX = {
   // docs/F-001.md section 3 (built after the MVP gate)
   'prices.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   'finance.view': { employee: setting('finance'), org_admin: 'any', contractor_admin: 'own' },
+  // Decided 2026-12-26 (owner): the invoices themselves (what was delivered and its price), apart
+  // from what was paid and what is owed (finance.view), so a store's manager can check goods.
+  'invoices.read': { employee: setting('finance'), org_admin: 'any', contractor_admin: 'own' },
   'payments.submit': { employee: false, org_admin: false, contractor_admin: 'own' },
   'payments.view': { employee: setting('finance'), org_admin: 'any', contractor_admin: 'own' },
   'payments.review': { employee: false, org_admin: 'any', contractor_admin: false },
@@ -204,9 +216,57 @@ export const CONTRACTOR_EMPLOYEE_NEVER: ReadonlySet<Capability> = new Set<Capabi
   'orders.markMade',
   'deliveries.read',
   'finance.view',
+  'invoices.read',
   'payments.view',
   'settlement.view',
 ]);
+
+/**
+ * Decided 2026-12-26 (owner): a store's manager does an admin's work except organization
+ * management, payments (with refunds and transfer history), people, approving or editing punches,
+ * expenses and sales reports. An allow-list on purpose: a capability added later stays closed to
+ * managers until someone opens it here (permissions.test.ts asks for that choice). Unlike admins
+ * they keep a punch card, and like staff they cannot change it.
+ */
+export const MANAGER_GRANTS: Readonly<Partial<Record<Capability, Grant>>> = {
+  'organization.apply': 'own',
+  'organization.readAll': 'own',
+  'members.read': 'any',
+  'shifts.set': 'any',
+  'shifts.read': 'any',
+  'punch.self': 'own',
+  'punch.requestChange': 'own',
+  'hours.read': 'own',
+  'tasks.manage': 'any',
+  'tasks.complete': 'own',
+  'tasks.feedback': 'any',
+  'orders.place': 'own',
+  'orders.edit': 'own',
+  'orders.readHistory': 'own',
+  'deliveries.read': 'own',
+  'deliveries.confirm': 'own',
+  'deliveries.requestChange': 'own',
+  'deliveries.decideChange': 'own',
+  'invoices.read': 'own',
+  'market.products.manage': 'any',
+  'market.products.read': 'any',
+  'market.catalog.browse': 'own',
+  'market.customSuppliers.manage': 'any',
+  'market.stock.read': 'any',
+  'market.stock.move': 'any',
+  'market.stock.adjust': 'any',
+  'market.stock.settings': 'any',
+  'market.manuals.manage': 'any',
+  'market.manuals.read': 'any',
+  'market.chat': 'own',
+  'market.documents.read': 'own',
+  'checkout.passes.check': 'any',
+  'checkout.transfers.review': 'any',
+  'checkout.purchases.read': 'any',
+  'checkout.clients.read': 'any',
+  'checkout.chat': 'any',
+  'checkout.catalog.manage': 'any',
+};
 
 /**
  * Decided 2026-12-06 (docs/store/DESIGN.md, "Bakery app and store organizations"): bakery
@@ -241,6 +301,7 @@ export const BAKERY_PRODUCTION: ReadonlySet<Capability> = new Set<Capability>([
 export const BOT_BY_SETTING: Readonly<Partial<Record<Capability, BotAccessKey>>> = {
   'applications.decide': 'decideApplications',
   'members.manage': 'manageMembers',
+  'members.read': 'manageMembers',
   'employeeAccess.manage': 'manageEmployeeAccess',
 };
 
@@ -268,12 +329,21 @@ function botGrant(capability: Capability, row: Row): Grant {
 export const CAPABILITIES: Record<Capability, Record<Actor, Grant>> = Object.fromEntries(
   (Object.entries(MATRIX) as [Capability, Row][]).map(([capability, row]) => [
     capability,
-    { ...row, bot: botGrant(capability, row) },
+    {
+      ...row,
+      contractor_manager: MANAGER_GRANTS[capability] ?? false,
+      bot: botGrant(capability, row),
+    },
   ]),
 ) as Record<Capability, Record<Actor, Grant>>;
 
-export function actorFor(organizationType: OrganizationType, role: MembershipRole): Actor {
-  if (role === 'employee') return 'employee';
+export function actorFor(
+  organizationType: OrganizationType,
+  role: MembershipRole,
+  manager = false,
+): Actor {
+  if (role === 'employee')
+    return manager && organizationType === 'contractor' ? 'contractor_manager' : 'employee';
   return organizationType === 'contractor' ? 'contractor_admin' : 'org_admin';
 }
 

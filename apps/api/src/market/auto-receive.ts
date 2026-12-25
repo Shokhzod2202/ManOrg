@@ -209,7 +209,7 @@ async function askToChoose(
 ) {
   await deps.notifications.notify(tx, {
     organizationId: d.contractorOrgId,
-    userIds: await deps.notifications.admins(tx, d.contractorOrgId),
+    userIds: await deps.notifications.adminsAndManagers(tx, d.contractorOrgId),
     type: 'stock.receive_needed',
     payload: {
       deliveryId: d.id,

@@ -3,6 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { z } from 'zod';
 import { AppError, Errors } from '../common/errors';
 import { scopeAllows } from '../agents/scopes';
+import { adminWorksShifts } from '../common/memberships';
 import {
   type AppRequest,
   memberCan,
@@ -68,6 +69,7 @@ export class OrgContextGuard implements CanActivate {
           role: true,
           owner: true,
           worksShifts: true,
+          manager: true,
           organization: {
             select: {
               id: true,
@@ -100,7 +102,7 @@ export class OrgContextGuard implements CanActivate {
       );
     }
 
-    const memberActor = actorFor(membership.organization.type, membership.role);
+    const memberActor = actorFor(membership.organization.type, membership.role, membership.manager);
     if (user.agentKey && memberActor !== 'org_admin' && memberActor !== 'contractor_admin')
       throw Errors.notFound('Organization');
     // An outside bot acts as the bot: its column of the matrix and the Bot permissions apply.
@@ -108,7 +110,9 @@ export class OrgContextGuard implements CanActivate {
     // contractor-side rule and scope applies), minus what a bot may never do.
     const contractorBot = Boolean(user.agentKey) && memberActor === 'contractor_admin';
     const actor = user.agentKey && !contractorBot ? 'bot' : memberActor;
-    const worksShifts = user.agentKey ? false : membership.worksShifts;
+    const worksShifts = user.agentKey
+      ? false
+      : adminWorksShifts(membership.organization.type, membership);
     const settings = {
       organizationType: membership.organization.type,
       employeeAccess: resolveEmployeeAccess(membership.organization.employeeAccess),
@@ -179,6 +183,7 @@ export async function membershipContext(
         role: true,
         owner: true,
         worksShifts: true,
+        manager: true,
         organization: { select: { id: true, type: true, employeeAccess: true, botAccess: true } },
       },
     }),
@@ -188,11 +193,11 @@ export async function membershipContext(
     organizationId: membership.organization.id,
     membershipId: membership.id,
     role: membership.role,
-    actor: actorFor(membership.organization.type, membership.role),
+    actor: actorFor(membership.organization.type, membership.role, membership.manager),
     organizationType: membership.organization.type,
     employeeAccess: resolveEmployeeAccess(membership.organization.employeeAccess),
     botAccess: resolveBotAccess(membership.organization.botAccess),
     owner: membership.owner,
-    worksShifts: membership.worksShifts,
+    worksShifts: adminWorksShifts(membership.organization.type, membership),
   };
 }

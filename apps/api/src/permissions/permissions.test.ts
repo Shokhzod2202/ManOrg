@@ -13,10 +13,11 @@ import {
   type Capability,
   CONTRACTOR_EMPLOYEE_NEVER,
   grantFor,
+  MANAGER_GRANTS,
   type OrgSettings,
 } from './permissions';
 
-const ACTORS: Actor[] = ['employee', 'org_admin', 'contractor_admin', 'bot'];
+const ACTORS: Actor[] = ['employee', 'org_admin', 'contractor_admin', 'contractor_manager', 'bot'];
 const ALL = Object.keys(CAPABILITIES) as Capability[];
 const defaults: OrgSettings = {
   employeeAccess: resolveEmployeeAccess({}),
@@ -47,16 +48,43 @@ describe('permission matrix (spec section 2)', () => {
   const phase0: [Capability, Record<Actor, boolean>][] = [
     [
       'applications.decide',
-      { employee: false, org_admin: true, contractor_admin: true, bot: false },
+      {
+        employee: false,
+        org_admin: true,
+        contractor_admin: true,
+        contractor_manager: false,
+        bot: false,
+      },
     ],
-    ['members.manage', { employee: false, org_admin: true, contractor_admin: true, bot: false }],
+    [
+      'members.manage',
+      {
+        employee: false,
+        org_admin: true,
+        contractor_admin: true,
+        contractor_manager: false,
+        bot: false,
+      },
+    ],
     [
       'organization.create',
-      { employee: false, org_admin: true, contractor_admin: true, bot: false },
+      {
+        employee: false,
+        org_admin: true,
+        contractor_admin: true,
+        contractor_manager: false,
+        bot: false,
+      },
     ],
     [
       'organization.apply',
-      { employee: true, org_admin: false, contractor_admin: true, bot: false },
+      {
+        employee: true,
+        org_admin: false,
+        contractor_admin: true,
+        contractor_manager: true,
+        bot: false,
+      },
     ],
   ];
 
@@ -129,10 +157,14 @@ describe('permission matrix (spec section 2)', () => {
     expect(memberCan('employee', 'output.log', provider, false)).toBe(true);
   });
 
-  it('only employees punch and complete tasks, and only for themselves', () => {
+  it('only employees and store managers punch and complete tasks, and only for themselves', () => {
     for (const capability of ['punch.self', 'tasks.complete', 'punch.requestChange'] as const) {
-      expect(ACTORS.filter((a) => can(a, capability, allOpen))).toEqual(['employee']);
+      expect(ACTORS.filter((a) => can(a, capability, allOpen))).toEqual([
+        'employee',
+        'contractor_manager',
+      ]);
       expect(grantFor('employee', capability)).toBe('own');
+      expect(grantFor('contractor_manager', capability)).toBe('own');
     }
   });
 
@@ -165,6 +197,75 @@ describe('permission matrix (spec section 2)', () => {
         actors: [...ACTORS].sort(),
       });
     }
+  });
+});
+
+describe('store manager (decided 2026-12-26)', () => {
+  /** What an admin of a store may do and a manager may not. */
+  const CLOSED: Capability[] = [
+    // Organization management
+    'organization.create',
+    'employeeAccess.manage',
+    'location.manage',
+    'notifications.manage',
+    'agentKeys.manage',
+    'market.profile.manage',
+    'market.documents.manage',
+    'market.subscription.read',
+    // People and approvals of hours
+    'members.manage',
+    'applications.decide',
+    'punch.edit',
+    'advances.manage',
+    'teams.manageShared',
+    // Payments, refunds and what clients pay into
+    'finance.view',
+    'payments.view',
+    'payments.submit',
+    'payments.confirm',
+    'settlement.view',
+    'prices.manage',
+    'checkout.manage',
+    'checkout.refund',
+    'checkout.transfers.reapprove',
+    'checkout.coupons.adjust',
+    'checkout.points.adjust',
+    'checkout.coupon_groups.manage',
+    // Expenses and sales reports
+    'market.expenses.manage',
+    'market.sales.read',
+  ];
+
+  it('is a choice made for every power of a store admin', () => {
+    // Fails when a new capability is added: open it in MANAGER_GRANTS or list it above.
+    const admin = ALL.filter(
+      (c) => can('contractor_admin', c, allOpen) && !BAKERY_PRODUCTION.has(c),
+    );
+    const undecided = admin.filter((c) => !(c in MANAGER_GRANTS) && !CLOSED.includes(c));
+    expect(undecided).toEqual([]);
+    for (const c of CLOSED)
+      expect({ c, ok: can('contractor_manager', c, allOpen) }).toEqual({ c, ok: false });
+  });
+
+  it('never has more than an admin, except their own shift and tasks', () => {
+    const more = ALL.filter(
+      (c) => can('contractor_manager', c, allOpen) && !can('contractor_admin', c, allOpen),
+    );
+    expect(more.sort()).toEqual(['punch.requestChange', 'punch.self', 'tasks.complete']);
+  });
+
+  it('does everything staff of a store do', () => {
+    const staff = ALL.filter((c) =>
+      memberCan('employee', c, { ...defaults, organizationType: 'contractor' }, false),
+    );
+    expect(staff.filter((c) => !can('contractor_manager', c, defaults))).toEqual(['teams.manage']);
+  });
+
+  it('exists only in a store and only for a staff membership', () => {
+    expect(actorFor('contractor', 'employee', true)).toBe('contractor_manager');
+    expect(actorFor('provider', 'employee', true)).toBe('employee');
+    expect(actorFor('distributor', 'employee', true)).toBe('employee');
+    expect(actorFor('contractor', 'admin', true)).toBe('contractor_admin');
   });
 });
 

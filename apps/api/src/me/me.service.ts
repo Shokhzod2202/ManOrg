@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
 import { hashPassword, verifyPassword } from '../auth/password';
 import { Errors } from '../common/errors';
+import { adminWorksShifts, isManager } from '../common/memberships';
 import { type AuthUser } from '../common/request-context';
 import { DatabaseService } from '../database/database.service';
 import { type Tx } from '../database/prisma-client';
@@ -244,7 +245,9 @@ export class MeService {
         role: m.role,
         status: m.status,
         owner: m.owner,
-        worksShifts: m.role === 'employee' || m.worksShifts,
+        // Decided 2026-12-26 (owner): a store's manager; the role itself stays `employee`.
+        manager: isManager(m.organization.type, m),
+        worksShifts: m.role === 'employee' || adminWorksShifts(m.organization.type, m),
         displayName: m.displayName,
         title: m.title,
         organization: m.organization,
