@@ -5842,3 +5842,26 @@ button.co-need {
   font-weight: 700;
   text-align: center;
 }
+
+/* Decided 2026-12-26 (owner): the language of each connected Telegram group. */
+.tg-chat,
+.tg-new {
+  gap: 8px;
+}
+.tg-chat + .tg-chat,
+.tg-chat + .tg-new {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.tg-lang {
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+.tg-lang select {
+  width: auto;
+  min-width: 9.5rem;
+  min-height: 44px;
+}
+.tg-lang-saved {
+  margin: 0;
+}

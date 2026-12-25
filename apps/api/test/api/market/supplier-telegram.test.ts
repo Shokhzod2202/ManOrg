@@ -108,7 +108,7 @@ const chats = async () =>
   (await store().get(`/market/custom-suppliers/${supplierId}/telegram`).expect(200)).body as {
     available: boolean;
     botUsername: string;
-    items: { id: string; title: string; topic: boolean }[];
+    items: { id: string; title: string; topic: boolean; locale: string; version: number }[];
   };
 
 describe("a Manual supplier's Telegram group", () => {
@@ -160,7 +160,8 @@ describe("a Manual supplier's Telegram group", () => {
     expect(post.body.text).toContain('Back door');
     const button = (post.body.reply_markup as { inline_keyboard: { url: string }[][] })
       .inline_keyboard[0]![0]!;
-    expect(button.url).toMatch(/^https:\/\/haydar\.store\/store\/o\/.+/);
+    // The order page opens in the group's language (decided 2026-12-26).
+    expect(button.url).toMatch(/^https:\/\/haydar\.store\/store\/o\/[^?]+\?lang=en$/);
 
     const id = placed.body.id as string;
     const v = placed.body.version as number;
@@ -181,6 +182,92 @@ describe("a Manual supplier's Telegram group", () => {
     expect(sent().at(-1)!.body.text).toContain('was cancelled');
   });
 
+  it('has its own language, changed at any time and audited (decided 2026-12-26)', async () => {
+    const before = (await chats()).items[0]!;
+    // Connected without a choice: the language of the admin who made the code.
+    expect(before).toMatchObject({ locale: 'en', version: 1 });
+    const url = `/market/custom-suppliers/${supplierId}/telegram/${linkId}`;
+    const saved = await store().patch(url).send({ version: 1, locale: 'ru' }).expect(200);
+    expect(saved.body).toEqual({ id: linkId, locale: 'ru', version: 2 });
+    // The chat is not told; only the next order is in Russian.
+    expect(sent()).toEqual([]);
+    const placed = await store()
+      .post(`/market/custom-suppliers/${supplierId}/orders`)
+      .send({ pickupOn: tomorrow(), lines: [{ itemId: riceItem, quantity: 2 }] })
+      .expect(201);
+    expect(await groups.sendPosts()).toBe(1);
+    const post = sent().at(-1)!;
+    expect(post.body.text).toContain('Новый заказ');
+    // What the store typed stays as typed.
+    expect(post.body.text).toContain('Basmati rice 5 kg — <b>2</b>');
+    const button = (
+      post.body.reply_markup as { inline_keyboard: { text: string; url: string }[][] }
+    ).inline_keyboard[0]![0]!;
+    expect(button.text).not.toBe('Open the order');
+    expect(button.url).toMatch(/\?lang=ru$/);
+    await store()
+      .patch(`/market/custom-supplier-orders/${placed.body.id}`)
+      .set('If-Match', String(placed.body.version))
+      .send({ cancelled: true })
+      .expect(200);
+    await groups.sendPosts();
+
+    // An old version, a language the app does not have, or a missing one.
+    await store().patch(url).send({ version: 1, locale: 'uz' }).expect(409);
+    await store().patch(url).send({ version: 2, locale: 'fr' }).expect(400);
+    await store().patch(url).send({ version: 2 }).expect(400);
+    await store()
+      .post(`/market/custom-suppliers/${supplierId}/telegram/codes`)
+      .send({ locale: 'fr' })
+      .expect(400);
+    const audit = await asOwner({ organizationId: storeId, userId: null }, (tx) =>
+      tx.auditLog.findMany({ where: { entityId: linkId, action: 'telegram_group.update' } }),
+    );
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({
+      actorId: admin.userId,
+      before: { locale: 'en' },
+      after: { locale: 'ru' },
+    });
+  });
+
+  it('a second group of the same supplier is connected in its own language', async () => {
+    const code = (
+      await store()
+        .post(`/market/custom-suppliers/${supplierId}/telegram/codes`)
+        .send({ locale: 'ko' })
+        .expect(201)
+    ).body as { command: string };
+    await storeHook({
+      message: {
+        message_id: 7,
+        text: code.command,
+        chat: { id: -100_800, type: 'supergroup', title: 'KB Korea' },
+        from: { id: 42 },
+      },
+    });
+    // The bot's first message there is already in Korean.
+    expect(sent().at(-1)?.body.text).toContain(
+      '이 매장이 이 공급업체에 넣는 주문이 여기에 게시됩니다.',
+    );
+    const list = (await chats()).items;
+    expect(list.map((c) => [c.title, c.locale])).toEqual([
+      ['KB Korea', 'ko'],
+      ['KB orders', 'ru'],
+    ]);
+    await store()
+      .post(`/market/custom-suppliers/${supplierId}/orders`)
+      .send({ pickupOn: tomorrow(), lines: [{ itemId: riceItem, quantity: 1 }] })
+      .expect(201);
+    expect(await groups.sendPosts()).toBe(2);
+    const texts = new Map(sent().map((c) => [String(c.body.chat_id), String(c.body.text)]));
+    expect(texts.get('-100700')).toContain('Новый заказ');
+    expect(texts.get('-100800')).toContain('새 주문');
+    await store()
+      .post(`/market/custom-suppliers/${supplierId}/telegram/${list[0]!.id}/disconnect`)
+      .expect(204);
+  });
+
   it('keeps permissions and other stores out', async () => {
     await api
       .as(cashier, storeId)
@@ -197,6 +284,16 @@ describe("a Manual supplier's Telegram group", () => {
     await other()
       .post(`/market/custom-suppliers/${otherSupplier}/telegram/${linkId}/disconnect`)
       .expect(404);
+    for (const supplier of [supplierId, otherSupplier])
+      await other()
+        .patch(`/market/custom-suppliers/${supplier}/telegram/${linkId}`)
+        .send({ version: 2, locale: 'uz' })
+        .expect(404);
+    await api
+      .as(cashier, storeId)
+      .patch(`/market/custom-suppliers/${supplierId}/telegram/${linkId}`)
+      .send({ version: 2, locale: 'uz' })
+      .expect(403);
     await store().get('/market/custom-suppliers/not-a-uuid/telegram').expect(400);
     // The other store's own supplier has no chats.
     const mine = await other()
@@ -209,7 +306,7 @@ describe("a Manual supplier's Telegram group", () => {
     await store()
       .post(`/market/custom-suppliers/${supplierId}/telegram/${linkId}/disconnect`)
       .expect(204);
-    expect(sent().at(-1)?.body.text).toContain('disconnected');
+    expect(sent().at(-1)?.body.text).toContain('Этот чат отключён от Haydar');
     expect((await chats()).items).toEqual([]);
     await store()
       .post(`/market/custom-suppliers/${supplierId}/orders`)
@@ -224,8 +321,12 @@ describe("a Manual supplier's Telegram group", () => {
     );
     expect(actions.map((a) => a.action).sort()).toEqual([
       'telegram_group.code',
+      'telegram_group.code',
+      'telegram_group.connect',
       'telegram_group.connect',
       'telegram_group.disconnect',
+      'telegram_group.disconnect',
+      'telegram_group.update',
     ]);
   });
 });

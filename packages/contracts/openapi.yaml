@@ -10717,11 +10717,16 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [id, title, topic, linkedAt]
+                      required: [id, title, topic, locale, version, linkedAt]
                       properties:
                         id: { type: string, format: uuid }
                         title: { type: [string, 'null'] }
                         topic: { type: boolean, description: One topic of a group with topics. }
+                        locale:
+                          type: string
+                          enum: [en, ko, uz, ru]
+                          description: The language of the messages posted there (decided 2026-12-26).
+                        version: { type: integer, description: Send it when changing the language. }
                         linkedAt: { type: string, format: date-time }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -10737,11 +10742,22 @@ paths:
         add the bot to the group (or open addToGroupUrl) and send the command there, in the topic
         the orders should go to. Connecting the same group or topic again replaces the old
         connection. Only a hash of the code is stored. 409 SUPPLIER_ARCHIVED for an archived
-        supplier; 503 TELEGRAM_NOT_CONFIGURED without the store bot. Audited.
+        supplier; 503 TELEGRAM_NOT_CONFIGURED without the store bot. Audited. Decided 2026-12-26
+        (owner): `locale` chooses the language of the chat's messages, from the first one on;
+        without it the chat gets the language of the admin who made the code.
       tags: [market]
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
         - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                locale: { type: string, enum: [en, ko, uz, ru] }
       responses:
         '201':
           description: Created.
@@ -10765,6 +10781,49 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /market/custom-suppliers/{id}/telegram/{linkId}:
+    patch:
+      operationId: updateCustomSupplierTelegramChat
+      x-tenant-scoped: true
+      summary: Change the language of a Manual supplier's group or topic (store admins)
+      description: >-
+        Decided 2026-12-26 (owner). Suppliers speak different languages, so each connected chat has
+        its own. The next posts (new, changed and cancelled orders, the button and the order link)
+        use it; posts already sent stay as they are and the chat is not told. Needs the chat's
+        current `version`. Audited with the old and new language.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: linkId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, locale]
+              properties:
+                version: { type: integer, minimum: 1 }
+                locale: { type: string, enum: [en, ko, uz, ru] }
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, locale, version]
+                properties:
+                  id: { type: string, format: uuid }
+                  locale: { type: string, enum: [en, ko, uz, ru] }
+                  version: { type: integer }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /market/custom-suppliers/{id}/telegram/{linkId}/disconnect:
     post:
       operationId: disconnectCustomSupplierTelegramChat
