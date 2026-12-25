@@ -10,6 +10,7 @@ import {
 import {
   type Access,
   AgentKeys,
+  ConnectAi,
   ApplyToProvider,
   BakeryLocation,
   type Bot,
@@ -84,6 +85,8 @@ export default function OrganizationPage() {
       {bakery ? <WallLinks /> : null}
       {bakery ? <TelegramGroups /> : null}
       {/* Decided 2026-11-30: owners of contractor organizations make keys for their side too. */}
+      {/* Decided 2026-12-25 (owner): the MCP connector, as in the store and distributor apps. */}
+      {s.membership?.owner ? <ConnectAi /> : null}
       {s.membership?.owner ? <AgentKeys contractor={!s.provider} /> : null}
       {s.actor === 'org_admin' && s.membership?.owner ? (
         <Switches<Bot>

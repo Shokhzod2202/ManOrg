@@ -54,10 +54,10 @@ async function register(body: object = {}) {
 }
 
 /** The whole sign-in, as Claude does it: register, consent, exchange the code. */
-async function connect(access: 'read' | 'write', scopes: string[] = []) {
+async function connect(access: 'read' | 'write', scopes: string[] = [], as = store) {
   const client = await register();
   const v = verifier();
-  const approved = await store()
+  const approved = await as()
     .post('/oauth/authorize')
     .send({
       clientId: client.client_id,
@@ -488,6 +488,64 @@ describe('Read and write connections', () => {
     await store().delete(`/agent-keys/${connectionId}`).expect(204);
     const res = await rpc(token, 'tools/list').expect(401);
     expect(res.headers['www-authenticate']).toContain('invalid_token');
+  });
+});
+
+describe('a bakery connects too (decided 2026-12-25)', () => {
+  it('signs in with HAYDAR, sees bakery tools only, and its tool calls are audited', async () => {
+    const bakeryId = await api.createOrganization(owner, 'Connector Bakery', 'provider');
+    const bakery = () => api.as(owner, bakeryId);
+    const baker = await api.hireEmployee(bakeryId, owner, 'Baker');
+    // Only the bakery's owner approves, as for a store.
+    const client = await register();
+    await api
+      .as(baker, bakeryId)
+      .post('/oauth/authorize')
+      .send({
+        clientId: client.client_id,
+        redirectUri: REDIRECT,
+        codeChallenge: challenge(verifier()),
+        codeChallengeMethod: 'S256',
+        access: 'read',
+      })
+      .expect(403);
+
+    const { access_token: token } = await connect('write', [], bakery);
+    const who = await call(token, 'whoami').expect(200);
+    expect(who.body.result.isError).toBe(false);
+    expect(JSON.parse(who.body.result.content[0].text)).toMatchObject({
+      organization: { id: bakeryId, name: 'Connector Bakery', type: 'provider' },
+      key: { access: 'write' },
+    });
+    const names = await toolNames(token);
+    for (const n of ['list_orders', 'orders_due_next', 'confirm_order', 'list_deliveries']) {
+      expect(names).toContain(n);
+    }
+    for (const n of ['create_product', 'list_promotions', 'finance_summary']) {
+      expect(names).toContain(n);
+    }
+    // Store and distributor tools are not offered to a bakery.
+    for (const n of ['place_order', 'list_suppliers', 'stock_levels', 'process_order']) {
+      expect(names).not.toContain(n);
+    }
+    const orders = await call(token, 'orders_due_next').expect(200);
+    expect(orders.body.result.isError).toBe(false);
+
+    // It shows with the bakery's keys as a connected app, and never in the store's list.
+    const keys = (await bakery().get('/agent-keys').expect(200)).body.items as {
+      id: string;
+      kind: string;
+      app: string | null;
+    }[];
+    const app = keys.find((k) => k.kind === 'oauth' && k.app === 'Claude');
+    expect(app).toBeDefined();
+    const storeKeys = (await store().get('/agent-keys').expect(200)).body.items as {
+      id: string;
+    }[];
+    expect(storeKeys.some((k) => k.id === app!.id)).toBe(false);
+
+    const audit = await auditFor(app!.id, { organizationId: bakeryId, userId: owner.userId });
+    expect(audit.map((a) => a.action)).toContain('mcp.tool_call');
   });
 });
 

@@ -59,6 +59,10 @@ Example: "These 10 days of sales all show on today. Move each day's entries to i
 - Every action the AI takes is written to the audit log under the connection's name, on your behalf.
 - Each connection is limited to a number of requests a minute, so a runaway assistant cannot flood your business.
 
+## Bakeries
+
+A bakery connects the same way. In the Bakery app, open **Organization management → Connect ChatGPT or Claude** (owners only) for the URL. On the sign-in page, tick the bakery. Its assistant gets the seller tools: orders, deliveries, products, promotions, finance and the catalog link. Connected apps are listed under **API keys for bots**, with Revoke.
+
 ## Using an API key instead
 
 Assistants that cannot sign in can use an API key: on **AI assistant keys**, create a key (Read, or Read and write), and give the assistant the URL `https://haydar.store/mcp` with the header `Authorization: Bearer <your key>`. The same rules apply.
