@@ -17,7 +17,13 @@ import {
   put,
   type Schemas,
 } from '../lib/api';
-import { opensInStoreApp, orgTypeLabel, storeAppLink, useSession } from '../lib/session';
+import {
+  opensInStoreApp,
+  orgTypeLabel,
+  STORE_APP_URL,
+  storeAppLink,
+  useSession,
+} from '../lib/session';
 import { refreshApi, useApi } from '../lib/use-api';
 import { LanguagePicker, t } from '../lib/i18n';
 import { Flash } from './toaster';
@@ -1304,6 +1310,73 @@ export function TelegramGroups() {
 }
 
 /**
+ * Decided 2026-12-25 (owner): the Bakery app offers the MCP connector too, as the store and
+ * distributor apps do. ChatGPT, Claude or another assistant adds one URL, and the owner signs in
+ * with HAYDAR, choosing the business (a bakery is listed there), Read or Read and write, and the
+ * areas. The sign-in page and /mcp live on the store app's site, which forwards them to the API,
+ * so the URL is the store app's. Connected apps show under API keys for bots with a Revoke.
+ */
+export function ConnectAi() {
+  const url = `${STORE_APP_URL.replace(/\/+$/, '')}/mcp`;
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      // Clipboard blocked (some in-app browsers): the URL stays selectable on screen.
+      setCopied(false);
+    }
+  }
+  return (
+    <section className="card stack" data-testid="connect-ai">
+      <h2 style={{ margin: 0 }}>{t('Connect ChatGPT or Claude')}</h2>
+      <p className="muted small" style={{ margin: 0 }}>
+        {t(
+          'In the app’s settings, add a custom connector with this URL, then sign in with HAYDAR. You choose the business, Read or Read and write, and the areas there.',
+        )}
+      </p>
+      <div className="row" style={{ gap: 8 }}>
+        <input
+          className="input"
+          readOnly
+          value={url}
+          aria-label={t('Connector URL')}
+          data-testid="connector-url"
+          onFocus={(e) => e.currentTarget.select()}
+          style={{ flex: 1, minWidth: 0 }}
+        />
+        <button type="button" className="btn ghost" onClick={() => void copy()}>
+          {copied ? t('Copied') : t('Copy')}
+        </button>
+      </div>
+      <ol className="small muted" style={{ margin: 0, paddingLeft: '1.2rem' }}>
+        <li>{t('Claude: Settings → Connectors → Add custom connector, and paste the URL.')}</li>
+        <li>
+          {t(
+            'ChatGPT: Settings → Apps and connectors (with developer mode on) → create a connector with this URL.',
+          )}
+        </li>
+        <li>{t('Sign in with HAYDAR when asked, and choose what it may do.')}</li>
+      </ol>
+      <span className="muted small">
+        {t(
+          'It works like the in-app bot: it can never delete, owner-only data stays hidden, and every change it makes is in the history.',
+        )}
+      </span>
+      <a
+        className="small"
+        href={`${STORE_APP_URL.replace(/\/+$/, '')}/connect-ai`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {t('Step-by-step guide')}
+      </a>
+    </section>
+  );
+}
+
+/**
  * Decided 2026-11-29: API keys the owner gives outside bots (Grok or any agent) to use the app's
  * API. Read keys only read; read-and-write keys also add and change; no key deletes. The key is
  * shown once, with everything a bot needs to connect.
@@ -1370,11 +1443,19 @@ export function AgentKeys({ contractor = false }: { contractor?: boolean }) {
   }
 
   async function remove(k: Schemas['AgentKey']) {
-    const ok = await confirmAction(t('Delete the key “{name}”?', { name: k.name }), {
-      detail: t('A bot using this key stops at once. Other keys keep working.'),
-      confirmLabel: t('Delete key'),
-      danger: true,
-    });
+    const app = k.kind === 'oauth';
+    const ok = await confirmAction(
+      app
+        ? t('Revoke the {app} connection?', { app: k.app ?? k.name })
+        : t('Delete the key “{name}”?', { name: k.name }),
+      {
+        detail: app
+          ? t('It stops working at once. Connect it again any time.')
+          : t('A bot using this key stops at once. Other keys keep working.'),
+        confirmLabel: app ? t('Revoke') : t('Delete key'),
+        danger: true,
+      },
+    );
     if (!ok) return;
     setErr(null);
     try {
@@ -1464,15 +1545,16 @@ export function AgentKeys({ contractor = false }: { contractor?: boolean }) {
       {data?.items.length ? (
         <ul className="batch-list">
           {data.items.map((k) => (
-            <li key={k.id} data-testid="agent-key">
+            <li key={k.id} data-testid={k.kind === 'oauth' ? 'connected-app' : 'agent-key'}>
               <span>
-                <b>{k.name}</b>{' '}
+                <b>{k.kind === 'oauth' ? (k.app ?? k.name) : k.name}</b>{' '}
                 <span className={k.access === 'write' ? 'pill warn' : 'pill'}>
                   {k.access === 'write' ? t('Read and change') : t('Read only')}
                 </span>
+                {k.kind === 'oauth' ? <span className="pill ok"> {t('Connected app')}</span> : null}
                 <span className="muted small">
                   {' '}
-                  · …{k.hint} ·{' '}
+                  {k.kind === 'oauth' ? '' : `· …${k.hint} · `}
                   {k.lastUsedAt
                     ? t('last used {when}', {
                         when: `${formatDay(k.lastUsedAt)} ${formatTime(k.lastUsedAt)}`,
@@ -1482,7 +1564,13 @@ export function AgentKeys({ contractor = false }: { contractor?: boolean }) {
               </span>
               <MoreMenu
                 label={t('More actions for {name}', { name: k.name })}
-                items={[{ label: t('Delete key'), danger: true, onSelect: () => void remove(k) }]}
+                items={[
+                  {
+                    label: k.kind === 'oauth' ? t('Revoke') : t('Delete key'),
+                    danger: true,
+                    onSelect: () => void remove(k),
+                  },
+                ]}
               />
             </li>
           ))}

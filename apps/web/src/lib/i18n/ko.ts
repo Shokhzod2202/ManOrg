@@ -1678,4 +1678,22 @@ export const ko: Record<string, string> = {
   'Logged by you': '직접 기록함',
   'Not counted yet': '아직 반영 안 됨',
   'Count it now': '지금 반영',
+  'Connect ChatGPT or Claude': 'ChatGPT 또는 Claude 연결',
+  'In the app’s settings, add a custom connector with this URL, then sign in with HAYDAR. You choose the business, Read or Read and write, and the areas there.':
+    '앱 설정에서 이 URL로 사용자 지정 커넥터를 추가한 뒤 HAYDAR로 로그인하세요. 거기서 사업장, 읽기 또는 읽기 및 쓰기, 영역을 고릅니다.',
+  'Connector URL': '커넥터 URL',
+  'Claude: Settings → Connectors → Add custom connector, and paste the URL.':
+    'Claude: 설정 → 커넥터 → 사용자 지정 커넥터 추가 후 URL 붙여넣기.',
+  'ChatGPT: Settings → Apps and connectors (with developer mode on) → create a connector with this URL.':
+    'ChatGPT: 설정 → 앱 및 커넥터 (개발자 모드 켜기) → 이 URL로 커넥터 만들기.',
+  'Sign in with HAYDAR when asked, and choose what it may do.':
+    '요청하면 HAYDAR로 로그인하고 권한을 고르세요.',
+  'It works like the in-app bot: it can never delete, owner-only data stays hidden, and every change it makes is in the history.':
+    '앱 안의 봇처럼 동작합니다. 절대 삭제할 수 없고, 소유자 전용 데이터는 숨겨지며, 모든 변경은 기록에 남습니다.',
+  'Step-by-step guide': '단계별 안내',
+  'Connected app': '연결된 앱',
+  Revoke: '해제',
+  'Revoke the {app} connection?': '{app} 연결을 해제할까요?',
+  'It stops working at once. Connect it again any time.':
+    '바로 작동을 멈춥니다. 언제든 다시 연결할 수 있습니다.',
 };
