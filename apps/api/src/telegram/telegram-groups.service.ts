@@ -58,6 +58,10 @@ function unpackId(packed: string): string | null {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+/** The languages a connected chat can have (the app's own). */
+export const CHAT_LOCALES = ['en', 'ko', 'uz', 'ru'] as const;
+export type ChatLocale = (typeof CHAT_LOCALES)[number];
+
 /** The parts of a group message the bot reads. */
 export interface GroupMessage {
   message_id: number;
@@ -311,6 +315,8 @@ export class TelegramGroupsService implements OnModuleInit {
           id: r.id,
           title: r.title,
           topic: r.threadId !== null,
+          locale: r.locale,
+          version: r.version,
           linkedAt: r.linkedAt,
         })),
       };
@@ -318,7 +324,12 @@ export class TelegramGroupsService implements OnModuleInit {
   }
 
   /** A one-time code (one hour) that connects a group or topic with this Manual supplier. */
-  createSupplierCode(user: AuthUser, org: OrgContext, supplierId: string) {
+  createSupplierCode(
+    user: AuthUser,
+    org: OrgContext,
+    supplierId: string,
+    locale: ChatLocale | null = null,
+  ) {
     if (!this.storeClient) {
       throw new AppError(
         HttpStatus.SERVICE_UNAVAILABLE,
@@ -341,6 +352,7 @@ export class TelegramGroupsService implements OnModuleInit {
           expiresAt,
           createdById: user.userId,
           bot: 'store',
+          locale,
         },
       });
       await this.audit.record(tx, {
@@ -349,7 +361,7 @@ export class TelegramGroupsService implements OnModuleInit {
         action: 'telegram_group.code',
         entity: 'telegram_chat_code',
         entityId: row.id,
-        after: { customSupplierId: supplierId, expiresAt },
+        after: { customSupplierId: supplierId, locale, expiresAt },
       });
       const bot = this.config.TELEGRAM_STORE_BOT_USERNAME;
       return {
@@ -358,6 +370,46 @@ export class TelegramGroupsService implements OnModuleInit {
         addToGroupUrl: `https://t.me/${bot}?startgroup=${code}`,
         expiresAt,
       };
+    });
+  }
+
+  /**
+   * Decided 2026-12-26 (owner): each connected group or topic of a Manual supplier has its own
+   * language, because suppliers speak different ones. The next posts use it; nothing is sent to the
+   * chat about the change itself.
+   */
+  updateSupplierChat(
+    user: AuthUser,
+    org: OrgContext,
+    supplierId: string,
+    id: string,
+    input: { version: number; locale: ChatLocale },
+  ) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const found = await tx.telegramChatLink.findFirst({
+        where: {
+          id,
+          organizationId: org.organizationId,
+          customSupplierId: supplierId,
+          disconnectedAt: null,
+        },
+      });
+      if (!found) throw Errors.notFound('Telegram group');
+      const result = await tx.telegramChatLink.updateMany({
+        where: { id, version: input.version },
+        data: { locale: input.locale, version: { increment: 1 } },
+      });
+      if (result.count !== 1) throw Errors.versionConflict();
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'telegram_group.update',
+        entity: 'telegram_chat_link',
+        entityId: id,
+        before: { locale: found.locale },
+        after: { locale: input.locale },
+      });
+      return { id, locale: input.locale, version: input.version + 1 };
     });
   }
 
@@ -514,7 +566,7 @@ export class TelegramGroupsService implements OnModuleInit {
           chatId,
           threadId,
           title: msg.chat.title?.slice(0, 200) ?? null,
-          locale: admin?.locale ?? 'en',
+          locale: result.locale ?? admin?.locale ?? 'en',
           linkedById: result.createdById,
           bot,
           chatKind: kind,
@@ -531,6 +583,7 @@ export class TelegramGroupsService implements OnModuleInit {
           topic: threadId !== null,
           kind,
           bot,
+          locale: link.locale,
           contractorOrgId: result.contractorOrgId,
           customSupplierId: result.customSupplierId,
           replaced: replaced.count,

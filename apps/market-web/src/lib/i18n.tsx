@@ -61,6 +61,11 @@ export function setLocale(locale: Locale): void {
   } catch {
     // Storage blocked: the choice lasts for this page only.
   }
+  apply(locale);
+}
+
+/** Shows a language without saving it as this browser's choice. */
+function apply(locale: Locale): void {
   if (locale === current) return;
   current = locale;
   if (typeof document !== 'undefined') document.documentElement.lang = locale;
@@ -155,7 +160,11 @@ export function LocaleRoot({ children }: { children: ReactNode }) {
   const locale = useLocale();
   useEffect(() => {
     const stored = storedLocale();
+    // Decided 2026-12-26 (owner): an order link opens in its Telegram group's language. A language
+    // chosen here before wins, and the link's is not saved, so the group's can change later.
+    const link = new URLSearchParams(window.location.search).get('lang');
     if (stored) setLocale(stored);
+    else if (isLocale(link)) apply(link);
     else if (navigator.language.startsWith('ko')) setLocale('ko');
     else if (navigator.language.startsWith('uz')) setLocale('uz');
     else if (navigator.language.startsWith('ru')) setLocale('ru');
