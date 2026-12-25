@@ -2,7 +2,14 @@ import { translate } from '../common/i18n';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
 import { AppError, Errors } from '../common/errors';
-import { activeMembers, orgPeople, PERSON, personOf, WORKS_SHIFTS } from '../common/memberships';
+import {
+  activeMembers,
+  orgPeople,
+  PERSON,
+  personOf,
+  startsAnywhere,
+  WORKS_SHIFTS,
+} from '../common/memberships';
 import { type AuthUser, dbContext, orgCan, type OrgContext } from '../common/request-context';
 import { addDays, hhmmToTime, localDate, timeToHhmm } from '../common/time';
 import { DatabaseService } from '../database/database.service';
@@ -143,7 +150,7 @@ export class ShiftsService {
           action = 'pause';
         }
       }
-      const where = await this.whereIs(tx, org, action, input.location);
+      const where = await this.whereIs(tx, org, user.userId, action, input.location);
       const event = await tx.punchEvent.create({
         data: {
           organizationId: org.organizationId,
@@ -225,7 +232,10 @@ export class ShiftsService {
       where: { id: org.organizationId },
       select: { punchNeedsLocation: true, latitude: true, geofenceRadiusM: true },
     });
-    const needsLocation = place.punchNeedsLocation && place.latitude !== null;
+    const needsLocation =
+      place.punchNeedsLocation &&
+      place.latitude !== null &&
+      !(await this.anywhere(tx, org, employeeId));
     return {
       serverTime: now,
       // Decided 2026-11-29: the app sends the phone's position with every punch button.
@@ -773,6 +783,19 @@ export class ShiftsService {
   // ---------------------------------------------------------------- helpers
 
   /**
+   * Decided 2026-12-26 (owner): a store's managers work in several places, so a person an admin
+   * lets start anywhere is not asked for a location, flagged or announced.
+   */
+  private async anywhere(tx: Tx, org: OrgContext, employeeId: string): Promise<boolean> {
+    if (org.organizationType !== 'contractor') return false;
+    const m = await tx.membership.findFirst({
+      where: { organizationId: org.organizationId, userId: employeeId, status: 'active' },
+      select: { role: true, manager: true, startAnywhere: true },
+    });
+    return m !== null && startsAnywhere(org.organizationType, m);
+  }
+
+  /**
    * Decided 2026-11-29: where the person is when they press a punch button, if the organization
    * asks for it. Start shift away from the bakery is refused; pause, resume and end are kept and
    * marked outside the bakery (no position counts as outside). The phone's reported accuracy is
@@ -782,6 +805,7 @@ export class ShiftsService {
   private async whereIs(
     tx: Tx,
     org: OrgContext,
+    employeeId: string,
     action: PunchInput['action'],
     at: { latitude: number; longitude: number; accuracy?: number } | undefined,
   ): Promise<{ outside: boolean; distanceM: number | null }> {
@@ -791,6 +815,7 @@ export class ShiftsService {
     });
     if (!o.punchNeedsLocation || o.latitude === null || o.longitude === null)
       return { outside: false, distanceM: null };
+    if (await this.anywhere(tx, org, employeeId)) return { outside: false, distanceM: null };
     const distance = at
       ? Math.round(
           metresBetween({ latitude: Number(o.latitude), longitude: Number(o.longitude) }, at),

@@ -472,6 +472,9 @@ model Membership {
   /// manager's areas (permissions.ts, contractor_manager). Means nothing for an admin or outside
   /// a store.
   manager           Boolean          @default(false)
+  /// Decided 2026-12-26 (owner): in a store, whether this person punches without the location
+  /// check. Empty follows the role: managers anywhere, staff only at the store.
+  startAnywhere     Boolean?         @map("start_anywhere")
   /// Decided 2026-11-30: who made this person an owner, when, and their role before it, so the
   /// owner who did it can undo it within 3 days.
   ownerGrantedById  String?          @map("owner_granted_by") @db.Uuid

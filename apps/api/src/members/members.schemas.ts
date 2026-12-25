@@ -25,6 +25,8 @@ export const updateMemberSchema = z
     role: z.enum(['admin', 'employee']).optional(),
     /** Decided 2026-12-26 (owner): make a store's staff member a manager, or staff again. */
     manager: z.boolean().optional(),
+    /** Decided 2026-12-26 (owner): this person in a store punches without the location check. */
+    startAnywhere: z.boolean().optional(),
     status: z.literal('removed').optional(),
     /** Decided 2026-11-26: an admin who also works shifts (punch card, shift lists, hours). */
     worksShifts: z.boolean().optional(),
@@ -40,7 +42,7 @@ export const updateMemberSchema = z
   })
   .refine(
     (v) => Object.values(v).some((x) => x !== undefined),
-    'Send role, manager, status, worksShifts, displayName, title or workRoles.',
+    'Send role, manager, startAnywhere, status, worksShifts, displayName, title or workRoles.',
   );
 
 /**

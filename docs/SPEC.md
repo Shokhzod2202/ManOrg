@@ -81,6 +81,7 @@ A store (contractor organization) has three roles: Admin, Manager and Staff. A M
 | Area | Admin | Manager | Staff |
 |---|---|---|---|
 | Punch start / pause / resume / end; ask for a correction | no (admins log no hours) | own | own |
+| Start a shift anywhere, when the store asks for a location | n/a | yes, unless an admin switches it off | only when an admin switches it on |
 | Suppliers, orders, trucks, receiving, delivery corrections | yes | yes | no |
 | Invoices | yes | yes, without what is paid or owed | no |
 | Items and stock, scanning | yes | yes | basic |

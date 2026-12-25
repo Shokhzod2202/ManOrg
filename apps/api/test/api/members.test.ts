@@ -38,6 +38,7 @@ describe('GET /members', () => {
       status: 'active',
       owner: true,
       worksShifts: false,
+      startAnywhere: false,
       removedAt: null,
       ownerGrantedBy: null,
       ownerGrantedAt: null,
