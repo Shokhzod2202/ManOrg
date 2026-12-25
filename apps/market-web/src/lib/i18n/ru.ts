@@ -2764,6 +2764,10 @@ export const ru: Record<string, string> = {
   'Add @{bot} to the group, then send this in the topic for orders. It works once, for one hour.':
     'Добавьте @{bot} в группу, затем отправьте это в теме для заказов. Работает один раз, в течение часа.',
   'Connect another group': 'Подключить другую группу',
+  'Language of messages': 'Язык сообщений',
+  'Language of the new group': 'Язык новой группы',
+  'Saved. The next orders are posted in this language: {language}':
+    'Сохранено. Следующие заказы будут публиковаться на этом языке: {language}',
   'Connect a Telegram group': 'Подключить группу Telegram',
   'Stop posting orders here?': 'Перестать публиковать заказы здесь?',
   'Orders stay in Haydar. You can connect the group again later.':
