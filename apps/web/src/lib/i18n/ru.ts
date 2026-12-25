@@ -1693,4 +1693,22 @@ export const ru: Record<string, string> = {
   'Logged by you': 'Записан вами',
   'Not counted yet': 'Ещё не учтён',
   'Count it now': 'Учесть сейчас',
+  'Connect ChatGPT or Claude': 'Подключить ChatGPT или Claude',
+  'In the app’s settings, add a custom connector with this URL, then sign in with HAYDAR. You choose the business, Read or Read and write, and the areas there.':
+    'В настройках приложения добавьте свой коннектор с этим URL, затем войдите через HAYDAR. Там вы выбираете компанию, «Чтение» или «Чтение и запись» и зоны.',
+  'Connector URL': 'URL коннектора',
+  'Claude: Settings → Connectors → Add custom connector, and paste the URL.':
+    'Claude: Настройки → Коннекторы → Добавить свой коннектор, и вставьте URL.',
+  'ChatGPT: Settings → Apps and connectors (with developer mode on) → create a connector with this URL.':
+    'ChatGPT: Настройки → Приложения и коннекторы (с включённым режимом разработчика) → создайте коннектор с этим URL.',
+  'Sign in with HAYDAR when asked, and choose what it may do.':
+    'Когда попросят, войдите через HAYDAR и выберите, что ему можно делать.',
+  'It works like the in-app bot: it can never delete, owner-only data stays hidden, and every change it makes is in the history.':
+    'Он работает как бот в приложении: ничего не удаляет, данные только для владельца остаются скрытыми, а каждое изменение попадает в историю.',
+  'Step-by-step guide': 'Пошаговое руководство',
+  'Connected app': 'Подключённое приложение',
+  Revoke: 'Отозвать',
+  'Revoke the {app} connection?': 'Отключить {app}?',
+  'It stops working at once. Connect it again any time.':
+    'Он сразу перестанет работать. Подключить снова можно в любой момент.',
 };
