@@ -111,11 +111,11 @@ function SignUp() {
             value={form.password}
             onChange={set('password')}
             required
-            minLength={8}
+            minLength={10}
             autoComplete="new-password"
             name="password"
           />
-          <span className="muted small">{t('At least 8 characters.')}</span>
+          <span className="muted small">{t('At least 10 characters.')}</span>
           <FieldError fields={act.fields} name="password" />
         </label>
         <ErrorNote error={act.error} />

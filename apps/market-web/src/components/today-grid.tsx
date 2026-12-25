@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { get } from '../lib/api';
 import { count, seoulDate, shortDate, won } from '../lib/format';
-import { intl, mark, t } from '../lib/i18n';
+import { countKey, intl, mark, t } from '../lib/i18n';
 import { useLoad } from '../lib/use-load';
 import { Icon } from './icons';
 import { useCountUp } from './sales-report';
@@ -392,7 +392,7 @@ export function SellerToday() {
           sum
             ? worthAtShelf
               ? t('at shelf prices')
-              : t('{n} items in stock', { n: sum.inStock.toLocaleString() })
+              : t(countKey(sum.inStock, 'item in stock'), { n: sum.inStock.toLocaleString() })
             : ''
         }
         chart={<Split parts={stockParts} />}

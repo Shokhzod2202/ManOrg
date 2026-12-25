@@ -227,9 +227,10 @@ function SignUp() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                minLength={8}
+                minLength={10}
                 autoComplete="new-password"
               />
+              <span className="muted small">{t('At least 10 characters.')}</span>
               <FieldError fields={act.fields} name="password" />
             </label>
           </>

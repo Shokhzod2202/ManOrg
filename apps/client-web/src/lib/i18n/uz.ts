@@ -39,7 +39,7 @@ export const uz: Record<string, string> = {
   'App price': 'Ilova narxi',
   'App-only prices': 'Faqat ilova uchun narxlar',
   Apps: 'Ilovalar',
-  'At least 8 characters.': 'Kamida 8 ta belgi.',
+  'At least 10 characters.': 'Kamida 10 ta belgi.',
   Back: 'Orqaga',
   'Back to sign in': 'Kirishga qaytish',
   Barcode: 'Shtrix-kod',
