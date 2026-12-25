@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
+import { StockLine, StockLineHead } from './stock-line';
 import { won } from '../lib/format';
 import { mark, t } from '../lib/i18n';
 
@@ -71,7 +72,8 @@ export function paceLine(s: StatusItem | undefined, salesDays: number): string |
   if (s.perDay <= 0) return null;
   const pace = t('sells {n} a day', { n: s.perDay.toLocaleString() });
   if (s.state === 'out') return pace;
-  return `${pace} · ${t('about {n} days left', { n: s.daysLeft ?? 0 })}`;
+  const left = s.daysLeft ?? 0;
+  return `${pace} · ${left === 1 ? t('about 1 day left') : t('about {n} days left', { n: left })}`;
 }
 
 const TILES: [StockFilter, string, string][] = [
@@ -210,11 +212,24 @@ export function ToOrder({
   items,
   cover,
   onCover,
+  open,
+  onToggle,
+  onOrder,
+  ordered,
+  detail,
 }: {
   s: StockStatus;
   items: StatusItem[];
   cover: number;
   onCover: (n: number) => void;
+  open: string | null;
+  onToggle: (id: string) => void;
+  /** Decided 2026-12-26 (owner): each item can go on a truck from here. Store admins only. */
+  onOrder?: (i: { productId: string; name: string }) => void;
+  /** Items put on a truck or into an order while this page was open. */
+  ordered: ReadonlySet<string>;
+  /** The opened item: its picture, lots and recent changes. */
+  detail: (productId: string) => ReactNode;
 }) {
   const [note, setNote] = useState<string | null>(null);
   const amount = (i: StatusItem) =>
@@ -235,7 +250,7 @@ export function ToOrder({
   };
   return (
     <section className="card stack" data-testid="to-order">
-      <div className="row between">
+      <div className="to-order-cover">
         <b>{t('Order enough for')}</b>
         <div className="chips" role="group" aria-label={t('Order enough for')}>
           {COVERS.map(([n, l]) => (
@@ -253,20 +268,38 @@ export function ToOrder({
       </div>
       {items.length ? (
         <>
-          <div className="list">
+          <div className="stock-lines">
+            <StockLineHead number={t('To order')} truck={!!onOrder} />
             {items.map((i) => (
-              <div key={i.productId} className="list-row" data-testid={`order-${i.name}`}>
-                <span className="grow">
-                  <b>{i.name}</b>
-                  <span className="muted small">
-                    {i.onHand > 0 ? t('{n} left', { n: i.onHand }) : t('none left')} ·{' '}
-                    {paceLine(i, s.salesDays)}
-                  </span>
-                </span>
-                <b className="num" style={{ whiteSpace: 'nowrap' }}>
-                  {amount(i)}
-                </b>
-              </div>
+              <StockLine
+                key={i.productId}
+                testId={`order-${i.name}`}
+                name={i.name}
+                meta={[
+                  i.onHand > 0 ? t('{n} left', { n: i.onHand }) : t('none left'),
+                  i.perDay > 0 ? t('sells {n} a day', { n: i.perDay.toLocaleString() }) : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                number={
+                  i.suggestBoxes ? (
+                    <>
+                      <b>{i.suggestBoxes * i.caseQuantity!}</b>
+                      <span className="muted small">
+                        {i.suggestBoxes === 1 ? t('1 box') : t('{n} boxes', { n: i.suggestBoxes })}
+                      </span>
+                    </>
+                  ) : (
+                    <b>{i.suggest}</b>
+                  )
+                }
+                open={open === i.productId}
+                onToggle={() => onToggle(i.productId)}
+                onOrder={onOrder ? () => onOrder(i) : undefined}
+                ordered={ordered.has(i.productId)}
+              >
+                {detail(i.productId)}
+              </StockLine>
             ))}
           </div>
           <div className="row">

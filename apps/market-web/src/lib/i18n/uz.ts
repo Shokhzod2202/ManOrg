@@ -2875,4 +2875,8 @@ export const uz: Record<string, string> = {
     'Yetkazib beruvchi toʻlovni oʻzgartirdi. U hozir balansingizda hisoblanadi.',
   'Your supplier withdrew a payment. It no longer counts in your balance.':
     'Yetkazib beruvchi toʻlovni qaytarib oldi. U endi balansingizda hisoblanmaydi.',
+  'about 1 day left': 'taxminan 1 kunga yetadi',
+  'Add {name} to truck': 'Yuk mashinasiga qo‘shish: {name}',
+  'Added. Add more {name}': 'Qo‘shildi. Yana qo‘shish: {name}',
+  'On hand': 'Qoldiq',
 };

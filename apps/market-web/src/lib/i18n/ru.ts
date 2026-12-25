@@ -2866,4 +2866,8 @@ export const ru: Record<string, string> = {
     'Поставщик изменил платёж. Он уже учтён в вашем балансе.',
   'Your supplier withdrew a payment. It no longer counts in your balance.':
     'Поставщик отозвал платёж. Он больше не учитывается в вашем балансе.',
+  'about 1 day left': 'осталось около 1 дн.',
+  'Add {name} to truck': 'Добавить на машину: {name}',
+  'Added. Add more {name}': 'Добавлено. Добавить ещё: {name}',
+  'On hand': 'Остаток',
 };

@@ -2826,4 +2826,8 @@ export const ko: Record<string, string> = {
     '공급업체가 입금 기록을 수정했습니다. 지금 잔액에 반영됩니다.',
   'Your supplier withdrew a payment. It no longer counts in your balance.':
     '공급업체가 입금 기록을 철회했습니다. 더 이상 잔액에 반영되지 않습니다.',
+  'about 1 day left': '약 1일분 남음',
+  'Add {name} to truck': '{name} 트럭에 담기',
+  'Added. Add more {name}': '담았습니다. {name} 더 담기',
+  'On hand': '재고',
 };
