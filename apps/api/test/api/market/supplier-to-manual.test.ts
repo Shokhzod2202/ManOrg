@@ -6,7 +6,7 @@
 import { type INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { addDays, localDate } from '../../../src/common/time';
-import { Api, createTestApp, type Session } from '../../helpers/app';
+import { Api, createTestApp, PNG, type Session } from '../../helpers/app';
 import { asOwner, disconnectDatabases, resetDatabase } from '../../helpers/db';
 
 let app: INestApplication;
@@ -121,11 +121,14 @@ describe('turn a connected supplier into a Manual supplier', () => {
   });
 
   it('copies the matched items with unit and price, then disconnects', async () => {
+    await dist().post('/market/profile/logo').attach('file', PNG, 'logo.png').expect(200);
     const r = await store().post(url()).send({ name: 'Wholesale (manual)' }).expect(201);
     expect(r.body).toMatchObject({ name: 'Wholesale (manual)', items: 3 });
     const manual = await store()
       .get(`/market/custom-suppliers/${r.body.customSupplierId}`)
       .expect(200);
+    // Decided 2026-12-26: its logo comes along.
+    expect(manual.body.logoUrl).toEqual(expect.any(String));
     const lines = (
       manual.body.items as {
         productId?: string;

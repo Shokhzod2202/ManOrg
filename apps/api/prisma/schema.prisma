@@ -2669,6 +2669,8 @@ model CustomSupplier {
   publicAt        DateTime? @map("public_at") @db.Timestamptz(3)
   /// The public Manual supplier of another store this one was copied from.
   copiedFromId    String?   @map("copied_from_id") @db.Uuid
+  /// Decided 2026-12-26 (owner): the logo the store gave this supplier (storage key).
+  logoKey         String?   @map("logo_key")
   createdById     String    @map("created_by") @db.Uuid
   archivedAt      DateTime? @map("archived_at") @db.Timestamptz(3)
   version         Int       @default(1)

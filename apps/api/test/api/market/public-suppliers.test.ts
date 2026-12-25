@@ -6,7 +6,7 @@ import { type INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { newKey } from '../../../src/storage/storage-keys';
 import { StorageService } from '../../../src/storage/storage.service';
-import { Api, createTestApp, type Session } from '../../helpers/app';
+import { Api, createTestApp, PNG, type Session } from '../../helpers/app';
 import { asOwner, disconnectDatabases, resetDatabase } from '../../helpers/db';
 
 let app: INestApplication;
@@ -94,6 +94,11 @@ describe('public Manual suppliers', () => {
       .send({ public: true })
       .expect(200);
     expect(r.body.public).toBe(true);
+    // Decided 2026-12-26: its logo shows in search and comes along with a copy.
+    await owner()
+      .post(`/market/custom-suppliers/${supplierId}/logo`)
+      .attach('file', PNG, 'logo.png')
+      .expect(200);
   });
 
   it('is found by name from another store, not by its owner', async () => {
@@ -102,6 +107,7 @@ describe('public Manual suppliers', () => {
       {
         id: supplierId,
         name: 'KB Halal',
+        logoUrl: expect.any(String),
         phone: '010-1234-5678',
         note: null,
         sharedBy: 'Halal Mart',
@@ -131,6 +137,7 @@ describe('public Manual suppliers', () => {
     copyId = r.body.customSupplierId;
     const copy = await friend().get(`/market/custom-suppliers/${copyId}`).expect(200);
     expect(copy.body).toMatchObject({ name: 'KB Halal', phone: '010-1234-5678', public: false });
+    expect(copy.body.logoUrl).toEqual(expect.any(String));
     const items = (
       copy.body.items as {
         productId: string;

@@ -154,6 +154,8 @@ export class SupplierLinksService {
           name,
           phone: supplier.phone,
           sourceOrgId: supplierId,
+          // Decided 2026-12-26: its logo comes along and can be changed. A stored logo never changes.
+          logoKey: link.bakery.logoKey,
           createdById: user.userId,
         },
       });
@@ -186,7 +188,7 @@ export class SupplierLinksService {
         contractorOrgId: org.organizationId,
         status: { in: ['pending', 'approved'] },
       },
-      include: { bakery: { select: { name: true, timezone: true } } },
+      include: { bakery: { select: { name: true, timezone: true, logoKey: true } } },
     });
     if (!link) throw Errors.notFound('Supplier');
     return link;
