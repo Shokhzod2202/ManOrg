@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ApiError, del, get, post } from '../lib/api';
 import { t } from '../lib/i18n';
 import { useSession } from '../lib/session';
@@ -14,7 +15,6 @@ interface Status {
   botUsername?: string | null;
 }
 
-const DISMISSED = 'haydar.telegram-prompt';
 const POLL_MS = 3000;
 const POLL_TRIES = 100; // five minutes of checking; the code itself lasts 15
 
@@ -145,8 +145,12 @@ export function TelegramCard() {
   );
 }
 
-/** "Not now" on the pop-up hides it on this device for three days, per person. */
-const SNOOZE_MS = 3 * 86_400_000;
+/**
+ * Decided 2026-12-25 (owner): "Not now" (or ✕, the backdrop, Escape) hides the Telegram offer on
+ * this device for seven days, per person. It was three days for the pop-up and for good for the
+ * welcome card.
+ */
+const SNOOZE_MS = 7 * 86_400_000;
 const snoozeKey = (userId: string) => `haydar-client:tg-prompt:${userId}`;
 
 function snoozed(userId: string): boolean {
@@ -170,8 +174,9 @@ function snooze(userId: string): void {
  * Decided 2026-12-11 (owner): as in the store and Bakery apps, a client whose Telegram is not
  * connected gets a pop-up on the home (scan) screen offering to connect the store bot. It shows
  * only when the server has the bot, reads the status fresh (never a cached copy), closes with one
- * tap ("Not now", the backdrop or Escape) and then stays away on this device for three days.
- * Settings → Telegram does the same.
+ * tap ("Not now", ✕, the backdrop or Escape) and then stays away on this device for seven days.
+ * Settings → Telegram does the same. It is drawn on the page body, not inside the scrolling page:
+ * on iPhone the scroller is its own layer, so the bottom tabs covered the sheet and its "Not now".
  */
 export function TelegramPopup() {
   const { me } = useSession();
@@ -211,8 +216,8 @@ export function TelegramPopup() {
     return () => document.removeEventListener('keydown', esc);
   });
 
-  if (!open) return null;
-  return (
+  if (!open || typeof document === 'undefined') return null;
+  return createPortal(
     <div
       className="tg-pop-wrap"
       onClick={(e) => {
@@ -226,6 +231,17 @@ export function TelegramPopup() {
         aria-labelledby="tg-pop-title"
         data-testid="telegram-popup"
       >
+        {!done ? (
+          <button
+            type="button"
+            className="ghost tg-pop-close"
+            onClick={close}
+            aria-label={t('Not now')}
+            data-testid="telegram-popup-close"
+          >
+            ✕
+          </button>
+        ) : null}
         <div className="tg-pop-icon" aria-hidden>
           ✈️
         </div>
@@ -271,25 +287,24 @@ export function TelegramPopup() {
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
 /**
  * On the welcome screen (no store yet): one offer to get updates in Telegram. It shows only
- * when the server has the bot and the chat is not connected, and "Not now" hides this card for
- * good on this device (it stays in Settings; the home screen's pop-up has its own three-day pause).
+ * when the server has the bot and the chat is not connected, and "Not now" hides it on this
+ * device for seven days, the same pause as the home screen's pop-up (it stays in Settings).
  */
 export function TelegramPrompt() {
+  const { me } = useSession();
+  const userId = me?.id ?? null;
   const tg = useTelegram();
   const [hidden, setHidden] = useState(true);
   useEffect(() => {
-    try {
-      setHidden(localStorage.getItem(DISMISSED) === '1');
-    } catch {
-      setHidden(false);
-    }
-  }, []);
+    setHidden(userId ? snoozed(userId) : false);
+  }, [userId]);
   const d = tg.st.data;
   if (hidden || !d || !d.available || d.connected) return null;
   return (
@@ -304,11 +319,7 @@ export function TelegramPrompt() {
         className="ghost"
         onClick={() => {
           setHidden(true);
-          try {
-            localStorage.setItem(DISMISSED, '1');
-          } catch {
-            // Private window: it hides for this visit only.
-          }
+          if (userId) snooze(userId);
         }}
       >
         {t('Not now')}
