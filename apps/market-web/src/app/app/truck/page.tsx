@@ -8,6 +8,7 @@ import { shortDate, won } from '../../../lib/format';
 import { t } from '../../../lib/i18n';
 import { type Draft, loadDrafts, truckChanged } from '../../../lib/truck';
 import { useAction, useLoad } from '../../../lib/use-load';
+import { OnBody } from '../../../components/on-body';
 
 /**
  * Decided 2026-12-08 (owner): the truck holds the orders saved to finish later, one per supplier,
@@ -84,37 +85,39 @@ export default function TruckPage() {
       </Loaded>
 
       {asking ? (
-        <div className="sheet-wrap" onClick={() => setAsking(null)}>
-          <div
-            className="sheet stack"
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('Discard this order?')}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <span className="grab" aria-hidden />
-            <b style={{ fontSize: '1.2rem' }}>{t('Discard this order?')}</b>
-            <span className="muted">
-              {t('{n} lines for {name} will be thrown away.', {
-                n: asking.lineCount,
-                name: asking.supplier.name,
-              })}
-            </span>
-            <ErrorNote error={act.error} />
-            <button
-              type="button"
-              className="danger"
-              disabled={act.busy}
-              onClick={() => void discard(asking)}
-              data-testid="confirm-discard"
+        <OnBody>
+          <div className="sheet-wrap" onClick={() => setAsking(null)}>
+            <div
+              className="sheet stack confirm-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('Discard this order?')}
+              onClick={(e) => e.stopPropagation()}
             >
-              {t('Discard')}
-            </button>
-            <button type="button" className="ghost" onClick={() => setAsking(null)}>
-              {t('Keep it')}
-            </button>
+              <span className="grab" aria-hidden />
+              <b style={{ fontSize: '1.2rem' }}>{t('Discard this order?')}</b>
+              <span className="muted">
+                {t('{n} lines for {name} will be thrown away.', {
+                  n: asking.lineCount,
+                  name: asking.supplier.name,
+                })}
+              </span>
+              <ErrorNote error={act.error} />
+              <button
+                type="button"
+                className="danger"
+                disabled={act.busy}
+                onClick={() => void discard(asking)}
+                data-testid="confirm-discard"
+              >
+                {t('Discard')}
+              </button>
+              <button type="button" className="ghost" onClick={() => setAsking(null)}>
+                {t('Keep it')}
+              </button>
+            </div>
           </div>
-        </div>
+        </OnBody>
       ) : null}
     </div>
   );

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ko } from './i18n/ko';
@@ -62,5 +62,20 @@ describe('critical flows (docs/critical-flows.md)', () => {
       ] as const)
         expect((dict as Record<string, string>)[label], `${name}: ${label}`).toBeTruthy();
     }
+  });
+
+  it('draws every pop-up on the page body, above the iPhone tab bar', () => {
+    // The two Scan pop-ups end above the tab bar instead (scan-confirm-wrap, scan-order-wrap);
+    // the account picker opens where there is no tab bar.
+    const own = ['scan-stock.tsx', 'scan-order.tsx', 'telegram-accounts.tsx', 'on-body.tsx'];
+    const files = (readdirSync(SRC, { recursive: true }) as string[]).filter(
+      (f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx') && !own.some((o) => f.endsWith(o)),
+    );
+    const inScroller = files.filter((f) => {
+      const src = readFileSync(join(SRC, f), 'utf8');
+      const sheets = src.match(/className="(?:sheet-wrap|cam-sheet)/g)?.length ?? 0;
+      return sheets > (src.match(/<OnBody>/g)?.length ?? 0);
+    });
+    expect(inScroller).toEqual([]);
   });
 });
