@@ -5934,3 +5934,29 @@ button.co-need {
   text-align: left;
   gap: 10px;
 }
+
+/* Punch card (2026-12-26): the clock, then one or two big buttons side by side. */
+.punch-clock {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  text-align: center;
+}
+.punch-clock b {
+  font-size: 2.2rem;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.punch-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+.punch-actions button {
+  min-height: 52px;
+}
+.punch-done {
+  color: var(--ok);
+  font-weight: 700;
+  text-align: center;
+}

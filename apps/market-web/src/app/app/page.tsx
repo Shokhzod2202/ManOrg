@@ -4,6 +4,7 @@ import { Announcements } from '../../components/announcements';
 import { ToApprove } from '../../components/approve';
 import { CorrectionsWaiting } from '../../components/delivery-changes';
 import { ChangesWaiting } from '../../components/order-changes';
+import { PunchCard } from '../../components/punch-card';
 import { SellerOrders } from '../../components/seller-orders';
 import { Icon } from '../../components/icons';
 import { SalesCard } from '../../components/sales-report';
@@ -39,7 +40,6 @@ interface Summary {
   totals: { outstanding: number; pendingPayments: number };
 }
 interface Home {
-  punchCard: { status: string; current: { startedAt?: string } | null };
   tasks: { id: string; title: string; dueDate: string | null }[];
 }
 
@@ -181,20 +181,11 @@ function EmployeeToday() {
   const expiring = useLoad(() => get<Expiring>('/market/stock/expiring?days=3'));
   return (
     <>
+      {/* Decided 2026-12-26 (owner): start, pause, resume and end right on Today. */}
+      <PunchCard title={t('My shift')} />
       <Loaded state={home}>
         {(h) => (
           <>
-            <section
-              className="card"
-              style={{ background: 'var(--green)', color: 'var(--on-primary)' }}
-            >
-              <div className="small" style={{ opacity: 0.85 }}>
-                {t('Your shift')}
-              </div>
-              <p className="big" style={{ color: 'var(--on-primary)' }}>
-                {h.punchCard.current ? t('On shift') : t('Not on shift')}
-              </p>
-            </section>
             <section className="card stack">
               <h2 style={{ margin: 0 }}>{t('Tasks today')}</h2>
               {h.tasks.length ? (

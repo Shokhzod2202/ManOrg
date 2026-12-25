@@ -148,6 +148,8 @@ export interface CallOptions {
   /** Organization to act in; defaults to the chosen one. Null: none. */
   org?: string | null;
   ifMatch?: number;
+  /** The same key sent twice (a retry) is saved once. */
+  idempotencyKey?: string;
   /** Return the body as a file (a PDF), not JSON. */
   blob?: boolean;
 }
@@ -163,6 +165,7 @@ export async function api<T>(
   const org = opts.org === undefined ? session.org() : opts.org;
   if (org) headers['X-Organization-Id'] = org;
   if (opts.ifMatch !== undefined) headers['If-Match'] = `"${opts.ifMatch}"`;
+  if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey;
   let body: string | FormData | undefined;
   // A file upload (payment proof) goes as multipart; the browser sets its boundary.
   if (opts.body instanceof FormData) body = opts.body;
