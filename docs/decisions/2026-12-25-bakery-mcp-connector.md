@@ -12,5 +12,5 @@ Only the Bakery app had no place to find the URL.
 **Where.**
 
 - **Screens:** `apps/web/src/components/settings-parts.tsx` (`ConnectAi`, plus connected apps in `AgentKeys`) and `apps/web/src/app/app/organization/page.tsx`.
-- **Address:** the URL is the store app's site (`NEXT_PUBLIC_STORE_APP_URL` + `/mcp`), because that site forwards `/mcp`, `/.well-known` and the sign-in page.
+- **Address:** the card shows `https://haydar.store/mcp`, the owner's choice. On 2026-12-25 it answered live: `/mcp` asks for sign-in, `/.well-known/oauth-protected-resource` and `/connect-ai` return 200. `store.haydar.store` returns 404 for all three.
 - **Test:** `apps/api/test/api/mcp.test.ts`, "a bakery connects too".

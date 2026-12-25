@@ -17,13 +17,7 @@ import {
   put,
   type Schemas,
 } from '../lib/api';
-import {
-  opensInStoreApp,
-  orgTypeLabel,
-  STORE_APP_URL,
-  storeAppLink,
-  useSession,
-} from '../lib/session';
+import { opensInStoreApp, orgTypeLabel, storeAppLink, useSession } from '../lib/session';
 import { refreshApi, useApi } from '../lib/use-api';
 import { LanguagePicker, t } from '../lib/i18n';
 import { Flash } from './toaster';
@@ -1313,11 +1307,14 @@ export function TelegramGroups() {
  * Decided 2026-12-25 (owner): the Bakery app offers the MCP connector too, as the store and
  * distributor apps do. ChatGPT, Claude or another assistant adds one URL, and the owner signs in
  * with HAYDAR, choosing the business (a bakery is listed there), Read or Read and write, and the
- * areas. The sign-in page and /mcp live on the store app's site, which forwards them to the API,
- * so the URL is the store app's. Connected apps show under API keys for bots with a Revoke.
+ * areas. The connector lives at https://haydar.store/mcp, with its sign-in page and the guide
+ * (checked live 2026-12-25: /mcp asks for sign-in, /.well-known and /connect-ai answer). Connected
+ * apps show under API keys for bots with a Revoke.
  */
+const MCP_SITE = 'https://haydar.store';
+
 export function ConnectAi() {
-  const url = `${STORE_APP_URL.replace(/\/+$/, '')}/mcp`;
+  const url = `${MCP_SITE}/mcp`;
   const [copied, setCopied] = useState(false);
   async function copy() {
     try {
@@ -1364,12 +1361,7 @@ export function ConnectAi() {
           'It works like the in-app bot: it can never delete, owner-only data stays hidden, and every change it makes is in the history.',
         )}
       </span>
-      <a
-        className="small"
-        href={`${STORE_APP_URL.replace(/\/+$/, '')}/connect-ai`}
-        target="_blank"
-        rel="noreferrer"
-      >
+      <a className="small" href={`${MCP_SITE}/connect-ai`} target="_blank" rel="noreferrer">
         {t('Step-by-step guide')}
       </a>
     </section>
