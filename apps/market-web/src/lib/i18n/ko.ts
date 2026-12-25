@@ -2827,4 +2827,30 @@ export const ko: Record<string, string> = {
     '공급업체가 입금 기록을 수정했습니다. 지금 잔액에 반영됩니다.',
   'Your supplier withdrew a payment. It no longer counts in your balance.':
     '공급업체가 입금 기록을 철회했습니다. 더 이상 잔액에 반영되지 않습니다.',
+  'Shift started': '근무 시작됨',
+  'Shift paused': '근무 일시정지됨',
+  'Shift resumed': '근무 다시 시작됨',
+  'Shift ended': '근무 종료됨',
+  'Punch card': '출퇴근 카드',
+  'Started {time}': '{time} 출근',
+  'Server time': '서버 시간',
+  'Planned {start}–{end}': '계획 {start}–{end}',
+  'ends next day': '다음 날 종료',
+  'No shift planned today': '오늘 계획된 근무 없음',
+  'Location is off for this app': '이 앱의 위치가 꺼져 있습니다',
+  'Turn on location': '위치 켜기',
+  'End your shift now?': '지금 퇴근할까요?',
+  'Allow this app to use your location, then try Start shift again.':
+    '앱이 위치를 사용하도록 허용한 뒤 다시 출근을 눌러 주세요.',
+  'Your location could not be found. Go outside or turn on location, then try again.':
+    '위치를 찾을 수 없습니다. 위치 서비스를 켜거나 밖으로 나가서 다시 시도하세요.',
+  'You are not at your workplace: about {d} away. Start your shift within {m} m of it.':
+    '근무지에 있지 않습니다: 약 {d} 떨어져 있습니다. 근무지에서 {m}m 안에서 근무를 시작하세요.',
+  'Start shift needs your location to check that you are at your workplace.':
+    '출근은 근무지에 있는지 확인하려고 위치가 필요합니다.',
+  'Your phone did not allow it. Open the phone’s settings and allow Location for this browser (or Telegram) and this site. Then come back and press Start shift.':
+    '휴대폰이 허용하지 않았습니다. 휴대폰 설정에서 이 브라우저(또는 텔레그램)와 이 사이트의 위치를 허용하세요. 그다음 돌아와서 출근을 누르세요.',
+  'Start shift works within {m} m of your workplace.': '출근은 근무지 {m}m 이내에서만 됩니다.',
+  'Checking where you are…': '위치 확인 중…',
+  '{h} h {m} min': '{h}시간 {m}분',
 };
