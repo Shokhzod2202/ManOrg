@@ -10,7 +10,8 @@ import { useSession } from './session';
  * changes with one tap; Settings → Smart defaults lists what was learned and turns it off.
  * Decided 2026-12-10 (owner, SDD-1 to SDD-7): deleting is hard to reach and undoable for 30 days.
  */
-export type HabitKey = 'reports.view' | 'reports.range' | 'stock.cover' | 'pick.copy';
+export type HabitKey =
+  'reports.view' | 'reports.range' | 'stock.cover' | 'pick.copy' | 'shifts.span';
 
 export interface Habit {
   key: HabitKey;

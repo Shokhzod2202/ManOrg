@@ -423,7 +423,7 @@ paths:
                       properties:
                         key:
                           type: string
-                          enum: [reports.view, reports.range, stock.cover, pick.copy]
+                          enum: [reports.view, reports.range, stock.cover, pick.copy, shifts.span]
                         value:
                           {
                             type: [string, 'null'],
@@ -455,11 +455,11 @@ paths:
               properties:
                 key:
                   type: string
-                  enum: [reports.view, reports.range, stock.cover, pick.copy]
+                  enum: [reports.view, reports.range, stock.cover, pick.copy, shifts.span]
                 value:
                   type: string
                   maxLength: 40
-                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full.'
+                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month.'
       responses:
         '200':
           description: Recorded; the learned value now.
@@ -516,7 +516,7 @@ paths:
               properties:
                 key:
                   type: string
-                  enum: [reports.view, reports.range, stock.cover, pick.copy]
+                  enum: [reports.view, reports.range, stock.cover, pick.copy, shifts.span]
       responses:
         '200':
           description: Moved to Recently deleted.
@@ -557,7 +557,7 @@ paths:
               properties:
                 scope:
                   type: string
-                  enum: [all, reports.view, reports.range, stock.cover, pick.copy]
+                  enum: [all, reports.view, reports.range, stock.cover, pick.copy, shifts.span]
                 confirm: { type: string, enum: [DELETE] }
                 password: { type: string, minLength: 1, maxLength: 200 }
       responses:
@@ -603,7 +603,7 @@ paths:
                       properties:
                         key:
                           type: string
-                          enum: [reports.view, reports.range, stock.cover, pick.copy]
+                          enum: [reports.view, reports.range, stock.cover, pick.copy, shifts.span]
                         counts: { type: object, additionalProperties: { type: integer } }
                         uses: { type: integer }
                         deletedAt: { type: string, format: date-time }
@@ -634,7 +634,7 @@ paths:
               properties:
                 scope:
                   type: string
-                  enum: [all, reports.view, reports.range, stock.cover, pick.copy]
+                  enum: [all, reports.view, reports.range, stock.cover, pick.copy, shifts.span]
       responses:
         '200':
           description: Restored.
@@ -5501,6 +5501,7 @@ paths:
                             - payments.confirm
                             - stores.request
                             - staff.application
+                            - shifts.correction
                             - details.change
                             - stock.count
                             - checkout.transfer

@@ -5858,3 +5858,143 @@ button.co-need {
   min-height: 2.75rem;
   font-size: 0.9rem;
 }
+
+/* Shift calendar (decided 2026-12-26, owner): the Bakery app's, in the store's look. Names stay on
+   the left while the days scroll sideways. */
+:root {
+  --person-tint: 100%;
+}
+:root[data-theme='night'] {
+  --person-tint: 26%;
+}
+.cal-nav .ghost {
+  min-width: 44px;
+  font-size: 1.2rem;
+}
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-size: 0.9rem;
+}
+.cal-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.cal {
+  --cal-name: 92px;
+  position: relative;
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+.cal > div {
+  min-width: 0;
+  padding: 5px;
+  border-bottom: 1px solid var(--line);
+}
+.cal-head {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.cal-head.now {
+  color: var(--green-deep);
+}
+.cal > .cal-name {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding-left: 0;
+  background: var(--card);
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+.cal-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+}
+.cal-block.small {
+  align-items: center;
+  padding: 5px 2px;
+}
+.cal-block.red {
+  outline: 2px solid var(--red);
+  outline-offset: -2px;
+}
+.cal-session b,
+.cal-block .nowrap {
+  white-space: nowrap;
+}
+.cal-block .muted {
+  color: inherit;
+  opacity: 0.8;
+}
+.cal-session {
+  display: flex;
+  flex-direction: column;
+}
+.cal-flag {
+  color: var(--red);
+  font-weight: 600;
+}
+.cal-empty {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.correction {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.two-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.two-fields label,
+.two-fields input,
+.two-fields select,
+.punch-row label,
+.punch-row input,
+.punch-row select {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 520px) {
+  .two-fields.wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.punch-row label,
+.two-fields label {
+  grid-template-columns: minmax(0, 1fr);
+}
+.punch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+.punch-row.add {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}

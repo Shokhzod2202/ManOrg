@@ -2,6 +2,12 @@
 import { useState } from 'react';
 import { Icon } from '../../../components/icons';
 import { PunchCard } from '../../../components/punch-card';
+import {
+  AskCorrection,
+  CorrectionsWaiting,
+  PunchEditor,
+} from '../../../components/punch-corrections';
+import { ShiftCalendar } from '../../../components/shift-calendar';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, put } from '../../../lib/api';
 import { seoulDate } from '../../../lib/format';
@@ -243,58 +249,81 @@ function MonthHours() {
   );
 }
 
+type View = 'calendar' | 'week' | 'hours';
+
+/**
+ * Decided 2026-12-26 (owner): the shift pages work as in the Bakery app. Everyone has the calendar;
+ * admins decide corrections and edit punches; Managers and staff have their punch card and ask
+ * for corrections; admins and Managers plan the week.
+ */
 export default function Shifts() {
   const { org } = useSession();
   const admin = org?.role === 'admin';
   const manager = isManager(org);
-  const [view, setView] = useState<'week' | 'hours'>('week');
-  if (manager)
-    return (
-      <div className="stack">
-        <PageHead title={t('Shifts and hours')} />
-        {/* Decided 2026-12-26 (owner): a Manager works shifts and plans the week. Hours are their
-            own; approving and editing punches stays with admins. */}
-        <PunchCard title={t('My shift')} />
-        <NowIn />
-        <h2>{t('Week plan')}</h2>
-        <Plan />
-        <h2>{t('My hours this month')}</h2>
-        <MonthHours />
-      </div>
-    );
-  if (!admin)
-    return (
-      <div className="stack">
-        <PageHead title={t('My shift')} />
-        <PunchCard title={t('Punch card')} />
-        <h2>{t('My hours this month')}</h2>
-        <MonthHours />
-      </div>
-    );
+  const plans = admin || manager;
+  const [view, setView] = useState<View>('calendar');
+  const [pick, setPick] = useState<{ id: string; date: string } | null>(null);
+  // Goes up after a correction, so the calendar and the hours are read again.
+  const [version, setVersion] = useState(0);
+  const changed = () => setVersion((v) => v + 1);
+  const views: [View, string][] = [
+    ['calendar', t('Calendar')],
+    ...(plans ? [['week', t('Week plan')] as [View, string]] : []),
+    ['hours', admin ? t('Hours') : t('My hours')],
+  ];
   return (
     <div className="stack">
-      <PageHead title={t('Shifts and hours')} />
-      <NowIn />
+      <PageHead title={plans ? t('Shifts and hours') : t('My shift')} />
+      {admin ? null : <PunchCard title={plans ? t('My shift') : t('Punch card')} />}
+      {plans ? <NowIn /> : null}
+      {admin ? <CorrectionsWaiting onDecided={changed} /> : null}
       <div className="seg" role="tablist">
-        {(
-          [
-            ['week', t('Week plan')],
-            ['hours', t('Hours')],
-          ] as const
-        ).map(([v, label]) => (
+        {views.map(([v, label]) => (
           <button
             key={v}
             role="tab"
             type="button"
             aria-selected={view === v}
             className={view === v ? 'on' : ''}
+            data-testid={`shifts-${v}`}
             onClick={() => setView(v)}
           >
             {label}
           </button>
         ))}
       </div>
-      {view === 'week' ? <Plan /> : <MonthHours />}
+      {view === 'calendar' ? (
+        <>
+          <ShiftCalendar
+            everyone={plans}
+            version={version}
+            onPick={admin ? (who, date) => setPick({ id: who.id, date }) : undefined}
+          />
+          {admin ? <Editor pick={pick} onChange={changed} /> : <AskCorrection />}
+        </>
+      ) : view === 'week' ? (
+        <Plan />
+      ) : (
+        <MonthHours key={version} />
+      )}
     </div>
+  );
+}
+
+/** The punch editor with everyone who works shifts to choose from. */
+function Editor({
+  pick,
+  onChange,
+}: {
+  pick: { id: string; date: string } | null;
+  onChange: () => void;
+}) {
+  const plans = useLoad(() => get<Plans>('/shifts'));
+  return (
+    <PunchEditor
+      people={plans.data?.items.map((p) => p.employee) ?? []}
+      pick={pick}
+      onChange={onChange}
+    />
   );
 }

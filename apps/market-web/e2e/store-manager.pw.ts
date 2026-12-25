@@ -71,12 +71,22 @@ async function mockWork(page: Page) {
         employees: [
           {
             employee: plan.employee,
+            color: 0,
+            removedOn: null,
             days: [
               {
                 date: seoulDay(),
                 sessions: [
-                  { startedAt: `${seoulDay()}T00:05:00Z`, endedAt: null, status: 'working' },
+                  {
+                    startedAt: `${seoulDay()}T00:05:00Z`,
+                    endedAt: null,
+                    status: 'working',
+                    events: [],
+                  },
                 ],
+                planned: null,
+                workedMinutes: 0,
+                flags: [],
               },
             ],
           },
@@ -234,11 +244,13 @@ for (const theme of THEMES)
     await page.goto('/app/shifts');
     await expect(page.getByTestId('punch-card')).toBeVisible();
     await expect(page.getByTestId('now-in')).toContainText('Malika');
+    await expect(page.getByTestId('shift-calendar')).toContainText('Malika');
+    await page.screenshot({ path: `${SHOTS}/shifts-${theme}.png` });
+    await page.getByTestId('shifts-week').click();
     await page.getByRole('button', { name: /Malika/ }).click();
     await expect(page.getByTestId('week-editor')).toBeVisible();
-    await page.getByRole('button', { name: /Malika/ }).click();
+    await page.getByTestId('shifts-hours').click();
     await expect(page.getByTestId('hours')).toContainText('84 h 00');
-    await page.screenshot({ path: `${SHOTS}/shifts-${theme}.png` });
     await page.goto('/app/more');
     await expect(page.getByRole('link', { name: 'Handheld checkout' }).first()).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/more-${theme}.png` });

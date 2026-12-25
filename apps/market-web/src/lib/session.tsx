@@ -60,6 +60,8 @@ export interface Me {
     supplierOrder?: Record<string, string[]>;
     /** Decided 2026-12-10: smart defaults on (default) or off. */
     smartDefaults?: boolean;
+    /** Planned shifts shown in the shift calendar (default) or hidden; shared with the Bakery app. */
+    showShiftPlan?: boolean;
   };
 }
 
