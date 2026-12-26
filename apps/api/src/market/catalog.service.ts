@@ -27,7 +27,7 @@ import { USUAL_LOOKBACK_DAYS, USUAL_MAX_ORDERS, usualQuantities } from './usual-
 import { deliveryDays, localNow, type OrderTerms } from './order-terms';
 import { priceForTier, regularPriceForTier, saleAt, tierForBuyer } from './tier-pricing';
 import { promotionsFor, viewerAt } from './promotions.service';
-import { smallAvatar } from '../storage/avatar-image';
+import { storeLogo } from '../storage/logo-image';
 import { CONTENT_TYPES, newKey, parseKey, sniffImage } from '../storage/storage-keys';
 import { MAX_PRODUCT_IMAGE_BYTES } from '../products/products.service';
 import { StorageService } from '../storage/storage.service';
@@ -1090,14 +1090,7 @@ export class CatalogService {
    * in a round cutout. A new upload replaces the old one; the old file is kept.
    */
   async setLogo(user: AuthUser, org: OrgContext, file: Express.Multer.File | undefined) {
-    if (!file) throw Errors.validation({ file: ['Attach a picture.'] });
-    if (file.size > MAX_PRODUCT_IMAGE_BYTES)
-      throw Errors.validation({ file: ['Use a picture of at most 5 MB.'] });
-    const ext = sniffImage(file.buffer);
-    if (!ext) throw Errors.validation({ file: ['Use a JPEG, PNG or WebP picture.'] });
-    const small = await smallAvatar(file.buffer);
-    const key = newKey(org.organizationId, 'logo', small ? 'webp' : ext);
-    await this.storage.put(key, small ?? file.buffer, CONTENT_TYPES[small ? 'webp' : ext]);
+    const key = await storeLogo(this.storage, org.organizationId, file);
     return this.changeLogo(user, org, key);
   }
 

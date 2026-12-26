@@ -1,9 +1,10 @@
 'use client';
 import { MoreMenu } from './more-menu';
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useState } from 'react';
+import { LogoField } from './logo-field';
 import { Avatar } from './settings-sections';
 import { ErrorNote, Loaded } from './ui';
-import { del, get, patch, post, put } from '../lib/api';
+import { get, patch, post, put } from '../lib/api';
 import { useSession } from '../lib/session';
 import { useAction, useLoad } from '../lib/use-load';
 import { t } from '../lib/i18n';
@@ -28,63 +29,14 @@ export interface Profile {
  * and clients see it at the top of the client app.
  */
 export function LogoPicker({ p, onSaved }: { p: Profile; onSaved: (p: Profile) => void }) {
-  const file = useRef<HTMLInputElement>(null);
-  const act = useAction();
   return (
-    <div className="row wrap" style={{ gap: 14 }} data-testid="logo">
-      <Avatar name={p.name} url={p.logoUrl} size={64} />
-      <span className="grow stack" style={{ gap: 6 }}>
-        <span className="muted small">
-          {t('Your logo, shown round to the stores you supply and to your shoppers.')}
-        </span>
-        <span className="row wrap">
-          <input
-            ref={file}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            hidden
-            data-testid="logo-file"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = '';
-              if (!f) return;
-              const form = new FormData();
-              form.append('file', f);
-              void act
-                .run(() => post<Profile>('/market/profile/logo', form))
-                .then((r) => {
-                  if (r) onSaved(r);
-                });
-            }}
-          />
-          <button
-            type="button"
-            className="ghost"
-            disabled={act.busy}
-            onClick={() => file.current?.click()}
-          >
-            {p.logoUrl ? t('Change logo') : t('Upload logo')}
-          </button>
-          {p.logoUrl ? (
-            <button
-              type="button"
-              className="ghost"
-              disabled={act.busy}
-              onClick={() =>
-                void act
-                  .run(() => del<Profile>('/market/profile/logo'))
-                  .then((r) => {
-                    if (r) onSaved(r);
-                  })
-              }
-            >
-              {t('Remove logo')}
-            </button>
-          ) : null}
-        </span>
-        <ErrorNote error={act.error} />
-      </span>
-    </div>
+    <LogoField
+      name={p.name}
+      url={p.logoUrl}
+      hint={t('Your logo, shown round to the stores you supply and to your shoppers.')}
+      path="/market/profile/logo"
+      onSaved={onSaved}
+    />
   );
 }
 
