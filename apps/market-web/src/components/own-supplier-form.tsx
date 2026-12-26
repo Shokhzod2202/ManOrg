@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { t } from '../lib/i18n';
 
 /** Decided 2026-12-13 (owner): name, phone and a note for one of the store's own suppliers. */
@@ -9,12 +9,15 @@ export function SupplierForm({
   fields,
   onSave,
   onCancel,
+  logo,
 }: {
   initial?: { name: string; phone: string | null; note: string | null };
   busy: boolean;
   fields: Record<string, string[]>;
   onSave: (v: { name: string; phone: string | null; note: string | null }) => void;
   onCancel: () => void;
+  /** The logo picker, once the supplier exists; it saves on its own. */
+  logo?: ReactNode;
 }) {
   const [name, setName] = useState(initial?.name ?? '');
   const [phone, setPhone] = useState(initial?.phone ?? '');
@@ -27,6 +30,7 @@ export function SupplierForm({
         onSave({ name: name.trim(), phone: phone.trim() || null, note: note.trim() || null });
       }}
     >
+      {logo}
       <label className="stack">
         <span className="field-label">{t('Supplier name')}</span>
         <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} required />
