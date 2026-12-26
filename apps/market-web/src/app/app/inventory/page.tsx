@@ -1,6 +1,7 @@
 'use client';
 import {
   type FormEvent,
+  Fragment,
   memo,
   useCallback,
   useDeferredValue,
@@ -18,7 +19,7 @@ import {
 import { STOCK_PROMPT } from '../../../lib/ai-prompts';
 import { Icon } from '../../../components/icons';
 import { ScanOrderSheet } from '../../../components/scan-order';
-import { NeedsCountBadge } from '../../../components/scan-stock';
+import { ItemPictures, StockLine, StockLineHead } from '../../../components/stock-line';
 import { Scanner } from '../../../components/scanner';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { ApiError, get, post, put } from '../../../lib/api';
@@ -255,6 +256,7 @@ function ItemDetail({ p, admin, onDone }: { p: StockRow; admin: boolean; onDone:
   const act = useAction();
   return (
     <div className="stack" data-testid="item-detail" style={{ padding: '4px 0 14px' }}>
+      <ItemPictures productId={p.productId} />
       <div className="small">
         {p.lots.filter((l) => l.quantity !== 0).length ? (
           p.lots
@@ -780,7 +782,9 @@ const StockItem = memo(function StockItem({
   onDone,
   info,
   salesDays,
+  filter,
   onOrder,
+  ordered,
 }: {
   p: StockRow;
   open: boolean;
@@ -789,69 +793,59 @@ const StockItem = memo(function StockItem({
   onDone: () => void;
   info?: StatusItem;
   salesDays: number;
-  /** Set on the Running out and Out of stock lists for a store admin. */
-  onOrder?: (p: StockRow) => void;
+  /** The list it is on: what every line there has in common is not repeated on each. */
+  filter: StockFilter;
+  /** Set on the lists of what to order, for a store admin. */
+  onOrder?: (p: { productId: string; name: string }) => void;
+  ordered: boolean;
 }) {
   const pace = paceLine(info, salesDays);
+  const toOrder = filter === 'low' || filter === 'out' || filter === 'to_order';
+  const flags: [string, string, string][] = [];
+  if (p.expired) flags.push(['expired', t('Expired'), 'bad']);
+  if (info?.state === 'out' && filter !== 'out') flags.push(['out', t('Out'), 'bad']);
+  if (info?.state === 'low' && filter !== 'low') flags.push(['low', t('Running out'), 'warn']);
+  if (p.needsCount && filter !== 'needs_count')
+    flags.push(['needs-count', t('Needs count'), 'warn']);
+  const facts = [
+    p.productCode && !toOrder ? p.productCode : null,
+    // Decided 2026-12-10: the pace says more than "no expiry", so that gives way. On the lists
+    // of what to order the pace is what matters; the expiry is in the opened item.
+    toOrder && pace
+      ? null
+      : p.nearestExpiry
+        ? t('next expiry {nearestExpiry}', { nearestExpiry: shortDate(p.nearestExpiry) })
+        : pace
+          ? null
+          : t('no expiry'),
+    pace,
+  ].filter(Boolean);
   return (
-    <div className={open ? undefined : 'lazy-row'}>
-      <button
-        type="button"
-        className="list-row as-button"
-        data-testid={`stock-${p.name}`}
-        aria-expanded={open}
-        onClick={() => onToggle(p.productId)}
-      >
-        <span className="ico">
-          <Icon name="stock" />
-        </span>
-        <span className="grow">
-          <b>{p.name}</b>
-          <span className="muted small">
-            {p.productCode ? `${p.productCode} · ` : ''}
-            {/* Decided 2026-12-10: the pace says more than "no expiry", so that gives way. */}
-            {[
-              p.nearestExpiry
-                ? t('next expiry {nearestExpiry}', { nearestExpiry: shortDate(p.nearestExpiry) })
-                : pace
-                  ? null
-                  : t('no expiry'),
-              pace,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </span>
-        </span>
-        {p.needsCount ? <NeedsCountBadge /> : null}
-        {p.expired ? <span className="pill bad">{t('Expired')}</span> : null}
-        {info?.state === 'low' ? <span className="pill warn">{t('Running out')}</span> : null}
-        {info?.state === 'out' ? <span className="pill bad">{t('Out')}</span> : null}
-        <b
-          className="num"
-          data-testid="on-hand"
-          style={{
-            color: p.onHand < 0 ? 'var(--red)' : undefined,
-            minWidth: 40,
-            textAlign: 'right',
-          }}
-        >
+    <StockLine
+      testId={`stock-${p.name}`}
+      name={p.name}
+      meta={
+        <>
+          {flags.map(([key, label, tone]) => (
+            <span key={key} className={`stock-flag ${tone}`} data-testid={key}>
+              {label}
+            </span>
+          ))}
+          {facts.join(' · ')}
+        </>
+      }
+      number={
+        <b data-testid="on-hand" style={p.onHand < 0 ? { color: 'var(--red)' } : undefined}>
           {p.onHand}
         </b>
-      </button>
-      {onOrder ? (
-        <div className="stock-order-row">
-          <button
-            type="button"
-            className="ghost small-btn"
-            data-testid="stock-add-truck"
-            onClick={() => onOrder(p)}
-          >
-            {t('Add to truck')}
-          </button>
-        </div>
-      ) : null}
-      {open ? <ItemDetail p={p} admin={admin} onDone={onDone} /> : null}
-    </div>
+      }
+      open={open}
+      onToggle={() => onToggle(p.productId)}
+      onOrder={onOrder ? () => onOrder(p) : undefined}
+      ordered={ordered}
+    >
+      <ItemDetail p={p} admin={admin} onDone={onDone} />
+    </StockLine>
   );
 });
 
@@ -867,7 +861,9 @@ function StockList({
   reload,
   info,
   salesDays,
-  orderable,
+  filter,
+  onOrder,
+  ordered,
 }: {
   items: StockRow[];
   open: string | null;
@@ -876,24 +872,20 @@ function StockList({
   reload: () => void;
   info: Map<string, StatusItem>;
   salesDays: number;
-  orderable: boolean;
+  filter: StockFilter;
+  onOrder?: (p: { productId: string; name: string }) => void;
+  ordered: ReadonlySet<string>;
 }) {
-  /**
-   * Decided 2026-12-23 (owner): on Running out (and Out of stock) each item has Add to truck. It
-   * opens the same sheet as Scan → Order: every supplier that sells it, with the amount the store
-   * should order filled in. It goes on that supplier's truck, or into a placed order still due.
-   */
-  const [ordering, setOrdering] = useState<StockRow | null>(null);
-  const closeOrder = useCallback(() => setOrdering(null), []);
   const first = useMemo(() => items.slice(0, 30), [items]);
   const rows = useDeferredValue(items, first);
   // Decided 2026-12-10: what is on the shelf first; the rest under a line.
   const firstEmpty = rows.findIndex((p) => p.onHand <= 0);
   const empties = rows.filter((p) => p.onHand <= 0).length;
   return (
-    <div className="card list">
+    <div className="card stock-lines">
+      <StockLineHead number={t('On hand')} truck={!!onOrder} />
       {rows.map((p, i) => (
-        <div key={p.productId}>
+        <Fragment key={p.productId}>
           {i === firstEmpty && i > 0 ? (
             <div className="list-divider muted small">
               {t('Not in stock ({n})', { n: empties })}
@@ -907,18 +899,12 @@ function StockList({
             onDone={reload}
             info={info.get(p.productId)}
             salesDays={salesDays}
-            onOrder={orderable ? setOrdering : undefined}
+            filter={filter}
+            onOrder={onOrder}
+            ordered={ordered.has(p.productId)}
           />
-        </div>
+        </Fragment>
       ))}
-      {ordering ? (
-        <ScanOrderSheet
-          productId={ordering.productId}
-          productName={ordering.name}
-          suggest={info.get(ordering.productId)?.suggest}
-          onClose={closeOrder}
-        />
-      ) : null}
     </div>
   );
 }
@@ -938,6 +924,15 @@ export default function Inventory() {
   const [moving, setMoving] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState('');
+  /**
+   * Decided 2026-12-23 (owner): on Running out and Out of stock each item can go on a truck;
+   * decided 2026-12-26 (owner): on To order too. It opens the same sheet as Scan → Order: every
+   * supplier that sells it, with the amount the store should order filled in. It goes on that
+   * supplier's truck, or into a placed order still due.
+   */
+  const [ordering, setOrdering] = useState<{ productId: string; name: string } | null>(null);
+  const closeOrder = useCallback(() => setOrdering(null), []);
+  const [ordered, setOrdered] = useState<ReadonlySet<string>>(new Set());
   // Decided 2026-12-10: every item loads once and the search filters on the phone at once, with
   // the forgiving rules of lib/search.ts (any apostrophe, spaces, word order).
   const stock = useLoad(() => get<{ items: StockRow[] }>('/market/stock'), []);
@@ -992,6 +987,17 @@ export default function Inventory() {
         ] as [View, string][])
       : []),
   ];
+
+  const onOrder =
+    admin &&
+    org?.organization.type === 'contractor' &&
+    (filter === 'low' || filter === 'out' || filter === 'to_order')
+      ? setOrdering
+      : undefined;
+  const detail = (id: string) => {
+    const p = stock.data?.items.find((i) => i.productId === id);
+    return p ? <ItemDetail p={p} admin={admin} onDone={reload} /> : null;
+  };
 
   return (
     <div className="stack">
@@ -1085,6 +1091,11 @@ export default function Inventory() {
               items={status.data.items.filter((i) => i.suggest > 0)}
               cover={cover}
               onCover={setCover}
+              open={open}
+              onToggle={toggle}
+              onOrder={onOrder}
+              ordered={ordered}
+              detail={detail}
             />
           ) : (
             <>
@@ -1111,11 +1122,9 @@ export default function Inventory() {
                       reload={reload}
                       info={info}
                       salesDays={status.data?.salesDays ?? 28}
-                      orderable={
-                        admin &&
-                        org?.organization.type === 'contractor' &&
-                        (filter === 'low' || filter === 'out')
-                      }
+                      filter={filter}
+                      onOrder={onOrder}
+                      ordered={ordered}
                     />
                   ) : (
                     <p className="muted" data-testid="stock-none">
@@ -1130,6 +1139,15 @@ export default function Inventory() {
               </Loaded>
             </>
           )}
+          {ordering ? (
+            <ScanOrderSheet
+              productId={ordering.productId}
+              productName={ordering.name}
+              suggest={info.get(ordering.productId)?.suggest}
+              onAdded={() => setOrdered((was) => new Set(was).add(ordering.productId))}
+              onClose={closeOrder}
+            />
+          ) : null}
           {admin ? <AlertDays /> : null}
           {/* Decided 2026-12-13 (owner, #53): Auto Stock In is no longer here, after every item;
               it is switched per supplier, and for all suppliers in Organization management. */}
