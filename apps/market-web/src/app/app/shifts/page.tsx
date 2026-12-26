@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Icon } from '../../../components/icons';
+import { MonthHours } from '../../../components/month-hours';
 import { PunchCard } from '../../../components/punch-card';
 import {
   AskCorrection,
@@ -13,7 +14,7 @@ import { get, put } from '../../../lib/api';
 import { seoulDate } from '../../../lib/format';
 import { isManager, useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
-import { count, weekday } from '../../../lib/format';
+import { weekday } from '../../../lib/format';
 import { intl, t } from '../../../lib/i18n';
 
 /**
@@ -45,11 +46,6 @@ interface Dashboard {
     }[];
   }[];
 }
-interface Hours {
-  month: string;
-  people: { employee: Person; minutes: number; daysWorked: number; unfinished: number }[];
-  totals: { minutes: number };
-}
 
 const hm = (iso: string) =>
   new Date(iso).toLocaleTimeString(intl(), {
@@ -57,7 +53,6 @@ const hm = (iso: string) =>
     hour: '2-digit',
     minute: '2-digit',
   });
-const hours = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
 
 /** One person's week: a start and end time for each working day. */
 function WeekEditor({ row, onDone }: { row: Plans['items'][number]; onDone: () => void }) {
@@ -212,39 +207,6 @@ function NowIn() {
           </section>
         );
       }}
-    </Loaded>
-  );
-}
-
-function MonthHours() {
-  const data = useLoad(() => get<Hours>('/work-hours'));
-  return (
-    <Loaded state={data} isEmpty={(d) => !d.people.length} empty={t('No hours this month yet.')}>
-      {(d) => (
-        <div className="card list" data-testid="hours">
-          <div className="list-row">
-            <span className="grow">
-              <b>{d.month}</b>
-              <span className="muted small">{t('Finished shifts, by server time')}</span>
-            </span>
-            <b>{hours(d.totals.minutes)}</b>
-          </div>
-          {d.people.map((p) => (
-            <div key={p.employee.id} className="list-row">
-              <span className="grow">
-                <b>{p.employee.name}</b>
-                <span className="muted small">
-                  {count(p.daysWorked, 'day')}
-                  {p.unfinished
-                    ? ' ' + t('· {unfinished} shift not ended', { unfinished: p.unfinished })
-                    : ''}
-                </span>
-              </span>
-              <b>{hours(p.minutes)}</b>
-            </div>
-          ))}
-        </div>
-      )}
     </Loaded>
   );
 }

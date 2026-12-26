@@ -6139,3 +6139,45 @@ button.co-need {
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
+
+/* Decided 2026-12-26 (owner): hours by month, salary advances and hourly pay in a store. */
+.hours-sums {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.hours-sums > span {
+  display: grid;
+  gap: 2px;
+}
+.hours-person {
+  border-top: 1px solid var(--line);
+}
+.hours-person .as-button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.hours-detail {
+  padding: 4px 0 14px;
+  gap: 16px;
+}
+.hours-block {
+  display: grid;
+  gap: 8px;
+}
+.hours-line {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-columns: auto;
+  align-items: center;
+  gap: 10px;
+}
+.hours-block .two-fields {
+  align-items: end;
+}
+.hours-line button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
