@@ -5990,3 +5990,12 @@ button.co-need {
   min-width: 7.4rem;
   padding-inline: 0.55rem 0.2rem;
 }
+
+/* People: the per-person location rule, one line under the jobs. */
+.anywhere-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-size: 0.9rem;
+}

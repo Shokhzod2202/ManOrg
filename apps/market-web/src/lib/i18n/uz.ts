@@ -2919,4 +2919,7 @@ export const uz: Record<string, string> = {
     'do‘konni yuritadi va ish soatini yozadi. To‘lovlar, xarajatlar, savdo hisobotlari, xodimlar, smena tasdiqlari va tashkilot sozlamalari yo‘q.',
   'stock, own tasks and checkout; logs hours.':
     'ombor, o‘z vazifalari va kassa; ish soatini yozadi.',
+  'Can start anywhere': 'Istalgan joyda boshlay oladi',
+  'no location check for this person. It matters when “Start shift only at the store” is on in Organization management.':
+    'bu odam uchun joylashuv tekshirilmaydi. Tashkilot boshqaruvida “Smenani faqat do‘konda boshlash” yoqilganda ahamiyatli.',
 };

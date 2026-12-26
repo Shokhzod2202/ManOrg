@@ -2867,4 +2867,7 @@ export const ko: Record<string, string> = {
   'runs the store and logs hours. No payments, expenses, sales reports, people, shift approvals or organization settings.':
     '매장을 운영하고 근무 시간을 기록합니다. 결제, 지출, 매출 보고서, 직원 관리, 근무 승인, 조직 설정은 할 수 없습니다.',
   'stock, own tasks and checkout; logs hours.': '재고, 본인 작업, 계산. 근무 시간을 기록합니다.',
+  'Can start anywhere': '어디서나 근무 시작 가능',
+  'no location check for this person. It matters when “Start shift only at the store” is on in Organization management.':
+    '이 사람은 위치를 확인하지 않습니다. 조직 관리에서 “매장에서만 근무 시작”이 켜져 있을 때 적용됩니다.',
 };

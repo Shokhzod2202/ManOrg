@@ -5,6 +5,7 @@ import { Errors } from '../common/errors';
 import {
   activeMembers,
   adminWorksShifts,
+  startsAnywhere,
   assertNotInOrganization,
   createMembershipOnce,
   isManager,
@@ -32,6 +33,7 @@ type MemberRow = {
   owner: boolean;
   worksShifts: boolean;
   manager: boolean;
+  startAnywhere: boolean | null;
   workRoles?: string[];
   removedAt: Date | null;
   ownerGrantedById: string | null;
@@ -52,6 +54,7 @@ function present(m: MemberRow, type: OrganizationType) {
     status: m.status,
     owner: m.owner,
     worksShifts: m.role === 'employee' || adminWorksShifts(type, m),
+    startAnywhere: startsAnywhere(type, m),
     removedAt: m.removedAt,
     // Decided 2026-11-30: who made them an owner and when; that owner may undo it for 3 days.
     ownerGrantedBy: m.owner ? m.ownerGrantedById : null,
@@ -295,6 +298,19 @@ export class MembersService {
       if (input.worksShifts !== undefined && (input.role ?? before.role) !== 'admin') {
         throw Errors.unprocessable('EMPLOYEES_ALWAYS_WORK', 'Employees always work shifts.');
       }
+      if (input.startAnywhere !== undefined) {
+        if (org.organizationType !== 'contractor')
+          throw Errors.unprocessable(
+            'START_ANYWHERE_STORES_ONLY',
+            'Only a store chooses who may start a shift anywhere.',
+          );
+        if (role === 'admin')
+          throw Errors.unprocessable(
+            'STORE_ADMINS_LOG_NO_HOURS',
+            'Store admins do not log work hours. Make this person a manager to log their hours.',
+          );
+      }
+      const changesManager = input.manager !== undefined && input.manager !== before.manager;
       const losesAdmin =
         before.role === 'admin' && (input.status === 'removed' || input.role === 'employee');
       if (losesAdmin) await this.assertAnotherAdmin(tx, org.organizationId, before.id);
@@ -309,6 +325,10 @@ export class MembersService {
             : {}),
           ...(input.status !== undefined ? { status: input.status, removedAt: new Date() } : {}),
           ...(input.worksShifts !== undefined ? { worksShifts: input.worksShifts } : {}),
+          // A new role starts with that role's own rule unless one is asked for.
+          ...(input.startAnywhere !== undefined || changesRole || changesManager
+            ? { startAnywhere: input.startAnywhere ?? null }
+            : {}),
           ...(input.displayName !== undefined ? { displayName: input.displayName || null } : {}),
           ...(input.title !== undefined ? { title: input.title || null } : {}),
           ...(input.workRoles !== undefined ? { workRoles: [...new Set(input.workRoles)] } : {}),
@@ -326,13 +346,15 @@ export class MembersService {
         action:
           input.status === 'removed'
             ? 'membership.remove'
-            : changesRole || (input.manager !== undefined && input.manager !== before.manager)
+            : changesRole || changesManager
               ? 'membership.role_change'
               : input.worksShifts !== undefined
                 ? 'membership.works_shifts'
-                : input.workRoles !== undefined
-                  ? 'membership.work_roles'
-                  : 'membership.profile',
+                : input.startAnywhere !== undefined
+                  ? 'membership.start_anywhere'
+                  : input.workRoles !== undefined
+                    ? 'membership.work_roles'
+                    : 'membership.profile',
         entity: 'membership',
         entityId: id,
         before,

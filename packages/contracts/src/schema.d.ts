@@ -4091,7 +4091,7 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change a member's role, remove them, or switch whether an admin works shifts (ACC-7)
+         * Change a member's role, remove them, or set how they work shifts (ACC-7)
          * @description Audited. The organization always keeps one active admin. Only owners make, demote or remove admins (an admin may step down or leave); an owner cannot be demoted or removed. Takes effect on the member's next request.
          */
         patch: operations["updateMember"];
@@ -10504,7 +10504,7 @@ export interface components {
             startNeedsLocation?: boolean;
             /** @description Metres from the bakery for Start shift. */
             startRadiusM?: number;
-            /** @description Send the device's location with every punch button (decided 2026-11-29). */
+            /** @description Send the device's location with every punch button (decided 2026-11-29). False for a person of a store who may start anywhere (decided 2026-12-26). */
             needsLocation?: boolean;
             /** @description End shift will pause instead and ask for the day's output first (decided 2026-11-29). */
             endNeedsOutput?: boolean;
@@ -11566,6 +11566,8 @@ export interface components {
             manager: boolean;
             /** @description Has a punch card and shows in shift lists. Always true for employees, always false for a store's admins (decided 2026-12-26). */
             worksShifts: boolean;
+            /** @description Punches without the location check (decided 2026-12-26, owner). In a store, managers do unless an admin switches it off, and staff only when it is switched on. Always false for admins and outside stores. */
+            startAnywhere: boolean;
             /** @description Decided 2026-12-10 (owner): what the person does here, for choosing who handles an order. */
             workRoles?: ("driver" | "loader" | "picker")[];
             /**
@@ -11658,6 +11660,8 @@ export interface components {
             manager?: boolean;
             /** @description For admins only; any admin may switch it, for themselves or others. Not in a store, where admins log no hours and managers do (422 STORE_ADMINS_LOG_NO_HOURS, decided 2026-12-26). */
             worksShifts?: boolean;
+            /** @description Decided 2026-12-26 (owner), stores only: true lets this manager or staff member punch without the location check, false holds them to the store's rule (Start shift only at the store). A change of role goes back to the new role's own rule. Any admin may set it, audited as membership.start_anywhere. 422 START_ANYWHERE_STORES_ONLY outside a store, STORE_ADMINS_LOG_NO_HOURS for an admin. */
+            startAnywhere?: boolean;
             /** @description The name shown for the person inside this organization; empty or null clears it. Any admin may set it. */
             displayName?: string | null;
             /** @description Decided 2026-12-10 (owner): driver, loader, picker. Audited as membership.work_roles. */

@@ -2909,4 +2909,7 @@ export const ru: Record<string, string> = {
     'ведёт магазин и отмечает рабочие часы. Без оплат, расходов, отчётов о продажах, сотрудников, утверждения смен и настроек организации.',
   'stock, own tasks and checkout; logs hours.':
     'склад, свои задачи и касса; отмечает рабочие часы.',
+  'Can start anywhere': 'Может начать смену где угодно',
+  'no location check for this person. It matters when “Start shift only at the store” is on in Organization management.':
+    'место этого человека не проверяется. Важно, когда в управлении организацией включено «Начинать смену только в магазине».',
 };

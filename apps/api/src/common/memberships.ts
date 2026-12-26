@@ -196,6 +196,17 @@ export function byProductOrder<T extends { productId: string; productName: strin
   );
 }
 
+/**
+ * Decided 2026-12-26 (owner): who in a store punches without the location check. Managers work in
+ * several places, so they may unless an admin switches it off; staff may only when it is on.
+ */
+export function startsAnywhere(
+  type: OrganizationType,
+  m: { role: 'admin' | 'employee'; manager: boolean; startAnywhere: boolean | null },
+): boolean {
+  return type === 'contractor' && m.role === 'employee' && (m.startAnywhere ?? m.manager);
+}
+
 /** Decided 2026-12-26 (owner): a manager is staff of a store with the manager mark. */
 export function isManager(
   type: OrganizationType,

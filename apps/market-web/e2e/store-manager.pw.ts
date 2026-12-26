@@ -203,7 +203,7 @@ async function mockWork(page: Page) {
       return json({
         items: [
           member('own', 'Shokhzod Test', { role: 'admin', owner: true, worksShifts: false }),
-          member('mal', 'Malika', { manager: true }),
+          member('mal', 'Malika', { manager: true, startAnywhere: true }),
           member('bek', 'Bekzod'),
           member('ali', 'Ali', { role: 'admin', worksShifts: false }),
         ],
@@ -338,6 +338,13 @@ for (const theme of THEMES)
     await expect(page.getByTestId('role-guide')).toBeVisible();
     await page.getByTestId('role-guide').evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await page.screenshot({ path: `${SHOTS}/people-${theme}.png` });
+    // Managers start anywhere unless switched off; staff only when switched on; admins log no hours.
+    await expect(page.getByTestId('anywhere-Malika')).toBeChecked();
+    await expect(page.getByTestId('anywhere-Bekzod')).not.toBeChecked();
+    await expect(page.getByTestId('anywhere-Ali')).toHaveCount(0);
+    await page.getByTestId('anywhere-Bekzod').click();
+    await expect.poll(() => patches.length).toBe(1);
+    expect(patches.pop()).toEqual({ path: '/members/bek', body: { startAnywhere: true } });
     await page.getByTestId('role-Bekzod').selectOption('manager');
     await expect.poll(() => patches.length).toBe(1);
     await page.getByTestId('role-Ali').selectOption('manager');

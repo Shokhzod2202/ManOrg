@@ -11,6 +11,8 @@ interface Member {
   id: string;
   role: 'admin' | 'employee';
   manager?: boolean;
+  /** Punches without the location check; managers do unless switched off. */
+  startAnywhere?: boolean;
   status: string;
   owner: boolean;
   title: string | null;
@@ -291,6 +293,12 @@ export default function Staff() {
                   <div>
                     <b>{t('Staff')}</b>: {t('stock, own tasks and checkout; logs hours.')}
                   </div>
+                  <div>
+                    <b>{t('Can start anywhere')}</b>:{' '}
+                    {t(
+                      'no location check for this person. It matters when “Start shift only at the store” is on in Organization management.',
+                    )}
+                  </div>
                 </div>
               ) : null}
               <table>
@@ -339,6 +347,29 @@ export default function Staff() {
                             );
                           })}
                         </div>
+                        {store && m.role !== 'admin' ? (
+                          <label className="anywhere-row">
+                            <input
+                              type="checkbox"
+                              checked={m.startAnywhere ?? false}
+                              disabled={act.busy}
+                              data-testid={`anywhere-${m.user.name}`}
+                              onChange={(e) => {
+                                const startAnywhere = e.target.checked;
+                                void act
+                                  .run(() =>
+                                    patch(
+                                      `/members/${m.id}`,
+                                      { startAnywhere },
+                                      { ifMatch: m.version },
+                                    ),
+                                  )
+                                  .then(() => state.reload());
+                              }}
+                            />
+                            {t('Can start anywhere')}
+                          </label>
+                        ) : null}
                       </td>
                       {store && !m.owner ? (
                         <td colSpan={2}>
