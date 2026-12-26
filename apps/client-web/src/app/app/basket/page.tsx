@@ -10,6 +10,7 @@ import { dropWaiting, useWaitingScans } from '../../../lib/basket-sync';
 import { count, won } from '../../../lib/format';
 import { t } from '../../../lib/i18n';
 import { scanProblem } from '../../../lib/scan-result';
+import { readStore } from '../../../lib/basket-page';
 import { reportUnregistered, unregisteredAnswer } from '../../../lib/unregistered-report';
 import { lastStore } from '../../../lib/store-choice';
 import type { Basket, Purchase, StorePage } from '../../../lib/types';
@@ -28,11 +29,9 @@ const pct = (n: number) => String(Math.round(n * 100) / 100);
 function BasketScreen() {
   const router = useRouter();
   const storeId = useSearchParams().get('store') ?? lastStore() ?? '';
-  const basket = useLoad(
-    () => get<{ basket: Basket }>(`/client/stores/${storeId}/basket`),
-    [storeId],
-  );
-  const page = useLoad(() => get<StorePage>(`/client/stores/${storeId}`), [storeId]);
+  // No store chosen: readStore sends nothing, and the empty-store state below is shown.
+  const basket = useLoad(() => readStore<{ basket: Basket }>(storeId, '/basket', get), [storeId]);
+  const page = useLoad(() => readStore<StorePage>(storeId, '', get), [storeId]);
   const act = useAction();
   const [changed, setChanged] = useState(false);
   const [way, setWay] = useState<Way | null>(null);
