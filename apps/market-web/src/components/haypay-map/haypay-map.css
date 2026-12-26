@@ -251,7 +251,7 @@ button.near-row img {
 /* The map's own buttons and credits sit above the floating bottom bar. */
 .stores-map .maplibregl-ctrl-bottom-right,
 .stores-map .maplibregl-ctrl-bottom-left {
-  bottom: calc(var(--tab-float) + var(--tab-body) + var(--safe-bottom) + 10px);
+  bottom: calc(var(--tab-float) + var(--tab-body) + var(--tab-safe) + 10px);
 }
 /* Decided 2026-12-19 (owner): the client's own store pin is about the size of the person's blue
    dot, and the other places a little smaller, so pins never cover a district when zoomed out. */
