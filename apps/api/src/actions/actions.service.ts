@@ -13,6 +13,7 @@ export type ActionKind =
   | 'payments.confirm'
   | 'stores.request'
   | 'staff.application'
+  | 'shifts.correction'
   | 'details.change'
   | 'stock.count'
   | 'checkout.transfer'
@@ -147,6 +148,19 @@ const SOURCES: Source[] = [
     load: async (tx, orgId) =>
       (
         await tx.membership.findMany({
+          where: { organizationId: orgId, status: 'pending' },
+          select: { createdAt: true },
+          take: 200,
+        })
+      ).map((r) => ({ at: r.createdAt })),
+  },
+  {
+    // Decided 2026-12-26 (owner): staff or a manager asked for a shift to be corrected (SHF-5).
+    kind: 'shifts.correction',
+    can: 'punch.edit',
+    load: async (tx, orgId) =>
+      (
+        await tx.punchChangeRequest.findMany({
           where: { organizationId: orgId, status: 'pending' },
           select: { createdAt: true },
           take: 200,

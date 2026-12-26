@@ -12190,7 +12190,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             /** @enum {string} */
-                            key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
+                            key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span";
                             /** @description The learned value */
                             value: string | null;
                             lastValue: string;
@@ -12223,8 +12223,8 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
-                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full. */
+                    key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span";
+                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month. */
                     value: string;
                 };
             };
@@ -12280,7 +12280,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
+                    key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span";
                 };
             };
         };
@@ -12318,7 +12318,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    scope: "all" | "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
+                    scope: "all" | "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span";
                     /** @enum {string} */
                     confirm: "DELETE";
                     password: string;
@@ -12366,7 +12366,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             /** @enum {string} */
-                            key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
+                            key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span";
                             counts: {
                                 [key: string]: number;
                             };
@@ -12398,7 +12398,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    scope: "all" | "reports.view" | "reports.range" | "stock.cover" | "pick.copy";
+                    scope: "all" | "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span";
                 };
             };
         };
@@ -18089,7 +18089,7 @@ export interface operations {
                         total: number;
                         items: {
                             /** @enum {string} */
-                            kind: "deliveries.approve" | "deliveries.correction" | "orders.change" | "payments.review" | "payments.confirm" | "stores.request" | "staff.application" | "details.change" | "stock.count" | "checkout.transfer" | "checkout.coupon" | "checkout.refund";
+                            kind: "deliveries.approve" | "deliveries.correction" | "orders.change" | "payments.review" | "payments.confirm" | "stores.request" | "staff.application" | "shifts.correction" | "details.change" | "stock.count" | "checkout.transfer" | "checkout.coupon" | "checkout.refund";
                             count: number;
                             /** Format: date-time */
                             since: string;

@@ -51,6 +51,7 @@ export const TEXT: Record<string, string> = {
   'settlement.closed': mark('A settlement period was closed.'),
   'punch.change_decided': mark('Your shift correction was decided.'),
   'punch.flagged': mark('A shift needs a look.'),
+  'punch.outside': mark('A punch was made away from the workplace.'),
   'chat.message': mark('New message from {partnerName}.'),
   // Decided 2026-12-10 (owner): Handheld checkout notices.
   'checkout.transfer': mark('A client sent a transfer to check.'),

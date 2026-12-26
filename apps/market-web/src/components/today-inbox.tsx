@@ -23,6 +23,7 @@ export type ActionKind =
   | 'payments.confirm'
   | 'stores.request'
   | 'staff.application'
+  | 'shifts.correction'
   | 'details.change'
   | 'stock.count'
   | 'checkout.transfer'
@@ -55,6 +56,7 @@ const LABEL: Record<ActionKind, [string, string]> = {
   'payments.confirm': [mark('Payments to confirm'), '💳'],
   'stores.request': [mark('Stores asking to buy from you'), '🏪'],
   'staff.application': [mark('People asking to join'), '🙋'],
+  'shifts.correction': [mark('Shift corrections to decide'), '🕘'],
   'details.change': [mark('Business detail changes'), '🧾'],
   'stock.count': [mark('Stock counts to approve'), '🔢'],
   'checkout.transfer': [mark('Transfers to check'), '🏦'],
@@ -78,6 +80,8 @@ function hrefOf(kind: ActionKind, seller: boolean): string {
       return '/app/customers';
     case 'staff.application':
       return '/app/staff';
+    case 'shifts.correction':
+      return '/app/shifts';
     case 'stock.count':
       return '/app/inventory?view=approve';
     case 'checkout.refund':

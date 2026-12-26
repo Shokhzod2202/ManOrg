@@ -187,6 +187,9 @@ export async function mockStore(
         },
       });
     if (route.request().method() !== 'GET') return json(route, {});
+    if (path === '/dashboard/shifts' || path === '/dashboard/me')
+      return json(route, { employees: [] });
+    if (path === '/dashboard/home') return json(route, { tasks: [] });
     return json(route, { items: [], total: 0 });
   });
 }

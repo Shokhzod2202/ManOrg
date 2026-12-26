@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import Link from 'next/link';
 import { ApiError, get, post } from '../lib/api';
 import { intl, mark, t } from '../lib/i18n';
+import { hm as hm24 } from '../lib/shift-days';
 import { askForLocation, currentPosition, locationStatus, PositionError } from '../lib/position';
 import { useLoad } from '../lib/use-load';
 import { ConfirmDialog } from './confirm-dialog';
@@ -28,6 +29,14 @@ export interface Card {
   allowedActions: PunchAction[];
   current: { startedAt: string; workedMinutes: number } | null;
   todayPlan: PlannedShift | null;
+  /** The latest punch made away from the workplace, until a correction of that day is asked for. */
+  outsideNotice?: {
+    action: PunchAction;
+    occurredAt: string;
+    distanceM: number | null;
+    shiftDate: string;
+    startedAt: string;
+  } | null;
 }
 
 const LABEL: Record<PunchAction, string> = {
@@ -93,6 +102,25 @@ async function sendPunch(action: PunchAction, needsLocation: boolean): Promise<C
     '/punch',
     { action, ...(location ? { location } : {}) },
     { idempotencyKey: crypto.randomUUID() },
+  );
+}
+
+/** Bakery app (decided 2026-11-29): a punch made away from the workplace, with a way to correct it. */
+function AwayNotice({ n }: { n: NonNullable<Card['outsideNotice']> }) {
+  const time = hm(n.occurredAt);
+  return (
+    <div className="stack" style={{ gap: 4 }} data-testid="away-notice">
+      <span className="small">
+        {n.action === 'end'
+          ? t('Your End shift at {time} was recorded away from the workplace.', { time })
+          : n.action === 'pause'
+            ? t('Your Pause at {time} was recorded away from the workplace.', { time })
+            : t('Your Resume at {time} was recorded away from the workplace.', { time })}
+      </span>
+      <Link href={`/app/shifts?correct=${n.shiftDate}&start=${hm24(n.startedAt)}`}>
+        {n.action === 'end' ? t('Forgot to end shift?') : t('Ask for a correction')}
+      </Link>
+    </div>
   );
 }
 
@@ -214,6 +242,7 @@ export function PunchCard({ title }: { title: string }) {
             </span>
           ) : null}
           <ErrorNote error={error} />
+          {c.outsideNotice ? <AwayNotice n={c.outsideNotice} /> : null}
           {done ? (
             <span className="small punch-done" role="status">
               {done}
@@ -233,20 +262,16 @@ export function PunchCard({ title }: { title: string }) {
               </button>
             ))}
           </div>
-          {/* On the page body: inside the scroller an iPhone draws the tab bar over the sheet. */}
-          {ending
-            ? createPortal(
-                <ConfirmDialog
-                  title={t('End shift')}
-                  line={t('End your shift now?')}
-                  confirmLabel={t('End shift')}
-                  busy={busy !== null}
-                  onConfirm={() => void punch('end')}
-                  onCancel={() => setEnding(false)}
-                />,
-                document.body,
-              )
-            : null}
+          {ending ? (
+            <ConfirmDialog
+              title={t('End shift')}
+              line={t('End your shift now?')}
+              confirmLabel={t('End shift')}
+              busy={busy !== null}
+              onConfirm={() => void punch('end')}
+              onCancel={() => setEnding(false)}
+            />
+          ) : null}
         </section>
       )}
     </Loaded>

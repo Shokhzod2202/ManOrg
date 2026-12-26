@@ -47,6 +47,10 @@ const CHOICES: Record<string, { label: string; values: Record<string, string> }>
       full: mark('Full copy'),
     },
   },
+  'shifts.span': {
+    label: mark('Shift calendar view'),
+    values: { day: mark('Day'), week: mark('Week'), month: mark('Month') },
+  },
 };
 
 const valueLabel = (key: string, v: string) => t(CHOICES[key]?.values[v] ?? v);
