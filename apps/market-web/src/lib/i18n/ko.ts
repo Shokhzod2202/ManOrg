@@ -1837,6 +1837,7 @@ export const ko: Record<string, string> = {
   'Reason, e.g. free coffee': '사유 (예: 무료 커피)',
   'Use points': '포인트 사용',
   'Change logo': '로고 변경',
+  'The logo, shown round in your Suppliers list.': '공급업체 목록에 동그랗게 표시되는 로고입니다.',
   'Remove logo': '로고 삭제',
   'Upload logo': '로고 올리기',
   'Your logo, shown round to the stores you supply and to your shoppers.':

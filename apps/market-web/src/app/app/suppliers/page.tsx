@@ -31,6 +31,7 @@ interface Supplier {
 interface OwnSupplier {
   id: string;
   name: string;
+  logoUrl: string | null;
   phone: string | null;
   archived: boolean;
   mergedInto: { id: string; name: string | null } | null;
@@ -213,7 +214,10 @@ function OwnSuppliers() {
                 >
                   <Link href={`/app/suppliers/own/${s.id}`} className="stack own-supplier-link">
                     <div className="row between">
-                      <h3>{s.name}</h3>
+                      <span className="row" style={{ gap: 10 }}>
+                        <Avatar name={s.name} url={s.logoUrl} size={40} />
+                        <h3>{s.name}</h3>
+                      </span>
                       {s.mergedInto ? (
                         <span className="pill">{t('On Haydar Store')}</span>
                       ) : s.archived ? (
