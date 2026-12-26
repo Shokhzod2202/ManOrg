@@ -1871,6 +1871,8 @@ export const uz: Record<string, string> = {
   'Reason, e.g. free coffee': 'Sabab, masalan: bepul kofe',
   'Use points': 'Ballarni ishlatish',
   'Change logo': "Logotipni o'zgartirish",
+  'The logo, shown round in your Suppliers list.':
+    'Yetkazib beruvchilar ro‘yxatida dumaloq ko‘rinadigan logotip.',
   'Remove logo': 'Logotipni olib tashlash',
   'Upload logo': 'Logotip yuklash',
   'Your logo, shown round to the stores you supply and to your shoppers.':

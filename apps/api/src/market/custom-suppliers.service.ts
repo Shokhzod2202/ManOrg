@@ -4,6 +4,7 @@ import { Errors } from '../common/errors';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
 import { DatabaseService } from '../database/database.service';
 import { type Tx } from '../database/prisma-client';
+import { storeLogo } from '../storage/logo-image';
 import { parseKey } from '../storage/storage-keys';
 import { StorageService } from '../storage/storage.service';
 import {
@@ -22,6 +23,7 @@ type SupplierRow = {
   mergedIntoOrgId: string | null;
   autoStockIn: boolean;
   isPublic: boolean;
+  logoKey: string | null;
   archivedAt: Date | null;
   version: number;
 };
@@ -82,6 +84,15 @@ export class CustomSuppliersService {
     private readonly storage: StorageService,
   ) {}
 
+  /** What people see: the supplier with a short-lived link to its logo. */
+  private async shown(s: SupplierRow, itemCount?: number, orgNames?: Map<string, string>) {
+    return {
+      ...this.supplier(s, itemCount, orgNames),
+      logoUrl: s.logoKey ? await this.storage.signedUrl(s.logoKey) : null,
+    };
+  }
+
+  /** The supplier's own fields, as the audit log keeps them. */
   private supplier(s: SupplierRow, itemCount?: number, orgNames?: Map<string, string>) {
     return {
       id: s.id,
@@ -131,7 +142,9 @@ export class CustomSuppliersService {
       // Working suppliers first, then archived ones.
       const sorted = [...rows].sort((a, b) => Number(!!a.archivedAt) - Number(!!b.archivedAt));
       const names = await this.orgNames(tx, rows);
-      return { items: sorted.map((r) => this.supplier(r, r._count.items, names)) };
+      return {
+        items: await Promise.all(sorted.map((r) => this.shown(r, r._count.items, names))),
+      };
     });
   }
 
@@ -155,7 +168,7 @@ export class CustomSuppliersService {
         entityId: s.id,
         after: this.supplier(s),
       });
-      return this.supplier(s, 0);
+      return this.shown(s, 0);
     });
   }
 
@@ -169,7 +182,11 @@ export class CustomSuppliersService {
       });
       const shown = await Promise.all(items.map((i) => this.item(i)));
       return {
-        ...this.supplier(s, shown.filter((i) => !i.archived).length, await this.orgNames(tx, [s])),
+        ...(await this.shown(
+          s,
+          shown.filter((i) => !i.archived).length,
+          await this.orgNames(tx, [s]),
+        )),
         items: shown,
       };
     });
@@ -224,7 +241,48 @@ export class CustomSuppliersService {
         before: this.supplier(before),
         after: this.supplier(after),
       });
-      return this.supplier(after, undefined, await this.orgNames(tx, [after]));
+      return this.shown(after, undefined, await this.orgNames(tx, [after]));
+    });
+  }
+
+  /**
+   * Decided 2026-12-26 (owner): the store gives a Manual supplier a logo, kept like an
+   * organization's own (storeLogo). A new upload replaces the old one; the old file is kept.
+   */
+  async setLogo(
+    user: AuthUser,
+    org: OrgContext,
+    id: string,
+    file: Express.Multer.File | undefined,
+  ) {
+    // Known supplier first, so nobody stores files for one that is not theirs.
+    await this.db.run(dbContext(user, org), (tx) => this.find(tx, org, id));
+    const key = await storeLogo(this.storage, org.organizationId, file);
+    return this.changeLogo(user, org, id, key);
+  }
+
+  removeLogo(user: AuthUser, org: OrgContext, id: string) {
+    return this.changeLogo(user, org, id, null);
+  }
+
+  private changeLogo(user: AuthUser, org: OrgContext, id: string, key: string | null) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = await this.find(tx, org, id);
+      await tx.customSupplier.updateMany({
+        where: { id, organizationId: org.organizationId },
+        data: { logoKey: key, version: { increment: 1 } },
+      });
+      const after = await this.find(tx, org, id);
+      await this.audit.record(tx, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        action: 'custom_supplier.logo',
+        entity: 'custom_supplier',
+        entityId: id,
+        before: { logo: before.logoKey !== null },
+        after: { logo: key !== null },
+      });
+      return this.shown(after, undefined, await this.orgNames(tx, [after]));
     });
   }
 
@@ -278,7 +336,7 @@ export class CustomSuppliersService {
         before: this.supplier(before),
         after: this.supplier(after, undefined, names),
       });
-      return this.supplier(after, undefined, names);
+      return this.shown(after, undefined, names);
     });
   }
 

@@ -5551,6 +5551,30 @@ export interface paths {
         patch: operations["updateCustomSupplier"];
         trace?: never;
     };
+    "/market/custom-suppliers/{id}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a private supplier a logo (store admins)
+         * @description Decided 2026-12-26 (owner): a Manual supplier can have a logo, shown in a round cutout in the Suppliers list and on its page. JPEG, PNG or WebP up to 5 MB, checked by its content and kept as a 256 px square copy. A new upload replaces the old one; files are never deleted. A public supplier's logo shows in search, and comes along when another store adds a copy. Audited (custom_supplier.logo).
+         */
+        post: operations["setCustomSupplierLogo"];
+        /**
+         * Take a private supplier's logo off (store admins)
+         * @description The stored file is kept; only the link to it is cleared. Audited.
+         */
+        delete: operations["removeCustomSupplierLogo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/custom-suppliers/{id}/merge": {
         parameters: {
             query?: never;
@@ -8745,6 +8769,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** @description Short-lived link to the logo the store gave it (decided 2026-12-26). */
+            logoUrl: string | null;
             phone: string | null;
             note: string | null;
             archived: boolean;
@@ -23378,6 +23404,80 @@ export interface operations {
             428: components["responses"]["PreconditionRequired"];
         };
     };
+    setCustomSupplierLogo: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The supplier with its new logo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplier"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The picture is larger than 5 MB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeCustomSupplierLogo: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The supplier without a logo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplier"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     mergeCustomSupplier: {
         parameters: {
             query?: never;
@@ -23622,6 +23722,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             name: string;
+                            /** @description The owner store's logo for it. */
+                            logoUrl: string | null;
                             phone: string | null;
                             note: string | null;
                             /** @description The owner store's name. */

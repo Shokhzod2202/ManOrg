@@ -238,6 +238,72 @@ describe('custom suppliers', () => {
   });
 });
 
+describe('a logo for a Manual supplier (decided 2026-12-26)', () => {
+  let id: string;
+  const url = () => `/market/custom-suppliers/${id}/logo`;
+  const inList = async () =>
+    (await store().get('/market/custom-suppliers').expect(200)).body.items.find(
+      (s: { id: string }) => s.id === id,
+    );
+
+  it('is uploaded by a store admin, shows in the list and on the page, audited', async () => {
+    id = (await store().post('/market/custom-suppliers').send({ name: 'Halal Baraka' }).expect(201))
+      .body.id;
+    expect(await inList()).toMatchObject({ logoUrl: null, version: 1 });
+    const set = await store().post(url()).attach('file', PNG, 'logo.png').expect(200);
+    expect(set.body).toMatchObject({ id, logoUrl: expect.any(String), version: 2 });
+    expect((await inList()).logoUrl).toEqual(expect.any(String));
+    const page = await store().get(`/market/custom-suppliers/${id}`).expect(200);
+    expect(page.body.logoUrl).toEqual(expect.any(String));
+    // Editing the name keeps the logo, with the version the upload returned.
+    const edited = await store()
+      .patch(`/market/custom-suppliers/${id}`)
+      .set('If-Match', '2')
+      .send({ phone: '010-0000-0000' })
+      .expect(200);
+    expect(edited.body.logoUrl).toEqual(expect.any(String));
+    const rows = await auditFor(id, { organizationId: storeId, userId: admin.userId });
+    expect(rows.find((r) => r.action === 'custom_supplier.logo')).toMatchObject({
+      actorId: admin.userId,
+      before: { logo: false },
+      after: { logo: true },
+    });
+    // Links to pictures are short-lived, so they are never written to the audit log.
+    expect(JSON.stringify(rows)).not.toContain('logoUrl');
+  });
+
+  it('refuses a file that is not a picture, a missing file and one over 5 MB', async () => {
+    const bad = await store()
+      .post(url())
+      .attach('file', Buffer.from('not a picture at all'), 'logo.png')
+      .expect(400);
+    expect(bad.body.error.fields.file).toBeDefined();
+    await store().post(url()).expect(400);
+    await store()
+      .post(url())
+      .attach('file', Buffer.alloc(5 * 1024 * 1024 + 1), 'big.png')
+      .expect(413);
+    await store()
+      .post('/market/custom-suppliers/nope/logo')
+      .attach('file', PNG, 'l.png')
+      .expect(400);
+  });
+
+  it('is not for staff, and another store cannot reach it', async () => {
+    await api.as(worker, storeId).post(url()).attach('file', PNG, 'l.png').expect(403);
+    await api.as(worker, storeId).delete(url()).expect(403);
+    await api.as(otherAdmin, otherId).post(url()).attach('file', PNG, 'l.png').expect(404);
+    await api.as(otherAdmin, otherId).delete(url()).expect(404);
+    expect((await inList()).logoUrl).toEqual(expect.any(String));
+  });
+
+  it('is taken off again', async () => {
+    const off = await store().delete(url()).expect(200);
+    expect(off.body.logoUrl).toBeNull();
+    expect((await inList()).logoUrl).toBeNull();
+  });
+});
+
 describe('moving over to the supplier’s real ManOrg account', () => {
   let movingId: string;
   const merge = (version: string) =>
