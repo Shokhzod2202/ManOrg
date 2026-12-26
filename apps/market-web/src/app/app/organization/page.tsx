@@ -5,11 +5,7 @@ import {
   type Profile,
   ProfileForm,
 } from '../../../components/org-sections';
-import {
-  EmployeeAccessSection,
-  LocationSection,
-  WhoWorksShiftsSection,
-} from '../../../components/settings-sections';
+import { EmployeeAccessSection, LocationSection } from '../../../components/settings-sections';
 import Link from 'next/link';
 import { useState } from 'react';
 import { AutoStockInSection } from '../../../components/auto-stock-in';
@@ -26,7 +22,8 @@ import { t } from '../../../lib/i18n';
  * Decided 2026-12-10 (owner, docs/store/CATALOG-AND-ORGANIZATION.md ORG-1 to ORG-10): everything
  * about the organization in one place, for its admins: name and logo, business details,
  * documents shared with partners, admins and owners, and for stores the shop location, employee
- * access and who works shifts. Personal settings stay in Settings. Decided 2026-12-12 (owner):
+ * access. Decided 2026-12-26 (owner): store admins log no hours, so who works shifts is a matter of
+ * roles (People: Staff and Managers do), not a switch here. Personal settings stay in Settings. Decided 2026-12-12 (owner):
  * stores also turn Auto Stock In on or off here.
  */
 export default function OrganizationManagement() {
@@ -96,7 +93,6 @@ export default function OrganizationManagement() {
           <LocationSection />
           <AutoStockInSection />
           <EmployeeAccessSection />
-          <WhoWorksShiftsSection />
         </>
       ) : null}
     </div>

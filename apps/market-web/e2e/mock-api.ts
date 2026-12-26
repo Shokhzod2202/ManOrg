@@ -78,8 +78,8 @@ export interface MockOptions {
   todayTotal?: number;
   /** `contractor` is a store. A distributor gets the Stores tab in the middle. */
   orgType?: 'contractor' | 'distributor';
-  /** The signed-in person's role. */
-  role?: 'admin' | 'employee';
+  /** The signed-in person's role. A manager is an employee with the manager mark. */
+  role?: 'admin' | 'manager' | 'employee';
 }
 
 export async function mockStore(
@@ -122,7 +122,14 @@ export async function mockStore(
         hasPassword: true,
         locale: 'en',
         memberships: [
-          { id: 'm1', role, status: 'active', owner: role === 'admin', organization: org },
+          {
+            id: 'm1',
+            role: role === 'admin' ? 'admin' : 'employee',
+            manager: role === 'manager',
+            status: 'active',
+            owner: role === 'admin',
+            organization: org,
+          },
         ],
         preferences: { lastOrganizationId: org.id, smartDefaults: true },
       });

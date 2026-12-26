@@ -10,7 +10,7 @@ import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, patch, post } from '../../../lib/api';
 import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
 import { t } from '../../../lib/i18n';
-import { useSession } from '../../../lib/session';
+import { runsStore, useSession } from '../../../lib/session';
 import { type PastSupplier } from '../../../lib/suppliers';
 import { shortDate } from '../../../lib/format';
 
@@ -59,7 +59,7 @@ export default function Suppliers() {
   );
   const act = useAction();
   const { org } = useSession();
-  const admin = org?.role === 'admin';
+  const admin = runsStore(org);
   const linked = new Set((mine.data?.items ?? []).map((s) => s.organization.id));
 
   return (

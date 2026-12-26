@@ -31,8 +31,9 @@ export interface InvoiceData {
     lineValue: number | null;
   }[];
   totalValue: number;
-  paidValue: number;
-  remainingValue: number;
+  /** Null for someone who may not see payments: the PDF then leaves out paid and due. */
+  paidValue: number | null;
+  remainingValue: number | null;
   issuedAt: Date;
 }
 
@@ -188,10 +189,11 @@ function dateText(iso: string | Date, lang: InvoiceLang) {
   }).format(d);
 }
 
-function stateOf(i: InvoiceData, w: Words): [string, string] {
+function stateOf(i: InvoiceData, w: Words): [string, string] | null {
   if (i.status === 'ordered') return [w.estimate, AMBER];
   if (i.status === 'change_requested') return [w.correctionAsked, AMBER];
   if (i.status === 'completed') return [w.toApprove, AMBER];
+  if (i.paidValue === null || i.remainingValue === null) return null;
   if (i.totalValue > 0 && i.remainingValue <= 0) return [w.paidState, GREEN];
   if (i.paidValue > 0) return [w.partPaid, AMBER];
   if (i.totalValue === 0) return [w.noCharge, GREY];
@@ -249,12 +251,12 @@ export function renderInvoicePdf(i: InvoiceData, lang: InvoiceLang): Promise<Buf
   }
   doc.font('B').fontSize(22).fillColor(BRAND).text(w.invoice, left, y, { width, align: 'right' });
   let ry = doc.y + 4;
-  const [stateLabel, stateColor] = stateOf(i, w);
+  const state = stateOf(i, w);
   for (const [label, value, color] of [
     [w.number, i.number, INK],
     [w.delivered, dateText(i.deliveryDate, lang), INK],
     [w.issued, dateText(i.issuedAt, lang), INK],
-    [w.status, stateLabel, stateColor],
+    ...(state ? [[w.status, state[0], state[1]] as const] : []),
   ] as const) {
     doc
       .font('R')
@@ -384,10 +386,12 @@ export function renderInvoicePdf(i: InvoiceData, lang: InvoiceLang): Promise<Buf
     y = doc.y + 6;
   };
   row(w.total, won(i.totalValue));
-  row(w.paid, won(i.paidValue));
-  doc.rect(boxX, y, boxW, 34).fill(SOFT);
-  y += 10;
-  row(w.due, won(Math.max(0, i.remainingValue)), true, i.remainingValue > 0 ? INK : GREEN);
+  if (i.paidValue !== null && i.remainingValue !== null) {
+    row(w.paid, won(i.paidValue));
+    doc.rect(boxX, y, boxW, 34).fill(SOFT);
+    y += 10;
+    row(w.due, won(Math.max(0, i.remainingValue)), true, i.remainingValue > 0 ? INK : GREEN);
+  }
   y += 18;
 
   // ---- Notes.

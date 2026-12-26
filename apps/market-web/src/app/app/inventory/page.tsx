@@ -24,7 +24,7 @@ import { Scanner } from '../../../components/scanner';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { ApiError, get, post, put } from '../../../lib/api';
 import { shortDate } from '../../../lib/format';
-import { useSession } from '../../../lib/session';
+import { runsStore, useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
 import { scaleItemBarcodes } from '../../../lib/scale-barcode';
 import { mark, t } from '../../../lib/i18n';
@@ -913,7 +913,7 @@ type View = 'stock' | 'expiring' | 'count' | 'approve';
 
 export default function Inventory() {
   const { org } = useSession();
-  const admin = org?.role === 'admin';
+  const admin = runsStore(org);
   const seller = org?.organization.type === 'distributor';
   const [view, setView] = useState<View>('stock');
   // A notice opens a view directly: /app/inventory?view=expiring (decided 2026-12-11, owner).

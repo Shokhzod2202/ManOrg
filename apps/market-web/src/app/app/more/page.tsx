@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { Icon } from '../../../components/icons';
 import { navFor } from '../../../lib/nav';
-import { useSession } from '../../../lib/session';
+import { isManager, useSession } from '../../../lib/session';
 import { t } from '../../../lib/i18n';
 
 /**
@@ -12,7 +12,7 @@ import { t } from '../../../lib/i18n';
 export default function More() {
   const { org } = useSession();
   if (!org) return null;
-  const nav = navFor(org.organization.type, org.role);
+  const nav = navFor(org.organization.type, org.role, isManager(org));
   return (
     <div className="stack">
       <h1 className="sr-only">{t('More')}</h1>

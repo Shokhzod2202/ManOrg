@@ -790,7 +790,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One valued delivery as an A4 PDF invoice; a store names the supplier (decided 2026-12-08) */
+        /**
+         * One valued delivery as an A4 PDF invoice; a store names the supplier (decided 2026-12-08)
+         * @description Decided 2026-12-26 (owner). For a store's manager the PDF leaves out what was paid and what is due.
+         */
         get: operations["financeInvoicePdf"];
         put?: never;
         post?: never;
@@ -3917,7 +3920,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Members of the organization (admins) */
+        /**
+         * Members of the organization (admins, and a store's managers)
+         * @description Admins read everyone, with email addresses. Decided 2026-12-26 (owner): a store's manager reads the active team too, to give out tasks, but `user.email` is null and `status=removed` answers 403. Every other member route stays with admins.
+         */
         get: operations["listMembers"];
         put?: never;
         /**
@@ -7579,7 +7585,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The client menu in order (HC-4) */
+        /**
+         * The client menu in order (HC-4)
+         * @description Admins and managers of the store (decided 2026-12-26, owner). The bank account, auto-confirm and coupon offers stay with admins.
+         */
         get: operations["getCheckoutMenu"];
         /**
          * Set the menu; each item needs a price (HC-4)
@@ -7600,7 +7609,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** App-only prices running or coming (HC-7) */
+        /**
+         * App-only prices running or coming (HC-7)
+         * @description Admins and managers of the store (decided 2026-12-26, owner). The bank account, auto-confirm and coupon offers stay with admins.
+         */
         get: operations["listAppPrices"];
         put?: never;
         /** Set an app-only price with first and last day (HC-7) */
@@ -7635,7 +7647,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Products in the client app’s New products row (HC-8) */
+        /**
+         * Products in the client app’s New products row (HC-8)
+         * @description Admins and managers of the store (decided 2026-12-26, owner). The bank account, auto-confirm and coupon offers stay with admins.
+         */
         get: operations["listNewProducts"];
         put?: never;
         /** Mark a product as new until a day (HC-8) */
@@ -8078,7 +8093,7 @@ export interface paths {
         };
         /**
          * Barcodes shoppers scanned that the store has not registered
-         * @description Decided 2026-12-12 (owner): admins (checkout.manage) see one report per barcode, open by default (newest scan first), with the count, first and last scan, what the newest scan read and sent, up to three photos of the barcode and the shopper who scanned it last. An open report whose barcode is registered since is closed as registered when read. Decided 2026-12-15 (owner): a report a guest scanned last has no shopper and `read.guest` true.
+         * @description Decided 2026-12-12 (owner): admins, and since 2026-12-26 managers, see one report per barcode, open by default (newest scan first), with the count, first and last scan, what the newest scan read and sent, up to three photos of the barcode and the shopper who scanned it last. An open report whose barcode is registered since is closed as registered when read. Decided 2026-12-15 (owner): a report a guest scanned last has no shopper and `read.guest` true.
          */
         get: operations["listUnregisteredScans"];
         put?: never;
@@ -9450,7 +9465,9 @@ export interface components {
                 status: components["schemas"]["MembershipStatus"];
                 /** @description An owner of the organization; owners alone change who is an admin. Ownership can be shared. */
                 owner: boolean;
-                /** @description Has a punch card and shows in shift lists (always true for employees). */
+                /** @description A store's manager (decided 2026-12-26, owner). The role is then `employee`; everything a manager may do beyond staff is opened by this mark. Always false for admins and outside stores. */
+                manager: boolean;
+                /** @description Has a punch card and shows in shift lists. Always true for employees, always false for a store's admins (decided 2026-12-26). */
                 worksShifts: boolean;
                 /** @description The name this organization's admins gave you. */
                 displayName: string | null;
@@ -9579,6 +9596,7 @@ export interface components {
                 outstanding: number;
             };
         };
+        /** @description Decided 2026-12-26 (owner). A store's manager reads invoices without payments, so paidValue and remainingValue are null for them. */
         FinanceDelivery: {
             contractor?: components["schemas"]["PersonRef"];
             /** Format: uuid */
@@ -9587,8 +9605,8 @@ export interface components {
             deliveryDate: string;
             status: string;
             totalValue: number;
-            paidValue: number;
-            remainingValue: number;
+            paidValue: number | null;
+            remainingValue: number | null;
             lines: {
                 productName: string;
                 deliveredQuantity: number;
@@ -11544,7 +11562,9 @@ export interface components {
             status: components["schemas"]["MembershipStatus"];
             /** @description An owner of the organization; owners alone change who is an admin. Ownership can be shared. */
             owner: boolean;
-            /** @description Has a punch card and shows in shift lists (always true for employees). */
+            /** @description A store's manager (decided 2026-12-26, owner). The role is then `employee`; everything a manager may do beyond staff is opened by this mark. Always false for admins and outside stores. */
+            manager: boolean;
+            /** @description Has a punch card and shows in shift lists. Always true for employees, always false for a store's admins (decided 2026-12-26). */
             worksShifts: boolean;
             /** @description Decided 2026-12-10 (owner): what the person does here, for choosing who handles an order. */
             workRoles?: ("driver" | "loader" | "picker")[];
@@ -11584,11 +11604,15 @@ export interface components {
             /** Format: email */
             email: string;
             role: components["schemas"]["MembershipRole"];
+            /** @description Joins as a store's manager; send with role `employee` (decided 2026-12-26). 422 MANAGER_STORES_ONLY outside a store, MANAGER_IS_NOT_ADMIN with role admin. */
+            manager?: boolean;
         };
         InviteMemberRequest: {
             /** Format: email */
             email: string;
             role: components["schemas"]["MembershipRole"];
+            /** @description Joins as a store's manager; send with role `employee` (decided 2026-12-26). 422 MANAGER_STORES_ONLY outside a store, MANAGER_IS_NOT_ADMIN with role admin. */
+            manager?: boolean;
         };
         MemberInvite: {
             /** Format: uuid */
@@ -11596,6 +11620,8 @@ export interface components {
             /** Format: email */
             email: string;
             role: components["schemas"]["MembershipRole"];
+            /** @description Joins as a store's manager. */
+            manager: boolean;
             /** Format: uuid */
             invitedBy: string;
             /** Format: date-time */
@@ -11628,7 +11654,9 @@ export interface components {
         UpdateMemberRequest: {
             /** @description Only owners make, demote or remove admins; an owner cannot be demoted or removed. */
             role?: components["schemas"]["MembershipRole"];
-            /** @description For admins only; any admin may switch it, for themselves or others. */
+            /** @description Decided 2026-12-26 (owner), stores only: true makes a staff member a manager, false staff again; any admin may do it. To make an admin a manager send role `employee` with manager true (owners only, or an admin stepping down themselves). Audited as membership.role_change. A change of role without `manager` clears it. */
+            manager?: boolean;
+            /** @description For admins only; any admin may switch it, for themselves or others. Not in a store, where admins log no hours and managers do (422 STORE_ADMINS_LOG_NO_HOURS, decided 2026-12-26). */
             worksShifts?: boolean;
             /** @description The name shown for the person inside this organization; empty or null clears it. Any admin may set it. */
             displayName?: string | null;

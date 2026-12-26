@@ -74,6 +74,24 @@ The AI Bot never acts outside its organization and never deletes an organization
 | Fulfil and check ingredient tasks | no | yes | no | no |
 | Be assigned as responsible for ordering an ingredient | yes | assigns | no | no |
 
+**Store roles (owner, 2026-12-26)**
+
+A store (contractor organization) has three roles: Admin, Manager and Staff. A Manager is a member of the staff with the Manager mark; what a Manager may do is a closed list, so anything not named here stays with admins. Any admin makes staff a Manager or back; making or removing an admin stays with the owner. Bakeries and distributors have no Managers.
+
+| Area | Admin | Manager | Staff |
+|---|---|---|---|
+| Punch start / pause / resume / end; ask for a correction | no (admins log no hours) | own | own |
+| Suppliers, orders, trucks, receiving, delivery corrections | yes | yes | no |
+| Invoices | yes | yes, without what is paid or owed | no |
+| Items and stock, scanning | yes | yes | basic |
+| Tasks: give out and check | yes | yes | own |
+| Week plan | yes | yes | read, if switched on |
+| Approve punch corrections, edit punches, others' hours | yes | no | no |
+| Handheld checkout: approve clients' transfers, messages, menu, app prices, unknown barcodes | yes | yes | transfers and messages |
+| Handheld checkout: refunds, transfer history, bank account, auto-confirm, coupon offers, changing coupons or points | yes | no | no |
+| Supplier payments, what is owed, expenses, sales reports | yes | no | no |
+| People and roles, store details, AI keys, notification rules | yes | no | no |
+
 ## 3. Functional requirements
 
 IDs are stable references for tickets and tests. Where the notebook is silent, the requirement states an assumption and section 4 lists it as an open question.

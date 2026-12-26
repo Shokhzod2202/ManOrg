@@ -3,7 +3,7 @@ import { type AuthUser } from '../common/request-context';
 import { Errors } from '../common/errors';
 import { DatabaseService } from '../database/database.service';
 import { switchOrganization, type Tx } from '../database/prisma-client';
-import { orgPeople } from '../common/memberships';
+import { orgPeople, RUNS_STORE } from '../common/memberships';
 import { type Prisma } from '../generated/prisma/client';
 import { type Channels, NOTICE_BY_TYPE, type NoticeRules, type NoticeType } from './catalog';
 
@@ -84,9 +84,10 @@ export class NotificationsService {
     if (!rule) return null;
     const members = await tx.membership.findMany({
       where: { organizationId, status: 'active', removedAt: null },
-      select: { userId: true, role: true },
+      select: { userId: true, role: true, manager: true },
     });
     const roleOf = new Map(members.map((m) => [m.userId, m.role]));
+    const managers = new Set(members.filter((m) => m.manager).map((m) => m.userId));
     const out = new Map<string, Channels>();
     const add = (id: string, ch: Channels) => {
       if (!ch.app && !ch.telegram) return;
@@ -97,7 +98,9 @@ export class NotificationsService {
       const role = roleOf.get(id);
       // Not a member (a client, say): the rule is not theirs to change.
       if (!role) add(id, BOTH);
-      else if (role === 'admin') add(id, rule.admin);
+      // Decided 2026-12-26: a manager told beside the admins follows the admins' setting.
+      else if (role === 'admin' || (type.audience === 'admins' && managers.has(id)))
+        add(id, rule.admin);
       // Types employees may not get are only ever sent to them by the action itself.
       else add(id, type.employees ? rule.employee : BOTH);
     }
@@ -134,6 +137,18 @@ export class NotificationsService {
       })),
       skipDuplicates: true,
     });
+  }
+
+  /**
+   * Decided 2026-12-26 (owner): the organization's admins and, in a store, its managers: for work a
+   * manager does too (stock, tasks, chat with suppliers). Money and people notices use `admins`.
+   */
+  async adminsAndManagers(tx: Tx, organizationId: string): Promise<string[]> {
+    const rows = await tx.membership.findMany({
+      where: { organizationId, status: 'active', ...RUNS_STORE },
+      select: { userId: true },
+    });
+    return rows.map((r) => r.userId);
   }
 
   /** Everyone with an active admin membership. */

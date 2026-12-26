@@ -270,7 +270,7 @@ export function OrgSwitch() {
                 <span className="org-pick-name">
                   <b>{m.organization.name}</b>
                   <span className="muted small">
-                    {m.role === 'admin' ? t('Admin') : t('Employee')} ·{' '}
+                    {m.role === 'admin' ? t('Admin') : m.manager ? t('Manager') : t('Employee')} ·{' '}
                     {t(TYPE_LABEL[m.organization.type])}
                     {bakery ? t(' · opens the Bakery app') : ''}
                   </span>

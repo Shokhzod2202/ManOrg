@@ -2912,4 +2912,11 @@ export const uz: Record<string, string> = {
   'Add {name} to truck': 'Yuk mashinasiga qo‘shish: {name}',
   'Added. Add more {name}': 'Qo‘shildi. Yana qo‘shish: {name}',
   'On hand': 'Qoldiq',
+  Manager: 'Menejer',
+  'Role of {name}': '{name} roli',
+  'everything; logs no hours.': 'hammasi; ish soatini yozmaydi.',
+  'runs the store and logs hours. No payments, expenses, sales reports, people, shift approvals or organization settings.':
+    'do‘konni yuritadi va ish soatini yozadi. To‘lovlar, xarajatlar, savdo hisobotlari, xodimlar, smena tasdiqlari va tashkilot sozlamalari yo‘q.',
+  'stock, own tasks and checkout; logs hours.':
+    'ombor, o‘z vazifalari va kassa; ish soatini yozadi.',
 };

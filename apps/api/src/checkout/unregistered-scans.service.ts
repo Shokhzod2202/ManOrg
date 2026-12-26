@@ -259,7 +259,7 @@ export class UnregisteredScansService {
       if (created || reopened) {
         await this.notifications.notify(tx, {
           organizationId: storeId,
-          userIds: await this.notifications.admins(tx, storeId),
+          userIds: await this.notifications.adminsAndManagers(tx, storeId),
           type: 'checkout.unregistered_scan',
           payload: { reportId: row.id, code: raw },
           dedupeKey: `unregistered_scan:${row.id}:${updated.round}`,

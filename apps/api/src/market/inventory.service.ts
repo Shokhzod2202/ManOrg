@@ -921,7 +921,7 @@ export class InventoryService {
         });
         await this.notifications.notify(tx, {
           organizationId: org.organizationId,
-          userIds: (await this.notifications.admins(tx, org.organizationId)).filter(
+          userIds: (await this.notifications.adminsAndManagers(tx, org.organizationId)).filter(
             (id) => id !== user.userId,
           ),
           type: 'stock.count_submitted',
@@ -1546,7 +1546,8 @@ export class InventoryService {
         const today = localDate(o.timezone, now);
         let n = 0;
         let admins: string[] | null = null;
-        const adminsOf = async () => (admins ??= await this.notifications.admins(tx, o.id));
+        const adminsOf = async () =>
+          (admins ??= await this.notifications.adminsAndManagers(tx, o.id));
         if (o.expiryAlertDays.length) {
           const widest = Math.max(...o.expiryAlertDays);
           const lots = await tx.stockLot.findMany({

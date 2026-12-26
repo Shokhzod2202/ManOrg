@@ -78,7 +78,7 @@ const REPORTS: NavItem = { href: '/app/reports', label: mark('Sales reports'), i
  * person's role. Stores and distributors never see bakery production. The server still checks
  * every call; the menu only hides what a role cannot use.
  */
-export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
+export function navFor(type: OrgType, role: 'admin' | 'employee', manager = false): Nav {
   const admin = role === 'admin';
   if (type === 'distributor') {
     const warehouse: NavItem = { href: '/app/inventory', label: mark('Warehouse'), icon: 'stock' };
@@ -125,7 +125,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
     icon: 'pos',
   };
   const stock: NavItem = { href: '/app/inventory', label: mark('Stock'), icon: 'stock' };
-  if (!admin)
+  if (!admin && !manager)
     return {
       tabs: [TODAY, stock, SCAN, TASKS, MORE],
       groups: [
@@ -143,20 +143,30 @@ export function navFor(type: OrgType, role: 'admin' | 'employee'): Nav {
     label: mark('Suppliers'),
     icon: 'truck',
   };
+  const buying: NavItem[] = [
+    { href: '/app/order', label: mark('New order'), icon: 'plus' },
+    { href: '/app/truck', label: mark('Truck'), icon: 'truckOpen' },
+    { href: '/app/invoices', label: mark('Invoices'), icon: 'receipt' },
+    { href: '/app/suppliers', label: mark('Find suppliers'), icon: 'search' },
+    { href: '/app/products', label: mark('My items'), icon: 'tag' },
+  ];
+  // Decided 2026-12-26 (owner): a Manager runs the store like an admin, without payments, expenses,
+  // sales reports, transfer history, people and AI keys. Organization management opens for joining
+  // and leaving organizations only, as it does for staff.
+  if (manager)
+    return {
+      tabs: [TODAY, distributors, SCAN, stock, MORE],
+      groups: [
+        { name: mark('Buying'), items: buying },
+        { name: mark('Running the store'), items: [CHECKOUT] },
+        { name: mark('Team'), items: [TASKS, SHIFTS, MANUALS] },
+        { name: mark('Organization'), items: [ORGANIZATION] },
+      ],
+    };
   return {
     tabs: [TODAY, distributors, SCAN, stock, MORE],
     groups: [
-      {
-        name: mark('Buying'),
-        items: [
-          { href: '/app/order', label: mark('New order'), icon: 'plus' },
-          { href: '/app/truck', label: mark('Truck'), icon: 'truckOpen' },
-          { href: '/app/invoices', label: mark('Invoices'), icon: 'receipt' },
-          { href: '/app/suppliers', label: mark('Find suppliers'), icon: 'search' },
-          { href: '/app/products', label: mark('My items'), icon: 'tag' },
-          PAYMENTS,
-        ],
-      },
+      { name: mark('Buying'), items: [...buying, PAYMENTS] },
       {
         name: mark('Running the store'),
         items: [

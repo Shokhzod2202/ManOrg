@@ -34,7 +34,7 @@ import {
 import { ConfirmDialog } from '../../../../components/confirm-dialog';
 import { ErrorNote, Loaded } from '../../../../components/ui';
 import { get, post } from '../../../../lib/api';
-import { useSession } from '../../../../lib/session';
+import { runsStore, useSession } from '../../../../lib/session';
 import {
   nextCutoff,
   type PastSupplier,
@@ -77,10 +77,15 @@ export default function DistributorPage() {
   const chats = useLoad(() =>
     get<{ items: { partnerId: string; unread: number }[] }>('/market/chats'),
   );
-  const [tab, setTab] = useState<Tab>('catalog');
+  const seesMoney = org?.role === 'admin';
+  const [picked, setTab] = useState<Tab>('catalog');
+  // An old link to Finance opens Invoices for someone who may not see the money.
+  const tab: Tab = picked === 'finance' && !seesMoney ? 'invoices' : picked;
   const [placed, setPlaced] = useState(false);
   const s = list.data?.items.find((x) => x.organization.id === id && x.status === 'approved');
-  const admin = org?.role === 'admin';
+  const admin = runsStore(org);
+  // Decided 2026-12-26 (owner): money with a supplier is for admins, not for a store's Manager.
+  const tabs = TABS.filter(([k]) => k !== 'finance' || seesMoney);
   // Decided 2026-12-22 (owner): a disconnected supplier opens read-only, for old records.
   const past = useLoad(
     async () =>
@@ -144,7 +149,7 @@ export default function DistributorPage() {
               {/* Decided 2026-12-15 (owner): Auto Stock In is switched only in the Suppliers list,
                   beside each supplier; this page keeps to ordering. */}
               <nav className="tabs" role="tablist" aria-label={s.organization.name}>
-                {TABS.map(([k, label, icon]) => (
+                {tabs.map(([k, label, icon]) => (
                   <button
                     key={k}
                     type="button"
@@ -278,6 +283,7 @@ function Disconnect({ s }: { s: Supplier }) {
 /** A disconnected supplier: its invoices and money only, and a way to connect again. */
 function PastSupplierPage({ p, storeName }: { p: PastSupplier; storeName: string }) {
   const s = pastAsSupplier(p);
+  const seesMoney = useSession().org?.role === 'admin';
   const [tab, setTab] = useState<'invoices' | 'finance'>('invoices');
   const act = useAction();
   const [asked, setAsked] = useState(false);
@@ -320,19 +326,21 @@ function PastSupplierPage({ p, storeName }: { p: PastSupplier; storeName: string
             ['invoices', mark('Invoices'), 'receipt'],
             ['finance', mark('Finance'), 'wallet'],
           ] as const
-        ).map(([k, label, icon]) => (
-          <button
-            key={k}
-            type="button"
-            role="tab"
-            aria-selected={tab === k}
-            className={tab === k ? 'on' : ''}
-            onClick={() => setTab(k)}
-          >
-            <Icon name={icon} size={18} />
-            <span>{tabLabel(label)}</span>
-          </button>
-        ))}
+        )
+          .filter(([k]) => k !== 'finance' || seesMoney)
+          .map(([k, label, icon]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              className={tab === k ? 'on' : ''}
+              onClick={() => setTab(k)}
+            >
+              <Icon name={icon} size={18} />
+              <span>{tabLabel(label)}</span>
+            </button>
+          ))}
       </nav>
       {tab === 'invoices' ? <SupplierInvoices s={s} storeName={storeName} /> : <Money s={s} />}
     </>

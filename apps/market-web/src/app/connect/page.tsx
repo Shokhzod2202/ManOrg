@@ -6,7 +6,7 @@ import { SiteBrand } from '../../components/top-bar';
 import { ErrorNote } from '../../components/ui';
 import { ApiError, get, post } from '../../lib/api';
 import { nextQuery } from '../../lib/next-page';
-import { useSession } from '../../lib/session';
+import { runsStore, useSession } from '../../lib/session';
 import { useAction } from '../../lib/use-load';
 import { t } from '../../lib/i18n';
 
@@ -49,8 +49,8 @@ function Connect() {
 
   // After sign-up or sign-in the person comes back here with auto=1.
   const back = `/connect?to=${encodeURIComponent(to)}&key=${encodeURIComponent(key)}&auto=1`;
-  const stores = orgs.filter((m) => m.organization.type === 'contractor' && m.role === 'admin');
-  const staffOnly = orgs.some((m) => m.organization.type === 'contractor' && m.role !== 'admin');
+  const stores = orgs.filter((m) => m.organization.type === 'contractor' && runsStore(m));
+  const staffOnly = orgs.some((m) => m.organization.type === 'contractor' && !runsStore(m));
   const chosen = stores.find((m) => m.organization.id === storeId) ?? stores[0] ?? null;
 
   useEffect(() => {

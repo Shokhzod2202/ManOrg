@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ErrorNote } from './ui';
 import { get, post } from '../lib/api';
 import { shortDate } from '../lib/format';
-import { useSession } from '../lib/session';
+import { runsStore, useSession } from '../lib/session';
 import { useAction, useLoad } from '../lib/use-load';
 import { intl, t } from '../lib/i18n';
 import { localDate } from '../lib/dates';
@@ -79,7 +79,7 @@ export function ChangesWaiting({
   supplierOf?: (orderId: string) => string | undefined;
 }) {
   const { org } = useSession();
-  const admin = org?.role === 'admin';
+  const admin = runsStore(org);
   const state = useLoad(() => get<{ items: Change[] }>('/order-change-requests?status=open'));
   const act = useAction();
   const items = state.data?.items ?? [];

@@ -2861,4 +2861,10 @@ export const ko: Record<string, string> = {
   'Add {name} to truck': '{name} 트럭에 담기',
   'Added. Add more {name}': '담았습니다. {name} 더 담기',
   'On hand': '재고',
+  Manager: '매니저',
+  'Role of {name}': '{name}의 역할',
+  'everything; logs no hours.': '모든 권한. 근무 시간은 기록하지 않습니다.',
+  'runs the store and logs hours. No payments, expenses, sales reports, people, shift approvals or organization settings.':
+    '매장을 운영하고 근무 시간을 기록합니다. 결제, 지출, 매출 보고서, 직원 관리, 근무 승인, 조직 설정은 할 수 없습니다.',
+  'stock, own tasks and checkout; logs hours.': '재고, 본인 작업, 계산. 근무 시간을 기록합니다.',
 };

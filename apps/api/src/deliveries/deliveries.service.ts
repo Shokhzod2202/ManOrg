@@ -1,5 +1,5 @@
 import { isSeller } from '../common/org-types';
-import { byProductOrder, productOrder } from '../common/memberships';
+import { byProductOrder, productOrder, RUNS_STORE } from '../common/memberships';
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { actorFor, AuditService } from '../audit/audit.service';
@@ -28,6 +28,14 @@ interface LineInput {
   productId: string;
   deliveredQuantity: number;
 }
+
+/**
+ * How much money a person sees on a delivery: everything, only prices and values (a store's
+ * manager, decided 2026-12-26: not what was paid or is owed), or none.
+ */
+type Money = 'all' | 'prices' | 'none';
+const moneyFor = (org: OrgContext): Money =>
+  orgCan(org, 'finance.view') ? 'all' : orgCan(org, 'invoices.read') ? 'prices' : 'none';
 
 @Injectable()
 export class DeliveriesService {
@@ -157,7 +165,7 @@ export class DeliveriesService {
     return this.db.run(dbContext(user, org), async (tx) => {
       const link = await this.link(tx, org, contractorId);
       const existing = await this.find(tx, org.organizationId, contractorId, date);
-      if (existing) return this.present(tx, existing.id, orgCan(org, 'finance.view'));
+      if (existing) return this.present(tx, existing.id, moneyFor(org));
       const order = await this.order(tx, org.organizationId, contractorId, date);
       const { timezone } = await this.provider(tx, org.organizationId);
       const time = approx(link);
@@ -290,7 +298,7 @@ export class DeliveriesService {
           payload: { deliveryId: d.id, deliveryDate: isoOf(d.deliveryDate), byId: user.userId },
         });
         // Decided 2026-12-03: connected Telegram groups get the numbers.
-        await queueDeliveryPosts(tx, 'delivery.completed', await this.present(tx, d.id, false));
+        await queueDeliveryPosts(tx, 'delivery.completed', await this.present(tx, d.id, 'none'));
         // Decided 2026-12-07: a store that does not approve deliveries gets it confirmed at once.
         await this.autoConfirm(tx, user, org, d);
       },
@@ -368,7 +376,7 @@ export class DeliveriesService {
       'confirmed',
       'delivery.confirm',
       async (tx, d) => {
-        await queueDeliveryPosts(tx, 'delivery.confirmed', await this.present(tx, d.id, false));
+        await queueDeliveryPosts(tx, 'delivery.confirmed', await this.present(tx, d.id, 'none'));
         // The transaction is in the seller's organization here (for its audit entry).
         await this.stockIn(tx, user, d.id, d.organizationId);
         await this.paymentRequests.afterDelivery(tx, d.id);
@@ -465,9 +473,9 @@ export class DeliveriesService {
       await queueDeliveryPosts(
         tx,
         'delivery.change_requested',
-        await this.present(tx, d.id, false),
+        await this.present(tx, d.id, 'none'),
       );
-      return this.present(tx, d.id, orgCan(org, 'finance.view'));
+      return this.present(tx, d.id, moneyFor(org));
     });
   }
 
@@ -609,9 +617,9 @@ export class DeliveriesService {
       await queueDeliveryPosts(
         tx,
         approve ? 'delivery.change_approved' : 'delivery.change_rejected',
-        await this.present(tx, id, false),
+        await this.present(tx, id, 'none'),
       );
-      return this.present(tx, id, orgCan(org, 'finance.view'));
+      return this.present(tx, id, moneyFor(org));
     });
   }
 
@@ -635,7 +643,7 @@ export class DeliveriesService {
       });
       // One at a time: presenting a delivery looks into the provider's products briefly.
       const items = [];
-      for (const r of rows) items.push(await this.present(tx, r.id, orgCan(org, 'finance.view')));
+      for (const r of rows) items.push(await this.present(tx, r.id, moneyFor(org)));
       return { items, nextCursor: null };
     });
   }
@@ -650,7 +658,7 @@ export class DeliveriesService {
         select: { id: true },
       });
       if (!d) throw Errors.notFound('Delivery');
-      return this.present(tx, id, orgCan(org, 'finance.view'));
+      return this.present(tx, id, moneyFor(org));
     });
   }
 
@@ -804,7 +812,7 @@ export class DeliveriesService {
   ): Promise<string[]> {
     await switchOrganization(tx, contractorOrgId);
     const admins = await tx.membership.findMany({
-      where: { organizationId: contractorOrgId, status: 'active', role: 'admin' },
+      where: { organizationId: contractorOrgId, status: 'active', ...RUNS_STORE },
       select: { userId: true },
     });
     await switchOrganization(tx, providerId);
@@ -832,7 +840,7 @@ export class DeliveriesService {
     return localDate(timezone);
   }
 
-  async present(tx: Tx, id: string, money = true) {
+  async present(tx: Tx, id: string, money: Money = 'all') {
     const d = await tx.delivery.findUniqueOrThrow({
       where: { id },
       include: {
@@ -897,9 +905,10 @@ export class DeliveriesService {
         deliveredQuantity: l.deliveredQuantity,
         difference: l.deliveredQuantity - l.orderedQuantity,
         isUnordered: l.isUnordered,
-        ...(money ? { unitPrice: l.unitPrice, lineValue: l.lineValue } : {}),
+        ...(money !== 'none' ? { unitPrice: l.unitPrice, lineValue: l.lineValue } : {}),
       })),
-      ...(money ? await this.money(tx, d.id, d.totalValue) : {}),
+      ...(money === 'all' ? await this.money(tx, d.id, d.totalValue) : {}),
+      ...(money === 'prices' ? { totalValue: d.totalValue } : {}),
       pendingChange: pending
         ? {
             id: pending.id,

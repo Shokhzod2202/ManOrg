@@ -446,7 +446,10 @@ export class TasksService {
       });
       await this.notifications.notify(tx, {
         organizationId: org.organizationId,
-        userIds: await this.notifications.admins(tx, org.organizationId),
+        // A manager who finished their own task is not told about it.
+        userIds: (await this.notifications.adminsAndManagers(tx, org.organizationId)).filter(
+          (id) => id !== user.userId,
+        ),
         type: 'task.completed',
         payload: {
           taskId: task.id,
@@ -621,7 +624,7 @@ export class TasksService {
           include: { assignees: { select: { employeeId: true } } },
         });
         if (!tasks.length) return 0;
-        const admins = await this.notifications.admins(tx, o.id);
+        const admins = await this.notifications.adminsAndManagers(tx, o.id);
         const people = await orgPeople(
           tx,
           o.id,

@@ -244,6 +244,7 @@ export function NameAndLogoSection({ p, onSaved }: { p: Profile; onSaved: (p: Pr
 interface Member {
   id: string;
   role: 'admin' | 'employee';
+  manager?: boolean;
   owner: boolean;
   version: number;
   user: { id: string; name: string; email: string | null };
@@ -307,7 +308,13 @@ export function AdminsSection() {
                         {self ? ` (${t('you')})` : ''}
                       </b>
                       <span className="muted small">
-                        {m.owner ? t('Owner') : m.role === 'admin' ? t('Admin') : t('Staff')}
+                        {m.owner
+                          ? t('Owner')
+                          : m.role === 'admin'
+                            ? t('Admin')
+                            : m.manager
+                              ? t('Manager')
+                              : t('Staff')}
                       </span>
                     </span>
                     {isOwner && !self && !m.owner ? (

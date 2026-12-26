@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors';
+import { RUNS_STORE } from '../common/memberships';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
 import { addDays } from '../common/time';
 import { DatabaseService } from '../database/database.service';
@@ -582,9 +583,14 @@ export class OrderAutomationService {
       const usable = named.filter((l) => l.available);
       await switchOrganization(tx, storeId);
       if (placed || !usable.length) return 0;
-      // Only the person who set it up, while still an admin; else the store's admins.
+      // Only the person who set it up, while still an admin or manager; else all of them.
       const member = await tx.membership.findFirst({
-        where: { organizationId: storeId, userId: so.createdById, status: 'active', role: 'admin' },
+        where: {
+          organizationId: storeId,
+          userId: so.createdById,
+          status: 'active',
+          ...RUNS_STORE,
+        },
         select: { userId: true },
       });
       let drafted = false;
@@ -654,7 +660,7 @@ export class OrderAutomationService {
     if (!to) {
       await switchOrganization(tx, storeId);
       const admins = await tx.membership.findMany({
-        where: { organizationId: storeId, status: 'active', role: 'admin' },
+        where: { organizationId: storeId, status: 'active', ...RUNS_STORE },
         select: { userId: true },
       });
       await switchOrganization(tx, sellerId);

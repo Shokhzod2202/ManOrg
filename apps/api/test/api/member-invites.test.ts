@@ -72,6 +72,7 @@ describe('POST /members/invite', () => {
         id: expect.any(String),
         email,
         role: 'admin',
+        manager: false,
         invitedBy: w.a.admin.userId,
         expiresAt: expect.any(String),
         createdAt: expect.any(String),

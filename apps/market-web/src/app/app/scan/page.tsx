@@ -20,7 +20,7 @@ import { won } from '../../../lib/format';
 import { scanConfirmCopy } from '../../../lib/scan-confirm';
 import { parseScaleBarcode, type ScaleLabel } from '../../../lib/scale-barcode';
 import { UNSURE_MS } from '../../../lib/barcode';
-import { useSession } from '../../../lib/session';
+import { runsStore, useSession } from '../../../lib/session';
 import { useAction } from '../../../lib/use-load';
 import { t } from '../../../lib/i18n';
 
@@ -64,7 +64,7 @@ export default function Scan() {
   const [passError, setPassError] = useState<string | null>(null);
   const [ordering, setOrdering] = useState(false);
   // Decided 2026-12-17 (owner): a store admin orders the item from a supplier here (orders.place).
-  const canOrder = org?.role === 'admin' && org.organization.type === 'contractor';
+  const canOrder = runsStore(org) && org?.organization.type === 'contractor';
   const act = useAction();
   const unknownScale = unknown ? parseScaleBarcode(unknown) : null;
   const result = useRef<HTMLDivElement>(null);
@@ -258,7 +258,7 @@ export default function Scan() {
               </span>
             </>
           )}
-          {org?.role === 'admin' ? (
+          {runsStore(org) ? (
             <Link
               className="btn ghost"
               href={`/app/products?barcode=${encodeURIComponent(unknownScale?.itemCode ?? unknown)}`}

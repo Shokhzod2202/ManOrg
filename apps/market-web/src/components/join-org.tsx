@@ -26,6 +26,7 @@ export interface MyOrg {
   membershipId: string;
   status: 'active' | 'pending';
   role: 'admin' | 'employee';
+  manager?: boolean;
   owner: boolean;
   requestedAt: string;
   canRestore: boolean;
@@ -275,7 +276,13 @@ export function MyOrganizations({ refreshKey = 0 }: { refreshKey?: number }) {
                   <b>{m.organization.name}</b>
                   <span className="muted small block">
                     {t(KIND_CHIPS.find((k) => k.type === m.organization.type)?.label ?? '')} ·{' '}
-                    {m.owner ? t('Owner') : m.role === 'admin' ? t('Admin') : t('Employee')}
+                    {m.owner
+                      ? t('Owner')
+                      : m.role === 'admin'
+                        ? t('Admin')
+                        : m.manager
+                          ? t('Manager')
+                          : t('Employee')}
                   </span>
                   {d ? (
                     <span className="small block bad-text">

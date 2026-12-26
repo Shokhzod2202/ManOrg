@@ -275,6 +275,8 @@ export class SupportService {
             where: { id: open.id },
             data: {
               role: open.owner ? 'admin' : input.role,
+              // Support gives admin or staff; a manager is made by the store's own admins.
+              manager: false,
               status: 'active',
               ...(open.status === 'pending' ? { decidedById: user.userId, decidedAt: now } : {}),
               version: { increment: 1 },

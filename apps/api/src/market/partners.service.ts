@@ -102,7 +102,7 @@ export class PartnersService {
     payload: Prisma.InputJsonObject,
   ) {
     await this.inside(tx, partnerId, me, async () => {
-      const admins = await this.notifications.admins(tx, partnerId);
+      const admins = await this.notifications.adminsAndManagers(tx, partnerId);
       await this.notifications.notify(tx, {
         organizationId: partnerId,
         userIds: admins,
