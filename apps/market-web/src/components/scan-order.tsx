@@ -56,12 +56,15 @@ export function ScanOrderSheet({
   productName,
   onClose,
   suggest,
+  onAdded,
 }: {
   productId: string;
   productName: string;
   onClose: () => void;
   /** Items to start at, e.g. the reorder suggestion from Stock (decided 2026-12-23). */
   suggest?: number;
+  /** After it went on a truck or into an order. */
+  onAdded?: () => void;
 }) {
   const state = useLoad(
     () => get<{ items: Offer[] }>(`/market/products/${productId}/offers`),
@@ -141,7 +144,10 @@ export function ScanOrderSheet({
                   key={`${o.supplier.id}:${o.product.id}`}
                   offer={o}
                   suggest={suggest}
-                  onChanged={() => state.reload()}
+                  onChanged={() => {
+                    onAdded?.();
+                    void state.reload();
+                  }}
                 />
               ))}
             </div>
