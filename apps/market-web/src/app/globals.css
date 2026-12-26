@@ -57,6 +57,8 @@
       ) +
       var(--tg-content-safe-area-inset-bottom, 0px)
   );
+  /* What the tab bar, and everything that sits on it, keeps free below the pill. */
+  --tab-safe: var(--safe-bottom);
 }
 /* 20px is enough to lift the labels off the home-indicator pill when env() is 0.
    A reported inset (usually 34px) is larger and wins. The class covers iOS, where
@@ -68,6 +70,14 @@
 }
 html.ios-standalone {
   --safe-bottom-floor: 20px;
+}
+/* Decided 2026-12-27 (owner): in the iPhone home-screen app the floating pill sits as low as
+   the Bakery app's, 10px above the screen edge. The Bakery page is not viewport-fit=cover, so
+   its inset is 0 there; ours reported 34px and lifted the bar by that much. The labels still
+   clear the home line. Classic is flush with the edge and keeps the inset inside the bar, and
+   pop-ups keep --safe-bottom. */
+html.ios-standalone:not([data-theme='classic']) {
+  --tab-safe: var(--tg-content-safe-area-inset-bottom, 0px);
 }
 * {
   box-sizing: border-box;
@@ -578,17 +588,17 @@ main.content {
   position: fixed;
   left: 12px;
   right: 12px;
-  /* The 10px float matches the Bakery Modern bar (bottom: 10px + the safe area).
-     The safe area stays padding under the pill, and part of the height, so the
-     labels clear the home indicator. The pill face is ::before and is only
-     --tab-body tall, so that padding stays clear of the painted bar. The Scan
+  /* The 10px float matches the Bakery Modern bar. --tab-safe is padding under the
+     pill, and part of the height; it is 0 in the iPhone home-screen app (see above).
+     The pill face is ::before and is only --tab-body tall, so that padding stays
+     clear of the painted bar. The Scan
      button may stick out above the pill; overflow stays visible so it does not
      grow this box. */
   bottom: var(--tab-float);
   height: var(--tab-body);
-  height: calc(var(--tab-body) + var(--safe-bottom));
+  height: calc(var(--tab-body) + var(--tab-safe));
   padding: var(--tab-pad) var(--tab-pad) 0px;
-  padding-bottom: var(--safe-bottom);
+  padding-bottom: var(--tab-safe);
   background: transparent;
   display: flex;
   justify-content: space-around;
@@ -709,14 +719,14 @@ main.content {
     /* What a page scrolls to (scrollIntoView, #anchors) stops under the top bar. */
     scroll-padding-top: 64px;
     /* The bar's body, its float and the safe-area padding, plus a little room. */
-    scroll-padding-bottom: calc(var(--tab-body) + var(--tab-float) + var(--safe-bottom) + 24px);
+    scroll-padding-bottom: calc(var(--tab-body) + var(--tab-float) + var(--tab-safe) + 24px);
   }
   .top {
     padding-top: max(8px, env(safe-area-inset-top));
   }
   /* The last row always clears the taller bar: body, float and the safe area. */
   main.content {
-    padding-bottom: calc(var(--tab-body) + 24px + var(--tab-float) + var(--safe-bottom));
+    padding-bottom: calc(var(--tab-body) + 24px + var(--tab-float) + var(--tab-safe));
   }
   .tabbar {
     position: absolute;
@@ -853,7 +863,7 @@ main.content:has(.map-page) {
   display: flex;
   max-width: none;
   /* Stops at the top of the floating tab bar (66px pill, its float and the safe area). */
-  padding: 0 0 calc(var(--tab-body) + var(--tab-float) + var(--safe-bottom));
+  padding: 0 0 calc(var(--tab-body) + var(--tab-float) + var(--tab-safe));
 }
 .map-page {
   flex: 1 1 auto;
@@ -1506,18 +1516,16 @@ html.has-app-height .order-review {
 }
 @media (max-width: 899px) {
   .order-review-wrap {
-    padding-bottom: calc(var(--tab-float) + var(--tab-body) + var(--safe-bottom) + 10px);
+    padding-bottom: calc(var(--tab-float) + var(--tab-body) + var(--tab-safe) + 10px);
   }
   .order-review {
-    max-height: calc(100vh - var(--tab-float) - var(--tab-body) - var(--safe-bottom) - 10px - 48px);
-    max-height: calc(
-      100dvh - var(--tab-float) - var(--tab-body) - var(--safe-bottom) - 10px - 48px
-    );
+    max-height: calc(100vh - var(--tab-float) - var(--tab-body) - var(--tab-safe) - 10px - 48px);
+    max-height: calc(100dvh - var(--tab-float) - var(--tab-body) - var(--tab-safe) - 10px - 48px);
   }
   html.has-app-height .order-review {
     max-height: calc(
       var(--app-height) - var(--app-top, 0px) - var(--tab-float) - var(--tab-body) -
-        var(--safe-bottom) - 10px - 48px
+        var(--tab-safe) - 10px - 48px
     );
   }
 }
@@ -1869,7 +1877,7 @@ button.cam-next:hover {
 .scan-result,
 .scan-count-form,
 .scan-history {
-  scroll-margin-bottom: calc(var(--tab-body) + var(--tab-float) + var(--safe-bottom) + 24px);
+  scroll-margin-bottom: calc(var(--tab-body) + var(--tab-float) + var(--tab-safe) + 24px);
 }
 /* Four stock actions. Two columns: Stock in | Log Count, then Write off | Sold. */
 .scan-moves {
@@ -1901,7 +1909,7 @@ button.scan-history-toggle:hover {
   z-index: 40;
   align-items: flex-end;
   padding: max(12px, env(safe-area-inset-top, 0px)) 12px
-    calc(var(--tab-body) + var(--tab-float) + var(--safe-bottom) + 16px);
+    calc(var(--tab-body) + var(--tab-float) + var(--tab-safe) + 16px);
 }
 .sheet-wrap.scan-confirm-wrap .scan-confirm {
   border-radius: var(--radius);
@@ -1931,7 +1939,7 @@ button.scan-history-toggle:hover {
 .sheet-wrap.scan-order-wrap {
   z-index: 40;
   padding: max(12px, env(safe-area-inset-top, 0px)) 0
-    calc(var(--tab-body) + var(--tab-float) + var(--safe-bottom) + 8px);
+    calc(var(--tab-body) + var(--tab-float) + var(--tab-safe) + 8px);
 }
 .sheet-wrap.scan-order-wrap .scan-order {
   border-radius: var(--radius);
@@ -2156,7 +2164,7 @@ button.scan-history-toggle:hover {
 /* The change bar stays in view above the 66px tab bar while you scroll the list. */
 .bulk-bar {
   position: sticky;
-  bottom: calc(var(--tab-body) + var(--tab-float) + var(--safe-bottom) + 8px);
+  bottom: calc(var(--tab-body) + var(--tab-float) + var(--tab-safe) + 8px);
   z-index: 6;
   display: grid;
   gap: 10px;
@@ -2486,7 +2494,7 @@ button.scan-history-toggle:hover {
 }
 .chat-compose {
   position: sticky;
-  bottom: calc(96px + var(--safe-bottom));
+  bottom: calc(96px + var(--tab-safe));
   display: flex;
   align-items: flex-end;
   gap: 8px;
@@ -2704,7 +2712,7 @@ a.grow:hover {
 .order-pill {
   position: sticky;
   /* Just above the tab bar, including the safe-area padding under its labels. */
-  bottom: calc(var(--tab-float) + var(--tab-body) + var(--safe-bottom) + 10px);
+  bottom: calc(var(--tab-float) + var(--tab-body) + var(--tab-safe) + 10px);
   z-index: 10;
   justify-self: center;
   display: inline-flex;
@@ -5158,7 +5166,7 @@ a.inbox-row .grow b {
 .ns-save {
   position: sticky;
   z-index: 2;
-  bottom: calc(96px + var(--safe-bottom));
+  bottom: calc(96px + var(--tab-safe));
   display: flex;
   align-items: center;
   justify-content: flex-end;

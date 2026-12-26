@@ -125,8 +125,49 @@ test('the phone shell stays inside the viewport', async ({ page }) => {
   }
 });
 
-test('an iOS standalone floor is 20px and a real inset replaces it', async ({ page }) => {
-  await mockStore(page, { orgType: 'distributor' });
+/** The top of the iPhone's home line: 5px tall, 8px above the screen edge. */
+const HOME_LINE_TOP = 13;
+
+for (const orgType of ['contractor', 'distributor'] as const) {
+  for (const theme of ['modern', 'warm', 'night'] as const satisfies readonly Theme[]) {
+    test(`the iPhone home-screen bar sits as low as the Bakery bar (${orgType}, ${theme})`, async ({
+      page,
+    }) => {
+      await mockStore(page, { orgType, theme });
+      await page.goto('/app/settings');
+      await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+      await page.evaluate(() => document.documentElement.classList.add('ios-standalone'));
+      // Decided 2026-12-27 (owner): 10px above the edge, whatever inset the phone reports.
+      for (const inset of [0, 34]) {
+        await deviceInset(page, inset);
+        const vh = page.viewportSize()!.height;
+        const bar = (await page.locator('nav.tabbar').boundingBox())!;
+        expect(bar.height).toBeCloseTo(66, 0);
+        expect(vh - (bar.y + bar.height)).toBeCloseTo(10, 0);
+        await expectLabelsAboveInset(page, HOME_LINE_TOP);
+      }
+      // The last row still clears the bar.
+      await page.locator(SCROLLER).evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+      });
+      await page.waitForTimeout(150);
+      const bar = (await page.locator('nav.tabbar').boundingBox())!;
+      const last = page.locator('main.content .stack').first().locator(':scope > :last-child');
+      const box = (await last.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(bar.y + 1);
+      // Telegram's own chrome is still added.
+      await page.evaluate(() => {
+        document.documentElement.style.setProperty('--tg-content-safe-area-inset-bottom', '20px');
+      });
+      expect(await padding(page)).toBe('20px');
+    });
+  }
+}
+
+test('Classic keeps a 20px floor on an iPhone home screen, and a real inset replaces it', async ({
+  page,
+}) => {
+  await mockStore(page, { orgType: 'distributor', theme: 'classic' });
   await page.goto('/app/settings');
   await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
   await page.evaluate(() => document.documentElement.classList.add('ios-standalone'));

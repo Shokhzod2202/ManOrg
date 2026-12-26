@@ -33,17 +33,33 @@ describe('tab bar safe area', () => {
   });
 
   it('adds that inset under the tab labels and into the bar height', () => {
-    for (const css of [marketCss, clientCss]) {
-      expect(css).toContain('padding-bottom: var(--safe-bottom)');
-      expect(css).toContain('height: calc(var(--tab-body) + var(--safe-bottom))');
+    // The store app's bar has its own inset (--tab-safe), which is --safe-bottom by default.
+    expect(marketCss).toContain('--tab-safe: var(--safe-bottom);');
+    for (const [css, inset] of [
+      [marketCss, '--tab-safe'],
+      [clientCss, '--safe-bottom'],
+    ] as const) {
+      expect(css).toContain(`padding-bottom: var(${inset})`);
+      expect(css).toContain(`height: calc(var(--tab-body) + var(${inset}))`);
       expect(css).toContain('bottom: var(--tab-float)');
     }
+  });
+
+  it('drops the device inset under the floating pill in the iPhone home-screen app only', () => {
+    // Decided 2026-12-27 (owner): as low as the Bakery bar. Classic keeps the inset.
+    expect(marketCss).toContain(
+      `html.ios-standalone:not([data-theme='classic']) {
+  --tab-safe: var(--tg-content-safe-area-inset-bottom, 0px);
+}`,
+    );
+    // Pop-ups still clear the home line.
+    expect(marketCss).toContain('padding-bottom: calc(28px + var(--safe-bottom))');
   });
 
   it('pins the review sheet above the tab bar with the shared inset', () => {
     expect(marketCss).toContain('.order-review-scroll');
     expect(marketCss).toContain(
-      'padding-bottom: calc(var(--tab-float) + var(--tab-body) + var(--safe-bottom) + 10px)',
+      'padding-bottom: calc(var(--tab-float) + var(--tab-body) + var(--tab-safe) + 10px)',
     );
     const block = marketCss.slice(marketCss.indexOf('.order-review-scroll'));
     expect(block).toContain('overflow-y: auto');
@@ -56,7 +72,7 @@ describe('tab bar safe area', () => {
 
   it('pads the store shell scroller for the taller bar', () => {
     expect(marketCss).toContain(
-      'padding-bottom: calc(var(--tab-body) + 24px + var(--tab-float) + var(--safe-bottom))',
+      'padding-bottom: calc(var(--tab-body) + 24px + var(--tab-float) + var(--tab-safe))',
     );
     expect(clientPage).toContain(
       'padding: 12px 14px calc(var(--tab-float) + var(--tab-body) + var(--safe-bottom) + 34px)',
