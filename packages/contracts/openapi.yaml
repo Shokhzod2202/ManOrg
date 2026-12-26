@@ -10644,6 +10644,64 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-suppliers/{id}/logo:
+    post:
+      operationId: setCustomSupplierLogo
+      summary: Give a private supplier a logo (store admins)
+      description: >-
+        Decided 2026-12-26 (owner): a Manual supplier can have a logo, shown in a round cutout in
+        the Suppliers list and on its page. JPEG, PNG or WebP up to 5 MB, checked by its content and
+        kept as a 256 px square copy. A new upload replaces the old one; files are never deleted. A
+        public supplier's logo shows in search, and comes along when another store adds a copy.
+        Audited (custom_supplier.logo).
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: The supplier with its new logo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplier' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413':
+          description: The picture is larger than 5 MB.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      operationId: removeCustomSupplierLogo
+      summary: Take a private supplier's logo off (store admins)
+      description: The stored file is kept; only the link to it is cleared. Audited.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: The supplier without a logo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplier' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /market/custom-suppliers/{id}/merge:
     post:
       operationId: mergeCustomSupplier
@@ -10878,10 +10936,12 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [id, name, phone, note, sharedBy, itemCount, addedAs]
+                      required: [id, name, logoUrl, phone, note, sharedBy, itemCount, addedAs]
                       properties:
                         id: { type: string, format: uuid }
                         name: { type: string }
+                        logoUrl:
+                          { type: [string, 'null'], description: The owner store's logo for it. }
                         phone: { type: [string, 'null'] }
                         note: { type: [string, 'null'] }
                         sharedBy: { type: string, description: The owner store's name. }
@@ -20137,10 +20197,13 @@ components:
           type: integer
     CustomSupplier:
       type: object
-      required: [id, name, phone, note, archived, mergedInto, autoStockIn, public, version]
+      required: [id, name, logoUrl, phone, note, archived, mergedInto, autoStockIn, public, version]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
+        logoUrl:
+          type: [string, 'null']
+          description: Short-lived link to the logo the store gave it (decided 2026-12-26).
         phone: { type: [string, 'null'] }
         note: { type: [string, 'null'] }
         archived: { type: boolean }

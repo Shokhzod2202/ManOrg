@@ -1847,6 +1847,7 @@ export const ru: Record<string, string> = {
   'Reason, e.g. free coffee': 'Причина, например бесплатный кофе',
   'Use points': 'Использовать баллы',
   'Change logo': 'Изменить логотип',
+  'The logo, shown round in your Suppliers list.': 'Логотип, круглый в вашем списке поставщиков.',
   'Remove logo': 'Удалить логотип',
   'Upload logo': 'Загрузить логотип',
   'Your logo, shown round to the stores you supply and to your shoppers.':

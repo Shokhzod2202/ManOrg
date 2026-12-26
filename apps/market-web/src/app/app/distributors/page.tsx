@@ -20,6 +20,7 @@ interface Totals {
 interface ManualSupplier {
   id: string;
   name: string;
+  logoUrl: string | null;
   phone: string | null;
   archived: boolean;
   mergedInto: { id: string } | null;
@@ -234,9 +235,7 @@ export default function Suppliers() {
                     className="list-row"
                     data-testid="manual-supplier"
                   >
-                    <span className="ico">
-                      <Icon name="store" />
-                    </span>
+                    <SupplierLogo org={{ type: 'store', logoUrl: m.logoUrl }} />
                     <span className="grow">
                       <b>{m.name}</b>
                       <span className="muted small">
