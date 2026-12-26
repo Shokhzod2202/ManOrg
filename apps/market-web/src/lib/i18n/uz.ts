@@ -2908,4 +2908,8 @@ export const uz: Record<string, string> = {
     'Smenani ish joyingizdan {m} m ichida boshlash mumkin.',
   'Checking where you are…': 'Joylashuvingiz tekshirilmoqda…',
   '{h} h {m} min': '{h} soat {m} daqiqa',
+  'about 1 day left': 'taxminan 1 kunga yetadi',
+  'Add {name} to truck': 'Yuk mashinasiga qo‘shish: {name}',
+  'Added. Add more {name}': 'Qo‘shildi. Yana qo‘shish: {name}',
+  'On hand': 'Qoldiq',
 };

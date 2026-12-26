@@ -2898,4 +2898,8 @@ export const ru: Record<string, string> = {
     'Начать смену можно в пределах {m} м от рабочего места.',
   'Checking where you are…': 'Проверяем, где вы…',
   '{h} h {m} min': '{h} ч {m} мин',
+  'about 1 day left': 'осталось около 1 дн.',
+  'Add {name} to truck': 'Добавить на машину: {name}',
+  'Added. Add more {name}': 'Добавлено. Добавить ещё: {name}',
+  'On hand': 'Остаток',
 };

@@ -2857,4 +2857,8 @@ export const ko: Record<string, string> = {
   'Start shift works within {m} m of your workplace.': '출근은 근무지 {m}m 이내에서만 됩니다.',
   'Checking where you are…': '위치 확인 중…',
   '{h} h {m} min': '{h}시간 {m}분',
+  'about 1 day left': '약 1일분 남음',
+  'Add {name} to truck': '{name} 트럭에 담기',
+  'Added. Add more {name}': '담았습니다. {name} 더 담기',
+  'On hand': '재고',
 };
