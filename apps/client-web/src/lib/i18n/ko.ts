@@ -39,7 +39,7 @@ export const ko: Record<string, string> = {
   'App price': '앱 가격',
   'App-only prices': '앱 전용 가격',
   Apps: '애플리케이션',
-  'At least 8 characters.': '8자 이상.',
+  'At least 10 characters.': '10자 이상.',
   Back: '뒤로',
   'Back to sign in': '로그인으로 돌아가기',
   Barcode: '바코드',

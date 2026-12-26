@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ko } from './i18n/ko';
 import { uz } from './i18n/uz';
 import { ru } from './i18n/ru';
-import { setLocale, t } from './i18n';
+import { countKey, setLocale, t } from './i18n';
 import { count } from './format';
 
 const STRING = String.raw`(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')`;
@@ -79,5 +79,20 @@ describe('languages (decided 2026-12-08)', () => {
     setLocale('en');
     expect(count(1, 'item')).toBe('1 item');
     expect(t('Hi, {name}', { name: 'Mina' })).toBe('Hi, Mina');
+  });
+
+  it('uses singular stock label and 10-character password hint', () => {
+    setLocale('en');
+    expect(t(countKey(1, 'item in stock'), { n: '1' })).toBe('1 item in stock');
+    expect(t(countKey(3, 'item in stock'), { n: '3' })).toBe('3 items in stock');
+    expect(t('At least 10 characters.')).toBe('At least 10 characters.');
+    for (const dict of [ko, uz, ru]) {
+      expect(dict['{n} item in stock'], 'singular stock label').toBeDefined();
+      expect(dict['At least 10 characters.'], 'password hint').toBeDefined();
+    }
+    setLocale('ru');
+    expect(count(1, 'item in stock')).toBe(ru['{n} item in stock']!.replace('{n}', '1'));
+    expect(count(3, 'item in stock')).toBe(ru['few: {n} items in stock']!.replace('{n}', '3'));
+    setLocale('en');
   });
 });

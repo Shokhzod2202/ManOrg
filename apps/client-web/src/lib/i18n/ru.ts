@@ -40,7 +40,7 @@ export const ru: Record<string, string> = {
   'App price': 'Цена в приложении',
   'App-only prices': 'Цены только для приложения',
   Apps: 'Приложения',
-  'At least 8 characters.': 'Не менее 8 символов.',
+  'At least 10 characters.': 'Не менее 10 символов.',
   Back: 'Назад',
   'Back to sign in': 'Назад ко входу',
   Barcode: 'Штрихкод',
