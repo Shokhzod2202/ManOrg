@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ConfirmDialog } from './confirm-dialog';
+import { Avatar } from './settings-sections';
 import { ErrorNote } from './ui';
 import { get, patch, post } from '../lib/api';
 import { t } from '../lib/i18n';
@@ -15,6 +16,7 @@ import { useAction, useLoad } from '../lib/use-load';
 interface Shared {
   id: string;
   name: string;
+  logoUrl: string | null;
   phone: string | null;
   note: string | null;
   sharedBy: string;
@@ -43,7 +45,10 @@ export function SharedSuppliers({ query }: { query: string }) {
       <div className="grid2">
         {items.map((s) => (
           <div key={s.id} className="card stack" data-testid="shared-supplier">
-            <h3>{s.name}</h3>
+            <span className="row" style={{ gap: 10 }}>
+              <Avatar name={s.name} url={s.logoUrl} size={40} />
+              <h3>{s.name}</h3>
+            </span>
             <span className="muted small">
               {[
                 t('Shared by {store}', { store: s.sharedBy }),

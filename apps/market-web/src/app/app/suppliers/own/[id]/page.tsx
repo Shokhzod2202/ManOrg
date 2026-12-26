@@ -2,11 +2,13 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { LogoField } from '../../../../../components/logo-field';
 import { Scanner } from '../../../../../components/scanner';
 import { SupplierForm } from '../../../../../components/own-supplier-form';
 import { ShareSupplier } from '../../../../../components/public-suppliers';
+import { SupplierLogo } from '../../../../../components/supplier-logo';
 import { SupplierTelegram } from '../../../../../components/supplier-telegram';
-import { ErrorNote, Loaded, PageHead } from '../../../../../components/ui';
+import { ErrorNote, Loaded } from '../../../../../components/ui';
 import { ApiError, get, patch, post } from '../../../../../lib/api';
 import { shortDate, won } from '../../../../../lib/format';
 import { t } from '../../../../../lib/i18n';
@@ -29,6 +31,8 @@ interface Item {
 interface Detail {
   id: string;
   name: string;
+  /** Decided 2026-12-26 (owner): the logo the store gave it. */
+  logoUrl: string | null;
   phone: string | null;
   note: string | null;
   archived: boolean;
@@ -83,10 +87,17 @@ export default function OwnSupplier() {
 
   return (
     <div className="stack">
-      <PageHead
-        title={d?.name ?? t('Manual supplier')}
-        sub={d ? [d.phone, d.note].filter(Boolean).join(' · ') || undefined : undefined}
-      />
+      <div className="sup-head-row">
+        {d ? (
+          <SupplierLogo key={d.logoUrl} org={{ type: 'store', logoUrl: d.logoUrl }} size={52} />
+        ) : null}
+        <div className="sup-head">
+          <h1>{d?.name ?? t('Manual supplier')}</h1>
+          {d?.phone || d?.note ? (
+            <span className="muted small">{[d.phone, d.note].filter(Boolean).join(' · ')}</span>
+          ) : null}
+        </div>
+      </div>
       <ErrorNote error={act.error} />
       <Loaded state={state}>
         {(d) => (
@@ -140,6 +151,15 @@ export default function OwnSupplier() {
                 fields={act.fields}
                 onCancel={() => setEditing(false)}
                 onSave={(v) => void saveSupplier(v)}
+                logo={
+                  <LogoField<Detail>
+                    name={d.name}
+                    url={d.logoUrl}
+                    hint={t('The logo, shown round in your Suppliers list.')}
+                    path={`/market/custom-suppliers/${d.id}/logo`}
+                    onSaved={(r) => state.setData({ ...d, logoUrl: r.logoUrl, version: r.version })}
+                  />
+                }
               />
             ) : (
               <div className="row">

@@ -1,4 +1,16 @@
-import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { IfMatchVersion } from '../common/if-match';
 import {
   type AuthUser,
@@ -8,6 +20,7 @@ import {
   RequireOrg,
 } from '../common/request-context';
 import { ZodBody } from '../common/zod';
+import { MAX_PRODUCT_IMAGE_BYTES } from '../products/products.service';
 import {
   type AddCustomItemInput,
   addCustomItemSchema,
@@ -64,6 +77,32 @@ export class CustomSuppliersController {
     @ZodBody(updateCustomSupplierSchema) body: UpdateCustomSupplierInput,
   ) {
     return this.suppliers.update(user, org, id, version, body);
+  }
+
+  /** Decided 2026-12-26 (owner): the logo the store gives this supplier. */
+  @Post(':id/logo')
+  @HttpCode(200)
+  @RequireOrg('market.customSuppliers.manage')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_PRODUCT_IMAGE_BYTES, files: 1 } }),
+  )
+  setLogo(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
+    return this.suppliers.setLogo(user, org, id, file);
+  }
+
+  @Delete(':id/logo')
+  @RequireOrg('market.customSuppliers.manage')
+  removeLogo(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+  ) {
+    return this.suppliers.removeLogo(user, org, id);
   }
 
   @Post(':id/merge')

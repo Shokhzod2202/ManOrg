@@ -22,8 +22,8 @@ const CONTENT_TYPE: Record<string, string> = {
  * public manual Supplier to their suppliers tab."
  *
  * - The owner switches a Manual supplier to public (PATCH, `public: true`). It can be found by its
- *   name from any store; its name, phone, note, item count and the owner store's name show.
- * - Adding makes the finder's own copy: a Manual supplier with the same name, phone and note, and
+ *   name from any store; its name, logo, phone, note, item count and the owner store's name show.
+ * - Adding makes the finder's own copy: a Manual supplier with the same name, logo, phone and note, and
  *   its items. Each item becomes one of the finder's own items: one they already have with the
  *   same barcode, else a new item with the name, barcodes, box size and picture. How it is ordered
  *   (box of N or piece) comes along; prices do not (each store gets its own price).
@@ -58,6 +58,7 @@ export class PublicSuppliersService {
           name: true,
           phone: true,
           note: true,
+          logoKey: true,
           publicAt: true,
           organization: { select: { name: true } },
         },
@@ -84,12 +85,15 @@ export class PublicSuppliersService {
       }
       await switchOrganization(tx, org.organizationId);
       const lower = q.toLowerCase();
+      const logos = new Map<string, string>();
+      for (const r of rows) if (r.logoKey) logos.set(r.id, await this.storage.signedUrl(r.logoKey));
       const items = rows
         .map((r) => ({
           id: r.id,
           name: r.name,
           phone: r.phone,
           note: r.note,
+          logoUrl: logos.get(r.id) ?? null,
           sharedBy: r.organization.name,
           itemCount: counts.get(r.id) ?? 0,
           addedAs: added.get(r.id) ?? null,
@@ -111,7 +115,14 @@ export class PublicSuppliersService {
       const storeId = org.organizationId;
       const source = await tx.customSupplier.findFirst({
         where: { id, isPublic: true, archivedAt: null, organizationId: { not: storeId } },
-        select: { id: true, organizationId: true, name: true, phone: true, note: true },
+        select: {
+          id: true,
+          organizationId: true,
+          name: true,
+          phone: true,
+          note: true,
+          logoKey: true,
+        },
       });
       if (!source) throw Errors.notFound('Supplier');
       const already = await tx.customSupplier.findFirst({
@@ -181,6 +192,8 @@ export class PublicSuppliersService {
           name: source.name,
           phone: source.phone,
           note: source.note,
+          // A stored logo never changes, so the copy may show the same file.
+          logoKey: source.logoKey,
           copiedFromId: id,
           createdById: user.userId,
         },
