@@ -8,4 +8,4 @@ Any admin makes staff a Manager or back. Making an admin, or taking the role awa
 
 **How.** The membership keeps the role `employee` with an additional `manager` mark, so older code that asks "is this an admin?" answers no. What a Manager may do is an allow-list (`MANAGER_GRANTS`); a permission added later is closed to Managers until it is named there.
 
-**Where.** `apps/api/src/permissions/permissions.ts`, `apps/api/src/members/`, migration `20270225120000_store_manager_role`, `apps/market-web/src/lib/nav.ts`, `apps/market-web/src/lib/session.tsx`, `apps/market-web/src/app/app/staff/page.tsx`, spec section 2 (Store roles).
+**Where.** `apps/api/src/permissions/permissions.ts`, `apps/api/src/members/`, migration `20270225133000_store_manager_role`, `apps/market-web/src/lib/nav.ts`, `apps/market-web/src/lib/session.tsx`, `apps/market-web/src/app/app/staff/page.tsx`, spec section 2 (Store roles).
