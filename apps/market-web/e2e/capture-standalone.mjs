@@ -2,7 +2,7 @@
  * 390×844 shots of the store, distributor and client tab bars.
  *
  *   *-inset.png        simulated 34px home indicator (Chromium cannot set env())
- *   *-standalone.png   iOS home-screen class, env() left at 0, so the 20px floor shows
+ *   *-standalone.png   iOS home-screen class: the pill is 10px above the screen edge
  *
  *   node e2e/capture-standalone.mjs
  *
@@ -53,7 +53,7 @@ async function shimStandalone(page) {
   });
   await page.evaluate(() => document.documentElement.classList.add('ios-standalone'));
   await page.waitForFunction(
-    () => getComputedStyle(document.querySelector('nav.tabbar')).paddingBottom === '20px',
+    () => getComputedStyle(document.querySelector('nav.tabbar')).paddingBottom === '0px',
   );
 }
 
