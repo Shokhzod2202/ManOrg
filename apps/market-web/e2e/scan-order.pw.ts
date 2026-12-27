@@ -278,3 +278,207 @@ test('no supplier sells it: the sheet says so', async ({ page }) => {
   await page.getByTestId('scan-order-open').click();
   await expect(page.getByTestId('scan-order-empty')).toContainText('No supplier sells this item');
 });
+
+/**
+ * Decided 2026-12-27 (owner): a Manual supplier with the item on its list was missing from Order.
+ * It shows with the others, its item goes on the truck, and the truck opens that supplier's order.
+ */
+test.describe('Manual suppliers', () => {
+  const MANUAL_DOCS = join(process.cwd(), '..', '..', 'docs', 'scan-order-manual');
+  mkdirSync(MANUAL_DOCS, { recursive: true });
+  const line = { itemId: 'kb-rice', quantity: 3 };
+  const KB = {
+    supplier: { id: 'own-1', name: 'KB Halal', logoUrl: null },
+    itemId: 'kb-olives',
+    unit: 'piece',
+    unitsPerBox: 1,
+    price: null,
+    onTruck: 0,
+    openOrders: [
+      { id: 'mo-7', number: 7, pickupOn: '2026-12-29', version: 2, quantity: 0, lines: [line] },
+    ],
+  };
+  const BOXED = {
+    supplier: { id: 'own-2', name: 'Box House', logoUrl: null },
+    itemId: 'bh-olives',
+    unit: 'box',
+    unitsPerBox: 10,
+    price: 25000,
+    onTruck: 0,
+    openOrders: [],
+  };
+  const ITEMS = [
+    { id: 'kb-olives', name: 'LindSay Olives', price: null },
+    { id: 'kb-rice', name: 'Basmati rice 5 kg', price: 52000 },
+  ].map((i) => ({
+    ...i,
+    barcode: null,
+    imageUrl: null,
+    unit: 'piece',
+    unitsPerBox: 1,
+    archived: false,
+  }));
+
+  type Line = { productId: string; quantity: number; name: string; unitPrice: number | null };
+  type Sent = { method: string; path: string; ifMatch?: string; body: unknown };
+
+  /** The Scan card with these offers, and a truck that remembers what is saved on it. */
+  async function openWith(page: Page, theme: Theme, offers: { items: object[]; manual: object[] }) {
+    await openOlives(page, theme, []);
+    const sent: Sent[] = [];
+    let truck: Line[] = [];
+    const draft = () => ({
+      id: 'draft-kb',
+      supplier: { id: 'own-1', name: 'KB Halal', manual: true },
+      lines: truck,
+      lineCount: truck.length,
+      estimatedTotal: 0,
+      deliveryDate: null,
+      updatedAt: '2026-12-27T01:00:00Z',
+    });
+    await page.route('**/api/v1/**', async (route) => {
+      const req = route.request();
+      const path = new URL(req.url()).pathname.replace(/^.*\/api\/v1/, '');
+      const reply = (body: unknown) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(body),
+        });
+      if (path === '/market/products/p-olives/offers')
+        return reply({ product: { id: 'p-olives', name: 'LindSay Olives' }, ...offers });
+      if (path === '/market/order-drafts') return reply({ items: truck.length ? [draft()] : [] });
+      if (path === '/market/custom-suppliers/own-1')
+        return reply({ id: 'own-1', name: 'KB Halal', archived: false, items: ITEMS });
+      if (req.method() === 'GET') return route.fallback();
+      sent.push({
+        method: req.method(),
+        path,
+        ifMatch: req.headers()['if-match'],
+        body: req.postDataJSON(),
+      });
+      if (path === '/market/order-drafts/own-1') {
+        truck = (req.postDataJSON() as { lines: Line[] }).lines;
+        return reply({ draft: truck.length ? draft() : null });
+      }
+      if (path === '/market/order-drafts/draft-kb/discard') {
+        truck = [];
+        return reply({ ok: true });
+      }
+      if (path === '/market/custom-suppliers/own-1/orders')
+        return reply({ id: 'mo-8', number: 8, status: 'placed', sharePath: null, lines: [] });
+      if (path === '/market/custom-supplier-orders/mo-7') return reply({ id: 'mo-7' });
+      return route.fallback();
+    });
+    await page.getByTestId('scan-order-open').click();
+    return sent;
+  }
+
+  for (const theme of THEMES) {
+    test(`shows with the others and goes on the truck (${theme})`, async ({ page }) => {
+      const sent = await openWith(page, theme, { items: [OFFERS[1]!], manual: [KB, BOXED] });
+      const offers = page.getByTestId('scan-offer');
+      await expect(offers).toHaveCount(3);
+      // Cheapest per piece first: 2,500 in the box, 3,000, then no price.
+      await expect(offers.getByTestId('scan-offer-supplier')).toHaveText([
+        'Box House',
+        'Olive House',
+        'KB Halal',
+      ]);
+      await expect(offers.nth(0)).toContainText('Manual supplier · Box of 10 · ₩2,500 a piece');
+      await expect(offers.nth(0).getByTestId('scan-offer-qty')).toHaveText('1 box · 10');
+      await expect(offers.nth(2)).toContainText('Manual supplier · By the piece');
+
+      await offers.nth(2).getByTestId('scan-offer-qty-input').fill('5');
+      await page.screenshot({ path: join(MANUAL_DOCS, `${theme}-order-sheet.png`), scale: 'css' });
+      await offers.nth(2).getByTestId('scan-offer-truck').click();
+      await expect(offers.nth(2).getByTestId('scan-offer-done')).toContainText(
+        'Added 5 to the truck for KB Halal.',
+      );
+      expect(sent).toEqual([
+        {
+          method: 'PUT',
+          path: '/market/order-drafts/own-1',
+          ifMatch: undefined,
+          body: {
+            lines: [
+              { productId: 'kb-olives', quantity: 5, name: 'LindSay Olives', unitPrice: null },
+            ],
+          },
+        },
+      ]);
+    });
+  }
+
+  test('adds to its placed order at once, keeping the other lines', async ({ page }) => {
+    const sent = await openWith(page, 'modern', { items: [], manual: [KB] });
+    await page.getByTestId('scan-offer-qty-input').fill('4');
+    await page.getByTestId('scan-offer-order').click();
+    await expect(page.getByTestId('scan-offer-done')).toContainText(
+      'Added 4 to order #7 for KB Halal.',
+    );
+    expect(sent).toEqual([
+      {
+        method: 'PATCH',
+        path: '/market/custom-supplier-orders/mo-7',
+        ifMatch: '"2"',
+        body: { lines: [line, { itemId: 'kb-olives', quantity: 4 }] },
+      },
+    ]);
+  });
+
+  test('from the truck to a placed order', async ({ page }) => {
+    const sent = await openWith(page, 'modern', { items: [], manual: [KB] });
+    await page.getByTestId('scan-offer-qty-input').fill('5');
+    await page.getByTestId('scan-offer-truck').click();
+    await page.getByRole('link', { name: 'Open the truck' }).click();
+    await expect(page.getByTestId('draft')).toContainText('KB Halal');
+    // No price yet, so no ₩0.
+    await expect(page.getByTestId('draft')).not.toContainText('₩');
+    await page.screenshot({ path: join(MANUAL_DOCS, 'modern-truck.png'), scale: 'css' });
+
+    // Continue: the order opens filled in; a change made there stays on the truck.
+    await page.getByTestId('continue').click();
+    await expect(page.getByLabel('Quantity of LindSay Olives')).toHaveValue('5');
+    await page.getByLabel('More Basmati rice 5 kg').click();
+    await page.locator('nav.tabbar').getByRole('link', { name: 'Today' }).click();
+    await expect.poll(() => sent.length).toBe(2);
+    expect(sent[1]).toMatchObject({
+      method: 'PUT',
+      path: '/market/order-drafts/own-1',
+      body: {
+        lines: [
+          { productId: 'kb-olives', quantity: 5 },
+          { productId: 'kb-rice', quantity: 1, unitPrice: 52000 },
+        ],
+      },
+    });
+
+    // Place order opens the review; placing takes it off the truck.
+    await page.getByTestId('truck').click();
+    await page.getByTestId('checkout').click();
+    await expect(page.getByTestId('review-line')).toHaveCount(2);
+    await page.screenshot({ path: join(MANUAL_DOCS, 'modern-review.png'), scale: 'css' });
+    await page.getByTestId('order-and-generate').click();
+    await expect(page.getByText('Order placed. Send this link to KB Halal.')).toBeVisible();
+    await expect.poll(() => sent.length).toBe(4);
+    expect(sent[2]).toMatchObject({
+      method: 'POST',
+      path: '/market/custom-suppliers/own-1/orders',
+      body: {
+        lines: [
+          { itemId: 'kb-olives', quantity: 5 },
+          { itemId: 'kb-rice', quantity: 1 },
+        ],
+      },
+    });
+    expect(sent[3]).toMatchObject({
+      path: '/market/order-drafts/draft-kb/discard',
+      body: { reason: 'placed' },
+    });
+    // Leaving afterwards saves nothing again.
+    await page.getByRole('link', { name: 'See invoice' }).click();
+    await page.waitForURL(/orders\/mo-8/);
+    expect(sent).toHaveLength(4);
+  });
+});

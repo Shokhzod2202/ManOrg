@@ -2623,8 +2623,9 @@ export const ru: Record<string, string> = {
   'The bank SMS did not confirm {amount} from {sender}. They may leave; check the transfer later in Handheld checkout.':
     'SMS банка не подтвердило {amount} от {sender}. Клиент может уйти; проверьте перевод позже в разделе «Касса на телефоне».',
   'Order {name}': 'Заказать {name}',
-  'No supplier sells this item yet. A supplier product with the same barcode shows here.':
-    'Этот товар пока не продаёт ни один поставщик. Товар поставщика с тем же штрихкодом появится здесь.',
+  'No supplier sells this item yet. A supplier product with the same barcode shows here, and so does an item on a Manual supplier’s list.':
+    'Этот товар пока не продаёт ни один поставщик. Здесь появится товар поставщика с тем же штрихкодом или товар из списка поставщика, добавленного вручную.',
+  'Added {q} to order #{n} for {name}.': 'Добавлено {q} в заказ №{n} для {name}.',
   '{n} suppliers sell it. Cheapest first.': 'Продают {n} поставщика. Сначала самый дешёвый.',
   'Added {q} to the truck for {name}.': 'Добавлено {q} на машину для {name}.',
   'Sold by the box of {n}': 'Продаётся коробками по {n}',

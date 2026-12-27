@@ -2631,8 +2631,9 @@ export const uz: Record<string, string> = {
   'The bank SMS did not confirm {amount} from {sender}. They may leave; check the transfer later in Handheld checkout.':
     'Bank SMS {sender} dan {amount} o‘tkazmani tasdiqlamadi. Mijoz chiqib ketishi mumkin; o‘tkazmani keyinroq «Qo‘lda hisob-kitob» bo‘limida tekshiring.',
   'Order {name}': '{name} buyurtma qilish',
-  'No supplier sells this item yet. A supplier product with the same barcode shows here.':
-    'Bu mahsulotni hali hech bir yetkazib beruvchi sotmaydi. Shu shtrix-kodli yetkazib beruvchi mahsuloti shu yerda chiqadi.',
+  'No supplier sells this item yet. A supplier product with the same barcode shows here, and so does an item on a Manual supplier’s list.':
+    'Bu mahsulotni hali hech bir yetkazib beruvchi sotmaydi. Shu shtrix-kodli yetkazib beruvchi mahsuloti yoki qo‘lda qo‘shilgan yetkazib beruvchi ro‘yxatidagi mahsulot shu yerda chiqadi.',
+  'Added {q} to order #{n} for {name}.': '{name} uchun #{n} buyurtmaga {q} qo‘shildi.',
   '{n} suppliers sell it. Cheapest first.':
     'Uni {n} ta yetkazib beruvchi sotadi. Eng arzoni birinchi.',
   'Added {q} to the truck for {name}.': '{name} uchun yuk mashinasiga {q} qo‘shildi.',

@@ -6,7 +6,7 @@ import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { post } from '../../../lib/api';
 import { shortDate, won } from '../../../lib/format';
 import { t } from '../../../lib/i18n';
-import { type Draft, loadDrafts, truckChanged } from '../../../lib/truck';
+import { type Draft, draftHref, loadDrafts, truckChanged } from '../../../lib/truck';
 import { useAction, useLoad } from '../../../lib/use-load';
 import { OnBody } from '../../../components/on-body';
 
@@ -53,20 +53,17 @@ export default function TruckPage() {
                     </div>
                   ) : null}
                 </div>
-                <b>{t('{n} lines · {total}', { n: x.lineCount, total: won(x.estimatedTotal) })}</b>
+                <b>
+                  {/* A Manual supplier's items often have no price: then no ₩0. */}
+                  {x.supplier.manual && x.lines.every((l) => l.unitPrice === null)
+                    ? t('{n} lines', { n: x.lineCount })
+                    : t('{n} lines · {total}', { n: x.lineCount, total: won(x.estimatedTotal) })}
+                </b>
                 <div className="truck-actions">
-                  <Link
-                    className="btn"
-                    href={`/app/order?supplier=${x.supplier.id}&review=1`}
-                    data-testid="checkout"
-                  >
+                  <Link className="btn" href={draftHref(x, true)} data-testid="checkout">
                     {t('Place order')} <Icon name="right" size={18} />
                   </Link>
-                  <Link
-                    className="btn ghost"
-                    href={`/app/order?supplier=${x.supplier.id}`}
-                    data-testid="continue"
-                  >
+                  <Link className="btn ghost" href={draftHref(x)} data-testid="continue">
                     {t('Continue')}
                   </Link>
                   <button

@@ -180,6 +180,152 @@ describe('who sells this item (Scan → Order)', () => {
     expect(r.body.items).toEqual([]);
   });
 
+  // Decided 2026-12-27 (owner): a Manual supplier with the item on its list was missing here.
+  describe('Manual suppliers', () => {
+    let sausage: string;
+    let kb: string;
+    let kbItem: string;
+    let boxed: string;
+    let boxedItem: string;
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const manual = async () =>
+      (await store().get(`/market/products/${sausage}/offers`).expect(200)).body.manual;
+    const supplier = async (s: Session, orgId: string, name: string) =>
+      (await api.as(s, orgId).post('/market/custom-suppliers').send({ name }).expect(201)).body
+        .id as string;
+    const listItem = async (s: Session, orgId: string, id: string, body: object) =>
+      (await api.as(s, orgId).post(`/market/custom-suppliers/${id}/items`).send(body).expect(201))
+        .body as { id: string; version: number };
+
+    beforeAll(async () => {
+      sausage = await product(shop, shopId, {
+        name: 'Doktorskaya 600 g',
+        halalStatus: 'halal',
+        barcodes: [{ barcode: '8809694500016' }],
+      });
+      kb = await supplier(shop, shopId, 'KB Halal');
+      kbItem = (await listItem(shop, shopId, kb, { productId: sausage, unit: 'piece' })).id;
+      boxed = await supplier(shop, shopId, 'Box House');
+      boxedItem = (
+        await listItem(shop, shopId, boxed, {
+          productId: sausage,
+          unit: 'box',
+          unitsPerBox: 10,
+          price: 50_000,
+        })
+      ).id;
+      // Another store's public Manual supplier with the same barcode is not this store's.
+      const theirs = await supplier(other, otherId, 'Far Supplier');
+      const theirItem = await product(other, otherId, {
+        name: 'Doktorskaya',
+        halalStatus: 'halal',
+        barcodes: [{ barcode: '8809694500016' }],
+      });
+      await listItem(other, otherId, theirs, { productId: theirItem, unit: 'piece' });
+      await asOwner({ organizationId: otherId, userId: other.userId }, (tx) =>
+        tx.customSupplier.update({ where: { id: theirs }, data: { isPublic: true } }),
+      );
+    });
+
+    it("lists them with the unit and price, unpriced last, and nobody else's", async () => {
+      expect(await manual()).toEqual([
+        {
+          supplier: { id: boxed, name: 'Box House', logoUrl: null },
+          itemId: boxedItem,
+          unit: 'box',
+          unitsPerBox: 10,
+          price: 50_000,
+          onTruck: 0,
+          openOrders: [],
+        },
+        {
+          supplier: { id: kb, name: 'KB Halal', logoUrl: null },
+          itemId: kbItem,
+          unit: 'piece',
+          unitsPerBox: 1,
+          price: null,
+          onTruck: 0,
+          openOrders: [],
+        },
+      ]);
+    });
+
+    it('its order waits on the truck like any other', async () => {
+      const saved = await store()
+        .put(`/market/order-drafts/${kb}`)
+        .send({ lines: [{ productId: kbItem, quantity: 5, name: 'Doktorskaya', unitPrice: null }] })
+        .expect(200);
+      expect(saved.body.draft.supplier).toEqual({ id: kb, name: 'KB Halal', manual: true });
+      const truck = await store().get('/market/order-drafts').expect(200);
+      expect(truck.body.items.map((d: { supplier: object }) => d.supplier)).toContainEqual({
+        id: kb,
+        name: 'KB Halal',
+        manual: true,
+      });
+      expect((await manual())[1]).toMatchObject({ itemId: kbItem, onTruck: 5 });
+      // Another store cannot save an order for it.
+      await api
+        .as(other, otherId)
+        .put(`/market/order-drafts/${kb}`)
+        .send({ lines: [{ productId: kbItem, quantity: 1, name: 'x', unitPrice: null }] })
+        .expect(404);
+    });
+
+    it('shows placed orders, and what it returns can be sent back with the item added', async () => {
+      const tea = await product(shop, shopId, { name: 'Tea', halalStatus: 'halal' });
+      const teaItem = await listItem(shop, shopId, kb, { productId: tea, unit: 'piece' });
+      const placed = (
+        await store()
+          .post(`/market/custom-suppliers/${kb}/orders`)
+          .send({ pickupOn: day(3), lines: [{ itemId: teaItem.id, quantity: 8 }] })
+          .expect(201)
+      ).body;
+      // The supplier has only 6: that stands when an item is added.
+      await api.http
+        .patch(`/api/v1/public/custom-orders/${placed.sharePath.replace('/o/', '')}`)
+        .set('If-Match', String(placed.version))
+        .send({ lines: [{ id: placed.lines[0].id, quantity: 6 }] })
+        .expect(200);
+      const [open] = (await manual())[1].openOrders;
+      expect(open).toMatchObject({
+        id: placed.id,
+        number: 1,
+        pickupOn: day(3),
+        quantity: 0,
+        lines: [{ itemId: teaItem.id, quantity: 6 }],
+      });
+      await store()
+        .patch(`/market/custom-supplier-orders/${open.id}`)
+        .set('If-Match', String(open.version))
+        .send({ lines: [...open.lines, { itemId: kbItem, quantity: 4 }] })
+        .expect(200);
+      expect((await manual())[1].openOrders[0]).toMatchObject({ quantity: 4 });
+
+      // An item taken off the list: the order can no longer be changed in one tap.
+      await store()
+        .patch(`/market/custom-suppliers/${kb}/items/${teaItem.id}`)
+        .set('If-Match', String(teaItem.version))
+        .send({ archived: true })
+        .expect(200);
+      expect((await manual())[1].openOrders).toEqual([]);
+    });
+
+    it('an archived supplier leaves the list and the truck', async () => {
+      const s = (await store().get(`/market/custom-suppliers/${kb}`).expect(200)).body;
+      await store()
+        .patch(`/market/custom-suppliers/${kb}`)
+        .set('If-Match', String(s.version))
+        .send({ archived: true })
+        .expect(200);
+      expect((await manual()).map((o: { itemId: string }) => o.itemId)).toEqual([boxedItem]);
+      const truck = await store().get('/market/order-drafts').expect(200);
+      expect(
+        truck.body.items.map((d: { supplier: { id: string } }) => d.supplier.id),
+      ).not.toContain(kb);
+      await store().put(`/market/order-drafts/${kb}`).send({ lines: [] }).expect(404);
+    });
+  });
+
   it('checks permission, organization and the id', async () => {
     // A seller does not place orders.
     await api.as(dist, distId).get(`/market/products/${distOlives}/offers`).expect(403);

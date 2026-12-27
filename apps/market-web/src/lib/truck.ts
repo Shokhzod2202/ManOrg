@@ -16,13 +16,23 @@ export interface DraftLine {
 
 export interface Draft {
   id: string;
-  supplier: { id: string; name: string };
+  /**
+   * manual (decided 2026-12-27, owner): one of the store's own Manual suppliers. Its lines hold
+   * the items on that supplier's list, counted in boxes or pieces as each is ordered.
+   */
+  supplier: { id: string; name: string; manual?: boolean };
   lines: DraftLine[];
   lineCount: number;
   estimatedTotal: number;
   deliveryDate: string | null;
   updatedAt: string;
 }
+
+/** Where a saved order is finished. */
+export const draftHref = (d: Pick<Draft, 'supplier'>, review = false) =>
+  d.supplier.manual
+    ? `/app/suppliers/own/${d.supplier.id}/order${review ? '?review=1' : ''}`
+    : `/app/order?supplier=${d.supplier.id}${review ? '&review=1' : ''}`;
 
 export const TRUCK_CHANGED = 'haydar:truck';
 

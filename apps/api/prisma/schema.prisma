@@ -2958,6 +2958,8 @@ model OrderDraft {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String    @map("organization_id") @db.Uuid
   userId         String    @map("user_id") @db.Uuid
+  /// The supplier's organization, or the id of one of the store's Manual suppliers
+  /// (custom_suppliers) since 2026-12-27; the lines then hold that supplier's item ids.
   supplierOrgId  String    @map("supplier_org_id") @db.Uuid
   lines          Json      @default("[]")
   deliveryDate   DateTime? @map("delivery_date") @db.Date

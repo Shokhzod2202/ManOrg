@@ -11,11 +11,17 @@ import {
   type SaveDraftInput,
 } from './order-drafts.schemas';
 
+type Supplier = { id: string; name: string; manual: boolean };
+
 /**
  * Decided 2026-12-08 (owner): the truck. Like a cart in an online shop: a person saves an order
  * they started, one per supplier, and finishes it later. Saving again replaces the lines; saving
  * none, discarding or placing the order closes it (closed_at), so nothing is deleted. Saves and
  * closes are audited.
+ *
+ * Decided 2026-12-27 (owner): a Manual supplier's order can wait on the truck too. The draft then
+ * holds the Manual supplier's id in `supplierOrgId` and its list items' ids as the lines'
+ * `productId`, with quantities in what that supplier sells by (boxes or pieces).
  */
 @Injectable()
 export class OrderDraftsService {
@@ -30,20 +36,19 @@ export class OrderDraftsService {
         where: { organizationId: org.organizationId, userId: user.userId, closedAt: null },
         orderBy: { updatedAt: 'desc' },
       });
-      const names = await this.supplierNames(tx, org.organizationId);
+      const suppliers = await this.suppliers(tx, org.organizationId);
       return {
         items: rows
-          // A supplier no longer linked drops out of the truck.
-          .filter((r) => names.has(r.supplierOrgId))
-          .map((r) => this.present(r, names.get(r.supplierOrgId)!)),
+          // A supplier no longer linked, or an archived Manual supplier, drops out of the truck.
+          .filter((r) => suppliers.has(r.supplierOrgId))
+          .map((r) => this.present(r, suppliers.get(r.supplierOrgId)!)),
       };
     });
   }
 
   save(user: AuthUser, org: OrgContext, supplierId: string, input: SaveDraftInput) {
     return this.db.run(dbContext(user, org), async (tx) => {
-      const names = await this.supplierNames(tx, org.organizationId);
-      const supplier = names.get(supplierId);
+      const supplier = (await this.suppliers(tx, org.organizationId)).get(supplierId);
       if (!supplier) throw Errors.notFound('Supplier');
       const lines = merge(input.lines);
       const open = await tx.orderDraft.findFirst({
@@ -128,13 +133,21 @@ export class OrderDraftsService {
     });
   }
 
-  /** The suppliers this organization buys from (approved links), by id. */
-  private async supplierNames(tx: Tx, me: string) {
+  /** The suppliers this organization buys from (approved links and Manual suppliers), by id. */
+  private async suppliers(tx: Tx, me: string) {
     const links = await tx.contractorLink.findMany({
       where: { status: 'approved', contractorOrgId: me },
       include: { bakery: { select: { id: true, name: true } } },
     });
-    return new Map(links.map((l) => [l.bakery.id, l.bakery.name]));
+    // Other stores' public Manual suppliers are readable, so the store is named here.
+    const own = await tx.customSupplier.findMany({
+      where: { organizationId: me, archivedAt: null, mergedIntoOrgId: null },
+      select: { id: true, name: true },
+    });
+    return new Map<string, Supplier>([
+      ...links.map((l) => [l.bakery.id, { ...l.bakery, manual: false }] as const),
+      ...own.map((s) => [s.id, { ...s, manual: true }] as const),
+    ]);
   }
 
   private present(
@@ -145,12 +158,12 @@ export class OrderDraftsService {
       deliveryDate: Date | null;
       updatedAt: Date;
     },
-    supplierName: string,
+    supplier: Supplier,
   ) {
     const lines = r.lines as Line[];
     return {
       id: r.id,
-      supplier: { id: r.supplierOrgId, name: supplierName },
+      supplier,
       lines,
       lineCount: lines.length,
       estimatedTotal: lines.reduce((s, l) => s + (l.unitPrice ?? 0) * l.quantity, 0),

@@ -2583,8 +2583,9 @@ export const ko: Record<string, string> = {
   'The bank SMS did not confirm {amount} from {sender}. They may leave; check the transfer later in Handheld checkout.':
     '은행 문자로 {sender}님의 {amount} 입금이 확인되지 않았습니다. 고객은 나가도 됩니다. 나중에 휴대용 계산에서 이체를 확인하세요.',
   'Order {name}': '{name} 발주',
-  'No supplier sells this item yet. A supplier product with the same barcode shows here.':
-    '아직 이 상품을 파는 공급처가 없습니다. 같은 바코드의 공급처 상품이 있으면 여기에 표시됩니다.',
+  'No supplier sells this item yet. A supplier product with the same barcode shows here, and so does an item on a Manual supplier’s list.':
+    '아직 이 상품을 파는 공급처가 없습니다. 같은 바코드의 공급처 상품이나 수동 공급업체 목록에 있는 상품이 여기에 표시됩니다.',
+  'Added {q} to order #{n} for {name}.': '{name} 주문 #{n}에 {q} 추가했습니다.',
   '{n} suppliers sell it. Cheapest first.':
     '공급처 {n}곳에서 판매합니다. 가장 싼 곳부터 표시합니다.',
   'Added {q} to the truck for {name}.': '{name} 트럭에 {q} 담았습니다.',
