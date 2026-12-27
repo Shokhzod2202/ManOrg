@@ -4566,7 +4566,7 @@ export interface paths {
         get?: never;
         /**
          * Save the order for this supplier on the truck; no lines closes it
-         * @description One open draft per person and supplier; saving again replaces the lines. Audited (order_draft.save). draft is null when no lines are left.
+         * @description One open draft per person and supplier; saving again replaces the lines. Audited (order_draft.save). draft is null when no lines are left. Decided 2026-12-27 (owner): supplierId may be one of the store's active Manual suppliers, so its order can wait on the truck too; each line's productId is then the id of an item on that supplier's list, and quantity is in boxes or pieces as that item is ordered. An archived supplier, or another store's, is 404.
          */
         put: operations["saveOrderDraft"];
         post?: never;
@@ -4738,7 +4738,7 @@ export interface paths {
         };
         /**
          * Order an item from the Scan screen: every supplier that sells it (decided 2026-12-17)
-         * @description For one of the store's own items, each approved supplier selling the same product, linked by a shared barcode in any GTIN form (UPC-A, EAN-13, ...) or by a match the store chose by hand. A supplier product the store matched by hand to another item is left out. Each offer has the store's own price (tier and sale applied, as in the supplier catalog), what is on the caller's truck for that product, and that supplier's placed orders for this store from today on whose delivery is not completed, with their lines so a change request can send the whole new list. Cheapest first. Read only: adding goes through PUT /market/order-drafts/{supplierId} and POST /orders/{id}/change-requests, which check and audit it. Needs orders.place.
+         * @description For one of the store's own items, each approved supplier selling the same product, linked by a shared barcode in any GTIN form (UPC-A, EAN-13, ...) or by a match the store chose by hand. A supplier product the store matched by hand to another item is left out. Each offer has the store's own price (tier and sale applied, as in the supplier catalog), what is on the caller's truck for that product, and that supplier's placed orders for this store from today on whose delivery is not completed, with their lines so a change request can send the whole new list. Cheapest first. Decided 2026-12-27 (owner): `manual` lists the store's active Manual suppliers with the item on their list, cheapest per piece first, with their placed orders for a pickup from today on; before that they were missing and the Scan screen said nobody sells the item. Read only: adding goes through PUT /market/order-drafts/{supplierId}, POST /orders/{id}/change-requests, and PATCH /market/custom-supplier-orders/{orderId} for a Manual supplier, which check and audit it. Needs orders.place.
          */
         get: operations["listProductOffers"];
         put?: never;
@@ -11030,6 +11030,40 @@ export interface components {
                 }[];
             }[];
         };
+        /** @description One of the store's Manual suppliers with the item on its list (decided 2026-12-27). Quantities are in `unit`. */
+        ManualProductOffer: {
+            supplier: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                logoUrl: string | null;
+            };
+            /** Format: uuid */
+            itemId: string;
+            /** @enum {string} */
+            unit: "box" | "piece";
+            unitsPerBox: number;
+            /** @description Per box or piece, as the unit says. */
+            price: number | null;
+            onTruck: number;
+            /** @description Placed orders for a pickup from today on. One with an item since taken off the list, or one the supplier said they have none of, is left out: it is changed on its own page. */
+            openOrders: {
+                /** Format: uuid */
+                id: string;
+                number: number;
+                /** Format: date */
+                pickupOn: string;
+                version: number;
+                /** @description This item in the order now. */
+                quantity: number;
+                /** @description The order's lines as they stand, with the supplier's own quantity when they changed it. */
+                lines: {
+                    /** Format: uuid */
+                    itemId: string;
+                    quantity: number;
+                }[];
+            }[];
+        };
         OrderDraft: {
             /** Format: uuid */
             id: string;
@@ -11037,6 +11071,8 @@ export interface components {
                 /** Format: uuid */
                 id: string;
                 name: string;
+                /** @description One of the store's own Manual suppliers (decided 2026-12-27). */
+                manual: boolean;
             };
             lines: components["schemas"]["OrderDraftLine"][];
             lineCount: number;
@@ -21490,6 +21526,7 @@ export interface operations {
                             name: string;
                         };
                         items: components["schemas"]["ProductOffer"][];
+                        manual: components["schemas"]["ManualProductOffer"][];
                     };
                 };
             };

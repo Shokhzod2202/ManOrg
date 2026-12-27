@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Errors } from '../common/errors';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
 import { DatabaseService } from '../database/database.service';
-import { switchOrganization } from '../database/prisma-client';
+import { switchOrganization, type Tx } from '../database/prisma-client';
 import { StorageService } from '../storage/storage.service';
 import { barcodeForms } from './gtin';
 import type { SellUnit } from './sell-unit';
@@ -23,6 +23,9 @@ const DONE_STATES = ['completed', 'confirmed', 'change_requested'] as const;
  * forms) or by a match the store chose by hand — with the store's own price, what is already on
  * the caller's truck for that supplier, and that supplier's placed orders that can still change.
  * Read only: adding goes through the truck and order change requests, which check and audit it.
+ *
+ * Decided 2026-12-27 (owner): the store's Manual suppliers are listed too (`manual`), when the
+ * item is on their list. The list holds the store's own items, so no barcode is compared.
  */
 @Injectable()
 export class ProductOffersService {
@@ -161,7 +164,111 @@ export class ProductOffersService {
       await switchOrganization(tx, storeId);
       // Cheapest first, so the best price is on top when two suppliers sell it.
       items.sort((a, b) => (a.yourPrice ?? Infinity) - (b.yourPrice ?? Infinity));
-      return { product: { id: product.id, name: product.name }, items };
+      const manual = await this.manualOffers(tx, storeId, productId, drafts);
+      return { product: { id: product.id, name: product.name }, items, manual };
+    });
+  }
+
+  /**
+   * The store's active Manual suppliers with this item on their list. Quantities are in what that
+   * supplier sells by (boxes or pieces), as on their orders. Other stores' public Manual suppliers
+   * are readable, so every query names the store.
+   */
+  private async manualOffers(
+    tx: Tx,
+    storeId: string,
+    productId: string,
+    drafts: { supplierOrgId: string; lines: unknown }[],
+  ) {
+    const rows = await tx.customSupplierItem.findMany({
+      where: {
+        organizationId: storeId,
+        productId,
+        archivedAt: null,
+        supplier: { organizationId: storeId, archivedAt: null, mergedIntoOrgId: null },
+      },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        unit: true,
+        unitsPerBox: true,
+        price: true,
+        supplier: { select: { id: true, name: true, logoKey: true } },
+      },
+    });
+    if (!rows.length) return [];
+    const orders = await tx.customSupplierOrder.findMany({
+      where: {
+        organizationId: storeId,
+        supplierId: { in: rows.map((r) => r.supplier.id) },
+        status: 'placed',
+        pickupOn: { gte: new Date(`${seoulToday()}T00:00:00Z`) },
+        // Adding sends the order's whole list again. With an item since taken off the supplier's
+        // list that is refused, and a "none" from the supplier would be lost, so such an order is
+        // changed on its own page instead.
+        lines: {
+          none: {
+            OR: [
+              { supplierQuantity: 0 },
+              { item: { archivedAt: { not: null } } },
+              { item: { product: { deletedAt: { not: null } } } },
+            ],
+          },
+        },
+      },
+      orderBy: [{ pickupOn: 'asc' }, { number: 'asc' }],
+      select: {
+        id: true,
+        supplierId: true,
+        number: true,
+        pickupOn: true,
+        version: true,
+        lines: {
+          orderBy: { sortOrder: 'asc' },
+          select: { itemId: true, quantity: true, supplierQuantity: true },
+        },
+      },
+    });
+    const offers = [];
+    for (const r of rows) {
+      const draft = drafts.find((d) => d.supplierOrgId === r.supplier.id);
+      const draftLines = (draft?.lines ?? []) as { productId: string; quantity: number }[];
+      offers.push({
+        supplier: {
+          id: r.supplier.id,
+          name: r.supplier.name,
+          logoUrl: r.supplier.logoKey ? await this.storage.signedUrl(r.supplier.logoKey) : null,
+        },
+        itemId: r.id,
+        unit: r.unit as 'box' | 'piece',
+        unitsPerBox: r.unitsPerBox,
+        price: r.price,
+        onTruck: draftLines.filter((l) => l.productId === r.id).reduce((n, l) => n + l.quantity, 0),
+        openOrders: orders
+          .filter((o) => o.supplierId === r.supplier.id)
+          .map((o) => {
+            // What the supplier said they have stands, so adding an item does not undo it.
+            const lines = o.lines.map((l) => ({
+              itemId: l.itemId,
+              quantity: l.supplierQuantity ?? l.quantity,
+            }));
+            return {
+              id: o.id,
+              number: o.number,
+              pickupOn: o.pickupOn.toISOString().slice(0, 10),
+              version: o.version,
+              quantity: lines.find((l) => l.itemId === r.id)?.quantity ?? 0,
+              lines,
+            };
+          }),
+      });
+    }
+    // Priced per piece to compare a box with a piece; no price goes last.
+    const perPiece = (o: { price: number | null; unitsPerBox: number }) =>
+      o.price === null ? Infinity : o.price / o.unitsPerBox;
+    return offers.sort((a, b) => {
+      const [x, y] = [perPiece(a), perPiece(b)];
+      return x === y ? 0 : x - y;
     });
   }
 }

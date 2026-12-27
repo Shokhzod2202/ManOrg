@@ -358,7 +358,7 @@ export const TOOLS: Tool[] = [
     name: 'product_offers',
     title: 'Who sells one of our items',
     description:
-      "For one of this store's own items (find it with find_product_by_barcode), every approved supplier selling the same product (shared barcode, or a match chosen by hand), cheapest first: the store's price, what is on the truck, and placed orders that can still change. Read only; order with place_order.",
+      "For one of this store's own items (find it with find_product_by_barcode), every approved supplier selling the same product (shared barcode, or a match chosen by hand), cheapest first: the store's price, what is on the truck, and placed orders that can still change. 'manual' lists the store's Manual suppliers (no Haydar account) with the item on their list; quantities and price there are per box or piece as its unit says. Read only; order from 'items' with place_order; an order to a Manual supplier is placed in the app.",
     input: z.object({ product_id: id('product') }),
     write: false,
     scope: 'orders',

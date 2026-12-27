@@ -8174,7 +8174,7 @@ paths:
     put:
       operationId: saveOrderDraft
       summary: 'Save the order for this supplier on the truck; no lines closes it'
-      description: 'One open draft per person and supplier; saving again replaces the lines. Audited (order_draft.save). draft is null when no lines are left.'
+      description: "One open draft per person and supplier; saving again replaces the lines. Audited (order_draft.save). draft is null when no lines are left. Decided 2026-12-27 (owner): supplierId may be one of the store's active Manual suppliers, so its order can wait on the truck too; each line's productId is then the id of an item on that supplier's list, and quantity is in boxes or pieces as that item is ordered. An archived supplier, or another store's, is 404."
       tags: [market]
       parameters:
         - name: supplierId
@@ -8587,7 +8587,7 @@ paths:
     get:
       operationId: listProductOffers
       summary: 'Order an item from the Scan screen: every supplier that sells it (decided 2026-12-17)'
-      description: "For one of the store's own items, each approved supplier selling the same product, linked by a shared barcode in any GTIN form (UPC-A, EAN-13, ...) or by a match the store chose by hand. A supplier product the store matched by hand to another item is left out. Each offer has the store's own price (tier and sale applied, as in the supplier catalog), what is on the caller's truck for that product, and that supplier's placed orders for this store from today on whose delivery is not completed, with their lines so a change request can send the whole new list. Cheapest first. Read only: adding goes through PUT /market/order-drafts/{supplierId} and POST /orders/{id}/change-requests, which check and audit it. Needs orders.place."
+      description: "For one of the store's own items, each approved supplier selling the same product, linked by a shared barcode in any GTIN form (UPC-A, EAN-13, ...) or by a match the store chose by hand. A supplier product the store matched by hand to another item is left out. Each offer has the store's own price (tier and sale applied, as in the supplier catalog), what is on the caller's truck for that product, and that supplier's placed orders for this store from today on whose delivery is not completed, with their lines so a change request can send the whole new list. Cheapest first. Decided 2026-12-27 (owner): `manual` lists the store's active Manual suppliers with the item on their list, cheapest per piece first, with their placed orders for a pickup from today on; before that they were missing and the Scan screen said nobody sells the item. Read only: adding goes through PUT /market/order-drafts/{supplierId}, POST /orders/{id}/change-requests, and PATCH /market/custom-supplier-orders/{orderId} for a Manual supplier, which check and audit it. Needs orders.place."
       tags: [market]
       x-tenant-scoped: true
       parameters:
@@ -8603,7 +8603,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [product, items]
+                required: [product, items, manual]
                 properties:
                   product:
                     type: object
@@ -8614,6 +8614,9 @@ paths:
                   items:
                     type: array
                     items: { $ref: '#/components/schemas/ProductOffer' }
+                  manual:
+                    type: array
+                    items: { $ref: '#/components/schemas/ManualProductOffer' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -23489,6 +23492,44 @@ components:
                   properties:
                     productId: { type: string, format: uuid }
                     quantity: { type: integer }
+    ManualProductOffer:
+      type: object
+      description: "One of the store's Manual suppliers with the item on its list (decided 2026-12-27). Quantities are in `unit`."
+      required: [supplier, itemId, unit, unitsPerBox, price, onTruck, openOrders]
+      properties:
+        supplier:
+          type: object
+          required: [id, name, logoUrl]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            logoUrl: { type: [string, 'null'] }
+        itemId: { type: string, format: uuid }
+        unit: { type: string, enum: [box, piece] }
+        unitsPerBox: { type: integer }
+        price: { type: [integer, 'null'], description: 'Per box or piece, as the unit says.' }
+        onTruck: { type: integer }
+        openOrders:
+          type: array
+          description: 'Placed orders for a pickup from today on. One with an item since taken off the list, or one the supplier said they have none of, is left out: it is changed on its own page.'
+          items:
+            type: object
+            required: [id, number, pickupOn, version, quantity, lines]
+            properties:
+              id: { type: string, format: uuid }
+              number: { type: integer }
+              pickupOn: { type: string, format: date }
+              version: { type: integer }
+              quantity: { type: integer, description: 'This item in the order now.' }
+              lines:
+                type: array
+                description: "The order's lines as they stand, with the supplier's own quantity when they changed it."
+                items:
+                  type: object
+                  required: [itemId, quantity]
+                  properties:
+                    itemId: { type: string, format: uuid }
+                    quantity: { type: integer }
     OrderDraft:
       type: object
       required: [id, supplier, lines, lineCount, estimatedTotal, deliveryDate, updatedAt]
@@ -23496,10 +23537,13 @@ components:
         id: { type: string, format: uuid }
         supplier:
           type: object
-          required: [id, name]
+          required: [id, name, manual]
           properties:
             id: { type: string, format: uuid }
             name: { type: string }
+            manual:
+              type: boolean
+              description: "One of the store's own Manual suppliers (decided 2026-12-27)."
         lines:
           type: array
           items: { $ref: '#/components/schemas/OrderDraftLine' }

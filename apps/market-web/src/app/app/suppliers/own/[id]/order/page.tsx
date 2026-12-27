@@ -1,16 +1,17 @@
 'use client';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../../../../components/icons';
 import { OrderReviewSheet } from '../../../../../../components/order-review-sheet';
 import { OwnOrderShare } from '../../../../../../components/own-order-share';
 import { ProductCard } from '../../../../../../components/product-card';
 import { Scanner } from '../../../../../../components/scanner';
 import { ErrorNote, Loaded, PageHead } from '../../../../../../components/ui';
-import { get, patch, post } from '../../../../../../lib/api';
+import { get, patch, post, put } from '../../../../../../lib/api';
 import { seoulDate, won } from '../../../../../../lib/format';
 import { t } from '../../../../../../lib/i18n';
+import { type Draft, loadDrafts, truckChanged } from '../../../../../../lib/truck';
 import { useAction, useLoad } from '../../../../../../lib/use-load';
 
 interface Item {
@@ -44,6 +45,14 @@ interface OrderDetail {
   lines: { itemId: string; quantity: number }[];
 }
 
+/** The lines as one string, to tell whether they changed since the truck last saved them. */
+const keyOf = (qty: Record<string, number>) =>
+  JSON.stringify(
+    Object.entries(qty)
+      .filter(([, n]) => n > 0)
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
+
 export default function OrderFromOwnSupplier() {
   return (
     <Suspense>
@@ -62,10 +71,16 @@ export default function OrderFromOwnSupplier() {
  * floating pill, and Review order in a sheet with the pickup day, the lines, a note and Cancel all.
  * The sheet ends with "Order and generate": it places the order and shows the order's link (its
  * no-sign-in page) to copy or share with the real supplier, without leaving the sheet.
+ *
+ * Decided 2026-12-27 (owner): items added from Scan wait on the truck, so this page opens with what
+ * is on the truck for this supplier. Leaving with a changed order keeps it on the truck, and
+ * placing it takes it off. ?review=1 (the truck's Place order) opens the review.
  */
 function OrderForm() {
   const { id } = useParams<{ id: string }>();
-  const editId = useSearchParams().get('edit');
+  const search = useSearchParams();
+  const editId = search.get('edit');
+  const openReview = search.get('review') === '1';
   const router = useRouter();
   const supplier = useLoad(() => get<Supplier>(`/market/custom-suppliers/${id}`), [id]);
   const act = useAction();
@@ -79,6 +94,33 @@ function OrderForm() {
   /** The order just placed with Order and generate, shown in the sheet with its link. */
   const [placed, setPlaced] = useState<OrderDetail | null>(null);
   const supplierName = supplier.data?.name ?? '';
+  /** The truck: the saved order for this supplier; null until it is known what was saved. */
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [savedKey, setSavedKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (editId) return;
+    let live = true;
+    loadDrafts()
+      .then((r) => {
+        if (!live) return;
+        const d: Draft | undefined = r.items.find((x) => x.supplier.id === id);
+        const saved = Object.fromEntries((d?.lines ?? []).map((l) => [l.productId, l.quantity]));
+        setSavedKey(keyOf(saved));
+        if (!d) return;
+        setDraftId(d.id);
+        // Anything already typed here stands.
+        setQty((typed) => ({ ...saved, ...typed }));
+        if (d.deliveryDate && d.deliveryDate >= seoulDate()) setPickupOn(d.deliveryDate);
+        if (openReview) setReviewing(true);
+      })
+      // Without knowing what is on the truck nothing is saved over it.
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+    // Loaded once per supplier.
+  }, [id, editId]);
 
   const fill = (o: OrderDetail) =>
     setQty(Object.fromEntries(o.lines.map((l) => [l.itemId, l.quantity])));
@@ -134,6 +176,34 @@ function OrderForm() {
   const setLine = (itemId: string, n: number) =>
     setQty((x) => ({ ...x, [itemId]: Math.max(0, Math.floor(n) || 0) }));
 
+  // Left with a changed order: it stays on the truck.
+  const leave = useRef<() => void>(() => undefined);
+  leave.current = () => {
+    if (editing || editId || !supplier.data || savedKey === null || keyOf(qty) === savedKey) return;
+    void put(`/market/order-drafts/${id}`, {
+      lines: lines.map((l) => ({
+        productId: l.itemId,
+        quantity: l.quantity,
+        name: byId.get(l.itemId)!.name,
+        unitPrice: priceOf(l.itemId),
+      })),
+      deliveryDate: pickupOn || null,
+    })
+      .then(truckChanged)
+      .catch(() => undefined);
+  };
+  useEffect(() => () => leave.current(), []);
+
+  /** Takes the saved order off the truck, kept as placed or discarded. */
+  function offTruck(reason: 'placed' | 'discarded') {
+    setSavedKey(keyOf({}));
+    if (!draftId) return;
+    setDraftId(null);
+    void post(`/market/order-drafts/${draftId}/discard`, { reason })
+      .then(truckChanged)
+      .catch(() => undefined);
+  }
+
   function close() {
     setReviewing(false);
     if (placed) router.push(`/app/suppliers/own/${id}/orders/${placed.id}`);
@@ -142,6 +212,7 @@ function OrderForm() {
   function cancelAll() {
     const ask = t('Take all {n} products out of this order?', { n: lines.length });
     if (!window.confirm(ask)) return;
+    offTruck('discarded');
     setQty({});
     setReviewing(false);
   }
@@ -171,6 +242,7 @@ function OrderForm() {
           router.push(`/app/suppliers/own/${id}/orders/${o.id}`);
         } else {
           setPlaced(o);
+          offTruck('placed');
           setQty({});
         }
       });
