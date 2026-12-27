@@ -38,8 +38,8 @@
   --field-radius: 10px;
   color-scheme: light;
   /* Same bottom inset and pill as the store app (and the Bakery Modern bar): a 66px
-     pill, 6px padding, 26px corners, 10px above the safe area. Classic is not used
-     here. Same bottom inset as the store app, so this tab bar clears the home indicator too.
+     pill, 6px padding, 26px corners, 10px above the safe area (above the screen edge in
+     the iPhone home-screen app, see --tab-safe). Classic is not used here.
      env() and Telegram's device inset are the same edge (max). Telegram's content inset
      is its own chrome and is added once. --safe-area-inset-bottom is the test shim.
      --safe-bottom-floor is 0 in a browser. A home-screen app raises it (below) because
@@ -59,6 +59,8 @@
       ) +
       var(--tg-content-safe-area-inset-bottom, 0px)
   );
+  /* What the tab bar, and everything that sits on it, keeps free below the pill. */
+  --tab-safe: var(--safe-bottom);
 }
 /* 20px is enough to lift the labels off the home-indicator pill when env() is 0.
    A reported inset (usually 34px) is larger and wins. The class covers iOS, where
@@ -68,8 +70,12 @@
     --safe-bottom-floor: 20px;
   }
 }
+/* Decided 2026-12-27 (owner): in the iPhone home-screen app the pill sits as low as the Bakery
+   and store apps', 10px above the screen edge, so --tab-safe leaves the device inset out. The
+   labels still clear the home line. Pop-ups keep --safe-bottom. */
 html.ios-standalone {
   --safe-bottom-floor: 20px;
+  --tab-safe: var(--tg-content-safe-area-inset-bottom, 0px);
 }
 * {
   box-sizing: border-box;
@@ -609,14 +615,14 @@ main.content {
   position: fixed;
   left: 12px;
   right: 12px;
-  /* The 10px float matches the Bakery Modern bar. The safe area stays padding under
-     the pill. The Scan button may stick out above the pill; overflow stays visible
-     so it does not grow this box. */
+  /* The 10px float matches the Bakery Modern bar. --tab-safe is padding under the pill;
+     it is 0 in the iPhone home-screen app (see above). The Scan button may stick out
+     above the pill; overflow stays visible so it does not grow this box. */
   bottom: var(--tab-float);
   height: var(--tab-body);
-  height: calc(var(--tab-body) + var(--safe-bottom));
+  height: calc(var(--tab-body) + var(--tab-safe));
   padding: var(--tab-pad) var(--tab-pad) 0px;
-  padding-bottom: var(--safe-bottom);
+  padding-bottom: var(--tab-safe);
   background: transparent;
   display: flex;
   justify-content: space-around;
@@ -2222,7 +2228,7 @@ a.grow:hover {
 .order-pill {
   position: sticky;
   /* Just above the tab bar, which rises by the home indicator on an iPhone home-screen app. */
-  bottom: calc(var(--tab-float) + var(--tab-body) + var(--safe-bottom) + 10px);
+  bottom: calc(var(--tab-float) + var(--tab-body) + var(--tab-safe) + 10px);
   z-index: 10;
   justify-self: center;
   display: inline-flex;
