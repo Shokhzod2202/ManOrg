@@ -7,9 +7,10 @@ export const email = z
   .pipe(z.email({ message: 'Enter a valid email address.' }))
   .refine((v) => v.length <= 254, 'Email is too long.');
 
+/** Decided 2026-12-28 (owner): 8 characters are enough, in every app (was 10). */
 export const password = z
   .string()
-  .min(10, 'Use at least 10 characters.')
+  .min(8, 'Use at least 8 characters.')
   .max(200, 'Use at most 200 characters.');
 
 export const personName = z

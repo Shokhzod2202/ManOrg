@@ -95,8 +95,9 @@ describe('forgot password', () => {
     // A short password is refused before the link is used.
     await api.http
       .post('/api/v1/auth/password-reset/confirm')
-      .send({ token: second, password: 'short' })
-      .expect(400);
+      .send({ token: second, password: '1234567' })
+      .expect(400)
+      .expect((r) => expect(r.body.error.fields.password).toBeDefined());
   });
 
   it('writes the email in the person’s language', async () => {

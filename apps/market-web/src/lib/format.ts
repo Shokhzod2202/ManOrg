@@ -43,6 +43,13 @@ export function count(n: number, word: string): string {
   return t(countKey(n, word), { n });
 }
 
+/** "1 item in stock", "3 items in stock, 1,240 units" (issue 142: 1 no longer reads "1 items"). */
+export function inStockLine(items: number, units?: number): string {
+  const line = t(countKey(items, 'item in stock', 'items in stock'), { n: items.toLocaleString() });
+  if (units === undefined) return line;
+  return `${line}, ${t(countKey(units, 'unit'), { n: units.toLocaleString() })}`;
+}
+
 /** The short weekday name in the chosen language; 0 is Sunday. */
 export function weekday(i: number): string {
   // 1 January 2023 was a Sunday.

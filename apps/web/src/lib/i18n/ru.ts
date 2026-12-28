@@ -330,7 +330,7 @@ export const ru: Record<string, string> = {
   Packs: 'Упаковки',
   Paid: 'Оплачено',
   Password: 'Пароль',
-  'Password (at least 10 characters)': 'Пароль (не менее 10 символов)',
+  'Password (at least 8 characters)': 'Пароль (не менее 8 символов)',
   'Past costs keep the old price.': 'Прошлые расходы сохраняют старую цену.',
   Pause: 'Пауза',
   Paused: 'На паузе',
@@ -661,7 +661,7 @@ export const ru: Record<string, string> = {
   'Lost a phone, or signed in on a shared computer? End every session.':
     'Потеряли телефон или входили на общем компьютере? Завершите все сеансы.',
   'New email': 'Новый email',
-  'New password (at least 10 characters)': 'Новый пароль (не менее 10 символов)',
+  'New password (at least 8 characters)': 'Новый пароль (не менее 8 символов)',
   'No email yet': 'Email пока нет',
   'No password yet': 'Пароля пока нет',
   'Password saved. Other devices are signed out.':

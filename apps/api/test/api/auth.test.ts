@@ -52,6 +52,16 @@ describe('POST /auth/register (ACC-2)', () => {
     expect(JSON.stringify(audit)).not.toMatch(/password/i);
   });
 
+  it('takes a password of 8 characters and refuses 7 (owner, 2026-12-28)', async () => {
+    const send = (password: string) =>
+      api.http
+        .post('/api/v1/auth/register')
+        .send({ name: 'Eight', email: 'eight@example.com', password });
+    const short = await send('1234567').expect(400);
+    expect(short.body.error.fields.password).toEqual(['Use at least 8 characters.']);
+    await send('12345678').expect(201);
+  });
+
   it('rejects a duplicate sign-in identifier, whatever its case', async () => {
     const res = await api.http
       .post('/api/v1/auth/register')

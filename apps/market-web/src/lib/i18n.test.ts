@@ -5,7 +5,7 @@ import { ko } from './i18n/ko';
 import { uz } from './i18n/uz';
 import { ru } from './i18n/ru';
 import { setLocale, t } from './i18n';
-import { count } from './format';
+import { count, inStockLine } from './format';
 
 const STRING = String.raw`(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')`;
 
@@ -79,5 +79,20 @@ describe('languages (decided 2026-12-08)', () => {
     setLocale('en');
     expect(count(1, 'item')).toBe('1 item');
     expect(t('Hi, {name}', { name: 'Mina' })).toBe('Hi, Mina');
+  });
+
+  it('says 1 item in stock, not 1 items, in every language (issue 142)', () => {
+    setLocale('en');
+    expect(inStockLine(1)).toBe('1 item in stock');
+    expect(inStockLine(3)).toBe('3 items in stock');
+    expect(inStockLine(1, 1)).toBe('1 item in stock, 1 unit');
+    expect(inStockLine(2, 1240)).toBe('2 items in stock, 1,240 units');
+    for (const dict of [ko, uz, ru])
+      for (const k of ['{n} item in stock', '{n} items in stock', '{n} unit', '{n} units'])
+        expect(dict[k], k).toBeDefined();
+    setLocale('ru');
+    expect(inStockLine(1, 5)).toBe('Позиция в наличии: 1, 5 единиц');
+    expect(inStockLine(3, 2)).toBe('Позиции в наличии: 3, 2 единицы');
+    setLocale('en');
   });
 });

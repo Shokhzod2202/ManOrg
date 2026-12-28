@@ -1,7 +1,7 @@
 'use client';
 import { type ReactNode, useState } from 'react';
 import { StockLine, StockLineHead } from './stock-line';
-import { won } from '../lib/format';
+import { inStockLine, won } from '../lib/format';
 import { mark, t } from '../lib/i18n';
 
 export type StockState = 'out' | 'low' | 'ok' | 'not_selling' | 'not_stocked';
@@ -143,10 +143,7 @@ export function StockOverview({
             </div>
             <div className="muted small">
               {t('{amount} at shelf prices', { amount: won(sum.valueAtPrice ?? 0) })} ·{' '}
-              {t('{n} items in stock, {units} units', {
-                n: sum.inStock.toLocaleString(),
-                units: sum.units.toLocaleString(),
-              })}
+              {inStockLine(sum.inStock, sum.units)}
             </div>
             {sum.uncostedUnits ? (
               <div className="muted small">
@@ -157,12 +154,7 @@ export function StockOverview({
             ) : null}
           </>
         ) : (
-          <div className="muted">
-            {t('{n} items in stock, {units} units', {
-              n: sum.inStock.toLocaleString(),
-              units: sum.units.toLocaleString(),
-            })}
-          </div>
+          <div className="muted">{inStockLine(sum.inStock, sum.units)}</div>
         )}
       </div>
       {/* Decided 2026-12-10 (owner): a short card, so the list below peeks out; the tiles look

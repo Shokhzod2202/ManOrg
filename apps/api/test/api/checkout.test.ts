@@ -172,6 +172,16 @@ describe('AUTH-1 to AUTH-4: client accounts', () => {
       .expect(400);
   });
 
+  it('takes a password of 8 characters and refuses 7, as the form says (owner, 2026-12-28)', async () => {
+    const send = (password: string) =>
+      api.http
+        .post('/api/v1/client/auth/sign-up')
+        .send({ name: 'Eight', email: '', password, phone: '010-8888-0008' });
+    const short = await send('1234567').expect(400);
+    expect(short.body.error.fields.password).toEqual(['Use at least 8 characters.']);
+    await send('12345678').expect(201);
+  });
+
   it('signs up without an email and signs in by phone; the number lookup reveals nothing else', async () => {
     const res = await api.http
       .post('/api/v1/client/auth/sign-up')

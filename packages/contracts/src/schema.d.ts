@@ -104,7 +104,7 @@ export interface paths {
         put?: never;
         /**
          * Set a new password with the emailed link
-         * @description The token from the link and the new password. Every session of the account ends; the person is told by email. Expired, used or unknown links answer 400 RESET_LINK_INVALID.
+         * @description The token from the link and the new password. At least 8 characters (decided 2026-12-28, owner; was 10), as in every place a password is set. Every session of the account ends; the person is told by email. Expired, used or unknown links answer 400 RESET_LINK_INVALID.
          */
         post: operations["confirmPasswordReset"];
         delete?: never;

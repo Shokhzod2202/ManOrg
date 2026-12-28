@@ -56,10 +56,10 @@ export default function RegisterPage() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </Field>
-        <Field label={t('Password (at least 10 characters)')} error={error?.fields?.password}>
+        <Field label={t('Password (at least 8 characters)')} error={error?.fields?.password}>
           <PasswordInput
             autoComplete="new-password"
-            minLength={10}
+            minLength={8}
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}

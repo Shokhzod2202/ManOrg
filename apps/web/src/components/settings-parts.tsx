@@ -526,10 +526,10 @@ export function Account() {
               </label>
             ) : null}
             <label className="field">
-              {t('New password (at least 10 characters)')}
+              {t('New password (at least 8 characters)')}
               <PasswordInput
                 autoComplete="new-password"
-                minLength={10}
+                minLength={8}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

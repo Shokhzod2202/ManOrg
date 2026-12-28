@@ -59,7 +59,7 @@ export const ru: Record<string, string> = {
   'Checked at the door {when}. Thank you!': 'Проверено у двери {when}. Спасибо!',
   'Choose Install app or Add to Home screen':
     'Выберите «Установить приложение» или «Добавить на главный экран»',
-  'Choose a store on Scan first.': 'Сначала выберите магазин в Сканере.',
+  'Join or pick a store first': 'Сначала вступите в магазин или выберите его',
   Chrome: 'Chrome',
   'Clear & reset': 'Очистить и сбросить',
   Close: 'Закрыть',
