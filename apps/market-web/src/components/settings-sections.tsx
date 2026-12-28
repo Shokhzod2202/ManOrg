@@ -266,11 +266,11 @@ export function AccountSection() {
               </label>
             ) : null}
             <label>
-              {t('New password (at least 10 characters)')}
+              {t('New password (at least 8 characters)')}
               <input
                 type="password"
                 autoComplete="new-password"
-                minLength={10}
+                minLength={8}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

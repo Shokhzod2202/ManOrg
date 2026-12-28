@@ -333,7 +333,7 @@ export const uz: Record<string, string> = {
   Packs: 'Qadoqlar',
   Paid: 'Toʻlangan',
   Password: 'Parol',
-  'Password (at least 10 characters)': 'Parol (kamida 10 belgi)',
+  'Password (at least 8 characters)': 'Parol (kamida 8 belgi)',
   'Past costs keep the old price.': 'Oʻtgan xarajatlar eski narxda qoladi.',
   Pause: 'Tanaffus',
   Paused: 'Tanaffusda',
@@ -667,7 +667,7 @@ export const uz: Record<string, string> = {
   'Lost a phone, or signed in on a shared computer? End every session.':
     'Telefonni yoʻqotdingizmi yoki umumiy kompyuterda kirdingizmi? Barcha seanslarni tugating.',
   'New email': 'Yangi email',
-  'New password (at least 10 characters)': 'Yangi parol (kamida 10 belgi)',
+  'New password (at least 8 characters)': 'Yangi parol (kamida 8 belgi)',
   'No email yet': 'Hali email yoʻq',
   'No password yet': 'Hali parol yoʻq',
   'Password saved. Other devices are signed out.': 'Parol saqlandi. Boshqa qurilmalardan chiqildi.',

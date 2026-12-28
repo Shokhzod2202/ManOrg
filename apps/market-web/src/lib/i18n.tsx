@@ -126,11 +126,12 @@ export function t(
 /**
  * Decided 2026-12-15 (owner): Russian counts in three forms (1 товар, 2 товара, 5 товаров). The
  * Russian list keeps the "2-4" form under the key "few: {n} <word>s"; 21, 31… use the "{n} <word>"
- * form. Other languages keep one and many.
+ * form. Other languages keep one and many. `words` is for a plural that is not just an added s
+ * ("item in stock", "items in stock").
  */
-export function countKey(n: number, word: string): string {
+export function countKey(n: number, word: string, words = `${word}s`): string {
   const one = `{n} ${word}`;
-  const many = `{n} ${word}s`;
+  const many = `{n} ${words}`;
   if (current !== 'ru') return n === 1 ? one : many;
   const form = new Intl.PluralRules('ru-RU').select(n);
   if (form === 'one') return one;

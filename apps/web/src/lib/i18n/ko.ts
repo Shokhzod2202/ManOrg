@@ -328,7 +328,7 @@ export const ko: Record<string, string> = {
   Packs: '포장 수',
   Paid: '입금됨',
   Password: '비밀번호',
-  'Password (at least 10 characters)': '비밀번호(10자 이상)',
+  'Password (at least 8 characters)': '비밀번호(8자 이상)',
   'Past costs keep the old price.': '지난 비용은 이전 가격을 유지합니다.',
   Pause: '휴식',
   Paused: '휴식 중',
@@ -660,7 +660,7 @@ export const ko: Record<string, string> = {
   'Lost a phone, or signed in on a shared computer? End every session.':
     '휴대폰을 잃어버렸거나 공용 컴퓨터에서 로그인했나요? 모든 세션을 끝내세요.',
   'New email': '새 이메일',
-  'New password (at least 10 characters)': '새 비밀번호(10자 이상)',
+  'New password (at least 8 characters)': '새 비밀번호(8자 이상)',
   'No email yet': '이메일 없음',
   'No password yet': '비밀번호 없음',
   'Password saved. Other devices are signed out.':

@@ -6,6 +6,7 @@ import { CancelAll } from '../../../components/cancel-all';
 import { Thumb } from '../../../components/cards';
 import { ErrorNote, Loaded } from '../../../components/ui';
 import { del, get, patch, post } from '../../../lib/api';
+import { readStore } from '../../../lib/basket-page';
 import { dropWaiting, useWaitingScans } from '../../../lib/basket-sync';
 import { count, won } from '../../../lib/format';
 import { t } from '../../../lib/i18n';
@@ -28,11 +29,9 @@ const pct = (n: number) => String(Math.round(n * 100) / 100);
 function BasketScreen() {
   const router = useRouter();
   const storeId = useSearchParams().get('store') ?? lastStore() ?? '';
-  const basket = useLoad(
-    () => get<{ basket: Basket }>(`/client/stores/${storeId}/basket`),
-    [storeId],
-  );
-  const page = useLoad(() => get<StorePage>(`/client/stores/${storeId}`), [storeId]);
+  // No store chosen: readStore asks for nothing, and the "pick a store" note below is shown.
+  const basket = useLoad(() => readStore<{ basket: Basket }>(storeId, '/basket', get), [storeId]);
+  const page = useLoad(() => readStore<StorePage>(storeId, '', get), [storeId]);
   const act = useAction();
   const [changed, setChanged] = useState(false);
   const [way, setWay] = useState<Way | null>(null);
@@ -124,8 +123,10 @@ function BasketScreen() {
 
   if (!storeId) {
     return (
-      <div className="empty">
-        <Link href="/app/scan">{t('Choose a store on Scan first.')}</Link>
+      <div className="empty" data-testid="basket-no-store">
+        <Link className="btn" href="/app/stores">
+          {t('Join or pick a store first')}
+        </Link>
       </div>
     );
   }

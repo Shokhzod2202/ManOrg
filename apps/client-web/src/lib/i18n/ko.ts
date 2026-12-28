@@ -57,7 +57,7 @@ export const ko: Record<string, string> = {
   Checked: '확인됨',
   'Checked at the door {when}. Thank you!': '{when} 출구에서 확인됨. 감사합니다!',
   'Choose Install app or Add to Home screen': '앱 설치 또는 홈 화면에 추가를 선택하세요',
-  'Choose a store on Scan first.': '먼저 스캔에서 매장을 고르세요.',
+  'Join or pick a store first': '먼저 매장에 가입하거나 매장을 고르세요',
   Chrome: 'Chrome',
   'Clear & reset': '지우기 및 초기화',
   Close: '마감',

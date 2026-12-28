@@ -58,7 +58,7 @@ export const uz: Record<string, string> = {
   'Checked at the door {when}. Thank you!': '{when} eshikda tekshirildi. Rahmat!',
   'Choose Install app or Add to Home screen':
     '“Ilovani oʻrnatish” yoki “Bosh ekranga qoʻshish” ni tanlang',
-  'Choose a store on Scan first.': 'Avval Skanerlashda doʻkonni tanlang.',
+  'Join or pick a store first': 'Avval doʻkonga qoʻshiling yoki doʻkon tanlang',
   Chrome: 'Chrome',
   'Clear & reset': 'Tozalash va tiklash',
   Close: 'Yopish',

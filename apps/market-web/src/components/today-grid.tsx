@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { get } from '../lib/api';
-import { count, seoulDate, shortDate, won } from '../lib/format';
+import { count, seoulDate, shortDate, inStockLine, won } from '../lib/format';
 import { intl, mark, t } from '../lib/i18n';
 import { useLoad } from '../lib/use-load';
 import { Icon } from './icons';
@@ -388,13 +388,7 @@ export function SellerToday() {
         icon="stock"
         title={t('Stock')}
         figure={wait(stock) ?? <Num value={worth} money />}
-        sub={
-          sum
-            ? worthAtShelf
-              ? t('at shelf prices')
-              : t('{n} items in stock', { n: sum.inStock.toLocaleString() })
-            : ''
-        }
+        sub={sum ? (worthAtShelf ? t('at shelf prices') : inStockLine(sum.inStock)) : ''}
         chart={<Split parts={stockParts} />}
       >
         {sum ? (

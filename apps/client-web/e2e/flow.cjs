@@ -259,6 +259,37 @@ async function setUpStore() {
   await c.waitForSelector('[data-testid=sign-out]');
   await shot(c, '12-settings');
 
+  // Issue 139: signed in with no store yet, the basket asks to join one instead of crashing.
+  // The password has 8 characters, the shortest one allowed (owner, 2026-12-28).
+  const nctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+  });
+  const n = await nctx.newPage();
+  n.on('pageerror', (e) => errors.push(`client with no store: ${e.message}`));
+  const noStore = [];
+  n.on('request', (r) => {
+    if (/\/client\/stores\/(\/?basket)?$/.test(new URL(r.url()).pathname)) noStore.push(r.url());
+  });
+  // A guest sees one back arrow there, not two.
+  await n.goto(`${CLIENT}/app/basket`);
+  await n.waitForSelector('[data-testid=guest-locked]');
+  await n.waitForSelector('[data-testid=bar-back]');
+  if ((await n.getByRole('link', { name: 'Back', exact: true }).count()) !== 1)
+    throw new Error('a guest on the basket should see one back arrow');
+  await shot(n, '13-guest-basket');
+  await n.goto(`${CLIENT}/signup`);
+  await n.fill('input[name=name]', 'New Client');
+  const other = String(stamp + 1);
+  await n.fill('input[name=phone]', `010-${other.slice(-8, -4)}-${other.slice(-4)}`);
+  await n.fill('input[name=password]', 'Pass123!');
+  await n.click('[data-testid=sign-up]');
+  await n.waitForURL('**/app/**');
+  await n.goto(`${CLIENT}/app/basket`);
+  await n.waitForSelector('[data-testid=basket-no-store]');
+  await shot(n, '14-basket-no-store');
+  if (noStore.length) throw new Error(`asked for a basket with no store: ${noStore.join(', ')}`);
+
   await browser.close();
   if (errors.length) throw new Error(`page errors:\n${errors.join('\n')}`);
   console.log('client e2e: OK');

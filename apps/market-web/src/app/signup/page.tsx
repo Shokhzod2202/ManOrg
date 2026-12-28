@@ -230,6 +230,7 @@ function SignUp() {
                 minLength={8}
                 autoComplete="new-password"
               />
+              <span className="muted small">{t('At least 8 characters.')}</span>
               <FieldError fields={act.fields} name="password" />
             </label>
           </>

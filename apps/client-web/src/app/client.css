@@ -73,6 +73,11 @@ html.has-app-height .client-shell {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.client .top h1.wrap {
+  margin-top: 10px;
+  overflow: visible;
+  white-space: normal;
+}
 @media (min-width: 900px) {
   .tabbar.client-tabs {
     display: flex;

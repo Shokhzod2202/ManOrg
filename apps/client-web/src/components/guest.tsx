@@ -7,6 +7,7 @@ import { savedJoin, SIGN_IN_EVENT } from '../lib/guest';
 import { LanguagePicker, t } from '../lib/i18n';
 import { nextQuery } from '../lib/next-page';
 import { useSession } from '../lib/session';
+import { barBack, showAppBar } from '../lib/tabs';
 import { Icon } from './icons';
 import { Scanner } from './scanner';
 import { joinTarget } from './welcome';
@@ -89,10 +90,13 @@ export function GuestLocked() {
   return (
     <div className="stack" data-testid="guest-locked">
       <header className="top">
-        <Link href="/app/scan" className="icon-btn" aria-label={t('Back')}>
-          <Icon name="back" />
-        </Link>
-        <h1>{t('Sign in or create an account to use this')}</h1>
+        {/* The top bar has its own back arrow on some of these screens: never show two. */}
+        {showAppBar(path) && barBack(path) ? null : (
+          <Link href="/app/scan" className="icon-btn" aria-label={t('Back')}>
+            <Icon name="back" />
+          </Link>
+        )}
+        <h1 className="wrap">{t('Sign in or create an account to use this')}</h1>
       </header>
       <section className="card stack">
         <span className="muted">
