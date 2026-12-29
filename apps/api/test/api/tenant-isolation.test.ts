@@ -87,7 +87,11 @@ async function idsOwnedBy(orgId: string, userIds: string[], admin: Session): Pro
 
 beforeAll(async () => {
   await resetDatabase();
-  app = await createTestApp();
+  // The app-link files are only served once these are set; set here, so they are checked too.
+  app = await createTestApp({
+    APPLE_TEAM_ID: 'ABCDE12345',
+    HAYPAY_ANDROID_CERT_SHA256: Array.from({ length: 32 }, () => 'AB').join(':'),
+  });
   api = new Api(app);
   w = await buildWorld(api);
   owned.set(
