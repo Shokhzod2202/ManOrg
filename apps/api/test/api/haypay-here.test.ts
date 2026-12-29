@@ -162,6 +162,8 @@ describe('Scan: the store you are in', () => {
   });
 
   it('lets the client scan once found inside', async () => {
+    const page = await as(shopper).get(`/client/stores/${martId}`).expect(200);
+    expect(page.body.canScan).toBe(true);
     await as(shopper).get(`/client/stores/${martId}/scan-catalog`).expect(200);
     await as(shopper).get(`/client/stores/${martId}/barcodes/8801234567893`).expect(200);
     await as(shopper)
@@ -179,6 +181,9 @@ describe('Scan: the store you are in', () => {
     );
     const refused = await as(shopper).get(`/client/stores/${martId}/scan-catalog`).expect(403);
     expect(refused.body.error.code).toBe('SCAN_IN_STORE');
+    // Issue 146: the store's page says so first, so the phone need not ask and be refused.
+    const page = await as(shopper).get(`/client/stores/${martId}`).expect(200);
+    expect(page.body.canScan).toBe(false);
     await as(shopper)
       .post(`/client/stores/${martId}/basket/lines`)
       .send({ code: '8801234567893' })
@@ -198,8 +203,27 @@ describe('Scan: the store you are in', () => {
       .expect(200);
     expect(saved.body.settings.scanAnywhere).toBe(true);
     await as(shopper).get(`/client/stores/${martId}/scan-catalog`).expect(200);
+    const open = await as(shopper).get(`/client/stores/${martId}`).expect(200);
+    expect(open.body.canScan).toBe(true);
     const here = await as(shopper).post('/client/here').send(MART).expect(200);
     expect(here.body.scanAnywhere).toBe(true);
+  });
+
+  it('tells the store admin when the store has no saved place (issue 146)', async () => {
+    const mart = await adm(martId).get('/checkout/settings').expect(200);
+    expect(mart.body.settings.located).toBe(true);
+    const hidden = await adm(noPinId).get('/checkout/settings').expect(200);
+    expect(hidden.body.settings.located).toBe(false);
+    const saved = await adm(noPinId)
+      .put('/checkout/settings')
+      .send({
+        bankName: 'KB국민은행',
+        accountNumber: '123456-01-234567',
+        accountHolder: 'Hidden',
+        autoApproveTransfers: false,
+      })
+      .expect(200);
+    expect(saved.body.settings.located).toBe(false);
   });
 
   it('only a store admin changes the switch, and it is audited', async () => {

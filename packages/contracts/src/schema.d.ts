@@ -7641,7 +7641,7 @@ export interface paths {
         };
         /**
          * A store’s page: menu, new products, app sales, coupon offers, bank account, coupon balance
-         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes. Decided 2026-12-15 (owner): `store` also has `latitude` and `longitude` (or null), the location the store saved, for its pin on the Stores tab map. Decided 2026-12-18 (owner): `transferDiscount` is the percent the store takes off the part a client pays by bank transfer (0 = off), so HayPay can show it before Pay.
+         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes. Decided 2026-12-15 (owner): `store` also has `latitude` and `longitude` (or null), the location the store saved, for its pin on the Stores tab map. Decided 2026-12-18 (owner): `transferDiscount` is the percent the store takes off the part a client pays by bank transfer (0 = off), so HayPay can show it before Pay. Decided 2026-12-29 (issue 146): `canScan` says whether the store lets this client scan now (it allows scanning from anywhere, or the client was found inside in the last 2 hours), so HayPay does not ask for the scan catalog only to be refused with SCAN_IN_STORE.
          */
         get: operations["getClientStore"];
         put?: never;
@@ -8216,7 +8216,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Bank account for transfers and approval settings (HC-2) */
+        /**
+         * Bank account for transfers and approval settings (HC-2)
+         * @description Decided 2026-12-29 (issue 146): `located` says whether the store has a saved place (Organization management, Workplace location). Without one HayPay can never find a client inside, so Setup warns the admin before the join link is shared.
+         */
         get: operations["getCheckoutSettings"];
         /** Save the bank account and approval settings; audited (HC-2, HC-6) */
         put: operations["saveCheckoutSettings"];
@@ -29677,6 +29680,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        canScan?: boolean;
+                    } & {
                         [key: string]: unknown;
                     };
                 };
@@ -30785,6 +30790,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         settings: {
+                            located?: boolean;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
