@@ -104,9 +104,7 @@ function TaskCard({
       {task.completedBy ? (
         <span className="small">
           {t('Done by')} <b>{task.completedBy.name}</b>
-          {task.completedAt
-            ? ' ' + t('· {n}', { n: shortDate(task.completedAt.slice(0, 10)) })
-            : ''}
+          {task.completedAt ? ' ' + t('· {n}', { n: shortDate(task.completedAt) }) : ''}
         </span>
       ) : null}
       {task.photos.map((p) => (

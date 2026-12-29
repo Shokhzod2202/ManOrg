@@ -292,7 +292,7 @@ function ItemDetail({ p, admin, onDone }: { p: StockRow; admin: boolean; onDone:
                   {t(KIND[m.kind] ?? m.kind)}
                   <span className="muted">
                     {' · '}
-                    {shortDate(m.createdAt.slice(0, 10))}
+                    {shortDate(m.createdAt)}
                     {m.reason ? ` · ${m.reason}` : ''}
                   </span>
                 </span>
@@ -700,7 +700,7 @@ function Approvals({
                 <div>
                   <b>{c.submittedBy.name}</b>
                   <div className="muted small">
-                    {shortDate(c.submittedAt.slice(0, 10))}
+                    {shortDate(c.submittedAt)}
                     {c.note ? ` · ${c.note}` : ''}
                   </div>
                 </div>
