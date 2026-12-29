@@ -2541,6 +2541,11 @@ export const uz: Record<string, string> = {
     'Mijozlarga doʻkondan tashqarida skanerlashga ruxsat berish',
   'On: clients can scan your products and pay from anywhere, for example at home.':
     'Yoqilgan: mijozlar mahsulotlaringizni istalgan joydan, masalan uydan skanerlab toʻlay oladi.',
+  'Your store’s location is not set. HayPay cannot connect clients when they walk in.':
+    'Do‘koningiz joylashuvi belgilanmagan. Mijozlar kirganda HayPay ularni ulay olmaydi.',
+  'Your store’s location is not set, so clients cannot scan here. HayPay must find them inside your store first.':
+    'Do‘koningiz joylashuvi belgilanmagan, shuning uchun mijozlar bu yerda skaner qila olmaydi. HayPay avval ularning do‘kon ichida ekanini aniqlashi kerak.',
+  'Set the location': 'Joylashuvni belgilash',
   'Off: clients scan only inside your store. HayPay checks their location (within {n} m of your store’s pin) when they open Scan.':
     'Oʻchiq: mijozlar faqat doʻkoningiz ichida skanerlaydi. Ular Skanerni ochganda HayPay joylashuvini tekshiradi (doʻkon belgisidan {n} m ichida).',
   'Connect clients within (metres)': 'Mijozlarni ulash masofasi (metr)',

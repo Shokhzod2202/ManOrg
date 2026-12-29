@@ -2169,6 +2169,8 @@ interface Settings {
   /** Decided 2026-12-18 (owner): percent off the part clients pay by transfer (0 = off). */
   transferDiscount: number;
   ready: boolean;
+  /** Issue 146: the store has a saved place, so HayPay can find clients inside. */
+  located?: boolean;
 }
 
 function Setup({ onSaved }: { onSaved: () => void }) {
@@ -2210,205 +2212,223 @@ function Setup({ onSaved }: { onSaved: () => void }) {
       <Loaded state={state}>
         {() =>
           f ? (
-            <form className="card form" onSubmit={save} data-testid="checkout-setup">
-              <h2 style={{ margin: 0 }}>{t('Bank account for transfers')}</h2>
-              <span className="muted small">
-                {t('Clients copy it in one tap: bank name, a space, then the number.')}{' '}
-                <Link href="/app/settings">
-                  {t('To confirm transfers from a bank SMS, set it up in Settings.')}
-                </Link>
-              </span>
-              <label>
-                {t('Bank name')}
-                <input
-                  required
-                  placeholder="KB국민은행"
-                  value={f.bankName}
-                  onChange={(e) => setF({ ...f, bankName: e.target.value })}
-                />
-                <FieldError fields={act.fields} name="bankName" />
-              </label>
-              <label>
-                {t('Account number')}
-                <input
-                  required
-                  inputMode="numeric"
-                  placeholder="123456-01-234567"
-                  value={f.accountNumber}
-                  onChange={(e) => setF({ ...f, accountNumber: e.target.value })}
-                />
-                <FieldError fields={act.fields} name="accountNumber" />
-              </label>
-              <label>
-                {t('Account holder')}
-                <input
-                  required
-                  value={f.accountHolder}
-                  onChange={(e) => setF({ ...f, accountHolder: e.target.value })}
-                />
-              </label>
-              <div className="co-switches">
-                <label className="switch-row">
+            <>
+              {state.data?.settings.located === false ? (
+                <div className="notice co-no-place" role="status" data-testid="no-place">
                   <span>
-                    {t('Approve transfers automatically')}
-                    <span className="muted small co-switch-sub">
-                      {t(
-                        'Off: staff approve each transfer after seeing it in the bank. On: the client gets the QR code at once, and each transfer waits to be ticked off as checked.',
-                      )}
-                    </span>
+                    {f.scanAnywhere
+                      ? t(
+                          'Your store’s location is not set. HayPay cannot connect clients when they walk in.',
+                        )
+                      : t(
+                          'Your store’s location is not set, so clients cannot scan here. HayPay must find them inside your store first.',
+                        )}
                   </span>
+                  <Link className="btn ghost" href="/app/organization#location">
+                    {t('Set the location')}
+                  </Link>
+                </div>
+              ) : null}
+              <form className="card form" onSubmit={save} data-testid="checkout-setup">
+                <h2 style={{ margin: 0 }}>{t('Bank account for transfers')}</h2>
+                <span className="muted small">
+                  {t('Clients copy it in one tap: bank name, a space, then the number.')}{' '}
+                  <Link href="/app/settings">
+                    {t('To confirm transfers from a bank SMS, set it up in Settings.')}
+                  </Link>
+                </span>
+                <label>
+                  {t('Bank name')}
                   <input
-                    type="checkbox"
-                    role="switch"
-                    checked={f.autoApproveTransfers}
-                    onChange={(e) => setF({ ...f, autoApproveTransfers: e.target.checked })}
+                    required
+                    placeholder="KB국민은행"
+                    value={f.bankName}
+                    onChange={(e) => setF({ ...f, bankName: e.target.value })}
+                  />
+                  <FieldError fields={act.fields} name="bankName" />
+                </label>
+                <label>
+                  {t('Account number')}
+                  <input
+                    required
+                    inputMode="numeric"
+                    placeholder="123456-01-234567"
+                    value={f.accountNumber}
+                    onChange={(e) => setF({ ...f, accountNumber: e.target.value })}
+                  />
+                  <FieldError fields={act.fields} name="accountNumber" />
+                </label>
+                <label>
+                  {t('Account holder')}
+                  <input
+                    required
+                    value={f.accountHolder}
+                    onChange={(e) => setF({ ...f, accountHolder: e.target.value })}
                   />
                 </label>
-                {/* Decided 2026-12-10 (owner): coupons have their own switch, off by default. */}
-                <label className="switch-row">
-                  <span>
-                    {t('Approve coupon purchases automatically')}
-                    <span className="muted small co-switch-sub">
-                      {t(
-                        'Separate from transfers: a coupon is money you hold for the client. Off: staff approve each coupon after seeing the transfer in the bank. On: the coupon is added as soon as the client says it is sent.',
-                      )}
+                <div className="co-switches">
+                  <label className="switch-row">
+                    <span>
+                      {t('Approve transfers automatically')}
+                      <span className="muted small co-switch-sub">
+                        {t(
+                          'Off: staff approve each transfer after seeing it in the bank. On: the client gets the QR code at once, and each transfer waits to be ticked off as checked.',
+                        )}
+                      </span>
                     </span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={f.autoApproveCoupons}
-                    onChange={(e) => setF({ ...f, autoApproveCoupons: e.target.checked })}
-                    data-testid="auto-approve-coupons"
-                  />
-                </label>
-                {/* Decided 2026-12-10 (owner): points on purchases, off until the store turns them on. */}
-                <label className="switch-row">
-                  <span>
-                    {t('Give points on purchases')}
-                    <span className="muted small co-switch-sub">
-                      {t(
-                        'Clients collect points on what they pay by transfer here (coupon money earns none). You use them up for a gift or discount in Clients.',
-                      )}
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={f.autoApproveTransfers}
+                      onChange={(e) => setF({ ...f, autoApproveTransfers: e.target.checked })}
+                    />
+                  </label>
+                  {/* Decided 2026-12-10 (owner): coupons have their own switch, off by default. */}
+                  <label className="switch-row">
+                    <span>
+                      {t('Approve coupon purchases automatically')}
+                      <span className="muted small co-switch-sub">
+                        {t(
+                          'Separate from transfers: a coupon is money you hold for the client. Off: staff approve each coupon after seeing the transfer in the bank. On: the coupon is added as soon as the client says it is sent.',
+                        )}
+                      </span>
                     </span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={f.pointsEnabled}
-                    onChange={(e) => setF({ ...f, pointsEnabled: e.target.checked })}
-                    data-testid="points-enabled"
-                  />
-                </label>
-                {f.pointsEnabled ? (
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={f.autoApproveCoupons}
+                      onChange={(e) => setF({ ...f, autoApproveCoupons: e.target.checked })}
+                      data-testid="auto-approve-coupons"
+                    />
+                  </label>
+                  {/* Decided 2026-12-10 (owner): points on purchases, off until the store turns them on. */}
+                  <label className="switch-row">
+                    <span>
+                      {t('Give points on purchases')}
+                      <span className="muted small co-switch-sub">
+                        {t(
+                          'Clients collect points on what they pay by transfer here (coupon money earns none). You use them up for a gift or discount in Clients.',
+                        )}
+                      </span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={f.pointsEnabled}
+                      onChange={(e) => setF({ ...f, pointsEnabled: e.target.checked })}
+                      data-testid="points-enabled"
+                    />
+                  </label>
+                  {f.pointsEnabled ? (
+                    <label>
+                      {t('Points rate (% of the amount paid)')}
+                      <input
+                        type="number"
+                        min={0.01}
+                        max={20}
+                        step={0.01}
+                        value={f.pointsRate}
+                        onChange={(e) => setF({ ...f, pointsRate: Number(e.target.value) })}
+                        style={{ width: 100 }}
+                        data-testid="points-rate"
+                      />
+                      <span className="muted small">
+                        {t('A ₩10,000 purchase gives {n} points.', {
+                          n: Math.floor((10_000 * Math.round(f.pointsRate * 100)) / 10_000),
+                        })}
+                      </span>
+                    </label>
+                  ) : null}
+                  {/* Decided 2026-12-18 (owner): the store's own percent off transfer payments. */}
                   <label>
-                    {t('Points rate (% of the amount paid)')}
+                    {t('Transfer discount (%)')}
                     <input
                       type="number"
-                      min={0.01}
-                      max={20}
+                      inputMode="decimal"
+                      min={0}
+                      max={30}
                       step={0.01}
-                      value={f.pointsRate}
-                      onChange={(e) => setF({ ...f, pointsRate: Number(e.target.value) })}
+                      value={f.transferDiscount}
+                      onChange={(e) => setF({ ...f, transferDiscount: Number(e.target.value) })}
                       style={{ width: 100 }}
-                      data-testid="points-rate"
+                      data-testid="transfer-discount"
                     />
                     <span className="muted small">
-                      {t('A ₩10,000 purchase gives {n} points.', {
-                        n: Math.floor((10_000 * Math.round(f.pointsRate * 100)) / 10_000),
-                      })}
-                    </span>
-                  </label>
-                ) : null}
-                {/* Decided 2026-12-18 (owner): the store's own percent off transfer payments. */}
-                <label>
-                  {t('Transfer discount (%)')}
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    max={30}
-                    step={0.01}
-                    value={f.transferDiscount}
-                    onChange={(e) => setF({ ...f, transferDiscount: Number(e.target.value) })}
-                    style={{ width: 100 }}
-                    data-testid="transfer-discount"
-                  />
-                  <span className="muted small">
-                    {f.transferDiscount > 0
-                      ? t(
-                          'Clients pay ₩{n} by transfer for a ₩10,000 purchase. Only the transfer part is discounted, never coupons.',
-                          {
-                            n: (
-                              10_000 -
-                              Math.floor((10_000 * Math.round(f.transferDiscount * 100)) / 10_000)
-                            ).toLocaleString(),
-                          },
-                        )
-                      : t('0 = off. Clients pay the full price by transfer.')}
-                  </span>
-                  <FieldError fields={act.fields} name="transferDiscount" />
-                </label>
-                {/* Decided 2026-12-16 (owner): off by default, clients scan only in the store. */}
-                <label className="switch-row">
-                  <span>
-                    {t('Let clients scan outside the store')}
-                    <span className="muted small co-switch-sub">
-                      {f.scanAnywhere
+                      {f.transferDiscount > 0
                         ? t(
-                            'On: clients can scan your products and pay from anywhere, for example at home.',
+                            'Clients pay ₩{n} by transfer for a ₩10,000 purchase. Only the transfer part is discounted, never coupons.',
+                            {
+                              n: (
+                                10_000 -
+                                Math.floor((10_000 * Math.round(f.transferDiscount * 100)) / 10_000)
+                              ).toLocaleString(),
+                            },
                           )
-                        : t(
-                            'Off: clients scan only inside your store. HayPay checks their location (within {n} m of your store’s pin) when they open Scan.',
-                            { n: f.joinRadiusM },
-                          )}
+                        : t('0 = off. Clients pay the full price by transfer.')}
                     </span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={f.scanAnywhere}
-                    onChange={(e) => setF({ ...f, scanAnywhere: e.target.checked })}
-                    data-testid="scan-anywhere"
-                  />
-                </label>
-                {/* Decided 2026-12-21 (owner): clients inside the store are connected by
+                    <FieldError fields={act.fields} name="transferDiscount" />
+                  </label>
+                  {/* Decided 2026-12-16 (owner): off by default, clients scan only in the store. */}
+                  <label className="switch-row">
+                    <span>
+                      {t('Let clients scan outside the store')}
+                      <span className="muted small co-switch-sub">
+                        {f.scanAnywhere
+                          ? t(
+                              'On: clients can scan your products and pay from anywhere, for example at home.',
+                            )
+                          : t(
+                              'Off: clients scan only inside your store. HayPay checks their location (within {n} m of your store’s pin) when they open Scan.',
+                              { n: f.joinRadiusM },
+                            )}
+                      </span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={f.scanAnywhere}
+                      onChange={(e) => setF({ ...f, scanAnywhere: e.target.checked })}
+                      data-testid="scan-anywhere"
+                    />
+                  </label>
+                  {/* Decided 2026-12-21 (owner): clients inside the store are connected by
                     themselves; inside is within this many metres of the pin (40 m by default). */}
+                  <label>
+                    {t('Connect clients within (metres)')}
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={20}
+                      max={500}
+                      step={1}
+                      value={f.joinRadiusM}
+                      onChange={(e) => setF({ ...f, joinRadiusM: Number(e.target.value) })}
+                      style={{ width: 100 }}
+                      data-testid="join-radius"
+                    />
+                    <span className="muted small">
+                      {t(
+                        'A HayPay client this close to your store’s pin is inside your store: HayPay connects them to your store by itself when they open the app. 40 m suits most stores; make it larger for a big store or a weak signal indoors (20 to 500 m).',
+                      )}
+                    </span>
+                    <FieldError fields={act.fields} name="joinRadiusM" />
+                  </label>
+                </div>
                 <label>
-                  {t('Connect clients within (metres)')}
+                  {t('QR code works for (minutes)')}
                   <input
                     type="number"
-                    inputMode="numeric"
-                    min={20}
-                    max={500}
-                    step={1}
-                    value={f.joinRadiusM}
-                    onChange={(e) => setF({ ...f, joinRadiusM: Number(e.target.value) })}
+                    min={5}
+                    max={240}
+                    value={f.passMinutes}
+                    onChange={(e) => setF({ ...f, passMinutes: Number(e.target.value) })}
                     style={{ width: 100 }}
-                    data-testid="join-radius"
                   />
-                  <span className="muted small">
-                    {t(
-                      'A HayPay client this close to your store’s pin is inside your store: HayPay connects them to your store by itself when they open the app. 40 m suits most stores; make it larger for a big store or a weak signal indoors (20 to 500 m).',
-                    )}
-                  </span>
-                  <FieldError fields={act.fields} name="joinRadiusM" />
                 </label>
-              </div>
-              <label>
-                {t('QR code works for (minutes)')}
-                <input
-                  type="number"
-                  min={5}
-                  max={240}
-                  value={f.passMinutes}
-                  onChange={(e) => setF({ ...f, passMinutes: Number(e.target.value) })}
-                  style={{ width: 100 }}
-                />
-              </label>
-              <button disabled={act.busy}>{saved ? t('Saved') : t('Save')}</button>
-              <ErrorNote error={act.error} />
-            </form>
+                <button disabled={act.busy}>{saved ? t('Saved') : t('Save')}</button>
+                <ErrorNote error={act.error} />
+              </form>
+            </>
           ) : null
         }
       </Loaded>
