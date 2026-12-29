@@ -6,9 +6,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   type Actor,
+  openStoreApp,
   opensInStoreApp,
   orgTypeLabel,
-  storeAppLink,
   useSession,
 } from '../lib/session';
 import { Avatar, Icon, Loading } from './ui';
@@ -324,7 +324,7 @@ function OrgSwitch() {
                   setOpen(false);
                   if (here) return;
                   if (opensInStoreApp(m.organization.type, s.me?.memberships)) {
-                    window.location.href = storeAppLink(m.organization.id);
+                    void openStoreApp(m.organization.id);
                     return;
                   }
                   s.chooseOrg(m.organization.id);

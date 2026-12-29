@@ -19,6 +19,7 @@ import {
   session,
   sessionCall,
 } from './api';
+import { arrive } from './handoff';
 import { isLocale, type Locale, setLocale, storedLocale, takePicked } from './i18n';
 import { BAKERY_APP_URL } from './links';
 import { mark } from './mark';
@@ -213,6 +214,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void (async () => {
       takeAskedFromUrl();
       captureTelegramLaunch();
+      // Opened from the Bakery app: signed in as the same person (issue 140).
+      await arrive();
       if (session.access() || (await refresh())) await reloadMe();
       // Decided 2026-12-13 (owner): no session, but opened as the Telegram Mini App by someone
       // whose Telegram is connected: sign in without the form (never a sign-up).

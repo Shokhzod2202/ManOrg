@@ -255,7 +255,7 @@ export function formatTime(iso: string | null | undefined, timeZone = 'Asia/Seou
 
 /** Sign-in, registration and sign-out go through the web server, which keeps the cookie. */
 export async function sessionCall(
-  action: 'login' | 'register' | 'logout',
+  action: 'login' | 'register' | 'logout' | 'handoff',
   body?: unknown,
 ): Promise<void> {
   let res: Response;
