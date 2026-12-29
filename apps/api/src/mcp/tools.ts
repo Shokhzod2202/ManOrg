@@ -30,6 +30,8 @@ export interface Tool<S extends z.ZodObject = z.ZodObject> {
   /** Organization types it makes sense for; every type when left out. */
   types?: OrgType[];
   call: (args: z.infer<S>) => ApiCall;
+  /** Keeps only what the assistant needs of a long answer, so it is not cut off. */
+  pick?: (body: unknown) => unknown;
 }
 
 const date = z
@@ -44,6 +46,37 @@ const version = z
   .describe(
     'The version of the record you read (the "version" field from the get tool). The change is refused if someone changed it since; read it again and retry.',
   );
+
+/** Decided 2026-12-29 (issue 166): a list of hundreds of items by name and category only. */
+export function shortSupplierList(body: unknown): unknown {
+  const s = body as {
+    id: string;
+    name: string;
+    categories: { id: string; name: string; version: number }[];
+    items: {
+      id: string;
+      name: string;
+      supplierName: string | null;
+      barcode: string | null;
+      categoryId: string | null;
+      archived: boolean;
+    }[];
+  };
+  const named = new Map(s.categories.map((c) => [c.id, c.name]));
+  return {
+    id: s.id,
+    name: s.name,
+    categories: s.categories.map((c) => ({ id: c.id, name: c.name })),
+    items: s.items
+      .filter((i) => !i.archived)
+      .map((i) => ({
+        id: i.id,
+        name: i.supplierName ?? i.name,
+        ...(i.barcode ? { barcode: i.barcode } : {}),
+        ...(i.categoryId ? { category: named.get(i.categoryId) } : {}),
+      })),
+  };
+}
 
 const SELLERS: OrgType[] = ['provider', 'distributor'];
 const STORES: OrgType[] = ['contractor'];
@@ -364,6 +397,67 @@ export const TOOLS: Tool[] = [
     scope: 'orders',
     types: STORES,
     call: (a) => ({ method: 'GET', path: `/market/products/${a.product_id}/offers` }),
+  }),
+  // Decided 2026-12-29 (owner, issue 166): sorting a Manual supplier's long list into categories.
+  tool({
+    name: 'list_manual_suppliers',
+    title: 'List Manual suppliers',
+    description:
+      "A store's Manual suppliers: its own suppliers without a Haydar account, each with how many items are on its list.",
+    input: z.object({}),
+    write: false,
+    scope: 'orders',
+    types: STORES,
+    call: () => ({ method: 'GET', path: '/market/custom-suppliers' }),
+  }),
+  tool({
+    name: 'manual_supplier_items',
+    title: "A Manual supplier's items and categories",
+    description:
+      "One Manual supplier's own categories, and every item on its list with its id, name, barcode and category. An item without a category shows under Other in the app.",
+    input: z.object({ supplier_id: id('Manual supplier') }),
+    write: false,
+    scope: 'orders',
+    types: STORES,
+    call: (a) => ({ method: 'GET', path: `/market/custom-suppliers/${a.supplier_id}` }),
+    pick: shortSupplierList,
+  }),
+  tool({
+    name: 'add_manual_supplier_category',
+    title: 'Add a category to a Manual supplier',
+    description:
+      "Adds one of the supplier's own categories, last in the list; the answer has its id. A name that is there already is refused. These are not the store's product categories.",
+    input: z.object({
+      supplier_id: id('Manual supplier'),
+      name: z.string().min(1).max(60).describe('Such as Drinks.'),
+    }),
+    write: true,
+    scope: 'orders',
+    types: STORES,
+    call: (a) => ({
+      method: 'POST',
+      path: `/market/custom-suppliers/${a.supplier_id}/categories`,
+      body: { name: a.name },
+    }),
+  }),
+  tool({
+    name: 'sort_manual_supplier_items',
+    title: "Put a Manual supplier's items in a category",
+    description:
+      'Puts up to 1000 items of one Manual supplier in one of its categories, in one call. Leave category_id null to take them out of their category (they then show under Other). Sending the same call again changes nothing. Get the ids from manual_supplier_items.',
+    input: z.object({
+      supplier_id: id('Manual supplier'),
+      category_id: z.string().uuid().nullable().describe('The category id, or null for Other.'),
+      item_ids: z.array(z.string().uuid()).min(1).max(1000).describe('The ids of the items.'),
+    }),
+    write: true,
+    scope: 'orders',
+    types: STORES,
+    call: (a) => ({
+      method: 'PUT',
+      path: `/market/custom-suppliers/${a.supplier_id}/item-categories`,
+      body: { categoryId: a.category_id, itemIds: a.item_ids },
+    }),
   }),
   tool({
     name: 'supplier_catalog',

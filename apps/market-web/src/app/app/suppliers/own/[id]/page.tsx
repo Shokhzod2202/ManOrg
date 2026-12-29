@@ -8,12 +8,24 @@ import { Scanner } from '../../../../../components/scanner';
 import { SupplierForm } from '../../../../../components/own-supplier-form';
 import { ShareSupplier } from '../../../../../components/public-suppliers';
 import { SupplierHead } from '../../../../../components/supplier-page';
+import {
+  CategoryChips,
+  CategoryOptions,
+  SupplierCategories,
+} from '../../../../../components/supplier-categories';
 import { SupplierTelegram } from '../../../../../components/supplier-telegram';
 import { ShowMore, useParts } from '../../../../../components/show-more';
 import { ErrorNote, Loaded } from '../../../../../components/ui';
-import { ApiError, get, patch, post } from '../../../../../lib/api';
+import { ApiError, get, patch, post, put } from '../../../../../lib/api';
 import { won } from '../../../../../lib/format';
 import { t } from '../../../../../lib/i18n';
+import {
+  type CatFilter,
+  categoryValue,
+  inCategory,
+  OTHER,
+  type SupplierCategory,
+} from '../../../../../lib/supplier-categories';
 import { useAction, useDebounced, useLoad } from '../../../../../lib/use-load';
 
 interface Item {
@@ -35,6 +47,8 @@ interface Item {
   piecePrice: number | null;
   pricePerPiece: number | null;
   alsoByPiece: boolean;
+  /** Decided 2026-12-29 (issue 166): one of the supplier's own categories; null is Other. */
+  categoryId?: string | null;
   archived: boolean;
   version: number;
 }
@@ -51,6 +65,7 @@ interface Detail {
   public: boolean;
   itemCount: number;
   version: number;
+  categories?: SupplierCategory[];
   items: Item[];
 }
 interface ProductHit {
@@ -220,8 +235,16 @@ export default function OwnSupplier() {
             {!d.archived ? <SupplierTelegram supplierId={d.id} /> : null}
             {!d.archived ? <AddItem supplierId={d.id} onAdded={() => void state.reload()} /> : null}
             <h2>{t('Items you buy here')}</h2>
+            {!d.archived && d.items.length ? (
+              <SupplierCategories supplier={d} onChanged={() => void state.reload()} />
+            ) : null}
             {d.items.length ? (
-              <ItemList supplierId={d.id} items={d.items} onChanged={() => void state.reload()} />
+              <ItemList
+                supplierId={d.id}
+                items={d.items}
+                cats={d.categories ?? []}
+                onChanged={() => void state.reload()}
+              />
             ) : (
               <div className="empty">
                 {t('No items yet. Scan or search for an item you already sell.')}
@@ -395,18 +418,24 @@ const PART = 30;
 function ItemList({
   supplierId,
   items,
+  cats,
   onChanged,
 }: {
   supplierId: string;
   items: Item[];
+  cats: SupplierCategory[];
   onChanged: () => void;
 }) {
   const [q, setQ] = useState('');
   const [showArchived, setShowArchived] = useState(false);
+  const [picked, setCat] = useState<CatFilter>('');
+  // A category taken off while it was picked: back to all.
+  const cat = picked === OTHER || cats.some((c) => c.id === picked) ? picked : '';
+  const act = useAction();
   const long = items.length > PART;
   const needle = long ? q.trim().toLowerCase() : '';
   const archived = long ? items.filter((i) => i.archived).length : 0;
-  const shown = items.filter(
+  const found = items.filter(
     (i) =>
       (!long || showArchived || !i.archived) &&
       (!needle ||
@@ -414,14 +443,33 @@ function ItemList({
           (x ?? '').toLowerCase().includes(needle),
         )),
   );
-  const parts = useParts(shown.length, PART, `${needle}|${showArchived}`);
+  const shown = cats.length ? found.filter((i) => inCategory(cat, i)) : found;
+  const parts = useParts(shown.length, PART, `${needle}|${showArchived}|${cat}`);
+
+  /** Decided 2026-12-29 (issue 166): what a search found goes into one category at once. */
+  const moveShown = async (value: string) => {
+    const name = value === OTHER ? t('Other') : cats.find((c) => c.id === value)?.name;
+    if (!name) return;
+    if (!window.confirm(t('Put these {n} items in {name}?', { n: shown.length, name }))) return;
+    const r = await act.run(() =>
+      put(`/market/custom-suppliers/${supplierId}/item-categories`, {
+        categoryId: categoryValue(value),
+        itemIds: shown.map((i) => i.id),
+      }),
+    );
+    if (r) onChanged();
+  };
   return (
     <>
       {long ? (
         <input
           type="search"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            // A new search looks in every category.
+            if (!q) setCat('');
+            setQ(e.target.value);
+          }}
           placeholder={t('Search this list')}
           aria-label={t('Search this list')}
           enterKeyHint="search"
@@ -439,10 +487,26 @@ function ItemList({
           </button>
         </div>
       ) : null}
+      <CategoryChips cats={cats} items={found} cat={cat} onPick={setCat} />
+      {cats.length && needle && shown.length > 1 ? (
+        <label className="row" style={{ gap: 8 }}>
+          <span className="small">{t('Put these {n} items in', { n: shown.length })}</span>
+          <select
+            value=""
+            disabled={act.busy}
+            data-testid="move-shown"
+            onChange={(e) => void moveShown(e.target.value)}
+          >
+            <option value="">{t('Choose…')}</option>
+            <CategoryOptions cats={cats} />
+          </select>
+        </label>
+      ) : null}
+      <ErrorNote error={act.error} />
       {!shown.length ? <div className="empty">{t('No items match.')}</div> : null}
       <div className="stack">
         {shown.slice(0, parts.n).map((i) => (
-          <ItemRow key={i.id} supplierId={supplierId} item={i} onChanged={onChanged} />
+          <ItemRow key={i.id} supplierId={supplierId} item={i} cats={cats} onChanged={onChanged} />
         ))}
       </div>
       <ShowMore n={parts.n} total={shown.length} more={parts.more} />
@@ -454,10 +518,12 @@ function ItemList({
 function ItemRow({
   supplierId,
   item,
+  cats,
   onChanged,
 }: {
   supplierId: string;
   item: Item;
+  cats: SupplierCategory[];
   onChanged: () => void;
 }) {
   const act = useAction();
@@ -570,6 +636,16 @@ function ItemRow({
             <option value="piece">{t('Piece')}</option>
             <option value="both">{t('Box or piece')}</option>
           </select>
+          {cats.length ? (
+            <select
+              aria-label={t('Category')}
+              value={item.categoryId ?? OTHER}
+              disabled={act.busy}
+              onChange={(e) => void save({ categoryId: categoryValue(e.target.value) })}
+            >
+              <CategoryOptions cats={cats} />
+            </select>
+          ) : null}
           {item.unit === 'box' ? (
             <label className="row" style={{ gap: 4 }}>
               <span className="small">{t('Pieces in a box')}</span>

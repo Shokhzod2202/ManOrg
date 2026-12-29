@@ -1447,6 +1447,18 @@ export const uz: Record<string, string> = {
   'Supplier’s name for it (optional)': 'Yetkazib beruvchidagi nomi (ixtiyoriy)',
   'Showing {n} of {total}': '{total} tadan {n} tasi koʻrsatilmoqda',
   'e.g. Drinks': 'masalan, Ichimliklar',
+  Other: 'Boshqa',
+  'Remove {name}? Its {n} items go to Other. Add the same name again to bring it back.':
+    '{name} olib tashlansinmi? Undagi {n} ta mahsulot «Boshqa»ga o‘tadi. Qaytarish uchun shu nomni yana qo‘shing.',
+  'Drinks, Grocery… to find items fast when you order.':
+    'Ichimliklar, bakaleya… buyurtmada mahsulotni tez topish uchun.',
+  'Only for this supplier. Your own product categories stay as they are.':
+    'Faqat shu yetkazib beruvchi uchun. O‘z mahsulot kategoriyalaringiz o‘zgarmaydi.',
+  'Sort the list with your AI assistant': 'Ro‘yxatni AI yordamchingiz bilan saralang',
+  'It puts every item of this supplier in a category, after you agree.':
+    'U siz rozi bo‘lgach, shu yetkazib beruvchining har bir mahsulotini kategoriyaga qo‘yadi.',
+  'Put these {n} items in': 'Shu {n} ta mahsulotni qo‘yish:',
+  'Put these {n} items in {name}?': 'Shu {n} ta mahsulot «{name}»ga qo‘yilsinmi?',
   '{n} of {total} products': '{total} ta mahsulotdan {n} tasi',
   '{n} product': '{n} ta mahsulot',
   '{n} products': '{n} ta mahsulot',
