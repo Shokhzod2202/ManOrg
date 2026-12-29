@@ -10,6 +10,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { HandoffService } from '../auth/handoff.service';
 import { type AuthUser, CurrentUser } from '../common/request-context';
 import { ZodBody } from '../common/zod';
 import {
@@ -24,7 +25,10 @@ import { MAX_AVATAR_BYTES, MeService } from './me.service';
 
 @Controller('me')
 export class MeController {
-  constructor(private readonly me: MeService) {}
+  constructor(
+    private readonly me: MeService,
+    private readonly handoffs: HandoffService,
+  ) {}
 
   @Get()
   get(@CurrentUser() user: AuthUser) {
@@ -67,6 +71,12 @@ export class MeController {
   @Delete('avatar')
   removeAvatar(@CurrentUser() user: AuthUser) {
     return this.me.removeAvatar(user);
+  }
+
+  /** Decided 2026-12-29 (issue 140): a one-time code that opens the other app signed in. */
+  @Post('session-handoff')
+  createHandoff(@CurrentUser() user: AuthUser) {
+    return this.handoffs.create(user);
   }
 
   /** Ends every session on every device, this one too. */
