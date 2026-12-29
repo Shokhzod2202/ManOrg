@@ -20248,6 +20248,7 @@ components:
           barcode,
           imageKey,
           imageUrl,
+          thumbnailUrl,
           unit,
           unitsPerBox,
           price,
@@ -20262,6 +20263,11 @@ components:
         barcode: { type: [string, 'null'] }
         imageKey: { type: [string, 'null'] }
         imageUrl: { type: [string, 'null'] }
+        thumbnailUrl:
+          type: [string, 'null']
+          description: >-
+            Decided 2026-12-29 (issue 165). The picture's small copy, for lists; null when there is
+            no copy yet, then show imageUrl.
         unit: { type: string, enum: [box, piece] }
         unitsPerBox: { type: integer }
         price: { type: [integer, 'null'] }

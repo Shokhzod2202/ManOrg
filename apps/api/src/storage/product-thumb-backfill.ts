@@ -70,22 +70,40 @@ export async function backfillProductThumbs(
   return counts;
 }
 
-/** Every product picture key, from the owner connection so row-level security does not hide rows. */
+/**
+ * Every product picture key, with the photos stores gave their Manual suppliers' items. Both tables
+ * force row-level security, so even their owner sees no row without an organization (issue 69: the
+ * job found 0 photos). It reads one organization at a time, in a transaction that cannot write.
+ */
 export async function loadProductImageKeys(): Promise<string[]> {
   const url = process.env.DATABASE_MIGRATION_URL ?? process.env.DATABASE_URL;
   if (!url) throw new Error('Set DATABASE_MIGRATION_URL or DATABASE_URL.');
   const db = new Client({ connectionString: url });
   await db.connect();
   try {
-    const rows = await db.query<{ key: string }>(
-      `SELECT image_url AS key FROM products WHERE image_url <> ''
-       UNION
-       SELECT u.key
-       FROM products AS p
-       CROSS JOIN LATERAL unnest(p.more_image_keys) AS u(key)
-       WHERE u.key <> ''`,
-    );
-    return rows.rows.map((r) => r.key);
+    await db.query('BEGIN TRANSACTION READ ONLY');
+    // Organizations are listed for a signed-in person; this id belongs to nobody.
+    await db.query(`SELECT set_config('app.user_id', $1, true)`, [
+      '00000000-0000-0000-0000-000000000000',
+    ]);
+    const orgs = await db.query<{ id: string }>('SELECT id FROM organizations ORDER BY id');
+    const keys: string[] = [];
+    for (const org of orgs.rows) {
+      await db.query(`SELECT set_config('app.organization_id', $1, true)`, [org.id]);
+      const rows = await db.query<{ key: string }>(
+        `SELECT image_url AS key FROM products WHERE image_url <> ''
+         UNION
+         SELECT u.key
+         FROM products AS p
+         CROSS JOIN LATERAL unnest(p.more_image_keys) AS u(key)
+         WHERE u.key <> ''
+         UNION
+         SELECT image_key FROM custom_supplier_items WHERE image_key <> ''`,
+      );
+      keys.push(...rows.rows.map((r) => r.key));
+    }
+    await db.query('COMMIT');
+    return keys;
   } finally {
     await db.end();
   }

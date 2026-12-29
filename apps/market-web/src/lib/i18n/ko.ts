@@ -1355,6 +1355,7 @@ export const ko: Record<string, string> = {
   'No products match. Try other filters.': '맞는 제품이 없습니다. 다른 필터를 사용해 보세요.',
   Rename: '이름 바꾸기',
   'Show more': '더 보기',
+  'Search this list': '이 목록에서 검색',
   'Showing {n} of {total}': '{total}개 중 {n}개 표시',
   'e.g. Drinks': '예: 음료',
   '{n} of {total} products': '제품 {total}개 중 {n}개',

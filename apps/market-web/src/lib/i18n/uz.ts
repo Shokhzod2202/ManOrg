@@ -1382,6 +1382,7 @@ export const uz: Record<string, string> = {
   'No products match. Try other filters.': 'Mos mahsulot yoʻq. Boshqa filtrlarni sinab koʻring.',
   Rename: 'Nomini oʻzgartirish',
   'Show more': 'Yana koʻrsatish',
+  'Search this list': 'Shu roʻyxatdan qidirish',
   'Showing {n} of {total}': '{total} tadan {n} tasi koʻrsatilmoqda',
   'e.g. Drinks': 'masalan, Ichimliklar',
   '{n} of {total} products': '{total} ta mahsulotdan {n} tasi',

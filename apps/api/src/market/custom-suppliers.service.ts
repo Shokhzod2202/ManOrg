@@ -122,6 +122,8 @@ export class CustomSuppliersService {
       barcode: itemBarcode(i.product.barcodes),
       imageKey: i.imageKey,
       imageUrl: key ? await this.storage.signedUrl(key) : null,
+      // Decided 2026-12-29 (issue 165): lists show the small copy; null when there is none yet.
+      thumbnailUrl: key ? await this.storage.productThumbUrl(key) : null,
       unit: i.unit as 'box' | 'piece',
       unitsPerBox: i.unitsPerBox,
       price: i.price,
@@ -172,24 +174,20 @@ export class CustomSuppliersService {
     });
   }
 
-  get(user: AuthUser, org: OrgContext, id: string) {
-    return this.db.run(dbContext(user, org), async (tx) => {
+  async get(user: AuthUser, org: OrgContext, id: string) {
+    const { supplier, items } = await this.db.run(dbContext(user, org), async (tx) => {
       const s = await this.find(tx, org, id);
       const items = await tx.customSupplierItem.findMany({
         where: { organizationId: org.organizationId, supplierId: id },
         orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
         include: ITEM_INCLUDE,
       });
-      const shown = await Promise.all(items.map((i) => this.item(i)));
-      return {
-        ...(await this.shown(
-          s,
-          shown.filter((i) => !i.archived).length,
-          await this.orgNames(tx, [s]),
-        )),
-        items: shown,
-      };
+      const count = items.filter((i) => !i.archivedAt && !i.product.deletedAt).length;
+      return { supplier: await this.shown(s, count, await this.orgNames(tx, [s])), items };
     });
+    // Picture links ask the file storage, hundreds of times on a long list: not while a
+    // transaction is open (issue 165).
+    return { ...supplier, items: await Promise.all(items.map((i) => this.item(i))) };
   }
 
   update(

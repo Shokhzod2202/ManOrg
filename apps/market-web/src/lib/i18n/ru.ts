@@ -1357,6 +1357,7 @@ export const ru: Record<string, string> = {
   'No products match. Try other filters.': 'Подходящих товаров нет. Попробуйте другие фильтры.',
   Rename: 'Переименовать',
   'Show more': 'Показать больше',
+  'Search this list': 'Поиск в этом списке',
   'Showing {n} of {total}': 'Показано {n} из {total}',
   'e.g. Drinks': 'например, Напитки',
   '{n} of {total} products': '{n} из {total} товаров',
