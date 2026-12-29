@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
@@ -21,13 +22,20 @@ import {
 } from '../common/request-context';
 import { ZodBody } from '../common/zod';
 import { MAX_PRODUCT_IMAGE_BYTES } from '../products/products.service';
+import { CustomSupplierCategoriesService } from './custom-supplier-categories.service';
 import {
   type AddCustomItemInput,
   addCustomItemSchema,
+  type CreateCustomCategoryInput,
+  createCustomCategorySchema,
   type CreateCustomSupplierInput,
   createCustomSupplierSchema,
   type MergeCustomSupplierInput,
   mergeCustomSupplierSchema,
+  type MoveCustomItemsInput,
+  moveCustomItemsSchema,
+  type UpdateCustomCategoryInput,
+  updateCustomCategorySchema,
   type UpdateCustomItemInput,
   updateCustomItemSchema,
   type UpdateCustomSupplierInput,
@@ -43,7 +51,10 @@ const uuid = new ParseUUIDPipe();
  */
 @Controller('market/custom-suppliers')
 export class CustomSuppliersController {
-  constructor(private readonly suppliers: CustomSuppliersService) {}
+  constructor(
+    private readonly suppliers: CustomSuppliersService,
+    private readonly categories: CustomSupplierCategoriesService,
+  ) {}
 
   @Get()
   @RequireOrg('market.customSuppliers.manage')
@@ -116,6 +127,42 @@ export class CustomSuppliersController {
     @ZodBody(mergeCustomSupplierSchema) body: MergeCustomSupplierInput,
   ) {
     return this.suppliers.merge(user, org, id, version, body);
+  }
+
+  /** Decided 2026-12-29 (owner, issue 166): the supplier's own categories. */
+  @Post(':id/categories')
+  @RequireOrg('market.customSuppliers.manage')
+  addCategory(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(createCustomCategorySchema) body: CreateCustomCategoryInput,
+  ) {
+    return this.categories.create(user, org, id, body);
+  }
+
+  @Patch(':id/categories/:categoryId')
+  @RequireOrg('market.customSuppliers.manage')
+  updateCategory(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @Param('categoryId', uuid) categoryId: string,
+    @IfMatchVersion() version: number,
+    @ZodBody(updateCustomCategorySchema) body: UpdateCustomCategoryInput,
+  ) {
+    return this.categories.update(user, org, id, categoryId, version, body);
+  }
+
+  @Put(':id/item-categories')
+  @RequireOrg('market.customSuppliers.manage')
+  moveItems(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(moveCustomItemsSchema) body: MoveCustomItemsInput,
+  ) {
+    return this.categories.moveItems(user, org, id, body);
   }
 
   @Post(':id/items')
