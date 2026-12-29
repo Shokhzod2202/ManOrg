@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { get, post } from '../lib/api';
 import { intl } from '../lib/i18n';
+import { openOtherApp } from '../lib/handoff';
 import { NOTICE_EVENT, type Notice, pageOf, textOf } from '../lib/notices';
 import { useSession } from '../lib/session';
 
@@ -100,7 +101,7 @@ export function NoticeBanner() {
     const bakeryOrg = m?.organization.type === 'provider';
     const href = pageOf(n, bakeryOrg, m?.organization.type === 'distributor', Boolean(m));
     if (bakeryOrg) {
-      window.location.href = href;
+      void openOtherApp(href);
       return;
     }
     if (m && m.organization.id !== org?.organization.id) chooseOrg(m.organization.id);
