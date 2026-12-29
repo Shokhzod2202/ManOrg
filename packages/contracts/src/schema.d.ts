@@ -5766,7 +5766,7 @@ export interface paths {
         put?: never;
         /**
          * Put one of the store's own items on a private supplier's list (store admins)
-         * @description Decided 2026-12-13 (owner). The store finds its item (by barcode or name) and may add its own photo, uploaded first with POST /market/product-images. unit is box when left out; unitsPerBox is then the item's case quantity unless given, and always 1 by the piece. price is optional. An item is listed once per supplier (409 ITEM_LISTED). Audited. Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for the item. New orders, their link and Telegram posts carry it, so the supplier knows the item; the store's product keeps its name.
+         * @description Decided 2026-12-13 (owner). The store finds its item (by barcode or name) and may add its own photo, uploaded first with POST /market/product-images. unit is box when left out; unitsPerBox is then the item's case quantity unless given, and always 1 by the piece. price is optional. An item is listed once per supplier (409 ITEM_LISTED). Audited. Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for the item. New orders, their link and Telegram posts carry it, so the supplier knows the item; the store's product keeps its name. Decided 2026-12-29 (owner, issue 163): price is for one unit (a box or a piece). An item sold by the box may also carry piecePrice (null divides the box price) and alsoByPiece, which lets it be ordered by the piece too; both are refused (400) for an item sold by the piece.
          */
         post: operations["addCustomSupplierItem"];
         delete?: never;
@@ -5790,7 +5790,7 @@ export interface paths {
         head?: never;
         /**
          * Change an item on a private supplier's list, or take it off (store admins)
-         * @description Decided 2026-12-13 (owner). archived true takes the item off the list; nothing is deleted. Audited. Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for the item; null goes back to the store's product name. Orders already placed keep theirs.
+         * @description Decided 2026-12-13 (owner). archived true takes the item off the list; nothing is deleted. Audited. Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for the item; null goes back to the store's product name. Orders already placed keep theirs. Decided 2026-12-29 (owner, issue 163): price is for one unit (a box or a piece). An item sold by the box may also carry piecePrice (null divides the box price) and alsoByPiece, which lets it be ordered by the piece too; both are refused (400) for an item sold by the piece. Changing unit from box to piece without a price takes piecePrice as the price.
          */
         patch: operations["updateCustomSupplierItem"];
         trace?: never;
@@ -8845,7 +8845,14 @@ export interface components {
             /** @enum {string} */
             unit: "box" | "piece";
             unitsPerBox: number;
+            /** @description For one unit: a box or a piece. */
             price: number | null;
+            /** @description The price saved for one piece of an item sold by the box. */
+            piecePrice: number | null;
+            /** @description What one piece costs: piecePrice, else the box price divided by its pieces (rounded); null without a price. */
+            pricePerPiece: number | null;
+            /** @description Sold by the box and orderable by the piece too. */
+            alsoByPiece: boolean;
             archived: boolean;
             version: number;
         };
@@ -8856,6 +8863,11 @@ export interface components {
             /** Format: uuid */
             itemId: string;
             quantity: number;
+            /**
+             * @description Decided 2026-12-29 (issue 163). What quantity counts. Left out, the unit the item already has on this order, else the item's own. piece on an item sold by the box needs alsoByPiece.
+             * @enum {string}
+             */
+            unit?: "box" | "piece";
         };
         CustomSupplierOrder: {
             /** Format: uuid */
@@ -11026,6 +11038,11 @@ export interface components {
             productId: string;
             quantity: number;
             name: string;
+            /**
+             * @description Decided 2026-12-29 (issue 163). What a Manual supplier's line counts; left out, the item's own unit. One product cannot be on the draft both ways.
+             * @enum {string}
+             */
+            unit?: "box" | "piece";
             /** @description The price seen when saved; placing the order prices it again. */
             unitPrice: number | null;
         };
@@ -11078,7 +11095,7 @@ export interface components {
                 }[];
             }[];
         };
-        /** @description One of the store's Manual suppliers with the item on its list (decided 2026-12-27). Quantities are in `unit`. */
+        /** @description One of the store's Manual suppliers with the item on its list (decided 2026-12-27). Quantities are in the unit named beside them (issue 163). */
         ManualProductOffer: {
             supplier: {
                 /** Format: uuid */
@@ -11093,7 +11110,12 @@ export interface components {
             unitsPerBox: number;
             /** @description Per box or piece, as the unit says. */
             price: number | null;
+            pricePerPiece: number | null;
+            /** @description Sold by the box and orderable by the piece too. */
+            alsoByPiece: boolean;
             onTruck: number;
+            /** @enum {string} */
+            onTruckUnit: "box" | "piece";
             /** @description Placed orders for a pickup from today on. One with an item since taken off the list, or one the supplier said they have none of, is left out: it is changed on its own page. */
             openOrders: {
                 /** Format: uuid */
@@ -11104,11 +11126,15 @@ export interface components {
                 version: number;
                 /** @description This item in the order now. */
                 quantity: number;
+                /** @enum {string} */
+                unit: "box" | "piece";
                 /** @description The order's lines as they stand, with the supplier's own quantity when they changed it. */
                 lines: {
                     /** Format: uuid */
                     itemId: string;
                     quantity: number;
+                    /** @enum {string} */
+                    unit: "box" | "piece";
                 }[];
             }[];
         };
@@ -23940,6 +23966,8 @@ export interface operations {
                     unit?: "box" | "piece";
                     unitsPerBox?: number;
                     price?: number | null;
+                    piecePrice?: number | null;
+                    alsoByPiece?: boolean;
                     imageKey?: string | null;
                 };
             };
@@ -23984,6 +24012,8 @@ export interface operations {
                     unit?: "box" | "piece";
                     unitsPerBox?: number;
                     price?: number | null;
+                    piecePrice?: number | null;
+                    alsoByPiece?: boolean;
                     imageKey?: string | null;
                     archived?: boolean;
                 };

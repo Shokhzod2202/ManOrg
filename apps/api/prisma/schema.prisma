@@ -2730,7 +2730,12 @@ model CustomSupplierItem {
   unit           String    @default("box")
   /// Pieces in one box; 1 when ordered by the piece.
   unitsPerBox    Int       @default(1) @map("units_per_box")
+  /// Won per `unit`.
   price          Int?
+  /// Won per piece of an item sold by the box; empty divides the box price.
+  piecePrice     Int?      @map("piece_price")
+  /// An item sold by the box that can be ordered by the piece too.
+  alsoByPiece    Boolean   @default(false) @map("also_by_piece")
   sortOrder      Int       @default(0) @map("sort_order")
   archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
   version        Int       @default(1)
