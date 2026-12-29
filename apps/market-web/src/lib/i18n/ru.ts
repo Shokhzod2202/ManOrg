@@ -2629,6 +2629,11 @@ export const ru: Record<string, string> = {
   'Let clients scan outside the store': 'Разрешить клиентам сканировать вне магазина',
   'On: clients can scan your products and pay from anywhere, for example at home.':
     'Вкл.: клиенты могут сканировать ваши товары и платить откуда угодно, например из дома.',
+  'Your store’s location is not set. HayPay cannot connect clients when they walk in.':
+    'Местоположение магазина не указано. HayPay не сможет подключать клиентов, когда они заходят.',
+  'Your store’s location is not set, so clients cannot scan here. HayPay must find them inside your store first.':
+    'Местоположение магазина не указано, поэтому клиенты не могут сканировать здесь. HayPay сначала должен определить, что они внутри магазина.',
+  'Set the location': 'Указать местоположение',
   'Off: clients scan only inside your store. HayPay checks their location (within {n} m of your store’s pin) when they open Scan.':
     'Выкл.: клиенты сканируют только внутри магазина. Когда они открывают «Сканировать», HayPay проверяет их место (в пределах {n} м от метки магазина).',
   'Connect clients within (metres)': 'Подключать клиентов в радиусе (метров)',
