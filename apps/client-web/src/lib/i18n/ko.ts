@@ -521,6 +521,7 @@ export const ko: Record<string, string> = {
   'Search by name': '이름으로 검색',
   'Close search': '검색 닫기',
   'No place with that name.': '그 이름의 장소가 없습니다.',
+  'Privacy policy': '개인정보 처리방침',
   'Delete my account': '내 계정 삭제',
   'You are the only owner of {names}. Hand ownership to someone first, or delete the organization.':
     '{names}의 유일한 소유자입니다. 먼저 다른 사람에게 소유권을 넘기거나 조직을 삭제하세요.',
