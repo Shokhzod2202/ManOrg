@@ -1,6 +1,7 @@
 import { type AuditActor, type AuditService } from '../audit/audit.service';
 import { switchOrganization, type Tx } from '../database/prisma-client';
 import { type NotificationsService } from '../notifications/notifications.service';
+import { sellAgain } from './selling';
 import { addStock, defaultLocation, deliveryInStock, deliveryNet, takeStock } from './stock-ledger';
 
 /**
@@ -171,6 +172,12 @@ export async function autoReceiveDelivery(
       });
       taken.push({ productId, supplierProductId: l.productId, quantity: l.deliveredQuantity });
     }
+    await sellAgain(tx, deps.audit, {
+      organizationId: d.contractorOrgId,
+      actor: actor,
+      productIds: taken.map((l) => l.productId),
+      reason: 'stock_in',
+    });
     await deps.audit.record(tx, {
       organizationId: d.contractorOrgId,
       actor,
