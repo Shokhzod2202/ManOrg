@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { BankSmsSection } from '../../../components/bank-sms-settings';
-import { CallClient, ClientPhonesProvider, phoneText } from '../../../components/client-phone';
+import { CallClient, ClientPhonesProvider } from '../../../components/client-phone';
 import { CouponPurchases } from '../../../components/coupon-purchases';
 import { DepositDayView } from '../../../components/deposit-day';
 import { JoinPoster } from '../../../components/join-poster';
@@ -1793,8 +1793,6 @@ function Clients({ admin }: { admin: boolean }) {
                         {c.left ? <span className="pill grey">{t('Left')}</span> : null}
                       </span>
                       <span className="muted small">
-                        {c.phone ? phoneText(c.phone) : ''}
-                        {c.phone ? ' · ' : ''}
                         {t('joined {date}', { date: shortDate(c.joinedAt) })}
                       </span>
                     </span>
@@ -1802,6 +1800,12 @@ function Clients({ admin }: { admin: boolean }) {
                       ›
                     </span>
                   </button>
+                  {/* Issue 147: the number calls, beside the head because a link cannot sit in a button. */}
+                  {open !== c.userId && c.phone ? (
+                    <span className="co-client-call">
+                      <CallClient phone={c.phone} />
+                    </span>
+                  ) : null}
                   <div className="co-client-stats">
                     <span>
                       <span className="muted small">{t('Spent')}</span>
