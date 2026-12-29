@@ -8,6 +8,7 @@ import { DatabaseService } from '../database/database.service';
 import { switchOrganization, type Tx } from '../database/prisma-client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { StorageService } from '../storage/storage.service';
+import { copyCategories } from './custom-supplier-categories.service';
 import { barcodeForms } from './gtin';
 import { orderUnit } from './sell-unit';
 import { type DisconnectSupplierInput, type ToManualInput } from './supplier-links.schemas';
@@ -86,6 +87,7 @@ export class SupplierLinksService {
         unit: string;
         unitsPerBox: number;
         price: number | null;
+        category: string | null;
       }[] = [];
       await switchOrganization(tx, supplierId);
       try {
@@ -97,6 +99,7 @@ export class SupplierLinksService {
             name: true,
             caseQuantity: true,
             sellUnit: true,
+            type: { select: { name: true } },
             barcodes: { select: { barcode: true } },
             prices: {
               orderBy: [{ effectiveFrom: 'desc' }, { createdAt: 'desc' }],
@@ -133,6 +136,7 @@ export class SupplierLinksService {
             unit: byBox ? 'box' : 'piece',
             unitsPerBox,
             price: each === null ? null : each * unitsPerBox,
+            category: p.type?.name ?? null,
           });
         }
       } finally {
@@ -163,9 +167,17 @@ export class SupplierLinksService {
           createdById: user.userId,
         },
       });
+      // Decided 2026-12-29 (issue 166): its own categories come along.
+      const categoryIds = await copyCategories(
+        tx,
+        org,
+        created.id,
+        lines.map((l) => l.category),
+      );
       await tx.customSupplierItem.createMany({
-        data: lines.map((l, i) => ({
+        data: lines.map(({ category, ...l }, i) => ({
           ...l,
+          categoryId: category === null ? null : (categoryIds.get(category) ?? null),
           organizationId: storeId,
           supplierId: created.id,
           sortOrder: i,

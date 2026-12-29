@@ -38,9 +38,32 @@ const imageKey = z.string().trim().min(1).max(200).nullable();
 /** Decided 2026-12-29 (issue 164): the supplier's own name for the item; null uses the store's. */
 const supplierName = z.string().trim().min(1).max(200).nullable();
 
+/** Decided 2026-12-29 (issue 166): one of this supplier's own categories; null is Other. */
+const categoryId = z.uuid().nullable();
+const categoryName = z.string().trim().min(1, 'Give the category a name.').max(60);
+
+export const createCustomCategorySchema = z.strictObject({ name: categoryName });
+
+/** sortOrder is its place in the list, from 0. archived true takes it off; its items go to Other. */
+export const updateCustomCategorySchema = z
+  .strictObject({
+    name: categoryName,
+    sortOrder: z.number().int().min(0).max(1000),
+    archived: z.boolean(),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
+
+/** Puts many items in one category at once, or in Other (null). */
+export const moveCustomItemsSchema = z.strictObject({
+  categoryId,
+  itemIds: z.array(z.uuid()).min(1).max(1000),
+});
+
 export const addCustomItemSchema = z.strictObject({
   productId: z.uuid(),
   supplierName: supplierName.optional(),
+  categoryId: categoryId.optional(),
   unit: unit.default('box'),
   unitsPerBox: unitsPerBox.optional(),
   price: price.optional(),
@@ -48,12 +71,23 @@ export const addCustomItemSchema = z.strictObject({
 });
 
 export const updateCustomItemSchema = z
-  .strictObject({ supplierName, unit, unitsPerBox, price, imageKey, archived: z.boolean() })
+  .strictObject({
+    supplierName,
+    categoryId,
+    unit,
+    unitsPerBox,
+    price,
+    imageKey,
+    archived: z.boolean(),
+  })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
 
 export type CreateCustomSupplierInput = z.infer<typeof createCustomSupplierSchema>;
 export type UpdateCustomSupplierInput = z.infer<typeof updateCustomSupplierSchema>;
 export type MergeCustomSupplierInput = z.infer<typeof mergeCustomSupplierSchema>;
+export type CreateCustomCategoryInput = z.infer<typeof createCustomCategorySchema>;
+export type UpdateCustomCategoryInput = z.infer<typeof updateCustomCategorySchema>;
+export type MoveCustomItemsInput = z.infer<typeof moveCustomItemsSchema>;
 export type AddCustomItemInput = z.infer<typeof addCustomItemSchema>;
 export type UpdateCustomItemInput = z.infer<typeof updateCustomItemSchema>;

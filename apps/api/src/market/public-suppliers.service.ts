@@ -6,6 +6,7 @@ import { DatabaseService } from '../database/database.service';
 import { switchOrganization } from '../database/prisma-client';
 import { newKey, parseKey } from '../storage/storage-keys';
 import { StorageService } from '../storage/storage.service';
+import { copyCategories } from './custom-supplier-categories.service';
 import { barcodeForms } from './gtin';
 
 /** At most this many items are copied in one go, so one request stays short. */
@@ -155,6 +156,7 @@ export class PublicSuppliersService {
           take: MAX_ITEMS,
           select: {
             supplierName: true,
+            category: { select: { name: true, sortOrder: true, archivedAt: true } },
             unit: true,
             unitsPerBox: true,
             imageKey: true,
@@ -199,6 +201,16 @@ export class PublicSuppliersService {
           createdById: user.userId,
         },
       });
+      // Decided 2026-12-29 (issue 166): its working categories come along, in the owner's order.
+      const categoryIds = await copyCategories(
+        tx,
+        org,
+        created.id,
+        theirs
+          .flatMap((i) => (i.category && !i.category.archivedAt ? [i.category] : []))
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map((c) => c.name),
+      );
       let newProducts = 0;
       const used = new Set<string>();
       for (const [i, item] of theirs.entries()) {
@@ -253,6 +265,7 @@ export class PublicSuppliersService {
             supplierId: created.id,
             productId,
             supplierName: item.supplierName,
+            categoryId: categoryIds.get(item.category?.name ?? '') ?? null,
             unit: item.unit,
             unitsPerBox: item.unit === 'piece' ? 1 : item.unitsPerBox,
             sortOrder: i,

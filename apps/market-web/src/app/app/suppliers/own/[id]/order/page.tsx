@@ -7,11 +7,17 @@ import { OrderReviewSheet } from '../../../../../../components/order-review-shee
 import { OwnOrderShare } from '../../../../../../components/own-order-share';
 import { ProductCard } from '../../../../../../components/product-card';
 import { Scanner } from '../../../../../../components/scanner';
+import { CategoryChips } from '../../../../../../components/supplier-categories';
 import { ShowMore, useParts } from '../../../../../../components/show-more';
 import { ErrorNote, Loaded, PageHead } from '../../../../../../components/ui';
 import { get, patch, post, put } from '../../../../../../lib/api';
 import { seoulDate, won } from '../../../../../../lib/format';
 import { supplierNamed } from '../../../../../../lib/own-items';
+import {
+  type CatFilter,
+  inCategory,
+  type SupplierCategory,
+} from '../../../../../../lib/supplier-categories';
 import { t } from '../../../../../../lib/i18n';
 import { type Draft, loadDrafts, truckChanged } from '../../../../../../lib/truck';
 import { useAction, useLoad } from '../../../../../../lib/use-load';
@@ -28,12 +34,15 @@ interface Item {
   unit: 'box' | 'piece';
   unitsPerBox: number;
   price: number | null;
+  /** Decided 2026-12-29 (issue 166): one of the supplier's own categories; null is Other. */
+  categoryId?: string | null;
   archived: boolean;
 }
 interface Supplier {
   id: string;
   name: string;
   archived: boolean;
+  categories?: SupplierCategory[];
   items: Item[];
 }
 type SupplierAsSent = Omit<Supplier, 'items'> & {
@@ -105,6 +114,7 @@ function OrderForm() {
   const act = useAction();
   const [qty, setQty] = useState<Record<string, number>>({});
   const [q, setQ] = useState('');
+  const [cat, setCat] = useState<CatFilter>('');
   const [pickupOn, setPickupOn] = useState(seoulDate(1));
   const [note, setNote] = useState('');
   const [editing, setEditing] = useState<OrderDetail | null>(null);
@@ -180,7 +190,7 @@ function OrderForm() {
 
   const items = (supplier.data?.items ?? []).filter((i) => !i.archived);
   const needle = q.trim().toLowerCase();
-  const shown = needle
+  const found = needle
     ? items.filter(
         (i) =>
           i.name.toLowerCase().includes(needle) ||
@@ -188,6 +198,8 @@ function OrderForm() {
           (i.barcode ?? '').includes(needle),
       )
     : items;
+  // Decided 2026-12-29 (issue 166): the supplier's own categories, as chips.
+  const shown = found.filter((i) => inCategory(cat, i));
   const byId = new Map(items.map((i) => [i.id, i]));
   const lines = Object.entries(qty)
     .filter(([itemId, n]) => n > 0 && byId.has(itemId))
@@ -195,7 +207,7 @@ function OrderForm() {
   const priceOf = (itemId: string) => byId.get(itemId)?.price ?? null;
   const total = lines.reduce((sum, l) => sum + (priceOf(l.itemId) ?? 0) * l.quantity, 0);
   const unpriced = lines.filter((l) => priceOf(l.itemId) === null).length;
-  const parts = useParts(shown.length, PART, needle);
+  const parts = useParts(shown.length, PART, `${needle}|${cat}`);
   const setLine = useCallback(
     (itemId: string, n: number) =>
       setQty((x) => ({ ...x, [itemId]: Math.max(0, Math.floor(n) || 0) })),
@@ -295,13 +307,23 @@ function OrderForm() {
             <Icon name="search" size={18} />
             <input
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => {
+                // A new search looks in every category.
+                if (!q) setCat('');
+                setQ(e.target.value);
+              }}
               placeholder={t('Search your items by name or barcode')}
               aria-label={t('Search your items by name or barcode')}
               enterKeyHint="search"
             />
           </span>
-          <Scanner compact onCode={(c) => setQ(c)} />
+          <Scanner
+            compact
+            onCode={(c) => {
+              setCat('');
+              setQ(c);
+            }}
+          />
         </div>
       ) : null}
       <Loaded
@@ -319,6 +341,12 @@ function OrderForm() {
                 {repeatNote ? <span className="muted small">{repeatNote}</span> : null}
               </div>
             ) : null}
+            <CategoryChips
+              cats={supplier.data?.categories ?? []}
+              items={found}
+              cat={cat}
+              onPick={setCat}
+            />
             {!shown.length ? <div className="empty">{t('No items match.')}</div> : null}
             <div className="catalog-grid">
               {shown.slice(0, parts.n).map((i) => (

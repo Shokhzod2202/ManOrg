@@ -13,6 +13,7 @@ import {
 } from './custom-supplier-orders.controller';
 import { CustomSupplierOrdersService } from './custom-supplier-orders.service';
 import { CustomSuppliersController } from './custom-suppliers.controller';
+import { CustomSupplierCategoriesService } from './custom-supplier-categories.service';
 import { CustomSuppliersService } from './custom-suppliers.service';
 import { PublicSuppliersController } from './public-suppliers.controller';
 import { PublicSuppliersService } from './public-suppliers.service';
@@ -60,6 +61,7 @@ import { GeocodeService } from '../organizations/geocode';
     JoinLinksService,
     CatalogLinksService,
     CustomSuppliersService,
+    CustomSupplierCategoriesService,
     PublicSuppliersService,
     SupplierLinksService,
     CustomSupplierOrdersService,
