@@ -24,18 +24,6 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     uz: 'HayPay siz turgan doʻkonni topsin',
     ru: 'Пусть HayPay найдёт магазин, в котором вы находитесь',
   },
-  'Lock HayPay': { ko: 'HayPay 잠금', uz: 'HayPayʼni qulflash', ru: 'Закрывать HayPay' },
-  'Messages on this phone': {
-    ko: '이 휴대폰으로 알림 받기',
-    uz: 'Shu telefonga xabarlar',
-    ru: 'Уведомления на этом телефоне',
-  },
-  On: { ko: '켜짐', uz: 'Yoqilgan', ru: 'Включено' },
-  'Opens with your face, finger or phone code after 5 minutes away.': {
-    ko: '5분 넘게 떠나 있으면 얼굴, 지문 또는 휴대폰 암호로 엽니다.',
-    uz: '5 daqiqadan keyin yuz, barmoq izi yoki telefon kodi bilan ochiladi.',
-    ru: 'После 5 минут отсутствия открывается по лицу, отпечатку или коду телефона.',
-  },
   'PDF receipt': { ko: 'PDF 영수증', uz: 'PDF chek', ru: 'PDF-чек' },
   'Paying needs a connection, so the prices and stock are checked first.': {
     ko: '결제 전에 가격과 재고를 확인해야 하므로 인터넷 연결이 필요합니다.',
@@ -51,7 +39,6 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     ru: 'Тогда телефон можно убрать. Только о ваших покупках, без рекламы.',
   },
   'This phone': { ko: '이 휴대폰', uz: 'Shu telefon', ru: 'Этот телефон' },
-  'Turn on': { ko: '켜기', uz: 'Yoqish', ru: 'Включить' },
   'Use my location': {
     ko: '내 위치 사용',
     uz: 'Joylashuvimdan foydalanish',

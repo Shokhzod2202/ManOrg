@@ -88,4 +88,59 @@ export const NATIVE_TEXTS: Record<string, { ko: string; uz: string; ru: string }
     uz: '{app} olgan mahsulotingiz shtrix-kodini o‘qiydi. Skanerlashda rasm olinmaydi.',
     ru: '{app} читает штрихкод товара, который вы взяли. Во время сканирования снимки не делаются.',
   },
+  'Delete my account': { ko: '내 계정 삭제', uz: 'Hisobimni o‘chirish', ru: 'Удалить мой аккаунт' },
+  'You are the only owner of {names}. Hand ownership to someone first, or delete the organization.':
+    {
+      ko: '{names}의 유일한 소유자입니다. 먼저 다른 사람에게 소유권을 넘기거나 조직을 삭제하세요.',
+      uz: 'Siz {names}ning yagona egasisiz. Avval egalikni boshqaga bering yoki tashkilotni o‘chiring.',
+      ru: 'Вы единственный владелец {names}. Сначала передайте владение или удалите организацию.',
+    },
+  'A payment, coupon order or refund is not finished yet. Cancel it or wait for the store.': {
+    ko: '아직 끝나지 않은 결제, 쿠폰 주문 또는 환불이 있습니다. 취소하거나 매장 처리를 기다리세요.',
+    uz: 'To‘lov, kupon buyurtmasi yoki qaytarish hali tugamagan. Bekor qiling yoki do‘konni kuting.',
+    ru: 'Есть незавершённая оплата, заказ купона или возврат. Отмените или дождитесь магазина.',
+  },
+  'Your name, email, phone number and picture are erased now, and you are signed out everywhere. This cannot be undone.':
+    {
+      ko: '이름, 이메일, 전화번호, 사진이 바로 지워지고 모든 기기에서 로그아웃됩니다. 되돌릴 수 없습니다.',
+      uz: 'Ism, email, telefon raqami va rasmingiz hozir o‘chiriladi, hamma qurilmadan chiqasiz. Buni ortga qaytarib bo‘lmaydi.',
+      ru: 'Имя, почта, номер телефона и фото стираются сразу, и вы выходите со всех устройств. Отменить это нельзя.',
+    },
+  'Payment, purchase, order and shift records stay with the store or organization.': {
+    ko: '결제, 구매, 주문, 근무 기록은 매장이나 조직에 남습니다.',
+    uz: 'To‘lov, xarid, buyurtma va smena yozuvlari do‘kon yoki tashkilotda qoladi.',
+    ru: 'Записи об оплатах, покупках, заказах и сменах остаются у магазина или организации.',
+  },
+  'You leave {names}.': {
+    ko: '{names}에서 나가게 됩니다.',
+    uz: 'Siz {names}dan chiqasiz.',
+    ru: 'Вы покидаете {names}.',
+  },
+  '{amount} won in coupons': {
+    ko: '쿠폰 {amount}원',
+    uz: '{amount} von kupon',
+    ru: '{amount} вон купонами',
+  },
+  '{amount} points': { ko: '{amount}포인트', uz: '{amount} ball', ru: '{amount} баллов' },
+  'I give up this money and these points.': {
+    ko: '이 금액과 포인트를 포기합니다.',
+    uz: 'Bu pul va ballardan voz kechaman.',
+    ru: 'Я отказываюсь от этих денег и баллов.',
+  },
+  'Your password': { ko: '내 비밀번호', uz: 'Parolingiz', ru: 'Ваш пароль' },
+  'Keep my account': { ko: '계정 유지', uz: 'Hisobimni qoldirish', ru: 'Оставить аккаунт' },
+  'Delete for good': { ko: '영구 삭제', uz: 'Butunlay o‘chirish', ru: 'Удалить навсегда' },
+  'Messages on this phone': {
+    ko: '이 휴대폰으로 알림 받기',
+    uz: 'Shu telefonga xabarlar',
+    ru: 'Уведомления на этом телефоне',
+  },
+  On: { ko: '켜짐', uz: 'Yoqilgan', ru: 'Включено' },
+  'Turn on': { ko: '켜기', uz: 'Yoqish', ru: 'Включить' },
+  'Lock {app}': { ko: '{app} 잠금', uz: '{app} ilovasini qulflash', ru: 'Закрывать {app}' },
+  'Opens with your face, finger or phone code after 5 minutes away.': {
+    ko: '5분 넘게 떠나 있으면 얼굴, 지문 또는 휴대폰 암호로 엽니다.',
+    uz: '5 daqiqadan keyin yuz, barmoq izi yoki telefon kodi bilan ochiladi.',
+    ru: 'После 5 минут отсутствия открывается по лицу, отпечатку или коду телефона.',
+  },
 };

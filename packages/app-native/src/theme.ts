@@ -29,12 +29,21 @@ export interface Palette {
   white: string;
   black: string;
   dark: boolean;
+  /** What else a look changes; left out, the shapes in `R` and the app's own font. */
+  cardRadius?: number;
+  btnRadius?: number;
+  fieldRadius?: number;
+  /** Cards without a line around them stand out by their colour only. */
+  cardLine?: boolean;
+  headingFont?: string;
 }
 
 /** The colours in use. Read while drawing, never at the top of a file: a look can change. */
 export const C = {} as Palette;
 let version = 0;
 export function setColors(p: Palette): void {
+  // What only the look before had (a heading font, a corner) must not stay.
+  for (const k of Object.keys(C)) delete (C as Partial<Palette>)[k as keyof Palette];
   Object.assign(C, p);
   version += 1;
 }

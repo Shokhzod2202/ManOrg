@@ -55,8 +55,17 @@ export function Txt({ size = 15, w = 500, color = C.ink, center, style, ...p }: 
   );
 }
 export const Muted = (p: TxtProps) => <Txt size={13} color={C.muted} {...p} />;
-export const H1 = (p: TxtProps) => <Txt size={24} w={800} accessibilityRole="header" {...p} />;
-export const H2 = (p: TxtProps) => <Txt size={18} w={700} accessibilityRole="header" {...p} />;
+/** A look may have its own heading font; like the brand font it has no Korean or Russian letters. */
+const headFace = (): TextStyle | null => {
+  const l = getLocale();
+  return C.headingFont && l !== 'ko' && l !== 'ru' ? { fontFamily: C.headingFont } : null;
+};
+export const H1 = ({ style, ...p }: TxtProps) => (
+  <Txt size={24} w={800} accessibilityRole="header" {...p} style={[headFace(), style]} />
+);
+export const H2 = ({ style, ...p }: TxtProps) => (
+  <Txt size={18} w={700} accessibilityRole="header" {...p} style={[headFace(), style]} />
+);
 
 export function Row({
   children,
@@ -563,15 +572,15 @@ const st = themed(() =>
   StyleSheet.create({
     card: {
       backgroundColor: C.card,
-      borderRadius: R.card,
-      borderWidth: 1,
+      borderRadius: C.cardRadius ?? R.card,
+      borderWidth: C.cardLine === false ? 0 : 1,
       borderColor: C.line,
       padding: 16,
       gap: 10,
     },
     btn: {
       minHeight: TOUCH,
-      borderRadius: R.pill,
+      borderRadius: C.btnRadius ?? R.pill,
       paddingHorizontal: 20,
       paddingVertical: 8,
       flexDirection: 'row',
@@ -594,7 +603,7 @@ const st = themed(() =>
     pill: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
     field: {
       minHeight: TOUCH,
-      borderRadius: R.field,
+      borderRadius: C.fieldRadius ?? R.field,
       borderWidth: 1,
       borderColor: C.fieldLine,
       backgroundColor: C.field,

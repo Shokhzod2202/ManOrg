@@ -1,14 +1,14 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useState } from 'react';
-import { Alert, Switch, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, View } from 'react-native';
 import {
   api,
   Btn,
   C,
-  canLock,
   Card,
+  DeleteAccount,
   ErrorNote,
   Field,
   H1,
@@ -17,15 +17,13 @@ import {
   List,
   ListRow,
   Loaded,
-  lockOn,
+  LockRow,
   Muted,
   Notice,
   Page,
-  Row,
-  setLock,
+  PushRow,
   t,
   Txt,
-  unlock,
   useAction,
   useLoad,
 } from '@manorg/app-native';
@@ -34,10 +32,8 @@ import { PRIVACY_URL } from '../../src/lib/config';
 import { useSession } from '../../src/lib/session';
 import { barChanged } from '../../src/lib/store-choice';
 import { AppBar, StoreLogo } from '../../src/parts/app-bar';
-import { DeleteAccount } from '../../src/parts/delete-account';
 import { AuthButtons } from '../../src/parts/guest';
 import { LanguagePicker } from '../../src/parts/pieces';
-import { PushRow } from '../../src/parts/push-card';
 import { useTabSpace } from '../../src/parts/tab-bar';
 import { TelegramCard } from '../../src/parts/telegram';
 
@@ -146,34 +142,6 @@ function Account() {
         onPress={() => void save()}
       />
     </Card>
-  );
-}
-
-function LockRow() {
-  const [on, setOn] = useState(lockOn);
-  const [can, setCan] = useState<boolean | null>(null);
-  useEffect(() => void canLock().then(setCan), []);
-  if (can === null || (!can && !on)) return null;
-  // Turning it on or off asks the phone first, so nobody else changes it.
-  const change = (next: boolean) =>
-    void unlock().then((ok) => {
-      if (!ok) return;
-      setLock(next);
-      setOn(next);
-    });
-  return (
-    <Row between>
-      <View style={{ flex: 1 }}>
-        <Txt w={600}>{t('Lock HayPay')}</Txt>
-        <Muted>{t('Opens with your face, finger or phone code after 5 minutes away.')}</Muted>
-      </View>
-      <Switch
-        value={on}
-        onValueChange={change}
-        accessibilityLabel={t('Lock HayPay')}
-        trackColor={{ true: C.main }}
-      />
-    </Row>
   );
 }
 

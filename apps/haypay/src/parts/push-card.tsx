@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { Linking } from 'react-native';
+import { useState } from 'react';
 import {
   askForPush,
   Btn,
@@ -8,27 +7,15 @@ import {
   db,
   Icon,
   Muted,
-  onAwake,
-  pushState,
-  type PushState,
   Row,
   t,
   Txt,
+  usePushState,
 } from '@manorg/app-native';
 import { useSession } from '../lib/session';
 
 const LATER = 'push.later';
 const SNOOZE_MS = 7 * 86_400_000;
-
-function usePushState() {
-  const [state, setState] = useState<PushState | null>(null);
-  useEffect(() => {
-    const look = () => void pushState().then(setState);
-    look();
-    return onAwake(look);
-  }, []);
-  return [state, setState] as const;
-}
 
 /**
  * Our own question before the phone's, at the moment it helps: right after "I have sent it". Not
@@ -68,31 +55,5 @@ export function PushOffer() {
         />
       </Row>
     </Card>
-  );
-}
-
-/** Settings: on, or how to turn it on. */
-export function PushRow() {
-  const [state, setState] = usePushState();
-  return (
-    <Row between>
-      <Txt w={600} style={{ flex: 1 }}>
-        {t('Messages on this phone')}
-      </Txt>
-      {state === 'on' ? (
-        <Txt w={700} color={C.ok}>
-          {t('On')}
-        </Txt>
-      ) : state ? (
-        <Btn
-          small
-          kind="ghost"
-          label={state === 'ask' ? t('Turn on') : t('Open phone settings')}
-          onPress={() =>
-            void (state === 'ask' ? askForPush().then(setState) : Linking.openSettings())
-          }
-        />
-      ) : null}
-    </Row>
   );
 }

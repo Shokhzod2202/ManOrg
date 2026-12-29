@@ -1,22 +1,11 @@
 import { useState } from 'react';
 import { Switch } from 'react-native';
-import {
-  api,
-  Btn,
-  C,
-  Card,
-  ErrorNote,
-  Field,
-  grouped,
-  H2,
-  LinkBtn,
-  Muted,
-  Notice,
-  Row,
-  t,
-  Txt,
-  useAction,
-} from '@manorg/app-native';
+import { api } from './api';
+import { grouped } from './format';
+import { t } from './i18n';
+import { Btn, Card, ErrorNote, Field, H2, LinkBtn, Muted, Notice, Row, Txt } from './kit';
+import { C } from './theme';
+import { useAction } from './use-load';
 
 interface Check {
   hasPassword: boolean;
