@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { OrgSearch, PendingRequests, type MyOrg } from '../../components/join-org';
 import { get } from '../../lib/api';
+import { openOtherApp } from '../../lib/handoff';
 import { useLoad } from '../../lib/use-load';
 import { Icon } from '../../components/icons';
 import { NoticeBanner } from '../../components/notice-banner';
@@ -169,7 +170,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const toBakery = org?.organization.type === 'provider' ? org.organization.id : null;
   useEffect(() => {
     if (!toBakery) return;
-    void rememberLastOrg(toBakery).finally(() => window.location.replace(bakeryAppLink(toBakery)));
+    void rememberLastOrg(toBakery).finally(
+      () => void openOtherApp(bakeryAppLink(toBakery), { replace: true }),
+    );
   }, [toBakery]);
 
   useShellScroll(scroller, path, Boolean(ready && me && org && !toBakery));
@@ -393,7 +396,14 @@ function NoOrg({ path, children }: { path: string; children: ReactNode }) {
             {t('Create an organization')}
           </Link>
           {orgs.some((m) => m.organization.type === 'provider') ? (
-            <a className="btn ghost" href={BAKERY_APP_URL}>
+            <a
+              className="btn ghost"
+              href={BAKERY_APP_URL}
+              onClick={(e) => {
+                e.preventDefault();
+                void openOtherApp(BAKERY_APP_URL);
+              }}
+            >
               {t('Open the Bakery app')}
             </a>
           ) : null}
