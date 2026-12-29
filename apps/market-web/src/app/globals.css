@@ -2420,6 +2420,23 @@ button.scan-history-toggle:hover {
   justify-content: space-between;
   flex-wrap: nowrap;
 }
+/* The star and the stepper stay inside the card on the narrowest phones. */
+@media (max-width: 389px) {
+  .order-form .product-card-actions {
+    gap: 0 4px;
+  }
+  .order-form .product-card-actions .stepper {
+    gap: 4px;
+  }
+  .order-form .product-card-actions .stepper input {
+    width: 48px;
+    padding-inline: 4px;
+  }
+}
+/* No filled circle left behind the star after a tap. */
+.star-btn:hover:not(:disabled) {
+  background: var(--green-soft);
+}
 .small-btn {
   min-height: 36px;
   padding: 0.25rem 0.9rem;

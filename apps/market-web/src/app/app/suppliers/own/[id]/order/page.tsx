@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { memo, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../../../../../components/icons';
 import { OrderReviewSheet } from '../../../../../../components/order-review-sheet';
 import { OwnOrderShare } from '../../../../../../components/own-order-share';
@@ -33,6 +33,7 @@ import {
   inCategory,
   type SupplierCategory,
 } from '../../../../../../lib/supplier-categories';
+import { useSmartDefaults } from '../../../../../../lib/habits';
 import { type Draft, loadDrafts, truckChanged } from '../../../../../../lib/truck';
 import { useSession } from '../../../../../../lib/session';
 import { useAction, useLoad } from '../../../../../../lib/use-load';
@@ -48,7 +49,14 @@ interface Item extends OwnSold {
   thumbnailUrl: string | null;
   /** Decided 2026-12-29 (issue 166): one of the supplier's own categories; null is Other. */
   categoryId?: string | null;
+  starred?: boolean;
   archived: boolean;
+}
+/** What the store usually orders of an item, in the unit it is ordered in now. */
+interface Usual {
+  itemId: string;
+  unit: OwnUnit;
+  quantity: number;
 }
 interface Supplier {
   id: string;
@@ -227,7 +235,23 @@ function OrderForm() {
       setRepeatNote(t('Filled in from order #{n}.', { n: o.number }));
     });
 
-  const items = (supplier.data?.items ?? []).filter((i) => !i.archived);
+  /** Decided 2026-12-29 (owner, issue 167): starred items first, as at a connected supplier. */
+  const [stars, setStars] = useState<Record<string, boolean>>({});
+  const [onlyStarred, setOnlyStarred] = useState(false);
+  const starred = (i: Item) => stars[i.id] ?? i.starred ?? false;
+  const toggleStar = useCallback(
+    (itemId: string, next: boolean) => {
+      setStars((s) => ({ ...s, [itemId]: next }));
+      put(`/market/custom-suppliers/${id}/items/${itemId}/star`, { starred: next }).catch(() =>
+        setStars((s) => ({ ...s, [itemId]: !next })),
+      );
+    },
+    [id],
+  );
+  const items = (supplier.data?.items ?? [])
+    .filter((i) => !i.archived)
+    .sort((a, b) => Number(starred(b)) - Number(starred(a)));
+  const starCount = items.filter(starred).length;
   const needle = q.trim().toLowerCase();
   const found = needle
     ? items.filter(
@@ -241,12 +265,56 @@ function OrderForm() {
   const closed = !editId && !!supplier.data?.archived;
   const ordering = tab === 'order' && !closed;
   // Decided 2026-12-29 (issue 166): the supplier's own categories, as chips.
-  const shown = found.filter((i) => inCategory(cat, i));
+  const shown = found.filter(
+    (i) => inCategory(cat, i) && (!onlyStarred || !starCount || starred(i)),
+  );
   const byId = new Map(items.map((i) => [i.id, i]));
+  /**
+   * Decided 2026-12-29 (owner, issue 167): what the store usually orders here, a grey number on each
+   * untouched item. ✓ makes it real, ✕ skips it, typing replaces it; it is never part of the order
+   * until then.
+   */
+  const smart = useSmartDefaults();
+  const usual = useLoad(
+    () =>
+      smart && !editId && pickupOn
+        ? get<{ items: Usual[] }>(`/market/custom-suppliers/${id}/usual?date=${pickupOn}`).catch(
+            () => null,
+          )
+        : Promise.resolve(null),
+    [id, editId, pickupOn, smart],
+  );
+  const usualOf = useMemo(
+    () => new Map((usual.data?.items ?? []).map((g) => [g.itemId, g])),
+    [usual.data],
+  );
+  /** Untouched, and it is known what waits on the truck. */
+  const guessed = (i: Item) =>
+    savedKey !== null && !placed && qty[i.id] === undefined ? usualOf.get(i.id) : undefined;
   const unitOf = (itemId: string): OwnUnit => {
     const i = byId.get(itemId)!;
-    return i.alsoByPiece ? (units[itemId] ?? i.unit) : i.unit;
+    return i.alsoByPiece ? (units[itemId] ?? guessed(i)?.unit ?? i.unit) : i.unit;
   };
+  const guessFor = (i: Item): number | undefined => {
+    const g = guessed(i);
+    if (!g) return undefined;
+    const unit = unitOf(i.id);
+    return g.unit === unit ? g.quantity : switchedOwn(g.quantity, unit, i.unitsPerBox);
+  };
+  const [glow, setGlow] = useState<Record<string, boolean>>({});
+  /** Makes guesses real, with a short glow. */
+  const accept = useCallback((add: { itemId: string; quantity: number; unit: OwnUnit }[]) => {
+    const all = <T,>(v: (g: (typeof add)[number]) => T) =>
+      Object.fromEntries(add.map((g) => [g.itemId, v(g)]));
+    setUnits((x) => ({ ...x, ...all((g) => g.unit) }));
+    setQty((x) => ({ ...x, ...all((g) => g.quantity) }));
+    setGlow((x) => ({ ...x, ...all(() => true) }));
+    window.setTimeout(() => setGlow((x) => ({ ...x, ...all(() => false) })), 1600);
+  }, []);
+  const guesses = items.flatMap((i) => {
+    const quantity = guessFor(i);
+    return quantity ? [{ itemId: i.id, quantity, unit: unitOf(i.id) }] : [];
+  });
   const lines = Object.entries(qty)
     .filter(([itemId, n]) => n > 0 && byId.has(itemId))
     .map(([itemId, quantity]) => ({ itemId, quantity, unit: unitOf(itemId) }));
@@ -451,12 +519,44 @@ function OrderForm() {
                   {repeatNote ? <span className="muted small">{repeatNote}</span> : null}
                 </div>
               ) : null}
+              {guesses.length ? (
+                <div className="notice small row between" data-testid="usual-bar">
+                  <span>
+                    {t('✨ Grey numbers are what you usually order. ✓ adds one, ✕ skips it.')}
+                  </span>
+                  <button type="button" onClick={() => accept(guesses)} data-testid="usual-all">
+                    {t('Add all usual ({n})', { n: guesses.length })}
+                  </button>
+                </div>
+              ) : null}
               <CategoryChips
                 cats={supplier.data?.categories ?? []}
                 items={found}
                 cat={cat}
                 onPick={setCat}
               />
+              {starCount ? (
+                <div className="chips" role="group" aria-label={t('Show')}>
+                  {([false, true] as const).map((only) => (
+                    <button
+                      key={String(only)}
+                      type="button"
+                      className={`chip-btn${onlyStarred === only ? ' on' : ''}`}
+                      aria-pressed={onlyStarred === only}
+                      onClick={() => setOnlyStarred(only)}
+                    >
+                      {only ? (
+                        <>
+                          <Icon name="star" size={16} filled />{' '}
+                          {t('Starred ({n})', { n: starCount })}
+                        </>
+                      ) : (
+                        t('All')
+                      )}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               {!shown.length ? <div className="empty">{t('No items match.')}</div> : null}
               <div className="catalog-grid">
                 {shown.slice(0, parts.n).map((i) => (
@@ -465,6 +565,11 @@ function OrderForm() {
                     i={i}
                     n={qty[i.id] ?? 0}
                     unit={unitOf(i.id)}
+                    guess={guessFor(i)}
+                    glow={glow[i.id] ?? false}
+                    starred={starred(i)}
+                    accept={accept}
+                    toggleStar={toggleStar}
                     setLine={setLine}
                     switchUnit={switchUnit}
                   />
@@ -615,6 +720,11 @@ const ItemCard = memo(function ItemCard({
   i,
   n,
   unit,
+  guess,
+  glow,
+  starred,
+  accept,
+  toggleStar,
   setLine,
   switchUnit,
 }: {
@@ -622,6 +732,12 @@ const ItemCard = memo(function ItemCard({
   n: number;
   /** What `n` counts. */
   unit: OwnUnit;
+  /** What the store usually orders, until something is picked. */
+  guess: number | undefined;
+  glow: boolean;
+  starred: boolean;
+  accept: (add: { itemId: string; quantity: number; unit: OwnUnit }[]) => void;
+  toggleStar: (itemId: string, next: boolean) => void;
   setLine: (itemId: string, n: number) => void;
   switchUnit: (i: Item, to: OwnUnit) => void;
 }) {
@@ -676,35 +792,78 @@ const ItemCard = memo(function ItemCard({
         </div>
       }
     >
-      <span className="stepper">
-        <button
-          type="button"
-          className="ghost"
-          aria-label={t('Fewer {name}', { name: i.name })}
-          onClick={() => setLine(i.id, n - 1)}
-        >
-          −
-        </button>
-        <input
-          type="number"
-          min={0}
-          inputMode="numeric"
-          aria-label={
-            unit === 'box'
-              ? t('Boxes of {name}', { name: i.name })
-              : t('Quantity of {name}', { name: i.name })
-          }
-          value={n || ''}
-          onChange={(e) => setLine(i.id, Number(e.target.value))}
-        />
-        <button
-          type="button"
-          aria-label={t('More {name}', { name: i.name })}
-          onClick={() => setLine(i.id, n + 1)}
-        >
-          +
-        </button>
-      </span>
+      <button
+        type="button"
+        className={`star-btn${starred ? ' on' : ''}`}
+        aria-pressed={starred}
+        aria-label={
+          starred ? t('Unstar {name}', { name: i.name }) : t('Star {name}', { name: i.name })
+        }
+        onClick={() => toggleStar(i.id, !starred)}
+      >
+        <Icon name="star" size={20} filled={starred} />
+      </button>
+      {guess ? (
+        <span className="stepper guess" data-testid="guess">
+          <button
+            type="button"
+            className="ghost guess-no"
+            aria-label={t('Skip {name}', { name: i.name })}
+            onClick={() => setLine(i.id, 0)}
+          >
+            ✕
+          </button>
+          <input
+            type="number"
+            min={0}
+            inputMode="numeric"
+            aria-label={t('Usual quantity of {name}', { name: i.name })}
+            placeholder={String(guess)}
+            value=""
+            onChange={(e) =>
+              accept([{ itemId: i.id, quantity: Math.floor(Number(e.target.value)) || 0, unit }])
+            }
+          />
+          <button
+            type="button"
+            className="guess-yes"
+            aria-label={t('Use the usual for {name}', { name: i.name })}
+            onClick={() => accept([{ itemId: i.id, quantity: guess, unit }])}
+          >
+            ✓
+          </button>
+        </span>
+      ) : (
+        <span className={`stepper${glow ? ' glow' : ''}`}>
+          <button
+            type="button"
+            className="ghost"
+            aria-label={t('Fewer {name}', { name: i.name })}
+            onClick={() => setLine(i.id, n - 1)}
+          >
+            −
+          </button>
+          <input
+            type="number"
+            min={0}
+            inputMode="numeric"
+            aria-label={
+              unit === 'box'
+                ? t('Boxes of {name}', { name: i.name })
+                : t('Quantity of {name}', { name: i.name })
+            }
+            value={n || ''}
+            onChange={(e) => setLine(i.id, Number(e.target.value))}
+          />
+          <button
+            type="button"
+            aria-label={t('More {name}', { name: i.name })}
+            onClick={() => setLine(i.id, n + 1)}
+          >
+            +
+          </button>
+        </span>
+      )}
     </ProductCard>
   );
 });

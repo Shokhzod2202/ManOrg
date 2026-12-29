@@ -5899,6 +5899,46 @@ export interface paths {
         patch: operations["setCustomSupplierDetails"];
         trace?: never;
     };
+    "/market/custom-suppliers/{id}/usual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What this store usually orders from a Manual supplier, as a guess for the order form
+         * @description Decided 2026-12-29 (owner, issue 167). The same rule as for a connected supplier (at most 8 orders within 8 weeks before the date; the same weekday when there are 2 such orders), with boxes and pieces counted together. The guess comes in the unit the item is ordered in now. Shown greyed until the person accepts it.
+         */
+        get: operations["customSupplierUsualOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/items/{itemId}/star": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Star an item of a Manual supplier, or take the star off (store admins and Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). Starred items come first on the order page. A mark for the store, not an edit, so it needs no version and is not audited.
+         */
+        put: operations["starCustomSupplierItem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/custom-suppliers/{id}/logo": {
         parameters: {
             query?: never;
@@ -9224,6 +9264,8 @@ export interface components {
             piecePrice: number | null;
             /** @description What one piece costs: piecePrice, else the box price divided by its pieces (rounded); null without a price. */
             pricePerPiece: number | null;
+            /** @description Comes first on the order page. */
+            starred: boolean;
             /** @description Sold by the box and orderable by the piece too. */
             alsoByPiece: boolean;
             archived: boolean;
@@ -24760,6 +24802,91 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    customSupplierUsualOrder: {
+        parameters: {
+            query: {
+                /** @description The pickup day the guess is for. */
+                date: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        basedOn: number;
+                        sameWeekday: boolean;
+                        items: {
+                            /** Format: uuid */
+                            itemId: string;
+                            /** @enum {string} */
+                            unit: "box" | "piece";
+                            quantity: number;
+                            times: number;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    starCustomSupplierItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    starred: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        itemId: string;
+                        starred: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     setCustomSupplierLogo: {

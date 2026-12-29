@@ -2739,6 +2739,8 @@ model CustomSupplierItem {
   piecePrice     Int?      @map("piece_price")
   /// An item sold by the box that can be ordered by the piece too.
   alsoByPiece    Boolean   @default(false) @map("also_by_piece")
+  /// Decided 2026-12-29 (owner, issue 167): starred ones come first on the order page.
+  starred        Boolean   @default(false)
   /// Decided 2026-12-29 (owner, issue 166): one of this supplier's own categories; empty is Other.
   categoryId     String?   @map("category_id") @db.Uuid
   sortOrder      Int       @default(0) @map("sort_order")

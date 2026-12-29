@@ -11313,6 +11313,89 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-suppliers/{id}/usual:
+    get:
+      operationId: customSupplierUsualOrder
+      summary: What this store usually orders from a Manual supplier, as a guess for the order form
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). The same rule as for a connected supplier (at most 8
+        orders within 8 weeks before the date; the same weekday when there are 2 such orders), with
+        boxes and pieces counted together. The guess comes in the unit the item is ordered in now.
+        Shown greyed until the person accepts it.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: date
+          in: query
+          required: true
+          description: The pickup day the guess is for.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, basedOn, sameWeekday, items]
+                properties:
+                  date: { type: string, format: date }
+                  basedOn: { type: integer }
+                  sameWeekday: { type: boolean }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [itemId, unit, quantity, times]
+                      properties:
+                        itemId: { type: string, format: uuid }
+                        unit: { type: string, enum: [box, piece] }
+                        quantity: { type: integer }
+                        times: { type: integer }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/custom-suppliers/{id}/items/{itemId}/star:
+    put:
+      operationId: starCustomSupplierItem
+      summary: Star an item of a Manual supplier, or take the star off (store admins and Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Starred items come first on the order page. A mark
+        for the store, not an edit, so it needs no version and is not audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [starred]
+              properties:
+                starred: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [itemId, starred]
+                properties:
+                  itemId: { type: string, format: uuid }
+                  starred: { type: boolean }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /market/custom-suppliers/{id}/logo:
     post:
       operationId: setCustomSupplierLogo
@@ -21064,6 +21147,7 @@ components:
           piecePrice,
           pricePerPiece,
           alsoByPiece,
+          starred,
           archived,
           version,
         ]
@@ -21100,6 +21184,7 @@ components:
           description: >-
             What one piece costs: piecePrice, else the box price divided by its pieces (rounded);
             null without a price.
+        starred: { type: boolean, description: Comes first on the order page. }
         alsoByPiece: { type: boolean, description: Sold by the box and orderable by the piece too. }
         archived: { type: boolean }
         version: { type: integer }

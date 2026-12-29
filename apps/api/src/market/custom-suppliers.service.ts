@@ -9,6 +9,7 @@ import { parseKey } from '../storage/storage-keys';
 import { StorageService } from '../storage/storage.service';
 import { assertPieceFields, pricePerPiece } from './custom-item-units';
 import { assertCategory, workingCategories } from './custom-supplier-categories.service';
+import { USUAL_LOOKBACK_DAYS, USUAL_MAX_ORDERS, usualQuantities } from './usual-order';
 import {
   type AddCustomItemInput,
   type CreateCustomSupplierInput,
@@ -57,6 +58,7 @@ type ItemRow = {
   price: number | null;
   piecePrice: number | null;
   alsoByPiece: boolean;
+  starred: boolean;
   categoryId: string | null;
   category: { name: string; archivedAt: Date | null } | null;
   sortOrder: number;
@@ -143,6 +145,7 @@ export class CustomSuppliersService {
       piecePrice: i.piecePrice,
       pricePerPiece: pricePerPiece(i),
       alsoByPiece: i.alsoByPiece,
+      starred: i.starred,
       archived: i.archivedAt !== null || i.product.deletedAt !== null,
       version: i.version,
     };
@@ -420,6 +423,81 @@ export class CustomSuppliersService {
         after: this.auditItem(created),
       });
       return shown;
+    });
+  }
+
+  /** Decided 2026-12-29 (owner, issue 167): starred items come first; a mark, not an edit. */
+  star(user: AuthUser, org: OrgContext, supplierId: string, itemId: string, starred: boolean) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const r = await tx.customSupplierItem.updateMany({
+        where: { id: itemId, supplierId, organizationId: org.organizationId },
+        data: { starred },
+      });
+      if (r.count === 0) throw Errors.notFound('Item');
+      return { itemId, starred };
+    });
+  }
+
+  /**
+   * Decided 2026-12-29 (owner, issue 167): what the store usually orders from this Manual supplier
+   * for a pickup day, by the same rule as for a connected one (usual-order.ts). Boxes and pieces of
+   * one item are counted together, and the guess comes back the way the item is ordered now.
+   */
+  usual(user: AuthUser, org: OrgContext, supplierId: string, date: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      await this.find(tx, org, supplierId);
+      const day = new Date(`${date}T00:00:00Z`);
+      const from = new Date(day);
+      from.setUTCDate(from.getUTCDate() - USUAL_LOOKBACK_DAYS);
+      const orders = await tx.customSupplierOrder.findMany({
+        where: {
+          organizationId: org.organizationId,
+          supplierId,
+          status: { not: 'cancelled' },
+          pickupOn: { gte: from, lt: day },
+        },
+        orderBy: [{ pickupOn: 'desc' }, { number: 'desc' }],
+        take: USUAL_MAX_ORDERS,
+        select: {
+          pickupOn: true,
+          lines: { select: { itemId: true, unit: true, unitsPerBox: true, quantity: true } },
+        },
+      });
+      const { items: guessed, ...rule } = usualQuantities(
+        orders.map((o) => ({
+          deliveryDate: o.pickupOn.toISOString().slice(0, 10),
+          lines: o.lines.map((l) => ({
+            productId: l.itemId,
+            quantity: l.unit === 'box' ? l.quantity * l.unitsPerBox : l.quantity,
+          })),
+        })),
+        date,
+      );
+      const now = await tx.customSupplierItem.findMany({
+        where: {
+          organizationId: org.organizationId,
+          supplierId,
+          id: { in: guessed.map((g) => g.productId) },
+          archivedAt: null,
+          product: { deletedAt: null },
+        },
+        select: { id: true, unit: true, unitsPerBox: true, alsoByPiece: true },
+      });
+      const byId = new Map(now.map((i) => [i.id, i]));
+      const items = guessed.flatMap((g) => {
+        const i = byId.get(g.productId);
+        if (!i) return [];
+        const loose = i.unit === 'piece' || (i.alsoByPiece && g.quantity % i.unitsPerBox !== 0);
+        return [
+          {
+            itemId: i.id,
+            unit: loose ? ('piece' as const) : ('box' as const),
+            quantity: loose ? g.quantity : Math.ceil(g.quantity / i.unitsPerBox),
+            times: g.times,
+          },
+        ];
+      });
+      return { ...rule, date, items };
     });
   }
 
