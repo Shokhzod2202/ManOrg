@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { indexCatalog, matchCode } from './scan-catalog';
+import { catalogOpen, indexCatalog, matchCode } from './scan-catalog';
 
 describe('the store’s barcodes on the phone (decided 2026-12-12)', () => {
   const catalog = indexCatalog({
@@ -42,5 +42,22 @@ describe('the store’s barcodes on the phone (decided 2026-12-12)', () => {
     expect(matchCode(catalog, '007')).toBeNull();
     expect(matchCode(catalog, '0711844120014')).toBeNull();
     expect(matchCode(null, '711844120013')).toBeNull();
+  });
+});
+
+describe('asking for the barcodes only when the store would give them (issue 146)', () => {
+  it('asks at once for a client found inside', () => {
+    expect(catalogOpen(true, null)).toBe(true);
+    expect(catalogOpen(true, { canScan: false })).toBe(true);
+  });
+
+  it('waits for the store’s page, then follows it', () => {
+    expect(catalogOpen(false, null)).toBe(false);
+    expect(catalogOpen(false, { canScan: false })).toBe(false);
+    expect(catalogOpen(false, { canScan: true })).toBe(true);
+  });
+
+  it('asks as before when the server does not say', () => {
+    expect(catalogOpen(false, {})).toBe(true);
   });
 });

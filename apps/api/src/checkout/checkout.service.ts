@@ -63,7 +63,10 @@ export class CheckoutService {
 
   settings(user: AuthUser, org: OrgContext) {
     return this.run(user, org, async (tx) => ({
-      settings: present(await settingsFor(tx, org.organizationId)),
+      settings: {
+        ...present(await settingsFor(tx, org.organizationId)),
+        located: await hasPlace(tx, org.organizationId),
+      },
     }));
   }
 
@@ -111,7 +114,9 @@ export class CheckoutService {
         before: before ? present(before) : null,
         after: present(row),
       });
-      return { settings: present(row) };
+      return {
+        settings: { ...present(row), located: await hasPlace(tx, org.organizationId) },
+      };
     });
   }
 
@@ -1852,6 +1857,15 @@ export class CheckoutService {
 interface ProofRow {
   proofKey: string | null;
   proofType: string | null;
+}
+
+/** Issue 146: without a saved place HayPay can never find a client inside this store. */
+async function hasPlace(tx: Tx, organizationId: string) {
+  const o = await tx.organization.findUniqueOrThrow({
+    where: { id: organizationId },
+    select: { latitude: true, longitude: true },
+  });
+  return o.latitude !== null && o.longitude !== null;
 }
 
 function present(s: {
