@@ -47,6 +47,7 @@ const ITEM_INCLUDE = {
 type ItemRow = {
   id: string;
   productId: string;
+  supplierName: string | null;
   imageKey: string | null;
   unit: string;
   unitsPerBox: number;
@@ -118,6 +119,8 @@ export class CustomSuppliersService {
       id: i.id,
       productId: i.productId,
       name: i.product.name,
+      // Decided 2026-12-29 (issue 164): what the supplier calls it; orders carry this name.
+      supplierName: i.supplierName,
       productCode: i.product.productCode,
       barcode: itemBarcode(i.product.barcodes),
       imageKey: i.imageKey,
@@ -375,6 +378,7 @@ export class CustomSuppliersService {
           organizationId: org.organizationId,
           supplierId,
           productId: product.id,
+          supplierName: input.supplierName ?? null,
           unit: input.unit,
           unitsPerBox,
           price: input.price ?? null,
@@ -438,6 +442,7 @@ export class CustomSuppliersService {
         data: {
           unit,
           unitsPerBox,
+          ...(input.supplierName !== undefined ? { supplierName: input.supplierName } : {}),
           ...(input.price !== undefined ? { price: input.price } : {}),
           ...(input.imageKey !== undefined ? { imageKey: input.imageKey } : {}),
           ...(input.archived !== undefined
@@ -471,6 +476,7 @@ export class CustomSuppliersService {
     return {
       productId: i.productId,
       name: i.product.name,
+      supplierName: i.supplierName,
       unit: i.unit,
       unitsPerBox: i.unitsPerBox,
       price: i.price,

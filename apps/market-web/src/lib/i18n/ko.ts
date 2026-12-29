@@ -1356,6 +1356,8 @@ export const ko: Record<string, string> = {
   Rename: '이름 바꾸기',
   'Show more': '더 보기',
   'Search this list': '이 목록에서 검색',
+  'Your name: {name}': '내 상품명: {name}',
+  'Supplier’s name for it (optional)': '공급업체 상품명 (선택)',
   'Showing {n} of {total}': '{total}개 중 {n}개 표시',
   'e.g. Drinks': '예: 음료',
   '{n} of {total} products': '제품 {total}개 중 {n}개',

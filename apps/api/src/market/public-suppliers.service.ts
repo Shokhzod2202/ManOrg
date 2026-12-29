@@ -154,6 +154,7 @@ export class PublicSuppliersService {
           orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
           take: MAX_ITEMS,
           select: {
+            supplierName: true,
             unit: true,
             unitsPerBox: true,
             imageKey: true,
@@ -251,6 +252,7 @@ export class PublicSuppliersService {
             organizationId: storeId,
             supplierId: created.id,
             productId,
+            supplierName: item.supplierName,
             unit: item.unit,
             unitsPerBox: item.unit === 'piece' ? 1 : item.unitsPerBox,
             sortOrder: i,

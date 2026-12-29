@@ -5726,7 +5726,7 @@ export interface paths {
         put?: never;
         /**
          * Put one of the store's own items on a private supplier's list (store admins)
-         * @description Decided 2026-12-13 (owner). The store finds its item (by barcode or name) and may add its own photo, uploaded first with POST /market/product-images. unit is box when left out; unitsPerBox is then the item's case quantity unless given, and always 1 by the piece. price is optional. An item is listed once per supplier (409 ITEM_LISTED). Audited.
+         * @description Decided 2026-12-13 (owner). The store finds its item (by barcode or name) and may add its own photo, uploaded first with POST /market/product-images. unit is box when left out; unitsPerBox is then the item's case quantity unless given, and always 1 by the piece. price is optional. An item is listed once per supplier (409 ITEM_LISTED). Audited. Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for the item. New orders, their link and Telegram posts carry it, so the supplier knows the item; the store's product keeps its name.
          */
         post: operations["addCustomSupplierItem"];
         delete?: never;
@@ -5750,7 +5750,7 @@ export interface paths {
         head?: never;
         /**
          * Change an item on a private supplier's list, or take it off (store admins)
-         * @description Decided 2026-12-13 (owner). archived true takes the item off the list; nothing is deleted. Audited.
+         * @description Decided 2026-12-13 (owner). archived true takes the item off the list; nothing is deleted. Audited. Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for the item; null goes back to the store's product name. Orders already placed keep theirs.
          */
         patch: operations["updateCustomSupplierItem"];
         trace?: never;
@@ -8792,7 +8792,10 @@ export interface components {
             id: string;
             /** Format: uuid */
             productId: string;
+            /** @description The store's own product name. */
             name: string;
+            /** @description The supplier's own name for it, used on orders; null uses name. */
+            supplierName: string | null;
             productCode: string | null;
             barcode: string | null;
             imageKey: string | null;
@@ -8850,7 +8853,10 @@ export interface components {
             itemId: string;
             /** Format: uuid */
             productId: string;
+            /** @description The name on the order when it was placed: the supplier's own (issue 164), or the store's product name. */
             name: string;
+            /** @description The store's product name now. */
+            productName: string;
             barcode: string | null;
             imageUrl: string | null;
             /** @enum {string} */
@@ -23834,6 +23840,7 @@ export interface operations {
                 "application/json": {
                     /** Format: uuid */
                     productId: string;
+                    supplierName?: string | null;
                     /** @enum {string} */
                     unit?: "box" | "piece";
                     unitsPerBox?: number;
@@ -23877,6 +23884,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    supplierName?: string | null;
                     /** @enum {string} */
                     unit?: "box" | "piece";
                     unitsPerBox?: number;

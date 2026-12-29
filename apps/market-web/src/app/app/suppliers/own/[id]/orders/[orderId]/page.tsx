@@ -14,6 +14,8 @@ import { useAction, useLoad } from '../../../../../../../lib/use-load';
 interface Line {
   id: string;
   name: string;
+  /** The store's own product name now (issue 164). */
+  productName: string;
   barcode: string | null;
   imageUrl: string | null;
   unit: 'box' | 'piece';
@@ -152,6 +154,11 @@ export default function OwnSupplierOrder() {
                           ) : null}
                           <div>
                             <div>{l.name}</div>
+                            {l.productName && l.productName !== l.name ? (
+                              <div className="muted small no-print">
+                                {t('Your name: {name}', { name: l.productName })}
+                              </div>
+                            ) : null}
                             {l.barcode ? <div className="muted small">{l.barcode}</div> : null}
                           </div>
                         </div>

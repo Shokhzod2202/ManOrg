@@ -82,6 +82,7 @@ export class SupplierLinksService {
       const now = new Date();
       const lines: {
         productId: string;
+        supplierName: string;
         unit: string;
         unitsPerBox: number;
         price: number | null;
@@ -93,6 +94,7 @@ export class SupplierLinksService {
           orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
           select: {
             id: true,
+            name: true,
             caseQuantity: true,
             sellUnit: true,
             barcodes: { select: { barcode: true } },
@@ -126,6 +128,8 @@ export class SupplierLinksService {
           const unitsPerBox = byBox ? p.caseQuantity! : 1;
           lines.push({
             productId,
+            // Decided 2026-12-29 (issue 164): orders keep the name this supplier knows.
+            supplierName: p.name,
             unit: byBox ? 'box' : 'piece',
             unitsPerBox,
             price: each === null ? null : each * unitsPerBox,

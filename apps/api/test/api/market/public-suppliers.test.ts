@@ -65,7 +65,7 @@ beforeAll(async () => {
     .expect(201);
   await owner()
     .post(`/market/custom-suppliers/${supplierId}/items`)
-    .send({ productId: oil, unit: 'piece', price: 4_500 })
+    .send({ productId: oil, supplierName: 'Масло 1 л', unit: 'piece', price: 4_500 })
     .expect(201);
   // The friend already sells the oil, under its own name.
   friendOil = (
@@ -170,10 +170,12 @@ describe('public Manual suppliers', () => {
       }),
     );
     expect(oils).toBe(1);
-    const oilLine = (copy.body.items as { productId: string; name: string }[]).find(
-      (i) => i.name === 'Oil (ours)',
-    );
+    const oilLine = (
+      copy.body.items as { productId: string; name: string; supplierName: string | null }[]
+    ).find((i) => i.name === 'Oil (ours)');
     expect(oilLine?.productId).toBe(friendOil);
+    // The supplier's own name for it comes along (issue 164).
+    expect(oilLine?.supplierName).toBe('Масло 1 л');
     const audit = await asOwner({ organizationId: friendId, userId: null }, (tx) =>
       tx.auditLog.count({
         where: { organizationId: friendId, action: 'custom_supplier.add_public' },

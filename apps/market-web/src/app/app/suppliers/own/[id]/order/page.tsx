@@ -11,13 +11,16 @@ import { ShowMore, useParts } from '../../../../../../components/show-more';
 import { ErrorNote, Loaded, PageHead } from '../../../../../../components/ui';
 import { get, patch, post, put } from '../../../../../../lib/api';
 import { seoulDate, won } from '../../../../../../lib/format';
+import { supplierNamed } from '../../../../../../lib/own-items';
 import { t } from '../../../../../../lib/i18n';
 import { type Draft, loadDrafts, truckChanged } from '../../../../../../lib/truck';
 import { useAction, useLoad } from '../../../../../../lib/use-load';
 
 interface Item {
   id: string;
+  /** What the supplier calls it; the store's own name when it saved none (issue 164). */
   name: string;
+  ownName: string;
   barcode: string | null;
   imageUrl: string | null;
   /** The small copy the list shows; null when there is none yet. */
@@ -33,6 +36,9 @@ interface Supplier {
   archived: boolean;
   items: Item[];
 }
+type SupplierAsSent = Omit<Supplier, 'items'> & {
+  items: (Omit<Item, 'ownName'> & { supplierName: string | null })[];
+};
 interface OrderSummary {
   id: string;
   status: 'placed' | 'cancelled' | 'received';
@@ -88,7 +94,14 @@ function OrderForm() {
   const editId = search.get('edit');
   const openReview = search.get('review') === '1';
   const router = useRouter();
-  const supplier = useLoad(() => get<Supplier>(`/market/custom-suppliers/${id}`), [id]);
+  const supplier = useLoad(
+    () =>
+      get<SupplierAsSent>(`/market/custom-suppliers/${id}`).then((s): Supplier => ({
+        ...s,
+        items: s.items.map(supplierNamed),
+      })),
+    [id],
+  );
   const act = useAction();
   const [qty, setQty] = useState<Record<string, number>>({});
   const [q, setQ] = useState('');
@@ -169,7 +182,10 @@ function OrderForm() {
   const needle = q.trim().toLowerCase();
   const shown = needle
     ? items.filter(
-        (i) => i.name.toLowerCase().includes(needle) || (i.barcode ?? '').includes(needle),
+        (i) =>
+          i.name.toLowerCase().includes(needle) ||
+          i.ownName.toLowerCase().includes(needle) ||
+          (i.barcode ?? '').includes(needle),
       )
     : items;
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -461,6 +477,7 @@ const ItemCard = memo(function ItemCard({
     <ProductCard
       p={{
         name: i.name,
+        ownName: i.ownName,
         imageUrl: i.imageUrl,
         thumbnailUrl: i.thumbnailUrl,
         caseQuantity: i.unit === 'box' ? i.unitsPerBox : null,

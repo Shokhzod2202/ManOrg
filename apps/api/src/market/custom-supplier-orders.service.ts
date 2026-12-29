@@ -30,6 +30,7 @@ const LINE_INCLUDE = {
       imageKey: true,
       product: {
         select: {
+          name: true,
           imageUrl: true,
           barcodes: {
             select: { barcode: true, unitsPerScan: true },
@@ -56,7 +57,11 @@ type LineRow = {
   receivedPieces: number | null;
   item: {
     imageKey: string | null;
-    product: { imageUrl: string; barcodes: { barcode: string; unitsPerScan: number }[] };
+    product: {
+      name: string;
+      imageUrl: string;
+      barcodes: { barcode: string; unitsPerScan: number }[];
+    };
   };
 };
 
@@ -154,6 +159,7 @@ export class CustomSupplierOrdersService {
       itemId: l.itemId,
       productId: l.productId,
       name: l.name,
+      productName: l.item.product.name,
       barcode: itemBarcode(l.item.product.barcodes),
       imageUrl: key ? await this.storage.signedUrl(key) : null,
       unit: l.unit as 'box' | 'piece',
@@ -639,7 +645,10 @@ export class CustomSupplierOrdersService {
       throw Errors.validation({ pickupOn: ['Pick today or a later day.'] });
   }
 
-  /** Lines for the chosen items, with each item's name, unit and price as they are now. */
+  /**
+   * Lines for the chosen items, with each item's name, unit and price as they are now. The name is
+   * the supplier's own when the store saved one (issue 164), so the supplier knows the item.
+   */
   private async lineData(
     tx: Tx,
     org: OrgContext,
@@ -668,7 +677,7 @@ export class CustomSupplierOrdersService {
         organizationId: org.organizationId,
         itemId: i.id,
         productId: i.productId,
-        name: i.product.name,
+        name: i.supplierName ?? i.product.name,
         unit: i.unit,
         unitsPerBox: i.unitsPerBox,
         quantity: l.quantity,

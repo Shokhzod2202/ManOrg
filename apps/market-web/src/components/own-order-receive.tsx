@@ -9,6 +9,8 @@ import { useAction } from '../lib/use-load';
 interface ReceiveLine {
   id: string;
   name: string;
+  /** The store's own product name, shown when the supplier's differs (issue 164). */
+  productName: string;
   unit: 'box' | 'piece';
   unitsPerBox: number;
   pieces: number;
@@ -73,7 +75,14 @@ export function OwnOrderReceive({
           return (
             <div key={l.id} className="receive-line">
               <div className="row between" style={{ gap: 8, alignItems: 'baseline' }}>
-                <b>{l.name}</b>
+                <span>
+                  <b>{l.name}</b>
+                  {l.productName && l.productName !== l.name ? (
+                    <span className="muted small" style={{ display: 'block' }}>
+                      {t('Your name: {name}', { name: l.productName })}
+                    </span>
+                  ) : null}
+                </span>
                 {l.unitPrice !== null ? (
                   <span className="muted small">
                     {t('{price} a piece', {

@@ -2705,6 +2705,8 @@ model CustomSupplierItem {
   organizationId String    @map("organization_id") @db.Uuid
   supplierId     String    @map("supplier_id") @db.Uuid
   productId      String    @map("product_id") @db.Uuid
+  /// The supplier's own name for it, sent on orders; empty uses the store's product name.
+  supplierName   String?   @map("supplier_name")
   /// A storage key of kind 'product' in this organization; empty uses the item's own picture.
   imageKey       String?   @map("image_key")
   /// 'box' or 'piece'.

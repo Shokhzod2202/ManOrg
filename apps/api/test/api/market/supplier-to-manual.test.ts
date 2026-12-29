@@ -133,17 +133,18 @@ describe('turn a connected supplier into a Manual supplier', () => {
       manual.body.items as {
         productId?: string;
         name: string;
+        supplierName: string | null;
         unit: string;
         unitsPerBox: number;
         price: number | null;
       }[]
     )
-      .map((i) => [i.name, i.unit, i.unitsPerBox, i.price])
+      .map((i) => [i.name, i.supplierName, i.unit, i.unitsPerBox, i.price])
       .sort();
     expect(lines).toEqual([
-      ['My oil', 'piece', 1, 5000],
-      ['My rice', 'box', 4, 80000],
-      ['My sugar', 'piece', 1, 3000],
+      ['My oil', 'Oil 1L', 'piece', 1, 5000],
+      ['My rice', 'Rice 5kg', 'box', 4, 80000],
+      ['My sugar', 'Sugar 1kg', 'piece', 1, 3000],
     ]);
     // The supplier is disconnected: not orderable, listed under Disconnected.
     const gone = await store().get('/market/suppliers/disconnected').expect(200);

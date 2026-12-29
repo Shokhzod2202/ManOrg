@@ -124,6 +124,61 @@ describe('ordering from a custom supplier', () => {
     expect(order.body.lines[0]).toMatchObject({ price: 52_000, amount: 104_000 });
   });
 
+  it('carries the supplier’s own name of an item, and ours only for the store (issue 164)', async () => {
+    const url = `/market/custom-suppliers/${supplierId}/items`;
+    const own = (body: Record<string, unknown>, version: number) =>
+      store().patch(`${url}/${teaItem}`).set('If-Match', String(version)).send(body);
+    const named = await own({ supplierName: '  Чай чёрный 450 г ' }, 1).expect(200);
+    expect(named.body).toMatchObject({ name: 'Black tea 450 g', supplierName: 'Чай чёрный 450 г' });
+    const audit = await auditFor(teaItem, { organizationId: storeId, userId: admin.userId });
+    expect(audit.at(-1)).toMatchObject({
+      action: 'custom_supplier_item.update',
+      before: { supplierName: null },
+      after: { supplierName: 'Чай чёрный 450 г' },
+    });
+    await own({ supplierName: ' ' }, 2).expect(400);
+    await own({ supplierName: 'x'.repeat(201) }, 2).expect(400);
+    await api
+      .as(otherAdmin, otherId)
+      .patch(`${url}/${teaItem}`)
+      .set('If-Match', '2')
+      .send({ supplierName: 'Mine' })
+      .expect(404);
+    await api
+      .as(worker, storeId)
+      .patch(`${url}/${teaItem}`)
+      .set('If-Match', '2')
+      .send({ supplierName: 'Mine' })
+      .expect(403);
+
+    // An order already placed keeps the name it went out with.
+    const old = await store().get(`/market/custom-supplier-orders/${orderId}`).expect(200);
+    expect(old.body.lines[2].name).toBe('Black tea 450 g');
+    const other = await store().post('/market/custom-suppliers').send({ name: 'Tea house' });
+    const productId = named.body.productId;
+    const item = await store()
+      .post(`/market/custom-suppliers/${other.body.id}/items`)
+      .send({ productId, supplierName: 'Чай чёрный 450 г' })
+      .expect(201);
+    const order = await store()
+      .post(`/market/custom-suppliers/${other.body.id}/orders`)
+      .send({ pickupOn: today(), lines: [{ itemId: item.body.id, quantity: 1 }] })
+      .expect(201);
+    expect(order.body.lines[0]).toMatchObject({
+      name: 'Чай чёрный 450 г',
+      productName: 'Black tea 450 g',
+    });
+    // The link the supplier opens shows their name, never ours.
+    const link = await api.http
+      .get(`/api/v1/public/custom-orders/${order.body.sharePath.slice(3)}`)
+      .expect(200);
+    expect(link.body.lines[0].name).toBe('Чай чёрный 450 г');
+    expect(JSON.stringify(link.body)).not.toContain('Black tea');
+    // Back to the store's own name.
+    const cleared = await own({ supplierName: null }, 2).expect(200);
+    expect(cleared.body.supplierName).toBeNull();
+  });
+
   it('numbers the next order 2 and lists the newest first', async () => {
     const next = await store()
       .post(`/market/custom-suppliers/${supplierId}/orders`)
