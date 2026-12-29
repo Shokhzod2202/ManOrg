@@ -77,3 +77,18 @@ export const ORDER_PROMPT = `Attached is my order list (a note, a photo or a mes
 3. Quantities are in items (not boxes) unless the list says boxes; then multiply by the box size shown in the catalog.
 4. Show me the order (product, quantity, price) and the delivery date, and wait for my OK.
 5. Then call place_order with supplier_id, delivery_date (YYYY-MM-DD) and the lines (product_id and quantity).`;
+
+/** Decided 2026-12-29 (issue 166): a Manual supplier's page → Categories. */
+export const manualSupplierCategoriesPrompt = (
+  supplier: string,
+) => `Sort the items of my Manual supplier "${supplier}" into that supplier's own categories in HAYDAR. If I attach the supplier's catalog, or give you its website, use the categories it has there.
+
+1. Call whoami, then list_manual_suppliers to find the supplier's id, then manual_supplier_items with it. You get its categories and every item with its id, name, barcode and category.
+2. Suggest short category names (at most 60 letters each, such as Drinks or Grocery) and put each item in one of them by its name or barcode. Leave an item out when you are not sure; it stays under Other. Never guess.
+3. Show me the categories with how many items each gets, and the items you left out, and wait for my OK.
+4. For each category that is not there yet call add_manual_supplier_category with supplier_id and name; the answer has its id. Then call sort_manual_supplier_items once per category with supplier_id, category_id and item_ids (at most 1000 ids per call).
+5. Call manual_supplier_items again and tell me how many items are in each category and in Other.
+
+These categories are only for this supplier. Do not change my store's own product categories.
+
+If you are not connected to HAYDAR, give me a table with the columns category and item name instead.`;
