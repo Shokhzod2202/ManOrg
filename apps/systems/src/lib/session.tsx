@@ -33,7 +33,7 @@ export interface Me {
   email: string | null;
   locale: string | null;
   memberships: Membership[];
-  preferences?: { lastOrganizationId?: string | null };
+  preferences?: { lastOrganizationId?: string | null; smartDefaults?: boolean };
 }
 
 interface Session {

@@ -30,3 +30,14 @@ export {
   scaleItemBarcodes,
 } from '../../market-web/src/lib/scale-barcode';
 export { scanConfirmCopy } from '../../market-web/src/lib/scan-confirm';
+export { STOCK_PROMPT } from '../../market-web/src/lib/ai-prompts';
+export { matchesSearch } from '../../market-web/src/lib/search';
+export {
+  COVERS,
+  showsInList,
+  type StatusItem,
+  STOCK_TILES,
+  type StockFilter,
+  type StockStatus,
+  tileCount,
+} from '../../market-web/src/lib/stock-lists';

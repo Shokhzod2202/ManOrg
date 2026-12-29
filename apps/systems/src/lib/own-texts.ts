@@ -20,6 +20,7 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     uz: 'Bu mahsulot boʻyicha oʻzgarishlar yuborilishini kutmoqda, yuqoridagi songa hali qoʻshilmagan.',
     ru: 'Изменения по этому товару ждут отправки и пока не учтены в числе выше.',
   },
+  'Clear search': { ko: '검색어 지우기', uz: 'Qidiruvni tozalash', ru: 'Очистить поиск' },
   'Create or join an organization': {
     ko: '조직 만들기 또는 참여하기',
     uz: 'Tashkilot yaratish yoki unga qoʻshilish',
@@ -29,6 +30,11 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     ko: '이메일을 입력하면 링크를 보내 드립니다.',
     uz: 'Emailingizni kiriting, sizga havola yuboramiz.',
     ru: 'Введите email, и мы пришлём ссылку.',
+  },
+  'Expiry alerts and how many days count as near': {
+    ko: '유통기한 알림과 임박 기준 일수',
+    uz: 'Muddat ogohlantirishlari va necha kun yaqin sanalishi',
+    ru: 'Уведомления о сроках и за сколько дней срок считается близким',
   },
   'Finish task': { ko: '작업 완료', uz: 'Vazifani yakunlash', ru: 'Завершить задачу' },
   'For stores, distributors and producers, and the people who work there.': {
@@ -67,6 +73,11 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     ko: '다음 화면에서 조직을 만들거나, 일하는 곳에 참여를 요청합니다.',
     uz: 'Keyin tashkilotingizni yaratasiz yoki ishlayotgan joyingizga qoʻshilishni soʻraysiz.',
     ru: 'Дальше вы создадите организацию или попроситесь в ту, где работаете.',
+  },
+  'No signal: your count waits on this phone and is sent by itself.': {
+    ko: '신호가 없어 재고 기록을 이 휴대폰에 보관했다가 자동으로 전송합니다.',
+    uz: 'Aloqa yoʻq: sanoq shu telefonda turadi va oʻzi yuboriladi.',
+    ru: 'Нет связи: пересчёт сохранён на телефоне и отправится сам.',
   },
   'Not saved: {title}': {
     ko: '저장되지 않음: {title}',
