@@ -169,7 +169,7 @@ export const ko: Record<string, string> = {
   'Claude: Settings → Connectors → Add custom connector, and paste the URL.':
     'Claude: 설정 → 커넥터 → 사용자 지정 커넥터 추가 후 URL 붙여넣기.',
   'Clear & reset': '지우기 및 초기화',
-  Close: '마감',
+  Close: '닫기',
   'Close notifications': '알림 닫기',
   'Close the camera': '카메라 닫기',
   'Company name': '회사 이름',

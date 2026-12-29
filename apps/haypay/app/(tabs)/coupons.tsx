@@ -279,7 +279,8 @@ function Pending({
       {bank ? (
         <>
           <CopyRow
-            text={`${bank.bankName ?? ''} ${bank.accountNumber ?? ''}`.trim()}
+            top={bank.bankName}
+            text={bank.accountNumber ?? ''}
             copy={`${bank.bankName ?? ''} ${bank.accountNumber ?? ''}`.trim()}
             sub={bank.accountHolder}
           />

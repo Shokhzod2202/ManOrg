@@ -60,7 +60,7 @@ export const ko: Record<string, string> = {
   'Join or pick a store first': '먼저 매장에 가입하거나 매장을 고르세요',
   Chrome: 'Chrome',
   'Clear & reset': '지우기 및 초기화',
-  Close: '마감',
+  Close: '닫기',
   'Close the camera': '카메라 닫기',
   Confirmed: '확인됨',
   'Continue here': '여기서 계속하기',

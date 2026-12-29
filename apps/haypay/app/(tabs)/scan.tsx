@@ -371,7 +371,7 @@ function Scanned({
   return (
     <Card testID="scanned" style={{ gap: 6, paddingBottom: 8 }}>
       <Row between style={{ alignItems: 'flex-start' }}>
-        <View>
+        <View style={{ flex: 1 }}>
           <Txt w={800}>{t('Scanned')}</Txt>
           <Muted>
             {count(basket?.itemCount ?? 0, 'item')} · {won(basket?.total ?? 0)}

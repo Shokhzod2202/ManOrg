@@ -89,11 +89,14 @@ export function ProductGrid({
 
 /** Something to paste in the bank app. The tick answers the tap. */
 export function CopyRow({
+  top,
   text,
   copy,
   sub,
   testID,
 }: {
+  /** The bank's name, on its own line above the number. */
+  top?: string | null;
   text: string;
   copy: string;
   sub?: string | null;
@@ -102,30 +105,40 @@ export function CopyRow({
   const [done, setDone] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+  const button = (
+    <Btn
+      small
+      kind={done ? 'primary' : 'ghost'}
+      icon={done ? 'check' : 'copy'}
+      label={done ? t('Copied') : t('Copy')}
+      testID={testID}
+      onPress={() => {
+        void Clipboard.setStringAsync(copy).then(() => {
+          good();
+          setDone(true);
+          timer.current = setTimeout(() => setDone(false), 1800);
+        });
+      }}
+    />
+  );
   return (
-    <Row between style={{ backgroundColor: C.greenSoft, borderRadius: 14, padding: 12 }}>
-      <View style={{ flex: 1 }}>
-        {/* An account number stays on one line, so it is easy to compare with the bank app. */}
-        <Txt w={800} size={16}>
-          {text.replace(/-/g, '\u2011')}
+    <View style={{ backgroundColor: C.greenSoft, borderRadius: 14, padding: 12, gap: 6 }}>
+      <Row between>
+        <View style={{ flex: 1 }}>
+          <Txt w={top ? 700 : 800} size={16}>
+            {top || text}
+          </Txt>
+          {sub ? <Muted>{sub}</Muted> : null}
+        </View>
+        {button}
+      </Row>
+      {/* The whole width, so an account number stays on one line to compare with the bank app. */}
+      {top ? (
+        <Txt w={800} size={18} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+          {text}
         </Txt>
-        {sub ? <Muted>{sub}</Muted> : null}
-      </View>
-      <Btn
-        small
-        kind={done ? 'primary' : 'ghost'}
-        icon={done ? 'check' : 'copy'}
-        label={done ? t('Copied') : t('Copy')}
-        testID={testID}
-        onPress={() => {
-          void Clipboard.setStringAsync(copy).then(() => {
-            good();
-            setDone(true);
-            timer.current = setTimeout(() => setDone(false), 1800);
-          });
-        }}
-      />
-    </Row>
+      ) : null}
+    </View>
   );
 }
 

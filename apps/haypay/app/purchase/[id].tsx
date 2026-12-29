@@ -145,7 +145,8 @@ function One({
           {p.bank ? (
             <>
               <CopyRow
-                text={`${p.bank.bankName ?? ''} ${p.bank.accountNumber ?? ''}`.trim()}
+                top={p.bank.bankName}
+                text={p.bank.accountNumber ?? ''}
                 copy={`${p.bank.bankName ?? ''} ${p.bank.accountNumber ?? ''}`.trim()}
                 sub={p.bank.accountHolder}
                 testID="copy-account"
