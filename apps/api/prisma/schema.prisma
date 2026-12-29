@@ -220,6 +220,7 @@ model User {
   memberships          Membership[]
   refreshTokens        RefreshToken[]
   passwordResets       PasswordReset[]
+  sessionHandoffs      SessionHandoff[]
   deviceTokens         DeviceToken[]
   telegramStoreLink    TelegramStoreLink?
   telegramStoreChat    TelegramStoreChatLink?
@@ -252,6 +253,22 @@ model PasswordReset {
 
   @@index([userId])
   @@map("password_resets")
+}
+
+/// Decided 2026-12-29 (issue 140): a one-time code that signs the person in to the other app (store
+/// app to Bakery app, or back). Only its hash is stored; it works for a minute and once.
+model SessionHandoff {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @unique @map("code_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session_handoffs")
 }
 
 /// Refresh tokens are stored hashed and rotated on every use; a reused token revokes its family.
