@@ -299,7 +299,7 @@ function PastSupplierPage({ p, storeName }: { p: PastSupplier; storeName: string
       <div className="notice row between" data-testid="supplier-disconnected">
         <span>
           {t('Disconnected on {date}. Old invoices and payments only.', {
-            date: shortDate(p.disconnectedAt.slice(0, 10)),
+            date: shortDate(p.disconnectedAt),
           })}
         </span>
         {asked ? (

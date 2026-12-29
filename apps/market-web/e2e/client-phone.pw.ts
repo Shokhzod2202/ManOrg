@@ -14,7 +14,8 @@ const CLIENT = {
   userId: USER,
   name: 'Tashtemirov Javohir',
   phone: '+821012345678',
-  joinedAt: '2026-12-01T00:00:00Z',
+  // 02:25 on 26 December in Seoul (issue 147).
+  joinedAt: '2026-12-25T17:25:00Z',
   left: false,
   lastPurchaseAt: null,
   purchases: 1,
@@ -88,6 +89,13 @@ for (const theme of THEMES) {
     await page.screenshot({ path: join(DIR, `transfer-${theme}.png`) });
 
     await page.goto('/app/checkout?tab=clients');
+    const listed = page.getByTestId('client-row').first();
+    await expect(listed).toContainText('joined 26 Dec 2026');
+    const link = listed.getByTestId('call-client');
+    await expect(link).toHaveText('📞 010-1234-5678');
+    await expect(link).toHaveAttribute('href', 'tel:+821012345678');
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.screenshot({ path: join(DIR, `list-${theme}.png`) });
     await page.getByTestId('client-row').first().locator('button').first().click();
     const button = page.locator('a.call-client.button');
     await expect(button).toHaveText('📞 Call 010-1234-5678');
