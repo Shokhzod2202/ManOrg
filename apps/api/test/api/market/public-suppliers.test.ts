@@ -4,6 +4,7 @@
  */
 import { type INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { backfillSupplierStores } from '../../../src/market/supplier-stores-backfill';
 import { newKey } from '../../../src/storage/storage-keys';
 import { StorageService } from '../../../src/storage/storage.service';
 import { Api, createTestApp, PNG, type Session } from '../../helpers/app';
@@ -229,6 +230,25 @@ describe('public Manual suppliers', () => {
       }),
     );
     expect(audit).toBe(1);
+  });
+
+  it('counts copies made before the count was kept, once, with a dry run first', async () => {
+    const count = () =>
+      asOwner({ organizationId: ownerId, userId: ownerAdmin.userId }, (tx) =>
+        tx.customSupplier.findUniqueOrThrow({
+          where: { id: supplierId },
+          select: { addedCount: true, version: true },
+        }),
+      );
+    const { version } = await count();
+    await asOwner({ organizationId: ownerId, userId: ownerAdmin.userId }, (tx) =>
+      tx.customSupplier.update({ where: { id: supplierId }, data: { addedCount: 0 } }),
+    );
+    expect(await backfillSupplierStores({ dryRun: true })).toEqual({ copied: 1, raised: 1 });
+    expect((await count()).addedCount).toBe(0);
+    expect(await backfillSupplierStores()).toEqual({ copied: 1, raised: 1 });
+    expect(await count()).toEqual({ addedCount: 1, version });
+    expect(await backfillSupplierStores()).toEqual({ copied: 1, raised: 0 });
   });
 
   it('is added once; search shows it is already added', async () => {
