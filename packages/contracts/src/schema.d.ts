@@ -5651,6 +5651,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/supplier-reminders/{kind}/{supplierId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's own reminders about one supplier (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). The same for a Manual supplier and a connected one. Before the first save `version` is 0 and all three are off. `usualWeekday` is the weekday the store placed most of its orders there in the last 8 weeks (from two orders up), offered as the first choice; null when there is none.
+         */
+        get: operations["getSupplierReminders"];
+        /**
+         * Save the store's reminders about one supplier (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). Each reminder goes to the app and Telegram, as set under Notifications, at `time` in the store's time zone and at most once a day. Nothing is ordered or paid. `order`: on the chosen weekdays, unless an order was already placed there that day (also to Managers). `pay`: on that day of the month, only when something is owed. `taxInvoice`: on that day of the month, only when goods came or money was paid last month and no tax invoice dated last month is filed. A day the month does not have means its last day. `version` is the one read (0 for the first save). Audited.
+         */
+        put: operations["saveSupplierReminders"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/custom-suppliers/balances": {
         parameters: {
             query?: never;
@@ -9234,6 +9258,27 @@ export interface components {
             } | null;
             itemCount?: number;
             version: number;
+        };
+        SupplierOrderReminder: {
+            on: boolean;
+            /** @description 0 is Sunday; at least one when `on`. */
+            weekdays: number[];
+        };
+        SupplierMonthlyReminder: {
+            on: boolean;
+            day: number;
+        };
+        SupplierReminders: {
+            /** @enum {string} */
+            supplierKind: "manual" | "connected";
+            /** Format: uuid */
+            supplierId: string;
+            version: number;
+            time: string;
+            order: components["schemas"]["SupplierOrderReminder"];
+            pay: components["schemas"]["SupplierMonthlyReminder"];
+            taxInvoice: components["schemas"]["SupplierMonthlyReminder"];
+            usualWeekday: number | null;
         };
         CustomSupplierItem: {
             /** Format: uuid */
@@ -24275,6 +24320,77 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    getSupplierReminders: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                kind: "manual" | "connected";
+                supplierId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReminders"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveSupplierReminders: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                kind: "manual" | "connected";
+                supplierId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    time: string;
+                    order: components["schemas"]["SupplierOrderReminder"];
+                    pay: components["schemas"]["SupplierMonthlyReminder"];
+                    taxInvoice: components["schemas"]["SupplierMonthlyReminder"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReminders"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listCustomSupplierBalances: {

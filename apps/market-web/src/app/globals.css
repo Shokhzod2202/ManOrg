@@ -6224,3 +6224,26 @@ button.co-need {
   min-height: 44px;
   padding: 0;
 }
+
+/* Decided 2026-12-29 (issue 167): the days of a reminder, all seven in view on the narrowest phone. */
+.week-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.week-days .chip {
+  min-height: 40px;
+  padding: 0;
+  font-size: 0.82rem;
+  justify-content: center;
+  text-align: center;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.week-days .chip.on {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: var(--green-deep);
+  font-weight: 700;
+}

@@ -76,6 +76,9 @@ export const TEXT: Record<string, string> = {
   'order.confirmed': mark('Your order was confirmed.'),
   'order.prompt': mark('Time to order: your usual order is ready to check.'),
   'order.standing_due': mark('Your standing order is ready to check and place.'),
+  'order.reminder': mark('Reminder: order from {supplierName} today.'),
+  'payment.own_reminder': mark('Reminder: you owe {supplierName} {due}.'),
+  'payment.tax_invoice_missing': mark('No tax invoice from {supplierName} for {month} yet.'),
   'order.delivery_today': mark('Your delivery from {sellerName} is today.'),
   'order.expected_time': mark('Your supplier set a delivery time for your order.'),
   'order.assigned': mark('You were given a delivery job.'),
@@ -124,6 +127,9 @@ export function textOf(n: Notice, member: boolean): string {
     code: String(n.payload.code ?? ''),
     item: String(n.payload.item ?? ''),
     supplier: String(n.payload.supplier ?? ''),
+    supplierName: String(n.payload.supplierName ?? ''),
+    due: typeof n.payload.due === 'number' ? won(n.payload.due) : '',
+    month: String(n.payload.month ?? ''),
     near: typeof n.payload.near === 'number' ? n.payload.near : '',
     expired: typeof n.payload.expired === 'number' ? n.payload.expired : '',
     days: typeof n.payload.days === 'number' ? n.payload.days : '',
@@ -178,6 +184,17 @@ export function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: b
     return n.type === 'order.prompt'
       ? `/app/order?supplier=${sup}`
       : `/app/order?supplier=${sup}&review=1`;
+  }
+  // Decided 2026-12-29 (owner, issue 167): the store's own reminders open where the work is done.
+  if (n.type === 'payment.tax_invoice_missing') return '/app/tax-invoices';
+  if (n.type === 'order.reminder' || n.type === 'payment.own_reminder') {
+    const id = String(n.payload.supplierId ?? '');
+    const manual = n.payload.supplierKind === 'manual';
+    if (n.type === 'order.reminder')
+      return manual ? `/app/suppliers/own/${id}/order` : `/app/order?supplier=${id}`;
+    return manual
+      ? `/app/suppliers/own/${id}/order?tab=finance`
+      : `/app/distributors/${id}?tab=finance`;
   }
   // Decided 2026-12-10 (owner): a seller's order notice opens that order's processing page.
   if (seller && area === 'order' && typeof n.payload.orderId === 'string') {

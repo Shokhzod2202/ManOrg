@@ -55,6 +55,14 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
   },
   { type: 'order.prompt', group: 'orders', audience: 'admins', employees: true, orgs: STORE },
   { type: 'order.standing_due', group: 'orders', audience: 'admins', employees: true, orgs: STORE },
+  // Decided 2026-12-29 (owner, issue 167): the store's own reminder to order from a supplier.
+  {
+    type: 'order.reminder',
+    group: 'orders',
+    audience: 'admins',
+    employees: true,
+    orgs: STORE,
+  },
   // Decided 2026-12-14 (owner): the supplier's reminder on the delivery day.
   {
     type: 'order.delivery_today',
@@ -131,6 +139,22 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
   },
   {
     type: 'payment.reminder',
+    group: 'payments',
+    audience: 'admins',
+    employees: false,
+    orgs: STORE,
+  },
+  // Decided 2026-12-29 (owner, issue 167): the store's own reminders to pay and to ask for a tax
+  // invoice.
+  {
+    type: 'payment.own_reminder',
+    group: 'payments',
+    audience: 'admins',
+    employees: false,
+    orgs: STORE,
+  },
+  {
+    type: 'payment.tax_invoice_missing',
     group: 'payments',
     audience: 'admins',
     employees: false,

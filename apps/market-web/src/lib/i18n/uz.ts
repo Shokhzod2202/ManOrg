@@ -205,6 +205,27 @@ export const uz: Record<string, string> = {
   'The file is kept, but it no longer shows here.':
     'Fayl saqlanadi, lekin bu yerda endi koʻrinmaydi.',
   'Save document': 'Hujjatni saqlash',
+  'Remind me to order': 'Buyurtma berishni eslatish',
+  'Remind me to pay': 'To‘lovni eslatish',
+  'Ask for the tax invoice': 'Soliq hisob-fakturasini so‘rash',
+  'Only you are told. Nothing is ordered or paid by itself.':
+    'Faqat sizga xabar beriladi. Hech narsa o‘z-o‘zidan buyurtma qilinmaydi yoki to‘lanmaydi.',
+  'Starts on the day you usually order. Change it if you like.':
+    'Odatda buyurtma beradigan kuningiz tanlangan. Xohlasangiz o‘zgartiring.',
+  'Not sent on a day you already ordered here.': 'Bu yerdan buyurtma bergan kuningiz yuborilmaydi.',
+  'Only when you owe something.': 'Faqat qarzingiz bo‘lsa.',
+  'Only when last month’s is not under Tax invoices yet.':
+    'Faqat o‘tgan oyniki Soliq hisob-fakturalarida hali bo‘lmasa.',
+  'Day of the month': 'Oyning kuni',
+  'Sent in the app and on Telegram.': 'Ilovada va Telegramda yuboriladi.',
+  'Choose who gets them': 'Kim olishini tanlash',
+  'Reminder: order from {supplierName} today.': 'Eslatma: bugun {supplierName}dan buyurtma bering.',
+  'Reminder: you owe {supplierName} {due}.': 'Eslatma: {supplierName}ga {due} qarzingiz bor.',
+  'No tax invoice from {supplierName} for {month} yet.':
+    '{supplierName}dan {month} uchun soliq hisob-fakturasi hali yo‘q.',
+  'Our reminder to order from a supplier': 'Yetkazib beruvchidan buyurtma berish eslatmamiz',
+  'Our reminder to pay a supplier': 'Yetkazib beruvchiga to‘lash eslatmamiz',
+  'A supplier’s tax invoice is missing': 'Yetkazib beruvchining soliq hisob-fakturasi yo‘q',
   'Back to Suppliers': 'Yetkazib beruvchilarga qaytish',
   'Bake, stock and supply,': 'Pishiring, saqlang va yetkazing,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':

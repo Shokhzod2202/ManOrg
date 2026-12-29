@@ -75,6 +75,12 @@ const KO: Record<string, string> = {
     '<b>{seller}</b>에 {date} 주문할 시간이에요. 주문 마감은 {time}이고, 평소 주문을 확인할 수 있어요.',
   'Your delivery from <b>{seller}</b> is today, expected at {time}.':
     '오늘 <b>{seller}</b> 배송이 있어요. {time}에 도착할 예정이에요.',
+  'Reminder: order from <b>{supplier}</b> today. Your usual order is ready to check.':
+    '오늘 <b>{supplier}</b>에 주문할 날이에요. 평소 주문이 준비돼 있으니 확인해 주세요.',
+  'Reminder: you owe <b>{supplier}</b> <b>{due} won</b>.':
+    '<b>{supplier}</b>에 갚을 금액이 <b>{due}원</b> 있어요.',
+  'No tax invoice from <b>{supplier}</b> for {month} yet. Ask for it.':
+    '<b>{supplier}</b>의 {month} 세금계산서가 아직 없어요. 요청해 주세요.',
   'Your delivery from <b>{seller}</b> is today.': '오늘 <b>{seller}</b> 배송이 있어요.',
   'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.':
     '<b>{seller}</b> {date} 정기 주문이 준비됐어요. {time} 전에 확인하고 주문하세요.',
@@ -342,6 +348,12 @@ const UZ: Record<string, string> = {
     '<b>{seller}</b>dan {date} uchun buyurtma berish vaqti. Buyurtmalar soat {time} da yopiladi; odatiy buyurtmangiz tekshirishga tayyor.',
   'Your delivery from <b>{seller}</b> is today, expected at {time}.':
     '<b>{seller}</b>dan yetkazma bugun, soat {time} da kutilmoqda.',
+  'Reminder: order from <b>{supplier}</b> today. Your usual order is ready to check.':
+    'Eslatma: bugun <b>{supplier}</b>dan buyurtma bering. Odatdagi buyurtmangiz tekshirishga tayyor.',
+  'Reminder: you owe <b>{supplier}</b> <b>{due} won</b>.':
+    'Eslatma: <b>{supplier}</b>ga <b>{due} von</b> qarzingiz bor.',
+  'No tax invoice from <b>{supplier}</b> for {month} yet. Ask for it.':
+    '<b>{supplier}</b>dan {month} uchun soliq hisob-fakturasi hali yo‘q. Uni so‘rang.',
   'Your delivery from <b>{seller}</b> is today.': '<b>{seller}</b>dan yetkazma bugun.',
   'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.':
     '<b>{seller}</b>dan {date} uchun doimiy buyurtmangiz tayyor. Uni tekshirib, soat {time} dan oldin bering.',
@@ -617,6 +629,12 @@ const RU: Record<string, string> = {
     'Пора заказать у <b>{seller}</b> на {date}. Приём заказов закрывается в {time}; ваш обычный заказ готов к проверке.',
   'Your delivery from <b>{seller}</b> is today, expected at {time}.':
     'Ваша доставка от <b>{seller}</b> сегодня, ожидается в {time}.',
+  'Reminder: order from <b>{supplier}</b> today. Your usual order is ready to check.':
+    'Напоминание: сегодня закажите у <b>{supplier}</b>. Ваш обычный заказ готов к проверке.',
+  'Reminder: you owe <b>{supplier}</b> <b>{due} won</b>.':
+    'Напоминание: вы должны <b>{supplier}</b> <b>{due} вон</b>.',
+  'No tax invoice from <b>{supplier}</b> for {month} yet. Ask for it.':
+    'Налогового счёта от <b>{supplier}</b> за {month} ещё нет. Запросите его.',
   'Your delivery from <b>{seller}</b> is today.': 'Ваша доставка от <b>{seller}</b> сегодня.',
   'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.':
     'Ваш постоянный заказ у <b>{seller}</b> на {date} готов. Проверьте и оформите его до {time}.',

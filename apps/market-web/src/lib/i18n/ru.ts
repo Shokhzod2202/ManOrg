@@ -204,6 +204,27 @@ export const ru: Record<string, string> = {
   'The file is kept, but it no longer shows here.':
     'Файл сохранится, но здесь больше не будет показан.',
   'Save document': 'Сохранить документ',
+  'Remind me to order': 'Напоминать о заказе',
+  'Remind me to pay': 'Напоминать об оплате',
+  'Ask for the tax invoice': 'Запросить налоговый счёт',
+  'Only you are told. Nothing is ordered or paid by itself.':
+    'Сообщаем только вам. Ничего не заказывается и не оплачивается само.',
+  'Starts on the day you usually order. Change it if you like.':
+    'Выбран день, когда вы обычно заказываете. При желании измените.',
+  'Not sent on a day you already ordered here.': 'Не приходит в день, когда вы уже заказали здесь.',
+  'Only when you owe something.': 'Только если есть долг.',
+  'Only when last month’s is not under Tax invoices yet.':
+    'Только если счёта за прошлый месяц ещё нет в «Налоговых счетах».',
+  'Day of the month': 'День месяца',
+  'Sent in the app and on Telegram.': 'Приходит в приложение и в Telegram.',
+  'Choose who gets them': 'Выбрать, кто получает',
+  'Reminder: order from {supplierName} today.': 'Напоминание: сегодня закажите у {supplierName}.',
+  'Reminder: you owe {supplierName} {due}.': 'Напоминание: вы должны {supplierName} {due}.',
+  'No tax invoice from {supplierName} for {month} yet.':
+    'Налогового счёта от {supplierName} за {month} ещё нет.',
+  'Our reminder to order from a supplier': 'Наше напоминание о заказе у поставщика',
+  'Our reminder to pay a supplier': 'Наше напоминание об оплате поставщику',
+  'A supplier’s tax invoice is missing': 'Нет налогового счёта от поставщика',
   'Back to Suppliers': 'Назад к поставщикам',
   'Bake, stock and supply,': 'Печь, хранить и поставлять —',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':

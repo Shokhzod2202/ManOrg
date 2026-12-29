@@ -425,6 +425,7 @@ model Organization {
   customSupplierOrders        CustomSupplierOrder[]
   customSupplierPayments      CustomSupplierPayment[]
   supplierTaxInvoices         SupplierTaxInvoice[]
+  supplierReminders SupplierReminder[]
   customSupplierDocuments     CustomSupplierDocument[]
   customSupplierOrderLines    CustomSupplierOrderLine[]
   operationManuals            OperationManual[]
@@ -2710,6 +2711,7 @@ model CustomSupplier {
   orders       CustomSupplierOrder[]
   payments     CustomSupplierPayment[]
   taxInvoices  SupplierTaxInvoice[]
+  supplierReminders SupplierReminder[]
   documents    CustomSupplierDocument[]
 
   @@unique([id, organizationId])
@@ -2804,6 +2806,39 @@ model CustomSupplierDocument {
   @@unique([id, organizationId])
   @@index([organizationId, supplierId])
   @@map("custom_supplier_documents")
+}
+
+/// Decided 2026-12-29 (owner, issue 167): the store's own reminders about one supplier (Manual or
+/// connected): to order, to pay if something is owed, to ask for last month's tax invoice.
+model SupplierReminder {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String    @map("organization_id") @db.Uuid
+  customSupplierId String?   @map("custom_supplier_id") @db.Uuid
+  supplierOrgId    String?   @map("supplier_org_id") @db.Uuid
+  /// HH:MM in the organization's time zone, for all three.
+  time             String    @default("09:00")
+  orderOn          Boolean   @default(false) @map("order_on")
+  /// 0 = Sunday.
+  orderWeekdays    Int[]     @default([]) @map("order_weekdays") @db.SmallInt
+  orderSentOn      DateTime? @map("order_sent_on") @db.Date
+  payOn            Boolean   @default(false) @map("pay_on")
+  /// A day the month does not have means its last day.
+  payDay           Int       @default(25) @map("pay_day") @db.SmallInt
+  paySentOn        DateTime? @map("pay_sent_on") @db.Date
+  taxOn            Boolean   @default(false) @map("tax_on")
+  taxDay           Int       @default(5) @map("tax_day") @db.SmallInt
+  taxSentOn        DateTime? @map("tax_sent_on") @db.Date
+  updatedById      String?   @map("updated_by") @db.Uuid
+  version          Int       @default(1)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  customSupplier CustomSupplier? @relation(fields: [customSupplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([organizationId, customSupplierId], map: "supplier_reminders_custom_key")
+  @@unique([organizationId, supplierOrgId], map: "supplier_reminders_org_key")
+  @@map("supplier_reminders")
 }
 
 /// Decided 2026-12-29 (owner, issue 167): a tax invoice a supplier issued on Hometax, kept to compare

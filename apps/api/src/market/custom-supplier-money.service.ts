@@ -48,6 +48,8 @@ interface OrderSum {
   unpricedLines: number;
 }
 
+type Store = Pick<OrgContext, 'organizationId'>;
+
 /**
  * Decided 2026-12-29 (owner, issue 167): the store keeps what it owes a Manual supplier. Nobody is
  * on the other side, so it is the store's own record: a payment counts as soon as it is logged.
@@ -98,6 +100,15 @@ export class CustomSupplierMoneyService {
         }),
       };
     });
+  }
+
+  /** What is owed one supplier now; null when the store does not keep it (for its reminder to pay). */
+  async owed(tx: Tx, organizationId: string, id: string): Promise<number | null> {
+    const org = { organizationId };
+    const s = await this.supplier(tx, org, id);
+    if (!s.moneyFrom) return null;
+    const received = (await this.orderSums(tx, org, id)).reduce((n, o) => n + o.amount, 0);
+    return s.openingBalance + received - ((await this.paidSums(tx, org)).get(id) ?? 0);
   }
 
   /** One supplier's money: the totals since keeping started, and what happened in a range of days. */
@@ -405,7 +416,7 @@ export class CustomSupplierMoneyService {
   }
 
   /** Orders taken into stock since keeping started, each with what it counts for. */
-  private async orderSums(tx: Tx, org: OrgContext, supplierId?: string): Promise<OrderSum[]> {
+  private async orderSums(tx: Tx, org: Store, supplierId?: string): Promise<OrderSum[]> {
     const tz = await this.timezone(tx, org);
     const rows = await tx.$queryRaw<
       {
@@ -448,7 +459,7 @@ export class CustomSupplierMoneyService {
     }));
   }
 
-  private async paidSums(tx: Tx, org: OrgContext): Promise<Map<string, number>> {
+  private async paidSums(tx: Tx, org: Store): Promise<Map<string, number>> {
     const rows = await tx.$queryRaw<{ supplier_id: string; paid: bigint }[]>`
       SELECT p.supplier_id, SUM(p.amount)::bigint AS paid
       FROM custom_supplier_payments p
@@ -459,7 +470,7 @@ export class CustomSupplierMoneyService {
     return new Map(rows.map((r) => [r.supplier_id, Number(r.paid)]));
   }
 
-  private async timezone(tx: Tx, org: OrgContext): Promise<string> {
+  private async timezone(tx: Tx, org: Store): Promise<string> {
     const o = await tx.organization.findUniqueOrThrow({
       where: { id: org.organizationId },
       select: { timezone: true },
@@ -467,7 +478,7 @@ export class CustomSupplierMoneyService {
     return o.timezone;
   }
 
-  private async supplier(tx: Tx, org: OrgContext, id: string) {
+  private async supplier(tx: Tx, org: Store, id: string) {
     const s = await tx.customSupplier.findFirst({
       where: { id, organizationId: org.organizationId },
       select: { id: true, name: true, moneyFrom: true, openingBalance: true, version: true },

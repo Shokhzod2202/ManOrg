@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { FinanceModule } from '../finance/finance.module';
 import { CatalogController } from './catalog.controller';
 import { CatalogService } from './catalog.service';
 import { InventoryController } from './inventory.controller';
@@ -23,6 +24,8 @@ import { SupplierLinksController } from './supplier-links.controller';
 import { SupplierLinksService } from './supplier-links.service';
 import { CustomSupplierDocsController } from './custom-supplier-docs.controller';
 import { CustomSupplierDocsService } from './custom-supplier-docs.service';
+import { SupplierRemindersController } from './supplier-reminders.controller';
+import { SupplierRemindersService } from './supplier-reminders.service';
 import { TaxInvoicesController } from './tax-invoices.controller';
 import { TaxInvoicesService } from './tax-invoices.service';
 import { PromotionsController } from './promotions.controller';
@@ -42,6 +45,7 @@ import { WorkplaceService } from './workplace.service';
 /** Store platform (docs/store/DESIGN.md): the store and distributor app's API under /market. */
 import { GeocodeService } from '../organizations/geocode';
 @Module({
+  imports: [FinanceModule],
   controllers: [
     CatalogController,
     PublicSuppliersController,
@@ -53,6 +57,7 @@ import { GeocodeService } from '../organizations/geocode';
     CustomSupplierMoneyController,
     CustomSuppliersController,
     TaxInvoicesController,
+    SupplierRemindersController,
     CustomSupplierDocsController,
     SupplierLinksController,
     CustomSupplierOrdersController,
@@ -74,6 +79,7 @@ import { GeocodeService } from '../organizations/geocode';
     CustomSupplierCategoriesService,
     CustomSupplierMoneyService,
     TaxInvoicesService,
+    SupplierRemindersService,
     CustomSupplierDocsService,
     PublicSuppliersService,
     SupplierLinksService,

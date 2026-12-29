@@ -203,6 +203,27 @@ export const ko: Record<string, string> = {
   'The file is kept, but it no longer shows here.':
     '파일은 보관되지만 여기에는 더 이상 표시되지 않습니다.',
   'Save document': '서류 저장',
+  'Remind me to order': '주문 알림',
+  'Remind me to pay': '결제 알림',
+  'Ask for the tax invoice': '세금계산서 요청 알림',
+  'Only you are told. Nothing is ordered or paid by itself.':
+    '우리 매장에만 알려요. 저절로 주문하거나 결제하지 않아요.',
+  'Starts on the day you usually order. Change it if you like.':
+    '평소 주문하는 요일로 시작해요. 원하면 바꾸세요.',
+  'Not sent on a day you already ordered here.': '이미 주문한 날에는 보내지 않아요.',
+  'Only when you owe something.': '갚을 금액이 있을 때만 보내요.',
+  'Only when last month’s is not under Tax invoices yet.':
+    '지난달 것이 세금계산서에 아직 없을 때만 보내요.',
+  'Day of the month': '매월 날짜',
+  'Sent in the app and on Telegram.': '앱과 텔레그램으로 보내요.',
+  'Choose who gets them': '받을 사람 선택',
+  'Reminder: order from {supplierName} today.': '오늘 {supplierName}에 주문할 날이에요.',
+  'Reminder: you owe {supplierName} {due}.': '{supplierName}에 갚을 금액이 {due} 있어요.',
+  'No tax invoice from {supplierName} for {month} yet.':
+    '{supplierName}의 {month} 세금계산서가 아직 없어요.',
+  'Our reminder to order from a supplier': '공급업체 주문 알림',
+  'Our reminder to pay a supplier': '공급업체 결제 알림',
+  'A supplier’s tax invoice is missing': '공급업체 세금계산서가 없음',
   'Back to Suppliers': '공급업체로 돌아가기',
   'Bake, stock and supply,': '굽고, 재고를 관리하고, 공급하고,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':

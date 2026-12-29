@@ -13,12 +13,14 @@ import {
   CategoryOptions,
   SupplierCategories,
 } from '../../../../../components/supplier-categories';
+import { SupplierReminders } from '../../../../../components/supplier-reminders';
 import { SupplierTelegram } from '../../../../../components/supplier-telegram';
 import { ShowMore, useParts } from '../../../../../components/show-more';
 import { ErrorNote, Loaded } from '../../../../../components/ui';
 import { ApiError, get, patch, post, put } from '../../../../../lib/api';
 import { won } from '../../../../../lib/format';
 import { t } from '../../../../../lib/i18n';
+import { useSession } from '../../../../../lib/session';
 import {
   type CatFilter,
   categoryValue,
@@ -83,6 +85,7 @@ interface ProductHit {
  */
 export default function OwnSupplier() {
   const { id } = useParams<{ id: string }>();
+  const { org } = useSession();
   const state = useLoad(() => get<Detail>(`/market/custom-suppliers/${id}`), [id]);
   const act = useAction();
   const [editing, setEditing] = useState(false);
@@ -231,6 +234,10 @@ export default function OwnSupplier() {
             </div>
             {!d.archived && !d.mergedInto ? (
               <ShareSupplier supplier={d} onChanged={() => void state.reload()} />
+            ) : null}
+            {/* Two of the three are about money, so admins only (issue 167). */}
+            {!d.archived && org?.role === 'admin' ? (
+              <SupplierReminders kind="manual" supplierId={d.id} />
             ) : null}
             {!d.archived ? <SupplierTelegram supplierId={d.id} /> : null}
             {!d.archived ? <AddItem supplierId={d.id} onAdded={() => void state.reload()} /> : null}

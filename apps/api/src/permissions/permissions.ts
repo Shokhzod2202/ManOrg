@@ -151,6 +151,8 @@ const MATRIX = {
   'market.customSuppliers.money': { employee: false, org_admin: false, contractor_admin: 'any' },
   // Tax invoices suppliers issued, compared with what the store paid: admins only for that reason.
   'market.taxInvoices.manage': { employee: false, org_admin: false, contractor_admin: 'any' },
+  // The store's own reminders about a supplier: two of the three are about money, so admins only.
+  'market.supplierReminders.manage': { employee: false, org_admin: false, contractor_admin: 'any' },
   'market.profile.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   // M3 inventory: staff receive, count and write off stock; corrections are admin-only.
   'market.stock.read': { employee: 'any', org_admin: 'any', contractor_admin: 'any' },

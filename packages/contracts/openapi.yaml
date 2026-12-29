@@ -10863,6 +10863,83 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/supplier-reminders/{kind}/{supplierId}:
+    get:
+      operationId: getSupplierReminders
+      summary: The store's own reminders about one supplier (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). The same for a Manual supplier and a connected one.
+        Before the first save `version` is 0 and all three are off. `usualWeekday` is the weekday the
+        store placed most of its orders there in the last 8 weeks (from two orders up), offered as
+        the first choice; null when there is none.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - {
+            name: kind,
+            in: path,
+            required: true,
+            schema: { type: string, enum: [manual, connected] },
+          }
+        - { name: supplierId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierReminders' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: saveSupplierReminders
+      summary: Save the store's reminders about one supplier (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Each reminder goes to the app and Telegram, as set
+        under Notifications, at `time` in the store's time zone and at most once a day. Nothing is
+        ordered or paid. `order`: on the chosen weekdays, unless an order was already placed there
+        that day (also to Managers). `pay`: on that day of the month, only when something is owed.
+        `taxInvoice`: on that day of the month, only when goods came or money was paid last month and
+        no tax invoice dated last month is filed. A day the month does not have means its last day.
+        `version` is the one read (0 for the first save). Audited.
+      tags: [market]
+      parameters:
+        - {
+            name: kind,
+            in: path,
+            required: true,
+            schema: { type: string, enum: [manual, connected] },
+          }
+        - { name: supplierId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, time, order, pay, taxInvoice]
+              properties:
+                version: { type: integer, minimum: 0 }
+                time: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$' }
+                order: { $ref: '#/components/schemas/SupplierOrderReminder' }
+                pay: { $ref: '#/components/schemas/SupplierMonthlyReminder' }
+                taxInvoice: { $ref: '#/components/schemas/SupplierMonthlyReminder' }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierReminders' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /market/custom-suppliers/balances:
     get:
       operationId: listCustomSupplierBalances
@@ -21127,6 +21204,37 @@ components:
             name: { type: [string, 'null'] }
         itemCount: { type: integer }
         version: { type: integer }
+    SupplierOrderReminder:
+      type: object
+      additionalProperties: false
+      required: [on, weekdays]
+      properties:
+        on: { type: boolean }
+        weekdays:
+          type: array
+          maxItems: 7
+          description: 0 is Sunday; at least one when `on`.
+          items: { type: integer, minimum: 0, maximum: 6 }
+    SupplierMonthlyReminder:
+      type: object
+      additionalProperties: false
+      required: [on, day]
+      properties:
+        on: { type: boolean }
+        day: { type: integer, minimum: 1, maximum: 31 }
+    SupplierReminders:
+      type: object
+      required: [supplierKind, supplierId, version, time, order, pay, taxInvoice, usualWeekday]
+      properties:
+        supplierKind: { type: string, enum: [manual, connected] }
+        supplierId: { type: string, format: uuid }
+        version: { type: integer }
+        time: { type: string }
+        order: { $ref: '#/components/schemas/SupplierOrderReminder' }
+        pay: { $ref: '#/components/schemas/SupplierMonthlyReminder' }
+        taxInvoice: { $ref: '#/components/schemas/SupplierMonthlyReminder' }
+        usualWeekday: { type: integer, nullable: true }
+
     CustomSupplierItem:
       type: object
       required:
