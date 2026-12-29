@@ -21,6 +21,7 @@ import {
   type StockOutInput,
   type StockQuery,
 } from './inventory.schemas';
+import { sellAgain } from './selling';
 import {
   addStock,
   defaultLocation,
@@ -95,6 +96,7 @@ export class InventoryService {
           name: true,
           productCode: true,
           typeId: true,
+          sellingStoppedAt: true,
           barcodes: { select: { barcode: true }, orderBy: { barcode: 'asc' } },
           stockLots: {
             where: {
@@ -136,6 +138,8 @@ export class InventoryService {
             categoryId: p.typeId,
             barcodes: p.barcodes.map((b) => b.barcode),
             onHand,
+            // Decided 2026-12-29 (owner): the stock lists leave out what the store stopped selling.
+            sellingStopped: p.sellingStoppedAt !== null,
             needsCount: needs.has(p.id),
             nearestExpiry: iso(dated[0]?.expiresOn ?? null),
             expired: dated.some((l) => iso(l.expiresOn)! < today),
@@ -269,6 +273,12 @@ export class InventoryService {
           unitCost: l.unitCost,
         });
       }
+      await sellAgain(tx, this.audit, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        productIds: input.lines.map((l) => l.productId),
+        reason: 'stock_in',
+      });
       return { received: input.lines.length };
     });
   }
@@ -406,6 +416,7 @@ export class InventoryService {
           `Choose which of your products these are: ${unmatched.join(', ')}.`,
         );
       let created = 0;
+      const stockedIn: string[] = [];
       for (const p of plan) {
         const given = byProduct.get(p.line.productId);
         let productId = p.productId;
@@ -436,6 +447,7 @@ export class InventoryService {
             update: { productId },
           });
         }
+        stockedIn.push(productId);
         await addStock(tx, {
           organizationId: org.organizationId,
           productId,
@@ -450,6 +462,12 @@ export class InventoryService {
           unitCost: p.line.unitPrice,
         });
       }
+      await sellAgain(tx, this.audit, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        productIds: stockedIn,
+        reason: 'stock_in',
+      });
       return { received: plan.length, created };
     });
   }
@@ -899,6 +917,13 @@ export class InventoryService {
         });
       }
       const differences = lines.filter((l) => l.counted !== l.system).length;
+      // None on the shelf is no reason to sell it again; an employee's count need not wait.
+      await sellAgain(tx, this.audit, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        productIds: lines.filter((l) => l.counted > 0).map((l) => l.productId),
+        reason: 'stock_count',
+      });
       const saved = await tx.stockCount.create({
         data: {
           organizationId: org.organizationId,

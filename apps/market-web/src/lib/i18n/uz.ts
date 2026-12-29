@@ -1482,6 +1482,13 @@ export const uz: Record<string, string> = {
   'Price per piece (optional)': 'Dona narxi (ixtiyoriy)',
   'Box or piece': 'Quti yoki dona',
   'Sold by': 'Sotilish birligi',
+  'Stopped selling': 'Sotuvdan olingan',
+  'Stop selling': 'Sotuvdan olish',
+  'Stop selling {name}': '{name} ni sotuvdan olish',
+  'Sell again': 'Yana sotish',
+  'Sell {name} again': '{name} ni yana sotish',
+  'These are out of your stock lists. Stock one in or count it, and it is sold again.':
+    'Bular ombor ro‘yxatlaridan olingan. Omborga qabul qilsangiz yoki sanasangiz, yana sotuvga qaytadi.',
   'Supplier’s name for it (optional)': 'Yetkazib beruvchidagi nomi (ixtiyoriy)',
   'Showing {n} of {total}': '{total} tadan {n} tasi koʻrsatilmoqda',
   'e.g. Drinks': 'masalan, Ichimliklar',

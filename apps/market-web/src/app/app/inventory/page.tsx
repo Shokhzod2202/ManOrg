@@ -7,6 +7,7 @@ import {
   useDeferredValue,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { AiPrompt } from '../../../components/ai-prompt';
@@ -32,7 +33,7 @@ import { matchesSearch } from '../../../lib/search';
 import { useHabit } from '../../../lib/habits';
 import {
   paceLine,
-  rowMatchesFilter,
+  showsInList,
   StockOverview,
   type StatusItem,
   type StockFilter,
@@ -49,6 +50,8 @@ interface StockRow {
   categoryId?: string | null;
   barcodes?: string[];
   onHand: number;
+  /** Decided 2026-12-29 (owner): the store no longer sells it. */
+  sellingStopped?: boolean;
   needsCount?: boolean;
   nearestExpiry: string | null;
   expired: boolean;
@@ -409,7 +412,10 @@ function Count({
     (p.barcodes ?? []).includes(q.trim()) ||
     (p.barcodes ?? []).some((b) => scaleItemBarcodes(q).includes(b));
   const inCat = (p: StockRow) => !cat || (cat === 'none' ? !p.categoryId : p.categoryId === cat);
-  const base = stock.filter((p) => matches(p) && inCat(p));
+  // Decided 2026-12-29 (owner): what the store stopped selling is counted only when searched for.
+  const wanted = (p: StockRow) =>
+    !p.sellingStopped || q.trim() !== '' || (counted[p.productId] ?? '') !== '';
+  const base = stock.filter((p) => wanted(p) && matches(p) && inCat(p));
   const rows = base.filter((p) => isShown(p, show));
   const usedCats = (cats.data?.items ?? []).filter((c) => stock.some((p) => p.categoryId === c.id));
   const noCat = stock.filter((p) => !p.categoryId).length;
@@ -785,6 +791,7 @@ const StockItem = memo(function StockItem({
   filter,
   onOrder,
   ordered,
+  onSelling,
 }: {
   p: StockRow;
   open: boolean;
@@ -798,6 +805,8 @@ const StockItem = memo(function StockItem({
   /** Set on the lists of what to order, for a store admin. */
   onOrder?: (p: { productId: string; name: string }) => void;
   ordered: boolean;
+  /** Set for a store admin: stop selling it, or sell it again. */
+  onSelling?: (productId: string, selling: boolean) => void;
 }) {
   const pace = paceLine(info, salesDays);
   const toOrder = filter === 'low' || filter === 'out' || filter === 'to_order';
@@ -843,6 +852,8 @@ const StockItem = memo(function StockItem({
       onToggle={() => onToggle(p.productId)}
       onOrder={onOrder ? () => onOrder(p) : undefined}
       ordered={ordered}
+      stopped={p.sellingStopped}
+      onSelling={onSelling ? (on) => onSelling(p.productId, on) : undefined}
     >
       <ItemDetail p={p} admin={admin} onDone={onDone} />
     </StockLine>
@@ -864,6 +875,7 @@ function StockList({
   filter,
   onOrder,
   ordered,
+  onSelling,
 }: {
   items: StockRow[];
   open: string | null;
@@ -875,6 +887,7 @@ function StockList({
   filter: StockFilter;
   onOrder?: (p: { productId: string; name: string }) => void;
   ordered: ReadonlySet<string>;
+  onSelling?: (productId: string, selling: boolean) => void;
 }) {
   const first = useMemo(() => items.slice(0, 30), [items]);
   const rows = useDeferredValue(items, first);
@@ -883,7 +896,7 @@ function StockList({
   const empties = rows.filter((p) => p.onHand <= 0).length;
   return (
     <div className="card stock-lines">
-      <StockLineHead number={t('On hand')} truck={!!onOrder} />
+      <StockLineHead number={t('On hand')} truck={!!onOrder} selling={!!onSelling} />
       {rows.map((p, i) => (
         <Fragment key={p.productId}>
           {i === firstEmpty && i > 0 ? (
@@ -902,6 +915,7 @@ function StockList({
             filter={filter}
             onOrder={onOrder}
             ordered={ordered.has(p.productId)}
+            onSelling={onSelling}
           />
         </Fragment>
       ))}
@@ -936,7 +950,19 @@ export default function Inventory() {
   // Decided 2026-12-10: every item loads once and the search filters on the phone at once, with
   // the forgiving rules of lib/search.ts (any apostrophe, spaces, word order).
   const stock = useLoad(() => get<{ items: StockRow[] }>('/market/stock'), []);
-  const [filter, setFilter] = useState<StockFilter>('all');
+  const [filter, setFilterOnly] = useState<StockFilter>('all');
+  /**
+   * Decided 2026-12-29 (owner): Stop selling takes an item out of the stock lists, Sell again
+   * brings it back. `selling` is what was tapped and not yet loaded again; `justChanged` keeps
+   * those lines in place until another list is opened.
+   */
+  const [selling, setSelling] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const [justChanged, setJustChanged] = useState<ReadonlySet<string>>(new Set());
+  const [sellingError, setSellingError] = useState<string | null>(null);
+  const setFilter = useCallback((f: StockFilter) => {
+    setFilterOnly(f);
+    setJustChanged(new Set());
+  }, []);
   // Decided 2026-12-10 (owner): smart defaults remember how long this person's orders should last.
   const [coverPick, setCoverPick] = useHabit<'7' | '14' | '28'>('stock.cover', '14', COVER_PICKS);
   const cover = Number(coverPick);
@@ -946,19 +972,39 @@ export default function Inventory() {
     () => new Map((status.data?.items ?? []).map((i) => [i.productId, i])),
     [status.data],
   );
+  const rows = useMemo(
+    () =>
+      (stock.data?.items ?? []).map((p) =>
+        selling.has(p.productId) ? { ...p, sellingStopped: !selling.get(p.productId) } : p,
+      ),
+    [stock.data, selling],
+  );
+  const stopped = useMemo(
+    () => new Set(rows.filter((p) => p.sellingStopped).map((p) => p.productId)),
+    [rows],
+  );
   const shown = useMemo(() => {
-    const items = stock.data?.items ?? [];
+    const items = rows;
     const code = q.trim();
     const scale = code ? scaleItemBarcodes(code) : [];
     const found = items.filter(
       (p) =>
-        rowMatchesFilter(filter, p.needsCount === true, info.get(p.productId)) &&
+        showsInList(
+          filter,
+          {
+            stopped: p.sellingStopped === true,
+            needsCount: p.needsCount === true,
+            justChanged: justChanged.has(p.productId),
+            searching: code !== '',
+          },
+          info.get(p.productId),
+        ) &&
         (!code ||
           (p.barcodes ?? []).some((b) => b === code || scale.includes(b)) ||
           matchesSearch(code, [p.name, p.productCode])),
     );
     return [...found.filter((p) => p.onHand > 0), ...found.filter((p) => p.onHand <= 0)];
-  }, [stock.data, q, filter, info]);
+  }, [rows, q, filter, info, justChanged]);
   const expiring = useNearExpiry();
   const pending = usePending(admin);
   const { reload: reloadStock } = stock;
@@ -971,6 +1017,32 @@ export default function Inventory() {
     void reloadPending();
     void reloadStatus();
   }, [reloadStock, reloadExpiring, reloadPending, reloadStatus]);
+  const taps = useRef(0);
+  const later = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(later.current), []);
+  const changeSelling = useCallback(
+    async (id: string, on: boolean) => {
+      const tap = ++taps.current;
+      clearTimeout(later.current);
+      setSellingError(null);
+      setSelling((was) => new Map(was).set(id, on));
+      setJustChanged((was) => new Set(was).add(id));
+      try {
+        await put(`/market/products/${id}/selling`, { selling: on });
+      } catch (e) {
+        setSellingError(e instanceof Error ? e.message : t('Something went wrong. Try again.'));
+        setSelling((was) => new Map(was).set(id, !on));
+      }
+      if (tap !== taps.current) return;
+      // The numbers on the tiles follow once, after the last of several quick taps.
+      later.current = setTimeout(() => {
+        void Promise.all([reloadStock(), reloadStatus()]).then(() => {
+          if (tap === taps.current) setSelling(new Map());
+        });
+      }, 500);
+    },
+    [reloadStock, reloadStatus],
+  );
   const toggle = useCallback((id: string) => setOpen((o) => (o === id ? null : id)), []);
   // Decided 2026-12-22: items, not batches, so the tab and the Expiring tile show one number.
   const nearItems = new Set(expiring.data?.items.map((i) => i.product.id)).size;
@@ -994,6 +1066,7 @@ export default function Inventory() {
     (filter === 'low' || filter === 'out' || filter === 'to_order')
       ? setOrdering
       : undefined;
+  const onSelling = admin && org?.organization.type === 'contractor' ? changeSelling : undefined;
   const detail = (id: string) => {
     const p = stock.data?.items.find((i) => i.productId === id);
     return p ? <ItemDetail p={p} admin={admin} onDone={reload} /> : null;
@@ -1080,21 +1153,43 @@ export default function Inventory() {
             >
               {t('Needs count')}
               <span className="chip-n">
-                {(stock.data?.items ?? []).filter((p) => p.needsCount).length}
+                {rows.filter((p) => p.needsCount && !p.sellingStopped).length}
               </span>
             </button>
+            {stopped.size || filter === 'stopped' ? (
+              <button
+                type="button"
+                className={filter === 'stopped' ? '' : 'ghost'}
+                aria-pressed={filter === 'stopped'}
+                data-testid="filter-stopped"
+                onClick={() => setFilter(filter === 'stopped' ? 'all' : 'stopped')}
+              >
+                {t('Stopped selling')}
+                <span className="chip-n">{stopped.size}</span>
+              </button>
+            ) : null}
           </div>
+          <ErrorNote error={sellingError} />
+          {filter === 'stopped' ? (
+            <p className="muted small" style={{ margin: 0 }}>
+              {t(
+                'These are out of your stock lists. Stock one in or count it, and it is sold again.',
+              )}
+            </p>
+          ) : null}
           <div id="stock-results" style={{ scrollMarginBottom: 120 }} />
           {filter === 'to_order' && status.data && !q.trim() ? (
             <ToOrder
               s={status.data}
-              items={status.data.items.filter((i) => i.suggest > 0)}
+              items={status.data.items.filter((i) => i.suggest > 0 || justChanged.has(i.productId))}
               cover={cover}
               onCover={setCover}
               open={open}
               onToggle={toggle}
               onOrder={onOrder}
               ordered={ordered}
+              isStopped={(id) => stopped.has(id)}
+              onSelling={onSelling}
               detail={detail}
             />
           ) : (
@@ -1125,6 +1220,7 @@ export default function Inventory() {
                       filter={filter}
                       onOrder={onOrder}
                       ordered={ordered}
+                      onSelling={onSelling}
                     />
                   ) : (
                     <p className="muted" data-testid="stock-none">

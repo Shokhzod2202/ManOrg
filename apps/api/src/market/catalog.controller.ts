@@ -40,6 +40,7 @@ import {
   priceSchema,
   type SaleInput,
   saleSchema,
+  sellingSchema,
   searchSchema,
   usualOrderQuery,
   setCustomerTierSchema,
@@ -194,6 +195,18 @@ export class CatalogController {
     @Param('id', new ParseUUIDPipe()) id: string,
   ) {
     return this.catalog.endSale(user, org, id);
+  }
+
+  /** Decided 2026-12-29 (owner): a store stops selling a product, or sells it again. */
+  @Put('products/:id/selling')
+  @RequireOrg('market.products.manage')
+  setSelling(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(sellingSchema) body: { selling: boolean },
+  ) {
+    return this.catalog.setSelling(user, org, id, body.selling);
   }
 
   @Get('products/:id/tier-prices')
