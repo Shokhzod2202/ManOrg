@@ -310,6 +310,35 @@ export const ko: Record<string, string> = {
   'A new one stays hidden from stores until you set its price and show it.':
     '새 상품은 가격을 정하고 공개하기 전까지 매장에 보이지 않습니다.',
   'Search your products': '귀사 상품 검색',
+  'What is owed, agreed by both': '양쪽이 확인한 미지급금',
+  '{amount} paid ahead': '{amount} 선지급',
+  'Waiting for {name} to confirm the amount at the end of {date}:':
+    '{date} 마감 기준 금액을 {name}이(가) 확인하기를 기다리는 중:',
+  '{name} asks you to confirm the amount owed at the end of {date}:':
+    '{name}이(가) {date} 마감 기준 미지급금 확인을 요청합니다:',
+  'Your own record comes to the same.': '직접 기록한 금액과 같습니다.',
+  'Your own record comes to {amount}. If you confirm, it starts from their amount.':
+    '직접 기록한 금액은 {amount}입니다. 확인하면 상대 금액부터 다시 시작합니다.',
+  'Yes, this is right': '네, 맞습니다',
+  'Change it': '바꾸기',
+  'Another amount': '다른 금액',
+  'Both agreed at the end of {date}:': '{date} 마감 기준 양쪽 확인:',
+  'Agree on it once, so {name} and you start from the same number.':
+    '한 번만 맞춰 두면 {name}와(과) 같은 금액에서 시작합니다.',
+  'Agree on a new amount': '새 금액 맞추기',
+  'Name the amount': '금액 적기',
+  'At the end of': '기준일 (마감)',
+  'Starts from your own record. Change it if needed.':
+    '직접 기록한 금액에서 시작합니다. 필요하면 바꾸세요.',
+  'Ask them to confirm': '확인 요청하기',
+  'The payments the store logs are its own and are not shown here.':
+    '매장이 기록한 결제는 매장만 볼 수 있어 여기에 나오지 않습니다.',
+  '{partnerName} asks you to confirm what is owed: {amount}.':
+    '{partnerName}이(가) 미지급금 확인을 요청합니다: {amount}.',
+  '{partnerName} confirmed what is owed: {amount}.':
+    '{partnerName}이(가) 미지급금을 확인했습니다: {amount}.',
+  'Someone asks to confirm what is owed': '미지급금 확인 요청',
+  'What is owed was confirmed': '미지급금이 확인됨',
   'Back to Suppliers': '공급업체로 돌아가기',
   'Bake, stock and supply,': '굽고, 재고를 관리하고, 공급하고,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':

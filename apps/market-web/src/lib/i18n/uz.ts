@@ -315,6 +315,34 @@ export const uz: Record<string, string> = {
   'A new one stays hidden from stores until you set its price and show it.':
     'Yangisi narx qo‘yib ko‘rsatmaguningizcha do‘konlarga ko‘rinmaydi.',
   'Search your products': 'Mahsulotlaringizdan qidirish',
+  'What is owed, agreed by both': 'Qarz, ikki tomon tasdiqlagan',
+  '{amount} paid ahead': '{amount} oldindan to‘langan',
+  'Waiting for {name} to confirm the amount at the end of {date}:':
+    '{date} oxiridagi summani {name} tasdiqlashini kutyapmiz:',
+  '{name} asks you to confirm the amount owed at the end of {date}:':
+    '{name} {date} oxiridagi qarzni tasdiqlashingizni so‘rayapti:',
+  'Your own record comes to the same.': 'O‘z hisobingiz ham shuncha.',
+  'Your own record comes to {amount}. If you confirm, it starts from their amount.':
+    'O‘z hisobingizda {amount}. Tasdiqlasangiz, hisob ularning summasidan boshlanadi.',
+  'Yes, this is right': 'Ha, to‘g‘ri',
+  'Change it': 'O‘zgartirish',
+  'Another amount': 'Boshqa summa',
+  'Both agreed at the end of {date}:': '{date} oxirida ikki tomon tasdiqlagan:',
+  'Agree on it once, so {name} and you start from the same number.':
+    'Bir marta kelishib oling, shunda {name} bilan bir xil summadan boshlaysiz.',
+  'Agree on a new amount': 'Yangi summani kelishish',
+  'Name the amount': 'Summani yozish',
+  'At the end of': 'Kun oxirida',
+  'Starts from your own record. Change it if needed.':
+    'O‘z hisobingizdan boshlanadi. Kerak bo‘lsa, o‘zgartiring.',
+  'Ask them to confirm': 'Tasdiqlashni so‘rash',
+  'The payments the store logs are its own and are not shown here.':
+    'Do‘kon yozgan to‘lovlar uning o‘ziniki, bu yerda ko‘rinmaydi.',
+  '{partnerName} asks you to confirm what is owed: {amount}.':
+    '{partnerName} qarzni tasdiqlashingizni so‘rayapti: {amount}.',
+  '{partnerName} confirmed what is owed: {amount}.': '{partnerName} qarzni tasdiqladi: {amount}.',
+  'Someone asks to confirm what is owed': 'Qarzni tasdiqlash so‘raldi',
+  'What is owed was confirmed': 'Qarz tasdiqlandi',
   'Back to Suppliers': 'Yetkazib beruvchilarga qaytish',
   'Bake, stock and supply,': 'Pishiring, saqlang va yetkazing,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':

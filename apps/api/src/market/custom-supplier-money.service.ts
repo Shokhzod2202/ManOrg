@@ -111,6 +111,66 @@ export class CustomSupplierMoneyService {
     return s.openingBalance + received - ((await this.paidSums(tx, org)).get(id) ?? 0);
   }
 
+  /**
+   * What was owed at the end of a day, by the store's own record; null when it kept none then.
+   */
+  async countAt(tx: Tx, org: Store, id: string, asOf: string): Promise<number | null> {
+    const s = await this.supplier(tx, org, id);
+    // The evening before keeping started is the starting balance itself.
+    if (!s.moneyFrom || addDays(asOf, 1) < iso(s.moneyFrom)) return null;
+    const received = (await this.orderSums(tx, org, id))
+      .filter((o) => o.receivedOn <= asOf)
+      .reduce((n, o) => n + o.amount, 0);
+    const paid = await tx.customSupplierPayment.aggregate({
+      where: {
+        organizationId: org.organizationId,
+        supplierId: id,
+        removedAt: null,
+        paidOn: { gte: s.moneyFrom, lte: day(asOf) },
+      },
+      _sum: { amount: true },
+    });
+    return s.openingBalance + received - (paid._sum.amount ?? 0);
+  }
+
+  /**
+   * Decided 2026-12-29 (owner, issue 167): the store and the supplier confirmed one amount for the
+   * end of a day. The store's record starts from it the next morning, unless it already comes to
+   * that amount. Orders and payments stay; the ones before that day no longer count twice.
+   */
+  async startFromAgreed(
+    tx: Tx,
+    user: AuthUser,
+    organizationId: string,
+    id: string,
+    agreed: { asOf: string; amount: number },
+  ): Promise<void> {
+    const org = { organizationId };
+    if ((await this.countAt(tx, org, id, agreed.asOf)) === agreed.amount) return;
+    const before = await this.supplier(tx, org, id);
+    const startedOn = addDays(agreed.asOf, 1);
+    await tx.customSupplier.updateMany({
+      where: { id, organizationId },
+      data: {
+        moneyFrom: day(startedOn),
+        openingBalance: agreed.amount,
+        version: { increment: 1 },
+      },
+    });
+    await this.audit.record(tx, {
+      organizationId,
+      actor: actorFor(user),
+      action: 'custom_supplier.money_start',
+      entity: 'custom_supplier',
+      entityId: id,
+      before: {
+        startedOn: before.moneyFrom ? iso(before.moneyFrom) : null,
+        openingBalance: before.openingBalance,
+      },
+      after: { startedOn, openingBalance: agreed.amount, agreedByBothSides: true },
+    });
+  }
+
   /** One supplier's money: the totals since keeping started, and what happened in a range of days. */
   async finance(user: AuthUser, org: OrgContext, id: string, q: SupplierMoneyQuery) {
     const r = await this.db.run(dbContext(user, org), async (tx) => {

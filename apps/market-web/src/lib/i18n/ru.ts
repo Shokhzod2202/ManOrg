@@ -312,6 +312,34 @@ export const ru: Record<string, string> = {
   'A new one stays hidden from stores until you set its price and show it.':
     'Новый товар скрыт от магазинов, пока вы не зададите цену и не покажете его.',
   'Search your products': 'Поиск по вашим товарам',
+  'What is owed, agreed by both': 'Долг, подтверждённый обеими сторонами',
+  '{amount} paid ahead': '{amount} оплачено вперёд',
+  'Waiting for {name} to confirm the amount at the end of {date}:':
+    'Ждём, пока {name} подтвердит сумму на конец {date}:',
+  '{name} asks you to confirm the amount owed at the end of {date}:':
+    '{name} просит подтвердить долг на конец {date}:',
+  'Your own record comes to the same.': 'Ваш учёт показывает столько же.',
+  'Your own record comes to {amount}. If you confirm, it starts from their amount.':
+    'По вашему учёту {amount}. Если подтвердите, учёт начнётся с их суммы.',
+  'Yes, this is right': 'Да, верно',
+  'Change it': 'Изменить',
+  'Another amount': 'Другая сумма',
+  'Both agreed at the end of {date}:': 'Обе стороны подтвердили на конец {date}:',
+  'Agree on it once, so {name} and you start from the same number.':
+    'Согласуйте один раз, чтобы вы и {name} начали с одной суммы.',
+  'Agree on a new amount': 'Согласовать новую сумму',
+  'Name the amount': 'Указать сумму',
+  'At the end of': 'На конец дня',
+  'Starts from your own record. Change it if needed.':
+    'Начинается с вашего учёта. Измените, если нужно.',
+  'Ask them to confirm': 'Попросить подтвердить',
+  'The payments the store logs are its own and are not shown here.':
+    'Платежи, которые ведёт магазин, видит только он, здесь их нет.',
+  '{partnerName} asks you to confirm what is owed: {amount}.':
+    '{partnerName} просит подтвердить долг: {amount}.',
+  '{partnerName} confirmed what is owed: {amount}.': '{partnerName} подтвердил долг: {amount}.',
+  'Someone asks to confirm what is owed': 'Просят подтвердить долг',
+  'What is owed was confirmed': 'Долг подтверждён',
   'Back to Suppliers': 'Назад к поставщикам',
   'Bake, stock and supply,': 'Печь, хранить и поставлять —',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':

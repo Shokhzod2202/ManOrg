@@ -5819,6 +5819,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/custom-suppliers/{id}/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What is owed, as both sides confirm it (the store)
+         * @description Decided 2026-12-29 (owner, issue 167). Store admins only, not Managers. `supplier` is null while nobody looks after the page. `count` is what the store's own record came to at the end of `asOf` (yesterday), to start from; the supplier never gets it.
+         */
+        get: operations["getOwnSupplierBalance"];
+        put?: never;
+        /**
+         * Name the amount owed at the end of a day
+         * @description The other side confirms it or names another. A new amount from either side takes the place of the open one. `asOf` is yesterday or earlier at the store. Nothing changes in any record yet. Audited; the other side's admins are told.
+         */
+        post: operations["proposeOwnSupplierBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/balance/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the amount the other side named
+         * @description 409 OWN_AMOUNT for the side that named it, AMOUNT_CHANGED when another amount took its place. The store's own record then starts from the agreed amount the next morning, unless it already comes to it; its orders and payments stay. Audited on both sides.
+         */
+        post: operations["confirmOwnSupplierBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/shared-lists/{id}/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What is owed, as both sides confirm it (the supplier)
+         * @description Decided 2026-12-29 (owner, issue 167). Only the amounts the two sides named here: never the store's payments or its own count. 409 NOT_ACTIVE before the list is accepted.
+         */
+        get: operations["getSharedListBalance"];
+        put?: never;
+        /**
+         * Name the amount owed at the end of a day
+         * @description The other side confirms it or names another. A new amount from either side takes the place of the open one. `asOf` is yesterday or earlier at the store. Nothing changes in any record yet. Audited; the other side's admins are told.
+         */
+        post: operations["proposeSharedListBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/shared-lists/{id}/balance/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the amount the other side named
+         * @description 409 OWN_AMOUNT for the side that named it, AMOUNT_CHANGED when another amount took its place. The store's own record then starts from the agreed amount the next morning, unless it already comes to it; its orders and payments stay. Audited on both sides.
+         */
+        post: operations["confirmSharedListBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/supplier-reminders/{kind}/{supplierId}": {
         parameters: {
             query?: never;
@@ -9518,6 +9606,47 @@ export interface components {
                 /** @description The order's own page, where the supplier answers it. */
                 sharePath: string | null;
             }[];
+        };
+        ProposeSupplierBalance: {
+            /**
+             * Format: date
+             * @description What was owed at the end of this day.
+             */
+            asOf: string;
+            /** @description Won; negative when the store paid ahead. */
+            amount: number;
+        };
+        NamedBalance: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            asOf: string;
+            amount: number;
+            /** @description This side named it. */
+            mine: boolean;
+            /** Format: date-time */
+            decidedAt: string | null;
+        } | null;
+        SupplierBalance: {
+            open: components["schemas"]["NamedBalance"];
+            agreed: components["schemas"]["NamedBalance"];
+            /**
+             * Format: date
+             * @description Yesterday at the store (GET only).
+             */
+            asOf?: string;
+        };
+        SupplierBalanceStore: {
+            supplier: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
+            open: components["schemas"]["NamedBalance"];
+            agreed: components["schemas"]["NamedBalance"];
+            /** Format: date */
+            asOf: string | null;
+            count: number | null;
         };
         SupplierReminders: {
             /** @enum {string} */
@@ -24924,6 +25053,214 @@ export interface operations {
                         /** Format: uuid */
                         productId: string;
                     };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getOwnSupplierBalance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierBalanceStore"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    proposeOwnSupplierBalance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposeSupplierBalance"];
+            };
+        };
+        responses: {
+            /** @description Named. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierBalance"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    confirmOwnSupplierBalance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description The open amount the person saw.
+                     */
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierBalance"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getSharedListBalance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierBalance"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    proposeSharedListBalance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposeSupplierBalance"];
+            };
+        };
+        responses: {
+            /** @description Named. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierBalance"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    confirmSharedListBalance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description The open amount the person saw.
+                     */
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierBalance"];
                 };
             };
             400: components["responses"]["ValidationFailed"];

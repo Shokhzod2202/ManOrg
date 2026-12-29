@@ -160,6 +160,21 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
     employees: false,
     orgs: STORE,
   },
+  // Decided 2026-12-29 (owner, issue 167): what is owed, confirmed by both sides.
+  {
+    type: 'payment.balance_proposed',
+    group: 'payments',
+    audience: 'admins',
+    employees: false,
+    orgs: ['distributor', 'contractor'],
+  },
+  {
+    type: 'payment.balance_agreed',
+    group: 'payments',
+    audience: 'admins',
+    employees: false,
+    orgs: ['distributor', 'contractor'],
+  },
   {
     type: 'payment.submitted',
     group: 'payments',

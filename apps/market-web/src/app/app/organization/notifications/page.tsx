@@ -77,6 +77,8 @@ const LABEL: Record<string, string> = {
   'stock.count_approved': mark('My stock count was approved'),
   'stock.count_rejected': mark('My stock count was rejected'),
   'application.created': mark('Someone applied to join'),
+  'payment.balance_proposed': mark('Someone asks to confirm what is owed'),
+  'payment.balance_agreed': mark('What is owed was confirmed'),
   'supplier.access_offered': mark('A store asks you to look after its list'),
   'supplier.access_decided': mark('A supplier accepted or declined our list'),
   'supplier.access_ended': mark('A shared list ended'),

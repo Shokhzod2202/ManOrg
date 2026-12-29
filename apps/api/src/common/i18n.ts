@@ -49,6 +49,10 @@ const KO: Record<string, string> = {
   '{emoji} on your task <b>{title}</b>': '내 작업 <b>{title}</b>에 {emoji}',
   'Comment on <b>{title}</b>: {text}': '<b>{title}</b>에 댓글: {text}',
   'A store placed an order.': '매장이 주문했습니다.',
+  '<b>{name}</b> asks you to confirm what was owed on {date}: <b>{amount} won</b>.':
+    '<b>{name}</b>이(가) {date} 기준 미지급금 확인을 요청합니다: <b>{amount}원</b>.',
+  '<b>{name}</b> confirmed what was owed on {date}: <b>{amount} won</b>.':
+    '<b>{name}</b>이(가) {date} 기준 미지급금을 확인했습니다: <b>{amount}원</b>.',
   '<b>{name}</b> asks you to look after its list of your products. Open it to accept.':
     '<b>{name}</b>이(가) 귀사 상품 목록의 관리를 요청합니다. 열어서 수락하세요.',
   '<b>{name}</b> now looks after its list in your Suppliers.':
@@ -340,6 +344,10 @@ const UZ: Record<string, string> = {
   '{emoji} on your task <b>{title}</b>': 'Vazifangiz <b>{title}</b> uchun {emoji}',
   'Comment on <b>{title}</b>: {text}': '<b>{title}</b> boʻyicha izoh: {text}',
   'A store placed an order.': 'Doʻkon buyurtma berdi.',
+  '<b>{name}</b> asks you to confirm what was owed on {date}: <b>{amount} won</b>.':
+    '<b>{name}</b> {date} kungi qarzni tasdiqlashingizni so‘rayapti: <b>{amount} von</b>.',
+  '<b>{name}</b> confirmed what was owed on {date}: <b>{amount} won</b>.':
+    '<b>{name}</b> {date} kungi qarzni tasdiqladi: <b>{amount} von</b>.',
   '<b>{name}</b> asks you to look after its list of your products. Open it to accept.':
     '<b>{name}</b> mahsulotlaringiz ro‘yxatini yuritishingizni so‘rayapti. Qabul qilish uchun oching.',
   '<b>{name}</b> now looks after its list in your Suppliers.':
@@ -638,6 +646,10 @@ const RU: Record<string, string> = {
   '{emoji} on your task <b>{title}</b>': '{emoji} к вашей задаче <b>{title}</b>',
   'Comment on <b>{title}</b>: {text}': 'Комментарий к <b>{title}</b>: {text}',
   'A store placed an order.': 'Магазин сделал заказ.',
+  '<b>{name}</b> asks you to confirm what was owed on {date}: <b>{amount} won</b>.':
+    '<b>{name}</b> просит подтвердить долг на {date}: <b>{amount} вон</b>.',
+  '<b>{name}</b> confirmed what was owed on {date}: <b>{amount} won</b>.':
+    '<b>{name}</b> подтвердил долг на {date}: <b>{amount} вон</b>.',
   '<b>{name}</b> asks you to look after its list of your products. Open it to accept.':
     '<b>{name}</b> просит вас вести список ваших товаров. Откройте, чтобы принять.',
   '<b>{name}</b> now looks after its list in your Suppliers.':

@@ -9,13 +9,17 @@ import {
 } from '../common/request-context';
 import { ZodBody } from '../common/zod';
 import {
+  confirmBalanceSchema,
   decideAccessSchema,
   linkSharedItemSchema,
   offerAccessSchema,
+  type ProposeBalanceInput,
+  proposeBalanceSchema,
   type UpdateSharedItemInput,
   updateSharedItemSchema,
 } from './supplier-access.schemas';
 import { SupplierAccessService } from './supplier-access.service';
+import { SupplierBalanceService } from './supplier-balance.service';
 
 const uuid = new ParseUUIDPipe();
 
@@ -53,10 +57,81 @@ export class SupplierAccessController {
   }
 }
 
+/** What is owed, confirmed by both sides: the store's side. Money, so admins only. */
+@Controller('market/custom-suppliers/:id/balance')
+export class SupplierBalanceController {
+  constructor(private readonly balance: SupplierBalanceService) {}
+
+  @Get()
+  @RequireOrg('market.supplierAccess.give')
+  get(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext, @Param('id', uuid) id: string) {
+    return this.balance.forStore(user, org, id);
+  }
+
+  @Post()
+  @RequireOrg('market.supplierAccess.give')
+  propose(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(proposeBalanceSchema) body: ProposeBalanceInput,
+  ) {
+    return this.balance.proposeByStore(user, org, id, body);
+  }
+
+  @Post('confirm')
+  @HttpCode(200)
+  @RequireOrg('market.supplierAccess.give')
+  confirm(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(confirmBalanceSchema) body: { id: string },
+  ) {
+    return this.balance.confirmByStore(user, org, id, body.id);
+  }
+}
+
 /** The supplier's side: the lists stores shared with it. */
 @Controller('market/shared-lists')
 export class SharedListsController {
-  constructor(private readonly access: SupplierAccessService) {}
+  constructor(
+    private readonly access: SupplierAccessService,
+    private readonly balance: SupplierBalanceService,
+  ) {}
+
+  @Get(':id/balance')
+  @RequireOrg('market.sharedLists.manage')
+  getBalance(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+  ) {
+    return this.balance.forSupplier(user, org, id);
+  }
+
+  @Post(':id/balance')
+  @RequireOrg('market.sharedLists.manage')
+  proposeBalance(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(proposeBalanceSchema) body: ProposeBalanceInput,
+  ) {
+    return this.balance.proposeBySupplier(user, org, id, body);
+  }
+
+  @Post(':id/balance/confirm')
+  @HttpCode(200)
+  @RequireOrg('market.sharedLists.manage')
+  confirmBalance(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(confirmBalanceSchema) body: { id: string },
+  ) {
+    return this.balance.confirmBySupplier(user, org, id, body.id);
+  }
 
   @Get()
   @RequireOrg('market.sharedLists.manage')

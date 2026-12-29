@@ -388,7 +388,7 @@ export class SupplierAccessService {
   }
 
   /** An open access row of this supplier; anything else, another supplier's too, is not found. */
-  private async shared(tx: Tx, org: OrgContext, id: string): Promise<CustomSupplierAccess> {
+  async shared(tx: Tx, org: OrgContext, id: string): Promise<CustomSupplierAccess> {
     const a = await tx.customSupplierAccess.findFirst({
       where: { id, supplierOrgId: org.organizationId, status: { in: OPEN } },
     });
@@ -510,7 +510,7 @@ export class SupplierAccessService {
     });
   }
 
-  private async name(tx: Tx, id: string): Promise<string> {
+  async name(tx: Tx, id: string): Promise<string> {
     const o = await tx.organization.findUnique({ where: { id }, select: { name: true } });
     return o?.name ?? '';
   }

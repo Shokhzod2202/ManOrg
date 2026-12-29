@@ -286,6 +286,14 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     'Reminder: order from <b>{supplier}</b> today. Your usual order is ready to check.',
     { supplier: p.supplierName },
   ],
+  'payment.balance_proposed': (p) => [
+    '<b>{name}</b> asks you to confirm what was owed on {date}: <b>{amount} won</b>.',
+    { name: p.partnerName, date: p.asOf, amount: won(p.amount) },
+  ],
+  'payment.balance_agreed': (p) => [
+    '<b>{name}</b> confirmed what was owed on {date}: <b>{amount} won</b>.',
+    { name: p.partnerName, date: p.asOf, amount: won(p.amount) },
+  ],
   'payment.own_reminder': (p) => [
     'Reminder: you owe <b>{supplier}</b> <b>{due} won</b>.',
     { supplier: p.supplierName, due: won(p.due) },

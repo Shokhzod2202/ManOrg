@@ -428,6 +428,8 @@ model Organization {
   supplierReminders SupplierReminder[]
   sharedItemLinks SharedItemLink[]
   sharedPages CustomSupplierAccess[] @relation("SharedPages")
+  balancesOwed SupplierBalanceAgreement[] @relation("BalancesOwed")
+  balancesDue SupplierBalanceAgreement[] @relation("BalancesDue")
   lookedAfterPages CustomSupplierAccess[] @relation("LookedAfterPages")
   customSupplierDocuments     CustomSupplierDocument[]
   customSupplierOrderLines    CustomSupplierOrderLine[]
@@ -2814,6 +2816,34 @@ model CustomSupplierDocument {
   @@map("custom_supplier_documents")
 }
 
+/// Decided 2026-12-29 (owner, issue 167): what a store owes the supplier that looks after its page,
+/// as both sides confirm it. Both read it (RLS); nobody else.
+model SupplierBalanceAgreement {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// The store.
+  organizationId  String    @map("organization_id") @db.Uuid
+  accessId        String    @map("access_id") @db.Uuid
+  supplierOrgId   String    @map("supplier_org_id") @db.Uuid
+  /// What was owed at the end of this day; negative when the store paid ahead.
+  asOf            DateTime  @map("as_of") @db.Date
+  amount          Int
+  /// 'proposed', 'agreed' or 'replaced'. One open ('proposed') amount per access.
+  status          String    @default("proposed")
+  proposedByOrgId String    @map("proposed_by_org_id") @db.Uuid
+  proposedById    String    @map("proposed_by") @db.Uuid
+  decidedById     String?   @map("decided_by") @db.Uuid
+  decidedAt       DateTime? @map("decided_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  store    Organization         @relation("BalancesOwed", fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier Organization         @relation("BalancesDue", fields: [supplierOrgId], references: [id], onDelete: Restrict)
+  access   CustomSupplierAccess @relation(fields: [accessId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([accessId, createdAt])
+  @@map("supplier_balance_agreements")
+}
+
 /// Decided 2026-12-29 (owner, issue 167): which of its own products the supplier says an item of a
 /// shared list is. Items with the same barcode need no row. The rows belong to the supplier.
 model SharedItemLink {
@@ -2857,6 +2887,7 @@ model CustomSupplierAccess {
   organization   Organization   @relation("SharedPages", fields: [organizationId], references: [id], onDelete: Restrict)
   supplierOrg    Organization   @relation("LookedAfterPages", fields: [supplierOrgId], references: [id], onDelete: Restrict)
   customSupplier CustomSupplier @relation(fields: [customSupplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  balances       SupplierBalanceAgreement[]
 
   @@unique([id, organizationId])
   @@index([supplierOrgId, status])

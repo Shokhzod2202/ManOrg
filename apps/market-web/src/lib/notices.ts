@@ -82,6 +82,8 @@ export const TEXT: Record<string, string> = {
   'order.prompt': mark('Time to order: your usual order is ready to check.'),
   'order.standing_due': mark('Your standing order is ready to check and place.'),
   'order.reminder': mark('Reminder: order from {supplierName} today.'),
+  'payment.balance_proposed': mark('{partnerName} asks you to confirm what is owed: {amount}.'),
+  'payment.balance_agreed': mark('{partnerName} confirmed what is owed: {amount}.'),
   'payment.own_reminder': mark('Reminder: you owe {supplierName} {due}.'),
   'payment.tax_invoice_missing': mark('No tax invoice from {supplierName} for {month} yet.'),
   'order.delivery_today': mark('Your delivery from {sellerName} is today.'),
@@ -152,6 +154,7 @@ export function textOf(n: Notice, member: boolean): string {
     number: typeof n.payload.number === 'number' ? n.payload.number : '',
     from: typeof n.payload.from === 'number' ? won(n.payload.from) : '-',
     to: typeof n.payload.to === 'number' ? won(n.payload.to) : '-',
+    amount: typeof n.payload.amount === 'number' ? won(n.payload.amount) : '',
     due: typeof n.payload.due === 'number' ? won(n.payload.due) : '',
     month: String(n.payload.month ?? ''),
     near: typeof n.payload.near === 'number' ? n.payload.near : '',
@@ -228,6 +231,10 @@ export function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: b
       ? '/app/customers'
       : `/app/customers/shared/${String(n.payload.accessId ?? '')}`;
   }
+  if (n.type.startsWith('payment.balance_'))
+    return typeof n.payload.customSupplierId === 'string'
+      ? `/app/suppliers/own/${n.payload.customSupplierId}/order?tab=finance`
+      : `/app/customers/shared/${String(n.payload.accessId ?? '')}?tab=finance`;
   if (n.type === 'supplier.price_changed')
     return `/app/suppliers/own/${String(n.payload.customSupplierId ?? '')}/order`;
   // Decided 2026-12-10 (owner): a seller's order notice opens that order's processing page.

@@ -11186,6 +11186,182 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  /market/custom-suppliers/{id}/balance:
+    get:
+      operationId: getOwnSupplierBalance
+      summary: What is owed, as both sides confirm it (the store)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Store admins only, not Managers. `supplier`
+        is null while nobody looks after the page. `count` is what the store's own record
+        came to at the end of `asOf` (yesterday), to start from; the supplier never gets it.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierBalanceStore' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    post:
+      operationId: proposeOwnSupplierBalance
+      summary: Name the amount owed at the end of a day
+      description: >-
+        The other side confirms it or names another. A new amount from either side takes the
+        place of the open one. `asOf` is yesterday or earlier at the store. Nothing changes
+        in any record yet. Audited; the other side's admins are told.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProposeSupplierBalance' }
+      responses:
+        '201':
+          description: Named.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierBalance' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/custom-suppliers/{id}/balance/confirm:
+    post:
+      operationId: confirmOwnSupplierBalance
+      summary: Confirm the amount the other side named
+      description: >-
+        409 OWN_AMOUNT for the side that named it, AMOUNT_CHANGED when another amount took
+        its place. The store's own record then starts from the agreed amount the next
+        morning, unless it already comes to it; its orders and payments stay. Audited on
+        both sides.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id]
+              properties:
+                id: { type: string, format: uuid, description: The open amount the person saw. }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierBalance' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/shared-lists/{id}/balance:
+    get:
+      operationId: getSharedListBalance
+      summary: What is owed, as both sides confirm it (the supplier)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Only the amounts the two sides named here:
+        never the store's payments or its own count. 409 NOT_ACTIVE before the list is
+        accepted.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: distributor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierBalance' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    post:
+      operationId: proposeSharedListBalance
+      summary: Name the amount owed at the end of a day
+      description: >-
+        The other side confirms it or names another. A new amount from either side takes the
+        place of the open one. `asOf` is yesterday or earlier at the store. Nothing changes
+        in any record yet. Audited; the other side's admins are told.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProposeSupplierBalance' }
+      responses:
+        '201':
+          description: Named.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierBalance' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/shared-lists/{id}/balance/confirm:
+    post:
+      operationId: confirmSharedListBalance
+      summary: Confirm the amount the other side named
+      description: >-
+        409 OWN_AMOUNT for the side that named it, AMOUNT_CHANGED when another amount took
+        its place. The store's own record then starts from the agreed amount the next
+        morning, unless it already comes to it; its orders and payments stay. Audited on
+        both sides.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id]
+              properties:
+                id: { type: string, format: uuid, description: The open amount the person saw. }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierBalance' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
   /market/supplier-reminders/{kind}/{supplierId}:
     get:
       operationId: getSupplierReminders
@@ -21659,6 +21835,49 @@ components:
                     type: string
                     nullable: true
                     description: The order's own page, where the supplier answers it.
+
+    ProposeSupplierBalance:
+      type: object
+      additionalProperties: false
+      required: [asOf, amount]
+      properties:
+        asOf: { type: string, format: date, description: What was owed at the end of this day. }
+        amount: { type: integer, description: Won; negative when the store paid ahead. }
+
+    NamedBalance:
+      type: object
+      nullable: true
+      required: [id, asOf, amount, mine, decidedAt]
+      properties:
+        id: { type: string, format: uuid }
+        asOf: { type: string, format: date }
+        amount: { type: integer }
+        mine: { type: boolean, description: This side named it. }
+        decidedAt: { type: string, format: date-time, nullable: true }
+
+    SupplierBalance:
+      type: object
+      required: [open, agreed]
+      properties:
+        open: { $ref: '#/components/schemas/NamedBalance' }
+        agreed: { $ref: '#/components/schemas/NamedBalance' }
+        asOf: { type: string, format: date, description: Yesterday at the store (GET only). }
+
+    SupplierBalanceStore:
+      type: object
+      required: [supplier, open, agreed, asOf, count]
+      properties:
+        supplier:
+          type: object
+          nullable: true
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        open: { $ref: '#/components/schemas/NamedBalance' }
+        agreed: { $ref: '#/components/schemas/NamedBalance' }
+        asOf: { type: string, format: date, nullable: true }
+        count: { type: integer, nullable: true }
 
     SupplierReminders:
       type: object

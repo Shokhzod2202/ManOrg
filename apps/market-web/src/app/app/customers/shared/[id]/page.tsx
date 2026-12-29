@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { BalanceAgreement } from '../../../../../components/balance-agreement';
 import { ShowMore, useParts } from '../../../../../components/show-more';
 import { type SharedList } from '../../../../../components/shared-lists';
 import { type SupplierTab, SupplierTabs } from '../../../../../components/supplier-page';
@@ -53,10 +54,11 @@ interface Detail extends SharedList {
   items: Item[];
   orders: Order[];
 }
-type Tab = 'items' | 'orders';
+type Tab = 'items' | 'orders' | 'finance';
 const TABS: SupplierTab<Tab>[] = [
   ['items', mark('Items'), 'tag'],
   ['orders', mark('Orders'), 'receipt'],
+  ['finance', mark('Finance'), 'wallet'],
 ];
 const PART = 40;
 const STATUS = {
@@ -76,7 +78,8 @@ export default function SharedListPage() {
   const path = `/market/shared-lists/${id}`;
   const state = useLoad(() => get<Detail>(path), [path]);
   const act = useAction();
-  const [tab, setTab] = useState<Tab>('items');
+  const wanted = useSearchParams().get('tab');
+  const [tab, setTab] = useState<Tab>(wanted === 'finance' ? 'finance' : 'items');
 
   const decide = async (accept: boolean) => {
     const r = await act.run(() => post(`${path}/decide`, { accept }));
@@ -133,7 +136,8 @@ export default function SharedListPage() {
             <ErrorNote error={act.error} />
             <SupplierTabs
               label={d.store.name}
-              tabs={TABS}
+              // What is owed is agreed on once the list is accepted.
+              tabs={d.status === 'active' ? TABS : TABS.slice(0, 2)}
               tab={tab}
               onPick={setTab}
               badges={{ orders: d.openOrders }}
@@ -145,6 +149,13 @@ export default function SharedListPage() {
                 canEdit={d.status === 'active'}
                 onSaved={() => void state.reload()}
               />
+            ) : tab === 'finance' && d.status === 'active' ? (
+              <>
+                <BalanceAgreement side="supplier" path={`${path}/balance`} partner={d.store.name} />
+                <span className="muted small">
+                  {t('The payments the store logs are its own and are not shown here.')}
+                </span>
+              </>
             ) : (
               <Orders orders={d.orders} canOpen={d.status === 'active'} />
             )}
