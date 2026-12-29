@@ -56,6 +56,7 @@ type LineRow = {
   outOfStock: boolean;
   supplierPrice: number | null;
   receivedPieces: number | null;
+  billedPieces: number | null;
   item: {
     imageKey: string | null;
     product: {
@@ -80,7 +81,13 @@ type OrderRow = {
   supplierNote: string | null;
   receivedAt: Date | null;
   supplier: { name: string };
-  lines: PricedLine[];
+  lines: BilledLine[];
+};
+
+type BilledLine = PricedLine & {
+  unitsPerBox: number;
+  receivedPieces: number | null;
+  billedPieces: number | null;
 };
 
 type PricedLine = {
@@ -99,6 +106,33 @@ function settled(l: PricedLine) {
   const quantity = l.outOfStock ? 0 : (l.supplierQuantity ?? l.quantity);
   const unitPrice = l.supplierPrice ?? l.price;
   return { quantity, unitPrice, amount: unitPrice === null ? null : unitPrice * quantity };
+}
+
+/**
+ * The pieces that count as owed after a correction of a received order: the corrected quantity,
+ * when it changed. A correction of the price alone keeps what was counted when the goods came.
+ */
+function billedAfter(was: LineRow, l: { quantity?: number; outOfStock?: boolean }) {
+  const now = settled({
+    ...was,
+    ...(l.quantity !== undefined ? { supplierQuantity: l.quantity } : {}),
+    ...(l.outOfStock !== undefined ? { outOfStock: l.outOfStock } : {}),
+  }).quantity;
+  return now === settled(was).quantity
+    ? (was.billedPieces ?? was.receivedPieces)
+    : now * was.unitsPerBox;
+}
+
+/**
+ * What a received order counts for as owed (issue 167): the pieces that count, at the line's price.
+ * Null until it is taken into stock.
+ */
+function owedFor(o: { status: string; lines: BilledLine[] }) {
+  if (o.status !== 'received') return null;
+  return o.lines.reduce((sum, l) => {
+    const price = l.supplierPrice ?? l.price ?? 0;
+    return sum + Math.round((price * (l.billedPieces ?? l.receivedPieces ?? 0)) / l.unitsPerBox);
+  }, 0);
 }
 
 type FullOrder = Omit<OrderRow, 'supplier' | 'lines'> & {
@@ -144,6 +178,7 @@ export class CustomSupplierOrdersService {
       status: o.status as 'placed' | 'cancelled' | 'received',
       placedAt: o.createdAt.toISOString(),
       ...totals(o.lines),
+      owed: owedFor(o),
       sharePath: sharePath(o.shareToken),
       supplierUpdatedAt: o.supplierUpdatedAt?.toISOString() ?? null,
       supplierNote: o.supplierNote,
@@ -346,6 +381,8 @@ export class CustomSupplierOrdersService {
             ...(l.price !== undefined
               ? { supplierPrice: l.price === was.price ? null : l.price }
               : {}),
+            // Issue 167: once taken into stock, a corrected quantity is what the store owes for.
+            ...(before.status === 'received' ? { billedPieces: billedAfter(was, l) } : {}),
           },
         });
       }
@@ -450,7 +487,7 @@ export class CustomSupplierOrdersService {
       for (const p of plan) {
         await tx.customSupplierOrderLine.update({
           where: { id: p.line.id },
-          data: { receivedPieces: p.pieces },
+          data: { receivedPieces: p.pieces, billedPieces: p.pieces },
         });
         if (p.pieces <= 0) continue;
         await addStock(tx, {

@@ -118,6 +118,48 @@ export const ru: Record<string, string> = {
   'No items yet. Add what you buy here, then order it.':
     'Товаров пока нет. Добавьте то, что покупаете здесь, и сделайте заказ.',
   'Add items': 'Добавить товары',
+  'You paid ahead': 'Вы заплатили вперёд',
+  '{received} taken into stock, {paid} paid since {date}':
+    'С {date}: принято на склад {received}, оплачено {paid}',
+  'They owed you {amount} at the start': 'В начале вам были должны {amount}',
+  'You owed {amount} at the start': 'В начале вы были должны {amount}',
+  '{n} items taken into stock have no price, so they are not counted.':
+    'У {n} принятых товаров нет цены, поэтому они не учтены.',
+  'Log a payment': 'Записать оплату',
+  'In these dates: {received} taken into stock, {paid} paid':
+    'За эти даты: принято на склад {received}, оплачено {paid}',
+  'Bank transfer': 'Банковский перевод',
+  Cash: 'Наличные',
+  Card: 'Карта',
+  'Another way': 'Другой способ',
+  'Paid {date}': 'Оплачено {date}',
+  Receipt: 'Чек',
+  'Removed, not counted': 'Убрано, не учитывается',
+  'Before the start, not counted': 'До начала учёта, не учитывается',
+  'Put it back': 'Вернуть',
+  'Keep what you owe here': 'Ведите здесь, сколько вы должны',
+  'Pick the day to start from and what was owed that morning. After that, orders you take into stock add to it and payments you log take it down.':
+    'Выберите день начала и сколько было должно в то утро. Дальше принятые на склад заказы прибавляются, а записанные оплаты вычитаются.',
+  'Start from': 'Начать с',
+  'Who owed on that day': 'Кто был должен в тот день',
+  'I owed them': 'Я был(а) должен(на) им',
+  'They owed me': 'Они были должны мне',
+  'Amount owed that morning (₩)': 'Долг в то утро (₩)',
+  'Start keeping it': 'Начать учёт',
+  'Paid on': 'Дата оплаты',
+  'Paid by': 'Способ оплаты',
+  'Receipt: picture or PDF (optional)': 'Чек: фото или PDF (необязательно)',
+  'Set to how you usually pay.': 'Выбран ваш обычный способ оплаты.',
+  'Save payment': 'Сохранить оплату',
+  'Remove this payment of {amount}?': 'Убрать оплату {amount}?',
+  'It stays in the list, marked, and you can put it back.':
+    'Она останется в списке с пометкой, её можно вернуть.',
+  'For what really came': 'За то, что реально пришло',
+  'Payments to Manual suppliers are on each supplier’s Finance tab.':
+    'Оплаты поставщикам «вручную» — на вкладке «Финансы» каждого поставщика.',
+  'Payment saved.': 'Оплата сохранена.',
+  'Owed for goods taken into stock': 'Долг за принятый товар',
+  'How you pay Manual suppliers': 'Как вы платите поставщикам «вручную»',
   'Back to Suppliers': 'Назад к поставщикам',
   'Bake, stock and supply,': 'Печь, хранить и поставлять —',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':
@@ -1208,7 +1250,7 @@ export const ru: Record<string, string> = {
     'Сообщений пока нет. Спросите {name} о заказах, ценах или доставках.',
   'No suppliers yet. Find one under Find suppliers.':
     'Поставщиков пока нет. Найдите в разделе «Найти поставщиков».',
-  Manual: 'Инструкция',
+  Manual: 'Вручную',
   'Manual suppliers': 'Поставщики вручную',
   'Manual supplier': 'Поставщик вручную',
   'Add supplier': 'Добавить поставщика',

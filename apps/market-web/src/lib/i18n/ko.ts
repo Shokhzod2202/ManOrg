@@ -117,6 +117,48 @@ export const ko: Record<string, string> = {
   'No items yet. Add what you buy here, then order it.':
     '아직 품목이 없습니다. 여기서 사는 품목을 추가한 뒤 주문하세요.',
   'Add items': '품목 추가',
+  'You paid ahead': '선지급액',
+  '{received} taken into stock, {paid} paid since {date}':
+    '{date}부터 입고 {received}, 지급 {paid}',
+  'They owed you {amount} at the start': '시작일에 받을 금액 {amount}',
+  'You owed {amount} at the start': '시작일에 줄 금액 {amount}',
+  '{n} items taken into stock have no price, so they are not counted.':
+    '입고된 품목 {n}개에 가격이 없어 계산에 넣지 않았습니다.',
+  'Log a payment': '지급 기록',
+  'In these dates: {received} taken into stock, {paid} paid':
+    '이 기간: 입고 {received}, 지급 {paid}',
+  'Bank transfer': '계좌 이체',
+  Cash: '현금',
+  Card: '카드',
+  'Another way': '기타 방법',
+  'Paid {date}': '{date} 지급',
+  Receipt: '영수증',
+  'Removed, not counted': '삭제됨, 계산에서 제외',
+  'Before the start, not counted': '시작일 이전, 계산에서 제외',
+  'Put it back': '되돌리기',
+  'Keep what you owe here': '줄 금액을 여기서 관리하세요',
+  'Pick the day to start from and what was owed that morning. After that, orders you take into stock add to it and payments you log take it down.':
+    '시작할 날짜와 그날 아침에 남아 있던 금액을 정하세요. 그 뒤로 입고한 주문은 더해지고 기록한 지급은 빠집니다.',
+  'Start from': '시작일',
+  'Who owed on that day': '그날 누가 갚아야 했나요',
+  'I owed them': '제가 줄 돈',
+  'They owed me': '제가 받을 돈',
+  'Amount owed that morning (₩)': '그날 아침 남은 금액 (₩)',
+  'Start keeping it': '관리 시작',
+  'Paid on': '지급일',
+  'Paid by': '지급 방법',
+  'Receipt: picture or PDF (optional)': '영수증: 사진 또는 PDF(선택)',
+  'Set to how you usually pay.': '평소 지급 방법으로 맞춰 두었습니다.',
+  'Save payment': '지급 저장',
+  'Remove this payment of {amount}?': '{amount} 지급 기록을 삭제할까요?',
+  'It stays in the list, marked, and you can put it back.':
+    '목록에 표시된 채로 남으며 되돌릴 수 있습니다.',
+  'For what really came': '실제 입고 기준',
+  'Payments to Manual suppliers are on each supplier’s Finance tab.':
+    '수동 공급업체 지급 내역은 각 공급업체의 정산 탭에 있습니다.',
+  'Payment saved.': '지급을 저장했습니다.',
+  'Owed for goods taken into stock': '입고한 상품 대금',
+  'How you pay Manual suppliers': '수동 공급업체 지급 방법',
   'Back to Suppliers': '공급업체로 돌아가기',
   'Bake, stock and supply,': '굽고, 재고를 관리하고, 공급하고,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':

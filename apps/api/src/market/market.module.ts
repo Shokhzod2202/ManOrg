@@ -12,6 +12,8 @@ import {
   CustomSupplierOrdersController,
 } from './custom-supplier-orders.controller';
 import { CustomSupplierOrdersService } from './custom-supplier-orders.service';
+import { CustomSupplierMoneyController } from './custom-supplier-money.controller';
+import { CustomSupplierMoneyService } from './custom-supplier-money.service';
 import { CustomSuppliersController } from './custom-suppliers.controller';
 import { CustomSuppliersService } from './custom-suppliers.service';
 import { PublicSuppliersController } from './public-suppliers.controller';
@@ -42,6 +44,8 @@ import { GeocodeService } from '../organizations/geocode';
     WorkplaceController,
     JoinLinksController,
     CatalogLinksController,
+    // Before the suppliers' own routes: /balances is not a supplier id.
+    CustomSupplierMoneyController,
     CustomSuppliersController,
     SupplierLinksController,
     CustomSupplierOrdersController,
@@ -60,6 +64,7 @@ import { GeocodeService } from '../organizations/geocode';
     JoinLinksService,
     CatalogLinksService,
     CustomSuppliersService,
+    CustomSupplierMoneyService,
     PublicSuppliersService,
     SupplierLinksService,
     CustomSupplierOrdersService,
