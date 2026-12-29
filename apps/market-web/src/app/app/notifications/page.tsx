@@ -7,6 +7,7 @@ import { useSession } from '../../../lib/session';
 import { useLoad } from '../../../lib/use-load';
 import { intl, t } from '../../../lib/i18n';
 import { localDate } from '../../../lib/dates';
+import { openOtherApp } from '../../../lib/handoff';
 import { type Notice, pageOf, textOf } from '../../../lib/notices';
 
 function when(iso: string): string {
@@ -38,7 +39,7 @@ export default function Notifications() {
     const bakeryOrg = m?.organization.type === 'provider';
     const href = pageOf(n, bakeryOrg, m?.organization.type === 'distributor', Boolean(m));
     if (bakeryOrg) {
-      window.location.href = href;
+      void openOtherApp(href);
       return;
     }
     if (m && m.organization.id !== org?.organization.id) chooseOrg(m.organization.id);

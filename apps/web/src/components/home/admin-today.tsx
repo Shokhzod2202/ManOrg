@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { storeAppLink, useSession } from '../../lib/session';
+import { useSession } from '../../lib/session';
 import { MyPunchCard } from './punch-card';
 import { formatDate, formatMinutes, formatTime, type Schemas } from '../../lib/api';
 import { useApi } from '../../lib/use-api';
 import { OrdersBoard } from '../orders/board';
 import { Empty, ErrorBox, Flag, Loading, PageHead } from '../ui';
+import { StoreAppLink } from '../store-app-link';
 import { flagText, t } from '../../lib/i18n';
 
 type Today = Schemas['TodayDashboard'];
@@ -257,9 +258,9 @@ export function StoreAppCard({ orgId }: { orgId: string }) {
     <section className="card stack" data-testid="store-app-card">
       <h2>{t('Stock, distributors and expenses')}</h2>
       <p className="muted">{t('These live in Haydar Store, with the same sign-in.')}</p>
-      <a className="btn" href={storeAppLink(orgId)}>
+      <StoreAppLink className="btn" orgId={orgId}>
         {t('Open Haydar Store')}
-      </a>
+      </StoreAppLink>
     </section>
   );
 }

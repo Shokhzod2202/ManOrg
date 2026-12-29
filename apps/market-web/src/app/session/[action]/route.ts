@@ -8,7 +8,8 @@ import { NextResponse } from 'next/server';
 const API = `${process.env.API_ORIGIN ?? 'http://localhost:3001'}/api/v1`;
 const COOKIE = 'haydar_store_rt';
 // Decided 2026-12-13: `telegram` is sign-in inside the Telegram Mini App (lib/telegram-signin.ts).
-const ACTIONS = new Set(['login', 'register', 'refresh', 'logout', 'telegram']);
+// Decided 2026-12-29 (issue 140): `handoff` is a one-time code from the Bakery app (lib/handoff.ts).
+const ACTIONS = new Set(['login', 'register', 'refresh', 'logout', 'telegram', 'handoff']);
 
 interface Tokens {
   accessToken: string;
