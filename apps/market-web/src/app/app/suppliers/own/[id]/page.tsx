@@ -42,6 +42,10 @@ interface Item {
   unit: 'box' | 'piece';
   unitsPerBox: number;
   price: number | null;
+  /** Decided 2026-12-29 (issue 163): the price of a piece, when it is sold by the box. */
+  piecePrice: number | null;
+  pricePerPiece: number | null;
+  alsoByPiece: boolean;
   /** Decided 2026-12-29 (issue 166): one of the supplier's own categories; null is Other. */
   categoryId?: string | null;
   archived: boolean;
@@ -568,6 +572,15 @@ function ItemRow({
   const [unitsPerBox, setUnitsPerBox] = useState(String(item.unitsPerBox));
   const [supplierName, setSupplierName] = useState(item.supplierName ?? '');
   const [price, setPrice] = useState(item.price === null ? '' : String(item.price));
+  const [piecePrice, setPiecePrice] = useState(
+    item.piecePrice == null ? '' : String(item.piecePrice),
+  );
+  // Selling by the piece can turn the saved piece price into the price.
+  useEffect(() => setPrice(item.price === null ? '' : String(item.price)), [item.price]);
+  useEffect(
+    () => setPiecePrice(item.piecePrice == null ? '' : String(item.piecePrice)),
+    [item.piecePrice],
+  );
   const url = `/market/custom-suppliers/${supplierId}/items/${item.id}`;
 
   const save = async (body: Record<string, unknown>) => {
@@ -585,10 +598,12 @@ function ItemRow({
   };
 
   const priceValue = price.trim() === '' ? null : Number(price);
+  const pieceValue = piecePrice.trim() === '' ? null : Number(piecePrice);
   const nameValue = supplierName.trim() || null;
   const changed =
     nameValue !== (item.supplierName ?? null) ||
-    (item.unit === 'box' && Number(unitsPerBox) !== item.unitsPerBox) ||
+    (item.unit === 'box' &&
+      (Number(unitsPerBox) !== item.unitsPerBox || pieceValue !== (item.piecePrice ?? null))) ||
     priceValue !== item.price;
 
   return (
@@ -628,6 +643,9 @@ function ItemRow({
           <span className="small">
             {item.unit === 'box' ? t('Box of {n}', { n: item.unitsPerBox }) : t('By the piece')}
             {item.price !== null ? ` · ${won(item.price)}` : ''}
+            {item.unit === 'box' && item.unitsPerBox > 1 && item.pricePerPiece != null
+              ? ` · ${t('{price} a piece', { price: won(item.pricePerPiece) })}`
+              : ''}
           </span>
         </div>
         {item.archived ? (
@@ -645,12 +663,20 @@ function ItemRow({
       {!item.archived ? (
         <div className="row" style={{ flexWrap: 'wrap' }}>
           <select
-            value={item.unit}
+            aria-label={t('Sold by')}
+            value={item.alsoByPiece ? 'both' : item.unit}
             disabled={act.busy}
-            onChange={(e) => void save({ unit: e.target.value })}
+            onChange={(e) =>
+              void save(
+                e.target.value === 'piece'
+                  ? { unit: 'piece' }
+                  : { unit: 'box', alsoByPiece: e.target.value === 'both' },
+              )
+            }
           >
             <option value="box">{t('Box')}</option>
             <option value="piece">{t('Piece')}</option>
+            <option value="both">{t('Box or piece')}</option>
           </select>
           {cats.length ? (
             <select
@@ -676,7 +702,9 @@ function ItemRow({
             </label>
           ) : null}
           <label className="row" style={{ gap: 4 }}>
-            <span className="small">{t('Price (optional)')}</span>
+            <span className="small">
+              {item.unit === 'box' ? t('Price per box (optional)') : t('Price (optional)')}
+            </span>
             <input
               type="number"
               min={0}
@@ -686,6 +714,20 @@ function ItemRow({
               onChange={(e) => setPrice(e.target.value)}
             />
           </label>
+          {item.unit === 'box' ? (
+            <label className="row" style={{ gap: 4 }}>
+              <span className="small">{t('Price per piece (optional)')}</span>
+              <input
+                type="number"
+                min={0}
+                inputMode="numeric"
+                style={{ width: 110 }}
+                value={piecePrice}
+                placeholder={item.pricePerPiece == null ? '' : String(item.pricePerPiece)}
+                onChange={(e) => setPiecePrice(e.target.value)}
+              />
+            </label>
+          ) : null}
           <label className="stack" style={{ gap: 4, flex: '1 1 100%' }}>
             <span className="small">{t('Supplier’s name for it (optional)')}</span>
             <input
@@ -700,7 +742,9 @@ function ItemRow({
               disabled={act.busy}
               onClick={() =>
                 void save({
-                  ...(item.unit === 'box' ? { unitsPerBox: Number(unitsPerBox) } : {}),
+                  ...(item.unit === 'box'
+                    ? { unitsPerBox: Number(unitsPerBox), piecePrice: pieceValue }
+                    : {}),
                   price: priceValue,
                   supplierName: nameValue,
                 })

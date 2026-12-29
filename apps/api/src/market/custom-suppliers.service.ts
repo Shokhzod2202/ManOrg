@@ -7,6 +7,7 @@ import { type Tx } from '../database/prisma-client';
 import { storeLogo } from '../storage/logo-image';
 import { parseKey } from '../storage/storage-keys';
 import { StorageService } from '../storage/storage.service';
+import { assertPieceFields, pricePerPiece } from './custom-item-units';
 import { assertCategory, workingCategories } from './custom-supplier-categories.service';
 import {
   type AddCustomItemInput,
@@ -54,6 +55,8 @@ type ItemRow = {
   unit: string;
   unitsPerBox: number;
   price: number | null;
+  piecePrice: number | null;
+  alsoByPiece: boolean;
   categoryId: string | null;
   category: { name: string; archivedAt: Date | null } | null;
   sortOrder: number;
@@ -136,6 +139,10 @@ export class CustomSuppliersService {
       unit: i.unit as 'box' | 'piece',
       unitsPerBox: i.unitsPerBox,
       price: i.price,
+      // Decided 2026-12-29 (issue 163): both prices show, and some are ordered either way.
+      piecePrice: i.piecePrice,
+      pricePerPiece: pricePerPiece(i),
+      alsoByPiece: i.alsoByPiece,
       archived: i.archivedAt !== null || i.product.deletedAt !== null,
       version: i.version,
     };
@@ -378,6 +385,7 @@ export class CustomSuppliersService {
       if (listed)
         throw Errors.conflict('ITEM_LISTED', 'This item is already on this supplier’s list.');
       if (input.imageKey) await this.assertImage(org, input.imageKey);
+      assertPieceFields(input.unit, input);
       if (input.categoryId) await assertCategory(tx, org, supplierId, input.categoryId);
       const last = await tx.customSupplierItem.aggregate({
         where: { organizationId: org.organizationId, supplierId },
@@ -395,6 +403,8 @@ export class CustomSuppliersService {
           unit: input.unit,
           unitsPerBox,
           price: input.price ?? null,
+          piecePrice: input.piecePrice ?? null,
+          alsoByPiece: input.alsoByPiece ?? false,
           imageKey: input.imageKey ?? null,
           sortOrder: (last._max.sortOrder ?? -1) + 1,
         },
@@ -444,6 +454,12 @@ export class CustomSuppliersService {
           throw Errors.conflict('ITEM_LISTED', 'This item is already on this supplier’s list.');
       }
       const unit = input.unit ?? before.unit;
+      assertPieceFields(unit, input);
+      // From boxes to pieces: the price of a piece, when saved, becomes the item's price.
+      const price =
+        input.price === undefined && unit === 'piece' && before.piecePrice !== null
+          ? before.piecePrice
+          : input.price;
       const unitsPerBox =
         unit === 'piece'
           ? 1
@@ -457,8 +473,11 @@ export class CustomSuppliersService {
           unit,
           unitsPerBox,
           ...(input.supplierName !== undefined ? { supplierName: input.supplierName } : {}),
+          ...(price !== undefined ? { price } : {}),
+          ...(unit === 'piece'
+            ? { piecePrice: null, alsoByPiece: false }
+            : { piecePrice: input.piecePrice, alsoByPiece: input.alsoByPiece }),
           ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
-          ...(input.price !== undefined ? { price: input.price } : {}),
           ...(input.imageKey !== undefined ? { imageKey: input.imageKey } : {}),
           ...(input.archived !== undefined
             ? { archivedAt: input.archived ? (before.archivedAt ?? new Date()) : null }
@@ -496,6 +515,8 @@ export class CustomSuppliersService {
       unit: i.unit,
       unitsPerBox: i.unitsPerBox,
       price: i.price,
+      piecePrice: i.piecePrice,
+      alsoByPiece: i.alsoByPiece,
       imageKey: i.imageKey,
       archived: i.archivedAt !== null,
     };

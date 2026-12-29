@@ -87,6 +87,8 @@ export class SupplierLinksService {
         unit: string;
         unitsPerBox: number;
         price: number | null;
+        piecePrice: number | null;
+        alsoByPiece: boolean;
         category: string | null;
       }[] = [];
       await switchOrganization(tx, supplierId);
@@ -127,7 +129,8 @@ export class SupplierLinksService {
             p.prices[0]?.unitPrice ?? null,
             now,
           );
-          const byBox = orderUnit(p.caseQuantity, p.sellUnit) !== 'item';
+          const sold = orderUnit(p.caseQuantity, p.sellUnit);
+          const byBox = sold !== 'item';
           const unitsPerBox = byBox ? p.caseQuantity! : 1;
           lines.push({
             productId,
@@ -136,6 +139,8 @@ export class SupplierLinksService {
             unit: byBox ? 'box' : 'piece',
             unitsPerBox,
             price: each === null ? null : each * unitsPerBox,
+            piecePrice: byBox ? each : null,
+            alsoByPiece: sold === 'both',
             category: p.type?.name ?? null,
           });
         }

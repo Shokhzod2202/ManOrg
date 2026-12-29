@@ -159,6 +159,7 @@ export class PublicSuppliersService {
             category: { select: { name: true, sortOrder: true, archivedAt: true } },
             unit: true,
             unitsPerBox: true,
+            alsoByPiece: true,
             imageKey: true,
             product: {
               select: {
@@ -268,6 +269,7 @@ export class PublicSuppliersService {
             categoryId: categoryIds.get(item.category?.name ?? '') ?? null,
             unit: item.unit,
             unitsPerBox: item.unit === 'piece' ? 1 : item.unitsPerBox,
+            alsoByPiece: item.alsoByPiece,
             sortOrder: i,
           },
         });
