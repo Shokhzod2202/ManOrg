@@ -297,6 +297,21 @@ export const ru: Record<string, string> = {
   'A supplier changed a price on our list': 'Поставщик изменил цену в нашем списке',
   'An order on a list you look after': 'Заказ по списку, который вы ведёте',
   'No orders yet.': 'Заказов пока нет.',
+  '{n} of {total} are linked to your products': '{n} из {total} связаны с вашими товарами',
+  'The same barcode links by itself. Check the rest once.':
+    'Одинаковый штрихкод связывается сам. Остальные проверьте один раз.',
+  'Use your price: {price}': 'Поставить вашу цену: {price}',
+  'It is not {name}': 'Это не {name}',
+  'Your product: {name}': 'Ваш товар: {name}',
+  'Is this your {name}?': 'Это ваш товар {name}?',
+  'Same item': 'Это он',
+  'Not this': 'Не он',
+  'Which of your products is this?': 'Какой это из ваших товаров?',
+  Link: 'Связать',
+  'Add as new': 'Добавить новый',
+  'A new one stays hidden from stores until you set its price and show it.':
+    'Новый товар скрыт от магазинов, пока вы не зададите цену и не покажете его.',
+  'Search your products': 'Поиск по вашим товарам',
   'Back to Suppliers': 'Назад к поставщикам',
   'Bake, stock and supply,': 'Печь, хранить и поставлять —',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':

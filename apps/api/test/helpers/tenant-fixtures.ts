@@ -571,6 +571,14 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         createdById: admin!.id,
       },
     });
+    await tx.sharedItemLink.create({
+      data: {
+        ...org,
+        customSupplierItemId: customItem.id,
+        productId: product.id,
+        createdById: admin!.id,
+      },
+    });
     await tx.customSupplierAccess.create({
       data: {
         ...org,

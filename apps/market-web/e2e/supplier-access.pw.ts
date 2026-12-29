@@ -135,6 +135,11 @@ test('a Manager does not see it', async ({ page }) => {
   await expect(page.getByTestId('supplier-access')).toHaveCount(0);
 });
 
+interface Own {
+  id: string;
+  name: string;
+  price: number | null;
+}
 async function mockSupplierSide(page: Page) {
   const patches: { body: unknown; version: string | undefined }[] = [];
   let status = 'offered';
@@ -152,6 +157,9 @@ async function mockSupplierSide(page: Page) {
     alsoByPiece: false,
     archived: false,
     version: 1,
+    product: null as Own | null,
+    linkedBy: null as string | null,
+    suggestion: null as Own | null,
   };
   const head = () => ({
     id: 'a-1',
@@ -252,4 +260,90 @@ for (const [theme, width, height] of LOOKS)
     await noSideScroll(page);
     await page.getByTestId('shared-stop').click();
     await expect(page).toHaveURL(/\/app\/customers$/);
+  });
+
+for (const [theme, width, height] of LOOKS)
+  test(`the supplier checks what has no barcode (${theme}, ${width})`, async ({ page }) => {
+    mkdirSync(SHOTS, { recursive: true });
+    await mockStore(page, { theme, orgType: 'distributor' });
+    const sent: string[] = [];
+    const own = {
+      rice: { id: 'p-1', name: 'Rice, Basmati, 5 kg', price: 12500 },
+      tea: { id: 'p-2', name: 'Black tea 100 g', price: 3000 },
+      dates: { id: 'p-3', name: 'Dates 1 kg', price: null },
+    };
+    const line = (id: string, name: string, more: object = {}) => ({
+      id,
+      name,
+      barcode: null,
+      imageUrl: null,
+      thumbnailUrl: null,
+      unit: 'box',
+      unitsPerBox: 6,
+      price: 72000,
+      piecePrice: null,
+      pricePerPiece: 12000,
+      alsoByPiece: false,
+      archived: false,
+      version: 1,
+      product: null as Own | null,
+      linkedBy: null as string | null,
+      suggestion: null as Own | null,
+      ...more,
+    });
+    const items = [
+      line('i-1', 'Basmati rice 5 kg', { product: own.rice, linkedBy: 'barcode' }),
+      line('i-2', 'Tea black 100g', { suggestion: own.tea }),
+      line('i-3', 'Saudi dates'),
+    ];
+    await page.route('**/api/v1/market/products?**', (route) =>
+      json(route, { items: [own.dates], nextCursor: null }),
+    );
+    await page.route('**/api/v1/market/shared-lists/a-1**', (route) => {
+      const q = route.request();
+      const id = /items\/(i-\d)\/product$/.exec(q.url())?.[1];
+      const item = items.find((i) => i.id === id);
+      if (item) {
+        const { productId } = q.postDataJSON() as { productId: string | null };
+        sent.push(`${id} ${productId}`);
+        item.product = Object.values(own).find((o) => o.id === productId) ?? null;
+        item.suggestion = null;
+        return json(route, { itemId: id, productId });
+      }
+      return json(route, {
+        id: 'a-1',
+        status: 'active',
+        store: { id: 's-1', name: 'Shohona Halal Mart' },
+        supplierName: 'Haydar Wholesale',
+        archived: false,
+        itemCount: 3,
+        openOrders: 0,
+        offeredAt: '2026-12-29T00:00:00Z',
+        items,
+        orders: [],
+      });
+    });
+    await page.setViewportSize({ width, height });
+    await page.goto('/app/customers/shared/a-1');
+    const matches = page.getByTestId('shared-matches');
+    const cards = page.getByTestId('shared-item');
+    await expect(matches).toContainText('1 of 3 are linked to your products');
+
+    // The supplier's own price is offered; nothing changes before Save.
+    await cards.first().getByTestId('shared-own-price').click();
+    await expect(cards.first().getByLabel('Price per box')).toHaveValue('75000');
+    await expect(cards.first().getByTestId('shared-item-save')).toBeVisible();
+
+    await page.getByTestId('shared-to-check').click();
+    await expect(cards).toHaveCount(2);
+    await noSideScroll(page);
+    await page.screenshot({ path: `${SHOTS}/match-${theme}-${width}.png` });
+    await cards.first().getByRole('button', { name: 'Same item' }).click();
+    await expect(cards).toHaveCount(1);
+    await cards.first().getByRole('button', { name: 'Link', exact: true }).click();
+    await page.getByTestId('shared-own-product').click();
+    // The last one is checked, so every item shows again.
+    await expect(cards).toHaveCount(3);
+    await expect(page.getByTestId('shared-to-check')).toHaveCount(0);
+    expect(sent).toEqual(['i-2 p-2', 'i-3 p-3']);
   });

@@ -11117,6 +11117,75 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  /market/shared-lists/{id}/items/{itemId}/product:
+    put:
+      operationId: linkSharedListItem
+      summary: Say which of the supplier's own products an item is
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Items with the same barcode (counting the same number
+        of pieces) are linked without this. `productId` null says the barcode or the suggested name
+        is wrong. What a person said wins. The supplier's own note: the store's page does not
+        change. Audited in the supplier's organization.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [productId]
+              properties:
+                productId: { type: string, format: uuid, nullable: true }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [itemId, productId]
+                properties:
+                  itemId: { type: string, format: uuid }
+                  productId: { type: string, format: uuid, nullable: true }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    post:
+      operationId: addSharedListItemAsProduct
+      summary: Add an item to the supplier's own products and link it
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Takes the name, barcodes and box size of the list. The
+        product is hidden and has no price, so the price agreed with this store is not shown to
+        other stores by accident. 409 ALREADY_LINKED, or BARCODE_TAKEN when another product has it.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '201':
+          description: Added.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [itemId, productId]
+                properties:
+                  itemId: { type: string, format: uuid }
+                  productId: { type: string, format: uuid }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
   /market/supplier-reminders/{kind}/{supplierId}:
     get:
       operationId: getSupplierReminders
@@ -21515,6 +21584,16 @@ components:
         openOrders: { type: integer }
         offeredAt: { type: string, format: date-time }
 
+    SharedItemProduct:
+      type: object
+      nullable: true
+      description: One of the supplier's own products; `price` is its own price per pack.
+      required: [id, name, price]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        price: { type: integer, nullable: true }
+
     SharedListDetail:
       allOf:
         - $ref: '#/components/schemas/SharedList'
@@ -21539,6 +21618,9 @@ components:
                   - alsoByPiece
                   - archived
                   - version
+                  - product
+                  - linkedBy
+                  - suggestion
                 properties:
                   id: { type: string, format: uuid }
                   name: { type: string }
@@ -21553,6 +21635,13 @@ components:
                   alsoByPiece: { type: boolean }
                   archived: { type: boolean }
                   version: { type: integer }
+                  product: { $ref: '#/components/schemas/SharedItemProduct' }
+                  linkedBy:
+                    type: string
+                    nullable: true
+                    enum: [barcode, person, null]
+                    description: Null when no product of the supplier is linked yet.
+                  suggestion: { $ref: '#/components/schemas/SharedItemProduct' }
             orders:
               type: array
               items:

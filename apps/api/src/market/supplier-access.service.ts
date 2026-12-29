@@ -6,13 +6,24 @@ import { DatabaseService } from '../database/database.service';
 import { switchOrganization, type Tx } from '../database/prisma-client';
 import { type CustomSupplierAccess } from '../generated/prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
+import { CatalogService } from './catalog.service';
+import { createMarketProductSchema } from './catalog.schemas';
 import { CustomSupplierOrdersService } from './custom-supplier-orders.service';
 import { CustomSuppliersService } from './custom-suppliers.service';
+import { type ItemMatch, type ListItem, matchItems, type OwnProduct } from './item-match';
 import { type UpdateSharedItemInput } from './supplier-access.schemas';
 
 const OPEN = ['offered', 'active'];
 /** Past orders a supplier sees on a shared list, newest first. */
 const SHOWN_ORDERS = 100;
+
+/** An item as the matching sees it: the name the supplier uses, and its product's barcodes. */
+const listItem = (i: SharedItemRow): ListItem => ({
+  id: i.id,
+  name: i.supplierName ?? i.product.name,
+  barcodes: i.product.barcodes.map((b) => ({ barcode: b.barcode, unitsPerScan: b.unitsPerScan })),
+});
+type SharedItemRow = Awaited<ReturnType<CustomSuppliersService['itemRows']>>[number];
 
 /**
  * Decided 2026-12-29 (owner, issue 167): "Connecting the manual suppliers should be just giving
@@ -32,6 +43,7 @@ export class SupplierAccessService {
     private readonly notifications: NotificationsService,
     private readonly suppliers: CustomSuppliersService,
     private readonly orders: CustomSupplierOrdersService,
+    private readonly catalog: CatalogService,
   ) {}
 
   // ------------------------------------------------------------------ the store
@@ -125,12 +137,22 @@ export class SupplierAccessService {
   async get(user: AuthUser, org: OrgContext, id: string) {
     const r = await this.db.run(dbContext(user, org), async (tx) => {
       const a = await this.shared(tx, org, id);
-      return this.inStore(tx, org, a, async (store) => ({
+      const page = await this.inStore(tx, org, a, async (store) => ({
         head: await this.head(tx, a),
         items: await this.suppliers.itemRows(tx, store, a.customSupplierId),
         orders: await this.orders.listIn(tx, store, a.customSupplierId, SHOWN_ORDERS),
       }));
+      return { ...page, matches: await this.matches(tx, org, page.items.map(listItem)) };
     });
+    const own = (p: OwnProduct | null) => p && { id: p.id, name: p.name, price: p.price };
+    const match = (itemId: string) => {
+      const m = r.matches.get(itemId);
+      return {
+        product: own(m?.product ?? null),
+        linkedBy: m?.linkedBy ?? null,
+        suggestion: own(m?.suggestion ?? null),
+      };
+    };
     // Picture links ask the file storage: not while a transaction is open (issue 165).
     const items = await Promise.all(r.items.map((i) => this.suppliers.showItem(i)));
     return {
@@ -149,6 +171,7 @@ export class SupplierAccessService {
         alsoByPiece: i.alsoByPiece,
         archived: i.archived,
         version: i.version,
+        ...match(i.id),
       })),
       // The store's own numbers (what it owes, what it took in) are left out.
       orders: r.orders.map((o) => ({
@@ -247,7 +270,122 @@ export class SupplierAccessService {
     return { id: i.id, name: i.supplierName ?? i.name, price: i.price, version: i.version };
   }
 
+  /**
+   * Says which of the supplier's own products an item is, or (null) that the barcode or the guess
+   * is wrong. The supplier's own note: the store's page does not change.
+   */
+  linkItem(user: AuthUser, org: OrgContext, id: string, itemId: string, productId: string | null) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      await this.sharedItem(tx, org, id, itemId);
+      if (productId) {
+        const p = await tx.product.findFirst({
+          where: { id: productId, organizationId: org.organizationId, deletedAt: null },
+          select: { id: true },
+        });
+        if (!p) throw Errors.notFound('Product');
+      }
+      await this.saveLink(tx, user, org, itemId, productId);
+      return { itemId, productId };
+    });
+  }
+
+  /**
+   * Adds an item the supplier does not have yet to its own products, with the name, barcode and
+   * box size of the list. Hidden and without a price: the price agreed with this store is not
+   * shown to others by accident.
+   */
+  addAsNew(user: AuthUser, org: OrgContext, id: string, itemId: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const { item, row } = await this.sharedItem(tx, org, id, itemId);
+      const now = (await this.matches(tx, org, [item])).get(itemId);
+      if (now?.product)
+        throw Errors.conflict('ALREADY_LINKED', 'This item is already one of your products.');
+      const input = createMarketProductSchema.safeParse({
+        name: item.name,
+        barcodes: item.barcodes,
+        caseQuantity: row.unit === 'box' && row.unitsPerBox > 1 ? row.unitsPerBox : null,
+        hidden: true,
+      });
+      if (!input.success)
+        throw Errors.validation({ item: ['Add this one from your Products page.'] });
+      const product = await this.catalog.createIn(tx, user, org, input.data);
+      await this.saveLink(tx, user, org, itemId, product.id);
+      return { itemId, productId: product.id };
+    });
+  }
+
   // ------------------------------------------------------------------ shared pieces
+
+  /** An item of a list this supplier looks after. */
+  private async sharedItem(tx: Tx, org: OrgContext, id: string, itemId: string) {
+    const a = await this.shared(tx, org, id);
+    if (a.status !== 'active') throw Errors.conflict('NOT_ACTIVE', 'Accept this list first.');
+    const rows = await this.inStore(tx, org, a, (store) =>
+      this.suppliers.itemRows(tx, store, a.customSupplierId, itemId),
+    );
+    const row = rows[0];
+    if (!row) throw Errors.notFound('Item');
+    return { row, item: listItem(row) };
+  }
+
+  /** Runs in the supplier's organization. */
+  private async matches(
+    tx: Tx,
+    org: OrgContext,
+    items: ListItem[],
+  ): Promise<Map<string, ItemMatch>> {
+    const where = { organizationId: org.organizationId };
+    const products = await tx.product.findMany({
+      where: { ...where, deletedAt: null },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        barcodes: { select: { barcode: true, unitsPerScan: true } },
+        prices: {
+          orderBy: [{ effectiveFrom: 'desc' }, { createdAt: 'desc' }],
+          take: 1,
+          select: { unitPrice: true },
+        },
+      },
+    });
+    const said = await tx.sharedItemLink.findMany({
+      where: { ...where, customSupplierItemId: { in: items.map((i) => i.id) } },
+      select: { customSupplierItemId: true, productId: true },
+    });
+    return matchItems(
+      items,
+      products.map(({ prices, ...p }) => ({ ...p, price: prices[0]?.unitPrice ?? null })),
+      new Map(said.map((s) => [s.customSupplierItemId, s.productId])),
+    );
+  }
+
+  private async saveLink(
+    tx: Tx,
+    user: AuthUser,
+    org: OrgContext,
+    itemId: string,
+    productId: string | null,
+  ) {
+    const key = { organizationId: org.organizationId, customSupplierItemId: itemId };
+    const before = await tx.sharedItemLink.findUnique({
+      where: { organizationId_customSupplierItemId: key },
+    });
+    const after = await tx.sharedItemLink.upsert({
+      where: { organizationId_customSupplierItemId: key },
+      create: { ...key, productId, createdById: user.userId },
+      update: { productId, createdById: user.userId },
+    });
+    await this.audit.record(tx, {
+      organizationId: org.organizationId,
+      actor: actorFor(user),
+      action: 'shared_item.link',
+      entity: 'shared_item_link',
+      entityId: after.id,
+      before: before && { productId: before.productId },
+      after: { itemId, productId },
+    });
+  }
 
   /** An open access row of this supplier; anything else, another supplier's too, is not found. */
   private async shared(tx: Tx, org: OrgContext, id: string): Promise<CustomSupplierAccess> {

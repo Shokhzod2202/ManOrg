@@ -5795,6 +5795,30 @@ export interface paths {
         patch: operations["updateSharedListItem"];
         trace?: never;
     };
+    "/market/shared-lists/{id}/items/{itemId}/product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say which of the supplier's own products an item is
+         * @description Decided 2026-12-29 (owner, issue 167). Items with the same barcode (counting the same number of pieces) are linked without this. `productId` null says the barcode or the suggested name is wrong. What a person said wins. The supplier's own note: the store's page does not change. Audited in the supplier's organization.
+         */
+        put: operations["linkSharedListItem"];
+        /**
+         * Add an item to the supplier's own products and link it
+         * @description Decided 2026-12-29 (owner, issue 167). Takes the name, barcodes and box size of the list. The product is hidden and has no price, so the price agreed with this store is not shown to other stores by accident. 409 ALREADY_LINKED, or BARCODE_TAKEN when another product has it.
+         */
+        post: operations["addSharedListItemAsProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/supplier-reminders/{kind}/{supplierId}": {
         parameters: {
             query?: never;
@@ -9447,6 +9471,13 @@ export interface components {
             /** Format: date-time */
             offeredAt: string;
         };
+        /** @description One of the supplier's own products; `price` is its own price per pack. */
+        SharedItemProduct: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            price: number | null;
+        } | null;
         SharedListDetail: components["schemas"]["SharedList"] & {
             items: {
                 /** Format: uuid */
@@ -9464,6 +9495,13 @@ export interface components {
                 alsoByPiece: boolean;
                 archived: boolean;
                 version: number;
+                product: components["schemas"]["SharedItemProduct"];
+                /**
+                 * @description Null when no product of the supplier is linked yet.
+                 * @enum {string|null}
+                 */
+                linkedBy: "barcode" | "person" | null;
+                suggestion: components["schemas"]["SharedItemProduct"];
             }[];
             orders: {
                 /** Format: uuid */
@@ -24806,6 +24844,85 @@ export interface operations {
                         name: string;
                         price: number | null;
                         version: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    linkSharedListItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    productId: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        itemId: string;
+                        /** Format: uuid */
+                        productId: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    addSharedListItemAsProduct: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        itemId: string;
+                        /** Format: uuid */
+                        productId: string;
                     };
                 };
             };

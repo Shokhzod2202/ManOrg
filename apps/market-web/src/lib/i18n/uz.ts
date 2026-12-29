@@ -299,6 +299,22 @@ export const uz: Record<string, string> = {
   'A supplier changed a price on our list': 'Yetkazib beruvchi ro‘yxatimizda narxni o‘zgartirdi',
   'An order on a list you look after': 'Siz yuritadigan ro‘yxatdagi buyurtma',
   'No orders yet.': 'Hali buyurtma yo‘q.',
+  '{n} of {total} are linked to your products':
+    '{total} tadan {n} tasi mahsulotlaringizga bog‘langan',
+  'The same barcode links by itself. Check the rest once.':
+    'Shtrix-kodi bir xil bo‘lsa, o‘zi bog‘lanadi. Qolganini bir marta tekshiring.',
+  'Use your price: {price}': 'O‘z narxingizni qo‘yish: {price}',
+  'It is not {name}': 'Bu {name} emas',
+  'Your product: {name}': 'Sizning mahsulotingiz: {name}',
+  'Is this your {name}?': 'Bu sizning {name} mahsulotingizmi?',
+  'Same item': 'Xuddi shu',
+  'Not this': 'Bu emas',
+  'Which of your products is this?': 'Bu qaysi mahsulotingiz?',
+  Link: 'Bog‘lash',
+  'Add as new': 'Yangi qo‘shish',
+  'A new one stays hidden from stores until you set its price and show it.':
+    'Yangisi narx qo‘yib ko‘rsatmaguningizcha do‘konlarga ko‘rinmaydi.',
+  'Search your products': 'Mahsulotlaringizdan qidirish',
   'Back to Suppliers': 'Yetkazib beruvchilarga qaytish',
   'Bake, stock and supply,': 'Pishiring, saqlang va yetkazing,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':

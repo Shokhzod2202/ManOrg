@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
 import { IfMatchVersion } from '../common/if-match';
 import {
   type AuthUser,
@@ -10,6 +10,7 @@ import {
 import { ZodBody } from '../common/zod';
 import {
   decideAccessSchema,
+  linkSharedItemSchema,
   offerAccessSchema,
   type UpdateSharedItemInput,
   updateSharedItemSchema,
@@ -99,5 +100,28 @@ export class SharedListsController {
     @ZodBody(updateSharedItemSchema) body: UpdateSharedItemInput,
   ) {
     return this.access.updateItem(user, org, id, itemId, version, body);
+  }
+
+  @Put(':id/items/:itemId/product')
+  @RequireOrg('market.sharedLists.manage')
+  link(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @Param('itemId', uuid) itemId: string,
+    @ZodBody(linkSharedItemSchema) body: { productId: string | null },
+  ) {
+    return this.access.linkItem(user, org, id, itemId, body.productId);
+  }
+
+  @Post(':id/items/:itemId/product')
+  @RequireOrg('market.sharedLists.manage')
+  addAsNew(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @Param('itemId', uuid) itemId: string,
+  ) {
+    return this.access.addAsNew(user, org, id, itemId);
   }
 }

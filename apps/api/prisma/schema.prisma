@@ -426,6 +426,7 @@ model Organization {
   customSupplierPayments      CustomSupplierPayment[]
   supplierTaxInvoices         SupplierTaxInvoice[]
   supplierReminders SupplierReminder[]
+  sharedItemLinks SharedItemLink[]
   sharedPages CustomSupplierAccess[] @relation("SharedPages")
   lookedAfterPages CustomSupplierAccess[] @relation("LookedAfterPages")
   customSupplierDocuments     CustomSupplierDocument[]
@@ -695,6 +696,7 @@ model Product {
   newProducts      NewProduct[]
   clientLines      ClientPurchaseLine[]
   customItems      CustomSupplierItem[]
+  sharedItemLinks SharedItemLink[]
 
   @@unique([id, organizationId])
   @@map("products")
@@ -2758,6 +2760,7 @@ model CustomSupplierItem {
   supplier     CustomSupplier            @relation(fields: [supplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
   category     CustomSupplierCategory?   @relation(fields: [categoryId, supplierId, organizationId], references: [id, supplierId, organizationId], onDelete: Restrict, map: "custom_supplier_items_category_fkey")
   product      Product                   @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  sharedLinks  SharedItemLink[]
   orderLines   CustomSupplierOrderLine[]
 
   @@unique([id, organizationId])
@@ -2809,6 +2812,27 @@ model CustomSupplierDocument {
   @@unique([id, organizationId])
   @@index([organizationId, supplierId])
   @@map("custom_supplier_documents")
+}
+
+/// Decided 2026-12-29 (owner, issue 167): which of its own products the supplier says an item of a
+/// shared list is. Items with the same barcode need no row. The rows belong to the supplier.
+model SharedItemLink {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// The supplier.
+  organizationId       String   @map("organization_id") @db.Uuid
+  customSupplierItemId String   @map("custom_supplier_item_id") @db.Uuid
+  /// Null: the supplier said the barcode or the guess was wrong.
+  productId            String?  @map("product_id") @db.Uuid
+  createdById          String   @map("created_by") @db.Uuid
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  item         CustomSupplierItem @relation(fields: [customSupplierItemId], references: [id], onDelete: Restrict)
+  product      Product?           @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([organizationId, customSupplierItemId])
+  @@map("shared_item_links")
 }
 
 /// Decided 2026-12-29 (owner, issue 167): the real supplier may look after the page of a Manual

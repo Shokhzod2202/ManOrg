@@ -295,6 +295,21 @@ export const ko: Record<string, string> = {
   'A supplier changed a price on our list': '공급업체가 목록의 가격을 바꿈',
   'An order on a list you look after': '관리하는 목록의 주문',
   'No orders yet.': '아직 주문이 없습니다.',
+  '{n} of {total} are linked to your products': '{total}개 중 {n}개가 귀사 상품과 연결됨',
+  'The same barcode links by itself. Check the rest once.':
+    '바코드가 같으면 자동으로 연결됩니다. 나머지는 한 번만 확인하세요.',
+  'Use your price: {price}': '귀사 가격 쓰기: {price}',
+  'It is not {name}': '{name}이(가) 아님',
+  'Your product: {name}': '귀사 상품: {name}',
+  'Is this your {name}?': '귀사의 {name} 맞나요?',
+  'Same item': '같은 상품',
+  'Not this': '아니요',
+  'Which of your products is this?': '귀사의 어떤 상품인가요?',
+  Link: '연결',
+  'Add as new': '새로 추가',
+  'A new one stays hidden from stores until you set its price and show it.':
+    '새 상품은 가격을 정하고 공개하기 전까지 매장에 보이지 않습니다.',
+  'Search your products': '귀사 상품 검색',
   'Back to Suppliers': '공급업체로 돌아가기',
   'Bake, stock and supply,': '굽고, 재고를 관리하고, 공급하고,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':

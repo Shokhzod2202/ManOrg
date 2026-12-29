@@ -122,10 +122,10 @@ export class CustomSuppliersService {
     };
   }
 
-  /** Every item of a supplier, archived ones too, in the store's order. */
-  itemRows(tx: Tx, org: OrgContext, supplierId: string): Promise<ItemRow[]> {
+  /** Every item of a supplier, archived ones too, in the store's order; or just one of them. */
+  itemRows(tx: Tx, org: OrgContext, supplierId: string, id?: string): Promise<ItemRow[]> {
     return tx.customSupplierItem.findMany({
-      where: { organizationId: org.organizationId, supplierId },
+      where: { organizationId: org.organizationId, supplierId, id },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
       include: ITEM_INCLUDE,
     });

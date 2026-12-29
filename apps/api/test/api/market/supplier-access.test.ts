@@ -202,6 +202,87 @@ describe('looking after the list', () => {
       .expect(404);
   });
 
+  it('links items to the supplier’s own products, by barcode first', async () => {
+    const add = async (name: string, barcode?: string) => {
+      const p = await store()
+        .post('/market/products')
+        .send({ name, barcodes: barcode ? [{ barcode, unitsPerScan: 1 }] : [] })
+        .expect(201);
+      const i = await store()
+        .post(`/market/custom-suppliers/${supplierId}/items`)
+        .send({ productId: p.body.id, unit: 'box', unitsPerBox: 6, price: 6000 })
+        .expect(201);
+      return i.body.id as string;
+    };
+    const own = async (name: string, more = {}) =>
+      (
+        await supplier()
+          .post('/market/products')
+          .send({ name, ...more })
+          .expect(201)
+      ).body.id as string;
+    const byCode = await add('Suv 2 L', '8800000000011');
+    const byName = await add('Black Tea 100 g');
+    const fresh = await add('Dates 1 kg', '8800000000028');
+    const water = await own('Water 2 L', {
+      anchorPrice: 900,
+      barcodes: [{ barcode: '8800000000011', unitsPerScan: 1 }],
+    });
+    const tea = await own('Black tea 100g');
+    const look = async (id: string) =>
+      (await supplier().get(shared()).expect(200)).body.items.find(
+        (i: { id: string }) => i.id === id,
+      );
+    expect(await look(byCode)).toMatchObject({
+      linkedBy: 'barcode',
+      product: { id: water, name: 'Water 2 L', price: 900 },
+    });
+    expect(await look(byName)).toMatchObject({ product: null, suggestion: { id: tea } });
+    expect(await look(fresh)).toMatchObject({ product: null, suggestion: null });
+
+    const link = (id: string, productId: string | null) =>
+      supplier()
+        .put(shared(`/items/${id}/product`))
+        .send({ productId });
+    await link(byName, tea).expect(200);
+    expect(await look(byName)).toMatchObject({ linkedBy: 'person', product: { id: tea } });
+    await link(byCode, null).expect(200);
+    expect(await look(byCode)).toMatchObject({ linkedBy: null, product: null, suggestion: null });
+    // Only its own products, and only items of this list.
+    const mine = await store().post('/market/products').send({ name: 'Store only' }).expect(201);
+    await link(byName, mine.body.id).expect(404);
+    await link('00000000-0000-4000-8000-0000000000aa', tea).expect(404);
+    await supplier()
+      .put(shared(`/items/${byName}/product`))
+      .send({})
+      .expect(400);
+    await api
+      .as(other.admin, other.id)
+      .put(shared(`/items/${byName}/product`))
+      .send({ productId: null })
+      .expect(404);
+
+    // Added as new: hidden, with no price, so this store's price is not shown to others.
+    const made = await supplier()
+      .post(shared(`/items/${fresh}/product`))
+      .expect(201);
+    const p = await supplier().get(`/market/products/${made.body.productId}`).expect(200);
+    expect(p.body).toMatchObject({
+      name: 'Dates 1 kg',
+      hidden: true,
+      anchorPrice: null,
+      caseQuantity: 6,
+      barcodes: [{ barcode: '8800000000028' }],
+    });
+    const twice = await supplier()
+      .post(shared(`/items/${fresh}/product`))
+      .expect(409);
+    expect(twice.body.error.code).toBe('ALREADY_LINKED');
+    // The store's page is as it was.
+    const s = (await store().get(`/market/custom-suppliers/${supplierId}`).expect(200)).body;
+    expect(JSON.stringify(s)).not.toContain('Water 2 L');
+  });
+
   it('the store still orders as before, and the supplier hears of it', async () => {
     const o = (await order()).body;
     await store()
@@ -225,7 +306,9 @@ describe('ending it', () => {
     expect((await supplier().get('/market/shared-lists').expect(200)).body.items).toEqual([]);
     expect(await told(seller.admin, seller.id, 'supplier.access_ended')).toHaveLength(1);
     const s = (await store().get(`/market/custom-suppliers/${supplierId}`).expect(200)).body;
-    expect(s).toMatchObject({ archived: false, items: [{ price: 12000 }] });
+    expect(s.archived).toBe(false);
+    expect(s.items).toHaveLength(4);
+    expect(s.items[0]).toMatchObject({ id: itemId, price: 12000 });
     const log = await auditFor(accessId, storeCtx());
     expect(log.map((a) => a.action).sort()).toEqual([
       'custom_supplier_access.accept',

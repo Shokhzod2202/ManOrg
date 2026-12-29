@@ -6,12 +6,18 @@ import { ShowMore, useParts } from '../../../../../components/show-more';
 import { type SharedList } from '../../../../../components/shared-lists';
 import { type SupplierTab, SupplierTabs } from '../../../../../components/supplier-page';
 import { ErrorNote, Loaded } from '../../../../../components/ui';
-import { get, patch, post } from '../../../../../lib/api';
+import { get, patch, post, put } from '../../../../../lib/api';
 import { won } from '../../../../../lib/format';
 import { mark, t } from '../../../../../lib/i18n';
 import { dayLabel } from '../../../../../lib/suppliers';
-import { useAction, useLoad } from '../../../../../lib/use-load';
+import { useAction, useDebounced, useLoad } from '../../../../../lib/use-load';
 
+interface Own {
+  id: string;
+  name: string;
+  /** Per pack, as on the Products page. */
+  price: number | null;
+}
 interface Item {
   id: string;
   name: string;
@@ -26,7 +32,14 @@ interface Item {
   alsoByPiece: boolean;
   archived: boolean;
   version: number;
+  /** Which of the supplier's own products it is. */
+  product: Own | null;
+  linkedBy: 'barcode' | 'person' | null;
+  /** A close name, asked about and never linked by itself. */
+  suggestion: Own | null;
 }
+/** Still sold, and not one of the supplier's products yet. */
+const toCheck = (i: Item) => !i.archived && !i.product;
 interface Order {
   id: string;
   number: number;
@@ -165,14 +178,54 @@ function Items({
   onSaved: () => void;
 }) {
   const [q, setQ] = useState('');
+  const [only, setOnly] = useState(false);
   const needle = q.trim().toLowerCase();
+  const open = items.filter(toCheck).length;
+  // The last one checked: back to all, not to an empty list.
+  const checking = only && open > 0;
   const shown = items.filter(
-    (i) => !needle || i.name.toLowerCase().includes(needle) || (i.barcode ?? '').includes(needle),
+    (i) =>
+      (!checking || toCheck(i)) &&
+      (!needle || i.name.toLowerCase().includes(needle) || (i.barcode ?? '').includes(needle)),
   );
-  const parts = useParts(shown.length, PART, needle);
+  const parts = useParts(shown.length, PART, `${needle}|${checking}`);
   if (!items.length) return <div className="empty">{t('No items on this list yet.')}</div>;
   return (
     <>
+      <div className="card stack" style={{ gap: 8 }} data-testid="shared-matches">
+        <span>
+          <b>
+            {t('{n} of {total} are linked to your products', {
+              n: items.filter((i) => i.product).length,
+              total: items.length,
+            })}
+          </b>
+        </span>
+        <span className="muted small">
+          {t('The same barcode links by itself. Check the rest once.')}
+        </span>
+        {open ? (
+          <div className="row" style={{ gap: 8 }}>
+            <button
+              type="button"
+              className={`chip-btn${checking ? '' : ' on'}`}
+              aria-pressed={!checking}
+              onClick={() => setOnly(false)}
+            >
+              {t('All')}
+            </button>
+            <button
+              type="button"
+              className={`chip-btn${checking ? ' on' : ''}`}
+              aria-pressed={checking}
+              data-testid="shared-to-check"
+              onClick={() => setOnly(true)}
+            >
+              {t('To check')} {open}
+            </button>
+          </div>
+        ) : null}
+      </div>
       <input
         type="search"
         value={q}
@@ -224,6 +277,10 @@ function ItemCard({
     );
     if (r) onSaved();
   };
+  const unlink = async () => {
+    const r = await act.run(() => put(`${path}/items/${item.id}/product`, { productId: null }));
+    if (r) onSaved();
+  };
   const changes = {
     ...(v.name.trim() && v.name.trim() !== item.name ? { supplierName: v.name.trim() } : {}),
     ...(number(v.price) !== item.price ? { price: number(v.price) } : {}),
@@ -235,6 +292,9 @@ function ItemCard({
       : {}),
   };
   const image = item.thumbnailUrl ?? item.imageUrl;
+  // The supplier's own price, for what this item is sold as; offered, never filled in by itself.
+  const ownPrice =
+    item.product?.price == null ? null : item.product.price * (boxed ? item.unitsPerBox : 1);
   return (
     <div className={`card stack${item.archived ? ' muted' : ''}`} data-testid="shared-item">
       <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}>
@@ -255,6 +315,11 @@ function ItemCard({
             {boxed ? t('Box of {n}', { n: item.unitsPerBox }) : t('By the piece')}
             {item.barcode ? ` · ${item.barcode}` : ''}
           </span>
+          {item.product ? (
+            <span className="muted small">
+              {t('Your product: {name}', { name: item.product.name })}
+            </span>
+          ) : null}
         </span>
         {item.archived ? <span className="pill grey">{t('Not sold')}</span> : null}
         {!canEdit ? <b>{item.price === null ? '-' : won(item.price)}</b> : null}
@@ -272,9 +337,30 @@ function ItemCard({
               onChange={(e) => setV({ ...v, price: e.target.value })}
             />
           </label>
+          {ownPrice !== null && ownPrice !== number(v.price) ? (
+            <button
+              type="button"
+              className="ghost"
+              data-testid="shared-own-price"
+              onClick={() => setV({ ...v, price: String(ownPrice) })}
+            >
+              {t('Use your price: {price}', { price: won(ownPrice) })}
+            </button>
+          ) : null}
+          {toCheck(item) ? <LinkItem path={path} item={item} onSaved={onSaved} /> : null}
           <details>
             <summary className="small">{t('More')}</summary>
             <div className="stack" style={{ paddingTop: 8 }}>
+              {item.product ? (
+                <button
+                  type="button"
+                  className="ghost"
+                  disabled={act.busy}
+                  onClick={() => void unlink()}
+                >
+                  {t('It is not {name}', { name: item.product.name })}
+                </button>
+              ) : null}
               {boxed ? (
                 <>
                   <label className="row between" style={{ gap: 8 }}>
@@ -334,6 +420,127 @@ function ItemCard({
       ) : null}
       <ErrorNote error={act.error} />
     </div>
+  );
+}
+
+/** Asks once which of the supplier's products this is: a close name, a search, or a new one. */
+function LinkItem({ path, item, onSaved }: { path: string; item: Item; onSaved: () => void }) {
+  const act = useAction();
+  const [open, setOpen] = useState(false);
+  const url = `${path}/items/${item.id}/product`;
+  const link = async (productId: string | null) => {
+    if (await act.run(() => put(url, { productId }))) onSaved();
+  };
+  const addNew = async () => {
+    if (await act.run(() => post(url))) onSaved();
+  };
+  return (
+    <div className="notice stack" data-testid="shared-link">
+      {open ? (
+        <OwnProducts
+          start={item.name}
+          busy={act.busy}
+          onPick={(id) => void link(id)}
+          onCancel={() => setOpen(false)}
+        />
+      ) : item.suggestion ? (
+        <>
+          <span>{t('Is this your {name}?', { name: item.suggestion.name })}</span>
+          <div className="row" style={{ gap: 8 }}>
+            <button
+              type="button"
+              disabled={act.busy}
+              onClick={() => void link(item.suggestion!.id)}
+            >
+              {t('Same item')}
+            </button>
+            <button
+              type="button"
+              className="ghost"
+              disabled={act.busy}
+              onClick={() => void link(null)}
+            >
+              {t('Not this')}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <span>{t('Which of your products is this?')}</span>
+          <div className="row" style={{ gap: 8 }}>
+            <button type="button" className="ghost" onClick={() => setOpen(true)}>
+              {t('Link')}
+            </button>
+            <button
+              type="button"
+              className="ghost"
+              disabled={act.busy}
+              onClick={() => void addNew()}
+            >
+              {t('Add as new')}
+            </button>
+          </div>
+          <span className="small">
+            {t('A new one stays hidden from stores until you set its price and show it.')}
+          </span>
+        </>
+      )}
+      <ErrorNote error={act.error} />
+    </div>
+  );
+}
+
+/** Finds one of the supplier's own products; starts on the first word of the item's name. */
+function OwnProducts({
+  start,
+  busy,
+  onPick,
+  onCancel,
+}: {
+  start: string;
+  busy: boolean;
+  onPick: (id: string) => void;
+  onCancel: () => void;
+}) {
+  const [q, setQ] = useState(start.split(' ')[0] ?? '');
+  const term = useDebounced(q.trim());
+  const found = useLoad(
+    () =>
+      get<{ items: { id: string; name: string }[] }>(
+        `/market/products?limit=10&q=${encodeURIComponent(term)}`,
+      ),
+    [term],
+  );
+  return (
+    <>
+      <input
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder={t('Search your products')}
+        aria-label={t('Search your products')}
+        enterKeyHint="search"
+      />
+      <ErrorNote error={found.error} />
+      {found.data && !found.data.items.length ? <span>{t('No items match.')}</span> : null}
+      <div className="stack" style={{ gap: 6 }}>
+        {(found.data?.items ?? []).map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className="ghost"
+            disabled={busy}
+            data-testid="shared-own-product"
+            onClick={() => onPick(p.id)}
+          >
+            {p.name}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="ghost" onClick={onCancel}>
+        {t('Cancel')}
+      </button>
+    </>
   );
 }
 
