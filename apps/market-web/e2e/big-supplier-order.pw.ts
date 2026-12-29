@@ -30,6 +30,9 @@ const items = (count: number, active: number) =>
     unit: 'box',
     unitsPerBox: 12,
     price: 19200,
+    piecePrice: null,
+    pricePerPiece: 1600,
+    alsoByPiece: false,
     archived: k >= active,
     version: 1,
   }));
