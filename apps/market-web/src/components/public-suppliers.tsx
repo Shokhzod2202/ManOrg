@@ -60,7 +60,7 @@ export function SharedSuppliers({ query }: { query: string }) {
             </span>
             {s.note ? <p className="small">{s.note}</p> : null}
             {s.addedAs ? (
-              <Link className="btn ghost" href={`/app/suppliers/own/${s.addedAs}`}>
+              <Link className="btn ghost" href={`/app/suppliers/own/${s.addedAs}/order`}>
                 {t('Already in your suppliers')}
               </Link>
             ) : (

@@ -212,7 +212,10 @@ function OwnSuppliers() {
                   className={`card own-supplier-card${s.archived ? ' muted' : ''}`}
                   data-testid="own-supplier"
                 >
-                  <Link href={`/app/suppliers/own/${s.id}`} className="stack own-supplier-link">
+                  <Link
+                    href={`/app/suppliers/own/${s.id}${s.archived ? '' : '/order'}`}
+                    className="stack own-supplier-link"
+                  >
                     <div className="row between">
                       <span className="row" style={{ gap: 10 }}>
                         <Avatar name={s.name} url={s.logoUrl} size={40} />
