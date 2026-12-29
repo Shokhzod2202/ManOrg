@@ -662,6 +662,34 @@ export class CatalogService {
     });
   }
 
+  /**
+   * Decided 2026-12-29 (owner): a store takes a product it no longer sells out of its stock lists
+   * (to order, running out, out, needs count), and turns it on again later. Nothing else about it
+   * changes: its stock, price and history stay, and it can still be scanned. Asking for what it
+   * already is changes nothing. Not the version either, so an open edit form still saves.
+   */
+  setSelling(user: AuthUser, org: OrgContext, id: string, selling: boolean) {
+    if (org.organizationType !== 'contractor')
+      throw Errors.forbidden('Only a store stops selling a product.');
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const before = (await this.find(tx, org, id)).sellingStoppedAt;
+      if (selling !== (before === null)) {
+        const sellingStoppedAt = selling ? null : new Date();
+        await tx.product.update({ where: { id }, data: { sellingStoppedAt } });
+        await this.audit.record(tx, {
+          organizationId: org.organizationId,
+          actor: actorFor(user),
+          action: selling ? 'product.selling.start' : 'product.selling.stop',
+          entity: 'product',
+          entityId: id,
+          before: { sellingStoppedAt: before },
+          after: { sellingStoppedAt },
+        });
+      }
+      return { productId: id, selling };
+    });
+  }
+
   addBarcode(user: AuthUser, org: OrgContext, id: string, input: BarcodeInput) {
     return this.db.run(dbContext(user, org), async (tx) => {
       await this.find(tx, org, id);
