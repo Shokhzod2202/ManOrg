@@ -11005,6 +11005,9 @@ paths:
         own photo, uploaded first with POST /market/product-images. unit is box when left out;
         unitsPerBox is then the item's case quantity unless given, and always 1 by the piece. price
         is optional. An item is listed once per supplier (409 ITEM_LISTED). Audited.
+        Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for the item.
+        New orders, their link and Telegram posts carry it, so the supplier knows the item; the
+        store's product keeps its name.
       tags: [market]
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -11019,6 +11022,7 @@ paths:
               required: [productId]
               properties:
                 productId: { type: string, format: uuid }
+                supplierName: { type: [string, 'null'], minLength: 1, maxLength: 200 }
                 unit: { type: string, enum: [box, piece] }
                 unitsPerBox: { type: integer, minimum: 1, maximum: 10000 }
                 price: { type: [integer, 'null'], minimum: 0, maximum: 100000000 }
@@ -11040,7 +11044,8 @@ paths:
       summary: Change an item on a private supplier's list, or take it off (store admins)
       description: >-
         Decided 2026-12-13 (owner). archived true takes the item off the list; nothing is deleted.
-        Audited.
+        Audited. Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for
+        the item; null goes back to the store's product name. Orders already placed keep theirs.
       tags: [market]
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -11056,6 +11061,7 @@ paths:
               additionalProperties: false
               minProperties: 1
               properties:
+                supplierName: { type: [string, 'null'], minLength: 1, maxLength: 200 }
                 unit: { type: string, enum: [box, piece] }
                 unitsPerBox: { type: integer, minimum: 1, maximum: 10000 }
                 price: { type: [integer, 'null'], minimum: 0, maximum: 100000000 }
@@ -20244,6 +20250,7 @@ components:
           id,
           productId,
           name,
+          supplierName,
           productCode,
           barcode,
           imageKey,
@@ -20258,7 +20265,10 @@ components:
       properties:
         id: { type: string, format: uuid }
         productId: { type: string, format: uuid }
-        name: { type: string }
+        name: { type: string, description: The store's own product name. }
+        supplierName:
+          type: [string, 'null']
+          description: The supplier's own name for it, used on orders; null uses name.
         productCode: { type: [string, 'null'] }
         barcode: { type: [string, 'null'] }
         imageKey: { type: [string, 'null'] }
@@ -20340,6 +20350,7 @@ components:
           itemId,
           productId,
           name,
+          productName,
           barcode,
           imageUrl,
           unit,
@@ -20359,7 +20370,12 @@ components:
         id: { type: string, format: uuid }
         itemId: { type: string, format: uuid }
         productId: { type: string, format: uuid }
-        name: { type: string }
+        name:
+          type: string
+          description: >-
+            The name on the order when it was placed: the supplier's own (issue 164), or the
+            store's product name.
+        productName: { type: string, description: The store's product name now. }
         barcode: { type: [string, 'null'] }
         imageUrl: { type: [string, 'null'] }
         unit: { type: string, enum: [box, piece] }

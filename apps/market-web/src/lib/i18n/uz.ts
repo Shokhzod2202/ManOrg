@@ -1383,6 +1383,8 @@ export const uz: Record<string, string> = {
   Rename: 'Nomini oʻzgartirish',
   'Show more': 'Yana koʻrsatish',
   'Search this list': 'Shu roʻyxatdan qidirish',
+  'Your name: {name}': 'Sizdagi nomi: {name}',
+  'Supplier’s name for it (optional)': 'Yetkazib beruvchidagi nomi (ixtiyoriy)',
   'Showing {n} of {total}': '{total} tadan {n} tasi koʻrsatilmoqda',
   'e.g. Drinks': 'masalan, Ichimliklar',
   '{n} of {total} products': '{total} ta mahsulotdan {n} tasi',

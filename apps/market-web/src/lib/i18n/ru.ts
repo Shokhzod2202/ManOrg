@@ -1358,6 +1358,8 @@ export const ru: Record<string, string> = {
   Rename: 'Переименовать',
   'Show more': 'Показать больше',
   'Search this list': 'Поиск в этом списке',
+  'Your name: {name}': 'Ваше название: {name}',
+  'Supplier’s name for it (optional)': 'Название у поставщика (необязательно)',
   'Showing {n} of {total}': 'Показано {n} из {total}',
   'e.g. Drinks': 'например, Напитки',
   '{n} of {total} products': '{n} из {total} товаров',

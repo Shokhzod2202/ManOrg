@@ -9,6 +9,8 @@ import { t } from '../lib/i18n';
 /** What a catalog card shows; every field but the name may be missing. */
 export interface CardProduct {
   name: string;
+  /** Decided 2026-12-29 (issue 164): the store's own name, when `name` is the supplier's. */
+  ownName?: string | null;
   productCode?: string | null;
   packQuantity?: number | null;
   packUnit?: string | null;
@@ -139,6 +141,9 @@ export function ProductCard({
           {number ? <span className="product-card-no">{number}.</span> : null}
           {p.name}
         </b>
+        {p.ownName && p.ownName !== p.name ? (
+          <span className="product-card-cat">{t('Your name: {name}', { name: p.ownName })}</span>
+        ) : null}
         {p.type ? <span className="product-card-cat">{p.type.name}</span> : null}
         {weight ? <span>{t('Weight: {weight}', { weight })}</span> : null}
         {box ? <span data-testid="case">{t('Box: {box}', { box })}</span> : null}

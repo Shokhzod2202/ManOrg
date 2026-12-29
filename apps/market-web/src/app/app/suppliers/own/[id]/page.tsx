@@ -19,6 +19,8 @@ interface Item {
   id: string;
   productId: string;
   name: string;
+  /** What the supplier calls it, used on orders; null uses the name above (issue 164). */
+  supplierName: string | null;
   productCode: string | null;
   barcode: string | null;
   imageKey: string | null;
@@ -446,7 +448,9 @@ function ItemList({
     (i) =>
       (!long || showArchived || !i.archived) &&
       (!needle ||
-        [i.name, i.barcode, i.productCode].some((x) => (x ?? '').toLowerCase().includes(needle))),
+        [i.name, i.supplierName, i.barcode, i.productCode].some((x) =>
+          (x ?? '').toLowerCase().includes(needle),
+        )),
   );
   const parts = useParts(shown.length, PART, `${needle}|${showArchived}`);
   return (
@@ -496,6 +500,7 @@ function ItemRow({
 }) {
   const act = useAction();
   const [unitsPerBox, setUnitsPerBox] = useState(String(item.unitsPerBox));
+  const [supplierName, setSupplierName] = useState(item.supplierName ?? '');
   const [price, setPrice] = useState(item.price === null ? '' : String(item.price));
   const url = `/market/custom-suppliers/${supplierId}/items/${item.id}`;
 
@@ -514,8 +519,11 @@ function ItemRow({
   };
 
   const priceValue = price.trim() === '' ? null : Number(price);
+  const nameValue = supplierName.trim() || null;
   const changed =
-    (item.unit === 'box' && Number(unitsPerBox) !== item.unitsPerBox) || priceValue !== item.price;
+    nameValue !== (item.supplierName ?? null) ||
+    (item.unit === 'box' && Number(unitsPerBox) !== item.unitsPerBox) ||
+    priceValue !== item.price;
 
   return (
     <div className={`card stack${item.archived ? ' muted' : ''}`}>
@@ -524,7 +532,7 @@ function ItemRow({
           {item.imageUrl ? (
             <img
               src={item.thumbnailUrl ?? item.imageUrl}
-              alt={item.name}
+              alt={item.supplierName ?? item.name}
               loading="lazy"
               decoding="async"
               width={64}
@@ -544,7 +552,10 @@ function ItemRow({
           ) : null}
         </label>
         <div className="stack" style={{ gap: 2, flex: 1 }}>
-          <strong>{item.name}</strong>
+          <strong>{item.supplierName ?? item.name}</strong>
+          {item.supplierName && item.supplierName !== item.name ? (
+            <span className="muted small">{t('Your name: {name}', { name: item.name })}</span>
+          ) : null}
           <span className="muted small">
             {[item.barcode, item.productCode].filter(Boolean).join(' · ')}
           </span>
@@ -599,6 +610,15 @@ function ItemRow({
               onChange={(e) => setPrice(e.target.value)}
             />
           </label>
+          <label className="stack" style={{ gap: 4, flex: '1 1 100%' }}>
+            <span className="small">{t('Supplier’s name for it (optional)')}</span>
+            <input
+              value={supplierName}
+              maxLength={200}
+              placeholder={item.name}
+              onChange={(e) => setSupplierName(e.target.value)}
+            />
+          </label>
           {changed ? (
             <button
               disabled={act.busy}
@@ -606,6 +626,7 @@ function ItemRow({
                 void save({
                   ...(item.unit === 'box' ? { unitsPerBox: Number(unitsPerBox) } : {}),
                   price: priceValue,
+                  supplierName: nameValue,
                 })
               }
             >
