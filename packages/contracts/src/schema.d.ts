@@ -6063,6 +6063,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/custom-suppliers/{id}/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add one of a private supplier's own categories (store admins)
+         * @description Decided 2026-12-29 (owner, issue 166). A Manual supplier has its own categories, as in that supplier's catalog (Drinks, Grocery). They are apart from the store's product categories (/market/product-categories), which stay as they are. The new one goes last. Two working categories of one supplier never share a name, whatever the letter case (409 NAME_TAKEN). Adding a name that was removed before brings that category back with its items. Audited.
+         */
+        post: operations["addCustomSupplierCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/categories/{categoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename, move or remove one of a private supplier's categories (store admins)
+         * @description Decided 2026-12-29 (owner, issue 166). sortOrder is the category's place in the list, from 0; the others are numbered again around it. archived true removes it: nothing is deleted, and its items show under Other (categoryId null) until it is brought back. Audited.
+         */
+        patch: operations["updateCustomSupplierCategory"];
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/item-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put many of a private supplier's items in one category (store admins)
+         * @description Decided 2026-12-29 (owner, issue 166). Sorting a list of hundreds of items is one request per category, not one per item. categoryId null takes them out of their category (Other). Every item must be on this supplier's list and the category must be a working one of this supplier (404), or nothing changes. Sending it again changes nothing (moved 0). One audit row keeps where each item was.
+         */
+        put: operations["moveCustomSupplierItems"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/custom-suppliers/{id}/items": {
         parameters: {
             query?: never;
@@ -6074,7 +6134,7 @@ export interface paths {
         put?: never;
         /**
          * Put one of the store's own items on a private supplier's list (store admins)
-         * @description Decided 2026-12-13 (owner). The store finds its item (by barcode or name) and may add its own photo, uploaded first with POST /market/product-images. unit is box when left out; unitsPerBox is then the item's case quantity unless given, and always 1 by the piece. price is optional. An item is listed once per supplier (409 ITEM_LISTED). Audited. Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for the item. New orders, their link and Telegram posts carry it, so the supplier knows the item; the store's product keeps its name. Decided 2026-12-29 (owner, issue 163): price is for one unit (a box or a piece). An item sold by the box may also carry piecePrice (null divides the box price) and alsoByPiece, which lets it be ordered by the piece too; both are refused (400) for an item sold by the piece.
+         * @description Decided 2026-12-13 (owner). The store finds its item (by barcode or name) and may add its own photo, uploaded first with POST /market/product-images. unit is box when left out; unitsPerBox is then the item's case quantity unless given, and always 1 by the piece. price is optional. An item is listed once per supplier (409 ITEM_LISTED). Audited. Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for the item. New orders, their link and Telegram posts carry it, so the supplier knows the item; the store's product keeps its name. Decided 2026-12-29 (owner, issue 163): price is for one unit (a box or a piece). An item sold by the box may also carry piecePrice (null divides the box price) and alsoByPiece, which lets it be ordered by the piece too; both are refused (400) for an item sold by the piece. Decided 2026-12-29 (owner, issue 166): categoryId is a working category of this supplier, or null for Other; another supplier's category is a 404.
          */
         post: operations["addCustomSupplierItem"];
         delete?: never;
@@ -6098,7 +6158,7 @@ export interface paths {
         head?: never;
         /**
          * Change an item on a private supplier's list, or take it off (store admins)
-         * @description Decided 2026-12-13 (owner). archived true takes the item off the list; nothing is deleted. Audited. Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for the item; null goes back to the store's product name. Orders already placed keep theirs. Decided 2026-12-29 (owner, issue 163): price is for one unit (a box or a piece). An item sold by the box may also carry piecePrice (null divides the box price) and alsoByPiece, which lets it be ordered by the piece too; both are refused (400) for an item sold by the piece. Changing unit from box to piece without a price takes piecePrice as the price.
+         * @description Decided 2026-12-13 (owner). archived true takes the item off the list; nothing is deleted. Audited. Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for the item; null goes back to the store's product name. Orders already placed keep theirs. Decided 2026-12-29 (owner, issue 163): price is for one unit (a box or a piece). An item sold by the box may also carry piecePrice (null divides the box price) and alsoByPiece, which lets it be ordered by the piece too; both are refused (400) for an item sold by the piece. Changing unit from box to piece without a price takes piecePrice as the price. Decided 2026-12-29 (owner, issue 166): categoryId is a working category of this supplier, or null for Other; another supplier's category is a 404.
          */
         patch: operations["updateCustomSupplierItem"];
         trace?: never;
@@ -9144,6 +9204,11 @@ export interface components {
             name: string;
             /** @description The supplier's own name for it, used on orders; null uses name. */
             supplierName: string | null;
+            /**
+             * Format: uuid
+             * @description Decided 2026-12-29 (issue 166). The supplier's category it is in; null is Other, also when its category was removed.
+             */
+            categoryId: string | null;
             productCode: string | null;
             barcode: string | null;
             imageKey: string | null;
@@ -9164,7 +9229,17 @@ export interface components {
             archived: boolean;
             version: number;
         };
+        CustomSupplierCategory: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            sortOrder: number;
+            archived: boolean;
+            version: number;
+        };
         CustomSupplierDetail: components["schemas"]["CustomSupplier"] & {
+            /** @description Decided 2026-12-29 (issue 166). The supplier's working categories, in their order. */
+            categories: components["schemas"]["CustomSupplierCategory"][];
             items: components["schemas"]["CustomSupplierItem"][];
         };
         CustomSupplierOrderLineInput: {
@@ -25061,6 +25136,124 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    addCustomSupplierCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierCategory"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateCustomSupplierCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+                categoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    sortOrder?: number;
+                    archived?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierCategory"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    moveCustomSupplierItems: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    categoryId: string | null;
+                    itemIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description How many items changed category. */
+                        moved: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     addCustomSupplierItem: {
         parameters: {
             query?: never;
@@ -25079,6 +25272,8 @@ export interface operations {
                     /** Format: uuid */
                     productId: string;
                     supplierName?: string | null;
+                    /** Format: uuid */
+                    categoryId?: string | null;
                     /** @enum {string} */
                     unit?: "box" | "piece";
                     unitsPerBox?: number;
@@ -25125,6 +25320,8 @@ export interface operations {
             content: {
                 "application/json": {
                     supplierName?: string | null;
+                    /** Format: uuid */
+                    categoryId?: string | null;
                     /** @enum {string} */
                     unit?: "box" | "piece";
                     unitsPerBox?: number;

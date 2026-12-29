@@ -219,10 +219,11 @@ export class McpService {
     const res = await this.request(c, member, call);
     await this.log(member, tool, call, res.status);
     if (!res.ok) return toolText(failure(res.status, res.body), true);
+    const got = tool.pick ? tool.pick(res.body) : res.body;
     const body =
-      res.etag && res.body && typeof res.body === 'object' && !Array.isArray(res.body)
-        ? { ...(res.body as object), etag: res.etag }
-        : res.body;
+      res.etag && got && typeof got === 'object' && !Array.isArray(got)
+        ? { ...(got as object), etag: res.etag }
+        : got;
     return toolText(body === null ? 'Done.' : JSON.stringify(body, null, 1), false);
   }
 
